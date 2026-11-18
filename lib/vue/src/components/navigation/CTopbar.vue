@@ -1,5 +1,9 @@
 <template>
-  <div data-testid="app-topbar" class="header-navigation flex flex-wrap items-center p-2 !pe-3">
+  <div
+    ref="barEl"
+    data-testid="app-topbar"
+    class="header-navigation flex flex-wrap items-center p-2 !pe-3"
+  >
     <!-- Sidebar toggle + small logo -->
     <div v-if="!hideLogo && !sidebarExpanded" class="flex items-center">
       <!-- No sidebar on this route: the wordmark logo the sidebar would carry,
@@ -66,7 +70,11 @@
     <!-- One wrapper so tools + right icons wrap below the title as a single
          right-aligned unit when the row runs out of room. -->
     <div class="ms-auto flex items-center gap-2">
-      <div id="topbar-tools" class="topbar-tools tools-wrapper flex items-center gap-2">
+      <div
+        id="topbar-tools"
+        ref="toolsEl"
+        class="topbar-tools tools-wrapper flex items-center gap-2"
+      >
         <slot name="tools" />
       </div>
 
@@ -164,6 +172,7 @@ import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { openTint } from '../../utils/resourceKinds'
 import { followTheme, resolveTheme } from '../../composables/useThemeSetting'
 import { applyPageDirection, pageDirection } from '../../plugins/page-direction'
+import { setTopbarToolsShown } from './topbarTools'
 
 const { onAnchorClick } = useInternalLink()
 
@@ -284,6 +293,29 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => titleObserver?.disconnect())
+
+// Whether the tools area is drawn, read again whenever the bar's width, which
+// its container query measures, changes.
+const barEl = ref(null)
+const toolsEl = ref(null)
+let toolsObserver = null
+
+const readTools = () => {
+  const el = toolsEl.value
+  setTopbarToolsShown(!!el && getComputedStyle(el).display !== 'none')
+}
+
+onMounted(() => {
+  readTools()
+  if (typeof ResizeObserver === 'undefined' || !barEl.value) return
+  toolsObserver = new ResizeObserver(readTools)
+  toolsObserver.observe(barEl.value)
+})
+
+onBeforeUnmount(() => {
+  toolsObserver?.disconnect()
+  setTopbarToolsShown(false)
+})
 
 const homeURL = computed(() => props.homeUrl || window.location.origin)
 

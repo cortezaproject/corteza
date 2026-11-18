@@ -61,6 +61,9 @@ so branding/visibility changes need no code.
   navigation by patching `history.pushState/replaceState` (restored on unmount).
 - `#tools` slot and the `#topbar-title` / `#topbar-tools` div ids are teleport
   targets apps mount page titles/actions into — ids are API.
+  `topbarToolsShown` (`topbarTools.ts`) is whether a mounted bar draws
+  `#topbar-tools`; a screen whose only way to something is a tool there reads
+  it and draws that way itself while it is false.
 - The bar owns the title's look on every screen: `#topbar-title` sets its size,
   weight, leading and the gap between its parts, and sizes a
   `[data-topbar-part="tile"]` child to one tile size. A teleported title is

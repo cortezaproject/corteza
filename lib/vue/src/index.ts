@@ -196,6 +196,7 @@ export {
   CMessagingSidebarButton,
   CMessagingThread,
 } from './components'
+export { topbarToolsShown } from './components/navigation/topbarTools'
 export { sidebarAgents, loadSidebarAgents } from './components/agent/sidebarAgents'
 
 // Expression inputs: scope building for CInputExpression / CExpressionHint,

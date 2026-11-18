@@ -11,6 +11,7 @@ vi.mock('../../composables/useThemeSetting', () => ({
 }))
 
 const { default: CTopbar } = await import('./CTopbar.vue')
+const { topbarToolsShown } = await import('./topbarTools')
 
 // Theme, Language and Text direction each sit in a submenu of the profile
 // menu: the row shows the value in force, System names what it resolves to,
@@ -179,5 +180,42 @@ describe('CTopbar display settings', () => {
     vi.unstubAllGlobals()
     vi.stubGlobal('VERSION', '2026.9.0-test')
     wrapper.unmount()
+  })
+})
+
+describe('CTopbar tools area', () => {
+  // TL;DR: the bar says whether its tools area is drawn, so a screen whose
+  // way to something sits there can offer another while it is not.
+  // Example: narrowed until the area is left out, the bar says so; unmounted,
+  // there is no area at all.
+  it('says whether its tools area is drawn, and that none is once it is gone', async () => {
+    const heard: Array<() => void> = []
+    const before = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor(cb: () => void) {
+        heard.push(cb)
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+    try {
+      const { wrapper } = await mountTopbar({})
+      expect(topbarToolsShown.value).toBe(true)
+
+      const tools = document.getElementById('topbar-tools') as HTMLElement
+      tools.style.display = 'none'
+      heard.forEach(cb => cb())
+      expect(topbarToolsShown.value).toBe(false)
+
+      tools.style.display = ''
+      heard.forEach(cb => cb())
+      expect(topbarToolsShown.value).toBe(true)
+
+      wrapper.unmount()
+      expect(topbarToolsShown.value).toBe(false)
+    } finally {
+      globalThis.ResizeObserver = before
+    }
   })
 })
