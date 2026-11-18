@@ -307,6 +307,9 @@ github.com/json-iterator/go
 # github.com/klauspost/cpuid v1.2.3
 ## explicit
 github.com/klauspost/cpuid
+# github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
+## explicit; go 1.24.1
+github.com/ledongthuc/pdf
 # github.com/lestrrat-go/backoff/v2 v2.0.8
 ## explicit; go 1.16
 github.com/lestrrat-go/backoff/v2

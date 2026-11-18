@@ -50,6 +50,7 @@ require (
 	github.com/gorilla/websocket v1.5.3
 	github.com/jmoiron/sqlx v1.3.5
 	github.com/joho/godotenv v1.4.0
+	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
 	github.com/lestrrat-go/jwx v1.2.29
 	github.com/lestrrat-go/strftime v1.0.6
 	github.com/lib/pq v1.10.5
