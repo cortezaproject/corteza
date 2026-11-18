@@ -151,8 +151,8 @@ editor:
     users: People
   platformRules:
     citations:
-      help: Tells the agent to name the record each answer came from, so a reader can check it.
-      label: Cite the record an answer came from
+      help: Tells the agent to name the record each answer came from, and to number what it takes from its topics, so a reader can open the passage behind each claim. Off, replies carry no numbers and no sources.
+      label: Cite the record or passage an answer came from
     confirmDeletes:
       help: Tells the agent to ask in the chat before it deletes anything, and to wait for a yes.
       label: Confirm deletes in chat
@@ -391,6 +391,12 @@ list:
     inactive: Inactive
   title: Agents
   untitled: Untitled
+sources:
+  noRecordPage: This record's module has no record page to open it on
+  openFile: Open the file
+  openPage: Open the page
+  openRecord: Open the record
+  searched: Searched, not cited
 sidebar:
   approval:
     allow: Allow once

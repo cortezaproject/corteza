@@ -1,6 +1,8 @@
 // A run as the chat shows it while it goes, and a stored conversation as the
 // chat shows it once it has ended.
 
+import type { ChatSource } from './chatSources'
+
 export type ChatStepStatus = 'running' | 'done' | 'failed' | 'waiting'
 
 // One tool call of a run.
@@ -50,6 +52,8 @@ export interface ChatMessage {
   // A notice's kind ("timeout", "stopped", ...) and what its wording needs.
   code?: string
   detail?: Record<string, string>
+  // The knowledge a reply cites, numbered as its [n] markers.
+  sources?: ChatSource[]
 }
 
 export function newRun(startedAt = Date.now()): ChatRun {
@@ -174,6 +178,7 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
 
     const msg: ChatMessage = { role, content: m.content, thinking, createdAt: m.createdAt }
     if (trail.length) msg.trail = trail
+    if (m.sources?.length) msg.sources = m.sources
     const durationMs =
       asked && m.createdAt ? new Date(m.createdAt).getTime() - new Date(asked).getTime() : undefined
     if (steps.length || durationMs !== undefined) msg.activity = { steps, durationMs }

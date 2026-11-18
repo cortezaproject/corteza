@@ -533,7 +533,12 @@ const turn = useAgentTurn({
   stream: typeof $SystemAPI?.agentExecStreamEndpoint === 'function' ? streamRun : undefined,
 
   onReply: (content: string, res: any, agentID: string) => {
-    addToRun(agentID, { role: 'agent', content, thinking: res?.thinking || '' })
+    addToRun(agentID, {
+      role: 'agent',
+      content,
+      thinking: res?.thinking || '',
+      ...(res?.sources?.length ? { sources: res.sources } : {}),
+    })
   },
 
   onResponse: (res: any, agentID: string) => {

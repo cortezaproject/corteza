@@ -95,8 +95,13 @@
                 <div
                   v-if="msg.content"
                   class="rt-content chat-md"
-                  v-html="renderMarkdown(msg.content)"
-                  @click="onContentClick"
+                  v-html="citeMarkers(renderMarkdown(msg.content), msg.sources)"
+                  @click="onContentClick($event, index)"
+                />
+                <CChatSources
+                  v-if="msg.sources?.length"
+                  :ref="el => assignSourcesRef(el, index)"
+                  :sources="msg.sources"
                 />
               </template>
               <div
@@ -243,6 +248,8 @@ import Menu from 'primevue/menu'
 import CNotice from '../CNotice.vue'
 import CChatComposer from './CChatComposer.vue'
 import CChatTrail from './CChatTrail.vue'
+import CChatSources from './CChatSources.vue'
+import { citeMarkers, type ChatSource } from './chatSources'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
 import {
   formatDuration,
@@ -269,6 +276,8 @@ interface ChatMessage {
   // A notice's kind ("timeout", "stopped", ...) and what its wording needs.
   code?: string
   detail?: Record<string, string>
+  // The knowledge a reply cites, numbered as its [n] markers.
+  sources?: ChatSource[]
 }
 
 export interface ChatRunLabels {
@@ -479,7 +488,22 @@ function openLink(_event: Event, href: string) {
 
 // A link to a screen of this app opens it in place; anything else keeps the
 // browser's own behaviour.
-function onContentClick(event: MouseEvent) {
+// The sources of each reply, by its place in the list, so a marker in its
+// text opens the passage it names.
+const sourcesRefs: Record<number, any> = {}
+
+function assignSourcesRef(el: any, index: number) {
+  if (el) sourcesRefs[index] = el
+  else delete sourcesRefs[index]
+}
+
+function onContentClick(event: MouseEvent, index?: number) {
+  const cite = (event.target as HTMLElement)?.closest?.('[data-cite]')
+  if (cite && index !== undefined) {
+    event.stopPropagation()
+    sourcesRefs[index]?.open(event, Number(cite.getAttribute('data-cite')))
+    return
+  }
   const anchor = (event.target as HTMLElement)?.closest?.('a')
   const href = anchor?.getAttribute('href')
   if (href) handleInternalAnchorClick(router, event, href)
@@ -808,6 +832,19 @@ defineExpose({ scrollToBottom })
 }
 .chat-md :deep(a) {
   text-underline-offset: 2px;
+}
+/* A reply's mark on the passage it cites. */
+.chat-md :deep(.chat-cite) {
+  margin-inline-start: 2px;
+  padding: 0 0.3rem;
+  border-radius: 0.25rem;
+  background: var(--p-content-hover-background);
+  color: var(--p-primary-color);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  vertical-align: super;
+  cursor: pointer;
 }
 /* Markdown on the primary colour of one's own message. */
 .chat-md-own :deep(a),
