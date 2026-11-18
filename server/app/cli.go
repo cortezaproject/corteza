@@ -136,6 +136,7 @@ func (app *HumanApp) InitCLI() {
 	app.Command.AddCommand(
 		systemCommands.Users(ctx, app),
 		systemCommands.Roles(ctx, app),
+		systemCommands.Projects(ctx, app),
 		systemCommands.RBAC(ctx, storeInit),
 		systemCommands.Sink(ctx, app),
 		systemCommands.Settings(ctx, app),

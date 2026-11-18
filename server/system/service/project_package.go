@@ -111,6 +111,10 @@ type (
 
 		// The package's LLM providers, by ref, as providers of this instance
 		LLMProviders map[uint64]uint64
+
+		// Who owns a project of its own and stands in for the users this
+		// instance does not have; whoever installs when zero
+		Owner uint64
 	}
 
 	// ProjectPackageCheck is what installing a package here would need and do
@@ -416,6 +420,12 @@ func resolvePackage(ctx context.Context, s store.Storer, in ProjectPackageInstal
 		Connections:  req.Connections,
 		AuthClients:  req.AuthClients,
 	}
+	if r.needs.Connections == nil {
+		r.needs.Connections = []ProjectPackageConnection{}
+	}
+	if r.needs.AuthClients == nil {
+		r.needs.AuthClients = []string{}
+	}
 
 	for _, u := range req.Users {
 		var found *types.User
@@ -573,6 +583,10 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 		if !svc.ac.CanCreateProject(ctx) {
 			return nil, ProjectErrNotAllowedToCreate()
 		}
+	}
+
+	if in.Owner != 0 {
+		invoker = in.Owner
 	}
 
 	resolved, err := resolvePackage(ctx, svc.store, in)

@@ -338,6 +338,39 @@ func TestProjectPackage_InstallsAsTheNextVersionOfAProject(t *testing.T) {
 	require.Contains(t, err.Error(), "a draft revision already exists")
 }
 
+func TestProjectPackage_OwnerNamedByTheInstall(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	_, doc := seedPackageSource(t, s)
+
+	target, ts := newPackageTargetService(t)
+	_, _, provider := seedPackageTarget(t, ts, doc)
+	_ = provider
+	// The package's owner has no account here under that email
+	uu, _, err := store.SearchUsers(ctx, ts, types.UserFilter{})
+	require.NoError(t, err)
+	for _, u := range uu {
+		require.NoError(t, store.DeleteUserByID(ctx, ts, u.ID))
+	}
+
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+	owner := nextID()
+
+	res, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(nextID())), ProjectPackageInstall{Package: pkg, Owner: owner})
+	require.NoError(t, err)
+	require.Len(t, res.Needs.Users, 1)
+
+	mm, _, err := store.SearchProjectMembers(ctx, ts, types.ProjectMemberFilter{ProjectID: res.Project.ID})
+	require.NoError(t, err)
+	require.Len(t, mm, 1)
+	require.Equal(t, owner, mm[0].UserID)
+
+	policies, _, err := store.SearchProjectPolicys(ctx, ts, types.ProjectPolicyFilter{ProjectID: res.Project.ID})
+	require.NoError(t, err)
+	require.Equal(t, owner, policies[0].OwnerID, "the owner stands in for a user this instance does not have")
+}
+
 func TestProjectPackage_RefusesWhatIsNotAPackage(t *testing.T) {
 	target, _ := newPackageTargetService(t)
 	ctx := context.Background()

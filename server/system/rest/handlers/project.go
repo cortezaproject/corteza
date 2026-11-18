@@ -52,6 +52,9 @@ type (
 		CreateEndUser(context.Context, *request.ProjectCreateEndUser) (interface{}, error)
 		Graph(context.Context, *request.ProjectGraph) (interface{}, error)
 		CreateRevision(context.Context, *request.ProjectCreateRevision) (interface{}, error)
+		ExportPackage(context.Context, *request.ProjectExportPackage) (interface{}, error)
+		CheckPackage(context.Context, *request.ProjectCheckPackage) (interface{}, error)
+		InstallPackage(context.Context, *request.ProjectInstallPackage) (interface{}, error)
 		ListRevisions(context.Context, *request.ProjectListRevisions) (interface{}, error)
 		Gates(context.Context, *request.ProjectGates) (interface{}, error)
 		Changelog(context.Context, *request.ProjectChangelog) (interface{}, error)
@@ -105,6 +108,9 @@ type (
 		CreateEndUser          func(http.ResponseWriter, *http.Request)
 		Graph                  func(http.ResponseWriter, *http.Request)
 		CreateRevision         func(http.ResponseWriter, *http.Request)
+		ExportPackage          func(http.ResponseWriter, *http.Request)
+		CheckPackage           func(http.ResponseWriter, *http.Request)
+		InstallPackage         func(http.ResponseWriter, *http.Request)
 		ListRevisions          func(http.ResponseWriter, *http.Request)
 		Gates                  func(http.ResponseWriter, *http.Request)
 		Changelog              func(http.ResponseWriter, *http.Request)
@@ -654,6 +660,54 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
+		ExportPackage: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectExportPackage()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ExportPackage(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		CheckPackage: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectCheckPackage()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.CheckPackage(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		InstallPackage: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectInstallPackage()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.InstallPackage(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		ListRevisions: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewProjectListRevisions()
@@ -949,6 +1003,9 @@ func (h Project) MountRoutes(r chi.Router, middlewares ...func(http.Handler) htt
 		r.Post("/projects/{projectID}/end-users", h.CreateEndUser)
 		r.Get("/projects/{projectID}/graph", h.Graph)
 		r.Post("/projects/{projectID}/revision", h.CreateRevision)
+		r.Get("/projects/{projectID}/package", h.ExportPackage)
+		r.Post("/projects/package/check", h.CheckPackage)
+		r.Post("/projects/package/install", h.InstallPackage)
 		r.Get("/projects/{projectID}/revisions", h.ListRevisions)
 		r.Get("/projects/{projectID}/gates", h.Gates)
 		r.Get("/projects/{projectID}/changelog", h.Changelog)

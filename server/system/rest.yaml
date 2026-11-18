@@ -5216,6 +5216,33 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
+      # Packages: one version of a project as a document, and its install
+      # as a draft -- a project of its own, or the next version of one.
+      - name: exportPackage
+        method: GET
+        title: Export this version of the project as a package
+        path: '/{projectID}/package'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: checkPackage
+        method: POST
+        title: Report what installing a project package on this instance needs
+        path: '/package/check'
+        parameters:
+          post:
+            - { type: 'json.RawMessage', name: pkg, required: true, parser: parseRawJSON, title: The project package }
+            - { type: 'map[string]string', name: llmProviders, parser: parseMapStringString, title: 'LLM providers of this instance chosen for the package''s, by the package''s ref' }
+      - name: installPackage
+        method: POST
+        title: Install a project package as a draft project, or as a draft version of a project
+        path: '/package/install'
+        parameters:
+          post:
+            - { type: 'json.RawMessage', name: pkg, required: true, parser: parseRawJSON, title: The project package }
+            - { type: uint64, name: projectID, title: 'Project the package becomes the next version of; empty installs a project of its own' }
+            - { type: string, name: name, title: 'Name of a project of its own; the package''s when empty' }
+            - { type: 'map[string]string', name: llmProviders, parser: parseMapStringString, title: 'LLM providers of this instance chosen for the package''s, by the package''s ref' }
       - name: listRevisions
         method: GET
         title: List project revisions

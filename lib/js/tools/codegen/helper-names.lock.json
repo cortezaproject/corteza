@@ -451,7 +451,10 @@
       "project addEndUser": "projectAddEndUser",
       "project removeEndUser": "projectRemoveEndUser",
       "search list": "findSearches",
-      "agent safety": "agentSafety"
+      "agent safety": "agentSafety",
+      "project exportPackage": "projectExportPackage",
+      "project checkPackage": "projectCheckPackage",
+      "project installPackage": "projectInstallPackage"
     },
     "compose": {
       "namespace list": "findNamespaces",

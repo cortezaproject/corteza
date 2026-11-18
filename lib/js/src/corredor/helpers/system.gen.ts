@@ -2285,6 +2285,25 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectCreateRevision(args, extra)
   }
 
+  // Export this version of the project as a package
+  async projectExportPackage(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectExportPackage(args, extra)
+  }
+
+  // Report what installing a project package on this instance needs
+  projectCheckPackage(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.projectCheckPackage(args, extra)
+  }
+
+  // Install a project package as a draft project, or as a draft version of a project
+  projectInstallPackage(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.projectInstallPackage(args, extra)
+  }
+
   // List project revisions
   async projectListRevisions(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

@@ -10495,6 +10495,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/package:
+        get:
+            operationId: project.exportPackage
+            summary: Export this version of the project as a package
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/policies/:
         get:
             operationId: projectPolicy.list
@@ -13865,6 +13887,69 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/package/check:
+        post:
+            operationId: project.checkPackage
+            summary: Report what installing a project package on this instance needs
+            tags:
+                - Projects
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                llmProviders:
+                                    type: object
+                                    description: LLM providers of this instance chosen for the package's, by the package's ref
+                                pkg:
+                                    type: object
+                                    description: The project package
+                            required:
+                                - pkg
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/package/install:
+        post:
+            operationId: project.installPackage
+            summary: Install a project package as a draft project, or as a draft version of a project
+            tags:
+                - Projects
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                llmProviders:
+                                    type: object
+                                    description: LLM providers of this instance chosen for the package's, by the package's ref
+                                name:
+                                    type: string
+                                    description: Name of a project of its own; the package's when empty
+                                pkg:
+                                    type: object
+                                    description: The project package
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Project the package becomes the next version of; empty installs a project of its own
+                            required:
+                                - pkg
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

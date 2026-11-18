@@ -2,12 +2,14 @@ package rest
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/api"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/payload"
 	"github.com/crusttech/human/server/system/rest/request"
@@ -111,6 +113,9 @@ type (
 		Unarchive(ctx context.Context, projectID uint64) (*types.Project, error)
 
 		CreateRevision(ctx context.Context, projectID uint64) (*types.Project, error)
+		ExportPackage(ctx context.Context, projectID uint64) (*service.ProjectPackage, error)
+		CheckPackage(ctx context.Context, in service.ProjectPackageInstall) (*service.ProjectPackageCheck, error)
+		InstallPackage(ctx context.Context, in service.ProjectPackageInstall) (*service.ProjectPackageResult, error)
 		ListRevisions(ctx context.Context, projectID uint64) (types.ProjectSet, error)
 		DeploymentPlan(ctx context.Context, projectID uint64) (*types.ProjectDeploymentPlan, error)
 		Publish(ctx context.Context, projectID uint64, req types.PublishRequest) (*types.Project, error)
@@ -355,6 +360,54 @@ func (ctrl *Project) Graph(ctx context.Context, r *request.ProjectGraph) (interf
 func (ctrl *Project) CreateRevision(ctx context.Context, r *request.ProjectCreateRevision) (interface{}, error) {
 	p, err := ctrl.svc.CreateRevision(ctx, r.ProjectID)
 	return ctrl.makePayload(ctx, p, err)
+}
+
+func (ctrl *Project) ExportPackage(ctx context.Context, r *request.ProjectExportPackage) (interface{}, error) {
+	return ctrl.svc.ExportPackage(ctx, r.ProjectID)
+}
+
+func (ctrl *Project) CheckPackage(ctx context.Context, r *request.ProjectCheckPackage) (interface{}, error) {
+	in, err := projectPackageInstall(r.Pkg, 0, "", r.LlmProviders)
+	if err != nil {
+		return nil, err
+	}
+	return ctrl.svc.CheckPackage(ctx, in)
+}
+
+func (ctrl *Project) InstallPackage(ctx context.Context, r *request.ProjectInstallPackage) (interface{}, error) {
+	in, err := projectPackageInstall(r.Pkg, r.ProjectID, r.Name, r.LlmProviders)
+	if err != nil {
+		return nil, err
+	}
+	return ctrl.svc.InstallPackage(ctx, in)
+}
+
+// projectPackageInstall reads a package and the choices made for it out of a
+// request.
+func projectPackageInstall(raw json.RawMessage, projectID uint64, name string, llmProviders map[string]string) (in service.ProjectPackageInstall, err error) {
+	in = service.ProjectPackageInstall{
+		Package:      &service.ProjectPackage{},
+		ProjectID:    projectID,
+		Name:         name,
+		LLMProviders: make(map[uint64]uint64, len(llmProviders)),
+	}
+
+	if len(raw) == 0 {
+		return in, errors.InvalidData("no project package given")
+	}
+	if err = json.Unmarshal(raw, in.Package); err != nil {
+		return in, errors.InvalidData("not a project package: %v", err)
+	}
+
+	for ref, id := range llmProviders {
+		r, _ := strconv.ParseUint(ref, 10, 64)
+		i, _ := strconv.ParseUint(id, 10, 64)
+		if r == 0 || i == 0 {
+			return in, errors.InvalidData("LLM providers are chosen as package ref to provider ID")
+		}
+		in.LLMProviders[r] = i
+	}
+	return in, nil
 }
 
 func (ctrl *Project) ListRevisions(ctx context.Context, r *request.ProjectListRevisions) (interface{}, error) {

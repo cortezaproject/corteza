@@ -528,6 +528,47 @@ type (
 		ProjectID uint64 `json:",string"`
 	}
 
+	ProjectExportPackage struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectCheckPackage struct {
+		// Pkg POST parameter
+		//
+		// The project package
+		Pkg json.RawMessage
+
+		// LlmProviders POST parameter
+		//
+		// LLM providers of this instance chosen for the package's, by the package's ref
+		LlmProviders map[string]string
+	}
+
+	ProjectInstallPackage struct {
+		// Pkg POST parameter
+		//
+		// The project package
+		Pkg json.RawMessage
+
+		// ProjectID POST parameter
+		//
+		// Project the package becomes the next version of; empty installs a project of its own
+		ProjectID uint64 `json:",string"`
+
+		// Name POST parameter
+		//
+		// Name of a project of its own; the package's when empty
+		Name string
+
+		// LlmProviders POST parameter
+		//
+		// LLM providers of this instance chosen for the package's, by the package's ref
+		LlmProviders map[string]string
+	}
+
 	ProjectListRevisions struct {
 		// ProjectID PATH parameter
 		//
@@ -3259,6 +3300,291 @@ func (r *ProjectCreateRevision) Fill(req *http.Request) (err error) {
 			return err
 		}
 
+	}
+
+	return err
+}
+
+// NewProjectExportPackage request
+func NewProjectExportPackage() *ProjectExportPackage {
+	return &ProjectExportPackage{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectExportPackage) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectExportPackage) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectExportPackage) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectCheckPackage request
+func NewProjectCheckPackage() *ProjectCheckPackage {
+	return &ProjectCheckPackage{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectCheckPackage) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"pkg":          r.Pkg,
+		"llmProviders": r.LlmProviders,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectCheckPackage) GetPkg() json.RawMessage {
+	return r.Pkg
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectCheckPackage) GetLlmProviders() map[string]string {
+	return r.LlmProviders
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectCheckPackage) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["pkg[]"]; ok {
+				r.Pkg, err = parseRawJSON(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["pkg"]; ok {
+				r.Pkg, err = parseRawJSON(val)
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["llmProviders[]"]; ok {
+				r.LlmProviders, err = parseMapStringString(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["llmProviders"]; ok {
+				r.LlmProviders, err = parseMapStringString(val)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["pkg[]"]; ok {
+			r.Pkg, err = parseRawJSON(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["pkg"]; ok {
+			r.Pkg, err = parseRawJSON(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["llmProviders[]"]; ok {
+			r.LlmProviders, err = parseMapStringString(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["llmProviders"]; ok {
+			r.LlmProviders, err = parseMapStringString(val)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return err
+}
+
+// NewProjectInstallPackage request
+func NewProjectInstallPackage() *ProjectInstallPackage {
+	return &ProjectInstallPackage{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackage) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"pkg":          r.Pkg,
+		"projectID":    r.ProjectID,
+		"name":         r.Name,
+		"llmProviders": r.LlmProviders,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackage) GetPkg() json.RawMessage {
+	return r.Pkg
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackage) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackage) GetName() string {
+	return r.Name
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackage) GetLlmProviders() map[string]string {
+	return r.LlmProviders
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectInstallPackage) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["pkg[]"]; ok {
+				r.Pkg, err = parseRawJSON(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["pkg"]; ok {
+				r.Pkg, err = parseRawJSON(val)
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["projectID"]; ok && len(val) > 0 {
+				r.ProjectID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["name"]; ok && len(val) > 0 {
+				r.Name, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["llmProviders[]"]; ok {
+				r.LlmProviders, err = parseMapStringString(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["llmProviders"]; ok {
+				r.LlmProviders, err = parseMapStringString(val)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["pkg[]"]; ok {
+			r.Pkg, err = parseRawJSON(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["pkg"]; ok {
+			r.Pkg, err = parseRawJSON(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["name"]; ok && len(val) > 0 {
+			r.Name, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["llmProviders[]"]; ok {
+			r.LlmProviders, err = parseMapStringString(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["llmProviders"]; ok {
+			r.LlmProviders, err = parseMapStringString(val)
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	return err

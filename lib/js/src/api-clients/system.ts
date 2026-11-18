@@ -13114,6 +13114,125 @@ export default class System {
     return `/projects/${projectID}/revision`
   }
 
+  // Export this version of the project as a package
+  async projectExportPackage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectExportPackageEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectExportPackageCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectExportPackage(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectExportPackageEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/package`
+  }
+
+  // Report what installing a project package on this instance needs
+  async projectCheckPackage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { pkg, llmProviders } = (a as KV) || {}
+    if (!pkg) {
+      throw Error('field pkg is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectCheckPackageEndpoint(),
+    }
+    cfg.data = {
+      pkg,
+      llmProviders,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectCheckPackageCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectCheckPackage(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectCheckPackageEndpoint(): string {
+    return '/projects/package/check'
+  }
+
+  // Install a project package as a draft project, or as a draft version of a project
+  async projectInstallPackage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { pkg, projectID, name, llmProviders } = (a as KV) || {}
+    if (!pkg) {
+      throw Error('field pkg is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectInstallPackageEndpoint(),
+    }
+    cfg.data = {
+      pkg,
+      projectID,
+      name,
+      llmProviders,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectInstallPackageCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectInstallPackage(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectInstallPackageEndpoint(): string {
+    return '/projects/package/install'
+  }
+
   // List project revisions
   async projectListRevisions(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID } = (a as KV) || {}
