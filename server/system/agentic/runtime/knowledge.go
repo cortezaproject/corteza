@@ -305,10 +305,11 @@ func knowledgePrompt(kbs []*types.KnowledgeBase, searchable, citing bool) string
 }
 
 // settleCitations reads the run's reply for its markers, keeps what it cites
-// on the reply's message and returns the reply as it is to be shown.
-func settleCitations(msgs []types.AiConversationMessage, reply string, cite *citations) string {
+// on the reply's message and returns the reply as it is to be shown, with
+// those sources.
+func settleCitations(msgs []types.AiConversationMessage, reply string, cite *citations) (string, []types.AiConversationSource) {
 	if cite == nil {
-		return reply
+		return reply, nil
 	}
 	shown, sources := cite.settle(reply)
 	for i := len(msgs) - 1; i >= 0; i-- {
@@ -317,5 +318,5 @@ func settleCitations(msgs []types.AiConversationMessage, reply string, cite *cit
 			break
 		}
 	}
-	return shown
+	return shown, sources
 }

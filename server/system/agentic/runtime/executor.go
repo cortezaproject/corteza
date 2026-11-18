@@ -282,8 +282,9 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// Saved whether or not the run finished: the tool calls that ran did
 	// what they did, and the next turn has to know. A stopped run's request
 	// context is already cancelled, so the save does not use it.
+	var sources []types.AiConversationSource
 	if execResult != nil {
-		execResult.FinalResponse = settleCitations(conversation.Messages[fresh:], execResult.FinalResponse, cite)
+		execResult.FinalResponse, sources = settleCitations(conversation.Messages[fresh:], execResult.FinalResponse, cite)
 	}
 
 	conversation.TokenCount = usage.ContextWindow
@@ -314,6 +315,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		Usage:          usage,
 		SystemPrompt:   compiledPrompt,
 		Status:         StatusComplete,
+		Sources:        sources,
 	}
 	if execResult.Pending != nil {
 		resp.Status = StatusAwaitingApproval

@@ -105,6 +105,7 @@ func TestRun_KnowledgeSearchTool(t *testing.T) {
 	assert.True(t, reply.Sources[0].Cited)
 	assert.Equal(t, uint64(700), reply.Sources[0].AttachmentID)
 	assert.Equal(t, "Refunds are paid within 14 days.", reply.Sources[0].Text)
+	assert.Equal(t, reply.Sources, resp.Sources, "the response carries what the reply keeps")
 }
 
 // Auto-retrieve puts the best passages ahead of the question, as a context
@@ -165,6 +166,7 @@ func TestRun_KnowledgeCitationsOff(t *testing.T) {
 	reply := lastAssistant(t, store)
 	assert.Equal(t, resp.Output, reply.Content)
 	assert.Empty(t, reply.Sources)
+	assert.Empty(t, resp.Sources)
 }
 
 // A reply that cites nothing keeps what it was given, marked uncited; an

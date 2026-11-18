@@ -120,6 +120,9 @@ type (
 		Usage          Usage          `json:"usage"`
 		// SystemPrompt is the prompt the run was compiled with, canary removed.
 		SystemPrompt string `json:"systemPrompt,omitempty"`
+		// Sources are the knowledge passages the reply cites, numbered as its
+		// [n] markers; all it was given, uncited, when it cites none.
+		Sources []types.AiConversationSource `json:"sources,omitempty"`
 
 		// Status is "complete", or "awaiting_approval" when the run stopped to
 		// ask. In the second case Output holds what the agent had to say up to
