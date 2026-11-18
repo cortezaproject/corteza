@@ -104,14 +104,15 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	for _, text := range guardedTexts(req) {
 		if guardResult := r.runGuardCheck(ctx, conversation, text.body, nil); guardResult != nil && guardResult.Blocked {
 			r.record().GuardBlocked(ctx, agent, guardResult.Reason, text.source)
+			details := map[string]any{"categories": guardResult.Categories, "source": text.source}
+			if !req.Private {
+				details["reason"] = guardResult.Reason
+			}
 			r.emitEvent(observability.AgentEvent{
 				ID:        sid(),
 				Timestamp: time.Now(),
 				Event:     "guard.blocked",
-				Details: map[string]any{
-					"reason": guardResult.Reason, "categories": guardResult.Categories,
-					"source": text.source,
-				},
+				Details:   details,
 			})
 			return nil, errGuardBlocked(guardResult.Reason)
 		}
@@ -135,6 +136,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	}
 
 	tc := newTraceCtx(ctx, agent.ID, conversation.ID)
+	tc.Private = req.Private
 	run.TraceID = tc.TraceID
 
 	enforce, err := r.loadEnforcer(ctx, agent, req.ChatbotID, conversation.ID)
@@ -197,7 +199,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		AgentID:        tc.AgentID,
 		UserID:         tc.UserID,
 		ConversationID: tc.ConvID,
-		Details:        map[string]any{"input": req.Input},
+		Details:        tc.text(map[string]any{"inputLength": len(req.Input)}, "input", req.Input),
 	})
 
 	// 4. prompt.build span — system prompt preparation
@@ -271,11 +273,11 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 			AgentID:        tc.AgentID,
 			UserID:         tc.UserID,
 			ConversationID: tc.ConvID,
-			Details: map[string]any{
-				"totalTokens": execResult.Usage.ContextWindow - execResult.InitialTokens,
-				"toolCalls":   len(execResult.ExecutedTools),
-				"response":    execResult.FinalResponse,
-			},
+			Details: tc.text(map[string]any{
+				"totalTokens":    execResult.Usage.ContextWindow - execResult.InitialTokens,
+				"toolCalls":      len(execResult.ExecutedTools),
+				"responseLength": len(execResult.FinalResponse),
+			}, "response", execResult.FinalResponse),
 		})
 	}
 
@@ -1295,7 +1297,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			AgentID:        tc.AgentID,
 			UserID:         tc.UserID,
 			ConversationID: tc.ConvID,
-			Details:        map[string]any{"tool": call.Name, "args": decision.SanitizedArgs},
+			Details:        tc.text(map[string]any{"tool": call.Name}, "args", decision.SanitizedArgs),
 		})
 
 		// A call that leaves out a required argument goes back to the model
@@ -1367,7 +1369,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				AgentID:        tc.AgentID,
 				UserID:         tc.UserID,
 				ConversationID: tc.ConvID,
-				Details:        map[string]any{"tool": call.Name, "error": validErr.Error()},
+				Details:        tc.text(map[string]any{"tool": call.Name}, "error", validErr.Error()),
 			})
 			errMsg := "Validation error: " + validErr.Error()
 			infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
@@ -1409,7 +1411,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 
 		if execErr != nil {
 			toolSpan.Status = observability.StatusError
-			toolSpan.Error = execErr
+			toolSpan.Error = tc.err(execErr)
 		} else {
 			toolSpan.Status = observability.StatusOK
 		}
@@ -1596,6 +1598,28 @@ type traceCtx struct {
 	AgentID string
 	UserID  string
 	ConvID  string
+	// Private: the run's text stays out of its events and spans
+	Private bool
+}
+
+// text is details with key set to value, unless the run is private.
+func (tc traceCtx) text(details map[string]any, key string, value any) map[string]any {
+	if !tc.Private {
+		details[key] = value
+	}
+	return details
+}
+
+// errPrivate stands in for an error whose text a private run keeps out of its
+// spans.
+var errPrivate = fmt.Errorf("failed; the reason is not recorded for this run")
+
+// err is err as a span of the run carries it.
+func (tc traceCtx) err(err error) error {
+	if tc.Private && err != nil {
+		return errPrivate
+	}
+	return err
 }
 
 func newTraceCtx(ctx context.Context, agentID, convID uint64) traceCtx {

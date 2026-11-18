@@ -66,6 +66,10 @@ type (
 		// refused rather than stalling a run nothing will ever come back to.
 		Unattended bool `json:"-"`
 
+		// Private keeps the run's text out of observability events: what was
+		// asked and answered, and tool arguments, results and errors.
+		Private bool `json:"-"`
+
 		// Webapp says someone is chatting in the webapp: a conversation gets a
 		// title once its first reply is written, and a run that does not finish
 		// stores a notice saying why.
