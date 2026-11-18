@@ -22,8 +22,22 @@ icon:
 import:
   back: Back
   buttonLabel: Import
+  allowUnresolved: Import anyway and leave these references as they are
+  creates: 'Adds ({count})'
+  createsNamespace: 'This makes a new namespace with the short name {slug}.'
   import: Import
   invalidFileFormat: File must be a .zip archive.
+  leftovers: 'Here, but not in this file ({count})'
+  leftoversKept: These stay as they are unless you choose to remove them.
+  prune: Remove what is not in this file
+  pruneHint: Removed modules, pages and charts are marked deleted and can be restored. A removed field cannot be brought back, and records no longer show its values.
+  reviewButton: Review
+  reviewFailed: The import could not be reviewed.
+  unresolved: 'Not found on this instance ({count})'
+  unresolvedHint: The file names these, and neither the file nor this instance holds them. Create them here first, or import anyway.
+  update: Update namespace
+  updates: 'Updates ({count})'
+  updatesNamespace: 'A namespace with the short name {slug} is already here. Importing updates it in place.'
   invalidResponse: Server response is missing a session ID.
   slug:
     label: Short name

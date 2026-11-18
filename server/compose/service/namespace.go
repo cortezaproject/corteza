@@ -2,7 +2,9 @@ package service
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
+	"io"
 	"mime/multipart"
 	"strconv"
 	"time"
@@ -59,6 +61,49 @@ type (
 		UpdatedAt time.Time `json:"updatedAt"`
 
 		Nodes envoyx.NodeSet `json:"-"`
+
+		// files are the archive's documents, decoded again for every review
+		// and run: both rewrite the nodes they are given
+		files [][]byte
+	}
+
+	// NamespaceImportReview is what an import would do to this instance
+	NamespaceImportReview struct {
+		// Exists tells the slug names a namespace here, which the import
+		// would update
+		Exists      bool   `json:"exists"`
+		NamespaceID uint64 `json:"namespaceID,string"`
+
+		Creates    []string `json:"creates"`
+		Updates    []string `json:"updates"`
+		Leftovers  []string `json:"leftovers"`
+		Unresolved []string `json:"unresolved"`
+	}
+
+	// NamespaceImportInspector matches a baked import against the store
+	// without writing. It returns what the import would do and a function
+	// that removes the leftovers it found.
+	NamespaceImportInspector func(ctx context.Context, s store.Storer, gg *envoyx.DepGraph, nodes envoyx.NodeSet) (NamespaceImportReview, func(context.Context, store.Storer) error, error)
+
+	NamespaceImportOptions struct {
+		// Update imports into the namespace the slug names, when there is one
+		Update bool
+		// Prune removes what that namespace holds beyond the import
+		Prune bool
+		// AllowUnresolved imports references this instance does not hold as
+		// they are
+		AllowUnresolved bool
+
+		Inspect NamespaceImportInspector
+	}
+
+	// envoyRunHooks let an import look at what it is about to write
+	envoyRunHooks struct {
+		// baked runs before anything is written; the run stops there when it
+		// returns false
+		baked func(gg *envoyx.DepGraph, nodes envoyx.NodeSet) (bool, error)
+		// encoded runs once the import is written
+		encoded func() error
 	}
 
 	namespaceAccessController interface {
@@ -85,7 +130,8 @@ type (
 		CloneFromStore(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, error)
 		CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, types.NamespaceCloneIDs, error)
 		ImportInit(ctx context.Context, f multipart.File, size int64) (namespaceImportSession, error)
-		ImportRun(ctx context.Context, sessionID uint64, dup *types.Namespace) (ns *types.Namespace, err error)
+		ImportCheck(ctx context.Context, sessionID uint64, dup *types.Namespace, opt NamespaceImportOptions) (NamespaceImportReview, error)
+		ImportRun(ctx context.Context, sessionID uint64, dup *types.Namespace, opt NamespaceImportOptions) (ns *types.Namespace, err error)
 		DeleteByID(ctx context.Context, namespaceID uint64) error
 		UndeleteByID(ctx context.Context, namespaceID uint64) error
 	}
@@ -407,7 +453,7 @@ func (svc namespace) cloneFrom(ctx context.Context, src store.Storer, namespaceI
 			}
 
 			aProps.setNamespace(dup)
-			dup, ids, err = svc.envoyRun(ctx, s, nn, targetNs, dup)
+			dup, ids, err = svc.envoyRun(ctx, s, nn, targetNs, dup, envoyRunHooks{})
 			if err != nil {
 				return err
 			}
@@ -446,8 +492,8 @@ func (svc namespace) ImportInit(ctx context.Context, f multipart.File, size int6
 		session namespaceImportSession
 		nodes   envoyx.NodeSet
 
-		esvc = envoyx.Global()
-		nn   envoyx.NodeSet
+		esvc  = envoyx.Global()
+		files [][]byte
 	)
 
 	err = func() error {
@@ -488,18 +534,15 @@ func (svc namespace) ImportInit(ctx context.Context, f multipart.File, size int6
 			}
 			defer f.Close()
 
-			nn, _, err = esvc.Decode(ctx, envoyx.DecodeParams{
-				Type: envoyx.DecodeTypeIO,
-				Params: map[string]any{
-					"reader": f,
-					"mime":   "text/yaml",
-				},
-			})
+			doc, err := io.ReadAll(f)
 			if err != nil {
 				return err
 			}
+			files = append(files, doc)
+		}
 
-			nodes = append(nodes, nn...)
+		if nodes, err = decodeNamespaceImport(ctx, esvc, files); err != nil {
+			return err
 		}
 
 		// store a session for later
@@ -509,6 +552,7 @@ func (svc namespace) ImportInit(ctx context.Context, f multipart.File, size int6
 
 			CreatedAt: *now(),
 			Nodes:     nodes,
+			files:     files,
 		}
 
 		// find the ns node
@@ -534,7 +578,117 @@ func (svc namespace) ImportInit(ctx context.Context, f multipart.File, size int6
 	return session, svc.recordAction(ctx, aProps, NamespaceActionImportInit, err)
 }
 
-func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types.Namespace) (ns *types.Namespace, err error) {
+// decodeNamespaceImport decodes the documents of an import archive
+func decodeNamespaceImport(ctx context.Context, esvc *envoyx.Service, files [][]byte) (nodes envoyx.NodeSet, err error) {
+	for _, doc := range files {
+		nn, _, err := esvc.Decode(ctx, envoyx.DecodeParams{
+			Type: envoyx.DecodeTypeIO,
+			Params: map[string]any{
+				"reader": bytes.NewReader(doc),
+				"mime":   "text/yaml",
+			},
+		})
+		if err != nil {
+			return nil, err
+		}
+		nodes = append(nodes, nn...)
+	}
+	return
+}
+
+// importSession returns the caller's import session with freshly decoded nodes
+func (svc namespace) importSession(ctx context.Context, sessionID uint64) (session namespaceImportSession, err error) {
+	session, ok := namespaceSessionStore[sessionID]
+	if !ok || session.UserID != auth.GetIdentityFromContext(ctx).Identity() {
+		// sessions of other users are out of reach
+		return session, NamespaceErrImportSessionNotFound()
+	}
+
+	if session.files != nil {
+		session.Nodes, err = decodeNamespaceImport(ctx, envoyx.Global(), session.files)
+	}
+	return
+}
+
+// importTarget returns the namespace the slug names here, which the import
+// would update, and nil when it makes a new one
+func (svc namespace) importTarget(ctx context.Context, s store.Storer, dup *types.Namespace, opt NamespaceImportOptions) (dst *types.Namespace, err error) {
+	if !handle.IsValid(dup.Slug) {
+		return nil, NamespaceErrInvalidHandle()
+	}
+	if dup.Slug == "" {
+		return nil, nil
+	}
+
+	dst, err = store.LookupComposeNamespaceBySlug(ctx, s, dup.Slug)
+	if err == store.ErrNotFound {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+
+	if !opt.Update {
+		return nil, NamespaceErrHandleNotUnique()
+	}
+	if dst.ProjectID != 0 {
+		return nil, NamespaceErrImportIntoProject()
+	}
+	if !svc.ac.CanUpdateNamespace(ctx, dst) {
+		return nil, NamespaceErrNotAllowedToUpdate()
+	}
+	if opt.Prune && !svc.ac.CanDeleteNamespace(ctx, dst) {
+		return nil, NamespaceErrNotAllowedToDelete()
+	}
+	return dst, nil
+}
+
+// ImportCheck reports what running the import session under the given name
+// and slug would do, and writes nothing
+func (svc namespace) ImportCheck(ctx context.Context, sessionID uint64, dup *types.Namespace, opt NamespaceImportOptions) (review NamespaceImportReview, err error) {
+	if err = refuseUngoverned(); err != nil {
+		return
+	}
+	if err = svc.canImport(ctx); err != nil {
+		return
+	}
+
+	session, err := svc.importSession(ctx, sessionID)
+	if err != nil {
+		return
+	}
+
+	opt.Update = true
+	opt.Prune = false
+	dst, err := svc.importTarget(ctx, svc.store, dup, opt)
+	if err != nil {
+		return
+	}
+
+	_, _, err = svc.envoyRun(ctx, svc.store, session.Nodes, &types.Namespace{ID: session.NamespaceID, Slug: session.Slug, Name: session.Name}, dup, envoyRunHooks{
+		baked: func(gg *envoyx.DepGraph, nodes envoyx.NodeSet) (bool, error) {
+			review, _, err = opt.Inspect(ctx, svc.store, gg, nodes)
+			return false, err
+		},
+	})
+	if err != nil {
+		return
+	}
+
+	if dst != nil {
+		review.Exists = true
+		review.NamespaceID = dst.ID
+	}
+
+	// lists, never null, for whoever reads the review as JSON
+	for _, l := range []*[]string{&review.Creates, &review.Updates, &review.Leftovers, &review.Unresolved} {
+		if *l == nil {
+			*l = []string{}
+		}
+	}
+	return
+}
+
+func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types.Namespace, opt NamespaceImportOptions) (ns *types.Namespace, err error) {
 	if err = refuseUngoverned(); err != nil {
 		return nil, err
 	}
@@ -554,33 +708,13 @@ func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types
 				return err
 			}
 
-			if !handle.IsValid(dup.Slug) {
-				return NamespaceErrInvalidHandle()
+			if _, err = svc.importTarget(ctx, s, dup, opt); err != nil {
+				return err
 			}
 
-			if dup.Slug != "" {
-				// check for duplicate
-				dstNs, err := store.LookupComposeNamespaceBySlug(ctx, svc.store, dup.Slug)
-				if err != nil && err != store.ErrNotFound {
-					return err
-				}
-				if dstNs != nil {
-					return NamespaceErrHandleNotUnique()
-				}
-			}
-
-			// session
-			var (
-				session namespaceImportSession
-				ok      bool
-			)
-			if session, ok = namespaceSessionStore[sessionID]; !ok {
-				return NamespaceErrImportSessionNotFound()
-			}
-
-			if session.UserID != auth.GetIdentityFromContext(ctx).Identity() {
-				// sessions of other users are out of reach
-				return NamespaceErrImportSessionNotFound()
+			session, err := svc.importSession(ctx, sessionID)
+			if err != nil {
+				return err
 			}
 			defer func() {
 				delete(namespaceSessionStore, sessionID)
@@ -588,7 +722,31 @@ func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types
 
 			aProps.setNamespace(dup)
 
-			newNS, _, err = svc.envoyRun(ctx, s, session.Nodes, &types.Namespace{ID: session.NamespaceID, Slug: session.Slug, Name: session.Name}, dup)
+			var (
+				hooks envoyRunHooks
+				prune func(context.Context, store.Storer) error
+			)
+			if opt.Inspect != nil {
+				hooks.baked = func(gg *envoyx.DepGraph, nodes envoyx.NodeSet) (bool, error) {
+					var review NamespaceImportReview
+					review, prune, err = opt.Inspect(ctx, s, gg, nodes)
+					if err != nil {
+						return false, err
+					}
+					if len(review.Unresolved) > 0 && !opt.AllowUnresolved {
+						return false, NamespaceErrImportUnresolved()
+					}
+					return true, nil
+				}
+				hooks.encoded = func() error {
+					if !opt.Prune || prune == nil {
+						return nil
+					}
+					return prune(ctx, s)
+				}
+			}
+
+			newNS, _, err = svc.envoyRun(ctx, s, session.Nodes, &types.Namespace{ID: session.NamespaceID, Slug: session.Slug, Name: session.Name}, dup, hooks)
 			if err != nil {
 				return err
 			}
@@ -728,7 +886,7 @@ func (svc namespace) canImport(ctx context.Context) error {
 	return nil
 }
 
-func (svc namespace) envoyRun(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, oldNS, newNS *types.Namespace) (ns *types.Namespace, ids types.NamespaceCloneIDs, err error) {
+func (svc namespace) envoyRun(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, oldNS, newNS *types.Namespace, hooks envoyRunHooks) (ns *types.Namespace, ids types.NamespaceCloneIDs, err error) {
 	// Get the NS node
 	oldRef := envoyx.Ref{
 		ResourceType: types.NamespaceResourceType,
@@ -739,6 +897,9 @@ func (svc namespace) envoyRun(ctx context.Context, s store.Storer, nodes envoyx.
 		},
 	}
 	nsNode := envoyx.NodeForRef(oldRef, nodes...)
+	if nsNode == nil {
+		return nil, nil, NamespaceErrImportMissingNamespace()
+	}
 	auxNs := nsNode.Resource.(*types.Namespace)
 
 	// Handle renames and references
@@ -812,6 +973,13 @@ func (svc namespace) envoyRun(ctx context.Context, s store.Storer, nodes envoyx.
 		return
 	}
 
+	if hooks.baked != nil {
+		var write bool
+		if write, err = hooks.baked(gg, nodes); err != nil || !write {
+			return
+		}
+	}
+
 	err = svc.services.envoy.Encode(ctx, envoyx.EncodeParams{
 		Type: envoyx.EncodeTypeStore,
 		Params: map[string]any{
@@ -821,6 +989,12 @@ func (svc namespace) envoyRun(ctx context.Context, s store.Storer, nodes envoyx.
 	}, gg)
 	if err != nil {
 		return
+	}
+
+	if hooks.encoded != nil {
+		if err = hooks.encoded(); err != nil {
+			return
+		}
 	}
 
 	ids = make(types.NamespaceCloneIDs)

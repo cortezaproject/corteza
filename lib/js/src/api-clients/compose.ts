@@ -511,7 +511,7 @@ export default class Compose {
 
   // Run namespace import
   async namespaceImportRun(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { sessionID, name, slug } = (a as KV) || {}
+    const { sessionID, name, slug, update, prune, allowUnresolved } = (a as KV) || {}
     if (!sessionID) {
       throw Error('field sessionID is empty')
     }
@@ -528,6 +528,9 @@ export default class Compose {
     cfg.data = {
       name,
       slug,
+      update,
+      prune,
+      allowUnresolved,
     }
     return this.api()
       .request(cfg)
@@ -552,6 +555,51 @@ export default class Compose {
   namespaceImportRunEndpoint(a: KV): string {
     const { sessionID } = a || {}
     return `/namespace/import/${sessionID}`
+  }
+
+  // Report what a namespace import would do, without importing
+  async namespaceImportCheck(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { sessionID, name, slug } = (a as KV) || {}
+    if (!sessionID) {
+      throw Error('field sessionID is empty')
+    }
+    if (!slug) {
+      throw Error('field slug is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.namespaceImportCheckEndpoint({
+        sessionID,
+      }),
+    }
+    cfg.data = {
+      name,
+      slug,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  namespaceImportCheckCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.namespaceImportCheck(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  namespaceImportCheckEndpoint(a: KV): string {
+    const { sessionID } = a || {}
+    return `/namespace/import/${sessionID}/check`
   }
 
   // Fire compose:namespace trigger

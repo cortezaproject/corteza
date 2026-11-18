@@ -573,7 +573,8 @@
       "notification mention/notify": "notificationMentionNotify",
       "notification mention/users": "notificationMentionUsers",
       "record testScript": "recordTestScript",
-      "module consequences": "moduleConsequences"
+      "module consequences": "moduleConsequences",
+      "namespace importCheck": "namespaceImportCheck"
     },
     "automation": {
       "workflow list": "findWorkflows",

@@ -18,11 +18,13 @@ import (
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/corredor"
+	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/pkg/rbac"
+	"github.com/crusttech/human/server/store"
 	systemEnvoy "github.com/crusttech/human/server/system/envoy"
 	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
@@ -296,6 +298,34 @@ func (ctrl Namespace) ImportInit(ctx context.Context, r *request.NamespaceImport
 	// return ctrl.namespace.ImportInit(ctx, f, r.Upload.Header.Get("content-type"), r.Upload.Size)
 }
 
+// inspectNamespaceImport matches a baked import against the store without
+// writing
+func inspectNamespaceImport(ctx context.Context, s store.Storer, gg *envoyx.DepGraph, nodes envoyx.NodeSet) (out service.NamespaceImportReview, prune func(context.Context, store.Storer) error, err error) {
+	dl := dal.Service()
+	r, err := composeEnvoy.ReviewImport(ctx, s, dl, envoyx.Global(), gg, nodes)
+	if err != nil {
+		return
+	}
+
+	out.Creates = r.Creates
+	out.Updates = r.Updates
+	out.Unresolved = r.Unresolved
+	for _, l := range r.Leftovers {
+		out.Leftovers = append(out.Leftovers, l.Label())
+	}
+
+	prune = func(ctx context.Context, s store.Storer) error {
+		return composeEnvoy.PruneLeftovers(ctx, s, dl, r.Leftovers)
+	}
+	return
+}
+
+func (ctrl Namespace) ImportCheck(ctx context.Context, r *request.NamespaceImportCheck) (interface{}, error) {
+	return ctrl.namespace.ImportCheck(ctx, r.SessionID, &types.Namespace{Name: r.Name, Slug: r.Slug}, service.NamespaceImportOptions{
+		Inspect: inspectNamespaceImport,
+	})
+}
+
 func (ctrl Namespace) ImportRun(ctx context.Context, r *request.NamespaceImportRun) (interface{}, error) {
 	var (
 		dup = &types.Namespace{
@@ -309,7 +339,12 @@ func (ctrl Namespace) ImportRun(ctx context.Context, r *request.NamespaceImportR
 		dup.Slug = fmt.Sprintf("cl_%d", r.SessionID)
 	}
 
-	ns, err := ctrl.namespace.ImportRun(ctx, r.SessionID, dup)
+	ns, err := ctrl.namespace.ImportRun(ctx, r.SessionID, dup, service.NamespaceImportOptions{
+		Update:          r.Update,
+		Prune:           r.Prune,
+		AllowUnresolved: r.AllowUnresolved,
+		Inspect:         inspectNamespaceImport,
+	})
 	if err != nil {
 		return nil, err
 	}

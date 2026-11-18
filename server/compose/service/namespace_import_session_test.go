@@ -33,6 +33,7 @@ func TestNamespaceImportRunForeignSession(t *testing.T) {
 		auth.SetIdentityToContext(ctx, auth.Authenticated(strangerID)),
 		sessionID,
 		&types.Namespace{Name: "stolen"},
+		NamespaceImportOptions{},
 	)
 
 	require.EqualError(t, err, NamespaceErrImportSessionNotFound().Error())

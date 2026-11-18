@@ -3,6 +3,8 @@ errors:
   governedOnly: This instance only allows governed projects, so a namespace is made by creating a project in the Projects console.
   handleNotUnique: handle not unique
   importSessionNotFound: This import session no longer exists. Start the import again.
+  importUnresolved: The file names agents, chatbots or other resources this instance does not hold. Review the import to see which.
+  importIntoProject: This namespace belongs to a project. A project is updated by installing a project package, not by importing a namespace.
   invalidHandle: invalid handle
   invalidID: invalid ID
   notAllowedToCreate: not allowed to create namespaces

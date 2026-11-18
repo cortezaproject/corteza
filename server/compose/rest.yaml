@@ -206,6 +206,33 @@ endpoints:
             - type: string
               name: slug
               title: Imported namespace slug
+            - type: bool
+              name: update
+              title: Update the namespace the slug names instead of refusing it
+            - type: bool
+              name: prune
+              title: Remove what the updated namespace holds that the import does not carry
+            - type: bool
+              name: allowUnresolved
+              title: Import references this instance does not hold as they are
+      - name: importCheck
+        path: '/import/{sessionID}/check'
+        method: POST
+        title: Report what a namespace import would do, without importing
+        parameters:
+          path:
+            - name: sessionID
+              type: uint64
+              required: true
+              title: Import session
+          post:
+            - type: string
+              name: name
+              title: Imported namespace name
+            - type: string
+              name: slug
+              required: true
+              title: Imported namespace slug
       - name: triggerScript
         method: POST
         title: Fire compose:namespace trigger

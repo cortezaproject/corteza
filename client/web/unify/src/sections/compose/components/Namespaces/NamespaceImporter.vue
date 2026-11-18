@@ -54,6 +54,71 @@
             {{ $t('namespace.slug.invalid-handle-characters') }}
           </CFieldMessage>
         </CFormGroup>
+
+        <CNotice v-if="reviewError" tone="negative" data-test-id="namespace-import-review-error">
+          {{ reviewError }}
+        </CNotice>
+      </div>
+
+      <!-- Step 2: What the import does here -->
+      <div
+        v-else-if="step === 2"
+        class="flex flex-col gap-5"
+        data-test-id="namespace-import-review"
+      >
+        <CNotice
+          :tone="review.exists ? 'attention' : 'info'"
+          data-test-id="namespace-import-target"
+        >
+          {{
+            review.exists
+              ? $t('namespace.import.updatesNamespace', { slug })
+              : $t('namespace.import.createsNamespace', { slug })
+          }}
+        </CNotice>
+
+        <div
+          v-for="list in reviewLists"
+          :key="list.key"
+          class="flex flex-col gap-2"
+          :data-test-id="`namespace-import-${list.key}`"
+        >
+          <span class="text-caption">{{ list.title }}</span>
+          <ul class="flex flex-col max-h-40 overflow-y-auto border-t border-surface">
+            <li
+              v-for="item in list.items"
+              :key="item"
+              class="text-body whitespace-normal break-words border-b border-surface py-1"
+            >
+              {{ item }}
+            </li>
+          </ul>
+
+          <template v-if="list.key === 'leftovers'">
+            <CCheckbox
+              v-model="prune"
+              input-id="namespace-import-prune"
+              :label="$t('namespace.import.prune')"
+              :hint="prune ? undefined : $t('namespace.import.leftoversKept')"
+              data-test-id="namespace-import-prune"
+            />
+            <CFieldMessage v-if="prune" tone="attention">
+              {{ $t('namespace.import.pruneHint') }}
+            </CFieldMessage>
+          </template>
+
+          <template v-if="list.key === 'unresolved'">
+            <CFieldMessage tone="attention">
+              {{ $t('namespace.import.unresolvedHint') }}
+            </CFieldMessage>
+            <CCheckbox
+              v-model="allowUnresolved"
+              input-id="namespace-import-allow-unresolved"
+              :label="$t('namespace.import.allowUnresolved')"
+              data-test-id="namespace-import-allow-unresolved"
+            />
+          </template>
+        </div>
       </div>
 
       <template v-if="!importing && step === 1" #footer>
@@ -67,10 +132,34 @@
             @click="onBack"
           />
           <Button
-            :label="$t('namespace.import.import')"
-            icon="pi pi-download"
+            :label="$t('namespace.import.reviewButton')"
+            icon="pi pi-arrow-right"
+            icon-pos="right"
             size="small"
             :disabled="!canImport"
+            :loading="reviewing"
+            data-test-id="namespace-import-review-button"
+            @click="onReview"
+          />
+        </div>
+      </template>
+
+      <template v-if="!importing && step === 2" #footer>
+        <div class="flex items-center justify-between w-full">
+          <Button
+            :label="$t('namespace.import.back')"
+            icon="pi pi-arrow-left"
+            severity="secondary"
+            text
+            size="small"
+            @click="step = 1"
+          />
+          <Button
+            :label="review.exists ? $t('namespace.import.update') : $t('namespace.import.import')"
+            icon="pi pi-download"
+            size="small"
+            :disabled="!canRun"
+            data-test-id="namespace-import-run"
             @click="onImport"
           />
         </div>
@@ -84,7 +173,7 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useFileUpload } from '@planetcrust/human-vue'
 
-const { CFieldMessage, CFileDropZone, CLoadingState } = components
+const { CCheckbox, CFieldMessage, CFileDropZone, CLoadingState, CNotice } = components
 
 const $ComposeAPI = inject('$ComposeAPI')
 const { t } = useI18n()
@@ -99,6 +188,13 @@ const session = ref({})
 const name = ref('')
 const slug = ref('')
 
+// What the server says the import would do under the chosen short name
+const review = ref({})
+const reviewing = ref(false)
+const reviewError = ref('')
+const prune = ref(false)
+const allowUnresolved = ref(false)
+
 // Upload state (from composable)
 const { uploading, uploadError, uploadFileRaw, reset: resetUpload } = useFileUpload()
 
@@ -109,6 +205,19 @@ const slugValid = computed(() => slug.value.length === 0 || slugRegex.test(slug.
 const canImport = computed(() => {
   return name.value.trim().length > 0 && slug.value.trim().length > 0 && slugValid.value
 })
+
+const reviewLists = computed(() =>
+  ['creates', 'updates', 'leftovers', 'unresolved']
+    .map(key => ({
+      key,
+      items: review.value[key] || [],
+      title: t(`namespace.import.${key}`, { count: (review.value[key] || []).length }),
+    }))
+    .filter(list => list.items.length > 0),
+)
+
+// References nothing here holds stop the import until they are let through
+const canRun = computed(() => !(review.value.unresolved || []).length || allowUnresolved.value)
 
 // Methods
 function onDialogHide() {
@@ -123,7 +232,15 @@ function reset() {
   name.value = ''
   slug.value = ''
   importing.value = false
+  resetReview()
   resetUpload()
+}
+
+function resetReview() {
+  review.value = {}
+  reviewError.value = ''
+  prune.value = false
+  allowUnresolved.value = false
 }
 
 function onBack() {
@@ -167,6 +284,24 @@ async function onFilesSelected(files) {
   }
 }
 
+async function onReview() {
+  resetReview()
+  reviewing.value = true
+
+  try {
+    review.value = await $ComposeAPI.namespaceImportCheck({
+      sessionID: session.value.sessionID,
+      name: name.value,
+      slug: slug.value,
+    })
+    step.value = 2
+  } catch (err) {
+    reviewError.value = err?.message || t('namespace.import.reviewFailed')
+  } finally {
+    reviewing.value = false
+  }
+}
+
 async function onImport() {
   importing.value = true
 
@@ -175,6 +310,9 @@ async function onImport() {
       sessionID: session.value.sessionID,
       name: name.value,
       slug: slug.value,
+      update: !!review.value.exists,
+      prune: !!review.value.exists && prune.value,
+      allowUnresolved: allowUnresolved.value,
     })
 
     emit('imported', out)

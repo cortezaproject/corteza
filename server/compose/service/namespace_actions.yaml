@@ -111,6 +111,14 @@ errors:
     message: 'the import session does not exist'
     log: 'could not import namespace {{namespace}}; the import session does not exist'
 
+  - error: importUnresolved
+    message: 'the import names resources this instance does not hold'
+    log: 'could not import namespace {{namespace}}; the import names resources this instance does not hold'
+
+  - error: importIntoProject
+    message: 'the namespace belongs to a project; a project is updated by installing a package'
+    log: 'could not import into namespace {{namespace}}; it belongs to a project'
+
   - error: cloneMultiple
     message: 'not allowed to clone multiple namespaces at once'
     log: 'could not clone namespaces; multiple duplications requested at once'

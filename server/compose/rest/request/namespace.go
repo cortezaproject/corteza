@@ -221,6 +221,38 @@ type (
 		//
 		// Imported namespace slug
 		Slug string
+
+		// Update POST parameter
+		//
+		// Update the namespace the slug names instead of refusing it
+		Update bool
+
+		// Prune POST parameter
+		//
+		// Remove what the updated namespace holds that the import does not carry
+		Prune bool
+
+		// AllowUnresolved POST parameter
+		//
+		// Import references this instance does not hold as they are
+		AllowUnresolved bool
+	}
+
+	NamespaceImportCheck struct {
+		// SessionID PATH parameter
+		//
+		// Import session
+		SessionID uint64 `json:",string"`
+
+		// Name POST parameter
+		//
+		// Imported namespace name
+		Name string
+
+		// Slug POST parameter
+		//
+		// Imported namespace slug
+		Slug string
 	}
 
 	NamespaceTriggerScript struct {
@@ -1088,9 +1120,12 @@ func NewNamespaceImportRun() *NamespaceImportRun {
 // Auditable returns all auditable/loggable parameters
 func (r NamespaceImportRun) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"sessionID": r.SessionID,
-		"name":      r.Name,
-		"slug":      r.Slug,
+		"sessionID":       r.SessionID,
+		"name":            r.Name,
+		"slug":            r.Slug,
+		"update":          r.Update,
+		"prune":           r.Prune,
+		"allowUnresolved": r.AllowUnresolved,
 	}
 }
 
@@ -1109,8 +1144,168 @@ func (r NamespaceImportRun) GetSlug() string {
 	return r.Slug
 }
 
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceImportRun) GetUpdate() bool {
+	return r.Update
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceImportRun) GetPrune() bool {
+	return r.Prune
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceImportRun) GetAllowUnresolved() bool {
+	return r.AllowUnresolved
+}
+
 // Fill processes request and fills internal variables
 func (r *NamespaceImportRun) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["name"]; ok && len(val) > 0 {
+				r.Name, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["slug"]; ok && len(val) > 0 {
+				r.Slug, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["update"]; ok && len(val) > 0 {
+				r.Update, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["prune"]; ok && len(val) > 0 {
+				r.Prune, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["allowUnresolved"]; ok && len(val) > 0 {
+				r.AllowUnresolved, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["name"]; ok && len(val) > 0 {
+			r.Name, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["slug"]; ok && len(val) > 0 {
+			r.Slug, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["update"]; ok && len(val) > 0 {
+			r.Update, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["prune"]; ok && len(val) > 0 {
+			r.Prune, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["allowUnresolved"]; ok && len(val) > 0 {
+			r.AllowUnresolved, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "sessionID")
+		r.SessionID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewNamespaceImportCheck request
+func NewNamespaceImportCheck() *NamespaceImportCheck {
+	return &NamespaceImportCheck{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceImportCheck) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"sessionID": r.SessionID,
+		"name":      r.Name,
+		"slug":      r.Slug,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceImportCheck) GetSessionID() uint64 {
+	return r.SessionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceImportCheck) GetName() string {
+	return r.Name
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceImportCheck) GetSlug() string {
+	return r.Slug
+}
+
+// Fill processes request and fills internal variables
+func (r *NamespaceImportCheck) Fill(req *http.Request) (err error) {
 
 	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
 		err = json.NewDecoder(req.Body).Decode(r)

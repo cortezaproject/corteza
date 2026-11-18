@@ -3,7 +3,6 @@ package commands
 import (
 	"context"
 	"fmt"
-	"sort"
 	"strings"
 
 	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
@@ -85,7 +84,7 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 	}
 
 	if !opt.AllowUnresolved {
-		missing, err := unresolvedRefs(ctx, s, dl, svc, gg)
+		missing, err := composeEnvoy.UnresolvedRefs(ctx, s, dl, svc, gg)
 		if err != nil {
 			return report, err
 		}
@@ -125,53 +124,4 @@ func carried(nodes envoyx.NodeSet, r *envoyx.Node) bool {
 		}
 	}
 	return false
-}
-
-// unresolvedRefs lists the references the graph could not resolve that this
-// instance does not hold either
-func unresolvedRefs(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, gg *envoyx.DepGraph) (out []string, err error) {
-	found := make(map[string]bool)
-	for n, refs := range gg.NodesMissingRefs() {
-		if n.Placeholder {
-			continue
-		}
-		for field, ref := range refs {
-			if ref.Optional || len(ref.Identifiers.Slice) == 0 {
-				continue
-			}
-			// step arguments and the run-as user are resolved when the
-			// workflow is saved
-			if strings.HasPrefix(field, "Steps.") || field == "RunAs" {
-				continue
-			}
-			// agents and chatbots do not travel in an import; the ones page
-			// blocks name are looked up by ResolvePageBlockRefs
-			if ref.ResourceType == types.AgentResourceType || ref.ResourceType == types.ChatbotResourceType {
-				continue
-			}
-
-			key := fmt.Sprintf("%s %v %v", ref.ResourceType, ref.Scope.Identifiers.Slice, ref.Identifiers.Slice)
-			has, ok := found[key]
-			if !ok {
-				var nn envoyx.NodeSet
-				nn, _, err = svc.Decode(ctx, envoyx.DecodeParams{
-					Type:   envoyx.DecodeTypeStore,
-					Params: map[string]any{"storer": s, "dal": dl},
-					Filter: map[string]envoyx.ResourceFilter{
-						ref.ResourceType: {Identifiers: ref.Identifiers, Scope: ref.Scope},
-					},
-				})
-				if err != nil {
-					return nil, fmt.Errorf("cannot look up %s %v: %w", ref.ResourceType, ref.Identifiers.Slice, err)
-				}
-				has = len(nn) > 0
-				found[key] = has
-			}
-			if !has {
-				out = append(out, fmt.Sprintf("%s %v %s: %s %v", n.ResourceType, n.Identifiers.Slice, field, ref.ResourceType, ref.Identifiers.Slice))
-			}
-		}
-	}
-	sort.Strings(out)
-	return
 }

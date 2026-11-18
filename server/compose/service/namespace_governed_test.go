@@ -42,7 +42,10 @@ func TestNamespace_GovernedOnly(t *testing.T) {
 	_, err = svc.ImportInit(me, nil, 0)
 	require.EqualError(t, err, refused, "import upload")
 
-	_, err = svc.ImportRun(me, nextID(), &types.Namespace{Name: "imported"})
+	_, err = svc.ImportCheck(me, nextID(), &types.Namespace{Name: "imported"}, NamespaceImportOptions{})
+	require.EqualError(t, err, refused, "import review")
+
+	_, err = svc.ImportRun(me, nextID(), &types.Namespace{Name: "imported"}, NamespaceImportOptions{})
 	require.EqualError(t, err, refused, "import run")
 
 	governedOnly = func() bool { return false }

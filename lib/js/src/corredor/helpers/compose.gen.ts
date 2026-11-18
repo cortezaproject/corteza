@@ -108,6 +108,12 @@ export default class GeneratedComposeHelper {
     return this.ComposeAPI.namespaceImportRun(args, extra)
   }
 
+  // Report what a namespace import would do, without importing
+  namespaceImportCheck(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'sessionID')
+    return this.ComposeAPI.namespaceImportCheck(args, extra)
+  }
+
   // Fire compose:namespace trigger
   async namespaceTriggerScript(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'namespaceID')

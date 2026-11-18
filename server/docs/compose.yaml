@@ -3806,6 +3806,52 @@ paths:
                         schema:
                             type: object
                             properties:
+                                allowUnresolved:
+                                    type: boolean
+                                    description: Import references this instance does not hold as they are
+                                name:
+                                    type: string
+                                    description: Imported namespace name
+                                prune:
+                                    type: boolean
+                                    description: Remove what the updated namespace holds that the import does not carry
+                                slug:
+                                    type: string
+                                    description: Imported namespace slug
+                                update:
+                                    type: boolean
+                                    description: Update the namespace the slug names instead of refusing it
+                            required:
+                                - name
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /compose/namespace/import/{sessionID}/check:
+        post:
+            operationId: namespace.importCheck
+            summary: Report what a namespace import would do, without importing
+            tags:
+                - Namespaces
+            parameters:
+                - name: sessionID
+                  in: path
+                  required: true
+                  description: Import session
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
                                 name:
                                     type: string
                                     description: Imported namespace name
@@ -3813,7 +3859,7 @@ paths:
                                     type: string
                                     description: Imported namespace slug
                             required:
-                                - name
+                                - slug
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

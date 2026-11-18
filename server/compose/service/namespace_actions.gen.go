@@ -882,6 +882,76 @@ func NamespaceErrImportSessionNotFound(mm ...*namespaceActionProps) *errors.Erro
 	return e
 }
 
+// NamespaceErrImportUnresolved returns "compose:namespace.importUnresolved" as *errors.Error
+//
+// This function is auto-generated.
+func NamespaceErrImportUnresolved(mm ...*namespaceActionProps) *errors.Error {
+	var p = &namespaceActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the import names resources this instance does not hold", nil),
+
+		errors.Meta("type", "importUnresolved"),
+		errors.Meta("resource", "compose:namespace"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(namespaceLogMetaKey{}, "could not import namespace {{namespace}}; the import names resources this instance does not hold"),
+		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "namespace.errors.importUnresolved"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NamespaceErrImportIntoProject returns "compose:namespace.importIntoProject" as *errors.Error
+//
+// This function is auto-generated.
+func NamespaceErrImportIntoProject(mm ...*namespaceActionProps) *errors.Error {
+	var p = &namespaceActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the namespace belongs to a project; a project is updated by installing a package", nil),
+
+		errors.Meta("type", "importIntoProject"),
+		errors.Meta("resource", "compose:namespace"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(namespaceLogMetaKey{}, "could not import into namespace {{namespace}}; it belongs to a project"),
+		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "namespace.errors.importIntoProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // NamespaceErrCloneMultiple returns "compose:namespace.cloneMultiple" as *errors.Error
 //
 // This function is auto-generated.
