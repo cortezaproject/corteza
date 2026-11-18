@@ -336,3 +336,20 @@ func TestPromotionMatchingWritesNothing(t *testing.T) {
 	req.Equal([]int{3, 2, 4}, []int{mods, charts, pages})
 	cleanup(t)
 }
+
+func TestPromotionRefusesANamespaceOfAProject(t *testing.T) {
+	ctx := context.Background()
+	bundle := promoStagingBundle(ctx, t, promoComposeFilter)
+
+	require.NoError(t, promoImport(ctx, t, promoProductionWithMore))
+	ns := promoNamespace(ctx, t, "crm")
+	ns.ProjectID = 42
+	require.NoError(t, store.UpdateComposeNamespace(ctx, defaultStore, ns))
+	before := promoHeld(ctx, t, "crm")
+
+	_, err := promoCLIImportReport(ctx, t, bundle, commands.ImportOptions{Prune: true})
+	require.ErrorContains(t, err, "belong to a project")
+	require.ErrorContains(t, err, "crm")
+	require.ElementsMatch(t, before, promoHeld(ctx, t, "crm"))
+	cleanup(t)
+}

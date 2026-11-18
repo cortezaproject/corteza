@@ -37,7 +37,8 @@ type (
 // ImportNodes imports decoded nodes into the store in one transaction. The
 // instance's roles stand in for the ones the import names without carrying,
 // and a reference that neither the import nor the instance holds refuses the
-// import unless AllowUnresolved.
+// import unless AllowUnresolved. An import that would update a namespace of a
+// project is refused.
 func ImportNodes(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, providers []envoyx.Provider, nodes envoyx.NodeSet, opt ImportOptions) error {
 	_, err := ImportNodesReport(ctx, s, dl, svc, providers, nodes, opt)
 	return err
@@ -98,6 +99,13 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		ep.Params["storer"] = s
 		if err = svc.Prepare(ctx, ep, gg); err != nil {
 			return
+		}
+		owned, err := composeEnvoy.ProjectNamespaces(ctx, s, nodes)
+		if err != nil {
+			return
+		}
+		if len(owned) > 0 {
+			return fmt.Errorf("namespaces that belong to a project change through a project package, not an import: %s", strings.Join(owned, ", "))
 		}
 		if report.Leftovers, err = composeEnvoy.Leftovers(ctx, s, gg, nodes); err != nil {
 			return

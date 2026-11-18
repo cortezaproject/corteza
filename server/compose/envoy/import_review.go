@@ -154,3 +154,24 @@ func UnresolvedRefs(ctx context.Context, s store.Storer, dl dal.FullService, svc
 	sort.Strings(out)
 	return
 }
+
+// ProjectNamespaces names the namespaces a prepared import updates that
+// belong to a project
+func ProjectNamespaces(ctx context.Context, s store.Storer, nodes envoyx.NodeSet) (out []string, err error) {
+	for _, n := range nodes {
+		if n.Placeholder || n.Resource == nil || n.ResourceType != types.NamespaceResourceType {
+			continue
+		}
+
+		ns, err := store.LookupComposeNamespaceByID(ctx, s, n.Resource.GetID())
+		if err == store.ErrNotFound {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		if ns.ProjectID != 0 {
+			out = append(out, ns.Slug)
+		}
+	}
+	return
+}

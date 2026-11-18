@@ -3,6 +3,8 @@ package envoy
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -167,10 +169,22 @@ func TestPromotionLooksAgentsUpInTheNamespacesProject(t *testing.T) {
 	botInProject := promoChatbot(ctx, t, "front_desk", 77)
 
 	bundle := fmt.Sprintf(promoAgentPages, "helper", "helper", "front_desk")
-	_, err := promoCLIImportReport(ctx, t, bundle, commands.ImportOptions{})
+	path := filepath.Join(t.TempDir(), "bundle.yaml")
+	req.NoError(os.WriteFile(path, []byte(bundle), 0o600))
+	nodes, _, err := defaultEnvoy.Decode(ctx, envoyx.DecodeParams{Type: envoyx.DecodeTypeURI, Params: map[string]any{"uri": "file://" + path}})
 	req.NoError(err)
 
-	blocks := promoDeskBlocks(ctx, t)
+	missing, err := envoy.ResolvePageBlockRefs(ctx, defaultStore, nodes)
+	req.NoError(err)
+	req.Empty(missing)
+
+	var blocks types.PageBlocks
+	for _, n := range nodes {
+		if pg, ok := n.Resource.(*types.Page); ok && pg.Handle == "desk" {
+			blocks = pg.Blocks
+		}
+	}
+	req.Len(blocks, 2)
 	req.Equal(promoIDs(inProject.ID)[0], cast.ToString(blocks[0].Options["defaultAgentID"]))
 	req.Equal(promoIDs(botInProject.ID), cast.ToStringSlice(blocks[1].Options["chatbotIDs"]))
 	cleanup(t)
