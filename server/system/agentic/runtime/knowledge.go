@@ -265,13 +265,14 @@ func nonEmpty(ss ...string) []string {
 }
 
 // citesKnowledge reports whether a run numbers its knowledge for the reply
-// to cite: the agent's Citations rule is on, and someone reads the reply — a
-// person in the webapp or a chatbot's visitor, not an automation.
+// to cite: the agent's Citations rule is on, and the reply is read where its
+// sources are shown — the webapp's chat, not a chatbot widget or an
+// automation.
 func citesKnowledge(agent *types.Agent, req *AgentRequest) bool {
 	if on := agent.Behavior.PlatformRules.Citations; on != nil && !*on {
 		return false
 	}
-	return !req.Unattended || req.ChatbotID != 0
+	return !req.Unattended
 }
 
 // knowledgePrompt tells the model what knowledge it has and how to use it.

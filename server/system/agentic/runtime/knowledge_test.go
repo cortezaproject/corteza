@@ -170,7 +170,7 @@ func TestRun_KnowledgeCitationsOff(t *testing.T) {
 }
 
 // A reply that cites nothing keeps what it was given, marked uncited; an
-// automation run cites nothing at all, a chatbot's visitor does get sources.
+// automation run and a chatbot's, whose widget shows no sources, cite nothing.
 func TestCitations_Settle(t *testing.T) {
 	c := newCitations(true)
 	c.add(refundHits)
@@ -188,5 +188,5 @@ func TestCitations_Settle(t *testing.T) {
 	on := knowledgeAgent(nil)
 	assert.True(t, citesKnowledge(on, &AgentRequest{}))
 	assert.False(t, citesKnowledge(on, &AgentRequest{Unattended: true}))
-	assert.True(t, citesKnowledge(on, &AgentRequest{Unattended: true, ChatbotID: 5}))
+	assert.False(t, citesKnowledge(on, &AgentRequest{Unattended: true, ChatbotID: 5}))
 }
