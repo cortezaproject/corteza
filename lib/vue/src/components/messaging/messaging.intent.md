@@ -95,7 +95,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   link to another site opens in a new tab. `headerTo` draws the
   header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere as a
   labelled button (Room details, Conversation details) and leaves it out of
-  the header.
+  the header; without `toolsTo` the header's own ⓘ is the way in.
 - `CMessagingAssistantCard.vue` — an assistant's answer to a message that
   tagged @Human (`meta.assistant` on a message nobody wrote): a violet
   tinted card naming the assistant, the time and who asked. While it works,
@@ -181,7 +181,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   conversation while `messaging.assistant.disabled` is off, and is sent as
   the chip `data-id="human"`, drawn violet. The server answers it once per
   message; typed without picking, it is text. The card's answer is the
-  message's body read back as text and rendered as Markdown, sanitised; the
+  message's body read back as text and rendered as Markdown with raw HTML
+  off, no pictures and no classes, its links opening in a new tab; the
   card shows only the steps the server put in the message, and never the
   model's reasoning.
 - A mention is a chip the server reads: only the room's people are offered,

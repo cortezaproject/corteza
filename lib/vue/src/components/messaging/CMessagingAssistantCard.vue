@@ -67,7 +67,7 @@
         <i class="pi pi-exclamation-circle mt-0.5 text-xs" aria-hidden="true" />
         <span class="whitespace-normal break-words">{{ failedText }}</span>
       </p>
-      <!-- Markdown, rendered and made safe here -->
+      <!-- Markdown, rendered here with no HTML, picture or class of its own -->
       <div
         v-else
         class="assistant-answer rt-content break-words [overflow-wrap:anywhere]"
@@ -82,7 +82,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { renderMarkdown, sanitizeHtml } from '@planetcrust/human-js'
+import { renderMarkdown } from '@planetcrust/human-js'
 import CChatTrail from '../agent/CChatTrail.vue'
 import { formatDuration, stepLabel, type ChatStep, type ChatTrailEntry } from '../agent/chatRun'
 import { htmlToText } from './rooms'
@@ -138,14 +138,31 @@ const summary = computed(() => {
   return parts.join(' · ')
 })
 
-const REASONS = ['failed', 'denied', 'unavailable', 'interrupted']
+const REASONS = ['failed', 'denied', 'unavailable', 'interrupted', 'busy']
 const failedText = computed(() =>
   t(
     `messaging.assistant.reasons.${REASONS.includes(props.reply.reason || '') ? props.reply.reason : 'failed'}`,
   ),
 )
 
-const answer = computed(() => sanitizeHtml(renderMarkdown(htmlToText(props.body || ''))))
+// The answer's Markdown as HTML: HTML written in it shows as text, no
+// picture is fetched and no class restyles the page; a link opens in a new
+// tab with no opener and no referrer, marked nofollow.
+function answerHTML(body: string): string {
+  const html = renderMarkdown(htmlToText(body), { html: false })
+  if (!html) return ''
+  const tpl = document.createElement('template')
+  tpl.innerHTML = html
+  tpl.content.querySelectorAll('img').forEach(el => el.remove())
+  tpl.content.querySelectorAll('[class]').forEach(el => el.removeAttribute('class'))
+  tpl.content.querySelectorAll('a').forEach(a => {
+    a.setAttribute('target', '_blank')
+    a.setAttribute('rel', 'noopener noreferrer nofollow')
+  })
+  return tpl.innerHTML
+}
+
+const answer = computed(() => answerHTML(props.body || ''))
 
 // How long it has been working, counted while it does.
 const now = ref(Date.now())

@@ -6,6 +6,7 @@ assistant:
     failed: Could not answer
     working: Working…
   reasons:
+    busy: "This could not be answered right now: too many questions are waiting here, or you have asked many in a short time. Ask again in a few minutes."
     denied: This could not be answered, because the access it was asked with does not include running this assistant. An administrator grants Run on the assistant.
     failed: This could not be answered. Ask again in a moment.
     interrupted: The answer was cut off when the server restarted. Ask again.
