@@ -27,18 +27,24 @@ type (
 		Undelete(context.Context, *request.WorkflowUndelete) (interface{}, error)
 		Test(context.Context, *request.WorkflowTest) (interface{}, error)
 		Exec(context.Context, *request.WorkflowExec) (interface{}, error)
+		Export(context.Context, *request.WorkflowExport) (interface{}, error)
+		ImportCheck(context.Context, *request.WorkflowImportCheck) (interface{}, error)
+		ImportRun(context.Context, *request.WorkflowImportRun) (interface{}, error)
 	}
 
 	// HTTP API interface
 	Workflow struct {
-		List     func(http.ResponseWriter, *http.Request)
-		Create   func(http.ResponseWriter, *http.Request)
-		Update   func(http.ResponseWriter, *http.Request)
-		Read     func(http.ResponseWriter, *http.Request)
-		Delete   func(http.ResponseWriter, *http.Request)
-		Undelete func(http.ResponseWriter, *http.Request)
-		Test     func(http.ResponseWriter, *http.Request)
-		Exec     func(http.ResponseWriter, *http.Request)
+		List        func(http.ResponseWriter, *http.Request)
+		Create      func(http.ResponseWriter, *http.Request)
+		Update      func(http.ResponseWriter, *http.Request)
+		Read        func(http.ResponseWriter, *http.Request)
+		Delete      func(http.ResponseWriter, *http.Request)
+		Undelete    func(http.ResponseWriter, *http.Request)
+		Test        func(http.ResponseWriter, *http.Request)
+		Exec        func(http.ResponseWriter, *http.Request)
+		Export      func(http.ResponseWriter, *http.Request)
+		ImportCheck func(http.ResponseWriter, *http.Request)
+		ImportRun   func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -172,6 +178,54 @@ func NewWorkflow(h WorkflowAPI) *Workflow {
 
 			api.Send(w, r, value)
 		},
+		Export: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewWorkflowExport()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Export(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		ImportCheck: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewWorkflowImportCheck()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ImportCheck(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		ImportRun: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewWorkflowImportRun()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ImportRun(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -186,5 +240,8 @@ func (h Workflow) MountRoutes(r chi.Router, middlewares ...func(http.Handler) ht
 		r.Post("/workflows/{workflowID}/undelete", h.Undelete)
 		r.Post("/workflows/{workflowID}/test", h.Test)
 		r.Post("/workflows/{workflowID}/exec", h.Exec)
+		r.Get("/workflows/export/{filename}.yaml", h.Export)
+		r.Post("/workflows/import/check", h.ImportCheck)
+		r.Post("/workflows/import/run", h.ImportRun)
 	})
 }

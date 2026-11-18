@@ -20,6 +20,7 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 		panicOnConflict   bool
 		allowUnresolved   bool
 		prune             bool
+		copyWorkflows     bool
 	)
 
 	cmd := &cobra.Command{
@@ -29,7 +30,11 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 			"holds are matched to this instance's by handle or ID; references to\n" +
 			"resources neither the import nor this instance holds refuse the import.\n" +
 			"What a namespace the import updates holds beyond it is listed and kept;\n" +
-			"--prune removes it.",
+			"--prune removes it. Workflows are matched among the workflows of no\n" +
+			"project; an updated workflow keeps only the triggers the import carries\n" +
+			"for it, and keeps its own when the import carries none.\n" +
+			"--copy-existing-workflows imports a workflow this instance holds as a\n" +
+			"copy next to it, under a free handle.",
 
 		Run: func(cmd *cobra.Command, args []string) {
 			// Init all of the sub services
@@ -82,7 +87,7 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 				// providers = append(providers, auxProviders...)
 			}
 
-			opt := ImportOptions{AllowUnresolved: allowUnresolved, Prune: prune}
+			opt := ImportOptions{AllowUnresolved: allowUnresolved, Prune: prune, CopyExistingWorkflows: copyWorkflows}
 			if replaceOnConflict {
 				opt.Envoy.MergeAlg = envoyx.OnConflictReplace
 			}
@@ -96,6 +101,7 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 			report, err := ImportNodesReport(ctx, s, dalSvc, envoySvc, providers, nodes, opt)
 			cli.HandleError(err)
 			printLeftovers(cmd.OutOrStdout(), report)
+			printWorkflowCopies(cmd.OutOrStdout(), report)
 		},
 	}
 
@@ -134,7 +140,26 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 		"remove what the updated namespaces hold that the import does not carry",
 	)
 
+	cmd.Flags().BoolVar(
+		&copyWorkflows,
+		"copy-existing-workflows",
+		false,
+		"import a workflow this instance holds as a copy next to it (<handle>_copy) instead of replacing it",
+	)
+
 	return cmd
+}
+
+// printWorkflowCopies lists the workflows imported as copies
+func printWorkflowCopies(w io.Writer, report ImportReport) {
+	if len(report.Workflows.Copied) == 0 {
+		return
+	}
+
+	fmt.Fprintln(w, "workflows imported as copies:")
+	for _, c := range report.Workflows.Copied {
+		fmt.Fprintf(w, "  %s -> %s\n", c.CopyOf, c.Handle)
+	}
 }
 
 // printLeftovers lists what the import left in, or removed from, the

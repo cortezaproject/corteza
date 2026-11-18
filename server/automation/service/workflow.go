@@ -579,6 +579,38 @@ func (svc *workflow) SyncProject(ctx context.Context, projectID uint64) error {
 	return svc.services.triggers.registerWorkflows(ctx, set...)
 }
 
+// SyncWorkflows brings the given workflows' cache entries and trigger
+// registrations in line with the store, whatever state each is in: an enabled
+// one fires with the triggers it holds now, a disabled or deleted one does not.
+func (svc *workflow) SyncWorkflows(ctx context.Context, workflowIDs ...uint64) error {
+	if len(workflowIDs) == 0 {
+		return nil
+	}
+
+	set, _, err := store.SearchAutomationWorkflows(ctx, svc.store, types.WorkflowFilter{
+		WorkflowID:  id.Strings(workflowIDs...),
+		Deleted:     filter.StateInclusive,
+		Disabled:    filter.StateInclusive,
+		SubWorkflow: filter.StateInclusive,
+	})
+	if err != nil {
+		return err
+	}
+
+	for _, wf := range set {
+		var g *wfexec.Graph
+		if wf.Executable() {
+			if g, err = svc.validateWorkflow(ctx, wf); err != nil {
+				return err
+			}
+		}
+
+		svc.updateCache(wf, g)
+	}
+
+	return svc.services.triggers.registerWorkflows(ctx, set...)
+}
+
 // updateCache
 func (svc *workflow) updateCache(wf *types.Workflow, g *wfexec.Graph) {
 	defer svc.services.muxCache.Unlock()

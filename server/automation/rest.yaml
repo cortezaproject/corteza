@@ -190,6 +190,39 @@ endpoints:
             - { name: trace, type: bool, title: 'Trace workflow execution' }
             - { name: wait, type: bool, title: 'Wait for workflow to complete' }
             - { name: async, type: bool, title: 'Execute step and return immediately' }
+      - name: export
+        method: GET
+        title: Export workflows with their triggers as a YAML file; module and namespace IDs travel as handles
+        path: '/export/{filename}.yaml'
+        parameters:
+          path:
+            - { name: filename, type: string, required: true, title: 'Output file name' }
+          get:
+            - { name: workflowID, type: '[]string', required: true, title: 'Workflows to export' }
+      - name: importCheck
+        method: POST
+        title: Report what a workflow file holds and what this instance already has, without importing
+        path: '/import/check'
+        parameters:
+          post:
+            - { name: upload, type: '*multipart.FileHeader', required: true, title: 'Workflow file (YAML)' }
+      - name: importRun
+        method: POST
+        title: Import a workflow file in one transaction
+        path: '/import/run'
+        parameters:
+          post:
+            - { name: upload, type: '*multipart.FileHeader', required: true, title: 'Workflow file (YAML)' }
+            - {
+                name: modes,
+                type: string,
+                title: 'JSON object of workflow handle to update, copy or skip; a workflow not listed is updated',
+              }
+            - {
+                name: allowUnresolved,
+                type: bool,
+                title: 'Import references this instance does not hold as they are',
+              }
 
   - title: Triggers
     path: '/triggers'

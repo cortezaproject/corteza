@@ -97,6 +97,24 @@ export default class GeneratedAutomationHelper {
     return this.AutomationAPI.workflowExec(args, extra)
   }
 
+  // Export workflows with their triggers as a YAML file; module and namespace IDs travel as handles
+  workflowExport(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.AutomationAPI.workflowExport(args, extra)
+  }
+
+  // Report what a workflow file holds and what this instance already has, without importing
+  workflowImportCheck(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.AutomationAPI.workflowImportCheck(args, extra)
+  }
+
+  // Import a workflow file in one transaction
+  workflowImportRun(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.AutomationAPI.workflowImportRun(args, extra)
+  }
+
   // List triggers
   // Mirrors AutomationAPI.triggerList.
   findTriggers(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

@@ -7,6 +7,7 @@ import (
 	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/store"
@@ -32,6 +33,12 @@ func (d StoreDecoder) makeWorkflowFilter(scope *envoyx.Node, refs map[string]*en
 
 	if len(hh) > 0 {
 		out.Handle = hh[0]
+	}
+
+	// a workflow asked for by ID or handle is found whatever its state
+	if len(ids) > 0 || len(hh) > 0 {
+		out.Disabled = filter.StateInclusive
+		out.SubWorkflow = filter.StateInclusive
 	}
 
 	return
@@ -112,6 +119,7 @@ func (d StoreDecoder) extendedWorkflowDecoder(ctx context.Context, s store.Store
 
 		triggers, err := d.decodeTrigger(ctx, s, dl, types.TriggerFilter{
 			WorkflowID: id.Strings(wf.ID),
+			Disabled:   filter.StateInclusive,
 		})
 		if err != nil {
 			return nil, err

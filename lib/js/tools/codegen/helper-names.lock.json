@@ -621,7 +621,10 @@
       "run list": "findRuns",
       "run read": "findRunByID",
       "ngAutomation stopExecution": "ngAutomationStopExecution",
-      "ngAutomation scriptTest": "ngAutomationScriptTest"
+      "ngAutomation scriptTest": "ngAutomationScriptTest",
+      "workflow export": "workflowExport",
+      "workflow importCheck": "workflowImportCheck",
+      "workflow importRun": "workflowImportRun"
     }
   },
   "curated": {

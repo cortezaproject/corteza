@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
 	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
@@ -22,6 +23,10 @@ type (
 
 		// Prune removes what the namespaces the import updates hold beyond it
 		Prune bool
+
+		// CopyExistingWorkflows imports a workflow this instance holds as a
+		// copy next to it instead of replacing it
+		CopyExistingWorkflows bool
 	}
 
 	ImportReport struct {
@@ -31,6 +36,9 @@ type (
 
 		// Pruned tells the leftovers were removed
 		Pruned bool
+
+		// Workflows lists what the import did with each workflow
+		Workflows automationEnvoy.WorkflowImportResult
 	}
 )
 
@@ -38,7 +46,9 @@ type (
 // instance's roles stand in for the ones the import names without carrying,
 // and a reference that neither the import nor the instance holds refuses the
 // import unless AllowUnresolved. An import that would update a namespace of a
-// project is refused.
+// project is refused. A workflow is matched among the workflows of no project;
+// an updated one keeps only the triggers the import carries for it, unless the
+// import carries none.
 func ImportNodes(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, providers []envoyx.Provider, nodes envoyx.NodeSet, opt ImportOptions) error {
 	_, err := ImportNodesReport(ctx, s, dl, svc, providers, nodes, opt)
 	return err
@@ -52,6 +62,18 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		"storer":          s,
 		"dal":             dl,
 		"allowUnresolved": opt.AllowUnresolved,
+	}
+
+	workflowMode := automationEnvoy.WorkflowModeUpdate
+	switch {
+	case opt.CopyExistingWorkflows:
+		workflowMode = automationEnvoy.WorkflowModeCopy
+	case opt.Envoy.MergeAlg == envoyx.OnConflictSkip:
+		workflowMode = automationEnvoy.WorkflowModeSkip
+	}
+	workflows, nodes, err := automationEnvoy.PlanWorkflowImport(ctx, s, nodes, nil, workflowMode)
+	if err != nil {
+		return
 	}
 
 	roles, _, err := svc.Decode(ctx, envoyx.DecodeParams{
@@ -100,6 +122,9 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		if err = svc.Prepare(ctx, ep, gg); err != nil {
 			return
 		}
+		if err = workflows.Settle(ctx, s, 0); err != nil {
+			return
+		}
 		owned, err := composeEnvoy.ProjectNamespaces(ctx, s, nodes)
 		if err != nil {
 			return
@@ -113,6 +138,9 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		if err = svc.Encode(ctx, ep, gg); err != nil {
 			return
 		}
+		if err = workflows.ReplaceTriggers(ctx, s, false); err != nil {
+			return
+		}
 		if opt.Prune && len(report.Leftovers) > 0 {
 			if err = composeEnvoy.PruneLeftovers(ctx, s, dl, report.Leftovers); err != nil {
 				return
@@ -121,6 +149,9 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		}
 		return
 	})
+	if err == nil {
+		report.Workflows = workflows.Result()
+	}
 	return
 }
 

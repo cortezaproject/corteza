@@ -12,6 +12,7 @@ import (
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/filter"
+	sysTypes "github.com/crusttech/human/server/system/types"
 )
 
 type (
@@ -31,11 +32,17 @@ type (
 			FindByID(ctx context.Context, namespaceID, moduleID uint64) (*cmpTypes.Module, error)
 		}
 
+		// syncWorkflows brings imported workflows' trigger registrations in
+		// line with the store
+		syncWorkflows func(ctx context.Context, workflowIDs ...uint64) error
+
 		ac workflowAccessControl
 	}
 
 	workflowAccessControl interface {
 		CanGrant(context.Context) bool
+		CanCreateWorkflow(context.Context) bool
+		CanImpersonateUser(context.Context, *sysTypes.User) bool
 
 		CanUpdateWorkflow(context.Context, *types.Workflow) bool
 		CanDeleteWorkflow(context.Context, *types.Workflow) bool
@@ -74,6 +81,7 @@ func (Workflow) New() *Workflow {
 	ctrl := &Workflow{}
 	ctrl.workflow = service.DefaultWorkflow
 	ctrl.svcModule = cmpService.DefaultModule
+	ctrl.syncWorkflows = service.DefaultWorkflow.SyncWorkflows
 	ctrl.ac = service.DefaultAccessControl
 	return ctrl
 }

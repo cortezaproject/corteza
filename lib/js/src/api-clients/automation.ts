@@ -528,6 +528,129 @@ export default class Automation {
     return `/workflows/${workflowID}/exec`
   }
 
+  // Export workflows with their triggers as a YAML file; module and namespace IDs travel as handles
+  async workflowExport(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { filename, workflowID } = (a as KV) || {}
+    if (!filename) {
+      throw Error('field filename is empty')
+    }
+    if (!workflowID) {
+      throw Error('field workflowID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.workflowExportEndpoint({
+        filename,
+      }),
+    }
+    cfg.params = {
+      workflowID,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  workflowExportCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.workflowExport(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  workflowExportEndpoint(a: KV): string {
+    const { filename } = a || {}
+    return `/workflows/export/${filename}.yaml`
+  }
+
+  // Report what a workflow file holds and what this instance already has, without importing
+  async workflowImportCheck(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { upload } = (a as KV) || {}
+    if (!upload) {
+      throw Error('field upload is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.workflowImportCheckEndpoint(),
+    }
+    cfg.data = {
+      upload,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  workflowImportCheckCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.workflowImportCheck(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  workflowImportCheckEndpoint(): string {
+    return '/workflows/import/check'
+  }
+
+  // Import a workflow file in one transaction
+  async workflowImportRun(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { upload, modes, allowUnresolved } = (a as KV) || {}
+    if (!upload) {
+      throw Error('field upload is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.workflowImportRunEndpoint(),
+    }
+    cfg.data = {
+      upload,
+      modes,
+      allowUnresolved,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  workflowImportRunCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.workflowImportRun(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  workflowImportRunEndpoint(): string {
+    return '/workflows/import/run'
+  }
+
   // List triggers
   async triggerList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

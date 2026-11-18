@@ -283,6 +283,42 @@ type (
 		// Execute step and return immediately
 		Async bool
 	}
+
+	WorkflowExport struct {
+		// Filename PATH parameter
+		//
+		// Output file name
+		Filename string
+
+		// WorkflowID GET parameter
+		//
+		// Workflows to export
+		WorkflowID []string
+	}
+
+	WorkflowImportCheck struct {
+		// Upload POST parameter
+		//
+		// Workflow file (YAML)
+		Upload *multipart.FileHeader
+	}
+
+	WorkflowImportRun struct {
+		// Upload POST parameter
+		//
+		// Workflow file (YAML)
+		Upload *multipart.FileHeader
+
+		// Modes POST parameter
+		//
+		// JSON object of workflow handle to update, copy or skip; a workflow not listed is updated
+		Modes string
+
+		// AllowUnresolved POST parameter
+		//
+		// Import references this instance does not hold as they are
+		AllowUnresolved bool
+	}
 )
 
 // NewWorkflowList request
@@ -1484,6 +1520,219 @@ func (r *WorkflowExec) Fill(req *http.Request) (err error) {
 			return err
 		}
 
+	}
+
+	return err
+}
+
+// NewWorkflowExport request
+func NewWorkflowExport() *WorkflowExport {
+	return &WorkflowExport{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowExport) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"filename":   r.Filename,
+		"workflowID": r.WorkflowID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowExport) GetFilename() string {
+	return r.Filename
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowExport) GetWorkflowID() []string {
+	return r.WorkflowID
+}
+
+// Fill processes request and fills internal variables
+func (r *WorkflowExport) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["workflowID[]"]; ok {
+			r.WorkflowID, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["workflowID"]; ok {
+			r.WorkflowID, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "filename")
+		r.Filename, err = val, nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewWorkflowImportCheck request
+func NewWorkflowImportCheck() *WorkflowImportCheck {
+	return &WorkflowImportCheck{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowImportCheck) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"upload": r.Upload,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowImportCheck) GetUpload() *multipart.FileHeader {
+	return r.Upload
+}
+
+// Fill processes request and fills internal variables
+func (r *WorkflowImportCheck) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			// Ignoring upload as its handled in the POST params section
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if _, r.Upload, err = req.FormFile("upload"); err != nil {
+			return fmt.Errorf("error processing uploaded file: %w", err)
+		}
+
+	}
+
+	return err
+}
+
+// NewWorkflowImportRun request
+func NewWorkflowImportRun() *WorkflowImportRun {
+	return &WorkflowImportRun{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowImportRun) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"upload":          r.Upload,
+		"modes":           r.Modes,
+		"allowUnresolved": r.AllowUnresolved,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowImportRun) GetUpload() *multipart.FileHeader {
+	return r.Upload
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowImportRun) GetModes() string {
+	return r.Modes
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowImportRun) GetAllowUnresolved() bool {
+	return r.AllowUnresolved
+}
+
+// Fill processes request and fills internal variables
+func (r *WorkflowImportRun) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			// Ignoring upload as its handled in the POST params section
+
+			if val, ok := req.MultipartForm.Value["modes"]; ok && len(val) > 0 {
+				r.Modes, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["allowUnresolved"]; ok && len(val) > 0 {
+				r.AllowUnresolved, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if _, r.Upload, err = req.FormFile("upload"); err != nil {
+			return fmt.Errorf("error processing uploaded file: %w", err)
+		}
+
+		if val, ok := req.Form["modes"]; ok && len(val) > 0 {
+			r.Modes, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["allowUnresolved"]; ok && len(val) > 0 {
+			r.AllowUnresolved, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	return err

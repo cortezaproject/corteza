@@ -1700,3 +1700,89 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /automation/workflows/export/{filename}.yaml:
+        get:
+            operationId: workflow.export
+            summary: Export workflows with their triggers as a YAML file; module and namespace IDs travel as handles
+            tags:
+                - Workflows
+            parameters:
+                - name: filename
+                  in: path
+                  required: true
+                  description: Output file name
+                  schema:
+                    type: string
+                - name: workflowID
+                  in: query
+                  required: true
+                  description: Workflows to export
+                  schema:
+                    type: array
+                    items:
+                        type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /automation/workflows/import/check:
+        post:
+            operationId: workflow.importCheck
+            summary: Report what a workflow file holds and what this instance already has, without importing
+            tags:
+                - Workflows
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            properties:
+                                upload:
+                                    type: string
+                                    format: binary
+                                    description: Workflow file (YAML)
+                            required:
+                                - upload
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /automation/workflows/import/run:
+        post:
+            operationId: workflow.importRun
+            summary: Import a workflow file in one transaction
+            tags:
+                - Workflows
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            properties:
+                                allowUnresolved:
+                                    type: boolean
+                                    description: Import references this instance does not hold as they are
+                                modes:
+                                    type: string
+                                    description: JSON object of workflow handle to update, copy or skip; a workflow not listed is updated
+                                upload:
+                                    type: string
+                                    format: binary
+                                    description: Workflow file (YAML)
+                            required:
+                                - upload
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object

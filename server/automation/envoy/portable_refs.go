@@ -329,29 +329,69 @@ func kindLabel(kind string) string {
 	return kind
 }
 
-func unresolvedErr(p envoyx.EncodeParams, missing []string) error {
+// UnresolvedRef is a reference a workflow or a trigger holds that neither the
+// import nor this instance resolves
+type UnresolvedRef struct {
+	// Workflow is the handle, or the name, of the workflow holding it
+	Workflow string `json:"workflow"`
+
+	// In is where it sits: a step argument ("step"), a trigger constraint
+	// ("trigger") or the workflow's run-as user ("workflow")
+	In string `json:"in"`
+
+	// StepID is the step holding the argument, or the step the trigger starts
+	StepID uint64 `json:"stepID,string,omitempty"`
+
+	// Argument is the step argument, the constraint or "runAs"
+	Argument string `json:"argument"`
+
+	// Kind is what the reference names: module, namespace, user, ...
+	Kind string `json:"kind"`
+
+	Value string `json:"value"`
+}
+
+const (
+	unresolvedInStep     = "step"
+	unresolvedInTrigger  = "trigger"
+	unresolvedInWorkflow = "workflow"
+)
+
+func (u UnresolvedRef) String() string {
+	switch u.In {
+	case unresolvedInWorkflow:
+		return fmt.Sprintf("run as: user %q", u.Value)
+	case unresolvedInTrigger:
+		return fmt.Sprintf("constraint %s: %s %q", u.Argument, u.Kind, u.Value)
+	default:
+		return fmt.Sprintf("step %d argument %s: %s %q", u.StepID, u.Argument, u.Kind, u.Value)
+	}
+}
+
+func unresolvedErr(p envoyx.EncodeParams, missing []UnresolvedRef) error {
 	if len(missing) == 0 {
 		return nil
 	}
 	if allow, _ := p.Params[paramsKeyAllowUnresolved].(bool); allow {
 		return nil
 	}
-	return fmt.Errorf("not found in the import or on this instance: %s", strings.Join(missing, "; "))
+	ss := make([]string, len(missing))
+	for i, m := range missing {
+		ss[i] = m.String()
+	}
+	return fmt.Errorf("not found in the import or on this instance: %s", strings.Join(ss, "; "))
 }
 
-// resolveWorkflowRefs points the steps' constant resource arguments at this
-// instance
-func (e StoreEncoder) resolveWorkflowRefs(ctx context.Context, p envoyx.EncodeParams, s store.Storer, n *envoyx.Node, tree envoyx.Traverser) (err error) {
-	wf, ok := n.Resource.(*types.Workflow)
-	if !ok {
-		return
-	}
+// resolveFn returns the ID a reference stands for here (see refResolver.resolve)
+type resolveFn func(kind, v string, nsID uint64) (id uint64, found, checked bool, err error)
 
-	var (
-		r       = refResolver{ctx: ctx, s: s, tree: tree}
-		missing []string
-	)
+// stepRefs resolves the steps' constant resource arguments; with apply, an ID
+// is rewritten to the one it stands for on this instance
+func stepRefs(resolve resolveFn, wf *types.Workflow, apply bool) (missing []UnresolvedRef, err error) {
 	for _, st := range wf.Steps {
+		if st == nil {
+			continue
+		}
 		kinds := types.WorkflowStepParamKinds(st)
 		if len(kinds) == 0 {
 			continue
@@ -361,6 +401,9 @@ func (e StoreEncoder) resolveWorkflowRefs(ctx context.Context, p envoyx.EncodePa
 		var nsID uint64
 		ordered := make([]*types.Expr, 0, len(st.Arguments))
 		for _, a := range st.Arguments {
+			if a == nil {
+				continue
+			}
 			if kinds[a.Target] == resourceref.KindComposeNamespace {
 				ordered = append([]*types.Expr{a}, ordered...)
 			} else {
@@ -382,7 +425,7 @@ func (e StoreEncoder) resolveWorkflowRefs(ctx context.Context, p envoyx.EncodePa
 				id             uint64
 				found, checked bool
 			)
-			id, found, checked, err = r.resolve(kind, v, nsID)
+			id, found, checked, err = resolve(kind, v, nsID)
 			if err != nil {
 				return
 			}
@@ -390,51 +433,53 @@ func (e StoreEncoder) resolveWorkflowRefs(ctx context.Context, p envoyx.EncodePa
 				continue
 			}
 			if !found {
-				missing = append(missing, fmt.Sprintf("step %d argument %s: %s %q", st.ID, a.Target, kindLabel(kind), v))
+				missing = append(missing, UnresolvedRef{
+					In:       unresolvedInStep,
+					StepID:   st.ID,
+					Argument: a.Target,
+					Kind:     kindLabel(kind),
+					Value:    v,
+				})
 				continue
 			}
 			if kind == resourceref.KindComposeNamespace {
 				nsID = id
 			}
-			if isID(v) && id > 0 {
+			if apply && isID(v) && id > 0 {
 				a.Value = strconv.FormatUint(id, 10)
 			}
 		}
 	}
-
-	// the user it runs as; one this instance does not have was left at 0
-	if ref, ok := n.References["RunAs"]; ok && len(ref.Identifiers.Slice) > 0 {
-		var u *systemTypes.User
-		for _, ident := range ref.Identifiers.Slice {
-			if u, err = lookupUser(ctx, s, ident); err != nil {
-				return
-			}
-			if u != nil {
-				wf.RunAs = u.ID
-				break
-			}
-		}
-		if u == nil {
-			missing = append(missing, fmt.Sprintf("run as: user %q", ref.Identifiers.FriendlyIdentifier()))
-		}
-	}
-
-	return unresolvedErr(p, missing)
+	return
 }
 
-// resolveTriggerRefs points the trigger's module and namespace constraints at
-// this instance
-func (e StoreEncoder) resolveTriggerRefs(ctx context.Context, p envoyx.EncodeParams, s store.Storer, n *envoyx.Node, tree envoyx.Traverser) (err error) {
-	t, ok := n.Resource.(*types.Trigger)
-	if !ok {
+// runAsUser finds the user a workflow node runs as; missing is set when the
+// node names one this instance does not have
+func runAsUser(ctx context.Context, s store.Storer, n *envoyx.Node) (u *systemTypes.User, missing *UnresolvedRef, err error) {
+	ref, ok := n.References["RunAs"]
+	if !ok || len(ref.Identifiers.Slice) == 0 {
 		return
 	}
+	for _, ident := range ref.Identifiers.Slice {
+		if u, err = lookupUser(ctx, s, ident); err != nil {
+			return
+		}
+		if u != nil {
+			return
+		}
+	}
+	return nil, &UnresolvedRef{
+		In:       unresolvedInWorkflow,
+		Argument: "runAs",
+		Kind:     kindLabel(systemTypes.UserResourceType),
+		Value:    ref.Identifiers.FriendlyIdentifier(),
+	}, nil
+}
 
-	var (
-		r       = refResolver{ctx: ctx, s: s, tree: tree}
-		missing []string
-		nsID    uint64
-	)
+// triggerRefs resolves the trigger's module and namespace constraints; with
+// apply, an ID is rewritten to the one it stands for on this instance
+func triggerRefs(resolve resolveFn, t *types.Trigger, apply bool) (missing []UnresolvedRef, err error) {
+	var nsID uint64
 
 	// the namespace first; a module handle is read within it
 	for _, c := range t.Constraints {
@@ -445,8 +490,8 @@ func (e StoreEncoder) resolveTriggerRefs(ctx context.Context, p envoyx.EncodePar
 		if kind != resourceref.KindComposeNamespace || len(c.Values) != 1 {
 			continue
 		}
-		if id, found, _, err := r.resolve(kind, c.Values[0], 0); err != nil {
-			return err
+		if id, found, _, err := resolve(kind, c.Values[0], 0); err != nil {
+			return nil, err
 		} else if found {
 			nsID = id
 		}
@@ -470,22 +515,73 @@ func (e StoreEncoder) resolveTriggerRefs(ctx context.Context, p envoyx.EncodePar
 			if byHandle && kind == resourceref.KindComposeModule && nsID == 0 {
 				continue
 			}
-			id, found, checked, err := r.resolve(kind, v, nsID)
+			id, found, checked, err := resolve(kind, v, nsID)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			if !checked {
 				continue
 			}
 			if !found {
-				missing = append(missing, fmt.Sprintf("constraint %s: %s %q", c.Name, kindLabel(kind), v))
+				missing = append(missing, UnresolvedRef{
+					In:       unresolvedInTrigger,
+					StepID:   t.StepID,
+					Argument: c.Name,
+					Kind:     kindLabel(kind),
+					Value:    v,
+				})
 				continue
 			}
-			if byID && id > 0 {
+			if apply && byID && id > 0 {
 				c.Values[i] = strconv.FormatUint(id, 10)
 			}
 		}
 	}
 
+	return
+}
+
+// resolveWorkflowRefs points the steps' constant resource arguments at this
+// instance
+func (e StoreEncoder) resolveWorkflowRefs(ctx context.Context, p envoyx.EncodeParams, s store.Storer, n *envoyx.Node, tree envoyx.Traverser) (err error) {
+	wf, ok := n.Resource.(*types.Workflow)
+	if !ok {
+		return
+	}
+
+	r := refResolver{ctx: ctx, s: s, tree: tree}
+	missing, err := stepRefs(r.resolve, wf, true)
+	if err != nil {
+		return
+	}
+
+	// the user it runs as; one this instance does not have was left at 0
+	u, m, err := runAsUser(ctx, s, n)
+	if err != nil {
+		return
+	}
+	if u != nil {
+		wf.RunAs = u.ID
+	}
+	if m != nil {
+		missing = append(missing, *m)
+	}
+
+	return unresolvedErr(p, missing)
+}
+
+// resolveTriggerRefs points the trigger's module and namespace constraints at
+// this instance
+func (e StoreEncoder) resolveTriggerRefs(ctx context.Context, p envoyx.EncodeParams, s store.Storer, n *envoyx.Node, tree envoyx.Traverser) (err error) {
+	t, ok := n.Resource.(*types.Trigger)
+	if !ok {
+		return
+	}
+
+	r := refResolver{ctx: ctx, s: s, tree: tree}
+	missing, err := triggerRefs(r.resolve, t, true)
+	if err != nil {
+		return
+	}
 	return unresolvedErr(p, missing)
 }
