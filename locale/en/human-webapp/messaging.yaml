@@ -34,6 +34,10 @@ list:
   rooms: Rooms
   show: Show the list of conversations
   unnamed: Unnamed room
+mentions:
+  everyone: Everyone in this room
+  list: Mention someone
+  marker: You were mentioned here
 new:
   action: New conversation
   create: Start conversation

@@ -24,9 +24,17 @@ export interface RecordNotificationConfig {
   commentID?: string // The comment record to scroll to on that page
 }
 
+// The chat message a mention notification is about.
+export interface ChatNotificationConfig {
+  roomID: string
+  messageID: string
+  seq: number // the message's place in its room
+}
+
 export interface NotificationConfig {
   simple?: SimpleNotificationConfig
   record?: RecordNotificationConfig
+  chat?: ChatNotificationConfig
 }
 
 interface PartialNotification extends Partial<
@@ -38,10 +46,21 @@ interface PartialNotification extends Partial<
   readAt?: string | number | Date
 }
 
+function chatOf(c?: Partial<ChatNotificationConfig>): ChatNotificationConfig | undefined {
+  if (!c?.roomID || String(c.roomID) === NoID) return undefined
+  return {
+    roomID: String(c.roomID),
+    messageID: String(c.messageID || NoID),
+    seq: Number(c.seq) || 0,
+  }
+}
+
 export class Notification {
   public notificationID = NoID
   public kind: NotificationKind = NotificationKind.Simple
   public config: NotificationConfig = { simple: { title: '', description: '' } }
+  // The chat message a mention is about, kept beside the kind's own config.
+  public chat?: ChatNotificationConfig = undefined
   public recipient = NoID
   public createdBy = NoID
   public createdAt?: Date = undefined
@@ -61,7 +80,12 @@ export class Notification {
     Apply(this, n, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt', 'readAt')
 
     if (IsOf(n, 'config')) {
-      this.config = n.config[this.kind] || {}
+      const config = n.config as Record<string, any>
+      this.chat = chatOf(config.chat) || this.chat
+      this.config = config[this.kind] || {}
+    }
+    if (IsOf(n, 'chat')) {
+      this.chat = chatOf(n.chat) || this.chat
     }
   }
 

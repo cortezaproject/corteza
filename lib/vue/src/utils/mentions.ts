@@ -64,3 +64,80 @@ export function decorateMentions(
   }
   return doc.body.innerHTML
 }
+
+// Someone a plain-text message box can mention: a person, or everyone the
+// message reaches (`EVERYONE`, written @room).
+export interface MentionPick {
+  userID: string
+  label: string
+}
+
+export const EVERYONE = '0'
+
+// The "@word" typed up to the caret, if the caret ends one: where its "@"
+// is and the letters after it.
+export function mentionQueryAt(text: string, caret: number) {
+  const m = /(?:^|[\s(["'])@([\p{L}\p{N}._-]{0,30})$/u.exec(text.slice(0, caret))
+  return m ? { start: caret - m[1].length - 1, query: m[1] } : null
+}
+
+// The text with the "@word" from start to caret replaced by "@label " and
+// where the caret goes after it.
+export function insertMention(text: string, start: number, caret: number, label: string) {
+  const after = text.slice(caret)
+  const put = `@${label}${after.startsWith(' ') ? '' : ' '}`
+  return { text: text.slice(0, start) + put + after, caret: start + put.length }
+}
+
+// The candidates a word of whose label or handle starts with query, in the
+// order given.
+export function matchMentions<T extends { label: string; handle?: string }>(
+  candidates: T[],
+  query: string,
+  limit = 8,
+): T[] {
+  const q = query.toLocaleLowerCase()
+  const starts = (s = '') =>
+    s.toLocaleLowerCase().startsWith(q) ||
+    s
+      .toLocaleLowerCase()
+      .split(/[\s._-]+/)
+      .some(w => w.startsWith(q))
+  return candidates.filter(c => !q || starts(c.label) || starts(c.handle)).slice(0, limit)
+}
+
+const escapeAttr = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const escapeText = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// The chip a mention is stored as: the span the server allow-lists.
+export function mentionChip(pick: MentionPick): string {
+  return `<span data-type="mention" class="mention" data-id="${escapeAttr(pick.userID)}" data-label="${escapeAttr(pick.label)}" data-mention-suggestion-char="@">@${escapeText(pick.label)}</span>`
+}
+
+// HTML-escaped text with each picked "@label" in it made a mention chip; the
+// longest label wins where one starts another, and a label must end at a
+// word's end. A pick whose text was changed is plain text again.
+export function linkMentions(escaped: string, picks: MentionPick[]): string {
+  const byLabel = new Map<string, MentionPick>()
+  for (const p of picks) if (p.label && /^\d+$/.test(p.userID)) byLabel.set(escapeText(p.label), p)
+  if (!byLabel.size) return escaped
+  const labels = [...byLabel.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp)
+  const re = new RegExp(`@(${labels.join('|')})(?![\\p{L}\\p{N}_])`, 'gu')
+  return escaped.replace(re, (_, label) => mentionChip(byLabel.get(label)!))
+}
+
+// The mentions in rich text, each once, as picks for a plain-text box.
+export function mentionPicks(html: string): MentionPick[] {
+  if (!html || !html.includes('data-type="mention"')) return []
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const out = new Map<string, MentionPick>()
+  for (const span of doc.querySelectorAll(MENTION)) {
+    const userID = span.getAttribute('data-id') || ''
+    const label = span.getAttribute('data-label') || (span.textContent || '').replace(/^@/, '')
+    if (userID && label && !out.has(userID)) out.set(userID, { userID, label })
+  }
+  return [...out.values()]
+}

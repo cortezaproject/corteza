@@ -9,6 +9,9 @@ depends-on:
   - lib/vue/src/components/agent/CChatComposer.vue
   - lib/vue/src/components/CEmojiPicker.vue
   - lib/vue/src/components/chip/CTypeChip.vue
+  - lib/vue/src/composables/useMentionPicker.ts
+  - lib/vue/src/stores/useNotificationsStore.ts
+  - lib/vue/src/utils/mentions.ts
 touched-by:
   - client/web/unify/src/App.vue
   - client/web/unify/src/sections/messaging/index.js
@@ -18,6 +21,7 @@ tests:
   - lib/vue/src/components/gallery.test.ts
   - client/web/unify/e2e/sections/messaging/reactions.spec.ts
   - client/web/unify/e2e/sections/messaging/attachments.spec.ts
+  - client/web/unify/e2e/sections/messaging/mentions.spec.ts
 ---
 
 # messaging/
@@ -35,7 +39,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   Private, most recently written first: each row its name (a private
   conversation is named after the other people in it), its tile, its last message as
   one line of plain text behind its author ("Message deleted" for a deleted
-  one), and its unread count. New
+  one), and its unread count, after an outlined @ while the person has an
+  unread mention bell for it (`useNotificationsStore`). New
   conversation opens `CMessagingNewDialog`; `collapseIcon` adds the control
   that folds the list away. Reads the rooms when nobody has yet.
 - `CMessagingThread.vue` — one conversation: header (its name,
@@ -59,7 +64,13 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   pasted, or dropped anywhere on the conversation, up to 10 of at most 25 MB,
   each uploaded at once and taken back when removed, when the conversation
   changes or when the thread unmounts. A message's files show under its text
-  (`CMessagingAttachments`). `headerTo` draws the
+  (`CMessagingAttachments`). The message box and the edit box offer the
+  room's other people, and @room in a room while
+  `messaging.roomMentionsDisabled` is off, through `useMentionPicker`; a
+  picked "@Name" still in the text is sent as a mention chip. A chip shows
+  its person's picture or initials, the reader's own in the primary colour,
+  and a message that names the reader or everyone, written by someone else,
+  has a warm wash and a bar on its left. `headerTo` draws the
   header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere as a
   labelled button (Room details, Conversation details) and leaves it out of
   the header.
@@ -87,7 +98,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   person's unread messages (99+ above 99).
 - `rooms.ts` — naming a conversation, a message as plain text (a files-only
   one as "📎 name" or "📎 n files"), typed text as the rich text a message is
-  stored as and back (for editing), day grouping, a file's type tag and size.
+  stored as (its picked mentions as chips) and back (for editing), whether a
+  message calls on the reader, day grouping, a file's type tag and size.
 - `galleryFixture.ts` — two conversations and their people for the gallery
   entries; not exported.
 
@@ -121,6 +133,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   1100 px wide or no conversation is picked yet, waits for the drawer to
   slide in (320 ms) before it is placed, and on a narrower window folds once
   a conversation is picked.
+- A mention is a chip the server reads: only the room's people are offered,
+  and the server tells only them, once each, an edit telling only those it
+  newly names. Reading the room clears the person's bells for what they
+  have read, and with them the list's @.
 - A file sent in a room is fetched only through the room, with the
   person's sign-in, and is held as a blob: only a picture as itself, every
   other file as bytes to download. A deleted message shows no files.

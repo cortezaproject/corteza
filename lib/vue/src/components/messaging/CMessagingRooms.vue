@@ -60,6 +60,16 @@
               {{ row.preview }}
             </div>
           </div>
+          <span
+            v-if="row.mentioned"
+            class="mention-marker"
+            role="img"
+            :aria-label="t('messaging.mentions.marker')"
+            v-tooltip.top="{ value: t('messaging.mentions.marker'), showDelay: 300 }"
+            data-testid="messaging-room-mentioned"
+          >
+            @
+          </span>
           <CCount
             v-if="row.unread"
             :value="row.unread > 99 ? '99+' : row.unread"
@@ -83,6 +93,7 @@
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
+import { useNotificationsStore } from '../../stores/useNotificationsStore'
 import { useUserStore } from '../../stores/useUserStore'
 import { userDisplayName } from '../../utils/avatars'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
@@ -114,6 +125,17 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const chat = useChatStore()
 const users = useUserStore()
+const notifications = useNotificationsStore()
+
+// The rooms with a mention the person has not read: their unread bells.
+const mentionedRooms = computed(
+  () =>
+    new Set(
+      notifications.notifications
+        .filter((n: any) => !n.readAt && n.chat?.roomID)
+        .map((n: any) => String(n.chat.roomID)),
+    ),
+)
 const $Auth = inject<any>('$Auth', null)
 const me = computed(() => String($Auth?.user?.userID || ''))
 
@@ -163,6 +185,7 @@ function rowOf(room: any) {
       t('messaging.list.unnamed'),
     preview: text ? (author ? `${author}: ${text}` : text) : '',
     unread: room.unread || 0,
+    mentioned: mentionedRooms.value.has(String(room.roomID)),
     active: String(room.roomID) === chat.activeRoomID,
   }
 }
@@ -184,3 +207,22 @@ function pick(roomID: string) {
   emit('select', roomID)
 }
 </script>
+
+<style scoped>
+/* A room that mentions the person: an outlined @ in the room's colour, before
+   the unread count. */
+.mention-marker {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid var(--p-primary-color);
+  border-radius: 999px;
+  color: var(--p-primary-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+</style>

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { decorateMentions, mentionAvatarOf, mentionIDs } from './mentions'
+import {
+  decorateMentions,
+  insertMention,
+  linkMentions,
+  matchMentions,
+  mentionAvatarOf,
+  mentionIDs,
+  mentionPicks,
+  mentionQueryAt,
+} from './mentions'
 
 const chip = (id: string, label: string) =>
   `<span data-type="mention" class="mention" data-id="${id}" data-label="${label}" data-mention-suggestion-char="@">@${label}</span>`
@@ -62,5 +71,84 @@ describe('mentionAvatarOf', () => {
       bgColor: undefined,
     })
     expect(mentionAvatarOf('/api/system', { userID: '1', handle: 'ann' }).initials).toBe('AN')
+  })
+})
+
+describe('typing a mention in a plain-text box', () => {
+  it('finds the @word the caret ends', () => {
+    expect(mentionQueryAt('hi @an', 6)).toEqual({ start: 3, query: 'an' })
+    expect(mentionQueryAt('@', 1)).toEqual({ start: 0, query: '' })
+    expect(mentionQueryAt('(@bo', 4)).toEqual({ start: 1, query: 'bo' })
+    expect(mentionQueryAt('mail me@ana', 11)).toBeNull()
+    expect(mentionQueryAt('hi @an and', 10)).toBeNull()
+    expect(mentionQueryAt('hi @ana', 5)).toEqual({ start: 3, query: 'a' })
+  })
+
+  it('puts the picked name in place of the @word', () => {
+    expect(insertMention('hi @an', 3, 6, 'Ana Novak')).toEqual({
+      text: 'hi @Ana Novak ',
+      caret: 14,
+    })
+    expect(insertMention('hi @an there', 3, 6, 'Ana')).toEqual({
+      text: 'hi @Ana there',
+      caret: 7,
+    })
+  })
+
+  it('matches a word of the name or handle', () => {
+    const people = [
+      { label: 'Ana Novak', handle: 'ana' },
+      { label: 'Bor Kos', handle: 'bkos' },
+      { label: 'room' },
+    ]
+    expect(matchMentions(people, 'nov').map(p => p.label)).toEqual(['Ana Novak'])
+    expect(matchMentions(people, 'BK').map(p => p.label)).toEqual(['Bor Kos'])
+    expect(matchMentions(people, 'ro').map(p => p.label)).toEqual(['room'])
+    expect(matchMentions(people, '')).toHaveLength(3)
+    expect(matchMentions(people, '', 2)).toHaveLength(2)
+  })
+})
+
+describe('linkMentions', () => {
+  const ana = { userID: '11', label: 'Ana' }
+  const anaN = { userID: '12', label: 'Ana Novak' }
+
+  it('makes each picked @name a chip the server keeps', () => {
+    expect(linkMentions('hi @Ana!', [ana])).toBe(`hi ${chip('11', 'Ana')}!`)
+    expect(linkMentions('@room go', [{ userID: '0', label: 'room' }])).toBe(
+      `${chip('0', 'room')} go`,
+    )
+  })
+
+  it('prefers the longest name and needs it to end at a word end', () => {
+    expect(linkMentions('@Ana Novak and @Ana', [ana, anaN])).toBe(
+      `${chip('12', 'Ana Novak')} and ${chip('11', 'Ana')}`,
+    )
+    expect(linkMentions('@Anabel', [ana])).toBe('@Anabel')
+  })
+
+  it('leaves a name that was changed after it was picked, and anything else', () => {
+    expect(linkMentions('@Anna', [ana])).toBe('@Anna')
+    expect(linkMentions('plain', [])).toBe('plain')
+    expect(linkMentions('@x', [{ userID: 'x"><b', label: 'x' }])).toBe('@x')
+  })
+
+  it('keeps a name with markup in it escaped', () => {
+    const odd = { userID: '7', label: 'A<b>"' }
+    expect(linkMentions('@A&lt;b&gt;"', [odd])).toBe(
+      `<span data-type="mention" class="mention" data-id="7" data-label="A&lt;b&gt;&quot;" data-mention-suggestion-char="@">@A&lt;b&gt;"</span>`,
+    )
+  })
+})
+
+describe('mentionPicks', () => {
+  it('reads the mentions back as picks, each once', () => {
+    expect(
+      mentionPicks(`<p>${chip('11', 'Ana')} ${chip('0', 'room')} ${chip('11', 'Ana')}</p>`),
+    ).toEqual([
+      { userID: '11', label: 'Ana' },
+      { userID: '0', label: 'room' },
+    ])
+    expect(mentionPicks('<p>none</p>')).toEqual([])
   })
 })

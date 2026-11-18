@@ -133,11 +133,13 @@
               :class="[
                 row.grouped ? 'py-0.5' : 'pt-1.5 pb-0.5 mt-1.5',
                 row.pending ? 'opacity-60' : '',
+                row.mentionsMe ? 'mentions-me' : '',
                 editingID === row.key || deletingID === row.key || reactingID === row.key
                   ? 'is-active'
                   : '',
               ]"
               :data-grouped="row.grouped || undefined"
+              :data-mentions-me="row.mentionsMe || undefined"
               :data-message-id="row.key"
               data-testid="messaging-message"
             >
@@ -161,7 +163,20 @@
                   {{ t('messaging.thread.deleted') }}
                 </div>
                 <!-- Editing one's own message, in its place -->
-                <div v-else-if="editingID === row.key" class="py-1" data-testid="messaging-edit">
+                <div
+                  v-else-if="editingID === row.key"
+                  class="relative py-1"
+                  data-testid="messaging-edit"
+                >
+                  <CMentionList
+                    v-if="editMentions.open.value"
+                    id="messaging-edit-mentions"
+                    :items="editMentions.items.value"
+                    :active="editMentions.active.value"
+                    :label="t('messaging.mentions.list')"
+                    @pick="editMentions.pick"
+                    @hover="i => (editMentions.active.value = i)"
+                  />
                   <Textarea
                     :ref="setEditBox"
                     v-model="editText"
@@ -171,8 +186,10 @@
                     :disabled="editSaving"
                     :aria-label="t('messaging.thread.edit')"
                     data-testid="messaging-edit-text"
-                    @keydown.enter.exact.prevent="saveEdit"
-                    @keydown.esc.prevent="cancelEdit"
+                    @keydown="onEditKeydown"
+                    @input="editMentions.update"
+                    @keyup="onEditCaret"
+                    @click="editMentions.update"
                   />
                   <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span class="text-caption">{{ t('messaging.thread.editHint') }}</span>
@@ -352,6 +369,8 @@
         :removeLabel="t('messaging.files.remove')"
         :placeholder="t('messaging.thread.placeholder')"
         :disabled="!th?.loaded"
+        :mentionable="mentionable"
+        :mentionLabel="t('messaging.mentions.list')"
         @send="send"
         @up="editLast"
         @attach="attach"
@@ -417,7 +436,17 @@ import { useChatStore } from '../../stores/useChatStore'
 import { useUserStore } from '../../stores/useUserStore'
 import { userDisplayName } from '../../utils/avatars'
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
+import {
+  EVERYONE,
+  decorateMentions,
+  mentionAvatarOf,
+  mentionIDs,
+  mentionPicks,
+  type MentionPick,
+} from '../../utils/mentions'
+import { useMentionPicker, type Mentionable } from '../../composables/useMentionPicker'
 import CChatComposer from '../agent/CChatComposer.vue'
+import CMentionList from '../input/CMentionList.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CIconTile from '../card/CIconTile.vue'
@@ -429,7 +458,7 @@ import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
 import { emojis as emojiData } from '@tiptap/extension-emoji'
-import { dayKey, dayOf, htmlToText, isDirect, roomTitle, textToHTML } from './rooms'
+import { dayKey, dayOf, htmlToText, isDirect, mentionsReader, roomTitle, textToHTML } from './rooms'
 
 // One conversation: its header, its messages oldest first as flat rows, and
 // the box to write in. It opens at the newest message, fetches older ones as
@@ -465,6 +494,8 @@ const { t, locale } = useI18n()
 const chat = useChatStore()
 const users = useUserStore()
 const $Auth = inject<any>('$Auth', null)
+const $Settings = inject<any>('$Settings', null)
+const $SystemAPI = inject<any>('$SystemAPI', null)
 const me = computed(() => String($Auth?.user?.userID || ''))
 
 const room = computed(() => (props.roomID ? chat.findRoom(props.roomID) : undefined))
@@ -528,7 +559,8 @@ const rows = computed(() => {
         : userDisplayName(users.findByID(String(m.createdBy))) || t('messaging.details.unknown'),
       time: m.createdAt ? timeFormat.value.format(new Date(m.createdAt)) : '',
       body: m.body,
-      html: sanitizeHtml(String(m.body || '')),
+      html: withFaces(sanitizeHtml(String(m.body || ''))),
+      mentionsMe: mentionsReader(m, me.value),
       pending: !!m.pending,
       failed: !!m.failed,
       deleted,
@@ -570,17 +602,55 @@ function reactionPills(groups: any[] | undefined) {
     })
 }
 
-// The people who wrote here or reacted, fetched when the shell has not cached
-// them.
+// --- Mentions ---
+
+// Who the @ list offers: the room's other people, and everyone while room
+// mentions are on (not in a private conversation, where everyone is one).
+const mentionable = computed<Mentionable[]>(() => {
+  const people = (room.value?.members || [])
+    .map((m: any) => String(m.userID))
+    .filter((id: string) => id !== me.value)
+    .map((id: string) => {
+      const user = users.findByID(id)
+      return { userID: id, label: userDisplayName(user), handle: user?.handle || '' }
+    })
+    .filter((p: Mentionable) => p.label)
+    .sort((a: Mentionable, b: Mentionable) => a.label.localeCompare(b.label))
+  if (!direct.value && !$Settings?.get?.('messaging.roomMentionsDisabled', false)) {
+    people.push({ userID: EVERYONE, label: 'room', hint: t('messaging.mentions.everyone') })
+  }
+  return people
+})
+
+// A mention chip with its person's picture or initials, and the reader's
+// own marked.
+function withFaces(html: string): string {
+  if (!html.includes('data-type="mention"')) return html
+  const faced = decorateMentions(html, id => {
+    const user = id === EVERYONE ? null : users.findByID(id)
+    return user ? mentionAvatarOf($SystemAPI?.baseURL || '', user) : null
+  })
+  if (!me.value) return faced
+  const doc = new DOMParser().parseFromString(faced, 'text/html')
+  doc
+    .querySelectorAll(`span[data-type="mention"][data-id="${CSS.escape(me.value)}"]`)
+    .forEach(el => el.classList.add('mention-me'))
+  return doc.body.innerHTML
+}
+
+// The people who wrote here, reacted, are mentioned or can be, fetched when
+// the shell has not cached them.
 watch(
   () =>
     [
-      ...new Set(
-        (th.value?.messages || []).flatMap((m: any) => [
+      ...new Set([
+        ...(th.value?.messages || []).flatMap((m: any) => [
           String(m.createdBy),
           ...(m.reactions || []).flatMap((g: any) => (g.userIDs || []).map(String)),
+          ...mentionIDs(String(m.body || '')).filter(id => id !== EVERYONE),
         ]),
-      ),
+        ...(room.value?.members || []).map((m: any) => String(m.userID)),
+      ]),
     ].join(),
   ids => {
     if (!ids) return
@@ -692,11 +762,11 @@ function post(body: string, attachments: any[] = []) {
   toEnd()
 }
 
-function send(text: string) {
+function send(text: string, mentions: MentionPick[] = []) {
   const files = uploads.value.map(u => ({ ...u.attachment, localURL: u.previewURL }))
   uploads.value = []
   uploadsNotice.value = ''
-  post(text.trim() ? textToHTML(text) : '', files)
+  post(text.trim() ? textToHTML(text, mentions) : '', files)
 }
 
 function retry(row: { key: string; body: string; attachments: any[] }) {
@@ -824,9 +894,33 @@ function setEditBox(el: any) {
   editBox = el
 }
 
+// The edit box's own @ list, starting from the mentions the message has.
+const editMentions = useMentionPicker({
+  text: editText,
+  textarea: () => editBox?.$el,
+  candidates: mentionable,
+})
+
+function onEditKeydown(e: KeyboardEvent) {
+  if (editMentions.onKeydown(e)) return
+  const plain = !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
+  if (e.key === 'Enter' && plain) {
+    e.preventDefault()
+    saveEdit()
+  } else if (e.key === 'Escape') {
+    e.preventDefault()
+    cancelEdit()
+  }
+}
+
+function onEditCaret(e: KeyboardEvent) {
+  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) editMentions.update()
+}
+
 function startEdit(row: { key: string; body: string }) {
   editingID.value = row.key
   editText.value = htmlToText(row.body)
+  editMentions.reset(mentionPicks(row.body))
   editFailed.value = false
   nextTick(() => {
     const el: HTMLTextAreaElement | undefined = editBox?.$el
@@ -855,7 +949,7 @@ async function saveEdit() {
   editSaving.value = true
   editFailed.value = false
   try {
-    await chat.editMessage(props.roomID, row.key, textToHTML(text))
+    await chat.editMessage(props.roomID, row.key, textToHTML(text, editMentions.picks.value))
     cancelEdit()
   } catch {
     editFailed.value = true
@@ -959,6 +1053,22 @@ watch(
 .message-row:has(:focus-visible),
 .message-row.is-active {
   background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+}
+/* A message that calls on the reader, by name or as everyone: a warm wash
+   and a bar on its left, kept under the pointer. Their own chip in it wears
+   the primary colour. */
+.message-row.mentions-me {
+  background: color-mix(in srgb, var(--p-amber-400) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--p-amber-500);
+}
+.message-row.mentions-me:hover,
+.message-row.mentions-me:has(:focus-visible),
+.message-row.mentions-me.is-active {
+  background: color-mix(in srgb, var(--p-amber-400) 18%, transparent);
+}
+.message-body :deep(.mention.mention-me) {
+  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+  border-color: color-mix(in srgb, var(--p-primary-color) 40%, transparent);
 }
 /* An emoji on a message: a rounded pill with its count, the person's own
    tinted with the primary colour. */

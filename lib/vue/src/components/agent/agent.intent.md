@@ -49,6 +49,11 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   into the box, and shows the host's `files` above the box, each with its
   progress and ✕; with files the message may go without text, once they have
   all uploaded and none failed. The host uploads what `attach` hands it.
+  `mentionable` (messaging) opens `CMentionList` over those people when "@"
+  and letters are typed before the caret (`useMentionPicker`): ↑ ↓ move,
+  Enter or Tab picks instead of sending, Esc closes. A pick puts "@Name " in
+  the plain text, and `send` then also carries the picks, for the host to
+  turn into mentions; without `mentionable`, `send` carries the text alone.
   Links to this app's screens open
   in place. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.

@@ -1,3 +1,4 @@
+import { EVERYONE, linkMentions, mentionIDs, type MentionPick } from '../../utils/mentions'
 import { userDisplayName } from '../../utils/avatars'
 
 type FindUser = (_userID: string) => any
@@ -75,13 +76,22 @@ const escapeHTML = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 // What was typed in the box as the rich text a message is stored as: a
-// paragraph per blank-line break, a line break per line.
-export function textToHTML(text: string): string {
+// paragraph per blank-line break, a line break per line, and each picked
+// "@Name" still in the text a mention.
+export function textToHTML(text: string, mentions: MentionPick[] = []): string {
   return text
     .trim()
     .split(/\n{2,}/)
-    .map(p => `<p>${escapeHTML(p).replace(/\n/g, '<br>')}</p>`)
+    .map(p => `<p>${linkMentions(escapeHTML(p), mentions).replace(/\n/g, '<br>')}</p>`)
     .join('')
+}
+
+// Whether a message calls on the reader: it names them, or everyone, and
+// someone else wrote it.
+export function mentionsReader(message: any, me: string): boolean {
+  if (!me || String(message?.createdBy) === me || message?.deletedAt) return false
+  const ids = mentionIDs(String(message?.body || ''))
+  return ids.includes(me) || ids.includes(EVERYONE)
 }
 
 // A message's rich text back as the plain text typed for it: a blank line

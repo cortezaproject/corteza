@@ -18,7 +18,7 @@ const render = (props = {}) =>
   mount(CChatComposer, {
     props,
     global: {
-      stubs: { Textarea: TextareaStub, Button: ButtonStub },
+      stubs: { Textarea: TextareaStub, Button: ButtonStub, CUserAvatar: true },
       directives: { tooltip: {} },
     },
   })
@@ -112,6 +112,76 @@ describe('CChatComposer', () => {
       expect(row.text()).toContain('release-notes.pdf')
       await row.find('[data-testid="chat-composer-file-remove"]').trigger('click')
       expect(w.emitted('remove')?.[0]).toEqual(['k1'])
+    })
+  })
+
+  describe('with people to mention', () => {
+    const people = [
+      { userID: '11', label: 'Ana Novak', handle: 'ana' },
+      { userID: '12', label: 'Bor Kos', handle: 'bor' },
+      { userID: '0', label: 'room', hint: 'Everyone here' },
+    ]
+    const type = async (w: ReturnType<typeof render>, value: string) => {
+      const ta = w.find('textarea')
+      await ta.setValue(value)
+      await ta.trigger('input')
+    }
+    const options = (w: ReturnType<typeof render>) =>
+      w.findAll('[data-testid="chat-mention-option"]').map(o => o.attributes('data-user-id'))
+
+    it('opens the list on @ and narrows it as letters are typed', async () => {
+      const w = render({ mentionable: people })
+      await type(w, 'hi @')
+      expect(options(w)).toEqual(['11', '12', '0'])
+      await type(w, 'hi @bo')
+      expect(options(w)).toEqual(['12'])
+      await type(w, 'hi @zz')
+      expect(w.find('[data-testid="chat-mention-list"]').exists()).toBe(false)
+    })
+
+    it('picks with Enter instead of sending, and sends the picks still named', async () => {
+      const w = render({ mentionable: people })
+      await type(w, 'hi @a')
+      await w.find('textarea').trigger('keydown', { key: 'Enter' })
+      expect(w.emitted('send')).toBeUndefined()
+      expect((w.find('textarea').element as HTMLTextAreaElement).value).toBe('hi @Ana Novak ')
+
+      await type(w, 'hi @Ana Novak and @')
+      await w.find('textarea').trigger('keydown', { key: 'ArrowDown' })
+      await w.find('textarea').trigger('keydown', { key: 'Tab' })
+      expect((w.find('textarea').element as HTMLTextAreaElement).value).toBe(
+        'hi @Ana Novak and @Bor Kos ',
+      )
+
+      await w.find('textarea').trigger('keydown', { key: 'Enter' })
+      expect(w.emitted('send')?.[0]).toEqual([
+        'hi @Ana Novak and @Bor Kos ',
+        [
+          { userID: '11', label: 'Ana Novak' },
+          { userID: '12', label: 'Bor Kos' },
+        ],
+      ])
+    })
+
+    it('closes on Esc, and a click picks', async () => {
+      const w = render({ mentionable: people })
+      await type(w, '@r')
+      await w.find('textarea').trigger('keydown', { key: 'Escape' })
+      expect(w.find('[data-testid="chat-mention-list"]').exists()).toBe(false)
+      await w.find('textarea').trigger('keydown', { key: 'Enter' })
+      expect(w.emitted('send')?.[0]).toEqual(['@r', []])
+
+      await type(w, '@r')
+      await w.find('[data-testid="chat-mention-option"]').trigger('mousedown')
+      expect((w.find('textarea').element as HTMLTextAreaElement).value).toBe('@room ')
+    })
+
+    it('offers nothing without people, and sends the text alone', async () => {
+      const w = render()
+      await type(w, 'hi @a')
+      expect(w.find('[data-testid="chat-mention-list"]').exists()).toBe(false)
+      await w.find('textarea').trigger('keydown', { key: 'Enter' })
+      expect(w.emitted('send')?.[0]).toEqual(['hi @a'])
     })
   })
 })

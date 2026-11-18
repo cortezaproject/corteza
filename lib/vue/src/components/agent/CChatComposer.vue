@@ -60,7 +60,7 @@
          the send (or Stop) button in its bottom-right corner; `inline` puts
          the button beside the text, on its last line. -->
     <div
-      class="flex rounded-2xl border border-surface bg-[var(--p-content-background)] shadow-sm transition-colors focus-within:border-primary"
+      class="relative flex rounded-2xl border border-surface bg-[var(--p-content-background)] shadow-sm transition-colors focus-within:border-primary"
       :class="
         inline
           ? 'flex-row items-end gap-2 py-1.5 ps-3.5 pe-1.5'
@@ -69,11 +69,24 @@
       :data-inline="inline || undefined"
       data-testid="chat-composer-box"
     >
+      <CMentionList
+        v-if="mentions.open.value"
+        :id="listID"
+        :items="mentions.items.value"
+        :active="mentions.active.value"
+        :label="mentionLabel"
+        @pick="mentions.pick"
+        @hover="i => (mentions.active.value = i)"
+      />
       <Textarea
         ref="taRef"
         v-model="text"
         :placeholder="placeholder"
         :disabled="disabled"
+        :aria-controls="mentions.open.value ? listID : undefined"
+        :aria-activedescendant="
+          mentions.open.value ? `${listID}-${mentions.active.value}` : undefined
+        "
         class="w-full resize-none !border-0 !bg-transparent !p-0 !shadow-none"
         :class="[
           scrollable ? '!overflow-y-auto' : '!overflow-y-hidden',
@@ -82,9 +95,11 @@
         :style="{ maxHeight: `calc(${maxRows} * 1.5rem)` }"
         rows="1"
         autoResize
-        @input="updateScrollable"
-        @keydown.enter.exact.prevent="submit"
-        @keydown.up.exact="onUp"
+        @input="onInput"
+        @keydown="onKeydown"
+        @keyup="onCaret"
+        @click="mentions.update"
+        @blur="onBlur"
         @paste="onPaste"
       />
       <div class="flex items-center justify-end gap-0.5">
@@ -144,6 +159,9 @@
 
 <script setup lang="ts">
 import { computed, ref, nextTick, watch, type PropType } from 'vue'
+import CMentionList from '../input/CMentionList.vue'
+import { useMentionPicker, type Mentionable } from '../../composables/useMentionPicker'
+import { type MentionPick } from '../../utils/mentions'
 
 // A file picked for the message: its upload's progress (0 to 1) and, for a
 // picture, a preview from the device.
@@ -159,6 +177,8 @@ export interface ComposerFile {
 // Shared chat composer, drawn as Home's Ask box. Auto-growing textarea: grows with typed lines up to
 // `maxRows`, then scrolls internally. Enter sends, Shift+Enter inserts a newline. `attachable` adds
 // files: the host uploads what `attach` hands it and shows them back through `files`.
+// `mentionable` opens an @ list over those people; `send` then also carries the picks still
+// named in the text, for the host to turn into mentions.
 const props = defineProps({
   placeholder: {
     type: String,
@@ -216,10 +236,19 @@ const props = defineProps({
     type: String,
     default: 'Remove',
   },
+  // Who "@" offers; nobody, and no list, when empty.
+  mentionable: {
+    type: Array as PropType<Mentionable[]>,
+    default: () => [],
+  },
+  mentionLabel: {
+    type: String,
+    default: 'Mention someone',
+  },
 })
 
 const emit = defineEmits<{
-  (_e: 'send', _input: string): void
+  (_e: 'send', _input: string, _mentions?: MentionPick[]): void
   (_e: 'stop'): void
   // ↑ pressed in an empty box
   (_e: 'up'): void
@@ -229,6 +258,39 @@ const emit = defineEmits<{
 }>()
 
 const text = ref('')
+
+const listID = `chat-mentions-${Math.random().toString(36).slice(2, 9)}`
+const mentions = useMentionPicker({
+  text,
+  textarea: () => taRef.value?.$el as HTMLTextAreaElement | undefined,
+  candidates: () => props.mentionable,
+})
+
+function onInput() {
+  updateScrollable()
+  mentions.update()
+}
+
+// Caret moves that do not type: the list follows the word under the caret.
+function onCaret(e: KeyboardEvent) {
+  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) mentions.update()
+}
+
+function onBlur() {
+  mentions.reset(mentions.picks.value)
+}
+
+const plain = (e: KeyboardEvent) => !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
+
+function onKeydown(e: KeyboardEvent) {
+  if (mentions.onKeydown(e)) return
+  if (e.key === 'Enter' && plain(e)) {
+    e.preventDefault()
+    submit()
+  } else if (e.key === 'ArrowUp' && plain(e)) {
+    onUp(e)
+  }
+}
 
 const hasFiles = computed(() => props.attachable && props.files.length > 0)
 // Text, or files that have all uploaded.
@@ -276,7 +338,12 @@ function onUp(e: KeyboardEvent) {
 
 function submit() {
   if (!canSend.value || props.disabled) return
-  emit('send', text.value)
+  if (props.mentionable.length) {
+    emit('send', text.value, mentions.picks.value)
+  } else {
+    emit('send', text.value)
+  }
   text.value = ''
+  mentions.reset()
 }
 </script>
