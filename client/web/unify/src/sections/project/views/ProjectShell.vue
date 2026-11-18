@@ -15,9 +15,11 @@
         data-title-exclude
         :versions="versions"
         :current="version"
+        :start="startLabel"
         @versions="goVersions"
         @select-version="selectVersion"
         @export-version="exportVersion"
+        @start-version="startVersion"
       />
     </span>
   </Teleport>
@@ -52,7 +54,10 @@
         :label="version.label"
         :state="version.state"
         :draft="draftVersion?.label || ''"
+        :start="startLabel"
+        :starting="starting"
         @open-draft="selectVersion(draftVersion)"
+        @start-draft="startVersion"
       />
     </div>
 
@@ -246,7 +251,14 @@ import {
   subOf,
   withSignoff,
 } from '../config/stages'
-import { landingFor, toVersion, useConsoleStore, workingVersion } from '../stores/console'
+import {
+  draftSource,
+  landingFor,
+  toVersion,
+  useConsoleStore,
+  versionLabel,
+  workingVersion,
+} from '../stores/console'
 
 // The project shell: stage bar across the top, the stage's section menu on
 // the left, the selected section in the pane. Live requests are worked in the
@@ -426,6 +438,13 @@ const chainWide = computed(() => sectionIsChainWide(stageKey.value, sectionKey.v
 // lock band names it and opens the chain's draft, when there is one.
 const locked = computed(() => !!version.value && !isDraft.value && !chainWide.value)
 const draftVersion = computed(() => versions.value.find(v => v.state === 'draft') || null)
+
+// The live version the chain's next draft starts from: there while the chain
+// has no draft and the viewer may revise it.
+const startFrom = computed(() => draftSource(versions.value, store.projectById))
+const startLabel = computed(() =>
+  startFrom.value ? versionLabel({ revision: (Number(startFrom.value.revision) || 0) + 1 }) : '',
+)
 
 // Below sm a register always shows cards; the remembered mode is kept for wider screens.
 const PHONE = '(max-width: 639.98px)'
@@ -611,6 +630,23 @@ const goVersions = () => {
 
 const selectVersion = v => {
   if (v.id !== projectId.value) go(stageKey.value, sectionKey.value, false, v.id)
+}
+
+// Starts the chain's next draft and opens it on the section shown.
+const starting = ref(false)
+const startVersion = async () => {
+  const live = startFrom.value
+  if (!live || starting.value) return
+  starting.value = true
+  try {
+    const draft = await store.startVersion(live)
+    $toast?.toastSuccess?.(t('project.console.version.started', { version: versionLabel(draft) }))
+    await go(stageKey.value, sectionKey.value, false, String(draft.projectID))
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.version.startFailed'))(err)
+  } finally {
+    starting.value = false
+  }
 }
 
 // The open version, saved as a project package file named by handle and version.

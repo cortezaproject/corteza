@@ -59,6 +59,16 @@ export const VERSION_ICON = { active: 'pi pi-bolt', draft: 'pi pi-pencil', archi
 // Of a chain's versions (newest first): the live one, if any.
 export const liveVersion = versions => versions.find(v => v.state === 'active') || null
 
+// The live project a chain's next draft may start from, `projectOf` giving a
+// version's project: none while a draft is open, or when the viewer may not
+// revise the live version.
+export const draftSource = (versions, projectOf) => {
+  if (versions.some(v => v.state === 'draft')) return null
+  const live = liveVersion(versions)
+  const project = live ? projectOf(live.id) : null
+  return project?.canReviseProject ? project : null
+}
+
 // The version edited in the stage bar: the draft, else the newest.
 export const workingVersion = versions =>
   versions.find(v => v.state === 'draft') || versions[0] || null
@@ -947,6 +957,18 @@ export const useConsoleStore = defineStore('project-console', () => {
     return project
   }
 
+  // Starts the next draft version of a chain from its live version, and loads
+  // the draft with the chain it now belongs to.
+  async function startVersion(live) {
+    const raw = await $SystemAPI.projectCreateRevision({ projectID: String(live.projectID) })
+    const draft = await fetchProject(raw.projectID)
+    draftsByRoot.value[rootOf(draft)] = {
+      projectID: String(draft.projectID),
+      revision: draft.revision,
+    }
+    return draft
+  }
+
   // The icon and colour a project is shown with, when they were chosen.
   const look = (icon, color) => ({ ...(icon ? { icon } : {}), ...(color ? { color } : {}) })
 
@@ -1062,6 +1084,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     fetchProject,
     listRevisions,
     create,
+    startVersion,
     saveSummary,
     loadManageCounts,
     loadRoles,

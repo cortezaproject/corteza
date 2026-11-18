@@ -2,6 +2,7 @@ import { createMockSystemAPI, createTestPinia } from '@planetcrust/human-test-ut
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ownerRoleExpr } from '../config/permissions'
 import {
+  draftSource,
   landingFor,
   liveVersion,
   toVersion,
@@ -43,6 +44,31 @@ describe('version mapping', () => {
 
 // Versions come newest first, as versionsFor returns them.
 const v = (id, state) => ({ id, label: `v${id}`, state })
+
+describe('draftSource', () => {
+  const live = { id: '11', state: 'active', revision: 1 }
+  const old = { id: '10', state: 'archive', revision: 0 }
+  const may = { projectID: '11', canReviseProject: true }
+  const projectOf = p => id => (id === '11' ? p : null)
+
+  it('is the live project of a chain with no draft', () => {
+    expect(draftSource([live, old], projectOf(may))).toBe(may)
+  })
+
+  it('is nothing while a draft is open', () => {
+    const draft = { id: '12', state: 'draft', revision: 2 }
+    expect(draftSource([draft, live, old], projectOf(may))).toBeNull()
+  })
+
+  it('is nothing without the right to revise the live version', () => {
+    const mayNot = { projectID: '11', canReviseProject: false }
+    expect(draftSource([live, old], projectOf(mayNot))).toBeNull()
+  })
+
+  it('is nothing for a chain that was never published', () => {
+    expect(draftSource([old], projectOf(may))).toBeNull()
+  })
+})
 
 describe('landing', () => {
   it('opens Setup on the draft of a live project', () => {
@@ -155,6 +181,27 @@ describe('useConsoleStore', () => {
       ['11', 'v2', 'active'],
       ['10', 'v1', 'archive'],
     ])
+  })
+
+  it('starts the next draft from the live version and loads its chain', async () => {
+    const draft = row('12', { rootProjectID: '10', revision: 2 })
+    api.projectCreateRevision = vi.fn().mockResolvedValue(draft)
+    api.projectRead = vi.fn().mockResolvedValue(draft)
+    api.projectListRevisions = vi.fn().mockResolvedValue({
+      set: [row('11', { rootProjectID: '10', revision: 1, status: 'active' }), draft],
+    })
+    const store = useConsoleStore()
+    const started = await store.startVersion({ projectID: '11' })
+
+    expect(api.projectCreateRevision).toHaveBeenCalledWith({ projectID: '11' })
+    expect(started.projectID).toBe('12')
+    expect(store.versionsFor(started).map(v => [v.label, v.state])).toEqual([
+      ['v3', 'draft'],
+      ['v2', 'active'],
+    ])
+    expect(store.draftFor({ projectID: '11', rootProjectID: '10' })).toMatchObject({
+      projectID: '12',
+    })
   })
 
   it('creates a draft from a name and description and lists it first', async () => {

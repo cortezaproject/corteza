@@ -785,6 +785,9 @@ console:
     archive: Archived
     export: 'Export {version} as a package'
     exportFailed: The project package could not be exported
+    start: 'Start draft {version}'
+    started: 'Draft {version} is started. Your changes go into it until it is published.'
+    startFailed: The new draft version could not be started
   topbar:
     operations: Operations
     operationsHint: Open this project in the Service Desk or in Compliance

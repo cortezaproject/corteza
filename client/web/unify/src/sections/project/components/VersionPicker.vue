@@ -43,8 +43,20 @@
           {{ stateLabel(v.state) }}
         </StatusPill>
       </button>
-      <div v-if="exportable && current" class="mt-1 pt-1 border-t border-surface">
+      <div v-if="start || (exportable && current)" class="mt-1 pt-1 border-t border-surface">
         <Button
+          v-if="start"
+          :label="$t('project.console.version.start', { version: start })"
+          icon="pi pi-plus"
+          severity="secondary"
+          text
+          size="small"
+          class="w-full justify-start"
+          data-test-id="version-start"
+          @click="startVersion"
+        />
+        <Button
+          v-if="exportable && current"
           :label="$t('project.console.version.export', { version: current.label })"
           icon="pi pi-download"
           severity="secondary"
@@ -69,15 +81,17 @@ import StatusPill from './StatusPill.vue'
 // Outside versions mode a click enters it; inside, it opens the list of every
 // version with its state, the live one reading "Current". Picking one emits it.
 // `exportable` adds a row under the list that asks to export the open version
-// as a project package.
+// as a project package. `start` is the label the chain's next draft would
+// take: a row that asks to start it, absent when empty.
 const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
   active: { type: Boolean, default: false },
   exportable: { type: Boolean, default: false },
+  start: { type: String, default: '' },
 })
 
-const emit = defineEmits(['select', 'enter', 'export'])
+const emit = defineEmits(['select', 'enter', 'export', 'start'])
 
 const { t } = useI18n()
 const popover = ref(null)
@@ -98,6 +112,11 @@ const onClick = event => (props.active ? popover.value?.toggle(event) : emit('en
 
 const pick = v => {
   emit('select', v)
+  popover.value?.hide()
+}
+
+const startVersion = () => {
+  emit('start')
   popover.value?.hide()
 }
 

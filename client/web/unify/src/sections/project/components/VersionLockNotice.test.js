@@ -19,6 +19,7 @@ const mountNotice = props =>
   })
 
 const open = '[data-test-id="read-only-open-draft"]'
+const start = '[data-test-id="read-only-start-draft"]'
 
 describe('VersionLockNotice', () => {
   it('names a live version and the draft its changes go into', () => {
@@ -37,7 +38,23 @@ describe('VersionLockNotice', () => {
   it('offers no draft when the chain has none', () => {
     const wrapper = mountNotice({ label: 'v1', state: 'active' })
     expect(wrapper.find(open).exists()).toBe(false)
+    expect(wrapper.find(start).exists()).toBe(false)
     expect(wrapper.text()).not.toContain('toDraft')
+  })
+
+  it('offers to start the next draft when the chain has none', async () => {
+    const wrapper = mountNotice({ label: 'v1', state: 'active', start: 'v2' })
+    expect(wrapper.find(open).exists()).toBe(false)
+    expect(wrapper.get(start).text()).toBe('project.console.version.start {"version":"v2"}')
+
+    await wrapper.get(start).trigger('click')
+    expect(wrapper.emitted('start-draft')).toHaveLength(1)
+  })
+
+  it('opens the draft there is rather than starting another', () => {
+    const wrapper = mountNotice({ label: 'v1', state: 'active', draft: 'v2', start: 'v2' })
+    expect(wrapper.find(open).exists()).toBe(true)
+    expect(wrapper.find(start).exists()).toBe(false)
   })
 
   it('asks to open the draft from the button', async () => {

@@ -43,4 +43,16 @@ describe('VersionPicker', () => {
     await w.get(exportRow).trigger('click')
     expect(w.emitted('export')).toEqual([[v1]])
   })
+
+  it('offers to start the next draft only when one is named', async () => {
+    const startRow = '[data-test-id="version-start"]'
+    expect(mountPicker({ exportable: true }).find(startRow).exists()).toBe(false)
+
+    const w = mountPicker({ start: 'v2' })
+    expect(w.get(startRow).text()).toBe('project.console.version.start {"version":"v2"}')
+    expect(w.find(exportRow).exists()).toBe(false)
+
+    await w.get(startRow).trigger('click')
+    expect(w.emitted('start')).toHaveLength(1)
+  })
 })
