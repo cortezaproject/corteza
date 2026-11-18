@@ -140,6 +140,10 @@ Playwright runs against the live stack and needs `client/web/unify/.env.e2e` (`m
 
 Time in the suite is app boots: every `page.goto`, `reload` or fresh context loads ~2,000 modules through vite (~3.5 s signed in), and vite serves them one boot at a time, so more workers barely help (4 at once take 12 s, 8 take 24 s). Specs import `test` from `e2e/fixtures.ts`: `api` is the administrator's app booted once per worker, `signIn(context, …)` signs a member in on the auth form without loading the webapp. A page opened after `signIn` still bounces through `/auth/callback`; wait for `appReady` before asserting. Two playwright runs at once share `e2e/.auth/state.json`, and contexts on one login session that sign in at the same moment break each other with "Internal error: invalid_request" (backlog b22b548d1) — run one suite at a time against a stack.
 
+### A download does not outlive its test
+
+Playwright deletes a download's file when the context that produced it closes, which is at the end of the test. A later test in the same serial block that reads `download.path()` fails with `ENOENT`. Read the bytes in the test that downloads (`readFileSync(await download.path())`) and keep the buffer (`e2e/sections/project/packages.spec.ts`).
+
 ### Ways an e2e spec goes green without testing
 
 `getByRole('textbox').first()` is the sidebar search, not the form. `locator.count()` does not auto-wait and `page.goto()` resolves while the SPA boots, so a `test.skip` on a count of 0 skips green. `getByRole(…, { name })` is a case-insensitive substring, so it matches a raw i18n key. `aria-disabled="true"` makes `click()` wait out its timeout. Wait on `getByTestId('app-topbar')`, address controls by id, assert labels exactly, and mutate what a new spec catches to see it fail.
