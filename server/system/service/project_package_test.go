@@ -9,12 +9,14 @@ import (
 
 	"github.com/spf13/cast"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -431,4 +433,21 @@ func TestProjectPackage_RefusesWhatIsNotAPackage(t *testing.T) {
 
 	_, err = target.InstallPackage(ctx, ProjectPackageInstall{Package: &ProjectPackage{Format: ProjectPackageFormat, Version: 99}})
 	require.ErrorContains(t, err, "version 99 is not supported")
+}
+
+func TestProjectPackage_StoreIsGoneOnceClosed(t *testing.T) {
+	ctx := context.Background()
+
+	s, closeDB, err := sqlite.ConnectScratch(ctx, "package-store-closes")
+	require.NoError(t, err)
+	require.NoError(t, store.Upgrade(ctx, zap.NewNop(), s))
+	require.NoError(t, store.CreateUser(ctx, s, &types.User{ID: nextID(), Email: "kept@package.tld", CreatedAt: *now()}))
+	require.NoError(t, closeDB())
+
+	again, closeAgain, err := sqlite.ConnectScratch(ctx, "package-store-closes")
+	require.NoError(t, err)
+	defer closeAgain()
+	_, err = store.LookupUserByEmail(ctx, again, "kept@package.tld")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "no such table")
 }

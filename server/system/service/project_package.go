@@ -777,17 +777,11 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 
 // newPackageStore opens an empty store in memory that lives until closed.
 func newPackageStore(ctx context.Context) (store.Storer, func(), error) {
-	dsn := "sqlite3://file:project-package-" + strconv.FormatUint(nextID(), 10) + "?cache=shared&mode=memory"
-	s, err := sqlite.Connect(ctx, dsn)
+	s, closeDB, err := sqlite.ConnectScratch(ctx, "project-package-"+strconv.FormatUint(nextID(), 10))
 	if err != nil {
 		return nil, nil, err
 	}
-
-	closeStore := func() {
-		if c, ok := s.(interface{ Close() error }); ok {
-			_ = c.Close()
-		}
-	}
+	closeStore := func() { _ = closeDB() }
 
 	if err = store.Upgrade(ctx, zap.NewNop(), s); err != nil {
 		closeStore()

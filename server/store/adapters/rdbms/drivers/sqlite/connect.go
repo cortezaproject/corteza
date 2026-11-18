@@ -98,6 +98,17 @@ func ConnectInMemory(ctx context.Context) (s store.Storer, err error) {
 	return Connect(ctx, altSchema+"://file::memory:?cache=shared&mode=memory")
 }
 
+// ConnectScratch opens an empty in-memory store of its own under the given
+// name; it is gone once the returned function has closed it.
+func ConnectScratch(ctx context.Context, name string) (store.Storer, func() error, error) {
+	s, err := Connect(ctx, altSchema+"://file:"+name+"?cache=shared&mode=memory")
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return s, s.(*rdbms.Store).DB.(*sqlx.DB).Close, nil
+}
+
 func ConnectInMemoryWithDebug(ctx context.Context) (s store.Storer, err error) {
 	return Connect(ctx, debugSchema+"://file::memory:?cache=shared&mode=memory")
 }
