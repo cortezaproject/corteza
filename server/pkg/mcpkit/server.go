@@ -1,9 +1,12 @@
 package mcpkit
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 
@@ -341,8 +344,41 @@ func (m *MCPServer) toolDefsResult(hits []mcp.Tool, emptyMsg string) (*mcp.CallT
 	return mcp.NewToolResultText(string(out)), nil
 }
 
+// MaxRequestBytes is the largest request body the HTTP transport reads.
+const MaxRequestBytes = 8 << 20
+
 func (m *MCPServer) MountRoutes(r chi.Router) {
-	r.Handle("/*", m.httpServer)
+	r.Handle("/*", capBody(m.httpServer, MaxRequestBytes))
+}
+
+// capBody answers 413 to a request whose body is larger than max, before next
+// reads any of it.
+func capBody(next http.Handler, max int64) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Body == nil || r.Body == http.NoBody {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		if r.ContentLength > max {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
+
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, max))
+		if err != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+				return
+			}
+			http.Error(w, "could not read the request body", http.StatusBadRequest)
+			return
+		}
+
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		next.ServeHTTP(w, r)
+	})
 }
 
 // ServeStdio runs the same server over stdio, for a client that launches it as
