@@ -12779,26 +12779,43 @@ paths:
                             properties:
                                 action:
                                     type: string
-                                    description: When a term is found (block|rephrase)
+                                    description: When the check hits (block|rephrase|redact|flag)
                                 aiSystemID:
                                     type: string
                                     format: uint64
                                     description: AI system the checked agent belongs to
+                                classifierCategories:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: 'Kind classifier: categories that count as a hit; none counts any unsafe verdict'
+                                classifierProviderID:
+                                    type: string
+                                    format: uint64
+                                    description: 'Kind classifier: the Llama Guard LLM provider asked'
                                 color:
                                     type: string
                                     description: Palette colour of its tile
+                                detectors:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: 'Kind pii: detectors run (email|phone|iban|card)'
                                 fileName:
                                     type: string
                                     description: The attached list the terms were read from
                                 icon:
                                     type: string
                                     description: Preset icon of its tile
+                                kind:
+                                    type: string
+                                    description: Kind of check (terms|regex|pii|classifier)
                                 matching:
                                     type: string
                                     description: Matching (stem|exact)
                                 message:
                                     type: string
-                                    description: Message shown in place of the withheld reply
+                                    description: Message shown in place of a withheld message or reply
                                 notes:
                                     type: string
                                     description: Why this enforcement
@@ -12806,9 +12823,14 @@ paths:
                                     type: string
                                     format: uint64
                                     description: Owner (user ID of a project member)
+                                patterns:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: 'Kind regex: RE2 patterns, any of which matching is a hit'
                                 resourceRef:
                                     type: string
-                                    description: Agent or chatbot whose replies are checked ("<kind>/<id>")
+                                    description: Agent or chatbot whose turns are checked ("<kind>/<id>")
                                 revealTerm:
                                     type: boolean
                                     description: Whether the message names the term that tripped
@@ -12819,6 +12841,9 @@ paths:
                                 source:
                                     type: string
                                     description: How the terms were entered (text|file)
+                                stage:
+                                    type: string
+                                    description: Stage of a turn checked (input|toolCall|toolResult|output)
                                 status:
                                     type: string
                                     description: State (active|draft|paused)
@@ -12927,26 +12952,43 @@ paths:
                             properties:
                                 action:
                                     type: string
-                                    description: When a term is found (block|rephrase)
+                                    description: When the check hits (block|rephrase|redact|flag)
                                 aiSystemID:
                                     type: string
                                     format: uint64
                                     description: AI system the checked agent belongs to
+                                classifierCategories:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: 'Kind classifier: categories that count as a hit; none counts any unsafe verdict'
+                                classifierProviderID:
+                                    type: string
+                                    format: uint64
+                                    description: 'Kind classifier: the Llama Guard LLM provider asked'
                                 color:
                                     type: string
                                     description: Palette colour of its tile
+                                detectors:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: 'Kind pii: detectors run (email|phone|iban|card)'
                                 fileName:
                                     type: string
                                     description: The attached list the terms were read from
                                 icon:
                                     type: string
                                     description: Preset icon of its tile
+                                kind:
+                                    type: string
+                                    description: Kind of check (terms|regex|pii|classifier)
                                 matching:
                                     type: string
                                     description: Matching (stem|exact)
                                 message:
                                     type: string
-                                    description: Message shown in place of the withheld reply
+                                    description: Message shown in place of a withheld message or reply
                                 notes:
                                     type: string
                                     description: Why this enforcement
@@ -12954,9 +12996,14 @@ paths:
                                     type: string
                                     format: uint64
                                     description: Owner (user ID of a project member)
+                                patterns:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: 'Kind regex: RE2 patterns, any of which matching is a hit'
                                 resourceRef:
                                     type: string
-                                    description: Agent or chatbot whose replies are checked ("<kind>/<id>")
+                                    description: Agent or chatbot whose turns are checked ("<kind>/<id>")
                                 revealTerm:
                                     type: boolean
                                     description: Whether the message names the term that tripped
@@ -12967,6 +13014,9 @@ paths:
                                 source:
                                     type: string
                                     description: How the terms were entered (text|file)
+                                stage:
+                                    type: string
+                                    description: Stage of a turn checked (input|toolCall|toolResult|output)
                                 status:
                                     type: string
                                     description: State (active|draft|paused)

@@ -87,6 +87,7 @@ func (ctrl *ProjectRuntimeEnforcement) beforeCreate(ctx context.Context, res *ty
 	res.ProjectID = r.ProjectID
 	res.Meta = types.ProjectRuntimeEnforcementMeta{
 		Terms: r.Terms, Message: r.Message, RevealTerm: r.RevealTerm, Source: r.Source, FileName: r.FileName, Notes: r.Notes,
+		Patterns: r.Patterns, Detectors: r.Detectors, ClassifierProviderID: r.ClassifierProviderID, ClassifierCategories: r.ClassifierCategories,
 		Icon:  r.Icon,
 		Color: r.Color,
 	}
@@ -98,6 +99,7 @@ func (ctrl *ProjectRuntimeEnforcement) beforeCreate(ctx context.Context, res *ty
 func (ctrl *ProjectRuntimeEnforcement) beforeUpdate(ctx context.Context, res *types.ProjectRuntimeEnforcement, r *request.ProjectRuntimeEnforcementUpdate) error {
 	res.Meta = types.ProjectRuntimeEnforcementMeta{
 		Terms: r.Terms, Message: r.Message, RevealTerm: r.RevealTerm, Source: r.Source, FileName: r.FileName, Notes: r.Notes,
+		Patterns: r.Patterns, Detectors: r.Detectors, ClassifierProviderID: r.ClassifierProviderID, ClassifierCategories: r.ClassifierCategories,
 		Icon:  r.Icon,
 		Color: r.Color,
 	}

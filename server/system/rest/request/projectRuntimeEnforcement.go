@@ -117,9 +117,19 @@ type (
 		// State (active|draft|paused)
 		Status string
 
+		// Stage POST parameter
+		//
+		// Stage of a turn checked (input|toolCall|toolResult|output)
+		Stage string
+
+		// Kind POST parameter
+		//
+		// Kind of check (terms|regex|pii|classifier)
+		Kind string
+
 		// Action POST parameter
 		//
-		// When a term is found (block|rephrase)
+		// When the check hits (block|rephrase|redact|flag)
 		Action string
 
 		// Matching POST parameter
@@ -139,7 +149,7 @@ type (
 
 		// ResourceRef POST parameter
 		//
-		// Agent or chatbot whose replies are checked ("<kind>/<id>")
+		// Agent or chatbot whose turns are checked ("<kind>/<id>")
 		ResourceRef string
 
 		// OwnerID POST parameter
@@ -152,9 +162,29 @@ type (
 		// Blacklist terms
 		Terms []string
 
+		// Patterns POST parameter
+		//
+		// Kind regex: RE2 patterns, any of which matching is a hit
+		Patterns []string
+
+		// Detectors POST parameter
+		//
+		// Kind pii: detectors run (email|phone|iban|card)
+		Detectors []string
+
+		// ClassifierProviderID POST parameter
+		//
+		// Kind classifier: the Llama Guard LLM provider asked
+		ClassifierProviderID uint64 `json:",string"`
+
+		// ClassifierCategories POST parameter
+		//
+		// Kind classifier: categories that count as a hit; none counts any unsafe verdict
+		ClassifierCategories []string
+
 		// Message POST parameter
 		//
-		// Message shown in place of the withheld reply
+		// Message shown in place of a withheld message or reply
 		Message string
 
 		// RevealTerm POST parameter
@@ -221,9 +251,19 @@ type (
 		// State (active|draft|paused)
 		Status string
 
+		// Stage POST parameter
+		//
+		// Stage of a turn checked (input|toolCall|toolResult|output)
+		Stage string
+
+		// Kind POST parameter
+		//
+		// Kind of check (terms|regex|pii|classifier)
+		Kind string
+
 		// Action POST parameter
 		//
-		// When a term is found (block|rephrase)
+		// When the check hits (block|rephrase|redact|flag)
 		Action string
 
 		// Matching POST parameter
@@ -243,7 +283,7 @@ type (
 
 		// ResourceRef POST parameter
 		//
-		// Agent or chatbot whose replies are checked ("<kind>/<id>")
+		// Agent or chatbot whose turns are checked ("<kind>/<id>")
 		ResourceRef string
 
 		// OwnerID POST parameter
@@ -256,9 +296,29 @@ type (
 		// Blacklist terms
 		Terms []string
 
+		// Patterns POST parameter
+		//
+		// Kind regex: RE2 patterns, any of which matching is a hit
+		Patterns []string
+
+		// Detectors POST parameter
+		//
+		// Kind pii: detectors run (email|phone|iban|card)
+		Detectors []string
+
+		// ClassifierProviderID POST parameter
+		//
+		// Kind classifier: the Llama Guard LLM provider asked
+		ClassifierProviderID uint64 `json:",string"`
+
+		// ClassifierCategories POST parameter
+		//
+		// Kind classifier: categories that count as a hit; none counts any unsafe verdict
+		ClassifierCategories []string
+
 		// Message POST parameter
 		//
-		// Message shown in place of the withheld reply
+		// Message shown in place of a withheld message or reply
 		Message string
 
 		// RevealTerm POST parameter
@@ -508,23 +568,29 @@ func NewProjectRuntimeEnforcementCreate() *ProjectRuntimeEnforcementCreate {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRuntimeEnforcementCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"projectID":      r.ProjectID,
-		"title":          r.Title,
-		"status":         r.Status,
-		"action":         r.Action,
-		"matching":       r.Matching,
-		"aiSystemID":     r.AiSystemID,
-		"riskScenarioID": r.RiskScenarioID,
-		"resourceRef":    r.ResourceRef,
-		"ownerID":        r.OwnerID,
-		"terms":          r.Terms,
-		"message":        r.Message,
-		"revealTerm":     r.RevealTerm,
-		"source":         r.Source,
-		"fileName":       r.FileName,
-		"notes":          r.Notes,
-		"icon":           r.Icon,
-		"color":          r.Color,
+		"projectID":            r.ProjectID,
+		"title":                r.Title,
+		"status":               r.Status,
+		"stage":                r.Stage,
+		"kind":                 r.Kind,
+		"action":               r.Action,
+		"matching":             r.Matching,
+		"aiSystemID":           r.AiSystemID,
+		"riskScenarioID":       r.RiskScenarioID,
+		"resourceRef":          r.ResourceRef,
+		"ownerID":              r.OwnerID,
+		"terms":                r.Terms,
+		"patterns":             r.Patterns,
+		"detectors":            r.Detectors,
+		"classifierProviderID": r.ClassifierProviderID,
+		"classifierCategories": r.ClassifierCategories,
+		"message":              r.Message,
+		"revealTerm":           r.RevealTerm,
+		"source":               r.Source,
+		"fileName":             r.FileName,
+		"notes":                r.Notes,
+		"icon":                 r.Icon,
+		"color":                r.Color,
 	}
 }
 
@@ -541,6 +607,16 @@ func (r ProjectRuntimeEnforcementCreate) GetTitle() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRuntimeEnforcementCreate) GetStatus() string {
 	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementCreate) GetStage() string {
+	return r.Stage
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementCreate) GetKind() string {
+	return r.Kind
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -576,6 +652,26 @@ func (r ProjectRuntimeEnforcementCreate) GetOwnerID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRuntimeEnforcementCreate) GetTerms() []string {
 	return r.Terms
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementCreate) GetPatterns() []string {
+	return r.Patterns
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementCreate) GetDetectors() []string {
+	return r.Detectors
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementCreate) GetClassifierProviderID() uint64 {
+	return r.ClassifierProviderID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementCreate) GetClassifierCategories() []string {
+	return r.ClassifierCategories
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -648,6 +744,20 @@ func (r *ProjectRuntimeEnforcementCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["stage"]; ok && len(val) > 0 {
+				r.Stage, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["kind"]; ok && len(val) > 0 {
+				r.Kind, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["action"]; ok && len(val) > 0 {
 				r.Action, err = val[0], nil
 				if err != nil {
@@ -685,6 +795,13 @@ func (r *ProjectRuntimeEnforcementCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["ownerID"]; ok && len(val) > 0 {
 				r.OwnerID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["classifierProviderID"]; ok && len(val) > 0 {
+				r.ClassifierProviderID, err = payload.ParseUint64(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -762,6 +879,20 @@ func (r *ProjectRuntimeEnforcementCreate) Fill(req *http.Request) (err error) {
 			}
 		}
 
+		if val, ok := req.Form["stage"]; ok && len(val) > 0 {
+			r.Stage, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["kind"]; ok && len(val) > 0 {
+			r.Kind, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
 		if val, ok := req.Form["action"]; ok && len(val) > 0 {
 			r.Action, err = val[0], nil
 			if err != nil {
@@ -806,6 +937,34 @@ func (r *ProjectRuntimeEnforcementCreate) Fill(req *http.Request) (err error) {
 
 		//if val, ok := req.Form["terms[]"]; ok && len(val) > 0  {
 		//    r.Terms, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		//if val, ok := req.Form["patterns[]"]; ok && len(val) > 0  {
+		//    r.Patterns, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		//if val, ok := req.Form["detectors[]"]; ok && len(val) > 0  {
+		//    r.Detectors, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		if val, ok := req.Form["classifierProviderID"]; ok && len(val) > 0 {
+			r.ClassifierProviderID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		//if val, ok := req.Form["classifierCategories[]"]; ok && len(val) > 0  {
+		//    r.ClassifierCategories, err = val, nil
 		//    if err != nil {
 		//        return err
 		//    }
@@ -935,6 +1094,8 @@ func (r ProjectRuntimeEnforcementUpdate) Auditable() map[string]interface{} {
 		"projectRuntimeEnforcementID": r.ProjectRuntimeEnforcementID,
 		"title":                       r.Title,
 		"status":                      r.Status,
+		"stage":                       r.Stage,
+		"kind":                        r.Kind,
 		"action":                      r.Action,
 		"matching":                    r.Matching,
 		"aiSystemID":                  r.AiSystemID,
@@ -942,6 +1103,10 @@ func (r ProjectRuntimeEnforcementUpdate) Auditable() map[string]interface{} {
 		"resourceRef":                 r.ResourceRef,
 		"ownerID":                     r.OwnerID,
 		"terms":                       r.Terms,
+		"patterns":                    r.Patterns,
+		"detectors":                   r.Detectors,
+		"classifierProviderID":        r.ClassifierProviderID,
+		"classifierCategories":        r.ClassifierCategories,
 		"message":                     r.Message,
 		"revealTerm":                  r.RevealTerm,
 		"source":                      r.Source,
@@ -971,6 +1136,16 @@ func (r ProjectRuntimeEnforcementUpdate) GetTitle() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRuntimeEnforcementUpdate) GetStatus() string {
 	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementUpdate) GetStage() string {
+	return r.Stage
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementUpdate) GetKind() string {
+	return r.Kind
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1006,6 +1181,26 @@ func (r ProjectRuntimeEnforcementUpdate) GetOwnerID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRuntimeEnforcementUpdate) GetTerms() []string {
 	return r.Terms
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementUpdate) GetPatterns() []string {
+	return r.Patterns
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementUpdate) GetDetectors() []string {
+	return r.Detectors
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementUpdate) GetClassifierProviderID() uint64 {
+	return r.ClassifierProviderID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRuntimeEnforcementUpdate) GetClassifierCategories() []string {
+	return r.ClassifierCategories
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1083,6 +1278,20 @@ func (r *ProjectRuntimeEnforcementUpdate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["stage"]; ok && len(val) > 0 {
+				r.Stage, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["kind"]; ok && len(val) > 0 {
+				r.Kind, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["action"]; ok && len(val) > 0 {
 				r.Action, err = val[0], nil
 				if err != nil {
@@ -1120,6 +1329,13 @@ func (r *ProjectRuntimeEnforcementUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["ownerID"]; ok && len(val) > 0 {
 				r.OwnerID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["classifierProviderID"]; ok && len(val) > 0 {
+				r.ClassifierProviderID, err = payload.ParseUint64(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -1204,6 +1420,20 @@ func (r *ProjectRuntimeEnforcementUpdate) Fill(req *http.Request) (err error) {
 			}
 		}
 
+		if val, ok := req.Form["stage"]; ok && len(val) > 0 {
+			r.Stage, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["kind"]; ok && len(val) > 0 {
+			r.Kind, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
 		if val, ok := req.Form["action"]; ok && len(val) > 0 {
 			r.Action, err = val[0], nil
 			if err != nil {
@@ -1248,6 +1478,34 @@ func (r *ProjectRuntimeEnforcementUpdate) Fill(req *http.Request) (err error) {
 
 		//if val, ok := req.Form["terms[]"]; ok && len(val) > 0  {
 		//    r.Terms, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		//if val, ok := req.Form["patterns[]"]; ok && len(val) > 0  {
+		//    r.Patterns, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		//if val, ok := req.Form["detectors[]"]; ok && len(val) > 0  {
+		//    r.Detectors, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		if val, ok := req.Form["classifierProviderID"]; ok && len(val) > 0 {
+			r.ClassifierProviderID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		//if val, ok := req.Form["classifierCategories[]"]; ok && len(val) > 0  {
+		//    r.ClassifierCategories, err = val, nil
 		//    if err != nil {
 		//        return err
 		//    }

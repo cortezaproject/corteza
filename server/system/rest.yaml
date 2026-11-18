@@ -6815,14 +6815,20 @@ endpoints:
           post:
             - { type: string, name: title, title: What the enforcement prevents; the event is logged under it }
             - { type: string, name: status, title: 'State (active|draft|paused)' }
-            - { type: string, name: action, title: 'When a term is found (block|rephrase)' }
+            - { type: string, name: stage, title: 'Stage of a turn checked (input|toolCall|toolResult|output)' }
+            - { type: string, name: kind, title: 'Kind of check (terms|regex|pii|classifier)' }
+            - { type: string, name: action, title: 'When the check hits (block|rephrase|redact|flag)' }
             - { type: string, name: matching, title: 'Matching (stem|exact)' }
             - { type: uint64, name: aiSystemID, title: AI system the checked agent belongs to }
             - { type: uint64, name: riskScenarioID, title: Risk scenario the enforcement mitigates }
-            - { type: string, name: resourceRef, title: 'Agent or chatbot whose replies are checked ("<kind>/<id>")' }
+            - { type: string, name: resourceRef, title: 'Agent or chatbot whose turns are checked ("<kind>/<id>")' }
             - { type: uint64, name: ownerID, title: Owner (user ID of a project member) }
             - { type: '[]string', name: terms, title: Blacklist terms, genHook: true }
-            - { type: string, name: message, title: Message shown in place of the withheld reply, genHook: true }
+            - { type: '[]string', name: patterns, title: 'Kind regex: RE2 patterns, any of which matching is a hit', genHook: true }
+            - { type: '[]string', name: detectors, title: 'Kind pii: detectors run (email|phone|iban|card)', genHook: true }
+            - { type: uint64, name: classifierProviderID, title: 'Kind classifier: the Llama Guard LLM provider asked', genHook: true }
+            - { type: '[]string', name: classifierCategories, title: 'Kind classifier: categories that count as a hit; none counts any unsafe verdict', genHook: true }
+            - { type: string, name: message, title: Message shown in place of a withheld message or reply, genHook: true }
             - { type: bool, name: revealTerm, title: Whether the message names the term that tripped, genHook: true }
             - { type: string, name: source, title: 'How the terms were entered (text|file)', genHook: true }
             - { type: string, name: fileName, title: The attached list the terms were read from, genHook: true }
@@ -6862,14 +6868,20 @@ endpoints:
           post:
             - { type: string, name: title, title: What the enforcement prevents; the event is logged under it }
             - { type: string, name: status, title: 'State (active|draft|paused)' }
-            - { type: string, name: action, title: 'When a term is found (block|rephrase)' }
+            - { type: string, name: stage, title: 'Stage of a turn checked (input|toolCall|toolResult|output)' }
+            - { type: string, name: kind, title: 'Kind of check (terms|regex|pii|classifier)' }
+            - { type: string, name: action, title: 'When the check hits (block|rephrase|redact|flag)' }
             - { type: string, name: matching, title: 'Matching (stem|exact)' }
             - { type: uint64, name: aiSystemID, title: AI system the checked agent belongs to }
             - { type: uint64, name: riskScenarioID, title: Risk scenario the enforcement mitigates }
-            - { type: string, name: resourceRef, title: 'Agent or chatbot whose replies are checked ("<kind>/<id>")' }
+            - { type: string, name: resourceRef, title: 'Agent or chatbot whose turns are checked ("<kind>/<id>")' }
             - { type: uint64, name: ownerID, title: Owner (user ID of a project member) }
             - { type: '[]string', name: terms, title: Blacklist terms, genHook: true }
-            - { type: string, name: message, title: Message shown in place of the withheld reply, genHook: true }
+            - { type: '[]string', name: patterns, title: 'Kind regex: RE2 patterns, any of which matching is a hit', genHook: true }
+            - { type: '[]string', name: detectors, title: 'Kind pii: detectors run (email|phone|iban|card)', genHook: true }
+            - { type: uint64, name: classifierProviderID, title: 'Kind classifier: the Llama Guard LLM provider asked', genHook: true }
+            - { type: '[]string', name: classifierCategories, title: 'Kind classifier: categories that count as a hit; none counts any unsafe verdict', genHook: true }
+            - { type: string, name: message, title: Message shown in place of a withheld message or reply, genHook: true }
             - { type: bool, name: revealTerm, title: Whether the message names the term that tripped, genHook: true }
             - { type: string, name: source, title: 'How the terms were entered (text|file)', genHook: true }
             - { type: string, name: fileName, title: The attached list the terms were read from, genHook: true }

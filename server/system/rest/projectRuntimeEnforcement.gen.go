@@ -29,6 +29,8 @@ func (ctrl *ProjectRuntimeEnforcement) Create(ctx context.Context, r *request.Pr
 	res := &types.ProjectRuntimeEnforcement{
 		Title:          r.Title,
 		Status:         r.Status,
+		Stage:          r.Stage,
+		Kind:           r.Kind,
 		Action:         r.Action,
 		Matching:       r.Matching,
 		AiSystemID:     r.AiSystemID,
@@ -55,6 +57,8 @@ func (ctrl *ProjectRuntimeEnforcement) Update(ctx context.Context, r *request.Pr
 		ID:             r.ProjectRuntimeEnforcementID,
 		Title:          r.Title,
 		Status:         r.Status,
+		Stage:          r.Stage,
+		Kind:           r.Kind,
 		Action:         r.Action,
 		Matching:       r.Matching,
 		AiSystemID:     r.AiSystemID,
