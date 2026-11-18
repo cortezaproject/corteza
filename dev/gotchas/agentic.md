@@ -103,3 +103,11 @@ An exec response's `usage` sums every call of the run, but `usage.contextWindow`
 ### A reasoning model spends the output cap before it answers
 
 The default Mistral provider here answers as `zai-glm-5-3`, which reasons before it writes, and the reasoning counts against `LLMConfig.OutputTokens`. The triage advisor's one-object JSON answer took 517 to 1244 output tokens; with a cap of 800 one answer was cut off and read as unusable, its `llm_usages.output_tokens` exactly 800. A usage row at exactly the cap is the sign. Give a short structured answer room (the advisor uses 2000).
+
+### A runtime enforcement's meta is rebuilt from REST params on every save
+
+`server/system/rest/project_runtime_enforcement.go` `beforeCreate`/`beforeUpdate` build `res.Meta` from the request's `genHook` params, and the service stores that blob wholesale. A meta field that exists only on the type and the MCP tools (patterns, detectors, classifier) is wiped by the next webapp save. A new field needs its param under both `create` and `update` in `rest.yaml`, both hooks, and `make codegen`; `TestProjectRuntimeEnforcementHooksCarryEveryKind` fails otherwise. `stage` and `kind` are plain params the generated handler copies.
+
+### The stored Claude key answers 401; Mistral runs agents here
+
+Every checkout's `claude` LLM provider carries the same credential, and Anthropic refuses it (`invalid x-api-key`). A live agent run that needs a model works on the Mistral provider: permit it on the project (`PUT /system/projects/{id}/ai-providers`) and point the agent's `execution.model` at it.

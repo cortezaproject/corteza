@@ -321,3 +321,7 @@ The webapp draws toasts with `CToastStack` (`lib/vue`), one `role="alert"` eleme
 ### `dev_server_status` can say "not answering" while the primary's server serves
 
 On the primary, `dev_server_status` reported `up: false` for minutes after a rebuild (even with `wait`) while `dev/agent/smoke.sh` and `api.sh` calls against `localhost:1043` succeeded. Its `binaryBuiltAt` against `newestSourceAt` still tells whether the server runs your code. When it says down, run `smoke.sh` before concluding the server is down.
+
+### A rebased worktree keeps the dependencies of its first `up`
+
+`worktree.sh up` runs `pnpm install` only when the worktree has no `node_modules`. After a rebase onto a main that changed dependencies, vitest fails to import whole files (`Missing "./themes/forma" specifier in "@fullcalendar/vue3"`, 158 files) and vite answers `504` for optimized deps. Run `pnpm install` in the worktree, then `worktree.sh down`/`up` so vite rebuilds its dep cache.
