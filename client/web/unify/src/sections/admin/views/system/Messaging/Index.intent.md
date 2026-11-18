@@ -10,6 +10,7 @@ touched-by:
 tests:
   - client/web/unify/e2e/sections/messaging/configuration.spec.ts
   - client/web/unify/e2e/sections/messaging/assistant.spec.ts
+  - client/web/unify/src/sections/admin/views/system/Messaging/Index.test.js
 ---
 
 # Messaging settings view
@@ -40,8 +41,15 @@ a room or a private conversation, or choose a room's assistant, is decided.
   and `chat-room-assistant.manage`, by their
   Permissions titles, each with a link to Admin › Permissions › System for
   whoever may grant. The page itself writes no permission.
-- Save writes the settings by their kebab `kv` names; it is off for whoever
-  may not manage settings.
+- The form holds what was loaded and opens clean: the shipped assistant and
+  the count of 20 are shown for an unset value, never written into it. An
+  assistant the setting holds that is not among those listed shows as an
+  option of its own.
+- Save writes the settings that changed, by their kebab `kv` names, keeping
+  what `messaging.assistant` held otherwise; it is off until the form differs
+  from what was loaded, and for whoever may not manage settings.
+- A load that fails shows an error with Try again, and no form and no Save
+  until one succeeds.
 
 ## Routes
 

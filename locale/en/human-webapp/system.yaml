@@ -931,6 +931,7 @@ messaging:
       agent:
         description: Answers wherever a room has not chosen its own. Its prompt, tools and model are the assistant's own, set under Agents.
         label: Default assistant
+        other: The assistant set now, which is not among the active assistants listed here
         shipped: "{'@'}Human Assistant, as shipped"
       context:
         description: Between 0 and 100. With 0 it reads only the message that tags it. A room can set its own.
@@ -944,6 +945,7 @@ messaging:
         description: Every answer is read with this person's access, and shown to the whole conversation. Left empty, each answer is read with the access of whoever asked. Picking someone other than yourself takes the right to impersonate them.
         label: Answers with the access of
       title: "{'@'}Human in conversations"
+    loadFailed: The Messaging settings could not be loaded. Nothing can be changed here until they are.
     mentions:
       description: What a mention of a whole room does.
       room:
