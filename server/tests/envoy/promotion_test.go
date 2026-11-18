@@ -277,7 +277,7 @@ func TestPromotionBundleLeavesTheInstanceBehind(t *testing.T) {
 	cleanup(t)
 	req.NoError(promoImport(ctx, t, promoStagingCompose))
 	crm := promoNamespace(ctx, t, "crm")
-	crm.ProjectID, crm.TenantID, crm.CreatedBy = 777, 888, 4242
+	crm.ProjectID, crm.TenantID, crm.CreatedBy = 777, 888, 424242424242424242
 	req.NoError(store.UpdateComposeNamespace(ctx, defaultStore, crm))
 	deal := promoModule(ctx, t, crm.ID, "deal")
 	deal.Config.DAL.ConnectionID = 999
@@ -290,7 +290,7 @@ func TestPromotionBundleLeavesTheInstanceBehind(t *testing.T) {
 	}
 	req.NotContains(bundle, "connectionid: 999", "the DAL connection stays with the instance")
 	req.Contains(bundle, "connectionid: 0")
-	req.NotContains(bundle, "4242", "users the export does not carry are left behind")
+	req.NotContains(bundle, "424242424242424242", "users the export does not carry are left behind")
 	cleanup(t)
 }
 
