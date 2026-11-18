@@ -84,7 +84,7 @@ type (
 	// @todo this should probably be a little more decoupled from the store and nicely named
 	tokenService interface {
 		SearchByUserID(ctx context.Context, userID uint64) (types.AuthOa2tokenSet, error)
-		DeleteByID(ctx context.Context, ID uint64) error
+		DeleteByUserIDClientID(ctx context.Context, userID, clientID uint64) error
 		DeleteByUserID(ctx context.Context, userID uint64) error
 	}
 

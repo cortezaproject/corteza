@@ -52,7 +52,7 @@ func (h *AuthHandlers) clientsProc(req *request.AuthReq) error {
 			return err
 		}
 
-		if err = h.TokenService.DeleteByID(req.Context(), clientID); err != nil {
+		if err = h.TokenService.DeleteByUserIDClientID(req.Context(), req.AuthUser.User.ID, clientID); err != nil {
 			return err
 		}
 
