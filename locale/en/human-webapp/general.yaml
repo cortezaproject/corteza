@@ -94,7 +94,7 @@ editor:
     title: This {subject} was changed while you were editing
     body: Someone else saved this {subject} after you opened it. Your save was not applied.
     bodyAt: Someone else saved this {subject} at {time}, after you opened it. Your save was not applied.
-    bodyBy: "{who} saved this {subject} at {time}, after you opened it. Your save was not applied."
+    bodyBy: '{who} saved this {subject} at {time}, after you opened it. Your save was not applied.'
     hint: Reload shows their version and discards your unsaved edits. Overwrite replaces their version with yours.
     keep: Keep editing
     overwrite: Overwrite with mine
@@ -199,10 +199,32 @@ filter:
 general: General
 handle: Handle
 import:
-  json: Import JSON
+  file: Workflow file
+  in-this-file: Workflows in this file
   label: Import
+  mode:
+    copy: Import as copy
+    label: What to do with "{name}", which is already here
+    skip: Skip
+    update: Update
+  new: New
   no-workflows-in-file: No workflows found in this file.
+  not-allowed: You may not create workflows
   reassign-run-as: "NOTE: the Run as workflow property won't be imported and should be reassigned"
+  unresolved:
+    allow: Import anyway and keep these references as they are
+    in:
+      step: '{workflow}, step {stepID}: {kind} "{value}"'
+      trigger: '{workflow}, trigger: {kind} "{value}"'
+      workflow: '{workflow}, run as: {kind} "{value}"'
+    kind:
+      module: module
+      namespace: namespace
+      role: role
+      template: template
+      user: user
+      workflow: workflow
+    title: Not found on this instance
   upload-files: Browse or drop files to upload...
 including: Including
 label:
@@ -440,18 +462,18 @@ offset-expression: Offset (expression)
 only: Only
 permissions: Permissions
 liveChange:
-  saved: "{who} saved changes to this {subject} just now."
-  deleted: "{who} deleted this {subject} just now."
-  restored: "{who} restored this {subject} just now."
-  agent: "An agent run by {who} saved changes to this {subject} just now."
+  saved: '{who} saved changes to this {subject} just now.'
+  deleted: '{who} deleted this {subject} just now.'
+  restored: '{who} restored this {subject} just now.'
+  agent: 'An agent run by {who} saved changes to this {subject} just now.'
   someone: Someone else
   resource: resource
   body: You are looking at the version from before. Your own edits are not saved yet.
   keep: Keep editing
   reload: Reload
 presence:
-  alsoHere: "{name} is on this page"
-  editingHere: "{name} is editing this {subject}"
+  alsoHere: '{name} is on this page'
+  editingHere: '{name} is editing this {subject}'
 schedule:
   at: at
   atMinute: at
@@ -479,9 +501,9 @@ schedule:
     minutes: minute | minutes
   useBuilder: Use the schedule builder
 typing:
-  one: "{name} is typing"
-  two: "{first} and {second} are typing"
-  more: "{first}, {second} and one other are typing | {first}, {second} and {count} others are typing"
+  one: '{name} is typing'
+  two: '{first} and {second} are typing'
+  more: '{first}, {second} and one other are typing | {first}, {second} and {count} others are typing'
 placeholder:
   handle: handle (a - z, 0 - 9, underscore, dash)
   sample: Sample

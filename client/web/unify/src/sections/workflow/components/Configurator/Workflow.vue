@@ -1,12 +1,6 @@
 <template>
   <div v-if="localWorkflow" class="flex flex-col gap-4 p-3">
     <div v-if="workflow.workflowID && workflow.workflowID !== '0'" class="flex gap-2">
-      <import
-        data-test-id="button-import-workflow"
-        :disabled="importProcessing"
-        @import="$emit('import', $event)"
-      />
-
       <export
         data-test-id="button-export-workflow"
         :workflows="[workflow.workflowID]"
@@ -226,7 +220,6 @@
 <script>
 import { components, useConfirmDelete, useHistoryBack } from '@planetcrust/human-vue'
 import { automation } from '@planetcrust/human-js'
-import Import from '../Import.vue'
 import Export from '../Export.vue'
 import NamespaceModuleSelector from '../NamespaceModuleSelector.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -254,7 +247,6 @@ export default {
     CInputLabel,
     CInputSelect,
     CInputUser,
-    Import,
     Export,
     ItemTileInput,
     MarkdownTextarea,
@@ -278,11 +270,6 @@ export default {
     },
 
     processingDelete: {
-      type: Boolean,
-      default: false,
-    },
-
-    importProcessing: {
       type: Boolean,
       default: false,
     },

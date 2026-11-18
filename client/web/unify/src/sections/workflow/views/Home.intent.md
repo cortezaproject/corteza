@@ -28,9 +28,18 @@ export/import) without opening the editor; entry point to the canvas.
   namespace/module tags through the labels store.
 - The last column is the shared "Last change" column (`changedAtField`): the most recent of deletedAt/updatedAt/createdAt, sorted by the same COALESCE expression.
 - Create + Import gated by automation `workflow.create`; wildcard permissions
-  gated by `grant`. Row actions: edit, enable/disable, single export
-  (workflow + triggers JSON), delete with confirm, undelete.
-- Import creates workflows then triggers, owned by current user, `runAs`
+  gated by `grant`. Row actions: edit, enable/disable, single export,
+  delete with confirm, undelete.
+- Export downloads the file the server writes (`workflows/export`): the
+  workflows and their triggers as envoy YAML, modules and namespaces by
+  handle. The server refuses a project's workflow, and the refusal is shown.
+- Import reviews before it writes (`workflows/import/check`): each workflow
+  in the file is New or already here, and one already here is updated,
+  imported as a copy or skipped, chosen per workflow. References not found
+  on the instance stop the import until "import anyway" is ticked. The server
+  writes everything in one go (`workflows/import/run`).
+- A JSON file the browser used to export still imports the old way: the
+  browser creates workflows then triggers, owned by current user, `runAs`
   reset to `'0'`; per-handle failures reported as skipped, not fatal.
 
 ## Data touched
@@ -44,5 +53,6 @@ export/import) without opening the editor; entry point to the canvas.
 
 ## When changing this
 
-- Export JSON shape (handle/enabled/meta/keepSessions/steps/paths/triggers)
-  must stay importable here and in the editor's Configurator import.
+- The export format is the server's (envoy YAML); the list never builds the
+  file. The old JSON shape (handle/enabled/meta/keepSessions/steps/paths/
+  triggers) must stay importable here.

@@ -351,6 +351,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/workflow/workflow-import.spec.ts": {
+      "h": "5e7752684305",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-18"
+    },
     "client/web/unify/eslint.config.js": {
       "h": "bb961567d66b",
       "doc": "client/web/unify/unify.intent.md",
@@ -3347,9 +3352,9 @@
       "t": "2026-11-03"
     },
     "client/web/unify/src/sections/workflow/components/Configurator/Workflow.vue": {
-      "h": "a70b56d2b4c5",
+      "h": "e9eb0b0318af",
       "doc": "client/web/unify/src/sections/workflow/components/Configurator/Configurator.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-18"
     },
     "client/web/unify/src/sections/workflow/components/DryRunField.vue": {
       "h": "150d1ee91f7c",
@@ -3357,9 +3362,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/workflow/components/Export.vue": {
-      "h": "bdaad51171fe",
+      "h": "cc74322886aa",
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-18"
     },
     "client/web/unify/src/sections/workflow/components/ExpressionEditor.vue": {
       "h": "ee6aefadc499",
@@ -3412,9 +3417,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/workflow/components/Import.vue": {
-      "h": "d8527c8c70e2",
+      "h": "28e07034d9bd",
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-18"
     },
     "client/web/unify/src/sections/workflow/components/NamespaceModuleSelector.vue": {
       "h": "2601a865dc30",
@@ -3422,9 +3427,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/workflow/components/WorkflowEditor.vue": {
-      "h": "3c592c8dd20f",
+      "h": "deda2e38b84b",
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
-      "t": "2026-11-11"
+      "t": "2026-11-18"
     },
     "client/web/unify/src/sections/workflow/composables/useNodePreview.js": {
       "h": "a9196c22aec0",
@@ -3501,6 +3506,11 @@
       "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
       "t": "2026-07-23"
     },
+    "client/web/unify/src/sections/workflow/lib/exportWorkflows.js": {
+      "h": "8ff5d5ff4354",
+      "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
+      "t": "2026-11-18"
+    },
     "client/web/unify/src/sections/workflow/lib/icon.js": {
       "h": "7afe0f4eb68b",
       "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
@@ -3542,9 +3552,9 @@
       "t": "2026-10-26"
     },
     "client/web/unify/src/sections/workflow/views/Home.vue": {
-      "h": "740adff10203",
+      "h": "b9293ce2114d",
       "doc": "client/web/unify/src/sections/workflow/views/Home.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-18"
     },
     "client/web/unify/src/toggle-descriptions.test.js": {
       "h": "b1531fe185d2",

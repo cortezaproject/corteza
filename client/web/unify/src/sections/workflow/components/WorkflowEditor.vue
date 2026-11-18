@@ -379,9 +379,7 @@
         :can-create="canCreate"
         :processing-save="processingSave"
         :processing-delete="processingDelete"
-        :import-processing="importProcessing"
         @save="handleWorkflowSave"
-        @import="importJSON"
         @delete="$emit('delete')"
         @undelete="$emit('undelete')"
         @close="configuratorVisible = false"
@@ -565,7 +563,6 @@ const helpVisible = ref(false)
 const configuratorVisible = ref(false)
 const deferred = ref(false)
 const triggersPathsChanged = ref(false)
-const importProcessing = ref(false)
 
 const workflow = ref({})
 
@@ -2385,31 +2382,6 @@ function handleWorkflowSave(wf) {
 
 function saveWorkflow() {
   emit('save', { ...workflow.value, ...getJsonModel() })
-}
-
-function importJSON(workflows = []) {
-  try {
-    importProcessing.value = true
-    const [wf] = workflows
-    triggers.value = wf.triggers || []
-    workflow.value = {
-      ...workflow.value,
-      steps: wf.steps || [],
-      paths: wf.paths || [],
-    }
-    render(workflow.value)
-    importProcessing.value = false
-    emit('change-detected')
-    configuratorVisible.value = false
-    toast.add({ severity: 'success', summary: t('notification.imported-workflow'), life: 3000 })
-  } catch (e) {
-    toast.add({
-      severity: 'error',
-      summary: t('notification.import-failed'),
-      detail: e?.message,
-      life: 5000,
-    })
-  }
 }
 
 /* ─── API Calls ─── */

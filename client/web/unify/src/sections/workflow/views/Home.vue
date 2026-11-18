@@ -52,6 +52,8 @@
             data-test-id="button-import-workflow"
             :disabled="importProcessing"
             @import="importJSON"
+            @imported="onImported"
+            @failed="onImportFailed"
           />
           <Export :workflows="workflowIDs" size="small" severity="secondary" />
 
@@ -171,11 +173,11 @@ import { inject, ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
-import { saveAs } from 'file-saver'
 import { useLabelsStore } from '../stores/labels'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 import Import from '../components/Import.vue'
 import Export from '../components/Export.vue'
+import { exportWorkflows } from '../lib/exportWorkflows'
 import NamespaceModuleSelector from '../components/NamespaceModuleSelector.vue'
 
 const {
@@ -369,49 +371,46 @@ async function handleStatusChange(workflow) {
 
 async function handleExportWorkflow(workflow) {
   try {
-    const { set: tSet = [] } = await $AutomationAPI.triggerList({
-      workflowID: [workflow.workflowID],
-      disabled: 1,
-    })
-    const triggers = {}
-    tSet.forEach(tr => {
-      if (!triggers[tr.workflowID]) triggers[tr.workflowID] = []
-      triggers[tr.workflowID].push({
-        resourceType: tr.resourceType,
-        eventType: tr.eventType,
-        constraints: tr.constraints,
-        enabled: tr.enabled,
-        stepID: tr.stepID,
-        meta: tr.meta,
-      })
-    })
-
-    const { set: wSet = [] } = await $AutomationAPI.workflowList({
-      workflowID: [workflow.workflowID],
-      disabled: 1,
-      subWorkflow: 1,
-    })
-    const workflows = wSet.map(w => ({
-      handle: w.handle,
-      enabled: w.enabled,
-      meta: w.meta,
-      keepSessions: w.keepSessions,
-      steps: w.steps,
-      paths: w.paths,
-      triggers: triggers[w.workflowID],
-    }))
-
-    const blob = new Blob([JSON.stringify({ workflows }, null, 2)], { type: 'application/json' })
-    const filename = (workflow.meta?.name || workflow.handle || 'workflow').replace(
-      /[/\\?%*:|"<>]/g,
-      '',
+    await exportWorkflows(
+      $AutomationAPI,
+      [workflow.workflowID],
+      workflow.meta?.name || workflow.handle || 'workflow',
     )
-    saveAs(blob, `${filename}.json`)
-  } catch {
-    toast.add({ severity: 'error', summary: t('notification.failed-fetch-workflows'), life: 5000 })
+  } catch (e) {
+    toast.add({
+      severity: 'error',
+      summary: t('notification.export-failed'),
+      detail: e?.message,
+      life: 8000,
+    })
   }
 }
 
+// What the server wrote from an imported file
+function onImported({ created = [], updated = [], copied = [] } = {}) {
+  toast.add({
+    severity: 'success',
+    summary: t('notification.import.imported-workflows'),
+    detail: t('notification.import.imported-counts', {
+      created: created.length + copied.length,
+      updated: updated.length,
+    }),
+    life: 5000,
+  })
+  workflowStore.fetchList({ disabled: 1 })
+  filterList()
+}
+
+function onImportFailed(e) {
+  toast.add({
+    severity: 'error',
+    summary: t('notification.import.failed-import'),
+    detail: e?.message,
+    life: 8000,
+  })
+}
+
+// Creates the workflows of a JSON export the browser used to write
 async function importJSON(workflows = []) {
   importProcessing.value = true
   const skipped = []

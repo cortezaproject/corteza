@@ -134,6 +134,7 @@ delete:
   success: Workflow deleted
 delete-confirmation: Are you sure you want to delete this?
 error: ' - ERROR: '
+export-failed: Export failed
 evaluate:
   failed: Failed to evaluate expression
 event-type-fetch-failed: Failed to fetch event types
@@ -235,10 +236,9 @@ general:
   warning: Warning
 import:
   failed-import: Failed to import
+  imported-counts: '{created} created, {updated} updated'
   imported-workflows: Workflows imported
   skipped-workflows: Skipped workflows
-import-failed: Import failed
-imported-workflow: Workflow imported
 initial-scope-load-failed: Failed to load initial scope
 label:
   create:

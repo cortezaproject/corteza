@@ -25,7 +25,7 @@ the selected item's `config.kind`/`ref`.
 - `index.vue` — dispatcher: `exec-workflow`→ExecWorkflow, `error-handler`→ErrorHandler, `visual`+`content`→Content, else capitalized kind; forwards `update-value` and gates `update-default-value` behind `defaultName`.
 - `base.vue` — shared props contract: `item` ({node, config, triggers}), `edges` (object map id→{node, config}), `outEdges` count, `isSubworkflow`.
 - `loader.js` — named-export registry `index.vue` resolves components from.
-- `Workflow.vue` — workflow config dialog: name/handle/description, namespace/module labels, runAs, enabled/subWorkflow/keepSessions, import/export/permissions; emits `save`.
+- `Workflow.vue` — workflow config dialog: name/handle/description, namespace/module labels, runAs, enabled/subWorkflow/keepSessions, export/permissions; emits `save`.
 - `Trigger.vue` — resource type, event type, constraints, deferred timestamps, and the interval schedule through `CInputSchedule`; the Constraints label and Add sit only over the record-constraint list, never over the lone interval or timestamp field; announces changes on the eventBus.
 - `Function.vue` — function picker with arguments/results mapping (the largest panel); `ExecWorkflow.vue` extends it with a fixed exec-workflow signature and a workflow selector (searches `subWorkflow: 2`, keyed by handle-or-ID).
 - `Delay.vue` — the delay is an expression; a quoted duration literal (`"5m"`) or none is picked with `CInputDuration` (1 minute to 1 day, or Custom) and written back quoted, anything else opens as the expression, and a link switches between the two.

@@ -33,6 +33,7 @@ mxGraph editor, so workflows created in either render and save correctly in both
 - `eventBus.js` — mitt singleton replacing Vue 2 `$root` events.
 - `id.js` — incrementing integer node/edge IDs (mxGraph parity; 1 reserved for root).
 - `icon.js` — themed step-icon URLs (dark variants, with exceptions); `string.js`, `constraint.js` — label helpers.
+- `exportWorkflows.js` — downloads the server's export of the given workflows as a `.yaml` file; a selection the server refuses throws its message.
 
 ## When changing this
 
