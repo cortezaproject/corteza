@@ -1930,7 +1930,7 @@ func composeNamespaceArg(ctx context.Context, resolver NsModResolver, tool strin
 	src, variant := policy.ProjectVariantSource(tool)
 	if !variant {
 		ns, _ = args["namespace"].(string)
-		return ns, strings.HasPrefix(tool, "compose_"), nil
+		return ns, strings.HasPrefix(tool, "compose_") || policy.NamesComposeModule(tool), nil
 	}
 	if !strings.HasPrefix(src, "compose_") {
 		return "", false, nil

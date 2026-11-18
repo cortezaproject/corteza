@@ -69,6 +69,13 @@ func TestComposeNamespaceArg_ProjectVariant(t *testing.T) {
 		require.Equal(t, "grants", ns)
 	})
 
+	t.Run("a federation tool naming a local module keeps its namespace argument", func(t *testing.T) {
+		ns, isCompose, err := composeNamespaceArg(ctx, r, "system_federation_module_mapping_create", map[string]any{"namespace": "grants"})
+		require.NoError(t, err)
+		require.True(t, isCompose)
+		require.Equal(t, "grants", ns)
+	})
+
 	t.Run("a variant of a non-compose tool reaches no namespace", func(t *testing.T) {
 		_, isCompose, err := composeNamespaceArg(ctx, r, "system_project_taq_exec", map[string]any{"projectID": "5"})
 		require.NoError(t, err)

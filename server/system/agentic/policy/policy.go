@@ -155,6 +155,14 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 	// that it was permissive.
 	resource, _ := buildResource(gate, args)
 
+	// A federation tool other than the two that name a local module reaches
+	// nodes and exposures the scope cannot describe, so a scoped agent has none.
+	if strings.HasPrefix(gate, federationPrefix) && resource == "" &&
+		(len(agent.Access.Allow) > 0 || len(entry.Allow) > 0) {
+		return Decision{Allowed: false, Reason: fmt.Sprintf(
+			"tool %q reaches federation nodes, which a namespace scope cannot narrow; it is refused to an agent or grant scoped to namespaces", tool)}
+	}
+
 	// Two narrowings, both optional and both applying: the agent's own scope
 	// bounds everything it can reach, and the tool entry bounds that tool.
 	// Naming a namespace on the agent is the one setting that holds however
@@ -546,14 +554,26 @@ var resourceScopeExemptPrefixes = []string{
 	"system_auth_client_",
 	"system_application_",
 	"system_reminder_",
-	// Federation nodes are server-wide. An exposure or a mapping names a
-	// compose module, which RBAC checks and agent scoping does not.
-	"system_federation_",
 	// A project and the records it holds — policies, the sensitive-data
 	// register, risk scenarios — carry no compose dimension of their own: the
 	// service gates every call on the project itself, and writes are refused
 	// on anything but a draft.
 	"system_project_",
+}
+
+const federationPrefix = "system_federation_"
+
+// federationModuleTools are the federation tools that name a local compose
+// module in their namespace and module arguments.
+var federationModuleTools = map[string]bool{
+	"system_federation_exposed_module_create": true,
+	"system_federation_module_mapping_create": true,
+}
+
+// NamesComposeModule reports whether a tool outside the compose_ family names
+// a compose namespace and module in its namespace and module arguments.
+func NamesComposeModule(tool string) bool {
+	return federationModuleTools[tool]
 }
 
 // IsClassified reports whether a tool has been given a resource mapping or been
@@ -575,6 +595,9 @@ func IsClassified(tool string) bool {
 		if strings.HasPrefix(tool, prefix) {
 			return true
 		}
+	}
+	if strings.HasPrefix(tool, federationPrefix) {
+		return true
 	}
 	_, mapped := buildResource(tool, MapValues{})
 	return mapped
@@ -615,7 +638,7 @@ func buildResource(tool string, args ValueGetter) (string, bool) {
 	switch {
 	case strings.HasPrefix(tool, "compose_record_"):
 		return fmt.Sprintf("corteza::compose:record/%s/%s/%s", seg("namespaceID"), seg("moduleID"), seg("recordID")), true
-	case strings.HasPrefix(tool, "compose_module_"):
+	case strings.HasPrefix(tool, "compose_module_"), federationModuleTools[tool]:
 		return fmt.Sprintf("corteza::compose:module/%s/%s", seg("namespaceID"), seg("moduleID")), true
 	case strings.HasPrefix(tool, "compose_namespace_"):
 		return fmt.Sprintf("corteza::compose:namespace/%s", seg("namespaceID")), true
