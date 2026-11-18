@@ -75,3 +75,22 @@ func TestRun_PrivateKeepsTextOutOfObservability(t *testing.T) {
 	assert.Contains(t, private, `"event":"tool.called"`)
 	assert.Contains(t, private, `"tool":"test_tool"`)
 }
+
+// TL;DR: when the model itself fails in a private run, the spans say that it
+// failed and not what the provider answered.
+// Example: the provider refuses with "secret refusal"; an ordinary run's
+// spans hold it, a private run's do not.
+func TestRun_PrivateKeepsAModelFailureOutOfSpans(t *testing.T) {
+	run := func(private bool) string {
+		capture := &obsCapture{}
+		llm := &mockLLM{callErrors: []error{errors.New("secret refusal")}}
+		rt := Runtime(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{}, &mockStore{}, nil, observability.NewBus(capture))
+		_, _ = rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hello", Private: private})
+		return capture.out.String()
+	}
+
+	assert.Contains(t, run(false), "secret refusal")
+	private := run(true)
+	assert.NotContains(t, private, "secret")
+	assert.Contains(t, private, `"name":"llm.chat"`)
+}

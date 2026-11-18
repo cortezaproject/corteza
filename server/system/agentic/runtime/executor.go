@@ -255,7 +255,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		StartedAt:      rootStartedAt,
 		EndedAt:        time.Now(),
 		Status:         rootStatus,
-		Error:          runErr,
+		Error:          tc.err(runErr),
 	})
 
 	var usage Usage
@@ -612,7 +612,7 @@ func (r *runtime) runExecutionLoop(
 		}
 		if llmErr != nil {
 			llmSpan.Status = observability.StatusError
-			llmSpan.Error = llmErr
+			llmSpan.Error = tc.err(llmErr)
 			r.emitSpan(llmSpan)
 			if ctx.Err() != nil {
 				runErr = ctxErr(ctx, limits.Timeout)
@@ -955,7 +955,7 @@ func (r *runtime) compactConversation(ctx context.Context, conversation *types.A
 	}
 	if err != nil {
 		span.Status = observability.StatusError
-		span.Error = err
+		span.Error = tc.err(err)
 	}
 	r.emitSpan(span)
 }
