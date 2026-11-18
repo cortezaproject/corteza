@@ -114,6 +114,7 @@ func cleanup(t *testing.T) {
 		store.TruncateComposeModuleFields(ctx, defaultStore),
 		store.TruncateComposeNamespaces(ctx, defaultStore),
 		store.TruncateComposePages(ctx, defaultStore),
+		store.TruncateComposePageLayouts(ctx, defaultStore),
 
 		store.TruncateApplications(ctx, defaultStore),
 		store.TruncateApigwRoutes(ctx, defaultStore),
