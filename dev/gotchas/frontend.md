@@ -309,3 +309,7 @@ The REST list of a resource refuses a `sort` naming anything its model does not 
 ### A file fetched as a blob comes back as one even when refused
 
 The API answers a refusal with HTTP 200 and an `{"error":…}` body, so `api().get(url, { responseType: 'blob' })` resolves with a Blob holding that JSON, and an `<img>` given its object URL just shows nothing. Check the Blob's `type` for `json` before using it, as `useChatStore`'s `fetchFile` does. Give the Blob a type of your own choosing as well (`safeFileType`): an object URL of an HTML or SVG file opened in a tab runs in the webapp's origin.
+
+### A bell's link in a worktree points at the API's port
+
+`weburl` builds absolute links from the server's own base, so in a worktree a bell or email link reads `http://localhost:<api port>/…`, which serves a blank page; the webapp is on vite's port. In production both share an origin and `useOpenNotification` routes the link in place. To check where a link goes in dev, compare its path, not its origin.
