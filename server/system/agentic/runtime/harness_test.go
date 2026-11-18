@@ -41,7 +41,7 @@ func (s *historyStore) Update(_ context.Context, c *types.AiConversation) (*type
 func (s *historyStore) DeleteByID(_ context.Context, _ uint64) error { return nil }
 
 func newRuntimeWithStore(reg Registry, llm LLMClient, mcp MCPClient, store ConversationStore) *runtime {
-	return Runtime(reg, llm, mcp, store, nil, nil, nil, nil)
+	return Runtime(reg, llm, mcp, store, nil, nil)
 }
 
 // manyTools is an agent granted n tools that each run without asking.

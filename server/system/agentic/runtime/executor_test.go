@@ -167,7 +167,7 @@ func errorCode(err error) string {
 }
 
 func newRuntime(reg Registry, llm LLMClient, mcp MCPClient) *runtime {
-	return Runtime(reg, llm, mcp, &mockStore{}, nil, nil, nil, nil)
+	return Runtime(reg, llm, mcp, &mockStore{}, nil, nil)
 }
 
 //  tests

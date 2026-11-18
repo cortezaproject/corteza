@@ -30,7 +30,6 @@ import (
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/api/cred_registry"
 	agenticGuard "github.com/crusttech/human/server/system/agentic/guard"
-	agenticKnowledge "github.com/crusttech/human/server/system/agentic/knowledge"
 	agenticMcp "github.com/crusttech/human/server/system/agentic/mcp"
 	"github.com/crusttech/human/server/system/agentic/observability"
 	agenticRuntime "github.com/crusttech/human/server/system/agentic/runtime"
@@ -51,26 +50,24 @@ type (
 	}
 
 	Config struct {
-		ActionLog       options.ActionLogOpt
-		ActionlogStore  store.Storer
-		Discovery       options.DiscoveryOpt
-		Storage         options.ObjectStoreOpt
-		DB              options.DBOpt
-		Template        options.TemplateOpt
-		Auth            options.AuthOpt
-		RBAC            options.RbacOpt
-		Limit           options.LimitOpt
-		Attachment      options.AttachmentOpt
-		Webapps         options.WebappOpt
-		Agentic         options.AgenticOpt
-		Appstore        options.AppstoreOpt
-		ObsBus          *observability.Bus
-		NamespaceLookup agenticKnowledge.NamespaceLookup
-		ModuleLookup    agenticKnowledge.ModuleLookup
-		Corredor        options.CorredorOpt
-		HTTPServer      options.HttpServerOpt
-		HTTPClient      options.HTTPClientOpt
-		SMTP            options.SMTPOpt
+		ActionLog      options.ActionLogOpt
+		ActionlogStore store.Storer
+		Discovery      options.DiscoveryOpt
+		Storage        options.ObjectStoreOpt
+		DB             options.DBOpt
+		Template       options.TemplateOpt
+		Auth           options.AuthOpt
+		RBAC           options.RbacOpt
+		Limit          options.LimitOpt
+		Attachment     options.AttachmentOpt
+		Webapps        options.WebappOpt
+		Agentic        options.AgenticOpt
+		Appstore       options.AppstoreOpt
+		ObsBus         *observability.Bus
+		Corredor       options.CorredorOpt
+		HTTPServer     options.HttpServerOpt
+		HTTPClient     options.HTTPClientOpt
+		SMTP           options.SMTPOpt
 	}
 
 	eventDispatcher interface {
@@ -82,7 +79,6 @@ type (
 	// AgenticRunner abstracts the agentic runtime execution.
 	AgenticRunner interface {
 		Run(ctx context.Context, req *agenticRuntime.AgentRequest) (*agenticRuntime.AgentResponse, error)
-		SetLookups(ns agenticKnowledge.NamespaceLookup, mod agenticKnowledge.ModuleLookup)
 		SetTAQService(s agenticRuntime.TAQService)
 		SetWorkflowService(s agenticRuntime.WorkflowService)
 		SetNsModResolver(s agenticRuntime.NsModResolver)
@@ -406,8 +402,6 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 		DefaultMCPRegistry,
 		DefaultAiConversation,
 		DefaultKnowledgeBase,
-		c.NamespaceLookup,
-		c.ModuleLookup,
 		c.ObsBus,
 	)
 	DefaultAgenticRuntime.SetKnowledgeSearcher(DefaultKnowledge)

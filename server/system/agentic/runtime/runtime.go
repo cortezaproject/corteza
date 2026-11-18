@@ -5,7 +5,6 @@ import (
 
 	autoTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/system/agentic/guard"
-	"github.com/crusttech/human/server/system/agentic/knowledge"
 	"github.com/crusttech/human/server/system/agentic/observability"
 	"github.com/crusttech/human/server/system/agentic/skills"
 	"github.com/crusttech/human/server/system/types"
@@ -19,8 +18,6 @@ type (
 		mcp               MCPClient
 		conversationStore ConversationStore
 		knowledgeBase     KnowledgeBaseStore
-		namespaceLookup   knowledge.NamespaceLookup
-		moduleLookup      knowledge.ModuleLookup
 		obs               *observability.Bus
 		taqService        TAQService
 		workflowService   WorkflowService
@@ -329,22 +326,15 @@ type (
 )
 
 // Runtime creates a new Agent Runtime.
-func Runtime(reg Registry, llm LLMClient, mcp MCPClient, convStore ConversationStore, kb KnowledgeBaseStore, ns knowledge.NamespaceLookup, mod knowledge.ModuleLookup, obs *observability.Bus) *runtime {
+func Runtime(reg Registry, llm LLMClient, mcp MCPClient, convStore ConversationStore, kb KnowledgeBaseStore, obs *observability.Bus) *runtime {
 	return &runtime{
 		registry:          reg,
 		llm:               llm,
 		mcp:               mcp,
 		conversationStore: convStore,
 		knowledgeBase:     kb,
-		namespaceLookup:   ns,
-		moduleLookup:      mod,
 		obs:               obs,
 	}
-}
-
-func (r *runtime) SetLookups(ns knowledge.NamespaceLookup, mod knowledge.ModuleLookup) {
-	r.namespaceLookup = ns
-	r.moduleLookup = mod
 }
 
 func (r *runtime) SetTAQService(s TAQService) {

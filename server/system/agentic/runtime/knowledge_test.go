@@ -53,7 +53,7 @@ func knowledgeAgent(citations *bool) *types.Agent {
 func knowledgeRuntime(agent *types.Agent, kb *types.KnowledgeBase, llm *mockLLM, search *fakeKnowledge) (*runtime, *historyStore, *mockMCP) {
 	store := &historyStore{}
 	mcp := &mockMCP{result: "ok"}
-	rt := Runtime(&mockRegistry{agent: agent}, llm, mcp, store, kbStore{7: kb}, nil, nil, nil)
+	rt := Runtime(&mockRegistry{agent: agent}, llm, mcp, store, kbStore{7: kb}, nil)
 	rt.SetKnowledgeSearcher(search)
 	return rt, store, mcp
 }

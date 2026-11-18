@@ -597,7 +597,6 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		cmpService.DefaultRecord,
 	)
 
-	sysService.DefaultAgenticRuntime.SetLookups(cmpService.DefaultNamespace, cmpService.DefaultModule)
 	sysService.DefaultAgenticRuntime.SetTAQService(autService.DefaultNgAutomation)
 	sysService.DefaultAgenticRuntime.SetWorkflowService(autService.DefaultWorkflow)
 	sysService.DefaultAgenticRuntime.SetNsModResolver(cmpAgentic.NsModResolver())

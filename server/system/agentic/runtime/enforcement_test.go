@@ -145,7 +145,7 @@ func TestEnforcerScreen(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			rt := Runtime(nil, nil, nil, nil, nil, nil, nil, nil)
+			rt := Runtime(nil, nil, nil, nil, nil, nil)
 			rt.SetEnforcements(&fakeEnforcements{set: types.ProjectRuntimeEnforcementSet{enforcement(1, "block", c.matching, c.term)}})
 			e, err := rt.loadEnforcer(context.Background(), activeAgent(), 0, 9)
 			require.NoError(t, err)
@@ -164,7 +164,7 @@ func TestEnforcerScreen(t *testing.T) {
 // Only an active enforcement with terms checks the run; without one the
 // run streams as before.
 func TestLoadEnforcer_NothingToCheck(t *testing.T) {
-	rt := Runtime(nil, nil, nil, nil, nil, nil, nil, nil)
+	rt := Runtime(nil, nil, nil, nil, nil, nil)
 	e, err := rt.loadEnforcer(context.Background(), activeAgent(), 0, 9)
 	require.NoError(t, err)
 	assert.Nil(t, e)
