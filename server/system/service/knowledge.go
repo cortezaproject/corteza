@@ -636,8 +636,9 @@ func pageAddress(raw string) (string, error) {
 	return u.String(), nil
 }
 
-// fetchPage reads a page through the restricted client, which refuses
-// private and link-local addresses, redirects included.
+// fetchPage reads a page through the restricted client, which refuses the
+// networks the instance restricts (link-local unless configured otherwise),
+// redirects included.
 func fetchPage(ctx context.Context, address string) ([]byte, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, knowledgeFetchTimeout)
 	defer cancel()
