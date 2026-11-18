@@ -128,6 +128,44 @@ charts. A chart reads one module, groups records by a dimension (a field, or a
 date bucketed by week, month, quarter or year) and computes metrics such as the number of records
 or the sum of a field. Clicking a data point can open the records behind it.
 
+## Moving a namespace to another instance
+
+A namespace that lives outside a project can be carried from one instance to
+another as a file, for example from staging to production. A namespace that
+belongs to a project travels with it, as a
+[project package](./projects.md#packages).
+
+1. On the source instance, open the namespace's settings and choose
+   **Export**. You get a `.zip` file with its modules, pages, charts and their
+   translations.
+2. On the target instance, open **Namespaces**, choose **Import** and pick the
+   file. Give it a name and a short name, then choose **Review**.
+3. The review shows what the import will do before anything is written:
+   - whether it makes a new namespace or updates the one that already has that
+     short name;
+   - the modules, pages and charts it **adds** and **updates**;
+   - what is **here, but not in this file**. These stay as they are unless you
+     tick **Remove what is not in this file**. Removed modules, pages and
+     charts are marked deleted and can be restored. A removed field cannot be
+     brought back, and records no longer show its values;
+   - what is **not found on this instance**, such as an agent a page's chat
+     block names. Create it on the target under the same handle and review
+     again, or tick **Import anyway and leave these references as they are**.
+4. Choose **Import**, or **Update namespace** when the namespace is already
+   there.
+
+Modules, pages and charts are matched by handle inside the namespace, so an
+update keeps the target's records. Agents and chatbots are not part of the
+file: a block that shows one finds it on the target by its handle.
+
+Updating a namespace needs permission to update it, and removing what the file
+left out needs permission to delete it. An instance that only allows governed
+projects has no namespace import; move the project as a package there.
+
+On the server, `human export compose-namespace` and `human import` do the same
+from the command line. `human import` lists what the file left out and removes
+it only with `--prune`.
+
 ## How people use an app
 
 An end user never sees modules or the page builder. They open the app from the
