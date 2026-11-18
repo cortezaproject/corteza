@@ -41,14 +41,21 @@ type chatRunner struct {
 	err    error
 	convs  []uint64
 	hold   chan struct{}
+	// runs under way, and the most there were at once
+	active, peak int
 }
 
 func (f *chatRunner) Run(ctx context.Context, req *runtime.AgentRequest) (*runtime.AgentResponse, error) {
+	f.mu.Lock()
+	f.active++
+	f.peak = max(f.peak, f.active)
+	f.mu.Unlock()
 	if f.hold != nil {
 		<-f.hold
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	defer func() { f.active-- }()
 	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, tools: req.OnTool != nil, private: req.Private})
 	if !req.Unattended {
 		return nil, fmt.Errorf("a run in a conversation has nobody to ask")
@@ -359,6 +366,10 @@ func TestChatAssistant_WhoMaySetARoomsAssistant(t *testing.T) {
 	r.Error(err)
 	_, err = svc.SetRoomAssistant(as(ana), room.ID, 12345, false, 0)
 	r.Error(err)
+	svc.ac = chatMay{rooms: true, direct: true, assistant: true, noRun: []uint64{ana}}
+	_, err = svc.SetRoomAssistant(as(ana), room.ID, shipped.ID, false, 0)
+	r.Error(err, "an agent the owner may not run")
+	svc.ac = chatMay{rooms: true, direct: true, assistant: true}
 	_, err = svc.SetRoomAssistant(as(ana), room.ID, shipped.ID, false, 0)
 	r.NoError(err)
 
@@ -599,6 +610,29 @@ func TestChatAssistant_ARoomTakesThreeAsksAtATime(t *testing.T) {
 	answers = chatAnswers(t, svc, as(ana), room.ID)
 	r.Equal(ChatAssistantDone, answers[4].Meta.Assistant.Status)
 	r.Len(run.runs, 4)
+}
+
+// TL;DR: a room's asks are answered one run at a time, in turn.
+// Example: Ana and Bor ask three times in Launch while the first run is
+// held; only that one run is under way, and all three are answered after.
+func TestChatAssistant_ARoomRunsOneAnswerAtATime(t *testing.T) {
+	svc, run, _, _, as, room, _, ana, bor, _ := newChatAssistantTest(t)
+	r := require.New(t)
+
+	run.hold = make(chan struct{})
+	for i, who := range []uint64{ana, bor, ana} {
+		_, err := svc.Post(as(who), room.ID, fmt.Sprintf("<p>%s ask %d</p>", chatHumanChip, i))
+		r.NoError(err)
+	}
+	time.Sleep(100 * time.Millisecond)
+	run.mu.Lock()
+	r.Equal(1, run.active)
+	run.mu.Unlock()
+
+	close(run.hold)
+	r.Len(chatAnswers(t, svc, as(ana), room.ID), 3)
+	r.Len(run.runs, 3)
+	r.Equal(1, run.peak)
 }
 
 // TL;DR: one person asks at most ten times in ten minutes, over all rooms;
