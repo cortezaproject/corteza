@@ -174,6 +174,7 @@ module: {
 			extendedEncoder: true
 			extendedFilterBuilder: true
 			extendedDecoder: true
+			customMatchup: true
 		}
 	}
 

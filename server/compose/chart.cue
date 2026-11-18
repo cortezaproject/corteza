@@ -156,6 +156,7 @@ chart: {
 			// handed and decodes every chart in the store — see
 			// compose/envoy/store_decode.go's extendChartFilter.
 			extendedFilterBuilder: true
+			customMatchup: true
 		}
 	}
 

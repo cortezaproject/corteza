@@ -284,54 +284,7 @@ func (e StoreEncoder) encodeChart(ctx context.Context, p envoyx.EncodeParams, s 
 
 // matchupCharts returns an index with indicates what resources already exist
 func (e StoreEncoder) matchupCharts(ctx context.Context, s store.Storer, uu map[int]types.Chart, scopes envoyx.NodeSet, nn envoyx.NodeSet) (err error) {
-	// @todo might need to do it smarter then this.
-	//       Most resources won't really be that vast so this should be acceptable for now.
-	aa, _, err := store.SearchComposeCharts(ctx, s, types.ChartFilter{})
-	if err != nil {
-		return
-	}
-
-	idMap := make(map[uint64]*types.Chart, len(aa))
-	strMap := make(map[string]*types.Chart, len(aa))
-
-	for _, a := range aa {
-		// Handles are unique within a namespace only, whatever their case
-		strMap[fmt.Sprintf("%d/%s", a.NamespaceID, strings.ToLower(a.Handle))] = a
-		idMap[a.ID] = a
-
-	}
-
-	var aux *types.Chart
-	var ok bool
-	for i, n := range nn {
-
-		scope := scopes[i]
-		if scope == nil {
-			continue
-		}
-
-		scopeID := scope.Resource.GetID()
-
-		for _, idf := range n.Identifiers.Slice {
-			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
-				aux, ok = idMap[id]
-				if ok && aux.NamespaceID == scopeID {
-					uu[i] = *aux
-					// When any identifier matches we can end it
-					break
-				}
-			}
-
-			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, strings.ToLower(idf))]
-			if ok {
-				uu[i] = *aux
-				// When any identifier matches we can end it
-				break
-			}
-		}
-	}
-
-	return
+	return e.matchupChartsCustom(ctx, s, uu, scopes, nn)
 }
 
 // // // // // // // // // // // // // // // // // // // // // // // // //
@@ -525,54 +478,7 @@ func (e StoreEncoder) encodeModule(ctx context.Context, p envoyx.EncodeParams, s
 
 // matchupModules returns an index with indicates what resources already exist
 func (e StoreEncoder) matchupModules(ctx context.Context, s store.Storer, uu map[int]types.Module, scopes envoyx.NodeSet, nn envoyx.NodeSet) (err error) {
-	// @todo might need to do it smarter then this.
-	//       Most resources won't really be that vast so this should be acceptable for now.
-	aa, _, err := store.SearchComposeModules(ctx, s, types.ModuleFilter{})
-	if err != nil {
-		return
-	}
-
-	idMap := make(map[uint64]*types.Module, len(aa))
-	strMap := make(map[string]*types.Module, len(aa))
-
-	for _, a := range aa {
-		// Handles are unique within a namespace only, whatever their case
-		strMap[fmt.Sprintf("%d/%s", a.NamespaceID, strings.ToLower(a.Handle))] = a
-		idMap[a.ID] = a
-
-	}
-
-	var aux *types.Module
-	var ok bool
-	for i, n := range nn {
-
-		scope := scopes[i]
-		if scope == nil {
-			continue
-		}
-
-		scopeID := scope.Resource.GetID()
-
-		for _, idf := range n.Identifiers.Slice {
-			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
-				aux, ok = idMap[id]
-				if ok && aux.NamespaceID == scopeID {
-					uu[i] = *aux
-					// When any identifier matches we can end it
-					break
-				}
-			}
-
-			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, strings.ToLower(idf))]
-			if ok {
-				uu[i] = *aux
-				// When any identifier matches we can end it
-				break
-			}
-		}
-	}
-
-	return
+	return e.matchupModulesCustom(ctx, s, uu, scopes, nn)
 }
 
 // // // // // // // // // // // // // // // // // // // // // // // // //
