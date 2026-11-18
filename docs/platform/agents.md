@@ -293,18 +293,53 @@ Once saved, an agent can be tested in the chat beside the editor.
 
 ## Where agents run
 
-| Where                   | How                                                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The Assistant**       | The middle column of the [home screen](./home), and the agent panel in the top bar elsewhere. Needs user chat invocation and a sidebar role the person holds. |
-| **An Agent Chat block** | A chat with chosen agents on any page. Needs user chat invocation. See [Namespaces and data](./namespaces#pages-layouts-and-blocks).                          |
-| **A TAQ**               | The **Prompt Agent** step runs an agent and passes its answer on. It runs as the TAQ does and does not need system invocation.                                |
-| **A chatbot**           | A **Conversation** step in a chatbot's journey. Needs system invocation and a service account. See [Chatbots](./chatbots).                                    |
-| **An MCP client**       | A client connected to [@Human's MCP server](#human-as-an-mcp-server) can run an agent as the signed-in user. Needs user chat invocation.                      |
+| Where                   | How                                                                                                                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The Assistant**       | The middle column of the [home screen](./home), and the agent panel in the top bar elsewhere. Needs user chat invocation and a sidebar role the person holds.                                        |
+| **An Agent Chat block** | A chat with chosen agents on any page. Needs user chat invocation. See [Namespaces and data](./namespaces#pages-layouts-and-blocks).                                                                 |
+| **A TAQ**               | The **Prompt Agent** step runs an agent and passes its answer on. It runs as the TAQ does and does not need system invocation.                                                                       |
+| **A chatbot**           | A **Conversation** step in a chatbot's journey. Needs system invocation and a service account. See [Chatbots](./chatbots).                                                                           |
+| **A conversation**      | Tagging **@Human** in a Messaging room or private conversation. The answer shows there for everyone in it, as a card with the agent's steps. See [@Human in conversations](#human-in-conversations). |
+| **An MCP client**       | A client connected to [@Human's MCP server](#human-as-an-mcp-server) can run an agent as the signed-in user. Needs user chat invocation.                                                             |
 
 In each case the agent acts with the permissions of whoever invoked it: the
 person chatting, the user the TAQ runs as, or the chatbot agent's service
 account. An agent cannot start another agent directly; to chain agents, use
 **Prompt Agent** steps in a TAQ.
+
+### @Human in conversations
+
+In Messaging, typing `@` in a room or a private conversation offers **@Human**.
+A message that tags it is answered in the conversation: a tinted card appears
+at once, lists each step the agent takes, and then holds the answer, with the
+steps folded behind how long it took. Everyone in the conversation sees it.
+
+**Admin › Interfaces › Messaging** sets what answers:
+
+- **@Human answers in conversations** switches it on or off for the instance.
+- **Default assistant** is the agent that answers; unless you pick one, it is
+  the @Human Assistant. Its instructions, tools and model are the agent's own.
+- **Answers with the access of** names one person whose permissions every
+  answer is read with. Left empty, each answer is read with the permissions of
+  whoever asked. Either way the answer is shown to the whole conversation, so
+  choose with that in mind. Picking someone other than yourself takes the
+  right to impersonate them, and so does changing an agent that answers as
+  them.
+- **Earlier messages it is given** is how much of the conversation the agent
+  reads before the question: 20 by default, 0 for the question alone. Files
+  are never sent.
+
+A room can have its own assistant and its own number of earlier messages, set
+under **@Human in this room** in Room details by an owner of the room who
+holds **Choose a room's assistant in Messaging**. Nobody holds that permission
+until you grant it. A private conversation always uses the default.
+
+An agent answering in a conversation never changes data: nobody is there to
+approve it, so a tool set to ask first is refused. The card shows the agent's
+tool steps unless the agent hides its tool usage, and never its reasoning. A
+run leaves nothing in anyone's Assistant history; the answer in the
+conversation is the record, and the event log and token usage still count
+the run.
 
 ## @Human as an MCP server
 
