@@ -24,7 +24,7 @@
 
         <CEditorSection
           id="mentions"
-          icon="pi pi-at"
+          icon="pi pi-volume-up"
           :title="$t('system.messaging.editor.mentions.title')"
           :description="$t('system.messaging.editor.mentions.description')"
         >

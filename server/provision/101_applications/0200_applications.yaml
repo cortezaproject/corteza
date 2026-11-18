@@ -61,8 +61,8 @@ applications:
   - name: Messaging
     (envoy): { skipIf: '!missing' }
     meta:
-      icon: pi pi-send
-      color: emerald
+      icon: pi pi-at
+      color: blue
       description: Rooms and private conversations with the people you work with
     enabled: true
     weight: 2

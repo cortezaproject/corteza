@@ -15,7 +15,7 @@ import (
 // Icons are the preset icons any resource's tile can carry, as every icon
 // picker offers them (lib/vue ITEM_ICONS, in the same order).
 var Icons = []string{
-	"pi pi-sparkles", "pi pi-comments", "pi pi-bolt", "pi pi-sitemap", "pi pi-microchip-ai", "pi pi-send",
+	"pi pi-sparkles", "pi pi-comments", "pi pi-bolt", "pi pi-sitemap", "pi pi-microchip-ai", "pi pi-send", "pi pi-at",
 	"pi pi-bell", "pi pi-envelope", "pi pi-inbox", "pi pi-users", "pi pi-user", "pi pi-briefcase",
 	"pi pi-shield", "pi pi-chart-line", "pi pi-calendar", "pi pi-clock", "pi pi-book", "pi pi-globe",
 	"pi pi-cog", "pi pi-file", "pi pi-heart", "pi pi-box", "pi pi-truck", "pi pi-search",

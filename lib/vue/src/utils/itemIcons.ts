@@ -12,6 +12,7 @@ export const ITEM_ICONS = [
   'pi pi-sitemap',
   'pi pi-microchip-ai',
   'pi pi-send',
+  'pi pi-at',
   'pi pi-bell',
   'pi pi-envelope',
   'pi pi-inbox',
