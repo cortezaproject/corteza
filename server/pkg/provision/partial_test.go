@@ -76,6 +76,35 @@ func Test_baseMarkerMissing(t *testing.T) {
 		require.True(t, baseMarkerMissing(roles, denied, zap.NewNop()))
 	})
 
+	t.Run("a marker of any access is held by a deny too", func(t *testing.T) {
+		// A deployment that denies everyone starting rooms has seen the
+		// permission; re-importing would grant it back on every start.
+		for i, m := range baseMarkers {
+			ruled := rbac.RuleSet{}
+			ruled = append(ruled, complete[:i]...)
+			ruled = append(ruled, &rbac.Rule{
+				RoleID: roles.FindByHandle(m.role).ID, Resource: m.resource, Operation: m.operation, Access: rbac.Deny,
+			})
+			ruled = append(ruled, complete[i+1:]...)
+			require.Equal(t, !m.anyAccess, baseMarkerMissing(roles, ruled, zap.NewNop()),
+				"denying %q", m.what)
+
+			none := rbac.RuleSet{}
+			none = append(none, complete[:i]...)
+			none = append(none, complete[i+1:]...)
+			require.True(t, baseMarkerMissing(roles, none, zap.NewNop()), "no rule for %q", m.what)
+		}
+
+		var held int
+		for _, m := range baseMarkers {
+			if m.anyAccess {
+				held++
+				require.Equal(t, "chat-room.create", m.operation)
+			}
+		}
+		require.Equal(t, 1, held)
+	})
+
 	t.Run("a rule whose role no longer exists is ignored", func(t *testing.T) {
 		orphan := rbac.RuleSet{}
 		for _, m := range baseMarkers {
