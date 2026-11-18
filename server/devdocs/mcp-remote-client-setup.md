@@ -93,17 +93,17 @@ organization on the client side.
 In the admin area, **System → Auth Clients → New**
 (`/admin/system/auth-clients/new`):
 
-| Field        | Value                                                                       | Why                                                                                                                                                                                                       |
-| ------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Valid grant  | `authorization_code`                                                        | Claude requires a user consent step. A pure `client_credentials` machine token is refused by the hosted surfaces regardless of what the server would issue.                                               |
-| Scope        | `api profile`                                                               | `api` is what `HttpTokenValidator` checks on `/api/mcp`; without it every call is rejected as out of scope.                                                                                               |
-| Redirect URI | `https://claude.ai/api/mcp/auth_callback http://localhost http://127.0.0.1` | First is the hosted surfaces. The other two are Claude Code, which is a native client and redirects to a loopback port that changes every run — the values are matched by prefix, so the port is covered. |
-| Enabled      | yes                                                                         |                                                                                                                                                                                                           |
-| Trusted      | yes, for a demo instance                                                    | Skips the per-user consent screen. Leave it off if you want testers to see the consent step.                                                                                                              |
+| Field        | Value                                                                       | Why                                                                                                                                                                                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Valid grant  | `authorization_code`                                                        | Claude requires a user consent step. A pure `client_credentials` machine token is refused by the hosted surfaces regardless of what the server would issue.                                                                                                                                    |
+| Scope        | `api profile`                                                               | `api` is what `HttpTokenValidator` checks on `/api/mcp`; without it every call is rejected as out of scope.                                                                                                                                                                                    |
+| Redirect URI | `https://claude.ai/api/mcp/auth_callback http://localhost http://127.0.0.1` | First is the hosted surfaces. The other two are Claude Code, which is a native client and redirects to a loopback port that changes every run — an `http` redirect to `localhost`, `127.0.0.1` or `[::1]` is matched without its port (RFC 8252 §7.3), so one entry per host covers every run. |
+| Enabled      | yes                                                                         |                                                                                                                                                                                                                                                                                                |
+| Trusted      | yes, for a demo instance                                                    | Skips the per-user consent screen. Leave it off if you want testers to see the consent step.                                                                                                                                                                                                   |
 
-Note the client ID, and the secret if one is generated. Both are entered on the
-client side; the secret is optional there and only needed if this client
-requires confidential authentication.
+Note the client ID and the secret. Both are entered on the client side: every
+auth client gets a secret when it is created, and the token exchange refuses a
+request that does not carry it.
 
 ## What testers point at
 
@@ -138,8 +138,7 @@ organization has it.
 1. Go to [claude.ai/customize/connectors](https://claude.ai/customize/connectors)
    (**Customize → Connectors**) and choose **Add custom connector**.
 2. URL: `https://<host>/api/mcp`.
-3. Under advanced settings, enter the OAuth client ID, and the secret if the
-   client has one.
+3. Under advanced settings, enter the OAuth client ID and the secret.
 4. **Connect** — a @Human login opens in the browser.
 
 The connector then appears in claude.ai chat, in the desktop and mobile apps,
@@ -198,13 +197,13 @@ Most of this can be exercised against the local dev server, because Claude Code
 is a native client: it runs on the tester's machine, redirects to a loopback
 port, and never needs to be reachable from outside. Point it at
 `http://localhost:1043/api/mcp` and the whole handshake — discovery, the
-metadata document, authorization code with PKCE, the redirect prefix match,
+metadata document, authorization code with PKCE, the loopback redirect match,
 scope checking, tool listing and tool calls — runs for real.
 
 It needs an auth client the dev server does not have after `bootstrap.sh`: that
-one uses `client_credentials`, which the hosted surfaces refuse and which skips
-the browser flow entirely. Create a second one per the table above, with the
-loopback redirect prefixes.
+one's grant is `client_credentials`, and a client holds one grant (plus refresh),
+so it cannot run the browser flow. Create a second one per the table above, with
+the loopback redirect URIs.
 
 What a local run still cannot tell you:
 
@@ -247,11 +246,12 @@ curl -s https://<host>/auth/.well-known/openid-configuration
 
 Known causes, in the order they bite:
 
-- **Metadata returns an empty `200` instead of JSON.** The MCP surface is
-  disabled, so the route is not registered and the request fell through to the
-  catch-all, which answers every unrouted path with an empty `200`. That is also
-  why the `WWW-Authenticate` pointer matters: a client probing well-known paths
-  blind finds nothing here that fails cleanly.
+- **Metadata returns an empty `200` instead of JSON.** The request never reached
+  the metadata route, which every build carrying `/api/mcp` registers, and fell
+  through to the catch-all, which answers every unrouted path with an empty
+  `200`: a proxy that sends `/.well-known/` somewhere else, or a build older
+  than the route. That is also why the `WWW-Authenticate` pointer matters: a
+  client probing well-known paths blind finds nothing here that fails cleanly.
 - **`resource` does not match what the tester entered.** Usually a proxy that
   rewrites the host without setting `X-Forwarded-Host`, or a tester using a
   different hostname than the one the connector was added with.
@@ -260,8 +260,9 @@ Known causes, in the order they bite:
 - **Token accepted but every tool call is rejected as out of scope.** The auth
   client's scope is missing `api`.
 - **Claude Code's callback is refused.** The auth client's redirect URI list is
-  missing the loopback prefixes; the port varies per run and cannot be
-  registered individually.
+  missing the loopback entries. Their port is ignored, so `http://localhost`
+  and `http://127.0.0.1` cover every run; an `https` entry, or one on another
+  host, still has to match the port.
 - **The browser reports success and the terminal reports
   `Client authentication failed`.** The code was issued and the token exchange
   was refused: the secret stored on the tester's machine is not the one @Human
