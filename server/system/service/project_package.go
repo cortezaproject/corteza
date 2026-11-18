@@ -51,8 +51,17 @@ type (
 		Project   *types.Project          `json:"project"`
 		Namespace *composeTypes.Namespace `json:"namespace"`
 
+		// The text people are asked to accept, as it last stood
+		PrivacyNotice *ProjectPackageNotice `json:"privacyNotice,omitempty"`
+
 		// The project's resources by kind, in the order packageKinds lists
 		Resources map[string]json.RawMessage `json:"resources"`
+	}
+
+	ProjectPackageNotice struct {
+		Title     string   `json:"title"`
+		Body      string   `json:"body"`
+		Checklist []string `json:"checklist,omitempty"`
 	}
 
 	ProjectPackageSource struct {
@@ -262,6 +271,15 @@ func exportProjectPackage(ctx context.Context, s store.Storer, p *types.Project)
 	pkg.Project.Approvals = types.ProjectApprovals{}
 	pkg.Project.Labels = nil
 	pkg.Project.ArchivedAt = nil
+
+	notice, err := privacyNoticeState(ctx, s, p)
+	if err != nil {
+		return nil, err
+	}
+	if len(notice.Versions) > 0 {
+		v := notice.Versions[0]
+		pkg.PrivacyNotice = &ProjectPackageNotice{Title: v.Title, Body: v.Body, Checklist: v.Meta.Checklist}
+	}
 
 	x := &packageRead{project: p, ns: ns}
 	sets := make(map[string]any, len(packageKinds))
@@ -733,6 +751,24 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 				return nil, err
 			}
 		}
+		// The notice arrives as a draft: publishing it is the owner's act
+		if n := pkg.PrivacyNotice; n != nil && strings.TrimSpace(n.Title) != "" {
+			err = store.CreateProjectPrivacyNoticeVersion(ctx, svc.store, &types.ProjectPrivacyNoticeVersion{
+				ID:        nextID(),
+				TenantID:  rev.TenantID,
+				ProjectID: rev.RootProjectID(),
+				Number:    1,
+				Title:     n.Title,
+				Body:      n.Body,
+				Meta:      types.ProjectPrivacyNoticeVersionMeta{Checklist: types.PrivacyNoticeChecklistOf(n.Checklist)},
+				CreatedAt: *now(),
+				CreatedBy: invoker,
+			})
+			if err != nil {
+				return nil, err
+			}
+		}
+
 		forgetProjectAccess(rev.ID)
 	}
 

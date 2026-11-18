@@ -126,6 +126,10 @@ func seedPackageSource(t *testing.T, s store.Storer) (everyKindFixture, []byte) 
 	fx.agent.Execution.Model.LLMProviderID = provider.ID
 	require.NoError(t, store.UpdateAgent(ctx, s, fx.agent))
 
+	require.NoError(t, store.CreateProjectPrivacyNoticeVersion(ctx, s, &types.ProjectPrivacyNoticeVersion{
+		ID: nextID(), ProjectID: fx.parent.ID, Number: 1, Title: "How we use your data", Body: "We keep what you send us.", PublishedAt: now(), CreatedAt: *now(),
+	}))
+
 	wf := seedCloneWorkflow(t, s, fx.parent.ID, "package-workflow")
 	require.NoError(t, store.CreateAutomationTrigger(ctx, s, &automationTypes.Trigger{
 		ID: nextID(), ProjectID: fx.parent.ID, WorkflowID: wf.ID, ResourceType: "compose:record", EventType: "afterCreate", CreatedAt: *now(),
@@ -214,6 +218,13 @@ func TestProjectPackage_InstallsAsAProjectOfItsOwn(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, mm, 1)
 	require.Equal(t, installer, mm[0].UserID)
+
+	notices, _, err := store.SearchProjectPrivacyNoticeVersions(ctx, ts, types.ProjectPrivacyNoticeVersionFilter{ProjectID: got.ID})
+	require.NoError(t, err)
+	require.Len(t, notices, 1)
+	require.Equal(t, "How we use your data", notices[0].Title)
+	require.Equal(t, "We keep what you send us.", notices[0].Body)
+	require.Nil(t, notices[0].PublishedAt, "the notice is the owner's to publish")
 
 	// The installed project holds one of everything the source did
 	installed, err := exportProjectPackage(ctx, ts, got)
@@ -331,6 +342,9 @@ func TestProjectPackage_InstallsAsTheNextVersionOfAProject(t *testing.T) {
 	mm, _, err := store.SearchProjectMembers(ctx, ts, types.ProjectMemberFilter{ProjectID: got.ID})
 	require.NoError(t, err)
 	require.Empty(t, mm, "members belong to the chain, not to a version")
+	notices, _, err := store.SearchProjectPrivacyNoticeVersions(ctx, ts, types.ProjectPrivacyNoticeVersionFilter{})
+	require.NoError(t, err)
+	require.Empty(t, notices, "a project keeps the notice it has")
 
 	// One draft per chain: a second install is refused like a second branch
 	_, err = target.InstallPackage(tctx, ProjectPackageInstall{Package: pkg, ProjectID: live.ID})
