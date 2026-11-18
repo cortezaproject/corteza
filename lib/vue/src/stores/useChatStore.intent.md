@@ -53,9 +53,12 @@ section.
 - A message is held once per room, in `seq` order; one still being sent, or
   that failed to send, stays last.
 - `post` shows the message at once as pending and replaces it with the
-  server's answer; the realtime echo of the person's own message is not added
-  while one of theirs is pending. A failure leaves it marked `failed` and
-  rethrows.
+  server's answer; a realtime message of the person's own waits while one of
+  theirs is pending and is added, once, when that post settles. A failure
+  leaves it marked `failed` and rethrows.
+- A realtime message the thread does not hold is added whatever its `seq`;
+  one that arrives before the thread's first page is kept and added when the
+  page lands.
 - A room's last-message markers only move forward. The person's own message
   reads the room to that point.
 - `watch(roomID)` says a screen shows the room, until the function it
@@ -63,10 +66,14 @@ section.
   message is marked read (`chatRead`); otherwise it adds to `unread`.
   `markRead` is a no-op when nothing is unread, and a failed one is put right
   by the next room list.
-- A realtime message that skips a `seq` re-reads the room's latest page. One
-  for a room not held, and every `chatRoom`, re-reads that room; a room that
-  can no longer be read is dropped, with its messages, and stops being the
-  active one.
+- A realtime message that skips a `seq` re-reads the room's latest page, once
+  the load under way ends when there is one. A latest page that does not reach
+  the newest message held replaces the thread and its cursor, keeping only the
+  person's unsent messages, so paging back reads what came between.
+- A realtime message for a room not held, and every `chatRoom`, re-reads that
+  room; a room the server answers `notFound` or `notAMember` for is dropped,
+  with its messages, and stops being the active one. Any other failure keeps
+  the room as it is.
 - `editMessage` and `deleteMessage` put the server's answer in place; so does
   a `chatMessageChanged`, in the thread and as the room's `lastMessage` when
   it is that one. Neither moves `seq`, the last-message markers or `unread`.

@@ -28,17 +28,41 @@ function compareIDs(a: any, b: any): number {
   }
 }
 
-// The messages of both lists, each once, oldest first. A message still being
-// sent stays last.
+// A message on screen that the server does not hold: still being sent, or
+// failed to send.
+const unsent = (m: any) => !!(m?.pending || m?.failed)
+
+// The messages of both lists, each once, oldest first; one in both is taken
+// from add. A message still being sent, or that failed to send, stays last.
 export function mergeMessages(have: any[], add: any[]): any[] {
   const byID = new Map<string, any>()
   for (const m of [...have, ...add]) {
     if (m?.messageID) byID.set(String(m.messageID), m)
   }
-  const sent = [...byID.values()].filter(m => !m.pending).sort((a, b) => a.seq - b.seq)
-  const pending = [...byID.values()].filter(m => m.pending)
-  return [...sent, ...pending]
+  const all = [...byID.values()]
+  const sent = all.filter(m => !unsent(m)).sort((a, b) => a.seq - b.seq)
+  return [...sent, ...all.filter(unsent)]
 }
+
+// have with the messages of add it does not hold yet; one it holds stays as
+// it is.
+function addMessages(have: any[], add: any[]): any[] {
+  const held = new Set(have.map(m => String(m.messageID)))
+  const fresh = add.filter(m => m?.messageID && !held.has(String(m.messageID)))
+  return fresh.length ? mergeMessages(have, fresh) : have
+}
+
+// The highest seq among messages the server holds; 0 for none.
+const newestSeq = (messages: any[]) =>
+  messages.reduce((n, m) => (!unsent(m) && m.seq > n ? m.seq : n), 0)
+
+// The kinds of error that say a room is not there for the person: gone, or
+// they are no longer in it.
+const ROOM_GONE = ['notFound', 'notAMember']
+
+// The stable name of an API error ("notFound"), however it reached the caller.
+const errorType = (e: any): string =>
+  String(e?.type || e?.response?.data?.error?.meta?.type || e?.meta?.type || '')
 
 // A message's emoji with userID's emoji put on (on) or taken off. An emoji
 // keeps its place; a new one goes last, and one nobody holds any more goes.
@@ -83,6 +107,14 @@ export const useChatStore = defineStore('chat', () => {
 
   let pendingSeq = 0
 
+  // Per room, realtime messages the thread could not take when they came:
+  // before its first page landed, or the person's own while one of theirs was
+  // being sent here. They are merged once the thread can take them.
+  const early: Record<string, any[]> = {}
+
+  // Rooms whose latest page is to be read again once the load under way ends.
+  const rereads = new Set<string>()
+
   const me = () => String($Auth?.user?.userID || '')
 
   // Most recently written first; a conversation nobody has written in yet
@@ -111,6 +143,8 @@ export const useChatStore = defineStore('chat', () => {
   function dropRoom(roomID: string) {
     rooms.value = rooms.value.filter(r => String(r.roomID) !== String(roomID))
     delete threads.value[roomID]
+    delete early[roomID]
+    rereads.delete(roomID)
     if (activeRoomID.value === roomID) activeRoomID.value = ''
   }
 
@@ -140,6 +174,9 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   // The latest page of a room, merged into what the screen already holds.
+  // A page that does not reach back to the newest message held (more than a
+  // page came meanwhile) replaces what is held, its cursor with it, so paging
+  // back reads what came between; only the person's unsent messages stay.
   async function loadLatest(roomID: string) {
     const th = thread(roomID)
     if (th.loading) return
@@ -147,15 +184,20 @@ export const useChatStore = defineStore('chat', () => {
     th.failed = false
     try {
       const { set = [], filter = {} } = await $SystemAPI.chatMessageList({ roomID, limit: PAGE })
-      const first = !th.loaded
-      th.messages = mergeMessages(th.messages, set)
-      if (first) th.cursor = filter.nextPage || ''
+      const newest = newestSeq(th.messages)
+      const oldest = set.reduce((n: number, m: any) => Math.min(n, m.seq), Infinity)
+      const apart = th.loaded && newest > 0 && set.length > 0 && oldest > newest + 1
+      if (apart) th.messages = mergeMessages(th.messages.filter(unsent), set)
+      else th.messages = mergeMessages(th.messages, set)
+      if (!th.loaded || apart) th.cursor = filter.nextPage || ''
       th.loaded = true
+      takeEarly(roomID)
     } catch (e) {
       th.failed = true
       throw e
     } finally {
       th.loading = false
+      rereadQueued(roomID)
     }
   }
 
@@ -175,7 +217,32 @@ export const useChatStore = defineStore('chat', () => {
       return set.length > 0
     } finally {
       th.loading = false
+      rereadQueued(roomID)
     }
+  }
+
+  // Reads a room's latest page again: now, or once the load under way ends.
+  function reread(roomID: string) {
+    if (threads.value[roomID]?.loading) {
+      rereads.add(roomID)
+      return
+    }
+    loadLatest(roomID).catch(() => {})
+  }
+
+  function rereadQueued(roomID: string) {
+    if (!rereads.delete(roomID) || !threads.value[roomID]) return
+    loadLatest(roomID).catch(() => {})
+  }
+
+  // Merges the messages held back for a room once its thread can take them:
+  // its first page is in, and none of the person's is being sent.
+  function takeEarly(roomID: string) {
+    const th = threads.value[roomID]
+    if (!early[roomID] || !th?.loaded || th.messages.some(m => m.pending)) return
+    const held = early[roomID]
+    delete early[roomID]
+    th.messages = addMessages(th.messages, held)
   }
 
   // Posts a message, shown at once and settled when the server answers. It
@@ -213,6 +280,8 @@ export const useChatStore = defineStore('chat', () => {
         m.messageID === pendingID ? { ...m, pending: false, failed: true } : m,
       )
       throw e
+    } finally {
+      takeEarly(roomID)
     }
   }
 
@@ -454,12 +523,13 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   // A room changed, or who is in it did: read it again, and let it go when
-  // the person is no longer in it.
+  // the server says it is gone or the person is no longer in it. Any other
+  // failure keeps the room as it is.
   async function refreshRoom(roomID: string) {
     try {
       putRoom(await $SystemAPI.chatRoomRead({ roomID }))
-    } catch {
-      dropRoom(roomID)
+    } catch (e) {
+      if (ROOM_GONE.includes(errorType(e))) dropRoom(roomID)
     }
   }
 
@@ -470,7 +540,7 @@ export const useChatStore = defineStore('chat', () => {
     await Promise.allSettled(
       Object.keys(threads.value)
         .filter(id => threads.value[id].loaded && findRoom(id))
-        .map(id => loadLatest(id)),
+        .map(id => (threads.value[id].loading ? reread(id) : loadLatest(id))),
     )
     Object.keys(onScreen).forEach(id => {
       if (watching(id)) markRead(id)
@@ -525,22 +595,28 @@ export const useChatStore = defineStore('chat', () => {
       return true
     }
 
+    // A message the thread does not hold is taken whatever its seq; only the
+    // room's markers keep from moving back (noteMessage).
     const message = v.message
-    if (!message?.messageID || message.seq <= (room.lastSeq || 0)) return true
+    if (!message?.messageID) return true
 
     const th = threads.value[roomID]
-    if (th?.loaded) {
-      const last = [...th.messages].reverse().find(m => !m.pending && !m.failed)
-      const gap = last && message.seq > last.seq + 1
-      // The person's own message from this screen is put in place by post().
-      const mine = String(message.createdBy) === me()
-      const sending = mine && th.messages.some(m => m.pending)
-      if (!sending) th.messages = mergeMessages(th.messages, [message])
-      if (gap) loadLatest(roomID).catch(() => {})
+    const mine = String(message.createdBy) === me()
+    if (th && !th.loaded) {
+      // its first page is on the way
+      ;(early[roomID] ||= []).push(message)
+    } else if (th) {
+      const newest = Math.max(newestSeq(th.messages), newestSeq(early[roomID] || []))
+      const gap = newest > 0 && message.seq > newest + 1
+      // While one of the person's is being sent here, theirs wait for it to
+      // settle: post() puts its echo in place, one from elsewhere follows.
+      if (mine && th.messages.some(m => m.pending)) (early[roomID] ||= []).push(message)
+      else th.messages = addMessages(th.messages, [message])
+      if (gap) reread(roomID)
     }
 
     noteMessage(roomID, message)
-    if (String(message.createdBy) !== me()) {
+    if (!mine) {
       if (watching(roomID)) markRead(roomID)
       else room.unread = Math.max(0, room.lastSeq - (room.lastReadSeq || 0))
     }
@@ -585,6 +661,8 @@ export const useChatStore = defineStore('chat', () => {
 
   function reset() {
     dropFileURLs()
+    for (const id of Object.keys(early)) delete early[id]
+    rereads.clear()
     links.value = {}
     linksAsked.clear()
     linksQueued.clear()

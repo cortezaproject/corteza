@@ -1092,7 +1092,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/Messaging/Index.vue": {
-      "h": "5e4cf4dd6e26",
+      "h": "5488ddcaee69",
       "doc": "client/web/unify/src/sections/admin/views/system/Messaging/Index.intent.md",
       "t": "2026-11-18"
     },
@@ -2751,8 +2751,13 @@
       "doc": "client/web/unify/src/sections/messaging/messaging.intent.md",
       "t": "2026-11-18"
     },
+    "client/web/unify/src/sections/messaging/views/Messaging.test.js": {
+      "h": "855c8684d8f0",
+      "doc": "client/web/unify/src/sections/messaging/messaging.intent.md",
+      "t": "2026-11-18"
+    },
     "client/web/unify/src/sections/messaging/views/Messaging.vue": {
-      "h": "d959d9f859c1",
+      "h": "82ae7dafb3ed",
       "doc": "client/web/unify/src/sections/messaging/messaging.intent.md",
       "t": "2026-11-18"
     },
@@ -5867,12 +5872,12 @@
       "t": "2026-11-10"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.test.ts": {
-      "h": "370378d3b609",
+      "h": "38043a775d36",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-18"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.vue": {
-      "h": "92bbd711b120",
+      "h": "da4d713c6168",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-18"
     },
@@ -6056,6 +6061,11 @@
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-08-13"
     },
+    "lib/vue/src/components/navigation/CTopbar.display.test.ts": {
+      "h": "548dbd5139fd",
+      "doc": "lib/vue/src/components/navigation/navigation.intent.md",
+      "t": "2026-11-18"
+    },
     "lib/vue/src/components/navigation/CTopbar.logo.test.ts": {
       "h": "42ad7fcd17a7",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
@@ -6072,14 +6082,19 @@
       "t": "2026-10-01"
     },
     "lib/vue/src/components/navigation/CTopbar.vue": {
-      "h": "e7d4f65c0332",
+      "h": "e34dd01253c2",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-11-12"
+      "t": "2026-11-18"
     },
     "lib/vue/src/components/navigation/index.ts": {
       "h": "929828136c25",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-20"
+    },
+    "lib/vue/src/components/navigation/topbarTools.ts": {
+      "h": "0d02aaf35099",
+      "doc": "lib/vue/src/components/navigation/navigation.intent.md",
+      "t": "2026-11-18"
     },
     "lib/vue/src/components/notifications/CNotificationButton.vue": {
       "h": "67c3a01ac43f",
@@ -6727,7 +6742,7 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "157ddbba0f74",
+      "h": "e339173c83c5",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-11-18"
     },
@@ -6832,12 +6847,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/useChatStore.test.ts": {
-      "h": "11448e5b5bfe",
+      "h": "060799b102f9",
       "doc": "lib/vue/src/stores/stores.intent.md",
       "t": "2026-11-18"
     },
     "lib/vue/src/stores/useChatStore.ts": {
-      "h": "7ba304e1614c",
+      "h": "753e7c1f29c1",
       "doc": "lib/vue/src/stores/useChatStore.intent.md",
       "t": "2026-11-18"
     },

@@ -56,11 +56,26 @@ async function loaded(api: Record<string, any> = {}, rooms = [room()]) {
   return store
 }
 
+// An error as the API client rejects with it: the server's meta type as `type`.
+const apiError = (type: string) => Object.assign(new Error(type), { type })
+
 describe('mergeMessages', () => {
   it('keeps each message once, oldest first, with one being sent last', () => {
     const pending = { messageID: 'pending-1', pending: true, body: 'x' }
     const merged = mergeMessages([message(2), pending], [message(1), message(2), message(3)])
     expect(merged.map(m => m.messageID)).toEqual(['101', '102', '103', 'pending-1'])
+  })
+
+  // TL;DR: a message that failed to send has no seq and stays last.
+  // Example: an older page merging under 51–53 and a failed one leaves 1–3,
+  // 51–53, then the failed one.
+  it('keeps a message that failed to send last when an older page merges', () => {
+    const failed = { messageID: 'pending-1', body: 'x', failed: true, pending: false }
+    const merged = mergeMessages(
+      [message(51), message(52), message(53), failed],
+      [message(1), message(2), message(3)],
+    )
+    expect(merged.map(m => m.seq ?? m.messageID)).toEqual([1, 2, 3, 51, 52, 53, 'pending-1'])
   })
 })
 
@@ -180,6 +195,86 @@ describe('useChatStore', () => {
     expect(chatMessageList).toHaveBeenCalledWith({ roomID: '10', limit: 50 })
   })
 
+  // TL;DR: a message the thread does not hold is shown whatever its seq; the
+  // room's markers alone never move back.
+  // Example: the person's 4 is answered before the other person's 3 arrives;
+  // the thread shows 1–5 and the room stays at 5.
+  it("shows another person's message that arrives after the person's own later one", async () => {
+    let answer: (_m: any) => void = () => {}
+    const store = await loaded({
+      chatMessageCreate: vi.fn(() => new Promise(resolve => (answer = resolve))),
+    })
+    const posting = store.post('10', '<p>mine</p>')
+    answer(message(4, ME))
+    await posting
+
+    store.handleRealtime(arrived(message(3)))
+    expect(store.findRoom('10')).toMatchObject({ lastSeq: 4, lastMessageID: '104' })
+    store.handleRealtime(arrived(message(4, ME)))
+    store.handleRealtime(arrived(message(5)))
+    expect(store.thread('10').messages.map(m => m.seq)).toEqual([1, 2, 3, 4, 5])
+    expect(store.findRoom('10')).toMatchObject({ lastSeq: 5, lastMessageID: '105' })
+  })
+
+  // TL;DR: the person's message sent from another device while one is being
+  // sent here is shown; only the echo of the one sent here is not doubled.
+  it("shows the person's message from elsewhere while one of theirs is being sent here", async () => {
+    let answer: (_m: any) => void = () => {}
+    const store = await loaded({
+      chatMessageCreate: vi.fn(() => new Promise(resolve => (answer = resolve))),
+    })
+    const posting = store.post('10', '<p>here</p>')
+    store.handleRealtime(arrived(message(3, ME)))
+    answer(message(4, ME))
+    await posting
+    store.handleRealtime(arrived(message(4, ME)))
+    expect(store.thread('10').messages.map(m => m.messageID)).toEqual(['101', '102', '103', '104'])
+  })
+
+  // TL;DR: a message that arrives while the room's first page is on the way
+  // is kept and merged when the page lands.
+  it('keeps a message that arrives before the first page lands', async () => {
+    let land: (_v: any) => void = () => {}
+    const store = storeWith({
+      chatRoomList: vi.fn(async () => ({ set: [room()] })),
+      chatMessageList: vi.fn(() => new Promise(resolve => (land = resolve))),
+      chatRead: vi.fn(async () => ({})),
+    })
+    await store.loadRooms()
+    const loading = store.loadLatest('10')
+    store.handleRealtime(arrived(message(3)))
+    land({ set: [message(1), message(2)], filter: {} })
+    await loading
+    expect(store.thread('10').messages.map(m => m.seq)).toEqual([1, 2, 3])
+    expect(store.findRoom('10')).toMatchObject({ lastSeq: 3, unread: 1 })
+  })
+
+  // TL;DR: a missed message noticed while an older page loads is read again
+  // once that load ends.
+  it('reads the latest page again after an older page that was loading when a gap showed', async () => {
+    let land: (_v: any) => void = () => {}
+    const chatMessageList = vi.fn(async (q: any) => {
+      if (q.pageCursor) return new Promise(resolve => (land = resolve))
+      return { set: [message(1), message(2)], filter: { nextPage: 'older' } }
+    })
+    const store = await loaded({ chatMessageList })
+    const older = store.loadOlder('10')
+    chatMessageList.mockImplementationOnce(async () => ({
+      set: [message(2), message(3), message(4)],
+      filter: { nextPage: 'older' },
+    }))
+
+    store.handleRealtime(arrived(message(4)))
+    expect(chatMessageList).toHaveBeenCalledTimes(2)
+    land({ set: [], filter: {} })
+    await older
+    await vi.waitFor(() => expect(chatMessageList).toHaveBeenCalledTimes(3))
+    await vi.waitFor(() =>
+      expect(store.thread('10').messages.map(m => m.seq)).toEqual([1, 2, 3, 4]),
+    )
+    expect(chatMessageList).toHaveBeenLastCalledWith({ roomID: '10', limit: 50 })
+  })
+
   it('follows a read mark made on another screen', async () => {
     const store = await loaded({}, [room({ lastSeq: 5, lastReadSeq: 2, unread: 3 })])
     store.handleRealtime({ '@type': 'chatRead', '@value': { roomID: '10', lastReadSeq: 4 } })
@@ -194,7 +289,7 @@ describe('useChatStore', () => {
     const chatRoomRead = vi
       .fn()
       .mockResolvedValueOnce(room({ roomID: '11', name: 'Hiring' }))
-      .mockRejectedValueOnce(new Error('not a member'))
+      .mockRejectedValueOnce(apiError('notAMember'))
     const store = await loaded({ chatRoomRead })
     store.activeRoomID = '11'
 
@@ -204,6 +299,35 @@ describe('useChatStore', () => {
     store.handleRealtime({ '@type': 'chatRoom', '@value': { roomID: '11' } })
     await vi.waitFor(() => expect(store.findRoom('11')).toBeUndefined())
     expect(store.activeRoomID).toBe('')
+  })
+
+  it('lets go of a room the server no longer finds', async () => {
+    const chatRoomRead = vi.fn(async () => {
+      throw apiError('notFound')
+    })
+    const store = await loaded({ chatRoomRead })
+    store.handleRealtime({ '@type': 'chatRoom', '@value': { roomID: '10' } })
+    await vi.waitFor(() => expect(store.findRoom('10')).toBeUndefined())
+    expect(store.threads['10']).toBeUndefined()
+  })
+
+  // TL;DR: only "gone" or "not a member" lets a room go; a network or server
+  // failure re-reading it keeps it, its messages and its place as the active one.
+  it('keeps a room it failed to read again for any other reason', async () => {
+    const chatRoomRead = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Network Error'))
+      .mockRejectedValueOnce(apiError('internal'))
+    const store = await loaded({ chatRoomRead })
+    store.activeRoomID = '10'
+
+    store.handleRealtime({ '@type': 'chatRoom', '@value': { roomID: '10' } })
+    store.handleRealtime({ '@type': 'chatRoom', '@value': { roomID: '10' } })
+    await vi.waitFor(() => expect(chatRoomRead).toHaveBeenCalledTimes(2))
+    await new Promise(r => setTimeout(r, 0))
+    expect(store.findRoom('10')).toBeDefined()
+    expect(store.activeRoomID).toBe('10')
+    expect(store.thread('10').messages.map(m => m.seq)).toEqual([1, 2])
   })
 
   it('drops a room the person leaves', async () => {
@@ -228,6 +352,38 @@ describe('useChatStore', () => {
     await store.resync()
     expect(store.unread).toBe(1)
     expect(store.thread('10').messages.map(m => m.messageID)).toEqual(['101', '102', '103'])
+  })
+
+  // TL;DR: when more than a page came while away, the thread starts again
+  // from the latest page and its cursor, so paging back reads what came
+  // between; a message of the person's that failed to send stays.
+  // Example: 51–100 held, 171–220 latest; paging back asks for the page
+  // before 171 and gets 121–170.
+  it('starts over from the latest page when it does not reach what is held', async () => {
+    const page = (from: number) => Array.from({ length: 50 }, (_, i) => message(from + i))
+    const chatMessageList = vi
+      .fn()
+      .mockResolvedValueOnce({ set: page(51), filter: { nextPage: 'before-51' } })
+      .mockResolvedValueOnce({ set: page(171), filter: { nextPage: 'before-171' } })
+      .mockResolvedValueOnce({ set: page(121), filter: { nextPage: 'before-121' } })
+    const store = await loaded({ chatMessageList }, [room({ lastSeq: 100, lastReadSeq: 100 })])
+    const failed = { messageID: 'pending-9', body: 'x', failed: true, pending: false }
+    store.thread('10').messages.push(failed)
+
+    await store.resync()
+    const th = store.thread('10')
+    expect(th.messages.map(m => m.seq)).toEqual([...page(171).map(m => m.seq), undefined])
+    expect(th.messages.at(-1)).toMatchObject({ messageID: 'pending-9', failed: true })
+    expect(th.cursor).toBe('before-171')
+
+    await store.loadOlder('10')
+    expect(chatMessageList).toHaveBeenLastCalledWith({
+      roomID: '10',
+      limit: 50,
+      pageCursor: 'before-171',
+    })
+    const seqs = th.messages.filter(m => m.seq).map(m => m.seq)
+    expect(seqs).toEqual(Array.from({ length: 100 }, (_, i) => 121 + i))
   })
 
   it('does not catch up before the rooms were ever read', async () => {
