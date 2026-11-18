@@ -62,14 +62,14 @@ func init() {
 // entities stand for, except <, which stays escaped: markup only ever starts
 // with it, so text never turns into markup however many times it is encoded.
 func RichText(in string) string {
-	return unescapeText(p.Sanitize(in))
+	return unescapeText(p.Sanitize(in), nil)
 }
 
 var textMarkup = strings.NewReplacer("<", "&lt;")
 
 // unescapeText decodes entities between tags only; tags and attributes stay
-// as the policy wrote them.
-func unescapeText(in string) string {
+// as the policy wrote them, each passed through tag when one is given.
+func unescapeText(in string, tag func(nethtml.Token, []byte) []byte) string {
 	var (
 		z   = nethtml.NewTokenizer(strings.NewReader(in))
 		out strings.Builder
@@ -81,6 +81,12 @@ func unescapeText(in string) string {
 			return out.String()
 		case nethtml.TextToken:
 			out.WriteString(textMarkup.Replace(html.UnescapeString(string(z.Raw()))))
+		case nethtml.StartTagToken, nethtml.SelfClosingTagToken:
+			raw := z.Raw()
+			if tag != nil {
+				raw = tag(z.Token(), raw)
+			}
+			out.Write(raw)
 		default:
 			out.Write(z.Raw())
 		}
