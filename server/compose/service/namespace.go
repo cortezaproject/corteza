@@ -113,6 +113,7 @@ type (
 		CanReadNamespace(context.Context, *types.Namespace) bool
 		CanUpdateNamespace(context.Context, *types.Namespace) bool
 		CanDeleteNamespace(context.Context, *types.Namespace) bool
+		CanGrant(context.Context) bool
 
 		Grant(ctx context.Context, rr ...*rbac.Rule) error
 	}
@@ -666,6 +667,9 @@ func (svc namespace) ImportCheck(ctx context.Context, sessionID uint64, dup *typ
 
 	_, _, err = svc.envoyRun(ctx, svc.store, session.Nodes, &types.Namespace{ID: session.NamespaceID, Slug: session.Slug, Name: session.Name}, dup, envoyRunHooks{
 		baked: func(gg *envoyx.DepGraph, nodes envoyx.NodeSet) (bool, error) {
+			if err := svc.checkImportRights(ctx, svc.store, nodes); err != nil {
+				return false, err
+			}
 			review, _, err = opt.Inspect(ctx, svc.store, gg, nodes)
 			return false, err
 		},
@@ -726,8 +730,14 @@ func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types
 				hooks envoyRunHooks
 				prune func(context.Context, store.Storer) error
 			)
+			hooks.baked = func(gg *envoyx.DepGraph, nodes envoyx.NodeSet) (bool, error) {
+				return true, svc.checkImportRights(ctx, s, nodes)
+			}
 			if opt.Inspect != nil {
 				hooks.baked = func(gg *envoyx.DepGraph, nodes envoyx.NodeSet) (bool, error) {
+					if err := svc.checkImportRights(ctx, s, nodes); err != nil {
+						return false, err
+					}
 					var review NamespaceImportReview
 					review, prune, err = opt.Inspect(ctx, s, gg, nodes)
 					if err != nil {

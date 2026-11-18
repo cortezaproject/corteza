@@ -26,6 +26,7 @@ type (
 		namespace     *types.Namespace
 		changed       *types.Namespace
 		archiveFormat string
+		refused       string
 		filter        *types.NamespaceFilter
 		diff          []*revisions.Change
 		old           json.RawMessage
@@ -83,6 +84,14 @@ func (p *namespaceActionProps) setChanged(changed *types.Namespace) *namespaceAc
 // This function is auto-generated.
 func (p *namespaceActionProps) setArchiveFormat(archiveFormat string) *namespaceActionProps {
 	p.archiveFormat = archiveFormat
+	return p
+}
+
+// setRefused updates namespaceActionProps's refused
+//
+// This function is auto-generated.
+func (p *namespaceActionProps) setRefused(refused string) *namespaceActionProps {
+	p.refused = refused
 	return p
 }
 
@@ -153,6 +162,7 @@ func (p namespaceActionProps) Serialize() actionlog.Meta {
 		m.Set("changed.enabled", p.changed.Enabled, true)
 	}
 	m.Set("archiveFormat", p.archiveFormat, true)
+	m.Set("refused", p.refused, true)
 	if p.filter != nil {
 		m.Set("filter.query", p.filter.Query, true)
 		m.Set("filter.slug", p.filter.Slug, true)
@@ -231,6 +241,7 @@ func (p namespaceActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{changed.enabled}}", fns(p.changed.Enabled))
 	}
 	pairs = append(pairs, "{{archiveFormat}}", fns(p.archiveFormat))
+	pairs = append(pairs, "{{refused}}", fns(p.refused))
 
 	if p.filter == nil {
 		pairs = append(pairs, "{{filter}}", "filter")
@@ -907,6 +918,41 @@ func NamespaceErrImportUnresolved(mm ...*namespaceActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
 		errors.Meta(locale.ErrorMetaKey{}, "namespace.errors.importUnresolved"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NamespaceErrImportNotAllowed returns "compose:namespace.importNotAllowed" as *errors.Error
+//
+// This function is auto-generated.
+func NamespaceErrImportNotAllowed(mm ...*namespaceActionProps) *errors.Error {
+	var p = &namespaceActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the import carries {{refused}}, which you may not write", nil),
+
+		errors.Meta("type", "importNotAllowed"),
+		errors.Meta("resource", "compose:namespace"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(namespaceLogMetaKey{}, "could not import namespace {{namespace}}; it carries {{refused}}, which the importer may not write"),
+		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "namespace.errors.importNotAllowed"),
 
 		errors.StackSkip(1),
 	)

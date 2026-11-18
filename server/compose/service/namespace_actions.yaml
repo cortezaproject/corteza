@@ -22,6 +22,8 @@ props:
     fields: [name, slug, ID, meta, enabled]
   - name: archiveFormat
     type: string
+  - name: refused
+    type: string
   - name: filter
     type: '*types.NamespaceFilter'
     fields: [query, slug, sort, limit]
@@ -114,6 +116,10 @@ errors:
   - error: importUnresolved
     message: 'the import names resources this instance does not hold'
     log: 'could not import namespace {{namespace}}; the import names resources this instance does not hold'
+
+  - error: importNotAllowed
+    message: 'the import carries {{refused}}, which you may not write'
+    log: 'could not import namespace {{namespace}}; it carries {{refused}}, which the importer may not write'
 
   - error: importIntoProject
     message: 'the namespace belongs to a project; a project is updated by installing a package'
