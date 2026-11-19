@@ -119,12 +119,20 @@
       >
         <CLoadingState v-if="!th?.loaded && !th?.failed" size="sm" />
         <CErrorState v-else-if="!th?.loaded" bare retry @retry="load" />
+        <!-- A conversation nobody has written in yet -->
+        <div
+          v-else-if="!rows.length && !th.cursor"
+          class="flex h-full items-center justify-center p-6"
+          data-testid="messaging-thread-empty"
+        >
+          <CEmptyState bare>{{ t('messaging.thread.empty') }}</CEmptyState>
+        </div>
         <template v-else>
           <div v-if="th.cursor" class="flex h-6 items-center justify-center">
             <i v-if="th.loading" class="pi pi-spin pi-spinner text-xs text-muted-color" />
           </div>
           <div v-else class="py-2 text-center text-caption">
-            {{ t(rows.length ? 'messaging.thread.start' : 'messaging.thread.empty') }}
+            {{ t('messaging.thread.start') }}
           </div>
 
           <template v-for="row in rows" :key="row.key">

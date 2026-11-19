@@ -241,6 +241,20 @@ describe('the thread', () => {
     expect(title.classes()).toEqual(expect.arrayContaining(['text-base', 'font-semibold']))
   })
 
+  it('centres the line a conversation nobody has written in shows', async () => {
+    const w = thread()
+    await settle()
+    const chat = useChatStore()
+    chat.threads['10'].messages = []
+    chat.threads['10'].cursor = ''
+    await settle()
+    const empty = w.find('[data-testid="messaging-thread-empty"]')
+    expect(empty.classes()).toEqual(
+      expect.arrayContaining(['h-full', 'items-center', 'justify-center']),
+    )
+    expect(w.find('[data-testid="messaging-messages"] .text-caption').exists()).toBe(false)
+  })
+
   it('does not announce the messages a conversation opens with', async () => {
     const w = thread('11')
     await settle()
