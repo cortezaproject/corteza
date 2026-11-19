@@ -341,3 +341,11 @@ On the primary, `dev_server_status` reported `up: false` for minutes after a reb
 ### A cloned worktree database can hold `agent-ro` with no password at all
 
 When the primary's password policy refuses `.state/ro-password`, `bootstrap.sh` still prints `read-only login ready`, and the worktree's clone has no `password` row in `credentials` for `agent-ro`; `POST /system/users/{id}/password` is refused as `passwordNotSecure`. Insert a bcrypt hash of `.state/ro-password` (`golang.org/x/crypto/bcrypt` via `go run` from `server/`) as a `kind = 'password'` row for that user, in that worktree's database only.
+
+### `board.sh done` takes off the session's entry, wherever it was set
+
+The board keys an entry by session, not by checkout: `board.sh set` from a new worktree moves the session's task there, and a `board.sh done` run afterwards from the primary removes the worktree's entry. Declare once, from the checkout the work lives in, and run `done` only when nothing is open.
+
+### A project made through `mcp.py` is not in the cleanup ledger
+
+`mcp.py` records only `compose_namespace_create`; `system_project_create` makes a namespace too, but `cleanup.sh` reports 0 for it. Delete a scratch project by hand (`api.sh DELETE /system/projects/{id}`), with the users and auth clients it made.
