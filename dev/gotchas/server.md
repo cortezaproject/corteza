@@ -215,7 +215,7 @@ Code snippets and the theme's custom CSS reach a page as `/code-snippets.js` and
 - The rdbms aux `db:` tag uses the attribute key, not `storeIdent`; name the attribute after the column.
 - `precision: 0` is falsy and omitted.
 - The service constructor lives in the hand-written companion file; hand code never goes in `.gen.go`.
-- Generated `Update` copies every field, zeroing omitted ones; guard with `service.omitUpdateFields`.
+- Generated `Update` copies every field, zeroing omitted ones; guard with `service.omitUpdateFields`. The copy runs after `onUpdate`, so a field `onUpdate` sets on `res` is overwritten unless it is omitted; `UpdatedBy` is the exception, set on `upd` so the copy applies it.
 - `store/tests/all_test.go` calls a hand-written `test<Resources>` per resource; a missing one stops the package compiling.
 - `store/tests` skips every driver with no DSN set and still reports `ok`; run a new store test with `RDBMS_SQLITE_DSN="sqlite3+debug://file::memory:?cache=shared&mode=memory" go test ./store/tests/ -run 'Test_RDBMS_SQLITE/<resource>'` and check it ran with `-v`.
 - Expr types need hand-written `CastTo<Type>` and `Clone()`. A create event carries a nil old resource and a workflow clones every scope variable into its frames, so `CastTo<Type>` turns a nil pointer into an empty value (`CastToComposePage`); a value-receiver `Clone` on nil panics the whole server.
