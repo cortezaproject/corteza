@@ -5461,6 +5461,13 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: exportPackageBundle
+        method: GET
+        title: Export this version of the project as a bundle, a .zip of the package and the files it reads
+        path: '/{projectID}/package/bundle'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
       - name: checkPackage
         method: POST
         title: Report what installing a project package on this instance needs
@@ -5476,6 +5483,24 @@ endpoints:
         parameters:
           post:
             - { type: 'json.RawMessage', name: pkg, required: true, parser: parseRawJSON, title: The project package }
+            - { type: uint64, name: projectID, title: 'Project the package becomes the next version of; empty installs a project of its own' }
+            - { type: string, name: name, title: 'Name of a project of its own; the package''s when empty' }
+            - { type: 'map[string]string', name: llmProviders, parser: parseMapStringString, title: 'LLM providers of this instance chosen for the package''s, by the package''s ref' }
+      - name: checkPackageBundle
+        method: POST
+        title: Report what installing an uploaded project bundle on this instance needs
+        path: '/package/bundle/check'
+        parameters:
+          post:
+            - { type: '*multipart.FileHeader', name: upload, required: true, title: 'The bundle, a .zip holding one project package and the files it reads' }
+            - { type: 'map[string]string', name: llmProviders, parser: parseMapStringString, title: 'LLM providers of this instance chosen for the package''s, by the package''s ref' }
+      - name: installPackageBundle
+        method: POST
+        title: Install an uploaded project bundle as a draft project, or as a draft version of a project
+        path: '/package/bundle/install'
+        parameters:
+          post:
+            - { type: '*multipart.FileHeader', name: upload, required: true, title: 'The bundle, a .zip holding one project package and the files it reads' }
             - { type: uint64, name: projectID, title: 'Project the package becomes the next version of; empty installs a project of its own' }
             - { type: string, name: name, title: 'Name of a project of its own; the package''s when empty' }
             - { type: 'map[string]string', name: llmProviders, parser: parseMapStringString, title: 'LLM providers of this instance chosen for the package''s, by the package''s ref' }

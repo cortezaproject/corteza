@@ -646,15 +646,24 @@ const startVersion = async () => {
   }
 }
 
-// The open version, saved as a project package file named by handle and version.
+// The open version, saved as a bundle (.zip) named by handle and version: the
+// project package and the files it reads. A failed export comes back as JSON.
 const exportVersion = async () => {
   const p = project.value
   if (!p) return
   try {
-    const pkg = await $SystemAPI.projectExportPackage({ projectID: String(p.projectID) })
-    const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' })
+    const res = await $SystemAPI.api().request({
+      method: 'get',
+      responseType: 'blob',
+      url: $SystemAPI.projectExportPackageBundleEndpoint({ projectID: String(p.projectID) }),
+    })
+    const blob = res.data
+    if ((blob.type || '').includes('json')) {
+      const body = JSON.parse(await blob.text())
+      throw new Error(body?.error?.message || t('project.console.version.exportFailed'))
+    }
     const base = `${p.handle || 'project'}-v${(Number(p.revision) || 0) + 1}`
-    saveAs(blob, `${base.replace(/[/\\?%*:|"<>]/g, '')}.package.json`)
+    saveAs(blob, `${base.replace(/[/\\?%*:|"<>]/g, '')}.zip`)
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.version.exportFailed'))(err)
   }

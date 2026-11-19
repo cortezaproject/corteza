@@ -9,6 +9,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/api"
+	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/payload"
@@ -114,6 +115,7 @@ type (
 
 		CreateRevision(ctx context.Context, projectID uint64) (*types.Project, error)
 		ExportPackage(ctx context.Context, projectID uint64) (*service.ProjectPackage, error)
+		WritePackage(ctx context.Context, w *bundle.Writer, dir string, pkg *service.ProjectPackage) (bundle.Part, error)
 		CheckPackage(ctx context.Context, in service.ProjectPackageInstall) (*service.ProjectPackageCheck, error)
 		InstallPackage(ctx context.Context, in service.ProjectPackageInstall) (*service.ProjectPackageResult, error)
 		ListRevisions(ctx context.Context, projectID uint64) (types.ProjectSet, error)
@@ -385,18 +387,24 @@ func (ctrl *Project) InstallPackage(ctx context.Context, r *request.ProjectInsta
 // projectPackageInstall reads a package and the choices made for it out of a
 // request.
 func projectPackageInstall(raw json.RawMessage, projectID uint64, name string, llmProviders map[string]string) (in service.ProjectPackageInstall, err error) {
-	in = service.ProjectPackageInstall{
-		Package:      &service.ProjectPackage{},
-		ProjectID:    projectID,
-		Name:         name,
-		LLMProviders: make(map[uint64]uint64, len(llmProviders)),
-	}
-
 	if len(raw) == 0 {
 		return in, errors.InvalidData("no project package given")
 	}
-	if err = json.Unmarshal(raw, in.Package); err != nil {
+	pkg := &service.ProjectPackage{}
+	if err = json.Unmarshal(raw, pkg); err != nil {
 		return in, errors.InvalidData("not a project package: %v", err)
+	}
+	return projectPackageChoices(pkg, projectID, name, llmProviders)
+}
+
+// projectPackageChoices is the install of a package with the choices a
+// request made for it
+func projectPackageChoices(pkg *service.ProjectPackage, projectID uint64, name string, llmProviders map[string]string) (in service.ProjectPackageInstall, err error) {
+	in = service.ProjectPackageInstall{
+		Package:      pkg,
+		ProjectID:    projectID,
+		Name:         name,
+		LLMProviders: make(map[uint64]uint64, len(llmProviders)),
 	}
 
 	for ref, id := range llmProviders {

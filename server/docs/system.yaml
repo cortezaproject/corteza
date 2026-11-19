@@ -11354,6 +11354,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/package/bundle:
+        get:
+            operationId: project.exportPackageBundle
+            summary: Export this version of the project as a bundle, a .zip of the package and the files it reads
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/policies/:
         get:
             operationId: projectPolicy.list
@@ -14724,6 +14746,71 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/package/bundle/check:
+        post:
+            operationId: project.checkPackageBundle
+            summary: Report what installing an uploaded project bundle on this instance needs
+            tags:
+                - Projects
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            properties:
+                                llmProviders:
+                                    type: object
+                                    description: LLM providers of this instance chosen for the package's, by the package's ref
+                                upload:
+                                    type: string
+                                    format: binary
+                                    description: The bundle, a .zip holding one project package and the files it reads
+                            required:
+                                - upload
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/package/bundle/install:
+        post:
+            operationId: project.installPackageBundle
+            summary: Install an uploaded project bundle as a draft project, or as a draft version of a project
+            tags:
+                - Projects
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            properties:
+                                llmProviders:
+                                    type: object
+                                    description: LLM providers of this instance chosen for the package's, by the package's ref
+                                name:
+                                    type: string
+                                    description: Name of a project of its own; the package's when empty
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Project the package becomes the next version of; empty installs a project of its own
+                                upload:
+                                    type: string
+                                    format: binary
+                                    description: The bundle, a .zip holding one project package and the files it reads
+                            required:
+                                - upload
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

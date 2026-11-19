@@ -4,9 +4,9 @@ import { byTestId, expect, test } from '../../fixtures'
 import { publishThroughOneGate, removeProject } from './_members'
 
 // Project packages (components/packages/InstallPackageDialog, VersionPicker):
-// a version exports as one file from the version picker, and Projects installs
-// that file as a draft project of its own or as the next draft version of a
-// live project.
+// a version exports as one bundle (.zip) from the version picker, and Projects
+// installs that bundle as a draft project of its own, or the version's package
+// document (.json) as the next draft version of a live project.
 //
 // A source project with one policy and a live target project are made through
 // the API; everything installed from the package is removed with them.
@@ -21,7 +21,7 @@ const PASSWORD = `Package-${STAMP}!A1`
 test.describe.serial('Project packages', () => {
   let sourceID = ''
   let targetID = ''
-  // The exported package, as the browser saved it.
+  // The exported bundle, as the browser saved it.
   let file = Buffer.alloc(0)
   const userIDs: string[] = []
   const installedIDs: string[] = []
@@ -39,9 +39,8 @@ test.describe.serial('Project packages', () => {
     await byTestId(page, 'landing-install').click()
     const dialog = byTestId(page, 'package-install-dialog')
     await expect(byTestId(page, 'package-install-upload')).toBeVisible()
-    await dialog
-      .locator('input[type="file"]')
-      .setInputFiles({ name, mimeType: 'application/json', buffer })
+    const mimeType = name.endsWith('.zip') ? 'application/zip' : 'application/json'
+    await dialog.locator('input[type="file"]').setInputFiles({ name, mimeType, buffer })
     return dialog
   }
 
@@ -107,13 +106,13 @@ test.describe.serial('Project packages', () => {
       page.waitForEvent('download', { timeout: 30000 }),
       row.click(),
     ])
-    expect(download.suggestedFilename()).toBe(`e2e_pkgsrc_${STAMP}-v1.package.json`)
+    expect(download.suggestedFilename()).toBe(`e2e_pkgsrc_${STAMP}-v1.zip`)
 
+    // A zip, holding the manifest and the project's package.
     file = readFileSync(await download.path())
-    const pkg = JSON.parse(file.toString('utf8'))
-    expect(pkg.format).toBe('human-project-package')
-    expect(pkg.name).toBe(SOURCE)
-    expect(pkg.resources.policies.map((p: any) => p.title)).toEqual([POLICY])
+    expect(file.subarray(0, 2).toString('latin1')).toBe('PK')
+    expect(file.includes(Buffer.from('manifest.json'))).toBe(true)
+    expect(file.includes(Buffer.from(`projects/e2e_pkgsrc_${STAMP}/package.json`))).toBe(true)
   })
 
   test('a file that is not a package is refused before anything is asked', async ({ page }) => {
@@ -126,7 +125,7 @@ test.describe.serial('Project packages', () => {
   })
 
   test('a package installs as a draft project of its own', async ({ page, api }) => {
-    const dialog = await choose(page, 'source.package.json', file)
+    const dialog = await choose(page, 'source.zip', file)
     await expect(byTestId(page, 'package-install-review')).toBeVisible({ timeout: 30000 })
     await expect(dialog).toContainText(SOURCE)
     await expect(byTestId(page, 'package-install-count-policies')).toContainText('1')
@@ -147,7 +146,10 @@ test.describe.serial('Project packages', () => {
   })
 
   test('a package installs as the next draft version of a live project', async ({ page, api }) => {
-    await choose(page, 'source.package.json', file)
+    // The same version as a package document, which the dialog also takes.
+    const pkg = await api.system('projectExportPackage', { projectID: sourceID })
+    expect(pkg.format).toBe('human-project-package')
+    await choose(page, 'source.package.json', Buffer.from(JSON.stringify(pkg)))
     await expect(byTestId(page, 'package-install-review')).toBeVisible({ timeout: 30000 })
 
     await byTestId(page, 'package-install-target').click()

@@ -2474,6 +2474,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectExportPackage(args, extra)
   }
 
+  // Export this version of the project as a bundle, a .zip of the package and the files it reads
+  async projectExportPackageBundle(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectExportPackageBundle(args, extra)
+  }
+
   // Report what installing a project package on this instance needs
   projectCheckPackage(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
@@ -2484,6 +2491,18 @@ export default class GeneratedSystemHelper {
   projectInstallPackage(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     return this.SystemAPI.projectInstallPackage(args, extra)
+  }
+
+  // Report what installing an uploaded project bundle on this instance needs
+  projectCheckPackageBundle(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.projectCheckPackageBundle(args, extra)
+  }
+
+  // Install an uploaded project bundle as a draft project, or as a draft version of a project
+  projectInstallPackageBundle(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.projectInstallPackageBundle(args, extra)
   }
 
   // List project revisions

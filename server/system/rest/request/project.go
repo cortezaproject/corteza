@@ -535,6 +535,13 @@ type (
 		ProjectID uint64 `json:",string"`
 	}
 
+	ProjectExportPackageBundle struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
 	ProjectCheckPackage struct {
 		// Pkg POST parameter
 		//
@@ -552,6 +559,40 @@ type (
 		//
 		// The project package
 		Pkg json.RawMessage
+
+		// ProjectID POST parameter
+		//
+		// Project the package becomes the next version of; empty installs a project of its own
+		ProjectID uint64 `json:",string"`
+
+		// Name POST parameter
+		//
+		// Name of a project of its own; the package's when empty
+		Name string
+
+		// LlmProviders POST parameter
+		//
+		// LLM providers of this instance chosen for the package's, by the package's ref
+		LlmProviders map[string]string
+	}
+
+	ProjectCheckPackageBundle struct {
+		// Upload POST parameter
+		//
+		// The bundle, a .zip holding one project package and the files it reads
+		Upload *multipart.FileHeader
+
+		// LlmProviders POST parameter
+		//
+		// LLM providers of this instance chosen for the package's, by the package's ref
+		LlmProviders map[string]string
+	}
+
+	ProjectInstallPackageBundle struct {
+		// Upload POST parameter
+		//
+		// The bundle, a .zip holding one project package and the files it reads
+		Upload *multipart.FileHeader
 
 		// ProjectID POST parameter
 		//
@@ -3340,6 +3381,41 @@ func (r *ProjectExportPackage) Fill(req *http.Request) (err error) {
 	return err
 }
 
+// NewProjectExportPackageBundle request
+func NewProjectExportPackageBundle() *ProjectExportPackageBundle {
+	return &ProjectExportPackageBundle{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectExportPackageBundle) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectExportPackageBundle) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectExportPackageBundle) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
 // NewProjectCheckPackage request
 func NewProjectCheckPackage() *ProjectCheckPackage {
 	return &ProjectCheckPackage{}
@@ -3558,6 +3634,220 @@ func (r *ProjectInstallPackage) Fill(req *http.Request) (err error) {
 			if err != nil {
 				return err
 			}
+		}
+
+		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["name"]; ok && len(val) > 0 {
+			r.Name, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["llmProviders[]"]; ok {
+			r.LlmProviders, err = parseMapStringString(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["llmProviders"]; ok {
+			r.LlmProviders, err = parseMapStringString(val)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return err
+}
+
+// NewProjectCheckPackageBundle request
+func NewProjectCheckPackageBundle() *ProjectCheckPackageBundle {
+	return &ProjectCheckPackageBundle{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectCheckPackageBundle) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"upload":       r.Upload,
+		"llmProviders": r.LlmProviders,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectCheckPackageBundle) GetUpload() *multipart.FileHeader {
+	return r.Upload
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectCheckPackageBundle) GetLlmProviders() map[string]string {
+	return r.LlmProviders
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectCheckPackageBundle) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			// Ignoring upload as its handled in the POST params section
+
+			if val, ok := req.MultipartForm.Value["llmProviders[]"]; ok {
+				r.LlmProviders, err = parseMapStringString(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["llmProviders"]; ok {
+				r.LlmProviders, err = parseMapStringString(val)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if _, r.Upload, err = req.FormFile("upload"); err != nil {
+			return fmt.Errorf("error processing uploaded file: %w", err)
+		}
+
+		if val, ok := req.Form["llmProviders[]"]; ok {
+			r.LlmProviders, err = parseMapStringString(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["llmProviders"]; ok {
+			r.LlmProviders, err = parseMapStringString(val)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return err
+}
+
+// NewProjectInstallPackageBundle request
+func NewProjectInstallPackageBundle() *ProjectInstallPackageBundle {
+	return &ProjectInstallPackageBundle{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackageBundle) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"upload":       r.Upload,
+		"projectID":    r.ProjectID,
+		"name":         r.Name,
+		"llmProviders": r.LlmProviders,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackageBundle) GetUpload() *multipart.FileHeader {
+	return r.Upload
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackageBundle) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackageBundle) GetName() string {
+	return r.Name
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectInstallPackageBundle) GetLlmProviders() map[string]string {
+	return r.LlmProviders
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectInstallPackageBundle) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			// Ignoring upload as its handled in the POST params section
+
+			if val, ok := req.MultipartForm.Value["projectID"]; ok && len(val) > 0 {
+				r.ProjectID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["name"]; ok && len(val) > 0 {
+				r.Name, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["llmProviders[]"]; ok {
+				r.LlmProviders, err = parseMapStringString(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["llmProviders"]; ok {
+				r.LlmProviders, err = parseMapStringString(val)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if _, r.Upload, err = req.FormFile("upload"); err != nil {
+			return fmt.Errorf("error processing uploaded file: %w", err)
 		}
 
 		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {

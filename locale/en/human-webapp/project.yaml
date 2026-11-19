@@ -826,7 +826,7 @@ console:
     install:
       title: Install a package
       titleNamed: 'Install “{name}”'
-      lead: "Choose a project package file (.json) exported from {'@'}Human. The package is checked against this instance before anything is installed."
+      lead: "Choose a project package exported from {'@'}Human: a bundle (.zip), which carries the files the project reads, or a package document (.json). The package is checked against this instance before anything is installed."
       drop: Drop a project package file here, or click to choose one
       notPackage: "This file is not an {'@'}Human project package."
       contents: What the package holds
@@ -850,6 +850,8 @@ console:
       back: Back
       submit: Install as a draft
       installed: 'Installed “{name}” as a draft.'
+      sourceWithoutFile: 'Knowledge source “{source}” arrived without its file. It keeps its indexed text; upload the file again to refresh it.'
+      pageWithoutFile: 'The file of {what} did not arrive. Upload it to the page again.'
     kinds:
       modules: '{count} module | {count} modules'
       pages: '{count} page | {count} pages'

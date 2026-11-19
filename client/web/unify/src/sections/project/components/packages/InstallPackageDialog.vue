@@ -11,7 +11,7 @@
     <div v-if="step === 0" class="flex flex-col gap-4" data-test-id="package-install-upload">
       <p class="text-description">{{ t(`${P}.lead`) }}</p>
       <CFileDropZone
-        accept=".json"
+        accept=".zip,.json"
         :uploading="checking"
         :error="fileError"
         :drop-label="t(`${P}.drop`)"
@@ -141,7 +141,8 @@ import { projectName } from '../../config/projects'
 const { CDialog, CFieldMessage, CFileDropZone, CInputSelect, CNotice, CPill, CTypeChip } =
   components
 
-// Installs a project package file: the file is checked against this instance,
+// Installs a project package file, a bundle (.zip) with the files the package
+// reads or a package document (.json): the file is checked against this instance,
 // then reviewed — what it holds, whether it becomes a project of its own or
 // the next draft of an existing one, the LLM providers to stand in for the
 // ones this instance lacks, and what has to be done before or after. Nothing
@@ -193,6 +194,8 @@ const { t, te } = useI18n()
 
 const step = ref(0)
 const pkg = ref(null)
+// The chosen file when it is a bundle; the server reads the package out of it.
+const bundle = ref(null)
 const check = ref(null)
 const checking = ref(false)
 const fileError = ref('')
@@ -209,6 +212,7 @@ const installError = ref('')
 const reset = () => {
   step.value = 0
   pkg.value = null
+  bundle.value = null
   check.value = null
   checking.value = false
   fileError.value = ''
@@ -251,6 +255,28 @@ const parsePackage = text => {
   }
 }
 
+const isBundle = file => /\.zip$/i.test(file?.name || '') || /zip/.test(file?.type || '')
+
+// Sends a bundle as an upload with the choices made for it; the server reads
+// the package and its files out of it.
+const uploadBundle = async (endpoint, file, fields) => {
+  const data = new FormData()
+  data.append('upload', file)
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === null || value === '') continue
+    data.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value))
+  }
+  const token = $SystemAPI.accessTokenFn ? $SystemAPI.accessTokenFn() : ''
+  const rsp = await fetch($SystemAPI.baseURL + $SystemAPI[endpoint](), {
+    method: 'POST',
+    body: data,
+    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+  })
+  const out = await rsp.json().catch(() => ({}))
+  if (!rsp.ok || out.error) throw new Error(out.error?.message || rsp.statusText)
+  return out.response
+}
+
 // This instance's active LLM providers that agents may run on.
 const loadProviders = async () => {
   const { set = [] } = await $SystemAPI
@@ -265,15 +291,19 @@ const onFiles = async files => {
   fileError.value = ''
   checking.value = true
   try {
-    const parsed = parsePackage(await readText(file))
-    if (!parsed) {
+    const zipped = isBundle(file)
+    const parsed = zipped ? null : parsePackage(await readText(file))
+    if (!zipped && !parsed) {
       fileError.value = t(`${P}.notPackage`)
       return
     }
-    const result = await $SystemAPI.projectCheckPackage({ pkg: parsed })
+    const result = zipped
+      ? await uploadBundle('projectCheckPackageBundleEndpoint', file, {})
+      : await $SystemAPI.projectCheckPackage({ pkg: parsed })
     pkg.value = parsed
+    bundle.value = zipped ? file : null
     check.value = result
-    name.value = result?.name || parsed.name || ''
+    name.value = result?.name || parsed?.name || ''
     providerChoice.value = {}
     installError.value = ''
     if ((result?.requires?.llmProviders || []).some(unresolved)) await loadProviders()
@@ -288,6 +318,7 @@ const onFiles = async files => {
 const back = () => {
   step.value = 0
   pkg.value = null
+  bundle.value = null
   check.value = null
   fileError.value = ''
   installError.value = ''
@@ -364,7 +395,10 @@ const providersChosen = computed(() =>
 
 const canInstall = computed(
   () =>
-    !!pkg.value && !installing.value && providersChosen.value && !missingConnectors.value.length,
+    !!(pkg.value || bundle.value) &&
+    !installing.value &&
+    providersChosen.value &&
+    !missingConnectors.value.length,
 )
 
 const install = async () => {
@@ -375,13 +409,18 @@ const install = async () => {
     unresolvedProviders.value.map(p => [p.ref, providerChoice.value[p.ref]]),
   )
   try {
-    const response = await $SystemAPI.projectInstallPackage({
-      pkg: pkg.value,
+    const choices = {
       projectID: target.value === OWN ? undefined : target.value,
       name: name.value.trim(),
       llmProviders,
-    })
-    emit('installed', response?.project)
+    }
+    const response = bundle.value
+      ? await uploadBundle('projectInstallPackageBundleEndpoint', bundle.value, choices)
+      : await $SystemAPI.projectInstallPackage({ pkg: pkg.value, ...choices })
+    emit('installed', response?.project, [
+      ...(response?.filesNotCarried || []).map(source => t(`${P}.sourceWithoutFile`, { source })),
+      ...(response?.pageFilesNotCarried || []).map(what => t(`${P}.pageWithoutFile`, { what })),
+    ])
     emit('update:visible', false)
   } catch (err) {
     installError.value = errorText(err)

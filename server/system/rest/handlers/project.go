@@ -53,8 +53,11 @@ type (
 		Graph(context.Context, *request.ProjectGraph) (interface{}, error)
 		CreateRevision(context.Context, *request.ProjectCreateRevision) (interface{}, error)
 		ExportPackage(context.Context, *request.ProjectExportPackage) (interface{}, error)
+		ExportPackageBundle(context.Context, *request.ProjectExportPackageBundle) (interface{}, error)
 		CheckPackage(context.Context, *request.ProjectCheckPackage) (interface{}, error)
 		InstallPackage(context.Context, *request.ProjectInstallPackage) (interface{}, error)
+		CheckPackageBundle(context.Context, *request.ProjectCheckPackageBundle) (interface{}, error)
+		InstallPackageBundle(context.Context, *request.ProjectInstallPackageBundle) (interface{}, error)
 		ListRevisions(context.Context, *request.ProjectListRevisions) (interface{}, error)
 		Gates(context.Context, *request.ProjectGates) (interface{}, error)
 		Changelog(context.Context, *request.ProjectChangelog) (interface{}, error)
@@ -109,8 +112,11 @@ type (
 		Graph                  func(http.ResponseWriter, *http.Request)
 		CreateRevision         func(http.ResponseWriter, *http.Request)
 		ExportPackage          func(http.ResponseWriter, *http.Request)
+		ExportPackageBundle    func(http.ResponseWriter, *http.Request)
 		CheckPackage           func(http.ResponseWriter, *http.Request)
 		InstallPackage         func(http.ResponseWriter, *http.Request)
+		CheckPackageBundle     func(http.ResponseWriter, *http.Request)
+		InstallPackageBundle   func(http.ResponseWriter, *http.Request)
 		ListRevisions          func(http.ResponseWriter, *http.Request)
 		Gates                  func(http.ResponseWriter, *http.Request)
 		Changelog              func(http.ResponseWriter, *http.Request)
@@ -676,6 +682,22 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
+		ExportPackageBundle: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectExportPackageBundle()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ExportPackageBundle(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		CheckPackage: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewProjectCheckPackage()
@@ -701,6 +723,38 @@ func NewProject(h ProjectAPI) *Project {
 			}
 
 			value, err := h.InstallPackage(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		CheckPackageBundle: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectCheckPackageBundle()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.CheckPackageBundle(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		InstallPackageBundle: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectInstallPackageBundle()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.InstallPackageBundle(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -1004,8 +1058,11 @@ func (h Project) MountRoutes(r chi.Router, middlewares ...func(http.Handler) htt
 		r.Get("/projects/{projectID}/graph", h.Graph)
 		r.Post("/projects/{projectID}/revision", h.CreateRevision)
 		r.Get("/projects/{projectID}/package", h.ExportPackage)
+		r.Get("/projects/{projectID}/package/bundle", h.ExportPackageBundle)
 		r.Post("/projects/package/check", h.CheckPackage)
 		r.Post("/projects/package/install", h.InstallPackage)
+		r.Post("/projects/package/bundle/check", h.CheckPackageBundle)
+		r.Post("/projects/package/bundle/install", h.InstallPackageBundle)
 		r.Get("/projects/{projectID}/revisions", h.ListRevisions)
 		r.Get("/projects/{projectID}/gates", h.Gates)
 		r.Get("/projects/{projectID}/changelog", h.Changelog)

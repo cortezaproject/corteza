@@ -426,11 +426,12 @@ const installTargets = computed(() =>
 )
 
 // An installed package opens on its Summary, as a new project does.
-const onInstalled = async project => {
+const onInstalled = async (project, missing = []) => {
   if (!project?.projectID) return
   $toast?.toastSuccess?.(
     t('project.console.packages.install.installed', { name: projectName(project, t) }),
   )
+  if (missing.length) $toast?.toastWarning?.(missing.join('\n'))
   await store
     .load()
     .catch(err => $toast?.toastErrorHandler(t('project.console.landing.loadFailed'))(err))

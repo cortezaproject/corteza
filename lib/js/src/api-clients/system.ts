@@ -14276,6 +14276,45 @@ export default class System {
     return `/projects/${projectID}/package`
   }
 
+  // Export this version of the project as a bundle, a .zip of the package and the files it reads
+  async projectExportPackageBundle(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectExportPackageBundleEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectExportPackageBundleCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectExportPackageBundle(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectExportPackageBundleEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/package/bundle`
+  }
+
   // Report what installing a project package on this instance needs
   async projectCheckPackage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { pkg, llmProviders } = (a as KV) || {}
@@ -14354,6 +14393,86 @@ export default class System {
 
   projectInstallPackageEndpoint(): string {
     return '/projects/package/install'
+  }
+
+  // Report what installing an uploaded project bundle on this instance needs
+  async projectCheckPackageBundle(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { upload, llmProviders } = (a as KV) || {}
+    if (!upload) {
+      throw Error('field upload is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectCheckPackageBundleEndpoint(),
+    }
+    cfg.data = {
+      upload,
+      llmProviders,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectCheckPackageBundleCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectCheckPackageBundle(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectCheckPackageBundleEndpoint(): string {
+    return '/projects/package/bundle/check'
+  }
+
+  // Install an uploaded project bundle as a draft project, or as a draft version of a project
+  async projectInstallPackageBundle(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { upload, projectID, name, llmProviders } = (a as KV) || {}
+    if (!upload) {
+      throw Error('field upload is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectInstallPackageBundleEndpoint(),
+    }
+    cfg.data = {
+      upload,
+      projectID,
+      name,
+      llmProviders,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectInstallPackageBundleCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectInstallPackageBundle(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectInstallPackageBundleEndpoint(): string {
+    return '/projects/package/bundle/install'
   }
 
   // List project revisions

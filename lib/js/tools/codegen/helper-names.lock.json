@@ -480,7 +480,10 @@
       "chat attachmentOriginal": "chatAttachmentOriginal",
       "chat attachmentPreview": "chatAttachmentPreview",
       "chat links": "chatLinks",
-      "chat roomAssistant": "chatRoomAssistant"
+      "chat roomAssistant": "chatRoomAssistant",
+      "project exportPackageBundle": "projectExportPackageBundle",
+      "project checkPackageBundle": "projectCheckPackageBundle",
+      "project installPackageBundle": "projectInstallPackageBundle"
     },
     "compose": {
       "namespace list": "findNamespaces",

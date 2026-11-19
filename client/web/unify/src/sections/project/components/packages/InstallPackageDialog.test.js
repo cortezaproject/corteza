@@ -255,8 +255,84 @@ describe('InstallPackageDialog', () => {
 
     await submit(w).trigger('click')
     await flushPromises()
-    expect(w.emitted('installed')).toEqual([[{ projectID: '99' }]])
+    expect(w.emitted('installed')).toEqual([[{ projectID: '99' }, []]])
     expect(w.emitted('update:visible')).toEqual([[false]])
+  })
+
+  it('names what arrived without its file', async () => {
+    api.projectInstallPackage.mockResolvedValue({
+      project: { projectID: '99' },
+      filesNotCarried: ['Refund policy'],
+      pageFilesNotCarried: ['page "Downloads", file "price-list.pdf"'],
+    })
+    const w = mountDialog()
+    await choose(w, fileOf(pkg))
+
+    await submit(w).trigger('click')
+    await flushPromises()
+    expect(w.emitted('installed')[0][1]).toEqual([
+      'project.console.packages.install.sourceWithoutFile {"source":"Refund policy"}',
+      'project.console.packages.install.pageWithoutFile {"what":"page \\"Downloads\\", file \\"price-list.pdf\\""}',
+    ])
+  })
+
+  it('sends a bundle to the server as an upload, for the check and for the install', async () => {
+    const bundle = { name: 'helpdesk-v1.zip', type: 'application/zip' }
+    const fetched = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ response: checked() }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ response: { project: { projectID: '77' } } }),
+      })
+    vi.stubGlobal('fetch', fetched)
+    Object.assign(api, {
+      baseURL: 'http://api/system',
+      accessTokenFn: () => 'tok',
+      projectCheckPackageBundleEndpoint: () => '/projects/package/bundle/check',
+      projectInstallPackageBundleEndpoint: () => '/projects/package/bundle/install',
+    })
+
+    const w = mountDialog()
+    await choose(w, bundle)
+    expect(w.find('[data-test-id="package-install-review"]').exists()).toBe(true)
+    expect(api.projectCheckPackage).not.toHaveBeenCalled()
+
+    await submit(w).trigger('click')
+    await flushPromises()
+    expect(api.projectInstallPackage).not.toHaveBeenCalled()
+    expect(fetched.mock.calls.map(c => c[0])).toEqual([
+      'http://api/system/projects/package/bundle/check',
+      'http://api/system/projects/package/bundle/install',
+    ])
+    const sent = fetched.mock.calls[1][1]
+    expect(sent.headers.Authorization).toBe('Bearer tok')
+    expect(sent.body.get('upload')).toBeTruthy()
+    expect(sent.body.get('name')).toBe('Helpdesk')
+    expect(sent.body.get('projectID')).toBeNull()
+    expect(w.emitted('installed')).toEqual([[{ projectID: '77' }, []]])
+    vi.unstubAllGlobals()
+  })
+
+  it('shows what the server says is wrong with a bundle', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({ error: { message: 'the bundle does not match its manifest' } }),
+      }),
+    )
+    Object.assign(api, {
+      baseURL: 'http://api/system',
+      projectCheckPackageBundleEndpoint: () => '/projects/package/bundle/check',
+    })
+
+    const w = mountDialog()
+    await choose(w, { name: 'broken.zip' })
+    expect(w.get('[data-part="error"]').text()).toBe('the bundle does not match its manifest')
+    expect(w.find('[data-test-id="package-install-review"]').exists()).toBe(false)
+    vi.unstubAllGlobals()
   })
 
   it('goes back to the file step, and starts over each time it opens', async () => {
