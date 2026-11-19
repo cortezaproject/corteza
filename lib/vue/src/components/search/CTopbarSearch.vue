@@ -60,7 +60,7 @@
           class="text-xs px-2.5 py-0.5 rounded-full cursor-pointer"
           :class="[
             tab.id === activeGroup
-              ? 'bg-primary/10 text-primary font-semibold'
+              ? 'bg-primary text-primary-contrast font-semibold'
               : 'bg-emphasis text-muted-color',
             tab.count === 0 && tab.id !== activeGroup ? 'opacity-50' : '',
           ]"

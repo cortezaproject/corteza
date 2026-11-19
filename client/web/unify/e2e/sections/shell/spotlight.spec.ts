@@ -330,6 +330,9 @@ test('the spotlight is named, announces what it found and says where else to loo
   await expect(page.getByTestId('spotlight-status')).toHaveText('Results found: 1')
   await expect(page.getByRole('group', { name: 'Kinds of result' })).toBeVisible()
   await expect(page.getByTestId('spotlight-kind-all')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('spotlight-kind-all')).toHaveClass(
+    /bg-primary text-primary-contrast/,
+  )
   await expect(page.getByRole('listbox').locator('> *:not([role="group"])')).toHaveCount(0)
 
   await page.getByTestId('spotlight-kind-people').click()
