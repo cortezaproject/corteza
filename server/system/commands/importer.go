@@ -162,14 +162,15 @@ func importInstance(ctx context.Context, app serviceInitializer, storeInit store
 	)
 
 	cmd := &cobra.Command{
-		Use:   "instance [folder]",
+		Use:   "instance [bundle]",
 		Short: "Load what human export instance wrote",
-		Long: "Loads the folder human export instance wrote. Everything is checked first,\n" +
-			"and nothing is written when anything refuses: the file's references, what\n" +
-			"each project package needs, and whether its project can take a new draft.\n" +
-			"Then instance.yaml is imported in one transaction and each package installed\n" +
-			"as a draft, in its own: a project under the handle it was exported from, or\n" +
-			"the next draft version of the project that has that handle here.",
+		Long: "Loads the bundle, a folder or .zip file, human export instance wrote.\n" +
+			"Everything is checked first, and nothing is written when anything refuses:\n" +
+			"every file against its hash, the resources' references, what each project\n" +
+			"package needs, and whether its project can take a new draft. Then\n" +
+			"resources/instance.yaml is imported in one transaction and each package\n" +
+			"installed as a draft, in its own: a project under the handle it was exported\n" +
+			"from, or the next draft version of the project that has that handle here.",
 		Args:    cobra.ExactArgs(1),
 		PreRunE: commandPreRunInitActivate(app),
 		Run: func(cmd *cobra.Command, args []string) {
@@ -218,10 +219,14 @@ func importInstance(ctx context.Context, app serviceInitializer, storeInit store
 // printInstancePlan lists what an instance import would do
 func printInstancePlan(w io.Writer, plan InstanceImportPlan) {
 	m := plan.Manifest
-	if plan.FileRefusal != "" {
-		fmt.Fprintf(w, "%s: REFUSED: %s\n", m.File, plan.FileRefusal)
-	} else {
-		fmt.Fprintf(w, "%s: %d namespace(s), %d workflow(s), %d setting(s)\n", m.File, len(m.Namespaces), len(m.Workflows), m.Settings)
+	label := resourcesLabel(m)
+	switch {
+	case label == "":
+	case plan.FileRefusal != "":
+		fmt.Fprintf(w, "%s: REFUSED: %s\n", label, plan.FileRefusal)
+	default:
+		namespaces, workflows, settings := resourceTotals(m)
+		fmt.Fprintf(w, "%s: %d namespace(s), %d workflow(s), %d setting(s)\n", label, namespaces, workflows, settings)
 		printLeftovers(w, plan.File)
 	}
 
@@ -236,19 +241,19 @@ func printInstancePlan(w io.Writer, plan InstanceImportPlan) {
 		}
 	}
 	for _, sk := range m.Skipped {
-		fmt.Fprintf(w, "project %q: not in the export (%s)\n", sk.Handle, sk.Reason)
+		if sk.Kind == instanceItemProject {
+			fmt.Fprintf(w, "project %q: not in the export (%s)\n", sk.Handle, sk.Reason)
+		}
 	}
 }
 
 // printInstanceResult lists what an instance import wrote
 func printInstanceResult(w io.Writer, res InstanceImportResult) {
-	if !res.FileImported {
-		return
+	if res.FileImported {
+		fmt.Fprintf(w, "imported %s\n", InstanceResourcesPart)
+		printLeftovers(w, res.File)
+		printWorkflowCopies(w, res.File)
 	}
-
-	fmt.Fprintf(w, "imported %s\n", InstanceExportFile)
-	printLeftovers(w, res.File)
-	printWorkflowCopies(w, res.File)
 	for _, r := range res.Installed {
 		fmt.Fprintf(w, "installed draft [%d] %q\n", r.Project.ID, r.Project.Handle)
 		for _, c := range r.Needs.Connections {
@@ -257,6 +262,14 @@ func printInstanceResult(w io.Writer, res InstanceImportResult) {
 		for _, u := range r.Needs.Users {
 			fmt.Fprintf(w, "  no user %q here; the owner stands in\n", u.Email)
 		}
+		printFilesNotCarried(w, r)
+	}
+}
+
+// printFilesNotCarried lists the knowledge sources that arrived without their file
+func printFilesNotCarried(w io.Writer, r *systemService.ProjectPackageResult) {
+	for _, title := range r.FilesNotCarried {
+		fmt.Fprintf(w, "  knowledge source %q arrived without its file\n", title)
 	}
 }
 

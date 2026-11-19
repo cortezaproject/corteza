@@ -2,11 +2,11 @@ package commands
 
 import (
 	"context"
-	"time"
 
 	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/rbac"
@@ -156,11 +156,11 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 		"Include RBAC rules",
 	)
 
-	var instanceDir string
+	var instanceOut string
 	exportInstanceCommand := &cobra.Command{
 		Use:     "instance",
 		Short:   "Export everything a promotion to another instance carries",
-		Long:    "Writes a folder: instance.yaml with every namespace, workflow and travelling setting outside a project, one package per project (its live version) under projects/, and manifest.json listing them.",
+		Long:    "Writes a bundle, a folder or with a .zip name one zip file: resources/instance.yaml with every namespace, workflow and travelling setting outside a project, one package per project (its live version) under projects/ with the files it reads under files/, and manifest.json listing them.",
 		Args:    cobra.NoArgs,
 		PreRunE: commandPreRunInitService(app),
 		Run: func(cmd *cobra.Command, args []string) {
@@ -175,23 +175,24 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			envoySvc, err := envoyInit(ctx)
 			cli.HandleError(err)
 
-			file, m, err := instanceFile(ctx, s, dalSvc, envoySvc)
+			file, resources, err := instanceFile(ctx, s, dalSvc, envoySvc)
 			cli.HandleError(err)
 
 			pkgs, skipped, err := systemService.DefaultProject.ExportLivePackages(ctx)
 			cli.HandleError(err)
 
-			m.ExportedAt = time.Now().UTC().Truncate(time.Second)
-			m, err = WriteInstanceExport(instanceDir, file, m, pkgs, skipped)
+			m, err := WriteInstanceExport(ctx, instanceOut, file, resources, systemService.DefaultProject, pkgs, skipped)
 			cli.HandleError(err)
 
-			cmd.PrintErrf("Exported to %s: %d namespace(s), %d workflow(s), %d setting(s), %d project(s)\n", instanceDir, len(m.Namespaces), len(m.Workflows), m.Settings, len(m.Projects))
+			namespaces, workflows, settings := resourceTotals(m)
+			cmd.PrintErrf("Exported to %s: %d namespace(s), %d workflow(s), %d setting(s), %d project(s), %d file(s)\n",
+				instanceOut, namespaces, workflows, settings, len(m.PartsOf(bundle.PartProject)), len(m.Files))
 			for _, sk := range m.Skipped {
 				cmd.PrintErrf("  project %q (%s) not exported: %s\n", sk.Handle, sk.Status, sk.Reason)
 			}
 		},
 	}
-	exportInstanceCommand.Flags().StringVarP(&instanceDir, "output", "o", "", "Folder to write the export to")
+	exportInstanceCommand.Flags().StringVarP(&instanceOut, "output", "o", "", "Folder, or .zip file, to write the export to")
 	_ = exportInstanceCommand.MarkFlagRequired("output")
 
 	cmd.AddCommand(

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/commands"
@@ -48,8 +50,11 @@ func TestInstanceExportFile(t *testing.T) {
 	m, err := commands.ExportInstanceFile(ctx, defaultStore, defaultDal, defaultEnvoy, &file)
 	req.NoError(err)
 
-	req.Equal([]string{"crm"}, m.Namespaces)
-	req.ElementsMatch([]string{"wf_deal", "wf_off"}, m.Workflows)
+	req.Equal("resources/instance.yaml", m.Path)
+	req.Equal(bundle.PartResources, m.Kind)
+	req.Equal([]string{"crm"}, holds(m, "namespace"))
+	req.ElementsMatch([]string{"wf_deal", "wf_off"}, holds(m, "workflow"))
+	req.Contains(m.Counts, "settings")
 	req.NotContains(file.String(), "of_project")
 
 	deal := promoModule(ctx, t, promoNamespace(ctx, t, "crm").ID, "deal")
@@ -75,41 +80,72 @@ func TestInstanceExportFile(t *testing.T) {
 	req.False(wfOne(ctx, t, "wf_off").Enabled, "a disabled workflow travels, still disabled")
 }
 
-// The folder of an instance export: the file, a package per project and the
-// manifest naming both
-func TestInstanceExportFolder(t *testing.T) {
-	req := require.New(t)
-	dir := filepath.Join(t.TempDir(), "release")
-
-	m, err := commands.WriteInstanceExport(dir, []byte("namespace: {}\n"), commands.InstanceManifest{File: commands.InstanceExportFile},
-		[]service.LiveProjectPackage{
-			{ProjectID: 42, Handle: "crm", Revision: 3, Package: &service.ProjectPackage{Name: "CRM"}},
-			{ProjectID: 43, Package: &service.ProjectPackage{Name: "No handle"}},
-		},
-		[]service.ProjectNotPackaged{{Handle: "wip", Status: "draft", Reason: "no live version"}},
-	)
-	req.NoError(err)
-
-	req.Equal("projects/crm.json", m.Projects[0].File)
-	req.Equal("projects/43.json", m.Projects[1].File, "a project without a handle is filed under its ID")
-
-	for _, f := range []string{"instance.yaml", "manifest.json", "projects/crm.json", "projects/43.json"} {
-		_, err := os.Stat(filepath.Join(dir, filepath.FromSlash(f)))
-		req.NoError(err, f)
+// holds lists the handles of one kind a part says it carries
+func holds(p bundle.Part, kind string) (out []string) {
+	for _, it := range p.Holds {
+		if it.Kind == kind {
+			out = append(out, it.Handle)
+		}
 	}
+	return
+}
 
-	raw, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
-	req.NoError(err)
-	read := commands.InstanceManifest{}
-	req.NoError(json.Unmarshal(raw, &read))
-	req.Equal(3, read.Projects[0].Revision)
-	req.Equal("no live version", read.Skipped[0].Reason)
+// An instance export is a bundle, a folder or a zip file: the resources part,
+// a package per project and the projects left out
+func TestInstanceExportBundle(t *testing.T) {
+	var (
+		ctx       = context.Background()
+		resources = bundle.Part{Path: commands.InstanceResourcesPart, Kind: bundle.PartResources, Holds: []bundle.Item{{Kind: "namespace", Handle: "crm"}}}
+	)
 
-	pkg := service.ProjectPackage{}
-	raw, err = os.ReadFile(filepath.Join(dir, "projects", "crm.json"))
-	req.NoError(err)
-	req.NoError(json.Unmarshal(raw, &pkg))
-	req.Equal("CRM", pkg.Name)
+	for _, name := range []string{"release", "release.zip"} {
+		t.Run(name, func(t *testing.T) {
+			req := require.New(t)
+			path := filepath.Join(t.TempDir(), name)
+
+			m, err := commands.WriteInstanceExport(ctx, path, []byte("namespace: {}\n"), resources, service.Project(),
+				[]service.LiveProjectPackage{
+					{ProjectID: 42, Handle: "crm", Revision: 3, Package: &service.ProjectPackage{Name: "CRM", Source: service.ProjectPackageSource{Handle: "crm"}}},
+					{ProjectID: 43, Package: &service.ProjectPackage{Name: "No handle"}},
+				},
+				[]service.ProjectNotPackaged{{Handle: "wip", Status: "draft", Reason: "no live version"}},
+			)
+			req.NoError(err)
+
+			req.Len(m.Parts, 3)
+			req.Equal("resources/instance.yaml", m.Parts[0].Path)
+			req.Equal("projects/crm/package.json", m.Parts[1].Path)
+			req.Equal("projects/43/package.json", m.Parts[2].Path, "a project without a handle is filed under its ID")
+
+			if name == "release" {
+				for _, f := range []string{"manifest.json", "resources/instance.yaml", "projects/crm/package.json", "projects/43/package.json"} {
+					_, err := os.Stat(filepath.Join(path, filepath.FromSlash(f)))
+					req.NoError(err, f)
+				}
+			} else {
+				st, err := os.Stat(path)
+				req.NoError(err)
+				req.False(st.IsDir(), "a .zip name writes one file")
+			}
+
+			r, err := bundle.Open(path)
+			req.NoError(err)
+			defer r.Close()
+			req.NoError(r.Verify())
+
+			read := r.Manifest()
+			req.Equal([]string{"crm"}, holds(read.Parts[0], "namespace"))
+			req.Equal(bundle.PartProject, read.Parts[1].Kind)
+			req.Equal("crm", read.Parts[1].Handle)
+			req.Equal(3, read.Parts[1].Revision)
+			req.Equal([]bundle.Skipped{{Kind: "project", Handle: "wip", Status: "draft", Reason: "no live version"}}, read.Skipped)
+
+			pkg, files, err := service.ReadPackage(r, read.Parts[1])
+			req.NoError(err)
+			req.Equal("CRM", pkg.Name)
+			req.NotNil(files)
+		})
+	}
 }
 
 // The namespace export of the command line carries a page's layouts
@@ -132,10 +168,13 @@ func TestNamespaceExportFilterCarriesPageLayouts(t *testing.T) {
 }
 
 // fakePromoter stands in for the project service: it refuses the handles it
-// is told to and records what it installs
+// is told to, records what it installs and reads each package's files through
+// the opener it is given
 type fakePromoter struct {
 	refuse    map[string]string
 	installed []string
+	noOpener  []string
+	read      map[string]string
 }
 
 func (f *fakePromoter) PlanPromotion(_ context.Context, in service.ProjectPackageInstall) (*service.PackagePromotion, error) {
@@ -144,17 +183,61 @@ func (f *fakePromoter) PlanPromotion(_ context.Context, in service.ProjectPackag
 }
 
 func (f *fakePromoter) Promote(_ context.Context, in service.ProjectPackageInstall) (*service.ProjectPackageResult, error) {
-	f.installed = append(f.installed, in.Package.Source.Handle)
-	return &service.ProjectPackageResult{Project: &systemTypes.Project{Handle: in.Package.Source.Handle}}, nil
+	h := in.Package.Source.Handle
+	f.installed = append(f.installed, h)
+	if in.Files == nil {
+		f.noOpener = append(f.noOpener, h)
+	}
+	for _, pf := range in.Package.Files {
+		rc, err := in.Files(pf.Hash)
+		if err != nil {
+			return nil, err
+		}
+		data, err := io.ReadAll(rc)
+		rc.Close()
+		if err != nil {
+			return nil, err
+		}
+		if f.read == nil {
+			f.read = map[string]string{}
+		}
+		f.read[h] = string(data)
+	}
+	return &service.ProjectPackageResult{Project: &systemTypes.Project{Handle: h}}, nil
 }
 
-// An instance import checks the file and every package before it writes, and
-// one refusal stops all of it
+// filePackageWriter writes a package the way the project service does, with
+// one file for each project it is given content for
+type filePackageWriter map[string]string
+
+func (fw filePackageWriter) WritePackage(_ context.Context, w *bundle.Writer, dir string, pkg *service.ProjectPackage) (bundle.Part, error) {
+	pkg.Files = nil
+	if content, ok := fw[pkg.Source.Handle]; ok {
+		f, err := w.AddFile(strings.NewReader(content), "refunds.txt", "text/plain")
+		if err != nil {
+			return bundle.Part{}, err
+		}
+		pkg.Files = []service.ProjectPackageFile{{Ref: 1, Hash: f.Hash, Name: f.Name, Size: f.Size, MediaType: f.MediaType}}
+	}
+	doc, err := json.Marshal(pkg)
+	if err != nil {
+		return bundle.Part{}, err
+	}
+	part := bundle.Part{Path: dir + "/" + service.ProjectPackageFileName, Kind: bundle.PartProject, Handle: pkg.Source.Handle, Name: pkg.Name}
+	return part, w.Put(part.Path, doc)
+}
+
+// An instance import verifies the bundle, then checks the resources and every
+// package before it writes, and one refusal stops all of it
 func TestInstanceImport(t *testing.T) {
 	var (
-		ctx = context.Background()
-		req = require.New(t)
-		dir = filepath.Join(t.TempDir(), "release")
+		ctx     = context.Background()
+		req     = require.New(t)
+		tmp     = t.TempDir()
+		dir     = filepath.Join(tmp, "release")
+		zipped  = filepath.Join(tmp, "release.zip")
+		refunds = "Refunds are paid within 14 days."
+		writer  = filePackageWriter{"crm": refunds}
 	)
 
 	cleanup(t)
@@ -167,8 +250,10 @@ func TestInstanceImport(t *testing.T) {
 	pkg := func(handle string) service.LiveProjectPackage {
 		return service.LiveProjectPackage{Handle: handle, Package: &service.ProjectPackage{Name: handle, Source: service.ProjectPackageSource{Handle: handle}}}
 	}
-	_, err = commands.WriteInstanceExport(dir, file.Bytes(), m, []service.LiveProjectPackage{pkg("crm"), pkg("desk")}, nil)
-	req.NoError(err)
+	for _, path := range []string{dir, zipped} {
+		_, err = commands.WriteInstanceExport(ctx, path, file.Bytes(), m, writer, []service.LiveProjectPackage{pkg("crm"), pkg("desk")}, nil)
+		req.NoError(err)
+	}
 
 	empty := func() {
 		nss, _, err := store.SearchComposeNamespaces(ctx, defaultStore, types.NamespaceFilter{})
@@ -205,7 +290,7 @@ func TestInstanceImport(t *testing.T) {
 		broken := filepath.Join(t.TempDir(), "broken")
 		raw := strings.Replace(file.String(), "module: deal", "module: no_such_module", 1)
 		req.NotEqual(file.String(), raw)
-		_, err := commands.WriteInstanceExport(broken, []byte(raw), m, []service.LiveProjectPackage{pkg("crm")}, nil)
+		_, err := commands.WriteInstanceExport(ctx, broken, []byte(raw), m, writer, []service.LiveProjectPackage{pkg("crm")}, nil)
 		req.NoError(err)
 
 		pp := &fakePromoter{}
@@ -215,28 +300,59 @@ func TestInstanceImport(t *testing.T) {
 		empty()
 	})
 
-	t.Run("the file, then each package in the manifest's order", func(t *testing.T) {
+	for _, path := range []string{dir, zipped} {
+		t.Run("the file, then each package in the manifest's order, from "+filepath.Base(path), func(t *testing.T) {
+			cleanup(t)
+			pp := &fakePromoter{}
+			res, err := commands.RunInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, pp, path, opt)
+			req.NoError(err)
+			req.True(res.FileImported)
+			req.Equal([]string{"crm", "desk"}, pp.installed)
+			req.Len(res.Installed, 2)
+			req.Empty(pp.noOpener, "a package from a bundle comes with the opener of its files")
+			req.Equal(map[string]string{"crm": refunds}, pp.read)
+			req.NotNil(promoModule(ctx, t, promoNamespace(ctx, t, "crm").ID, "deal"))
+			req.NotNil(wfOne(ctx, t, "wf_deal"))
+		})
+	}
+
+	t.Run("an altered file refuses the import and nothing is written", func(t *testing.T) {
 		cleanup(t)
-		pp := &fakePromoter{}
-		res, err := commands.RunInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, pp, dir, opt)
+		altered := filepath.Join(t.TempDir(), "altered")
+		_, err := commands.WriteInstanceExport(ctx, altered, file.Bytes(), m, writer, []service.LiveProjectPackage{pkg("crm")}, nil)
 		req.NoError(err)
-		req.True(res.FileImported)
-		req.Equal([]string{"crm", "desk"}, pp.installed)
-		req.Len(res.Installed, 2)
-		req.NotNil(promoModule(ctx, t, promoNamespace(ctx, t, "crm").ID, "deal"))
-		req.NotNil(wfOne(ctx, t, "wf_deal"))
+
+		ee, err := os.ReadDir(filepath.Join(altered, "files"))
+		req.NoError(err)
+		req.Len(ee, 1)
+		req.NoError(os.WriteFile(filepath.Join(altered, "files", ee[0].Name()), []byte("Refunds are paid within 90 days."), 0o644))
+
+		pp := &fakePromoter{}
+		_, err = commands.RunInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, pp, altered, opt)
+		req.ErrorContains(err, "does not match its hash")
+		req.Empty(pp.installed)
+		empty()
+
+		_, err = commands.PlanInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, pp, altered, opt)
+		req.ErrorContains(err, "does not match its hash")
 	})
 
-	t.Run("a package path may not leave the folder", func(t *testing.T) {
+	t.Run("a part path may not leave the bundle", func(t *testing.T) {
 		evil := filepath.Join(t.TempDir(), "evil")
-		_, err := commands.WriteInstanceExport(evil, file.Bytes(), m, nil, nil)
+		_, err := commands.WriteInstanceExport(ctx, evil, file.Bytes(), m, writer, nil, nil)
 		req.NoError(err)
 		raw, err := os.ReadFile(filepath.Join(evil, "manifest.json"))
 		req.NoError(err)
-		raw = bytes.Replace(raw, []byte(`"projects": []`), []byte(`"projects": [{"handle":"x","file":"../../etc/passwd"}]`), 1)
+		raw = bytes.Replace(raw, []byte(`"parts": [`), []byte(`"parts": [{"path":"../../etc/passwd","kind":"project","handle":"x"},`), 1)
 		req.NoError(os.WriteFile(filepath.Join(evil, "manifest.json"), raw, 0o644))
 
 		_, err = commands.PlanInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, &fakePromoter{}, evil, opt)
-		req.ErrorContains(err, "leaves the export's folder")
+		req.ErrorContains(err, "is not a path inside the bundle")
+	})
+
+	t.Run("a folder that is not a bundle is refused", func(t *testing.T) {
+		_, err := commands.PlanInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, &fakePromoter{}, t.TempDir(), opt)
+		req.ErrorIs(err, bundle.ErrNotABundle)
+		req.ErrorContains(err, "written by human export instance")
 	})
 }

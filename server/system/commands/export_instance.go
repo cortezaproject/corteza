@@ -3,17 +3,15 @@ package commands
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"strconv"
 	"time"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/filter"
@@ -22,53 +20,34 @@ import (
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
 
+// InstanceResourcesPart is where a bundle keeps what the instance holds
+// outside its projects
+const InstanceResourcesPart = "resources/instance.yaml"
+
 const (
-	// The names an instance export gives its files
-	InstanceExportFile     = "instance.yaml"
-	InstanceExportManifest = "manifest.json"
-	InstanceExportProjects = "projects"
+	// bundleProjectsDir holds a folder per project package
+	bundleProjectsDir = "projects"
+
+	// What the manifest's items, counts and skipped entries name
+	instanceItemNamespace = "namespace"
+	instanceItemWorkflow  = "workflow"
+	instanceItemProject   = "project"
+	instanceCountSettings = "settings"
 )
 
 type (
-	// InstanceManifest lists what an instance export holds
-	InstanceManifest struct {
-		ExportedAt time.Time `json:"exportedAt"`
-
-		// What instance.yaml carries: everything outside a project
-		File       string   `json:"file"`
-		Namespaces []string `json:"namespaces"`
-		Workflows  []string `json:"workflows"`
-		Settings   int      `json:"settings"`
-
-		// One package per project, of its live version
-		Projects []InstanceManifestProject `json:"projects"`
-
-		// Projects no package is written for, and why
-		Skipped []InstanceManifestSkipped `json:"skipped"`
-	}
-
-	InstanceManifestProject struct {
-		Handle   string `json:"handle"`
-		Name     string `json:"name"`
-		Revision int    `json:"revision"`
-		File     string `json:"file"`
-	}
-
-	InstanceManifestSkipped struct {
-		Handle string `json:"handle"`
-		Status string `json:"status"`
-		Reason string `json:"reason"`
+	// PackageWriter writes a project package into a bundle
+	PackageWriter interface {
+		WritePackage(ctx context.Context, w *bundle.Writer, dir string, pkg *service.ProjectPackage) (bundle.Part, error)
 	}
 )
 
 // ExportInstanceFile writes what the instance holds outside its projects as
 // envoy YAML: every namespace with its modules, pages, layouts and charts,
 // their permissions and translations, every workflow with its triggers, and
-// the settings that may travel. The manifest comes back filled for the file.
-func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, w io.Writer) (m InstanceManifest, err error) {
-	m.File = InstanceExportFile
-	m.Namespaces = []string{}
-	m.Workflows = []string{}
+// the settings that may travel. The part that comes back describes the file.
+func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, w io.Writer) (part bundle.Part, err error) {
+	part = bundle.Part{Path: InstanceResourcesPart, Kind: bundle.PartResources, Holds: []bundle.Item{}}
 
 	decode := func(f map[string]envoyx.ResourceFilter) (envoyx.NodeSet, error) {
 		nn, _, err := svc.Decode(ctx, envoyx.DecodeParams{
@@ -93,10 +72,10 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 		var nn envoyx.NodeSet
 		nn, err = decode(NamespaceExportFilter(strconv.FormatUint(ns.ID, 10), false, false, false))
 		if err != nil {
-			return m, fmt.Errorf("namespace %s: %w", ns.Slug, err)
+			return part, fmt.Errorf("namespace %s: %w", ns.Slug, err)
 		}
 		nodes = append(nodes, nn...)
-		m.Namespaces = append(m.Namespaces, ns.Slug)
+		part.Holds = append(part.Holds, bundle.Item{Kind: instanceItemNamespace, Handle: ns.Slug, Name: ns.Name})
 	}
 	if err = composeEnvoy.PortablePageBlockRefs(ctx, s, nodes); err != nil {
 		return
@@ -121,7 +100,7 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 			automationTypes.WorkflowResourceType: {Identifiers: envoyx.MakeIdentifiers(wf.ID)},
 		})
 		if err != nil {
-			return m, fmt.Errorf("workflow %d: %w", wf.ID, err)
+			return part, fmt.Errorf("workflow %d: %w", wf.ID, err)
 		}
 		nodes = append(nodes, nn...)
 
@@ -132,14 +111,14 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 		if label == "" {
 			label = strconv.FormatUint(wf.ID, 10)
 		}
-		m.Workflows = append(m.Workflows, label)
+		part.Holds = append(part.Holds, bundle.Item{Kind: instanceItemWorkflow, Handle: label})
 	}
 
 	settings, err := decode(map[string]envoyx.ResourceFilter{systemTypes.SettingValueResourceType: {}})
 	if err != nil {
 		return
 	}
-	m.Settings = len(settings)
+	part.Counts = map[string]int{instanceCountSettings: len(settings)}
 
 	rules, err := encodeRbacRules(ctx, s, nodes)
 	if err != nil {
@@ -169,56 +148,79 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 		return
 	}
 	p.Params["writer"] = w
-	return m, svc.Encode(ctx, p, gg)
+	return part, svc.Encode(ctx, p, gg)
 }
 
-// WriteInstanceExport writes an instance export into dir: the file, one
-// package per project and the manifest that lists them
-func WriteInstanceExport(dir string, file []byte, m InstanceManifest, pkgs []service.LiveProjectPackage, skipped []service.ProjectNotPackaged) (InstanceManifest, error) {
-	if err := os.MkdirAll(filepath.Join(dir, InstanceExportProjects), 0o755); err != nil {
-		return m, err
+// WriteInstanceExport writes an instance export as a bundle at path, one zip
+// file when the name ends in .zip and a folder otherwise: the resources part,
+// one package per project under projects/ and the projects left out
+func WriteInstanceExport(ctx context.Context, path string, file []byte, resources bundle.Part, pw PackageWriter, pkgs []service.LiveProjectPackage, skipped []service.ProjectNotPackaged) (m bundle.Manifest, err error) {
+	w, err := bundle.Create(path)
+	if err != nil {
+		return
 	}
-	if err := os.WriteFile(filepath.Join(dir, InstanceExportFile), file, 0o644); err != nil {
-		return m, err
-	}
+	defer w.Abort()
 
-	m.Projects = []InstanceManifestProject{}
+	if err = w.Put(resources.Path, file); err != nil {
+		return
+	}
+	m.Parts = append(m.Parts, resources)
+
 	for _, p := range pkgs {
-		doc, err := json.MarshalIndent(p.Package, "", "  ")
-		if err != nil {
-			return m, err
-		}
 		// a project without a handle is filed under its ID
 		base := p.Handle
 		if base == "" {
 			base = strconv.FormatUint(p.ProjectID, 10)
 		}
-		name := filepath.Join(InstanceExportProjects, base+".json")
-		if err = os.WriteFile(filepath.Join(dir, name), doc, 0o644); err != nil {
-			return m, err
+		var part bundle.Part
+		if part, err = pw.WritePackage(ctx, w, bundleProjectsDir+"/"+base, p.Package); err != nil {
+			return m, fmt.Errorf("project %q: %w", base, err)
 		}
-		m.Projects = append(m.Projects, InstanceManifestProject{
-			Handle:   p.Handle,
-			Name:     p.Package.Name,
-			Revision: p.Revision,
-			File:     filepath.ToSlash(name),
-		})
+		if part.Handle == "" {
+			part.Handle = p.Handle
+		}
+		if part.Revision == 0 {
+			part.Revision = p.Revision
+		}
+		m.Parts = append(m.Parts, part)
 	}
 
-	m.Skipped = []InstanceManifestSkipped{}
 	for _, sk := range skipped {
-		m.Skipped = append(m.Skipped, InstanceManifestSkipped{Handle: sk.Handle, Status: string(sk.Status), Reason: sk.Reason})
+		m.Skipped = append(m.Skipped, bundle.Skipped{Kind: instanceItemProject, Handle: sk.Handle, Status: string(sk.Status), Reason: sk.Reason})
 	}
 
-	doc, err := json.MarshalIndent(m, "", "  ")
-	if err != nil {
-		return m, err
+	m.ExportedAt = time.Now().UTC().Truncate(time.Second)
+	if err = w.Close(m); err != nil {
+		return
 	}
-	return m, os.WriteFile(filepath.Join(dir, InstanceExportManifest), append(doc, '\n'), 0o644)
+
+	// the manifest as written, with the files the bundle holds
+	r, err := bundle.Open(path)
+	if err != nil {
+		return
+	}
+	defer r.Close()
+	return r.Manifest(), nil
 }
 
-func instanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service) ([]byte, InstanceManifest, error) {
+func instanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service) ([]byte, bundle.Part, error) {
 	var buf bytes.Buffer
-	m, err := ExportInstanceFile(ctx, s, dl, svc, &buf)
-	return buf.Bytes(), m, err
+	part, err := ExportInstanceFile(ctx, s, dl, svc, &buf)
+	return buf.Bytes(), part, err
+}
+
+// resourceTotals counts what the resources parts of a manifest hold
+func resourceTotals(m bundle.Manifest) (namespaces, workflows, settings int) {
+	for _, p := range m.PartsOf(bundle.PartResources) {
+		for _, it := range p.Holds {
+			switch it.Kind {
+			case instanceItemNamespace:
+				namespaces++
+			case instanceItemWorkflow:
+				workflows++
+			}
+		}
+		settings += p.Counts[instanceCountSettings]
+	}
+	return
 }
