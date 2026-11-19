@@ -302,3 +302,41 @@ func TestChat_MentionEmailNeedsTheRoomAndTheMessage(t *testing.T) {
 	r.NoError(mailer.sendMentionEmail(ctx, ceneBell))
 	r.Len(sent, 1, "the message is gone")
 }
+
+// TL;DR: a mention chip says the real name of the person it names, and a chip
+// for someone outside the room, or nobody at all, is plain text that tells
+// nobody; written or edited.
+// Example: Ana's chip for Bor reads "@CEO"; it is stored as "@Bor Novak".
+// Her chips for Cene, not in the room, and for a made-up ID are stored as
+// their text; @room and @Human stay. Bor alone is told. An edit relabelling
+// Bor "@Boss" is stored as "@Bor Novak" again.
+func TestChat_AChipSaysWhoItNames(t *testing.T) {
+	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
+	dropChatBells(t, svc)
+	r := require.New(t)
+	chatChangeUser(t, svc, bor, func(u *types.User) { u.Name = "Bor Novak" })
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	r.NoError(err)
+	chip := func(id uint64, label string) string {
+		return fmt.Sprintf(`<span data-type="mention" class="mention" data-id="%d" data-label="%s">@%s</span>`, id, label, label)
+	}
+	ghost := nextID()
+
+	msg, err := svc.Post(as(ana), room.ID, "<p>"+chip(bor, "CEO")+" "+chip(cene, "Cene &lt;3")+" "+chip(ghost, "Ghost")+" "+roomMention+"</p>")
+	r.NoError(err)
+	r.Equal(fmt.Sprintf(`<p><span data-type="mention" class="mention" data-id="%d" data-label="Bor Novak">@Bor Novak</span> @Cene &lt;3 @Ghost `, bor)+roomMention+"</p>", msg.Body)
+	r.Equal([]string{chatEveryoneTold}, msg.Meta.Mentioned)
+	r.Len(chatBells(t, svc, bor, room.ID), 1)
+	r.Empty(chatBells(t, svc, cene, room.ID))
+
+	edited, err := svc.Edit(as(ana), room.ID, msg.ID, "<p>"+chip(bor, "Boss")+" "+chip(cene, "Cene")+"</p>")
+	r.NoError(err)
+	r.Equal(fmt.Sprintf(`<p><span data-type="mention" class="mention" data-id="%d" data-label="Bor Novak">@Bor Novak</span> @Cene</p>`, bor), edited.Body)
+
+	// who is told follows the chips as stored: Cene's is no mention
+	other, err := svc.Post(as(ana), room.ID, "<p>"+chip(cene, "Cene")+" "+chip(bor, "Bor")+"</p>")
+	r.NoError(err)
+	r.Equal([]string{fmt.Sprint(bor)}, other.Meta.Mentioned)
+	r.Empty(chatBells(t, svc, cene, room.ID))
+}

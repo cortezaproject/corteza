@@ -36,3 +36,26 @@ func TestAssistant(t *testing.T) {
 	require.False(t, Assistant(`<p><span data-type="mention" data-id="10">@Human</span></p>`))
 	require.Empty(t, UserIDs(`<p><span data-type="mention" data-id="human">@Human</span></p>`))
 }
+
+// TL;DR: a chip says the name of the person it names, and a chip for nobody
+// known is plain text.
+// Example: a chip for 12 written "@Boss" reads "@Ana"; one for 34, who has
+// no name to give, reads "@Bo <3" as text; @room and @Human stay as written.
+func TestRelabel(t *testing.T) {
+	names := func(id uint64) (string, bool) {
+		if id == 12 {
+			return `Ana "A"`, true
+		}
+		return "", false
+	}
+
+	require.Equal(t,
+		`<p>hi <span data-type="mention" class="mention" data-id="12" data-label="Ana &#34;A&#34;">@Ana &#34;A&#34;</span>, `+
+			`@Bo &lt;3 and <span data-type="mention" data-id="0">@room</span> `+
+			`<span data-type="mention" data-id="human">@Human</span> <span data-id="56">x</span></p>`,
+		Relabel(`<p>hi <span data-type="mention" class="mention" data-id="12" data-label="Boss">@Boss</span>, `+
+			`<span data-type="mention" data-id="34">@Bo <b>&lt;3</b></span> and <span data-type="mention" data-id="0">@room</span> `+
+			`<span data-type="mention" data-id="human">@Human</span> <span data-id="56">x</span></p>`, names),
+	)
+	require.Equal(t, []uint64{12}, UserIDs(Relabel(`<span data-type="mention" data-id="12">@x</span><span data-type="mention" data-id="34">@y</span>`, names)))
+}

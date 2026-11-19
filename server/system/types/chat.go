@@ -57,7 +57,7 @@ type (
 	ChatRoomView struct {
 		*ChatRoom
 
-		Members []*ChatMember `json:"members"`
+		Members []*ChatRoomMember `json:"members"`
 		// Messages newer than the viewer last read.
 		Unread int `json:"unread"`
 		// The viewer's own place in the room.
@@ -70,7 +70,24 @@ type (
 		// An owner who may choose rooms' assistants.
 		CanSetAssistant bool `json:"canSetAssistant"`
 	}
+
+	// ChatRoomMember is a person in a room as the room's view lists them.
+	ChatRoomMember struct {
+		*ChatMember
+
+		// Deleted or suspended: they can be read about, not reached.
+		Inactive bool `json:"inactive,omitempty"`
+	}
 )
+
+// People are the room's members as stored.
+func (v *ChatRoomView) People() ChatMemberSet {
+	out := make(ChatMemberSet, 0, len(v.Members))
+	for _, m := range v.Members {
+		out = append(out, m.ChatMember)
+	}
+	return out
+}
 
 const (
 	// A named room people are added to, or a private conversation between a

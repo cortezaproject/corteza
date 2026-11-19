@@ -902,6 +902,39 @@ func ChatErrMissingName(mm ...*chatActionProps) *errors.Error {
 	return e
 }
 
+// ChatErrNameTooLong returns "system:chat-room.nameTooLong" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNameTooLong(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a room's name can be at most 200 characters", nil),
+
+		errors.Meta("type", "nameTooLong"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.nameTooLong"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatErrNotAllowedToCreateRoom returns "system:chat-room.notAllowedToCreateRoom" as *errors.Error
 //
 // This function is auto-generated.

@@ -255,14 +255,14 @@ func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types
 		}
 		return store.CreateChatMessage(ctx, s, card)
 	})
-	if err = svc.recordAction(ctx, aProps, ChatActionAskAssistant, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionAskAssistant, err); err != nil {
 		if running {
 			svc.assist.end(card.ID)
 		}
 		svc.logAssistant(card, err)
 		return
 	}
-	svc.send(chatEventMessage, map[string]any{
+	svc.send(ctx, chatEventMessage, map[string]any{
 		"roomID":  strconv.FormatUint(r.ID, 10),
 		"message": card.Clone(),
 	}, svc.roomUserIDs(ctx, r.ID)...)
@@ -357,6 +357,9 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 
 	// the request's context may be past its deadline; what follows is not
 	ctx = context.WithoutCancel(ctx)
+	if !svc.askStands(ctx, card, ask.CreatedBy) {
+		reason, output = ChatAssistantReasonInterrupted, ""
+	}
 	reply.DurationMs = int(time.Since(started).Milliseconds())
 	reply.Status = ChatAssistantDone
 	if reason != "" {
@@ -376,6 +379,27 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 			svc.logAssistant(card, err)
 		}
 	}
+}
+
+// askStands is whether the answer card may still be given: Messaging is on,
+// its room is there, and askerID is still in it.
+func (svc *chat) askStands(ctx context.Context, card *types.ChatMessage, askerID uint64) bool {
+	if svc.settings != nil && svc.settings.Messaging.Disabled {
+		return false
+	}
+	r, err := store.LookupChatRoomByID(ctx, svc.store, card.RoomID)
+	if err != nil || r.DeletedAt != nil {
+		if err != nil && !errors.IsNotFound(err) {
+			svc.logAssistant(card, err)
+		}
+		return false
+	}
+	mm, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{r.ID}, UserID: askerID})
+	if err != nil {
+		svc.logAssistant(card, err)
+		return false
+	}
+	return len(mm) > 0
 }
 
 // chatAssistantStep notes a tool call starting or ending on reply, and says
@@ -411,7 +435,7 @@ func (svc *chat) saveAssistant(ctx context.Context, card *types.ChatMessage) {
 		svc.logAssistant(card, err)
 		return
 	}
-	svc.send(chatEventChanged, map[string]any{
+	svc.send(ctx, chatEventChanged, map[string]any{
 		"roomID":  strconv.FormatUint(card.RoomID, 10),
 		"message": card.Clone(),
 	}, svc.roomUserIDs(ctx, card.RoomID)...)
@@ -543,7 +567,7 @@ func (svc *chat) settled(m *types.ChatMessage) *types.ChatMessage {
 // of its own puts the room back on the instance's.
 func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, ownContext bool, contextMessages int) (*types.ChatRoomView, error) {
 	var (
-		aProps = &chatActionProps{}
+		aProps = (&chatActionProps{}).setRoom(chatAskedFor(roomID))
 		r      *types.ChatRoom
 		me     uint64
 		err    error
@@ -586,7 +610,7 @@ func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, o
 		r.UpdatedAt = now()
 		return store.UpdateChatRoom(ctx, svc.store, r)
 	}()
-	if err = svc.recordAction(ctx, aProps, ChatActionSetRoomAssistant, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionSetRoomAssistant, err); err != nil {
 		return nil, err
 	}
 
@@ -594,7 +618,7 @@ func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, o
 	if err != nil {
 		return nil, err
 	}
-	svc.tellRoom(ctx, res.Members, r.ID)
+	svc.tellRoom(ctx, res.People(), r.ID)
 	return res, nil
 }
 

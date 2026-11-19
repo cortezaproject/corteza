@@ -125,6 +125,10 @@ errors:
     message: "a room needs a name"
     severity: warning
 
+  - error: nameTooLong
+    message: "a room's name can be at most 200 characters"
+    severity: warning
+
   - error: notAllowedToCreateRoom
     message: "your access does not include creating rooms"
     severity: warning

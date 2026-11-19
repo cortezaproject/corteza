@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"slices"
@@ -40,6 +41,15 @@ func (w *chatWire) last(kind string) *chatHeard {
 		}
 	}
 	return nil
+}
+
+// chatChangeUser changes person id in the store.
+func chatChangeUser(t *testing.T, svc *chat, id uint64, change func(*types.User)) {
+	t.Helper()
+	u, err := store.LookupUserByID(context.Background(), svc.store, id)
+	require.NoError(t, err)
+	change(u)
+	require.NoError(t, store.UpdateUser(context.Background(), svc.store, u))
 }
 
 // newChatTest is a chat service over an empty store, with three people who can
@@ -97,7 +107,9 @@ func TestChat_MessageMarkupIsMadeSafe(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, `<p>no</p>`, edited.Body)
 
-	// a mention chip stays as the webapp writes it
+	// a mention chip of someone in the room, labelled with their name, stays
+	// as the webapp writes it
+	chatChangeUser(t, svc, bor, func(u *types.User) { u.Name = "Bor" })
 	chip := `<span data-type="mention" class="mention" data-id="` + strconv.FormatUint(bor, 10) + `" data-label="Bor" data-mention-suggestion-char="@">@Bor</span>`
 	msg, err = svc.Post(as(ana), room.ID, `<p>`+chip+` hi</p>`)
 	require.NoError(t, err)
@@ -403,7 +415,7 @@ func TestChat_RemovingAStrangerIsNothing(t *testing.T) {
 // empty list as everyone.
 func TestChat_EventForNobodyIsNotSent(t *testing.T) {
 	svc, _, wire, _, _, _, _, _ := newChatTest(t)
-	svc.send(chatEventMessage, map[string]any{"roomID": "1"})
+	svc.send(context.Background(), chatEventMessage, map[string]any{"roomID": "1"})
 	svc.tellRoom(context.Background(), nil, 1)
 	require.Empty(t, wire.heard)
 }
@@ -732,4 +744,168 @@ func TestChat_AnOwnerWhoLeavesHandsTheRoomOver(t *testing.T) {
 	r.Equal([]uint64{cene}, owners(room.ID))
 	_, err = svc.UpdateRoom(as(cene), room.ID, "Kept", "", "")
 	r.NoError(err)
+}
+
+// TL;DR: someone outside a conversation cannot tell it from one that does not
+// exist: every call answers "not found" for both.
+// Example: Cene asks for Ana and Bor's room and for a made-up ID; reading,
+// posting, editing, reacting, renaming, adding, leaving and uploading each
+// answer the same for both.
+func TestChat_AnOutsiderCannotTellARoomExists(t *testing.T) {
+	svc, log, _, as, ana, bor, cene, _ := newChatTest(t)
+	withChatFiles(t, svc, log)
+	svc.ac = chatMay{rooms: true, direct: true, assistant: true}
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	require.NoError(t, err)
+	msg, err := svc.Post(as(ana), room.ID, "hello")
+	require.NoError(t, err)
+
+	calls := map[string]func(roomID uint64) error{
+		"room": func(id uint64) error { _, err := svc.Room(as(cene), id); return err },
+		"messages": func(id uint64) error {
+			_, _, err := svc.Messages(as(cene), types.ChatMessageFilter{RoomID: id})
+			return err
+		},
+		"post":     func(id uint64) error { _, err := svc.Post(as(cene), id, "hi"); return err },
+		"edit":     func(id uint64) error { _, err := svc.Edit(as(cene), id, msg.ID, "hi"); return err },
+		"delete":   func(id uint64) error { _, err := svc.Delete(as(cene), id, msg.ID); return err },
+		"react":    func(id uint64) error { _, err := svc.React(as(cene), id, msg.ID, "👍"); return err },
+		"unreact":  func(id uint64) error { _, err := svc.Unreact(as(cene), id, msg.ID, "👍"); return err },
+		"markRead": func(id uint64) error { _, err := svc.MarkRead(as(cene), id, 1); return err },
+		"rename":   func(id uint64) error { _, err := svc.UpdateRoom(as(cene), id, "Mine", "", ""); return err },
+		"add":      func(id uint64) error { _, err := svc.AddMember(as(cene), id, cene); return err },
+		"remove":   func(id uint64) error { return svc.RemoveMember(as(cene), id, cene) },
+		"agent":    func(id uint64) error { _, err := svc.SetRoomAssistant(as(cene), id, 0, false, 0); return err },
+		"upload": func(id uint64) error {
+			_, err := svc.Upload(as(cene), id, "a.txt", 1, bytes.NewReader([]byte("a")))
+			return err
+		},
+		"discard":  func(id uint64) error { return svc.Discard(as(cene), id, 1) },
+		"openFile": func(id uint64) error { _, _, err := svc.OpenFile(as(cene), id, 1, false); return err },
+	}
+	for name, call := range calls {
+		there, nowhere := call(room.ID), call(nextID())
+		require.Error(t, there, name)
+		require.Error(t, nowhere, name)
+		require.Equal(t, nowhere.Error(), there.Error(), name)
+		require.ErrorContains(t, there, "conversation not found", name)
+	}
+}
+
+// TL;DR: a room's name holds at most 200 characters, made or renamed.
+// Example: 200 "é" make a room; 201 are refused, and so is renaming to them.
+func TestChat_ARoomNameIsAtMost200Characters(t *testing.T) {
+	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
+
+	name := strings.Repeat("é", ChatMaxRoomName)
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, name, []uint64{bor}, "", "")
+	require.NoError(t, err)
+	require.Equal(t, name, room.Name)
+
+	_, err = svc.CreateRoom(as(ana), types.ChatRoomKindRoom, name+"é", []uint64{bor}, "", "")
+	require.ErrorContains(t, err, "at most 200 characters")
+	_, err = svc.UpdateRoom(as(ana), room.ID, name+"é", "", "")
+	require.ErrorContains(t, err, "at most 200 characters")
+	v, err := svc.Room(as(ana), room.ID)
+	require.NoError(t, err)
+	require.Equal(t, name, v.Name)
+}
+
+// TL;DR: a call refused to someone outside a room is logged with the room it
+// was aimed at, by ID only.
+// Example: Cene posts, edits, deletes, reacts, renames, adds, removes,
+// uploads and discards in "Secret plans"; each refusal names the room's ID
+// and never its name or kind.
+func TestChat_ARefusedCallLogsTheRoomAskedFor(t *testing.T) {
+	svc, log, _, as, ana, bor, cene, _ := newChatTest(t)
+	withChatFiles(t, svc, log)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Secret plans", []uint64{bor}, "", "")
+	require.NoError(t, err)
+	msg, err := svc.Post(as(ana), room.ID, "hello")
+	require.NoError(t, err)
+
+	before := len(log.actions)
+	_, _ = svc.Post(as(cene), room.ID, "hi")
+	_, _ = svc.Edit(as(cene), room.ID, msg.ID, "hi")
+	_, _ = svc.Delete(as(cene), room.ID, msg.ID)
+	_, _ = svc.React(as(cene), room.ID, msg.ID, "👍")
+	_, _ = svc.Unreact(as(cene), room.ID, msg.ID, "👍")
+	_, _ = svc.UpdateRoom(as(cene), room.ID, "Mine", "", "")
+	_, _ = svc.AddMember(as(cene), room.ID, cene)
+	_ = svc.RemoveMember(as(cene), room.ID, bor)
+	_, _ = svc.SetRoomAssistant(as(cene), room.ID, 0, false, 0)
+	_, _ = svc.Upload(as(cene), room.ID, "a.txt", 1, bytes.NewReader([]byte("a")))
+	_ = svc.Discard(as(cene), room.ID, 1)
+
+	refused := log.actions[before:]
+	require.Len(t, refused, 11)
+	id := strconv.FormatUint(room.ID, 10)
+	for _, act := range refused {
+		require.Equal(t, id, act.Meta["room.ID"], act.Action)
+		require.NotContains(t, act.Meta, "room.kind", act.Action)
+		require.Contains(t, act.Description, "room "+id, act.Action)
+		raw, err := json.Marshal(act)
+		require.NoError(t, err)
+		require.NotContains(t, string(raw), "Secret plans", act.Action)
+	}
+}
+
+// TL;DR: a person who is deleted or suspended stays in their conversations as
+// someone who can no longer be reached: the others read the history and post,
+// and nothing reaches them.
+// Example: Bor is suspended. Ana still reads and writes in their private
+// conversation, its view marks Bor inactive, and her mention of Bor rings no
+// bell and reaches none of his screens; Cene, deleted, reads as inactive in
+// Launch.
+func TestChat_ADeactivatedPersonIsReadAboutNotReached(t *testing.T) {
+	svc, _, wire, as, ana, bor, cene, _ := newChatTest(t)
+	dropChatBells(t, svc)
+	r := require.New(t)
+
+	dm, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
+	r.NoError(err)
+	_, err = svc.Post(as(ana), dm.ID, "before")
+	r.NoError(err)
+	launch, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor, cene}, "", "")
+	r.NoError(err)
+
+	chatChangeUser(t, svc, bor, func(u *types.User) { u.SuspendedAt = now() })
+	chatChangeUser(t, svc, cene, func(u *types.User) { u.DeletedAt = now() })
+	heard := len(wire.heard)
+
+	msg, err := svc.Post(as(ana), dm.ID, "<p>"+mentionOf(bor)+" are you there?</p>")
+	r.NoError(err, "the other person still posts")
+	r.Equal([]string{strconv.FormatUint(bor, 10)}, msg.Meta.Mentioned)
+	r.Empty(chatBells(t, svc, bor, dm.ID), "no bell for someone suspended")
+	_, err = svc.Post(as(ana), launch.ID, "<p>"+roomMention+" go</p>")
+	r.NoError(err)
+	r.Empty(chatBells(t, svc, cene, launch.ID), "no bell for someone deleted")
+	for _, h := range wire.heard[heard:] {
+		r.NotContains(h.userIDs, bor)
+		r.NotContains(h.userIDs, cene)
+	}
+	r.True(wire.heardBy(chatEventMessage, ana))
+
+	mm, _, err := svc.Messages(as(ana), types.ChatMessageFilter{RoomID: dm.ID})
+	r.NoError(err)
+	r.Len(mm, 2, "the history stays readable")
+
+	inactive := func(v *types.ChatRoomView) map[uint64]bool {
+		out := map[uint64]bool{}
+		for _, m := range v.Members {
+			out[m.UserID] = m.Inactive
+		}
+		return out
+	}
+	v, err := svc.Room(as(ana), dm.ID)
+	r.NoError(err)
+	r.Equal(map[uint64]bool{ana: false, bor: true}, inactive(v))
+	raw, err := json.Marshal(v)
+	r.NoError(err)
+	r.Equal(1, strings.Count(string(raw), `"inactive":true`))
+	v, err = svc.Room(as(ana), launch.ID)
+	r.NoError(err)
+	r.Equal(map[uint64]bool{ana: false, bor: true, cene: true}, inactive(v))
 }

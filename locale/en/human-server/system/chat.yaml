@@ -5,6 +5,7 @@ errors:
   notAMember: Only the people in this conversation can read it or post to it.
   notAnOwner: Only an owner of this room can rename it or change who is in it.
   missingName: A room needs a name.
+  nameTooLong: A room's name can be at most 200 characters.
   invalidKind: A conversation is either a room or a private conversation.
   notAllowedToCreateRoom: Your access does not include creating rooms.
   notAllowedToStartDirect: Your access does not include starting private conversations.

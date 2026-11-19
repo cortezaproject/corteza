@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	nethtml "golang.org/x/net/html"
 )
 
 var (
@@ -66,4 +68,86 @@ func Assistant(content string) bool {
 func PlainText(content string) string {
 	text := htmlTag.ReplaceAllString(blockTag.ReplaceAllString(content, " "), "")
 	return strings.TrimSpace(spaceRun.ReplaceAllString(html.UnescapeString(text), " "))
+}
+
+// Relabel is a rich-text value with each chip that mentions a person by ID
+// made to say who it names: "@" and the name label gives for that ID, in its
+// text and its data-label. A chip label has no name for is left as its text
+// alone, so it mentions nobody. Chips for everyone (0) and for the assistant
+// stay as they are.
+func Relabel(content string, label func(id uint64) (string, bool)) string {
+	var (
+		z   = nethtml.NewTokenizer(strings.NewReader(content))
+		out strings.Builder
+	)
+	for {
+		tt := z.Next()
+		if tt == nethtml.ErrorToken {
+			return out.String()
+		}
+		raw := string(z.Raw())
+		if tt != nethtml.StartTagToken {
+			out.WriteString(raw)
+			continue
+		}
+		t := z.Token()
+		id, ok := chipUserID(t)
+		if !ok {
+			out.WriteString(raw)
+			continue
+		}
+
+		// the chip's text, up to the span that closes it
+		var text strings.Builder
+		for depth := 1; depth > 0; {
+			switch z.Next() {
+			case nethtml.ErrorToken:
+				depth = 0
+			case nethtml.TextToken:
+				text.Write(z.Text())
+			case nethtml.StartTagToken:
+				if n, _ := z.TagName(); string(n) == "span" {
+					depth++
+				}
+			case nethtml.EndTagToken:
+				if n, _ := z.TagName(); string(n) == "span" {
+					depth--
+				}
+			}
+		}
+
+		name, ok := label(id)
+		if !ok {
+			out.WriteString(html.EscapeString(text.String()))
+			continue
+		}
+		out.WriteString("<span")
+		for _, a := range t.Attr {
+			val := a.Val
+			if a.Key == "data-label" {
+				val = name
+			}
+			out.WriteString(" " + a.Key + `="` + html.EscapeString(val) + `"`)
+		}
+		out.WriteString(">" + html.EscapeString("@"+name) + "</span>")
+	}
+}
+
+// chipUserID is the person a mention chip's start tag names; none for a tag
+// that is no chip, or a chip for everyone or for the assistant.
+func chipUserID(t nethtml.Token) (uint64, bool) {
+	if t.Data != "span" {
+		return 0, false
+	}
+	var chip bool
+	var id uint64
+	for _, a := range t.Attr {
+		switch a.Key {
+		case "data-type":
+			chip = a.Val == "mention"
+		case "data-id":
+			id, _ = strconv.ParseUint(a.Val, 10, 64)
+		}
+	}
+	return id, chip && id != 0
 }

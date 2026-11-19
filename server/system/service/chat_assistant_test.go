@@ -668,3 +668,52 @@ func TestChatAssistant_APersonAsksTenTimesInTenMinutes(t *testing.T) {
 	r.Equal(ChatAssistantDone, ask(ana).Meta.Assistant.Status)
 	r.Len(run.runs, chatAssistantAskerAsks+2)
 }
+
+// TL;DR: an answer whose run ends after Messaging was switched off, its room
+// went away or its asker left is not given: the card reads "interrupted" and
+// holds no text.
+// Example: Bor asks while the run is held; Messaging is switched off, Bor
+// leaves, or everyone leaves; the run then answers "Two issues", and the card
+// is failed, interrupted and empty.
+func TestChatAssistant_AnAnswerThatNoLongerStandsIsNotGiven(t *testing.T) {
+	cases := map[string]func(t *testing.T, svc *chat, as func(uint64) context.Context, roomID, ana, bor uint64){
+		"messaging switched off": func(_ *testing.T, svc *chat, _ func(uint64) context.Context, _, _, _ uint64) {
+			svc.settings.Messaging.Disabled = true
+		},
+		"the asker left": func(t *testing.T, svc *chat, as func(uint64) context.Context, roomID, _, bor uint64) {
+			require.NoError(t, svc.RemoveMember(as(bor), roomID, bor))
+		},
+		"the room is gone": func(t *testing.T, svc *chat, as func(uint64) context.Context, roomID, ana, bor uint64) {
+			require.NoError(t, svc.RemoveMember(as(bor), roomID, bor))
+			require.NoError(t, svc.RemoveMember(as(ana), roomID, ana))
+		},
+	}
+	for name, meanwhile := range cases {
+		t.Run(name, func(t *testing.T) {
+			svc, run, _, _, as, room, _, ana, bor, _ := newChatAssistantTest(t)
+			r := require.New(t)
+
+			run.hold = make(chan struct{})
+			_, err := svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" what is open?</p>")
+			r.NoError(err)
+			meanwhile(t, svc, as, room.ID, ana, bor)
+			close(run.hold)
+			svc.assist.wg.Wait()
+			svc.settings.Messaging.Disabled = false
+
+			r.Len(run.runs, 1, "the run itself went ahead")
+			mm, _, err := store.SearchChatMessages(context.Background(), svc.store, types.ChatMessageFilter{RoomID: room.ID})
+			r.NoError(err)
+			var card *types.ChatMessage
+			for _, m := range mm {
+				if m.Meta.Assistant != nil {
+					card = m
+				}
+			}
+			r.NotNil(card)
+			r.Equal(ChatAssistantFailed, card.Meta.Assistant.Status)
+			r.Equal(ChatAssistantReasonInterrupted, card.Meta.Assistant.Reason)
+			r.Empty(card.Body)
+		})
+	}
+}

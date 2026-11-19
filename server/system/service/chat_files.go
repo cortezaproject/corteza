@@ -30,7 +30,7 @@ var chatPictureTypes = []string{"image/png", "image/jpeg", "image/gif"}
 // Upload keeps a file for the caller's next message in a room they are in.
 // Until it is sent it is theirs alone: nobody else can fetch or send it.
 func (svc *chat) Upload(ctx context.Context, roomID uint64, name string, size int64, fh io.ReadSeeker) (res *types.ChatAttachment, err error) {
-	aProps := &chatActionProps{}
+	aProps := (&chatActionProps{}).setRoom(chatAskedFor(roomID))
 
 	err = func() error {
 		me, err := svc.caller(ctx, scope.CapWrite)
@@ -65,7 +65,7 @@ func (svc *chat) Upload(ctx context.Context, roomID uint64, name string, size in
 		res = chatAttachmentOf(att)
 		return nil
 	}()
-	if err = svc.recordAction(ctx, aProps, ChatActionUploadFile, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionUploadFile, err); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -73,7 +73,7 @@ func (svc *chat) Upload(ctx context.Context, roomID uint64, name string, size in
 
 // Discard takes back a file the caller uploaded to a room and has not sent.
 func (svc *chat) Discard(ctx context.Context, roomID, attachmentID uint64) (err error) {
-	aProps := &chatActionProps{}
+	aProps := (&chatActionProps{}).setRoom(chatAskedFor(roomID))
 	aProps.setAttachmentID(attachmentID)
 
 	err = func() error {
@@ -93,7 +93,7 @@ func (svc *chat) Discard(ctx context.Context, roomID, attachmentID uint64) (err 
 		}
 		return svc.removeFiles(ctx, svc.store, att)
 	}()
-	return svc.recordAction(ctx, aProps, ChatActionDiscardFile, err)
+	return svc.record(ctx, aProps, ChatActionDiscardFile, err)
 }
 
 // OpenFile serves a file sent in a room the caller is in, or its preview. A

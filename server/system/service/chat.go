@@ -38,6 +38,9 @@ const (
 	// stored markup does.
 	ChatMaxMessageLength = 8000
 	ChatMaxMessageMarkup = 32000
+
+	// The most characters a room's name holds.
+	ChatMaxRoomName = 200
 )
 
 // chat is messaging between people: rooms and private conversations. Being in
@@ -175,6 +178,9 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 			if name == "" {
 				return ChatErrMissingName()
 			}
+			if utf8.RuneCountInString(name) > ChatMaxRoomName {
+				return ChatErrNameTooLong()
+			}
 			r.Name = name
 			if err = chatTile(&r.Meta, icon, color); err != nil {
 				return err
@@ -232,14 +238,14 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 		return svc.view(ctx, me, r)
 	}
 	aProps.setRoom(r)
-	if err = svc.recordAction(ctx, aProps, ChatActionCreateRoom, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionCreateRoom, err); err != nil {
 		return nil, err
 	}
 
 	if res, err = svc.view(ctx, me, r); err != nil {
 		return nil, err
 	}
-	svc.tellRoom(ctx, res.Members, r.ID)
+	svc.tellRoom(ctx, res.People(), r.ID)
 	return res, nil
 }
 
@@ -247,7 +253,7 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 // empty icon or colour takes it away.
 func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, color string) (*types.ChatRoomView, error) {
 	var (
-		aProps = &chatActionProps{}
+		aProps = (&chatActionProps{}).setRoom(chatAskedFor(roomID))
 		r      *types.ChatRoom
 		me     uint64
 		err    error
@@ -263,6 +269,9 @@ func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, colo
 		if name = strings.TrimSpace(name); name == "" {
 			return ChatErrMissingName()
 		}
+		if utf8.RuneCountInString(name) > ChatMaxRoomName {
+			return ChatErrNameTooLong()
+		}
 		if err = chatTile(&r.Meta, icon, color); err != nil {
 			return err
 		}
@@ -270,7 +279,7 @@ func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, colo
 		r.UpdatedAt = now()
 		return store.UpdateChatRoom(ctx, svc.store, r)
 	}()
-	if err = svc.recordAction(ctx, aProps, ChatActionUpdateRoom, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionUpdateRoom, err); err != nil {
 		return nil, err
 	}
 
@@ -278,7 +287,7 @@ func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, colo
 	if err != nil {
 		return nil, err
 	}
-	svc.tellRoom(ctx, res.Members, r.ID)
+	svc.tellRoom(ctx, res.People(), r.ID)
 	return res, nil
 }
 
@@ -286,7 +295,7 @@ func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, colo
 // already there changes nothing.
 func (svc *chat) AddMember(ctx context.Context, roomID, userID uint64) (*types.ChatRoomView, error) {
 	var (
-		aProps = (&chatActionProps{}).setUserID(userID)
+		aProps = (&chatActionProps{}).setUserID(userID).setRoom(chatAskedFor(roomID))
 		r      *types.ChatRoom
 		me     uint64
 		added  bool
@@ -318,7 +327,7 @@ func (svc *chat) AddMember(ctx context.Context, roomID, userID uint64) (*types.C
 		})
 	}()
 	if added || err != nil {
-		if err = svc.recordAction(ctx, aProps, ChatActionAddMember, err); err != nil {
+		if err = svc.record(ctx, aProps, ChatActionAddMember, err); err != nil {
 			return nil, err
 		}
 	}
@@ -328,7 +337,7 @@ func (svc *chat) AddMember(ctx context.Context, roomID, userID uint64) (*types.C
 		return nil, err
 	}
 	if added {
-		svc.tellRoom(ctx, res.Members, r.ID)
+		svc.tellRoom(ctx, res.People(), r.ID)
 	}
 	return res, nil
 }
@@ -338,7 +347,7 @@ func (svc *chat) AddMember(ctx context.Context, roomID, userID uint64) (*types.C
 // longest owns the room; when the last person leaves, the room is deleted.
 func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error {
 	var (
-		aProps = (&chatActionProps{}).setUserID(userID)
+		aProps = (&chatActionProps{}).setUserID(userID).setRoom(chatAskedFor(roomID))
 		action = ChatActionRemoveMember
 		told   types.ChatMemberSet
 		r      *types.ChatRoom
@@ -403,7 +412,7 @@ func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error 
 		// they were not in the room: nothing happened, nothing to log
 		return nil
 	}
-	if err = svc.recordAction(ctx, aProps, action, err); err != nil {
+	if err = svc.record(ctx, aProps, action, err); err != nil {
 		return err
 	}
 
@@ -550,7 +559,7 @@ func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) ([]*ty
 // files, it needs one of them.
 func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmentIDs ...uint64) (res *types.ChatMessage, err error) {
 	var (
-		aProps   = &chatActionProps{}
+		aProps   = (&chatActionProps{}).setRoom(chatAskedFor(roomID))
 		r        *types.ChatRoom
 		people   types.ChatMemberSet
 		fresh    []uint64
@@ -568,8 +577,14 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 			return err
 		}
 		aProps.setRoom(r)
+		if people, _, err = store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{r.ID}}); err != nil {
+			return err
+		}
 		// rich text, kept to the markup a message may carry
-		if body = xss.ChatText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
+		if body, err = svc.namedChips(ctx, xss.ChatText(strings.TrimSpace(body)), people); err != nil {
+			return err
+		}
+		if mention.PlainText(body) == "" {
 			if len(attachmentIDs) == 0 {
 				return ChatErrMessageEmpty()
 			}
@@ -605,7 +620,7 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 				return err
 			}
 			if mine = people.FindByUserID(me); mine == nil {
-				return ChatErrNotAMember()
+				return ChatErrNotFound()
 			}
 			fresh, everyone = svc.chatMentions(res, people)
 			noteMentioned(res, fresh, everyone)
@@ -620,11 +635,11 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 			return nil
 		})
 	}()
-	if err = svc.recordAction(ctx, aProps, ChatActionPostMessage, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionPostMessage, err); err != nil {
 		return nil, err
 	}
 
-	svc.send(chatEventMessage, map[string]any{
+	svc.send(ctx, chatEventMessage, map[string]any{
 		"roomID":  strconv.FormatUint(r.ID, 10),
 		"message": res,
 	}, chatUserIDs(people)...)
@@ -650,7 +665,10 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 		if res, people, err = svc.ownMessage(ctx, scope.CapWrite, roomID, messageID, aProps); err != nil {
 			return err
 		}
-		if body = xss.ChatText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
+		if body, err = svc.namedChips(ctx, xss.ChatText(strings.TrimSpace(body)), people); err != nil {
+			return err
+		}
+		if mention.PlainText(body) == "" {
 			if len(res.Meta.Attachments) == 0 {
 				return ChatErrMessageEmpty()
 			}
@@ -670,11 +688,11 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 		asks = svc.asksAssistant(res, asked)
 		return store.UpdateChatMessage(ctx, svc.store, res)
 	}()
-	if err = svc.recordAction(ctx, aProps, ChatActionEditMessage, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionEditMessage, err); err != nil {
 		return nil, err
 	}
 
-	svc.tellChanged(res, people)
+	svc.tellChanged(ctx, res, people)
 	if len(fresh) > 0 || asks {
 		r, err := store.LookupChatRoomByID(ctx, svc.store, res.RoomID)
 		if err != nil {
@@ -718,11 +736,11 @@ func (svc *chat) Delete(ctx context.Context, roomID, messageID uint64) (res *typ
 			return store.DeleteChatReactionsByMessageID(ctx, s, res.ID)
 		})
 	}()
-	if err = svc.recordAction(ctx, aProps, ChatActionDeleteMessage, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionDeleteMessage, err); err != nil {
 		return nil, err
 	}
 
-	svc.tellChanged(res, people)
+	svc.tellChanged(ctx, res, people)
 	return res, nil
 }
 
@@ -735,6 +753,8 @@ func chatTooLong(body string) bool {
 // ownMessage loads a message the caller wrote in a room they are in, and the
 // room's people. A message already deleted is gone to everyone.
 func (svc *chat) ownMessage(ctx context.Context, cap scope.Capability, roomID, messageID uint64, aProps *chatActionProps) (*types.ChatMessage, types.ChatMemberSet, error) {
+	aProps.setRoom(chatAskedFor(roomID))
+	aProps.setMessageID(messageID)
 	me, err := svc.caller(ctx, cap)
 	if err != nil {
 		return nil, nil, err
@@ -744,7 +764,6 @@ func (svc *chat) ownMessage(ctx context.Context, cap scope.Capability, roomID, m
 		return nil, nil, err
 	}
 	aProps.setRoom(r)
-	aProps.setMessageID(messageID)
 
 	m, err := store.LookupChatMessageByID(ctx, svc.store, messageID)
 	if errors.IsNotFound(err) || (err == nil && (m.RoomID != r.ID || m.DeletedAt != nil)) {
@@ -765,8 +784,8 @@ func (svc *chat) ownMessage(ctx context.Context, cap scope.Capability, roomID, m
 
 // tellChanged shows a room's people a message as it is after an edit or a
 // delete.
-func (svc *chat) tellChanged(m *types.ChatMessage, people types.ChatMemberSet) {
-	svc.send(chatEventChanged, map[string]any{
+func (svc *chat) tellChanged(ctx context.Context, m *types.ChatMessage, people types.ChatMemberSet) {
+	svc.send(ctx, chatEventChanged, map[string]any{
 		"roomID":  strconv.FormatUint(m.RoomID, 10),
 		"message": m,
 	}, chatUserIDs(people)...)
@@ -816,11 +835,11 @@ func (svc *chat) React(ctx context.Context, roomID, messageID uint64, emoji stri
 			return nil
 		})
 	}()
-	if err = svc.recordAction(ctx, aProps, ChatActionReact, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionReact, err); err != nil {
 		return nil, err
 	}
 
-	svc.tellReactions(roomID, messageID, res, people)
+	svc.tellReactions(ctx, roomID, messageID, res, people)
 	return res, nil
 }
 
@@ -850,11 +869,11 @@ func (svc *chat) Unreact(ctx context.Context, roomID, messageID uint64, emoji st
 		res = rr.Groups()
 		return nil
 	}()
-	if err = svc.recordAction(ctx, aProps, ChatActionUnreact, err); err != nil {
+	if err = svc.record(ctx, aProps, ChatActionUnreact, err); err != nil {
 		return nil, err
 	}
 
-	svc.tellReactions(roomID, messageID, res, people)
+	svc.tellReactions(ctx, roomID, messageID, res, people)
 	return res, nil
 }
 
@@ -862,6 +881,9 @@ func (svc *chat) Unreact(ctx context.Context, roomID, messageID uint64, emoji st
 // room they are in, with emoji being a single emoji. It returns the caller and
 // the room's people.
 func (svc *chat) reactable(ctx context.Context, roomID, messageID uint64, emoji string, aProps *chatActionProps) (uint64, *types.ChatMessage, types.ChatMemberSet, error) {
+	aProps.setRoom(chatAskedFor(roomID))
+	aProps.setMessageID(messageID)
+	aProps.setEmoji(emoji)
 	me, err := svc.caller(ctx, scope.CapWrite)
 	if err != nil {
 		return 0, nil, nil, err
@@ -871,8 +893,6 @@ func (svc *chat) reactable(ctx context.Context, roomID, messageID uint64, emoji 
 		return 0, nil, nil, err
 	}
 	aProps.setRoom(r)
-	aProps.setMessageID(messageID)
-	aProps.setEmoji(emoji)
 
 	if !isOneEmoji(emoji) {
 		return 0, nil, nil, ChatErrInvalidReaction()
@@ -894,8 +914,8 @@ func (svc *chat) reactable(ctx context.Context, roomID, messageID uint64, emoji 
 
 // tellReactions shows a room's people all of a message's emoji as they now
 // are.
-func (svc *chat) tellReactions(roomID, messageID uint64, groups []*types.ChatReactionGroup, people types.ChatMemberSet) {
-	svc.send(chatEventReactions, map[string]any{
+func (svc *chat) tellReactions(ctx context.Context, roomID, messageID uint64, groups []*types.ChatReactionGroup, people types.ChatMemberSet) {
+	svc.send(ctx, chatEventReactions, map[string]any{
 		"roomID":    strconv.FormatUint(roomID, 10),
 		"messageID": strconv.FormatUint(messageID, 10),
 		"reactions": groups,
@@ -920,7 +940,7 @@ func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.C
 			return nil, err
 		}
 		// the caller's other screens drop the badge too
-		svc.send(chatEventRead, map[string]any{
+		svc.send(ctx, chatEventRead, map[string]any{
 			"roomID":      strconv.FormatUint(r.ID, 10),
 			"lastReadSeq": seq,
 		}, me)
@@ -952,7 +972,7 @@ func (svc *chat) caller(ctx context.Context, cap scope.Capability) (uint64, erro
 }
 
 // memberOf loads a room and userID's place in it. A room the person is not in
-// is reported the same way as one that does not exist to them: not theirs.
+// is reported the same way as one that does not exist: not found.
 func (svc *chat) memberOf(ctx context.Context, s store.Storer, roomID, userID uint64) (*types.ChatRoom, *types.ChatMember, error) {
 	if roomID == 0 {
 		return nil, nil, ChatErrNotFound()
@@ -972,7 +992,7 @@ func (svc *chat) memberOf(ctx context.Context, s store.Storer, roomID, userID ui
 		return nil, nil, err
 	}
 	if len(mm) == 0 {
-		return nil, nil, ChatErrNotAMember()
+		return nil, nil, ChatErrNotFound()
 	}
 	return r, mm[0], nil
 }
@@ -1020,7 +1040,7 @@ func (svc *chat) view(ctx context.Context, me uint64, r *types.ChatRoom) (*types
 		return nil, err
 	}
 	if len(vv) == 0 {
-		return nil, ChatErrNotAMember()
+		return nil, ChatErrNotFound()
 	}
 	return vv[0], nil
 }
@@ -1045,9 +1065,13 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 	if err != nil {
 		return nil, err
 	}
-	byRoom := map[uint64][]*types.ChatMember{}
+	active, err := svc.activePeople(ctx, chatUserIDs(people))
+	if err != nil {
+		return nil, err
+	}
+	byRoom := map[uint64][]*types.ChatRoomMember{}
 	for _, m := range people {
-		byRoom[m.RoomID] = append(byRoom[m.RoomID], m)
+		byRoom[m.RoomID] = append(byRoom[m.RoomID], &types.ChatRoomMember{ChatMember: m, Inactive: !active[m.UserID]})
 	}
 
 	last := map[uint64]*types.ChatMessage{}
@@ -1063,7 +1087,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 
 	for _, r := range rooms {
 		v := &types.ChatRoomView{ChatRoom: r, Members: byRoom[r.ID], LastMessage: svc.settled(last[r.LastMessageID])}
-		mine := types.ChatMemberSet(v.Members).FindByUserID(me)
+		mine := v.People().FindByUserID(me)
 		if mine == nil {
 			continue
 		}
@@ -1083,17 +1107,74 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 
 // tellRoom has people's screens load room again: its name or its people
 // changed, or it is new to them.
-func (svc *chat) tellRoom(_ context.Context, people []*types.ChatMember, roomID uint64) {
-	svc.send(chatEventRoom, map[string]any{"roomID": strconv.FormatUint(roomID, 10)}, chatUserIDs(people)...)
+func (svc *chat) tellRoom(ctx context.Context, people []*types.ChatMember, roomID uint64) {
+	svc.send(ctx, chatEventRoom, map[string]any{"roomID": strconv.FormatUint(roomID, 10)}, chatUserIDs(people)...)
 }
 
-// send pushes an event to userIDs' open screens; nobody at all when the list
-// is empty, since an event with no recipients would reach everyone.
-func (svc *chat) send(kind string, payload any, userIDs ...uint64) {
+// send pushes an event to the open screens of those of userIDs who can sign
+// in; nobody at all when none can, since an event with no recipients would
+// reach everyone.
+func (svc *chat) send(ctx context.Context, kind string, payload any, userIDs ...uint64) {
 	if svc.ws == nil || len(userIDs) == 0 {
 		return
 	}
+	userIDs, err := svc.reachable(ctx, userIDs)
+	if err != nil || len(userIDs) == 0 {
+		return
+	}
 	_ = svc.ws.Send(kind, payload, userIDs...)
+}
+
+// reachable are those of ids who can sign in: a deleted or suspended person
+// is told nothing.
+func (svc *chat) reachable(ctx context.Context, ids []uint64) ([]uint64, error) {
+	active, err := svc.activePeople(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(slices.Clone(ids), func(id uint64) bool { return !active[id] }), nil
+}
+
+// activePeople are which of ids are people who can sign in.
+func (svc *chat) activePeople(ctx context.Context, ids []uint64) (map[uint64]bool, error) {
+	out := map[uint64]bool{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	uids := make([]string, 0, len(ids))
+	for _, id := range ids {
+		uids = append(uids, strconv.FormatUint(id, 10))
+	}
+	uu, _, err := store.SearchUsers(ctx, svc.store, types.UserFilter{
+		UserID:    uids,
+		Deleted:   filter.StateInclusive,
+		Suspended: filter.StateInclusive,
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, u := range uu {
+		out[u.ID] = u.Valid()
+	}
+	return out, nil
+}
+
+// record logs a call. A refusal is logged with aProps, what the call was
+// about, in place of the empty props a chat error is made with.
+func (svc *chat) record(ctx context.Context, aProps *chatActionProps, action func(...*chatActionProps) *chatAction, err error) error {
+	var e *errors.Error
+	if errors.As(err, &e) {
+		if _, ours := e.MetaValue(chatPropsMetaKey{}); ours {
+			e.Apply(errors.Meta(chatPropsMetaKey{}, aProps))
+		}
+	}
+	return svc.recordAction(ctx, aProps, action, err)
+}
+
+// chatAskedFor is the room a call names, by its ID alone: what the log of a
+// call refused before the room is known to be the caller's says of it.
+func chatAskedFor(roomID uint64) *types.ChatRoom {
+	return &types.ChatRoom{ID: roomID}
 }
 
 // chatPeople is the caller and others, each once, in ID order.

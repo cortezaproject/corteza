@@ -42,6 +42,32 @@ func (svc *chat) chatMentions(m *types.ChatMessage, people types.ChatMemberSet) 
 	return
 }
 
+// namedChips is body with each chip that mentions a person by ID saying
+// their name when they are among people, and left as plain text when they
+// are not, so it mentions nobody.
+func (svc *chat) namedChips(ctx context.Context, body string, people types.ChatMemberSet) (string, error) {
+	in := map[uint64]bool{}
+	for _, id := range mention.UserIDs(body) {
+		if people.FindByUserID(id) != nil {
+			in[id] = true
+		}
+	}
+	names, err := monitoringActorNames(ctx, svc.store, in)
+	if err != nil {
+		return "", err
+	}
+	return mention.Relabel(body, func(id uint64) (string, bool) {
+		name, ok := names[strconv.FormatUint(id, 10)]
+		if !ok || !in[id] {
+			return "", false
+		}
+		if name == "" {
+			name = "Someone"
+		}
+		return name, true
+	}), nil
+}
+
 // noteMentioned records in m who it has told: everyone at once for @room.
 func noteMentioned(m *types.ChatMessage, fresh []uint64, everyone bool) {
 	if everyone {
@@ -53,12 +79,22 @@ func noteMentioned(m *types.ChatMessage, fresh []uint64, everyone bool) {
 	}
 }
 
-// tellMentioned rings the bell of each person m newly mentions, and queues
+// tellMentioned rings the bell of each person m newly mentions who can sign
+// in, and queues
 // the mention email while mention emails are on. The bell is the room's to
 // give, so it is written here rather than through the notification service,
 // which lets people notify only those they may assign.
 func (svc *chat) tellMentioned(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage, to []uint64, everyone bool) {
 	if len(to) == 0 || r == nil || m == nil {
+		return
+	}
+	// a deleted or suspended person is told nothing
+	to, err := svc.reachable(ctx, to)
+	if err != nil {
+		svc.logMentionNotice(m, err)
+		return
+	}
+	if len(to) == 0 {
 		return
 	}
 
@@ -108,7 +144,7 @@ func (svc *chat) tellMentioned(ctx context.Context, r *types.ChatRoom, m *types.
 			svc.logMentionNotice(m, err)
 			continue
 		}
-		svc.send("notification", n, id)
+		svc.send(ctx, "notification", n, id)
 	}
 }
 
@@ -132,7 +168,7 @@ func (svc *chat) clearMentions(ctx context.Context, me, roomID uint64, seq int) 
 		if err = store.UpdateNotification(ctx, svc.store, n); err != nil {
 			return err
 		}
-		svc.send("notification.read", n, me)
+		svc.send(ctx, "notification.read", n, me)
 	}
 	return nil
 }
