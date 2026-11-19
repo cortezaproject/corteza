@@ -892,6 +892,12 @@ func TestChat_ADeactivatedPersonIsReadAboutNotReached(t *testing.T) {
 	r.NoError(err)
 	r.Len(mm, 2, "the history stays readable")
 
+	v0, err := svc.Room(as(ana), dm.ID)
+	r.NoError(err)
+	for _, m := range v0.Members {
+		r.Equal(m.Inactive, m.Name != "", "only someone inactive is named by the room")
+	}
+
 	inactive := func(v *types.ChatRoomView) map[uint64]bool {
 		out := map[uint64]bool{}
 		for _, m := range v.Members {

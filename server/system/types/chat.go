@@ -77,6 +77,9 @@ type (
 
 		// Deleted or suspended: they can be read about, not reached.
 		Inactive bool `json:"inactive,omitempty"`
+
+		// An inactive person's name, whom a list of people no longer holds.
+		Name string `json:"name,omitempty"`
 	}
 )
 

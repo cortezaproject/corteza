@@ -1069,9 +1069,25 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 	if err != nil {
 		return nil, err
 	}
+	gone := map[uint64]bool{}
+	for _, m := range people {
+		if !active[m.UserID] {
+			gone[m.UserID] = true
+		}
+	}
+	goneNames := map[string]string{}
+	if len(gone) > 0 {
+		if goneNames, err = monitoringActorNames(ctx, svc.store, gone); err != nil {
+			return nil, err
+		}
+	}
 	byRoom := map[uint64][]*types.ChatRoomMember{}
 	for _, m := range people {
-		byRoom[m.RoomID] = append(byRoom[m.RoomID], &types.ChatRoomMember{ChatMember: m, Inactive: !active[m.UserID]})
+		rm := &types.ChatRoomMember{ChatMember: m, Inactive: !active[m.UserID]}
+		if rm.Inactive {
+			rm.Name = goneNames[strconv.FormatUint(m.UserID, 10)]
+		}
+		byRoom[m.RoomID] = append(byRoom[m.RoomID], rm)
 	}
 
 	last := map[uint64]*types.ChatMessage{}
