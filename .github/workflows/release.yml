@@ -179,6 +179,8 @@ jobs:
         run: pnpm install --ignore-scripts && pnpm rebuild esbuild unrs-resolver vue-demi
       - name: 'Build'
         working-directory: client/web/${{ matrix.app }}
+        env:
+          NODE_OPTIONS: '--max-old-space-size=4096'
         run: pnpm build
       - name: 'Upload web app build'
         uses: actions/upload-artifact@v7
