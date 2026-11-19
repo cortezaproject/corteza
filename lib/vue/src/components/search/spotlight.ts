@@ -14,6 +14,7 @@ export interface SpotlightItem {
   hue?: string
   color?: string
   image?: string
+  // a second line: where a place is, or the text that matched instead of the name
   sub?: string
   // a workflow, TAQ or chatbot that is switched off
   disabled?: boolean

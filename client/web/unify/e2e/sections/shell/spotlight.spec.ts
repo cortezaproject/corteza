@@ -274,6 +274,7 @@ test('a switched-off item says so, and a full kind counts with a plus', async ({
             ...[1, 2, 3, 4, 5].map(n => hit('policy', n)),
             hit('workflow', 1),
             hit('workflow', 2, { disabled: true }),
+            hit('page', 1, { name: 'Plain page', sub: 'Where the dunnock counts are entered' }),
           ],
         },
       }),
@@ -282,13 +283,19 @@ test('a switched-off item says so, and a full kind counts with a plus', async ({
 
   await page.keyboard.press('Control+k')
   await page.getByTestId('spotlight-input').fill('dunnock')
-  await expect(page.getByTestId('spotlight-row')).toHaveCount(7)
+  await expect(page.getByTestId('spotlight-row')).toHaveCount(8)
 
   const count = (id: string) =>
     page.getByTestId(`spotlight-kind-${id}`).getByTestId('spotlight-count')
   await expect(count('projects')).toHaveText('5+')
   await expect(count('automation')).toHaveText('2')
-  await expect(count('all')).toHaveText('7+')
+  await expect(count('all')).toHaveText('8+')
+
+  const described = page.getByTestId('spotlight-row').filter({ hasText: 'Plain page' })
+  await expect(described.getByTestId('spotlight-sub')).toHaveText(
+    'Where the dunnock counts are entered',
+  )
+  await expect(described.getByTestId('spotlight-sub').locator('b')).toHaveText('dunnock')
 
   await expect(page.getByTestId('spotlight-disabled')).toHaveCount(1)
   await expect(page.getByTestId('spotlight-disabled')).toHaveAttribute('data-tone', 'amber')

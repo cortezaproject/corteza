@@ -75,6 +75,52 @@ func SearchTile(h *types.SearchHit, icon, color string, images ...string) *types
 	return h
 }
 
+// how many characters of a longer text a hit shows around its match
+const searchSnippetLength = 120
+
+// SearchSnippet is the part of text that holds query, for a hit whose name
+// does not: the text itself when short, else the words around the match.
+// Empty when text does not hold query.
+func SearchSnippet(text, query string) string {
+	text = strings.Join(strings.Fields(text), " ")
+	rr, qq := []rune(strings.ToLower(text)), []rune(strings.ToLower(query))
+	if len(qq) == 0 || len(rr) != utf8.RuneCountInString(text) {
+		return ""
+	}
+	at := -1
+	for i := 0; i+len(qq) <= len(rr); i++ {
+		if string(rr[i:i+len(qq)]) == string(qq) {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		return ""
+	}
+
+	orig := []rune(text)
+	if len(orig) <= searchSnippetLength {
+		return text
+	}
+	from := at - (searchSnippetLength-len(qq))/2
+	if from < 0 {
+		from = 0
+	}
+	to := from + searchSnippetLength
+	if to > len(orig) {
+		to = len(orig)
+		from = to - searchSnippetLength
+	}
+	out := strings.TrimSpace(string(orig[from:to]))
+	if from > 0 {
+		out = "…" + out
+	}
+	if to < len(orig) {
+		out += "…"
+	}
+	return out
+}
+
 // SearchLink turns a weburl link into the path the webapp's router takes
 func SearchLink(link string) string {
 	return strings.TrimPrefix(link, strings.TrimRight(weburl.Base(), "/"))
@@ -90,7 +136,7 @@ func Search() *search {
 func (svc search) Find(ctx context.Context, query string, kinds []string, limit uint) (*types.SearchResult, error) {
 	out := &types.SearchResult{Set: []*types.SearchHit{}}
 
-	query = strings.TrimSpace(query)
+	query = strings.Join(strings.Fields(query), " ")
 	if n := utf8.RuneCountInString(query); n < searchMinQuery || n > searchMaxQuery {
 		return out, nil
 	}
@@ -102,18 +148,28 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 		limit = searchMaxLimit
 	}
 
+	known := make(map[string]bool, len(searchKinds))
+	for _, kind := range searchKinds {
+		known[strings.ToLower(kind.name)] = true
+	}
+
+	// kinds are named in any case; one the search does not have is refused
 	wanted := make(map[string]bool, len(kinds))
 	for _, k := range kinds {
 		for _, k := range strings.Split(k, ",") {
-			if k = strings.TrimSpace(k); k != "" {
-				wanted[k] = true
+			if k = strings.ToLower(strings.TrimSpace(k)); k == "" {
+				continue
 			}
+			if !known[k] {
+				return nil, errors.InvalidData("unknown search kind %q", k)
+			}
+			wanted[k] = true
 		}
 	}
 
 	var run []searchKind
 	for _, kind := range searchKinds {
-		if len(wanted) > 0 && !wanted[kind.name] {
+		if len(wanted) > 0 && !wanted[strings.ToLower(kind.name)] {
 			continue
 		}
 		if !svc.ac.can(ctx, kind.op, kind.res) {
@@ -197,9 +253,15 @@ func init() {
 			if !r.Enabled {
 				continue
 			}
-			link := weburl.CustomApplication(r.ID)
+			// an application opens at its section, or at its own page when
+			// it is a custom one; any other has nowhere to open
+			var link string
 			if section := r.SectionURL(); section != "" {
 				link = strings.TrimRight(weburl.Base(), "/") + "/" + section
+			} else if r.Unify != nil && r.Unify.Kind == "custom" {
+				link = weburl.CustomApplication(r.ID)
+			} else {
+				continue
 			}
 			var icon, color, image, logo string
 			if r.Meta != nil {

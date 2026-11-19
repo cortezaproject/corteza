@@ -97,3 +97,40 @@ func TestSearchLeavesOutWhatItsNamespaceKeepsBack(t *testing.T) {
 		h.a.NotContains(name, "record page")
 	}
 }
+
+// A project's own namespace opens in the project; a page found by its
+// description shows the words that matched.
+func TestSearchLinksAProjectNamespaceIntoItsProjectAndShowsWhyAPageMatched(t *testing.T) {
+	h := newHelper(t)
+	h.clearPages()
+	h.allowSearchEverywhere()
+
+	word := "Whinchat" + rs()
+	loose := h.makeNamespace(word + "-loose")
+	owned := h.makeNamespace(word + "-owned")
+	owned.ProjectID = id.Next()
+	h.noError(store.UpdateComposeNamespace(context.Background(), service.DefaultStore, owned))
+
+	h.a.ElementsMatch([]string{
+		fmt.Sprintf("namespace:%s@/compose/namespace/%s", loose.Name, loose.Slug),
+		fmt.Sprintf("namespace:%s@/projects/%d/build", owned.Name, owned.ProjectID),
+	}, h.searchNames(word, "namespace"))
+
+	named := h.repoMakePage(loose, word+" page")
+	named.Description = "The " + word + " page itself"
+	h.noError(store.UpdateComposePage(context.Background(), service.DefaultStore, named))
+	described := h.repoMakePage(loose, "Plain "+rs())
+	described.Description = "Where the " + word + " counts are entered each morning"
+	h.noError(store.UpdateComposePage(context.Background(), service.DefaultStore, described))
+
+	out, err := systemService.DefaultSearch.Find(h.secCtx(), word, []string{"page"}, 50)
+	h.noError(err)
+	subs := map[string]string{}
+	for _, hit := range out.Set {
+		subs[hit.Name] = hit.Sub
+	}
+	h.a.Equal(map[string]string{
+		named.Title:     "",
+		described.Title: described.Description,
+	}, subs)
+}

@@ -13,6 +13,10 @@ type (
 		Color string `json:"color,omitempty"`
 		Image string `json:"image,omitempty"`
 
+		// the text that matched when it was not the name, cut to the words
+		// around the match
+		Sub string `json:"sub,omitempty"`
+
 		// set on a workflow, TAQ or chatbot that is switched off
 		Disabled bool `json:"disabled,omitempty"`
 	}

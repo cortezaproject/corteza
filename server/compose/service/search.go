@@ -48,7 +48,12 @@ func init() {
 			if name == "" {
 				name = r.Slug
 			}
-			hits = append(hits, namespaceTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeNamespace(r.Slug)}, r))
+			// a project's own namespace opens in the project, where it is built
+			link := weburl.ComposeNamespace(r.Slug)
+			if r.ProjectID != 0 {
+				link = weburl.ProjectStage(r.ProjectID, "build")
+			}
+			hits = append(hits, namespaceTile(&systemTypes.SearchHit{Name: name, Link: link}, r))
 		}
 		return hits, err
 	})
@@ -95,7 +100,12 @@ func init() {
 			if name == "" {
 				name = r.Handle
 			}
-			hits = append(hits, pageTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposePage(nn.get(r.NamespaceID).Slug, r.ID)}, r))
+			hit := &systemTypes.SearchHit{Name: name, Link: weburl.ComposePage(nn.get(r.NamespaceID).Slug, r.ID)}
+			// found by its description: the row shows the words that matched
+			if systemService.SearchSnippet(name, q) == "" {
+				hit.Sub = systemService.SearchSnippet(r.Description, q)
+			}
+			hits = append(hits, pageTile(hit, r))
 		}
 		return hits, err
 	})

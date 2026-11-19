@@ -411,14 +411,13 @@ func AgentFilter(d drivers.Dialect, f systemType.AgentFilter) (ee []goqu.Express
 	}
 
 	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 3)
+		qq := make([]goqu.Expression, 0, 2)
 		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
 		if expr, err := queryJSONExpr(d, "meta.short", f.Query); err != nil {
 			return nil, f, err
 		} else {
 			qq = append(qq, expr)
 		}
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 

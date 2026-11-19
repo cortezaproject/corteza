@@ -21,7 +21,7 @@ func (h helper) repoMakeSearchableApplication(name string) *types.Application {
 		Name:      name,
 		Enabled:   true,
 		CreatedAt: time.Now(),
-		Unify:     &types.ApplicationUnify{},
+		Unify:     &types.ApplicationUnify{Kind: "custom"},
 	}
 
 	h.a.NoError(store.CreateApplication(context.Background(), service.DefaultStore, res))
@@ -185,4 +185,103 @@ func TestSearchRefusesOneUserAboveTheirRate(t *testing.T) {
 
 	// another user is not held to the first one's count
 	newHelper(t).apiInit().Get("/search/").Expect(t).Status(http.StatusOK).End()
+}
+
+// An application is found only where it can be opened: at its section, or at
+// its own page when it is a custom one.
+func TestSearchLinksAnApplicationWhereItOpens(t *testing.T) {
+	h := newHelper(t)
+	h.clearApplications()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "applications.search")
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read")
+
+	word := "Wheatear" + rs()
+	custom := h.repoMakeSearchableApplication(word + " custom")
+
+	section := h.repoMakeSearchableApplication(word + " section")
+	section.Unify = &types.ApplicationUnify{Url: "/compose/"}
+	h.a.NoError(store.UpdateApplication(context.Background(), service.DefaultStore, section))
+
+	nowhere := h.repoMakeSearchableApplication(word + " nowhere")
+	nowhere.Unify = &types.ApplicationUnify{}
+	h.a.NoError(store.UpdateApplication(context.Background(), service.DefaultStore, nowhere))
+
+	bare := h.repoMakeSearchableApplication(word + " bare")
+	bare.Unify = nil
+	h.a.NoError(store.UpdateApplication(context.Background(), service.DefaultStore, bare))
+
+	h.apiInit().
+		Get("/search/").
+		Query("query", word).
+		Query("kinds", "application").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Len(`$.response.set`, 2)).
+		Assert(jsonpath.Contains(`$.response.set[*].link`, fmt.Sprintf("/app/%d", custom.ID))).
+		Assert(jsonpath.Contains(`$.response.set[*].link`, "/compose")).
+		End()
+}
+
+// Spaces between words count once, and a kind is named in any case; a kind
+// the search does not have is refused, not answered with nothing.
+func TestSearchReadsItsParametersLeniently(t *testing.T) {
+	h := newHelper(t)
+	h.clearApplications()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "applications.search")
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read")
+
+	word := "Wheatear" + rs()
+	h.repoMakeSearchableApplication(word + " northern")
+
+	for _, kinds := range []string{"application", "APPLICATION", " Application ,role"} {
+		h.apiInit().
+			Get("/search/").
+			Query("query", "  "+word+"    northern ").
+			Query("kinds", kinds).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			Assert(jsonpath.Len(`$.response.set`, 1)).
+			End()
+	}
+
+	h.apiInit().
+		Get("/search/").
+		Query("query", word).
+		Query("kinds", "application,aplication").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError(`unknown search kind "aplication"`)).
+		End()
+}
+
+// An agent is found by its name and handle, not by the status it is in.
+func TestSearchDoesNotFindAnAgentByItsStatus(t *testing.T) {
+	h := newHelper(t)
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "agents.search")
+	helpers.AllowMe(h, types.AgentRbacResource(0), "read")
+
+	word := "wheatear" + rs()
+	h.a.NoError(store.CreateAgent(context.Background(), service.DefaultStore, &types.Agent{
+		ID: id.Next(), Handle: "named_" + word, Status: "active", CreatedAt: time.Now(),
+	}))
+	h.a.NoError(store.CreateAgent(context.Background(), service.DefaultStore, &types.Agent{
+		ID: id.Next(), Handle: "other_" + rs(), Status: word, CreatedAt: time.Now(),
+	}))
+
+	h.apiInit().
+		Get("/search/").
+		Query("query", word).
+		Query("kinds", "agent").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Len(`$.response.set`, 1)).
+		Assert(jsonpath.Equal(`$.response.set[0].name`, "named_"+word)).
+		End()
 }

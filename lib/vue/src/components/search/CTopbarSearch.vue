@@ -135,7 +135,12 @@
                   </b>
                   <template v-else>{{ part.text }}</template>
                 </template>
-                <small v-if="row.sub" class="block text-xs text-muted-color">{{ row.sub }}</small>
+                <small v-if="row.sub" class="block text-caption" data-testid="spotlight-sub">
+                  <template v-for="(part, at) in row.subParts" :key="at">
+                    <b v-if="part.match" class="font-semibold text-color">{{ part.text }}</b>
+                    <template v-else>{{ part.text }}</template>
+                  </template>
+                </small>
               </span>
 
               <CPill
@@ -435,6 +440,7 @@ function toRow(item, { chip = false, plain = false } = {}) {
     hue: item.icon && isHue(own) ? own : kind.hue,
     parts: plain ? [{ text: item.name, match: false }] : highlightParts(item.name, shownTerm.value),
     sub: item.sub,
+    subParts: highlightParts(item.sub || '', plain ? '' : shownTerm.value),
     disabled: !!item.disabled,
     chip: chip && item.kind !== 'place' ? props.labels.kinds[item.kind] : '',
   }

@@ -187,7 +187,7 @@ agent: {
 			deleted: {goType: "filter.State", storeIdent: "deleted_at"}
 		}
 
-		query: ["handle", "name", "status"]
+		query: ["handle", "name"]
 		byValue: ["agent_id", "project_id", "handle", "status"]
 		byNilState: ["deleted"]
 	}
