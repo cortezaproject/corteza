@@ -8,10 +8,12 @@ import (
 
 	automationService "github.com/crusttech/human/server/automation/service"
 	automationTypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/weburl"
 	"github.com/crusttech/human/server/system/types"
+	"go.uber.org/zap"
 )
 
 type (
@@ -78,8 +80,8 @@ func Search() *search {
 }
 
 // Find answers the spotlight: named things matching query, kind by kind. An
-// empty kinds searches every kind; a kind the caller may not search, or whose
-// search fails, is left out.
+// empty kinds searches every kind; a kind the caller may not search is left
+// out, and one whose search breaks down is logged and named in Failed.
 func (svc search) Find(ctx context.Context, query string, kinds []string, limit uint) (*types.SearchResult, error) {
 	out := &types.SearchResult{Set: []*types.SearchHit{}}
 
@@ -117,13 +119,17 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 
 	// Kinds are searched at once; the hits keep the registration order.
 	found := make([][]*types.SearchHit, len(run))
+	failed := make([]error, len(run))
 	var wg sync.WaitGroup
 	for i, kind := range run {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if hits, err := kind.fn(ctx, query, limit); err == nil {
+			hits, err := kind.fn(ctx, query, limit)
+			if err == nil {
 				found[i] = hits
+			} else if !searchRefused(err) {
+				failed[i] = err
 			}
 		}()
 	}
@@ -134,6 +140,13 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 	}
 
 	for i, kind := range run {
+		if failed[i] != nil {
+			out.Failed = append(out.Failed, kind.name)
+			if DefaultLogger != nil {
+				DefaultLogger.Named("search").Warn("kind could not be searched", zap.String("kind", kind.name), zap.Error(failed[i]))
+			}
+			continue
+		}
 		for _, h := range found[i] {
 			if h.Name == "" || h.Link == "" {
 				continue
@@ -145,6 +158,19 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 	}
 
 	return out, nil
+}
+
+// searchRefused tells a kind's own access check saying no from its search
+// breaking down
+func searchRefused(err error) bool {
+	if errors.IsUnauthorized(err) {
+		return true
+	}
+	var e *errors.Error
+	if errors.As(err, &e) {
+		return strings.HasPrefix(e.Meta().AsString("type"), "notAllowed")
+	}
+	return false
 }
 
 // searchName is the first of the candidates that says anything

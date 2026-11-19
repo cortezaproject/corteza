@@ -158,3 +158,70 @@ test("recently opened is the signed-in user's own and goes at sign-out", async (
     await context.close()
   }
 })
+
+// A search the server could not answer says so, and is not "nothing found".
+test('a failed search says it is unavailable and Enter tries again', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+  await page.route('**/system/search/**', route => route.fulfill({ status: 500, body: 'down' }))
+
+  await page.keyboard.press('Control+k')
+  const input = page.getByTestId('spotlight-input')
+  await input.fill('qzxv nothing by this name')
+  const empty = page.getByTestId('spotlight-empty')
+  await expect(empty).toContainText('Search is unavailable right now')
+  await expect(empty).toContainText('Press Enter to try again.')
+  await expect(empty).not.toContainText('Nothing you can open')
+
+  await page.unroute('**/system/search/**')
+  await page.keyboard.press('Enter')
+  await expect(empty).toContainText('Nothing you can open is named')
+})
+
+test('kinds the server could not search are named under the results', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+  await page.route('**/system/search/**', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ response: { set: [], failed: ['module', 'page'] } }),
+    }),
+  )
+
+  await page.keyboard.press('Control+k')
+  await page.getByTestId('spotlight-input').fill('Admin › Rol')
+  await expect(page.getByTestId('spotlight-row').first()).toBeVisible()
+  await expect(page.getByTestId('spotlight-notice')).toContainText('Module, Page')
+})
+
+test('a filter picked with the pointer leaves the keyboard in the box', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+
+  await page.keyboard.press('Control+k')
+  const input = page.getByTestId('spotlight-input')
+  await input.fill('Admin › Rol')
+  await expect(page.getByTestId('spotlight-row').first()).toBeVisible()
+
+  await page.getByTestId('spotlight-kind-places').click()
+  await expect(page.getByTestId('spotlight-kind-places')).toHaveAttribute('aria-selected', 'true')
+  await expect(input).toBeFocused()
+
+  await page.keyboard.type('es')
+  await expect(input).toHaveValue('Admin › Roles')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/admin\/system\/roles/)
+})
+
+test('focus taken by the page behind comes back to the box', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+
+  await page.keyboard.press('Control+k')
+  const input = page.getByTestId('spotlight-input')
+  await expect(input).toBeFocused()
+
+  await page.evaluate(() =>
+    (document.querySelector('[data-test-id="dropdown-profile"]') as HTMLElement).focus(),
+  )
+  await expect(input).toBeFocused()
+  await page.keyboard.type('Admin › Rol')
+  await expect(input).toHaveValue('Admin › Rol')
+})

@@ -40,7 +40,13 @@ Navigation only — it opens things, it does not act on them.
   server returned, which is only what the caller can read.
 - A link is a router path. Enter opens it in place, Ctrl/⌘+Enter (or a
   modified click) in a new tab; arrows move the active row, Tab and
-  Shift+Tab the kind filter; focus stays in the box.
+  Shift+Tab the kind filter; focus stays in the box — a filter picked with
+  the pointer leaves it there, and focus taken by the page behind while the
+  dialog is open comes back.
+- A search for names that fails says search is unavailable and that Enter
+  tries again, never that nothing is named so. When the server answers but
+  names kinds it could not search (`failed`), the results show with one line
+  under them naming those kinds.
 - Names are searched as the person types, after a short pause. The list
   keeps showing the last loaded query until the typed one has answered, then
   changes once — places, hits, counts and the Records row together. Enter
@@ -52,7 +58,8 @@ Navigation only — it opens things, it does not act on them.
   it. A record search that fails says record search is unavailable, never
   that no record holds the words.
 - All labels come via the `labels` prop (with English defaults), including
-  function-valued entries (`noResults`, `noRecords`, `searchRecords`) — no
+  function-valued entries (`noResults`, `noRecords`, `searchRecords`,
+  `kindsFailed`) — no
   i18n inside.
 - A row's tile is the one its resource was given — a preset icon in its
   colour, or an image (a path resolves under the kind's API) — else its

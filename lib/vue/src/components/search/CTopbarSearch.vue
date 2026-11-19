@@ -12,7 +12,12 @@
     }"
     @show="onShown"
   >
-    <div class="flex flex-col" style="max-height: 58vh" data-testid="spotlight">
+    <div
+      class="flex flex-col"
+      style="max-height: 58vh"
+      data-testid="spotlight"
+      @focusout="onFocusOut"
+    >
       <div class="flex items-center border-b border-surface">
         <i class="pi pi-search text-muted-color ms-4" />
         <InputText
@@ -55,7 +60,8 @@
               : 'bg-emphasis text-muted-color',
             tab.count === 0 && tab.id !== activeGroup ? 'opacity-50' : '',
           ]"
-          @click="selectGroup(tab.id)"
+          @mousedown.prevent
+          @click="pickGroup(tab.id)"
         >
           {{ tab.label }}
           <span v-if="tab.count !== undefined" class="ms-1 opacity-70">{{ tab.count }}</span>
@@ -80,6 +86,7 @@
               type="button"
               tabindex="-1"
               class="normal-case tracking-normal font-normal hover:text-color cursor-pointer"
+              @mousedown.prevent
               @click="clearRecent"
             >
               {{ labels.clearHistory }}
@@ -137,8 +144,18 @@
           data-testid="spotlight-empty"
         >
           <strong class="block text-color mb-1">{{ emptyMessage }}</strong>
-          {{ activeGroup === 'records' ? '' : labels.noResultsHint }}
+          {{ emptyHint }}
         </div>
+      </div>
+
+      <div
+        v-if="notice"
+        class="px-4 py-2 border-t border-surface text-caption whitespace-normal break-words"
+        role="status"
+        data-testid="spotlight-notice"
+      >
+        <i class="pi pi-exclamation-triangle me-1" />
+        {{ notice }}
       </div>
 
       <div
@@ -248,6 +265,9 @@ const props = defineProps({
       noResults: q => `Nothing you can open is named "${q}"`,
       noRecords: q => `No record holds "${q}"`,
       recordsUnavailable: 'Record search is unavailable right now',
+      unavailable: 'Search is unavailable right now',
+      retryHint: 'Press Enter to try again.',
+      kindsFailed: kinds => `Could not be searched just now, so results may be missing: ${kinds}`,
       noResultsHint:
         'Names of screens, projects, modules, pages, automations, agents and people are searched.',
       hints: {
@@ -290,6 +310,10 @@ const recordsSearched = ref('')
 const recordsReachable = ref(false)
 const recordsFailed = ref(false)
 const recordSearch = computed(() => !!props.discovery && recordsReachable.value)
+// whether the last search for names failed outright, and the kinds the
+// server could not search in one that answered
+const searchFailed = ref(false)
+const failedKinds = ref([])
 const recent = ref([])
 
 const searchInputRef = ref(null)
@@ -429,7 +453,23 @@ const emptyMessage = computed(() => {
     return recordHits.value.length ? '' : props.labels.noRecords(term.value)
   }
   const named = activeGroup.value === 'all' ? results.value.counts.all : rows.value.length
-  return named === 0 ? props.labels.noResults(shownTerm.value) : ''
+  if (named !== 0) return ''
+  return searchFailed.value ? props.labels.unavailable : props.labels.noResults(shownTerm.value)
+})
+
+const emptyHint = computed(() => {
+  if (activeGroup.value === 'records') return ''
+  return searchFailed.value ? props.labels.retryHint : props.labels.noResultsHint
+})
+
+// What the list is missing, said under what it does show
+const notice = computed(() => {
+  if (!showing.value || activeGroup.value === 'records') return ''
+  if (searchFailed.value) return emptyMessage.value ? '' : props.labels.unavailable
+  const group = SPOTLIGHT_GROUPS.find(g => g.id === activeGroup.value)
+  const kinds = failedKinds.value.filter(k => !group || group.kinds.includes(k))
+  if (!kinds.length) return ''
+  return props.labels.kindsFailed(kinds.map(k => props.labels.kinds[k] || k).join(', '))
 })
 
 watch(showModal, val => {
@@ -442,6 +482,8 @@ watch(showModal, val => {
   groupHits.value = []
   groupHitsFor.value = ''
   recordHits.value = []
+  searchFailed.value = false
+  failedKinds.value = []
   if (recentStore()) recent.value = loadRecent(recentStore(), recentUser())
 })
 
@@ -457,6 +499,8 @@ watch(term, () => {
     allHits.value = []
     groupHits.value = []
     groupHitsFor.value = ''
+    searchFailed.value = false
+    failedKinds.value = []
     activeGroup.value = 'all'
     activeIndex.value = 0
     return
@@ -494,9 +538,7 @@ function openSearch() {
 
 function onShown() {
   probeRecords()
-  nextTick(() => {
-    searchInputRef.value?.$el?.focus?.() || searchInputRef.value?.focus?.()
-  })
+  nextTick(focusInput)
 }
 
 function closeSearch() {
@@ -540,6 +582,10 @@ function onInputKeydown(e) {
       return
     }
     const newTab = e.metaKey || e.ctrlKey
+    if (searchFailed.value && !activeRow.value) {
+      search()
+      return
+    }
     // Enter ahead of the results opens what the typed query finds
     if (typing.value && shownTerm.value !== term.value) {
       clearTimeout(typingTimer)
@@ -548,6 +594,23 @@ function onInputKeydown(e) {
     }
     if (activeRow.value) openRow(activeRow.value, newTab)
   }
+}
+
+function focusInput() {
+  searchInputRef.value?.$el?.focus?.() || searchInputRef.value?.focus?.()
+}
+
+// While the spotlight is open the keyboard is its box's: focus taken by
+// anything outside it, a sidebar opening behind it say, comes back
+function onFocusOut(e) {
+  if (e.relatedTarget && e.currentTarget.contains(e.relatedTarget)) return
+  nextTick(() => showModal.value && focusInput())
+}
+
+// A filter picked with the pointer leaves the keyboard in the box
+function pickGroup(id) {
+  selectGroup(id)
+  focusInput()
 }
 
 function selectGroup(id) {
@@ -581,12 +644,17 @@ async function search() {
 
   let all = null
   let narrowed = null
+  let failed = false
   try {
     ;[all, narrowed] = await Promise.all(calls.map(c => c.response()))
   } catch (e) {
     if (axios.isCancel(e)) return
+    failed = true
   }
   if (q !== term.value) return
+
+  searchFailed.value = failed
+  failedKinds.value = [...new Set([...(all?.failed || []), ...(narrowed?.failed || [])])]
 
   const moved = shownTerm.value !== q
   allHits.value = all?.set || []

@@ -16,5 +16,8 @@ type (
 
 	SearchResult struct {
 		Set []*SearchHit `json:"set"`
+
+		// kinds whose search broke down, so the set may be missing their hits
+		Failed []string `json:"failed,omitempty"`
 	}
 )

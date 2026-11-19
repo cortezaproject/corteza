@@ -322,9 +322,9 @@
       "t": "2026-11-11"
     },
     "client/web/unify/e2e/sections/shell/spotlight.spec.ts": {
-      "h": "d27e5778592b",
+      "h": "27fdcb31fdf9",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-19"
     },
     "client/web/unify/e2e/sections/shell/toast-stack.spec.ts": {
       "h": "2602860f252c",
@@ -382,9 +382,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "6ef9d65d4679",
+      "h": "5077f9a1be59",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-19"
     },
     "client/web/unify/src/brand-name.test.js": {
       "h": "5a23b22a3d18",
@@ -6337,9 +6337,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/search/CTopbarSearch.vue": {
-      "h": "1a1744a48186",
+      "h": "7ca6d0bd69ed",
       "doc": "lib/vue/src/components/search/search.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-19"
     },
     "lib/vue/src/components/search/index.ts": {
       "h": "3675e24b74a8",

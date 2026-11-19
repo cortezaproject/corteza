@@ -116,6 +116,7 @@ search:
     taq: TAQ
     user: User
     workflow: Workflow
+  kindsFailed: 'Could not be searched just now, so results may be missing: {kinds}'
   label: Search
   noRecords: No record holds "{query}"
   noResults: Nothing you can open is named "{query}"
@@ -128,7 +129,9 @@ search:
   recentlyOpened: Recently opened
   recordRedirectError: Error navigating to record
   recordsUnavailable: Record search is unavailable right now
+  retryHint: Press Enter to try again.
   searchRecords: Search inside records for "{query}"
+  unavailable: Search is unavailable right now
 sessions: Sessions
 taqs: TAQs
 tile:
