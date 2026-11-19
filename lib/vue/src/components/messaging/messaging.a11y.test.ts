@@ -234,6 +234,13 @@ describe('the thread', () => {
     expect(region.text()).toBe('New message from Maja Kovač: Rerun is done.')
   })
 
+  it('titles the drawer at the size the other drawers title theirs', async () => {
+    const w = thread()
+    await settle()
+    const title = w.find('[data-testid="messaging-thread-title"] span')
+    expect(title.classes()).toEqual(expect.arrayContaining(['text-base', 'font-semibold']))
+  })
+
   it('does not announce the messages a conversation opens with', async () => {
     const w = thread('11')
     await settle()

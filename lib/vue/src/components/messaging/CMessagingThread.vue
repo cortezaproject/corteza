@@ -56,7 +56,7 @@
             :class="
               headerTo
                 ? 'block max-w-2xl whitespace-normal break-words text-lg font-semibold leading-tight text-color'
-                : 'text-item-title block'
+                : 'block whitespace-normal break-words text-base font-semibold text-color'
             "
           >
             {{ room ? title : t('messaging.title') }}
