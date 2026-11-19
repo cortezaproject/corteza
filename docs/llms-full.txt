@@ -821,29 +821,39 @@ To promote everything from one instance to another, for example from staging
 to production, export it in one go on the server:
 
 ```sh
-human export instance -o release/
+human export instance -o release/      # a folder
+human export instance -o release.zip   # the same, as one file
 ```
 
-The folder holds:
+Either way the export is a **bundle**:
 
-* `instance.yaml`: everything outside a project. Every namespace with its
-  modules, pages and charts, their permissions and translations, every
-  workflow with its triggers (disabled ones too), and the instance-wide
+* `manifest.json`: what the bundle holds, each file with its size and hash,
+  and the projects that were left out with the reason. A project that was
+  never published has no live version.
+* `resources/instance.yaml`: everything outside a project. Every namespace
+  with its modules, pages and charts, their permissions and translations,
+  every workflow with its triggers (disabled ones too), and the instance-wide
   settings that may travel.
-* `projects/<handle>.json`: one [project package](./projects.md#packages) per
-  project, of its live version. A draft is not exported.
-* `manifest.json`: what the two hold, and the projects that were left out with
-  the reason. A project that was never published has no live version.
+* `projects/<handle>/package.json`: one
+  [project package](./projects.md#packages) per project, of its live version.
+  A draft is not exported.
+* `files/`: the files those projects read, such as the documents of a
+  knowledge base. Each is stored once, named by the hash of its content.
 
-On the target, load the folder:
+A folder is easy to review and to keep under version control; a `.zip` is
+easy to hand over. The folder has to be empty or not exist yet.
+
+On the target, load the folder or the `.zip`:
 
 ```sh
-human import instance release/ --check   # what it would do; writes nothing
-human import instance release/
+human import instance release.zip --check   # what it would do; writes nothing
+human import instance release.zip
 ```
 
+Every file is first checked against the hash its manifest gives, and a bundle
+that does not match is refused.
 Everything is checked first, and nothing is written when anything is refused.
-Then `instance.yaml` is imported, and each package is installed as a draft for
+Then `resources/instance.yaml` is imported, and each package is installed as a draft for
 someone to review and publish:
 
 * A project the target does not have arrives as a new project, under the
@@ -1810,7 +1820,8 @@ only while the project has no draft. Once a draft exists, the band offers
 
 ## Packages
 
-A **package** is one version of a project as a single file. It lets you move a
+A **package** is one version of a project that you can save and install
+elsewhere. It lets you move a
 project from a staging instance to production, hand it to another
 organisation, or keep it as a starting point for new projects.
 
@@ -1819,6 +1830,10 @@ organisation, or keep it as a starting point for new projects.
 * **The build**: the data model, pages, charts, workflows, automations,
   agents, chatbots, knowledge bases, applications, roles and their
   permissions, and labels.
+* **Knowledge**: each knowledge base with its sources and the text indexed
+  from them, so it answers as soon as it is installed. A web page travels as
+  its address. An uploaded file travels when the package is saved as a
+  bundle (see Exporting).
 * **The governance registers**: policies, risk frameworks and scenarios,
   sensitive data, DPIA processes, AI systems, monitoring rules and runtime
   enforcement.
@@ -1833,14 +1848,22 @@ stay on the instance they were issued on.
 ### Exporting
 
 Open the project, open the version picker and choose **Export v…**. A
-package file is saved; it holds the version you are viewing. Exporting needs
-permission to update the project.
+package document (`.json`) is saved; it holds the version you are viewing.
+Exporting needs permission to update the project.
 
 From the command line:
 
 ```sh
-human projects export supplier_onboarding -o supplier-onboarding.package.json
+human projects export supplier_onboarding -o supplier-onboarding.zip
 ```
+
+The output's name decides the form:
+
+| Output                | What is written                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| a name ending `.zip`  | A bundle in one file: the package, and the files it reads, each named by the hash of its content.            |
+| a folder              | The same bundle as a folder, which is easy to review and to keep under version control.                      |
+| a name ending `.json` | The package document alone. Uploaded knowledge files are left out; the text indexed from them still travels. |
 
 ### Installing
 
@@ -1871,17 +1894,22 @@ From the command line:
 
 ```sh
 # Report what the package needs, and install nothing
-human projects install supplier-onboarding.package.json --check
+human projects install supplier-onboarding.zip --check
 
 # Install as a project of its own
-human projects install supplier-onboarding.package.json --owner ana@example.com
+human projects install supplier-onboarding.zip --owner ana@example.com
 
 # Install as the next draft version of a live project
-human projects install supplier-onboarding.package.json --into supplier_onboarding
+human projects install supplier-onboarding.zip --into supplier_onboarding
 ```
 
 `--llm-provider ref=handle` chooses a provider for one the package names;
 `--check` lists each with its `ref`.
+
+The command takes a `.zip`, a folder or a `.json` document. A bundle is
+checked against its manifest before anything is installed. When a knowledge
+source arrives without its file, the install says so: the source keeps its
+indexed text, and uploading the file again lets it be refreshed.
 
 ---
 

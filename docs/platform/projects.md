@@ -101,7 +101,8 @@ only while the project has no draft. Once a draft exists, the band offers
 
 ## Packages
 
-A **package** is one version of a project as a single file. It lets you move a
+A **package** is one version of a project that you can save and install
+elsewhere. It lets you move a
 project from a staging instance to production, hand it to another
 organisation, or keep it as a starting point for new projects.
 
@@ -110,6 +111,10 @@ organisation, or keep it as a starting point for new projects.
 - **The build**: the data model, pages, charts, workflows, automations,
   agents, chatbots, knowledge bases, applications, roles and their
   permissions, and labels.
+- **Knowledge**: each knowledge base with its sources and the text indexed
+  from them, so it answers as soon as it is installed. A web page travels as
+  its address. An uploaded file travels when the package is saved as a
+  bundle (see Exporting).
 - **The governance registers**: policies, risk frameworks and scenarios,
   sensitive data, DPIA processes, AI systems, monitoring rules and runtime
   enforcement.
@@ -124,14 +129,22 @@ stay on the instance they were issued on.
 ### Exporting
 
 Open the project, open the version picker and choose **Export v…**. A
-package file is saved; it holds the version you are viewing. Exporting needs
-permission to update the project.
+package document (`.json`) is saved; it holds the version you are viewing.
+Exporting needs permission to update the project.
 
 From the command line:
 
 ```sh
-human projects export supplier_onboarding -o supplier-onboarding.package.json
+human projects export supplier_onboarding -o supplier-onboarding.zip
 ```
+
+The output's name decides the form:
+
+| Output                | What is written                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| a name ending `.zip`  | A bundle in one file: the package, and the files it reads, each named by the hash of its content.            |
+| a folder              | The same bundle as a folder, which is easy to review and to keep under version control.                      |
+| a name ending `.json` | The package document alone. Uploaded knowledge files are left out; the text indexed from them still travels. |
 
 ### Installing
 
@@ -162,14 +175,19 @@ From the command line:
 
 ```sh
 # Report what the package needs, and install nothing
-human projects install supplier-onboarding.package.json --check
+human projects install supplier-onboarding.zip --check
 
 # Install as a project of its own
-human projects install supplier-onboarding.package.json --owner ana@example.com
+human projects install supplier-onboarding.zip --owner ana@example.com
 
 # Install as the next draft version of a live project
-human projects install supplier-onboarding.package.json --into supplier_onboarding
+human projects install supplier-onboarding.zip --into supplier_onboarding
 ```
 
 `--llm-provider ref=handle` chooses a provider for one the package names;
 `--check` lists each with its `ref`.
+
+The command takes a `.zip`, a folder or a `.json` document. A bundle is
+checked against its manifest before anything is installed. When a knowledge
+source arrives without its file, the install says so: the source keeps its
+indexed text, and uploading the file again lets it be refreshed.

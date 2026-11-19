@@ -174,29 +174,39 @@ To promote everything from one instance to another, for example from staging
 to production, export it in one go on the server:
 
 ```sh
-human export instance -o release/
+human export instance -o release/      # a folder
+human export instance -o release.zip   # the same, as one file
 ```
 
-The folder holds:
+Either way the export is a **bundle**:
 
-- `instance.yaml`: everything outside a project. Every namespace with its
-  modules, pages and charts, their permissions and translations, every
-  workflow with its triggers (disabled ones too), and the instance-wide
+- `manifest.json`: what the bundle holds, each file with its size and hash,
+  and the projects that were left out with the reason. A project that was
+  never published has no live version.
+- `resources/instance.yaml`: everything outside a project. Every namespace
+  with its modules, pages and charts, their permissions and translations,
+  every workflow with its triggers (disabled ones too), and the instance-wide
   settings that may travel.
-- `projects/<handle>.json`: one [project package](./projects.md#packages) per
-  project, of its live version. A draft is not exported.
-- `manifest.json`: what the two hold, and the projects that were left out with
-  the reason. A project that was never published has no live version.
+- `projects/<handle>/package.json`: one
+  [project package](./projects.md#packages) per project, of its live version.
+  A draft is not exported.
+- `files/`: the files those projects read, such as the documents of a
+  knowledge base. Each is stored once, named by the hash of its content.
 
-On the target, load the folder:
+A folder is easy to review and to keep under version control; a `.zip` is
+easy to hand over. The folder has to be empty or not exist yet.
+
+On the target, load the folder or the `.zip`:
 
 ```sh
-human import instance release/ --check   # what it would do; writes nothing
-human import instance release/
+human import instance release.zip --check   # what it would do; writes nothing
+human import instance release.zip
 ```
 
+Every file is first checked against the hash its manifest gives, and a bundle
+that does not match is refused.
 Everything is checked first, and nothing is written when anything is refused.
-Then `instance.yaml` is imported, and each package is installed as a draft for
+Then `resources/instance.yaml` is imported, and each package is installed as a draft for
 someone to review and publish:
 
 - A project the target does not have arrives as a new project, under the
