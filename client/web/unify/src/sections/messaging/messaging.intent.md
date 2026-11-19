@@ -40,7 +40,8 @@ conversations and stands or falls with it.
   picking another replaces the address. An ID that is not one of the person's
   conversations shows nothing of it. The topbar's drawer button and the
   drawer are left out here.
-- `access.js` — `messagingOpen` / `useMessagingOpen`: messaging is not
+- `access.js` — `forgetOnSignOut` resets the chat store when the person
+  signs out. `messagingOpen` / `useMessagingOpen`: messaging is not
   switched off for the instance (`messaging.disabled` in the settings), and
   the application exists, is switched on, and the section gate admits it
   (`$appReachable`). Listing is the app menu's only. The shell mounts the

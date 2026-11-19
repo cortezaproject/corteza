@@ -63,7 +63,8 @@ section.
   reads the room to that point.
 - `watch(roomID)` says a screen shows the room, until the function it
   returns is called: while one does and the tab is visible, an arriving
-  message is marked read (`chatRead`); otherwise it adds to `unread`.
+  message is marked read (`chatRead`); otherwise it adds to `unread`. A room
+  opened while the tab is hidden is read when the tab shows.
   `markRead` is a no-op when nothing is unread, and a failed one is put right
   by the next room list.
 - A realtime message that skips a `seq` re-reads the room's latest page, once
@@ -97,7 +98,7 @@ section.
   JSON, is not held), so a link copied from the page opens nothing elsewhere.
   Only a picture is held as its own type (`safeFileType`); every other file
   is bytes to save, so nothing sent runs on the page. `downloadFile` saves a
-  file under its own name. `reset` lets go of every object URL.
+  file under its own name. `reset` lets go of every object URL, a picture sent from this device included; the shell calls it on sign-out.
 - `nameLinks` asks the server to name links, each once a session, batched
   50 to a call; a failed call leaves its links free to be asked again.
   `linkPreview` is a link as it was named: a link to something the person may

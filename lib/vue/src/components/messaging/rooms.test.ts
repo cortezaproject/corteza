@@ -4,6 +4,7 @@ import {
   fileSize,
   fileType,
   htmlToText,
+  listNames,
   messagePreview,
   otherMemberIDs,
   roomTitle,
@@ -27,13 +28,36 @@ describe('roomTitle', () => {
   it('calls a private conversation by the other people in it', () => {
     const room = { kind: 'direct', name: '', members: members('1', '2', '3') }
     expect(otherMemberIDs(room, '1')).toEqual(['2', '3'])
-    expect(roomTitle(room, '1', find)).toBe('Maja Kovač, luka')
+    expect(roomTitle(room, '1', find, '', 'en')).toBe('Maja Kovač and luka')
+    expect(roomTitle(room, '1', find, '', 'de')).toBe('Maja Kovač und luka')
+    const gone = {
+      kind: 'direct',
+      members: [{ userID: '1' }, { userID: '99', inactive: true, name: 'Bor Novak' }],
+    }
+    expect(roomTitle(gone, '1', find, 'Only you')).toBe('Bor Novak')
   })
 
   it('says so when nobody else is left in a private conversation', () => {
     expect(roomTitle({ kind: 'direct', members: members('1') }, '1', find, 'Only you')).toBe(
       'Only you',
     )
+  })
+})
+
+describe('listNames', () => {
+  it("lists names in the reader's language", () => {
+    expect(listNames(['Ana', 'Maja', 'Luka'], 'en')).toBe('Ana, Maja, and Luka')
+    expect(listNames(['Ana'], 'en')).toBe('Ana')
+  })
+
+  it('joins with commas where the browser cannot list', () => {
+    const ListFormat = Intl.ListFormat
+    ;(Intl as any).ListFormat = undefined
+    try {
+      expect(listNames(['Ana', 'Maja'], 'en')).toBe('Ana, Maja')
+    } finally {
+      ;(Intl as any).ListFormat = ListFormat
+    }
   })
 })
 
@@ -93,11 +117,11 @@ describe('files in the list and the thread', () => {
     )
   })
 
-  it('tags a file by its extension, else by its type, else as File', () => {
+  it("tags a file by its extension, else by its type, else in the reader's word for a file", () => {
     expect(fileType('release-notes-v4.pdf')).toBe('PDF')
     expect(fileType('photo.JPEG')).toBe('JPEG')
     expect(fileType('README', 'text/plain')).toBe('PLAIN')
-    expect(fileType('blob', 'application/octet-stream')).toBe('File')
+    expect(fileType('blob', 'application/octet-stream', 'Datei')).toBe('Datei')
   })
 
   it('gives a file its size in short units', () => {

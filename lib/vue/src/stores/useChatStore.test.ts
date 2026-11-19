@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { createApp } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { mergeMessages, safeFileType, useChatStore, withReaction } from './useChatStore'
@@ -181,6 +181,67 @@ describe('useChatStore', () => {
     store.handleRealtime(arrived(message(4)))
     expect(chatRead).toHaveBeenCalledTimes(1)
     expect(store.unread).toBe(1)
+  })
+
+  describe('while the tab is hidden', () => {
+    let state: DocumentVisibilityState = 'visible'
+    const setVisibility = (next: DocumentVisibilityState) => {
+      state = next
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    beforeEach(() => {
+      state = 'visible'
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => state,
+      })
+    })
+    afterEach(() => {
+      delete (document as any).visibilityState
+    })
+
+    it('does not read a room opened in a background tab until the tab shows', async () => {
+      const chatRead = vi.fn(async () => ({}))
+      const store = await loaded({ chatRead }, [room({ lastSeq: 3, lastReadSeq: 2, unread: 1 })])
+      state = 'hidden'
+
+      const release = store.watch('10')
+      expect(chatRead).not.toHaveBeenCalled()
+      expect(store.unread).toBe(1)
+
+      setVisibility('visible')
+      expect(chatRead).toHaveBeenCalledWith({ roomID: '10', seq: 3 })
+      expect(store.unread).toBe(0)
+      release()
+    })
+
+    it('reads a room opened in a visible tab at once', async () => {
+      const chatRead = vi.fn(async () => ({}))
+      const store = await loaded({ chatRead }, [room({ lastSeq: 3, lastReadSeq: 2, unread: 1 })])
+      store.watch('10')
+      expect(chatRead).toHaveBeenCalledWith({ roomID: '10', seq: 3 })
+    })
+
+    it('stops listening for the tab once no room is on screen', async () => {
+      const chatRead = vi.fn(async () => ({}))
+      const add = vi.spyOn(document, 'addEventListener')
+      const remove = vi.spyOn(document, 'removeEventListener')
+      const store = await loaded({ chatRead }, [room({ lastSeq: 3, lastReadSeq: 2, unread: 1 })])
+      state = 'hidden'
+
+      const one = store.watch('10')
+      const two = store.watch('10')
+      expect(add.mock.calls.filter(c => c[0] === 'visibilitychange')).toHaveLength(1)
+      one()
+      expect(remove.mock.calls.filter(c => c[0] === 'visibilitychange')).toHaveLength(0)
+      two()
+      expect(remove.mock.calls.filter(c => c[0] === 'visibilitychange')).toHaveLength(1)
+
+      setVisibility('visible')
+      expect(chatRead).not.toHaveBeenCalled()
+      add.mockRestore()
+      remove.mockRestore()
+    })
   })
 
   it('reads the latest page again when a message was missed', async () => {
@@ -682,6 +743,29 @@ describe('useChatStore', () => {
       expect(get.mock.calls[0][0]).toBe('/chat/rooms/10/attachments/502/preview')
       expect((get.mock.calls[0] as any)[1].responseType).toBe('blob')
       vi.unstubAllGlobals()
+    })
+
+    it('lets go of every object URL on reset, the pictures sent from this device included', async () => {
+      const get = vi.fn(async () => ({ data: new Blob(['png'], { type: 'image/png' }) }))
+      const createObjectURL = vi.fn(() => 'blob:local/1')
+      const revokeObjectURL = vi.fn()
+      const held = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL }
+      Object.assign(URL, { createObjectURL, revokeObjectURL })
+      const store = await loaded({
+        api: () => ({ get }),
+        chatAttachmentPreviewEndpoint: () => '/p',
+        chatMessageCreate: vi.fn(async () => message(3, ME, { meta: { attachments: [png] } })),
+      })
+      await store.fileURL('10', png, true)
+      await store.post('10', '', [{ ...png, localURL: 'blob:local/sent' }])
+
+      store.reset()
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:local/1')
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:local/sent')
+      expect(store.rooms).toEqual([])
+      Object.assign(URL, held)
     })
 
     it('fetches again after a refusal, which comes back as JSON', async () => {

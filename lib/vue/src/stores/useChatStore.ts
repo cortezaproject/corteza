@@ -253,6 +253,7 @@ export const useChatStore = defineStore('chat', () => {
   async function post(roomID: string, body: string, attachments: any[] = []) {
     const text = body.trim()
     if (!text && !attachments.length) return
+    attachments.forEach(a => a?.localURL && localURLs.add(String(a.localURL)))
     const th = thread(roomID)
     const pendingID = `pending-${++pendingSeq}`
     th.messages = [
@@ -430,11 +431,16 @@ export const useChatStore = defineStore('chat', () => {
     setTimeout(() => URL.revokeObjectURL(href), 10000)
   }
 
+  // Pictures sent from this device, shown from it (`localURL`) after sending.
+  const localURLs = new Set<string>()
+
   function dropFileURLs() {
     for (const url of fileURLs.values()) {
       url.then(u => URL.revokeObjectURL(u)).catch(() => {})
     }
     fileURLs.clear()
+    localURLs.forEach(u => URL.revokeObjectURL(u))
+    localURLs.clear()
   }
 
   // Moves a room's last-message markers forward to a message.
@@ -469,16 +475,36 @@ export const useChatStore = defineStore('chat', () => {
     (onScreen[roomID] || 0) > 0 &&
     (typeof document === 'undefined' || document.visibilityState === 'visible')
 
+  // The rooms on screen, read when the tab becomes visible; listened for
+  // while any room is.
+  function onVisibility() {
+    Object.keys(onScreen).forEach(id => {
+      if (watching(id)) markRead(id)
+    })
+  }
+
+  let hearingVisibility = false
+
+  function hearVisibility(on: boolean) {
+    if (typeof document === 'undefined' || on === hearingVisibility) return
+    hearingVisibility = on
+    if (on) document.addEventListener('visibilitychange', onVisibility)
+    else document.removeEventListener('visibilitychange', onVisibility)
+  }
+
   // A screen showing a room says so while it does; returns the call that
-  // takes it back.
+  // takes it back. The room is read now when the tab is visible, else once
+  // it becomes so.
   function watch(roomID: string): () => void {
     onScreen[roomID] = (onScreen[roomID] || 0) + 1
-    markRead(roomID)
+    hearVisibility(true)
+    if (watching(roomID)) markRead(roomID)
     let done = false
     return () => {
       if (done) return
       done = true
       onScreen[roomID] = Math.max(0, (onScreen[roomID] || 0) - 1)
+      if (!Object.values(onScreen).some(n => n > 0)) hearVisibility(false)
     }
   }
 

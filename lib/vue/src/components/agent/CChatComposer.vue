@@ -83,6 +83,7 @@
         v-model="text"
         :placeholder="placeholder"
         :disabled="disabled"
+        :aria-autocomplete="mentionable.length ? 'list' : undefined"
         :aria-controls="mentions.open.value ? listID : undefined"
         :aria-activedescendant="
           mentions.open.value ? `${listID}-${mentions.active.value}` : undefined

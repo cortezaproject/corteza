@@ -30,3 +30,9 @@ export function useMessagingOpen(reachable) {
       messagingOpen(applications.apps, reachable, $Settings.get('messaging.disabled', false)),
   )
 }
+
+// Signing out forgets the person's conversations and lets go of the files
+// held for them; returns the call that stops listening.
+export function forgetOnSignOut(auth, chat) {
+  return auth?.onLogout?.(() => chat.reset()) || (() => {})
+}

@@ -1,11 +1,11 @@
 <template>
   <Transition
     enter-active-class="transition-transform duration-300 ease-in-out"
-    enter-from-class="translate-x-full"
+    enter-from-class="translate-x-full rtl:-translate-x-full"
     enter-to-class="translate-x-0"
     leave-active-class="transition-transform duration-300 ease-in-out"
     leave-from-class="translate-x-0"
-    leave-to-class="translate-x-full"
+    leave-to-class="translate-x-full rtl:-translate-x-full"
   >
     <div
       v-if="isVisible"
@@ -40,13 +40,13 @@
       <Teleport to="body">
         <Transition
           enter-active-class="transition duration-150 ease-out"
-          enter-from-class="opacity-0 translate-x-2"
+          enter-from-class="opacity-0 translate-x-2 rtl:-translate-x-2"
           leave-active-class="transition duration-100 ease-in"
-          leave-to-class="opacity-0 translate-x-2"
+          leave-to-class="opacity-0 translate-x-2 rtl:-translate-x-2"
         >
           <div
             v-if="listShown"
-            class="fixed z-50 bg-[var(--p-content-background)] border border-surface rounded-xl shadow-[var(--p-overlay-popover-shadow)] overflow-hidden"
+            class="messaging-list-panel fixed z-50 border border-surface rounded-xl overflow-hidden"
             :style="besideStyle"
             data-testid="messaging-list-panel"
           >
@@ -68,6 +68,7 @@ import { useI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { useRightSidebarResize } from '../../composables/useRightSidebarResize'
+import { usePageDirection } from '../../plugins/page-direction'
 import CResizeHandle from '../CResizeHandle.vue'
 import CMessagingRooms from './CMessagingRooms.vue'
 import CMessagingThread from './CMessagingThread.vue'
@@ -106,17 +107,27 @@ const listOpen = ref(false)
 const besideReady = ref(false)
 const listShown = computed(() => isVisible.value && listOpen.value && besideReady.value)
 
-const besideRect = ref({ top: 0, left: 0, height: 0 })
-const besideStyle = computed(() => ({
-  top: `${besideRect.value.top}px`,
-  left: `${Math.max(8, besideRect.value.left - LIST_WIDTH - LIST_GAP)}px`,
-  height: `${besideRect.value.height}px`,
-  width: `${LIST_WIDTH}px`,
-}))
+// The list sits on the drawer's start side: its left left to right, its
+// right right to left.
+const direction = usePageDirection()
+const besideRect = ref({ top: 0, left: 0, right: 0, height: 0 })
+const besideStyle = computed(() => {
+  const r = besideRect.value
+  const left =
+    direction.value === 'rtl'
+      ? Math.min(r.right + LIST_GAP, window.innerWidth - LIST_WIDTH - 8)
+      : Math.max(8, r.left - LIST_WIDTH - LIST_GAP)
+  return {
+    top: `${r.top}px`,
+    left: `${left}px`,
+    height: `${r.height}px`,
+    width: `${LIST_WIDTH}px`,
+  }
+})
 
 function measure() {
   const r = host.value?.getBoundingClientRect()
-  if (r) besideRect.value = { top: r.top, left: r.left, height: r.height }
+  if (r) besideRect.value = { top: r.top, left: r.left, right: r.right, height: r.height }
 }
 
 function toggleList() {
@@ -172,3 +183,11 @@ onBeforeUnmount(() => {
   settle()
 })
 </script>
+
+<style scoped>
+/* The list beside the drawer, in the drawer's own surface and shadow. */
+.messaging-list-panel {
+  background-color: var(--p-content-background);
+  box-shadow: var(--p-overlay-popover-shadow);
+}
+</style>

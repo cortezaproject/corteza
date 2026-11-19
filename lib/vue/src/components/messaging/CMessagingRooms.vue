@@ -45,9 +45,11 @@
           :class="row.active ? 'bg-highlight' : 'hover:bg-emphasis'"
           role="button"
           tabindex="0"
+          :aria-current="row.active ? 'true' : undefined"
           data-testid="messaging-room"
           @click="pick(row.roomID)"
           @keydown.enter.prevent="pick(row.roomID)"
+          @keydown.space.prevent="pick(row.roomID)"
         >
           <CMessagingRoomTile :room="row.room" />
           <div class="min-w-0 flex-1">
@@ -126,7 +128,7 @@ const emit = defineEmits<{
   (_e: 'close'): void
 }>()
 
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const chat = useChatStore()
 const { any: mayStart } = useMessagingStarts()
 const users = useUserStore()
@@ -224,7 +226,7 @@ function rowOf(room: any) {
     // drawn by its tile: a room's icon or initials, a conversation's people
     room,
     title:
-      roomTitle(room, me.value, users.findByID, t('messaging.list.onlyYou')) ||
+      roomTitle(room, me.value, users.findByID, t('messaging.list.onlyYou'), locale.value) ||
       t('messaging.list.unnamed'),
     preview: text ? (author ? `${author}: ${text}` : text) : '',
     unread: room.unread || 0,

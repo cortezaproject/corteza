@@ -23,6 +23,7 @@ touched-by:
   - client/web/unify/src/sections/messaging/index.js
 tests:
   - lib/vue/src/components/messaging/rooms.test.ts
+  - lib/vue/src/components/messaging/messaging.a11y.test.ts
   - lib/vue/src/stores/useChatStore.test.ts
   - lib/vue/src/components/gallery.test.ts
   - client/web/unify/e2e/sections/messaging/reactions.spec.ts
@@ -51,7 +52,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   Private, most recently written first: each row its name (a private
   conversation is named after the other people in it), its tile, its last message as
   one line of plain text behind its author ("Message deleted" for a deleted
-  one), and its unread count, after an outlined @ while the person has an
+  one), and its unread count. The open row is `aria-current`, and Space
+  opens one as Enter does. The count comes after an outlined @ while the person has an
   unread mention bell for it (`useNotificationsStore`). A link into @Human
   in that line reads as its chip's name, or its kind for something the
   person may not read. New
@@ -85,7 +87,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   picked "@Name" still in the text is sent as a mention chip. A chip shows
   its person's picture or initials, the reader's own in the primary colour,
   and a message that names the reader or everyone, written by someone else,
-  has a warm wash and a bar on its left. Every web address in a message is
+  has a warm wash and a bar on its start side. Every web address in a message is
   a link; a link into @Human (one on the webapp's origin) is a chip named by
   the server for the reader (`useChatStore.nameLinks`): the kind's tile, the
   thing's name and where it lives (a record's module, a page's namespace),
@@ -134,7 +136,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 - `CMessagingSidebar.vue` — the drawer (right-sidebar panel `messaging`): one
   thread, with the list in a panel beside it over the page.
 - `CMessagingSidebarButton.vue` — the topbar button, badged with the
-  person's unread messages (99+ above 99).
+  person's unread messages (99+ above 99); its name says the count, and the
+  badge is hidden from a screen reader.
 - `rooms.ts` — naming a conversation, a message as plain text (a files-only
   one as "📎 name" or "📎 n files"), typed text as the rich text a message is
   stored as (its web addresses as links, its picked mentions as chips) and
@@ -158,8 +161,18 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   the message they were looking at. A new message scrolls into view only when
   the reader is at the end or wrote it.
 - A thread on screen counts its room as read (`useChatStore.watch`), a
-  message arriving in it included, and reads it again when the tab becomes
-  visible; a thread that is not mounted reads nothing.
+  message arriving in it included, while the tab is visible; a thread that
+  is not mounted reads nothing.
+- A message someone else sends to the thread on screen is said once to a
+  screen reader (a polite live region); the history, the reader's own
+  messages and an assistant's answers are not.
+- The drawer and its list mirror right to left.
+- In a private conversation whose other person is `inactive` (deleted or
+  suspended) a notice above the box says they will not see new messages; the
+  box stays usable. Room details marks such a person Deactivated, a rounded
+  pill.
+- Names in a row are joined as the locale lists them (`listNames`), and the
+  word for a file comes from the caller's translation.
 - A message that failed to send stays in place, marked, with Try again and
   Discard.
 - Edit and Delete are offered on the person's own sent messages only, never

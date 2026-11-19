@@ -7,10 +7,14 @@
     @dragleave="onDragLeave"
     @drop="onDrop"
   >
+    <!-- What a screen reader is told: messages from others as they arrive -->
+    <div class="sr-only" aria-live="polite" data-testid="messaging-announce">
+      {{ announcement }}
+    </div>
     <!-- Files dragged over the conversation -->
     <div
       v-if="dragging"
-      class="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-border border-2 border-dashed border-primary bg-[var(--p-content-background)] p-4 text-center text-sm font-medium text-primary opacity-95"
+      class="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-border border-2 border-dashed border-primary bg-surface p-4 text-center text-sm font-medium text-primary opacity-95"
       data-testid="messaging-drop"
     >
       {{ t('messaging.files.drop', { room: title }) }}
@@ -144,14 +148,14 @@
               :data-message-id="row.key"
               data-testid="messaging-message"
             >
-              <span v-if="row.grouped" class="w-[34px] shrink-0" aria-hidden="true" />
+              <span v-if="row.grouped" class="message-face shrink-0" aria-hidden="true" />
               <CIconTile
                 v-else-if="row.assistant"
                 :icon="agentKind.icon"
                 :hue="agentKind.hue"
                 tile="soft"
                 size="sm"
-                class="!h-[34px] !w-[34px] shrink-0"
+                class="message-face message-tile shrink-0"
               />
               <CUserAvatar v-else :userID="row.createdBy" size="md" tooltip="" :lift="false" />
               <div class="min-w-0 flex-1">
@@ -192,7 +196,7 @@
                 >
                   <CMentionList
                     v-if="editMentions.open.value"
-                    id="messaging-edit-mentions"
+                    :id="editListID"
                     :items="editMentions.items.value"
                     :active="editMentions.active.value"
                     :label="t('messaging.mentions.list')"
@@ -207,6 +211,13 @@
                     class="w-full resize-none text-sm"
                     :disabled="editSaving"
                     :aria-label="t('messaging.thread.edit')"
+                    aria-autocomplete="list"
+                    :aria-controls="editMentions.open.value ? editListID : undefined"
+                    :aria-activedescendant="
+                      editMentions.open.value
+                        ? `${editListID}-${editMentions.active.value}`
+                        : undefined
+                    "
                     data-testid="messaging-edit-text"
                     @keydown="onEditKeydown"
                     @input="editMentions.update"
@@ -237,10 +248,7 @@
                     </div>
                   </div>
                 </div>
-                <div
-                  v-else-if="row.html && !row.assistant"
-                  class="text-sm break-words [overflow-wrap:anywhere]"
-                >
+                <div v-else-if="row.html && !row.assistant" class="text-sm break-words">
                   <!-- Rich text the server has made safe; sanitised here again -->
                   <div
                     class="message-body rt-content"
@@ -331,7 +339,7 @@
                    hover or keyboard focus -->
               <div
                 v-if="row.canReact && editingID !== row.key"
-                class="absolute -top-3 end-2 z-[1] flex gap-0.5 rounded-border border border-surface bg-[var(--p-content-background)] p-0.5 shadow-sm transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100"
+                class="message-actions absolute -top-3 end-2 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
                 :class="
                   deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0'
                 "
@@ -378,6 +386,15 @@
         </template>
       </div>
 
+      <!-- A private conversation with someone whose account is gone -->
+      <CNotice
+        v-if="inactiveNotice"
+        tone="neutral"
+        class="mx-3 mb-1"
+        data-testid="messaging-inactive"
+      >
+        {{ inactiveNotice }}
+      </CNotice>
       <p
         v-if="uploadsNotice"
         class="m-0 px-4 text-xs text-red-600"
@@ -455,7 +472,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
 import { sanitizeHtml } from '@planetcrust/human-js'
@@ -482,6 +499,7 @@ import CEmojiPicker from '../CEmojiPicker.vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CIconTile from '../card/CIconTile.vue'
 import CEmptyState from '../CEmptyState.vue'
+import CNotice from '../CNotice.vue'
 import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingAssistantCard from './CMessagingAssistantCard.vue'
@@ -490,7 +508,17 @@ import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
 import { emojis as emojiData } from '@tiptap/extension-emoji'
-import { dayKey, dayOf, htmlToText, isDirect, mentionsReader, roomTitle, textToHTML } from './rooms'
+import {
+  dayKey,
+  dayOf,
+  htmlToText,
+  isDirect,
+  listNames,
+  mentionsReader,
+  messagePreview,
+  roomTitle,
+  textToHTML,
+} from './rooms'
 import { useMessagingStarts } from './starts'
 
 // One conversation: its header, its messages oldest first as flat rows, and
@@ -537,9 +565,22 @@ const direct = computed(() => isDirect(room.value))
 const th = computed(() => (props.roomID ? chat.threads[props.roomID] : undefined))
 const title = computed(
   () =>
-    roomTitle(room.value, me.value, users.findByID, t('messaging.list.onlyYou')) ||
+    roomTitle(room.value, me.value, users.findByID, t('messaging.list.onlyYou'), locale.value) ||
     t('messaging.list.unnamed'),
 )
+
+// In a private conversation, the other people whose account is deleted or
+// suspended: writing still works, but they do not read it.
+const inactiveNotice = computed(() => {
+  if (!direct.value) return ''
+  const names = (room.value?.members || [])
+    .filter((m: any) => m.inactive && String(m.userID) !== me.value)
+    .map((m: any) => m.name || personName(String(m.userID)))
+  if (!names.length) return ''
+  return names.length === 1
+    ? t('messaging.thread.inactive', { name: names[0] })
+    : t('messaging.thread.inactivePeople', { names: listNames(names, locale.value) })
+})
 
 // An assistant's answer wears an agent's tile.
 const agentKind = RESOURCE_KINDS['system:agent']
@@ -638,7 +679,7 @@ function reactionPills(groups: any[] | undefined) {
         count: ids.length,
         mine: ids.includes(me.value),
         label: t('messaging.thread.reactedBy', {
-          names: ids.map(personName).join(', '),
+          names: listNames(ids.map(personName), locale.value),
           emoji: g.emoji,
         }),
       }
@@ -805,6 +846,60 @@ watch(
   },
 )
 
+// --- Announcing new messages ---
+// A screen reader hears each message someone else sends while the thread is
+// open, its author and its text, once; never the history a load or paging
+// back brings, and at most the latest few after a gap.
+const ANNOUNCE_MAX = 3
+const announcement = ref('')
+
+const newestSent = computed(() =>
+  (th.value?.messages || []).reduce(
+    (n: number, m: any) => (!m.pending && !m.failed && m.seq > n ? m.seq : n),
+    0,
+  ),
+)
+
+let heardRoom = ''
+// The newest message already heard of; null until the thread has loaded.
+let heardSeq: number | null = null
+
+watch(
+  () => [props.roomID, th.value?.loaded ? newestSent.value : -1] as const,
+  ([roomID, newest]) => {
+    if (roomID !== heardRoom || heardSeq === null || newest < 0) {
+      heardRoom = roomID
+      heardSeq = newest < 0 ? null : newest
+      return
+    }
+    const since = heardSeq
+    heardSeq = Math.max(since, newest)
+    const fresh = (th.value?.messages || []).filter(
+      (m: any) =>
+        m.seq > since &&
+        !m.pending &&
+        !m.failed &&
+        !m.deletedAt &&
+        !m.meta?.assistant &&
+        String(m.createdBy) !== me.value,
+    )
+    if (!fresh.length) return
+    const text = fresh
+      .slice(-ANNOUNCE_MAX)
+      .map((m: any) =>
+        t('messaging.thread.announce', {
+          name: personName(String(m.createdBy)),
+          text: messagePreview(m, count => t('messaging.files.count', { count }, count)),
+        }),
+      )
+      .join(' ')
+    // emptied first, so the same words said twice are heard twice
+    announcement.value = ''
+    nextTick(() => (announcement.value = text))
+  },
+  { immediate: true },
+)
+
 // --- The room on screen ---
 
 let release: (() => void) | null = null
@@ -834,14 +929,7 @@ watch(
   { immediate: true },
 )
 
-// Coming back to the tab reads what arrived meanwhile.
-function onVisible() {
-  if (document.visibilityState === 'visible' && room.value) chat.markRead(props.roomID)
-}
-
-onMounted(() => document.addEventListener('visibilitychange', onVisible))
 onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', onVisible)
   release?.()
   dropUploads(props.roomID)
 })
@@ -987,6 +1075,7 @@ function setEditBox(el: any) {
 }
 
 // The edit box's own @ list, starting from the mentions the message has.
+const editListID = `messaging-edit-mentions-${Math.random().toString(36).slice(2, 9)}`
 const editMentions = useMentionPicker({
   text: editText,
   textarea: () => editBox?.$el,
@@ -1146,12 +1235,27 @@ watch(
 .message-row.is-active {
   background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
 }
+/* A message's React, Edit and Delete show to the keyboard as to the pointer. */
+.message-row:has(:focus-visible) .message-actions {
+  opacity: 1;
+}
+/* The picture beside a message, or the room it leaves in a run: a medium
+   avatar's width, and the assistant's tile that avatar's square. */
+.message-face {
+  width: 34px;
+}
+.message-tile {
+  height: 34px;
+}
 /* A message that calls on the reader, by name or as everyone: a warm wash
-   and a bar on its left, kept under the pointer. Their own chip in it wears
-   the primary colour. */
+   and a bar on its start side, kept under the pointer. Their own chip in it
+   wears the primary colour. */
 .message-row.mentions-me {
   background: color-mix(in srgb, var(--p-amber-400) 12%, transparent);
   box-shadow: inset 3px 0 0 var(--p-amber-500);
+}
+.message-row.mentions-me:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--p-amber-500);
 }
 .message-row.mentions-me:hover,
 .message-row.mentions-me:has(:focus-visible),

@@ -109,11 +109,20 @@
               <CUserAvatar
                 :userID="m.userID"
                 with-name
-                :fallback="t('messaging.details.unknown')"
+                :fallback="m.name || t('messaging.details.unknown')"
               />
             </div>
             <CPill v-if="m.role === 'owner'" class="shrink-0">
               {{ t('messaging.details.owner') }}
+            </CPill>
+            <CPill
+              v-if="m.inactive"
+              tone="neutral"
+              icon="pi pi-ban"
+              class="shrink-0"
+              data-testid="messaging-room-member-inactive"
+            >
+              {{ t('messaging.details.deactivated') }}
             </CPill>
             <Button
               v-if="room.canManageMembers && m.userID !== me"
@@ -246,7 +255,7 @@ const direct = computed(() => isDirect(room.value))
 // Owners first, then in the order people joined.
 const members = computed(() =>
   [...(room.value?.members || [])]
-    .map((m: any) => ({ userID: String(m.userID), role: m.role }))
+    .map((m: any) => ({ userID: String(m.userID), role: m.role, inactive: !!m.inactive }))
     .sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner')),
 )
 

@@ -124,7 +124,7 @@ import { homeHref } from '@/router'
 import { sectionById } from '@/sections'
 import { previewsSwitchedOffApp } from '@/sections/app/preview'
 import { useAssistantOpen } from '@/sections/assistant/access'
-import { useMessagingOpen } from '@/sections/messaging/access'
+import { forgetOnSignOut, useMessagingOpen } from '@/sections/messaging/access'
 import { appDescription } from '@/sections/home/builtinApps'
 import ReminderSidebar from '@/reminders/ReminderSidebar.vue'
 import ReminderToastHost from '@/reminders/ReminderToastHost.vue'
@@ -230,6 +230,7 @@ const assistantOpen = useAssistantOpen(appReachable)
 // topbar's unread count.
 const messagingOpen = useMessagingOpen(appReachable)
 watch(messagingOpen, open => open && chatStore.loadRooms().catch(() => {}), { immediate: true })
+const offSignOut = forgetOnSignOut($Auth, chatStore)
 
 const route = useRoute()
 const router = useRouter()
@@ -580,5 +581,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
   realtimeClient?.disconnect?.()
   reminderStore.dispose()
+  offSignOut()
 })
 </script>

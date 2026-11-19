@@ -41,13 +41,13 @@
     <div
       v-for="f in others"
       :key="f.attachmentID"
-      class="flex max-w-xs items-center gap-2 rounded-border border border-surface bg-[var(--p-content-background)] py-1.5 ps-1.5 pe-1"
+      class="flex max-w-xs items-center gap-2 rounded-border border border-surface bg-surface py-1.5 ps-1.5 pe-1"
       data-testid="messaging-attachment-file"
       :data-name="f.name"
     >
       <CTypeChip :icon="fileKind.icon" :label="typeOf(f)" />
       <span class="flex min-w-0 flex-1 flex-col">
-        <span class="text-sm font-medium whitespace-normal break-words [overflow-wrap:anywhere]">
+        <span class="text-sm font-medium whitespace-normal break-words">
           {{ f.name }}
         </span>
         <span class="text-caption">{{ sizeOf(f.size) }}</span>
@@ -171,7 +171,7 @@ function boxOf(p: any) {
   return { width: side(w), height: side(h) }
 }
 
-const typeOf = (f: any) => fileType(f.name, f.mimetype)
+const typeOf = (f: any) => fileType(f.name, f.mimetype, t('messaging.files.file'))
 const sizeOf = (bytes: number) => fileSize(bytes, locale.value)
 
 const shown = ref<any>(null)

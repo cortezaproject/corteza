@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { messagingOpen } from './access'
+import { describe, expect, it, vi } from 'vitest'
+import { forgetOnSignOut, messagingOpen } from './access'
 
 const app = (over = {}) => ({ enabled: true, unify: { url: 'messaging/' }, ...over })
 const yes = () => true
@@ -36,5 +36,29 @@ describe('messagingOpen', () => {
     expect(messagingOpen([app({ unify: { url: 'messaging/', listed: false } })], yes, false)).toBe(
       true,
     )
+  })
+})
+
+describe('forgetOnSignOut', () => {
+  it('resets the conversations when the person signs out, until it is stopped', () => {
+    const listeners = []
+    const auth = {
+      onLogout: fn => {
+        listeners.push(fn)
+        return () => listeners.splice(listeners.indexOf(fn), 1)
+      },
+    }
+    const chat = { reset: vi.fn() }
+
+    const off = forgetOnSignOut(auth, chat)
+    listeners.forEach(fn => fn())
+    expect(chat.reset).toHaveBeenCalledTimes(1)
+
+    off()
+    expect(listeners).toHaveLength(0)
+  })
+
+  it('does nothing without a sign-in to listen to', () => {
+    expect(() => forgetOnSignOut(null, { reset: vi.fn() })()).not.toThrow()
   })
 })

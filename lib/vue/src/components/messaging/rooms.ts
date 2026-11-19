@@ -17,15 +17,38 @@ export function otherMemberIDs(room: any, me: string): string[] {
     .filter((id: string) => id && id !== String(me))
 }
 
+// Names as one list in the reader's language ("Ana, Maja and Luka"); joined
+// with commas where the browser cannot.
+export function listNames(names: string[], locale?: string): string {
+  try {
+    return new Intl.ListFormat(locale || undefined, { type: 'conjunction' }).format(names)
+  } catch {
+    return names.join(', ')
+  }
+}
+
+// The name the room itself holds for a person whose account is deleted or
+// suspended, whom the list of people no longer has.
+export function inactiveName(room: any, userID: string): string {
+  const m = (room?.members || []).find((x: any) => String(x.userID) === String(userID))
+  return m?.inactive ? String(m.name || '') : ''
+}
+
 // What a conversation is called: a room by its name, a private conversation
 // by the people in it other than the reader.
-export function roomTitle(room: any, me: string, findUser: FindUser, alone = ''): string {
+export function roomTitle(
+  room: any,
+  me: string,
+  findUser: FindUser,
+  alone = '',
+  locale?: string,
+): string {
   if (!room) return ''
   if (!isDirect(room)) return room.name || ''
   const names = otherMemberIDs(room, me)
-    .map(id => userDisplayName(findUser(id)))
+    .map(id => userDisplayName(findUser(id)) || inactiveName(room, id))
     .filter(Boolean)
-  return names.join(', ') || alone
+  return names.length ? listNames(names, locale) : alone
 }
 
 // A message as one line of plain text, for the list: its text, or else its
@@ -38,14 +61,15 @@ export function messagePreview(message: any, filesLabel?: (_count: number) => st
   return `📎 ${filesLabel ? filesLabel(files.length) : files.length}`
 }
 
-// What a file is, as a short tag: its extension, or File.
-export function fileType(name: string, mimetype = ''): string {
+// What a file is, as a short tag: its extension, its type's own short name,
+// or `unknown` (the reader's word for a file).
+export function fileType(name: string, mimetype = '', unknown = ''): string {
   const ext = /\.([a-z0-9]{1,5})$/i.exec(String(name || ''))?.[1]
   if (ext) return ext.toUpperCase()
   const sub = String(mimetype)
     .split('/')[1]
     ?.split(/[;+.-]/)[0]
-  return sub && sub.length <= 5 && sub !== 'octet' ? sub.toUpperCase() : 'File'
+  return sub && sub.length <= 5 && sub !== 'octet' ? sub.toUpperCase() : unknown
 }
 
 // A file's size in the reader's notation: 40 B, 840 kB, 1.2 MB.

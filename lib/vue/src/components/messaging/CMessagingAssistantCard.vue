@@ -44,7 +44,7 @@
         @click="open = !open"
       >
         <i
-          :class="['pi text-[0.625rem] me-1', open ? 'pi-chevron-down' : 'pi-chevron-right']"
+          :class="['pi text-xs me-1', open ? 'pi-chevron-down' : 'pi-chevron-right']"
           aria-hidden="true"
         />
         {{ summary }}
@@ -70,7 +70,7 @@
       <!-- Markdown, rendered here with no HTML, picture or class of its own -->
       <div
         v-else
-        class="assistant-answer rt-content break-words [overflow-wrap:anywhere]"
+        class="assistant-answer rt-content break-words"
         data-testid="messaging-assistant-answer"
         v-html="answer"
         @click="emit('link', $event)"

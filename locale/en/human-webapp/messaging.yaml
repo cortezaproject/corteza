@@ -15,6 +15,7 @@ assistant:
   steps: "{count} step | {count} steps"
   workedFor: Worked for {time}
   working: Working… {time}
+button: "Messaging | Messaging, {count} unread message | Messaging, {count} unread messages"
 details:
   add: Add a person
   assistant:
@@ -26,6 +27,7 @@ details:
     other: An assistant you may not run
     ownContext: This room sets how much it reads
     ownContextHelp: Off, it is given as many earlier messages as the instance sets.
+  deactivated: Deactivated
   directTitle: Conversation details
   failed: That could not be saved. Try again.
   leave: Leave room
@@ -55,6 +57,7 @@ files:
   download: Download {name}
   downloadFailed: The file could not be downloaded. Try again.
   drop: Drop files to attach them to your message in {room}
+  file: File
   open: Open {name} at full size
   remove: Remove
   save: Download
@@ -107,6 +110,7 @@ new:
   title: New conversation
   tooMany: A private conversation holds at most {max} other people. Start a room for a larger group.
 thread:
+  announce: "New message from {name}: {text}"
   changeFailed: That could not be saved. Try again.
   delete: Delete message
   deleteConfirm: Delete this message for everyone? Its text is gone for good.
@@ -117,6 +121,8 @@ thread:
   editedAt: Edited {time}
   editHint: Enter to save · Esc to cancel
   empty: No messages yet. Write the first one below.
+  inactive: "{name}'s account is no longer active. You can still write here, but they will not see new messages."
+  inactivePeople: "{names} no longer have an active account. You can still write here, but they will not see new messages."
   none: Pick a conversation from the list, or start a new one.
   noneNoStart: Pick a conversation from the list.
   notSent: This message was not sent.
