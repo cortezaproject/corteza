@@ -369,18 +369,46 @@ func (u UnresolvedRef) String() string {
 	}
 }
 
-func unresolvedErr(p envoyx.EncodeParams, missing []UnresolvedRef) error {
+// UnresolvedRefsError refuses a workflow or a trigger whose references
+// neither the import nor this instance holds
+type UnresolvedRefsError struct {
+	// Holder names what holds the references, as a person would
+	Holder  string
+	Missing []UnresolvedRef
+}
+
+// List is the missing references, one after another
+func (e UnresolvedRefsError) List() string {
+	ss := make([]string, len(e.Missing))
+	for i, m := range e.Missing {
+		ss[i] = m.String()
+	}
+	return strings.Join(ss, "; ")
+}
+
+func (e UnresolvedRefsError) Error() string {
+	return "not found in the import or on this instance: " + e.List()
+}
+
+func unresolvedErr(p envoyx.EncodeParams, holder string, missing []UnresolvedRef) error {
 	if len(missing) == 0 {
 		return nil
 	}
 	if allow, _ := p.Params[paramsKeyAllowUnresolved].(bool); allow {
 		return nil
 	}
-	ss := make([]string, len(missing))
-	for i, m := range missing {
-		ss[i] = m.String()
+	return UnresolvedRefsError{Holder: holder, Missing: missing}
+}
+
+// workflowHolder names a workflow by its handle, its name or its ID
+func workflowHolder(wf *types.Workflow) string {
+	switch {
+	case wf.Handle != "":
+		return fmt.Sprintf("workflow %q", wf.Handle)
+	case wf.Meta != nil && wf.Meta.Name != "":
+		return fmt.Sprintf("workflow %q", wf.Meta.Name)
 	}
-	return fmt.Errorf("not found in the import or on this instance: %s", strings.Join(ss, "; "))
+	return fmt.Sprintf("workflow %d", wf.ID)
 }
 
 // resolveFn returns the ID a reference stands for here (see refResolver.resolve)
@@ -568,7 +596,7 @@ func (e StoreEncoder) resolveWorkflowRefs(ctx context.Context, p envoyx.EncodePa
 		missing = append(missing, *m)
 	}
 
-	return unresolvedErr(p, missing)
+	return unresolvedErr(p, workflowHolder(wf), missing)
 }
 
 // resolveTriggerRefs points the trigger's module and namespace constraints at
@@ -584,5 +612,5 @@ func (e StoreEncoder) resolveTriggerRefs(ctx context.Context, p envoyx.EncodePar
 	if err != nil {
 		return
 	}
-	return unresolvedErr(p, missing)
+	return unresolvedErr(p, fmt.Sprintf("the %s trigger on %s", t.EventType, t.ResourceType), missing)
 }

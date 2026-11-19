@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -153,6 +154,9 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 			return errCheckOnly
 		}
 		if err = svc.Encode(ctx, ep, gg); err != nil {
+			if un := (automationEnvoy.UnresolvedRefsError{}); errors.As(err, &un) {
+				err = &importRefusal{fmt.Sprintf("references not found in the import or on this instance (import with --allow-unresolved to keep them as they are):\n  %s: %s", un.Holder, un.List())}
+			}
 			return
 		}
 		if err = workflows.ReplaceTriggers(ctx, s, false); err != nil {
@@ -176,11 +180,20 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 	if checked {
 		return report, nil
 	}
+	// the refusal as it was raised, without what the store wrapped it in
+	if r := (*importRefusal)(nil); errors.As(err, &r) {
+		err = r
+	}
 	if err == nil {
 		report.Workflows = workflows.Result()
 	}
 	return
 }
+
+// importRefusal is a refusal worded for the person running the import
+type importRefusal struct{ msg string }
+
+func (r *importRefusal) Error() string { return r.msg }
 
 // transactional tells whether the store runs a transaction it can roll back
 func transactional(ctx context.Context, s store.Storer) (yes bool) {

@@ -599,3 +599,31 @@ workflow:
 	req.NoError(promoCLIImport(ctx, t, src, commands.ImportOptions{CopyExistingWorkflows: true}))
 	req.Len(wfAll(ctx, t, ""), 4)
 }
+
+func TestWorkflowTransferCLINamesTheWorkflowItRefuses(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	const src = `
+workflow:
+  - id: 424242424242420201
+    enabled: true
+    meta: { name: Recalculate the total }
+    steps:
+      - id: 11
+        kind: function
+        ref: composeRecordsLookup
+        arguments:
+          - { target: namespace, type: Handle, value: nowhere }
+`
+	cleanup(t)
+	err := promoCLIImport(ctx, t, src, commands.ImportOptions{})
+	req.Error(err)
+	req.Contains(err.Error(), `workflow "Recalculate the total": step 11 argument namespace: namespace "nowhere"`)
+	req.Contains(err.Error(), "--allow-unresolved")
+	req.NotContains(err.Error(), "corteza::")
+	req.NotContains(err.Error(), "failed to")
+	req.Empty(wfAll(ctx, t, ""))
+}
