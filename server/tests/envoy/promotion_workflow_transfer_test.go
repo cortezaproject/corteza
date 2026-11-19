@@ -576,3 +576,26 @@ func TestWorkflowTransferCLIPanicIgnoresAProjectsHandle(t *testing.T) {
 	req.NoError(promoCLIImport(ctx, t, src, commands.ImportOptions{Envoy: envoyx.EnvoyConfig{MergeAlg: envoyx.OnConflictSkip}}))
 	req.NotNil(wfOne(ctx, t, "wf_shared"), "skipping what exists still creates what only a project holds")
 }
+
+func TestWorkflowTransferWithoutAHandleIsFoundAgain(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	// two workflows with no handle and the same name, as a builder leaves them
+	const src = `
+workflow:
+  - { id: 424242424242420101, enabled: true, meta: { name: Test }, steps: [{ id: 1, kind: termination }] }
+  - { id: 424242424242420102, enabled: true, meta: { name: Test }, steps: [{ id: 1, kind: termination }] }
+`
+	cleanup(t)
+	for i := 0; i < 2; i++ {
+		req.NoError(promoCLIImport(ctx, t, src, commands.ImportOptions{}))
+		req.Len(wfAll(ctx, t, ""), 2, "import %d", i+1)
+	}
+
+	// a copy is a workflow of its own
+	req.NoError(promoCLIImport(ctx, t, src, commands.ImportOptions{CopyExistingWorkflows: true}))
+	req.Len(wfAll(ctx, t, ""), 4)
+}

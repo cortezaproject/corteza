@@ -301,6 +301,30 @@ func fileWorkflows(nodes envoyx.NodeSet) (entries []*workflowEntry, orphans envo
 	return
 }
 
+// newID is the ID a workflow new to this instance takes: the one the file
+// knows it by while no workflow here has it, so the next import of the file
+// finds it again even without a handle; a copy always takes a new one
+func (e *workflowEntry) newID(ctx context.Context, s store.Storer) (uint64, error) {
+	if e.mode == WorkflowModeCopy {
+		return id.Next(), nil
+	}
+
+	ids, _ := e.node.Identifiers.Idents()
+	for _, i := range ids {
+		if i == 0 {
+			continue
+		}
+		_, err := store.LookupAutomationWorkflowByID(ctx, s, i)
+		if err == store.ErrNotFound {
+			return i, nil
+		}
+		if err != nil {
+			return 0, err
+		}
+	}
+	return id.Next(), nil
+}
+
 // instanceWorkflow finds the workflow of no project the node names, by ID
 // first, then by handle, whatever its state short of deleted
 func instanceWorkflow(ctx context.Context, s store.Storer, n *envoyx.Node) (*types.Workflow, error) {
@@ -708,7 +732,9 @@ func (wi *WorkflowImport) Settle(ctx context.Context, s store.Storer, userID uin
 				stored[t.ID] = t
 			}
 		} else {
-			wf.ID = id.Next()
+			if wf.ID, err = e.newID(ctx, s); err != nil {
+				return
+			}
 			wf.TenantID = 0
 			wf.CreatedAt = now
 			wf.CreatedBy = userID
