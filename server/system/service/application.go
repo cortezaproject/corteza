@@ -73,9 +73,14 @@ func Application(s store.Storer, ac applicationAccessController, al actionlog.Re
 }
 
 func (svc *application) onSearch(ctx context.Context, af types.ApplicationFilter, aProps *applicationActionProps) (aa types.ApplicationSet, f types.ApplicationFilter, err error) {
+	// a caller's own check narrows what the access check lets through
+	own := af.Check
 	af.Check = func(res *types.Application) (bool, error) {
 		if !svc.ac.CanReadApplication(ctx, res) {
 			return false, nil
+		}
+		if own != nil {
+			return own(res)
 		}
 		return true, nil
 	}

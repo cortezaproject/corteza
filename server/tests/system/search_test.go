@@ -315,3 +315,29 @@ func TestSearchTakesWildcardCharactersLiterally(t *testing.T) {
 	find("n%d")
 	find("0_a")
 }
+
+// Applications the search leaves out do not use up the limit.
+func TestSearchFillsItsLimitPastApplicationsItLeavesOut(t *testing.T) {
+	h := newHelper(t)
+	h.clearApplications()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "applications.search")
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read")
+
+	word := "Redstart" + rs()
+	for i := 0; i < 4; i++ {
+		off := h.repoMakeSearchableApplication(fmt.Sprintf("%s off %d", word, i))
+		off.Enabled = false
+		h.a.NoError(store.UpdateApplication(context.Background(), service.DefaultStore, off))
+	}
+	for i := 0; i < 3; i++ {
+		h.repoMakeSearchableApplication(fmt.Sprintf("%s on %d", word, i))
+	}
+
+	out, err := service.DefaultSearch.Find(h.secCtx(), word, []string{"application"}, 3)
+	h.a.NoError(err)
+	h.a.Len(out.Set, 3)
+	for _, hit := range out.Set {
+		h.a.Contains(hit.Name, " on ")
+	}
+}

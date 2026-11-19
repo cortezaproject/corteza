@@ -121,6 +121,18 @@ func SearchSnippet(text, query string) string {
 	return out
 }
 
+// searchApplicationLink is where an application opens: at its section, or at
+// its own page when it is a custom one; empty when it has nowhere to open
+func searchApplicationLink(r *types.Application) string {
+	if section := r.SectionURL(); section != "" {
+		return strings.TrimRight(weburl.Base(), "/") + "/" + section
+	}
+	if r.Unify != nil && r.Unify.Kind == "custom" {
+		return weburl.CustomApplication(r.ID)
+	}
+	return ""
+}
+
 // SearchLink turns a weburl link into the path the webapp's router takes
 func SearchLink(link string) string {
 	return strings.TrimPrefix(link, strings.TrimRight(weburl.Base(), "/"))
@@ -248,21 +260,16 @@ func init() {
 	paging := func(limit uint) filter.Paging { return filter.Paging{Limit: limit} }
 
 	RegisterSearchKind("application", "applications.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
-		set, _, err := DefaultApplication.Search(ctx, types.ApplicationFilter{Query: q, Paging: paging(limit)})
+		// one that is switched off or has nowhere to open is left out before
+		// the limit is counted
+		set, _, err := DefaultApplication.Search(ctx, types.ApplicationFilter{
+			Query:  q,
+			Paging: paging(limit),
+			Check: func(r *types.Application) (bool, error) {
+				return r.Enabled && searchApplicationLink(r) != "", nil
+			},
+		})
 		for _, r := range set {
-			if !r.Enabled {
-				continue
-			}
-			// an application opens at its section, or at its own page when
-			// it is a custom one; any other has nowhere to open
-			var link string
-			if section := r.SectionURL(); section != "" {
-				link = strings.TrimRight(weburl.Base(), "/") + "/" + section
-			} else if r.Unify != nil && r.Unify.Kind == "custom" {
-				link = weburl.CustomApplication(r.ID)
-			} else {
-				continue
-			}
 			var icon, color, image, logo string
 			if r.Meta != nil {
 				icon, color = r.Meta.Icon, r.Meta.Color
@@ -270,7 +277,7 @@ func init() {
 			if r.Unify != nil {
 				image, logo = r.Unify.Icon, r.Unify.Logo
 			}
-			hits = append(hits, SearchTile(&types.SearchHit{Name: r.Name, Link: link}, icon, color, image, logo))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: r.Name, Link: searchApplicationLink(r)}, icon, color, image, logo))
 		}
 		return hits, err
 	})

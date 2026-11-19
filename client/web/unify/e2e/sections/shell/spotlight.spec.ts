@@ -370,5 +370,15 @@ test('the Page keys move a page of rows at a time', async ({ page }) => {
   await expect(activeRow(page)).toContainText('Dunnock 8')
   await page.keyboard.press('PageUp')
   await expect(activeRow(page)).toContainText('Dunnock 3')
+  await page.keyboard.press('Control+End')
+  await expect(activeRow(page)).toContainText('Dunnock 8')
+  await page.keyboard.press('Control+Home')
+  await expect(activeRow(page)).toContainText('Dunnock 1')
+
+  // above any dialog the page behind may open after it
+  const layer = await page
+    .locator('.p-dialog-mask', { has: page.getByTestId('spotlight') })
+    .evaluate(el => Number(getComputedStyle(el).zIndex))
+  expect(layer).toBe(1150)
   await expect(page.getByTestId('spotlight-input')).toBeFocused()
 })

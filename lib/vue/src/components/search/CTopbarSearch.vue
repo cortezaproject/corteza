@@ -7,6 +7,7 @@
     position="top"
     :style="{ marginTop: '24vh', width: '640px', maxWidth: '95vw' }"
     :pt="{
+      mask: { class: 'c-spotlight-layer' },
       header: { class: 'hidden' },
       content: { class: '!p-0 overflow-hidden' },
     }"
@@ -656,6 +657,14 @@ function onInputKeydown(e) {
     return
   }
 
+  // with Ctrl or ⌘, Home and End go to the first and last row; alone they
+  // move the caret in the box
+  if ((e.key === 'Home' || e.key === 'End') && (e.metaKey || e.ctrlKey)) {
+    e.preventDefault()
+    activeIndex.value = e.key === 'Home' ? 0 : Math.max(0, rows.value.length - 1)
+    return
+  }
+
   if (e.key === 'PageDown' || e.key === 'PageUp') {
     e.preventDefault()
     activeIndex.value = pageStep(activeIndex.value, rows.value.length, e.key === 'PageDown')
@@ -889,3 +898,10 @@ async function openRow(row, newTab = false) {
 
 defineExpose({ open: openSearch, visible: showModal })
 </script>
+
+<style>
+/* Over a dialog the page behind opens after the spotlight, under the toasts */
+.c-spotlight-layer {
+  z-index: 1150 !important;
+}
+</style>
