@@ -188,10 +188,30 @@ The folder holds:
 - `manifest.json`: what the two hold, and the projects that were left out with
   the reason. A project that was never published has no live version.
 
-On the target, load the file with `human import release/instance.yaml`, then
-install each package with `human projects install`, with `--into` for a project
-the target already has. Each project arrives as a draft for someone to review
-and publish.
+On the target, load the folder:
+
+```sh
+human import instance release/ --check   # what it would do; writes nothing
+human import instance release/
+```
+
+Everything is checked first, and nothing is written when anything is refused.
+Then `instance.yaml` is imported, and each package is installed as a draft for
+someone to review and publish:
+
+- A project the target does not have arrives as a new project, under the
+  handle it has on the source.
+- A project the target has, found by that handle, gets the package as its
+  next draft version.
+- A project that already has an open draft on the target, or that is there but
+  was never published, is refused and named. Publish or discard the draft,
+  then run the import again.
+
+`--prune` removes what the updated namespaces hold beyond the file,
+`--allow-unresolved` keeps references the target cannot resolve, and `--owner`
+names who owns the projects that are new. The file and each package are
+written separately: if a package fails after the check, the command says what
+was already written.
 
 ## How people use an app
 
