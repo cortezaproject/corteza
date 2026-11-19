@@ -99,7 +99,15 @@ func (ctrl *Settings) Set(ctx context.Context, r *request.SettingsSet) (interfac
 //
 // This is available to all authenticated users
 func (ctrl *Settings) Current(ctx context.Context, r *request.SettingsCurrent) (interface{}, error) {
-	return service.CurrentSettings.WithDefaults(), nil
+	return currentSettings(service.CurrentSettings), nil
+}
+
+// currentSettings are the settings every signed-in person reads, on a copy:
+// without whose access answers to @Human are read with.
+func currentSettings(s *types.AppSettings) *types.AppSettings {
+	out := s.WithDefaults()
+	out.Messaging.Assistant.RunAs = ""
+	return out
 }
 
 // Encryption is how the server protects data in transit and at rest
