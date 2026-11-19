@@ -1841,6 +1841,9 @@ organisation, or keep it as a starting point for new projects.
   permitted AI providers.
 * **User groups**: the project's own groups and the roles they give. A group
   arrives empty; the people in it stay where they are.
+* **Translations** of the project's modules, fields, pages and charts.
+* **Files shown on pages**: the files of a page's file block travel when the
+  package is saved as a bundle.
 * **The privacy notice** as it last stood.
 
 A package never holds members, end users, requests, sign-offs or records, and
@@ -1861,11 +1864,11 @@ human projects export supplier_onboarding -o supplier-onboarding.zip
 
 The output's name decides the form:
 
-| Output                | What is written                                                                                              |
-| --------------------- | ------------------------------------------------------------------------------------------------------------ |
-| a name ending `.zip`  | A bundle in one file: the package, and the files it reads, each named by the hash of its content.            |
-| a folder              | The same bundle as a folder, which is easy to review and to keep under version control.                      |
-| a name ending `.json` | The package document alone. Uploaded knowledge files are left out; the text indexed from them still travels. |
+| Output                | What is written                                                                                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a name ending `.zip`  | A bundle in one file: the package, and the files it reads, each named by the hash of its content.                                                    |
+| a folder              | The same bundle as a folder, which is easy to review and to keep under version control.                                                              |
+| a name ending `.json` | The package document alone. Uploaded knowledge files and the files shown on pages are left out; the text indexed from knowledge files still travels. |
 
 ### Installing
 
@@ -1912,6 +1915,8 @@ The command takes a `.zip`, a folder or a `.json` document. A bundle is
 checked against its manifest before anything is installed. When a knowledge
 source arrives without its file, the install says so: the source keeps its
 indexed text, and uploading the file again lets it be refreshed.
+A page whose file did not arrive is named too, and its file block is left
+empty.
 
 ---
 
