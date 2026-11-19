@@ -870,6 +870,61 @@ names who owns the projects that are new. The file and each package are
 written separately: if a package fails after the check, the command says what
 was already written.
 
+### Exporting one thing
+
+A release is often one module or one page, not the whole instance. On the
+server, name a namespace, module, page, chart or workflow that lives outside a
+project, and export it as a bundle:
+
+```sh
+human export module crm/deal -o deal.zip               # with what it refers to
+human export module crm/deal --alone -o deal.zip       # just the module
+human export module crm/deal --everything -o crm.zip   # its whole namespace
+human export namespace crm -o crm/
+human export workflow notify_owner -o notify.zip
+```
+
+A module, page or chart is named by its namespace's short name, a slash and
+its own handle; a page without a handle by its ID. How much comes along is the
+**depth**:
+
+* **With what it refers to**, the default. The resource, the parts that cannot
+  exist without it, and everything it refers to, followed until nothing new is
+  found. A module brings its fields, the modules its record fields point at
+  and its record pages. A page brings its layouts and child pages, and the
+  modules and charts its blocks show. A chart brings the modules it reports
+  on. A workflow brings its triggers and the modules and namespaces its steps
+  name. A namespace brings everything in it and the workflows that work on it.
+* **`--alone`**. The resource and its parts only. What it refers to stays
+  behind, and the target has to hold it already.
+* **`--everything`**. The whole namespace the resource is in.
+
+References are followed one way: a module brings what it points at, not
+everything that points at it. `--without module:crm/account` leaves something
+out even when it is referred to; it becomes something the target has to hold.
+
+The command lists, and `manifest.json` records under `resources/selection.yaml`:
+
+* `holds`: what the bundle carries;
+* `requires`: what it refers to and does not carry. The target has to hold
+  these under the same handles, and the import is refused when it does not;
+* `usedBy`: what on the source uses these resources and was left out, such as
+  a page that lists the module's records. Export those too if they changed.
+
+Permissions and translations of what the bundle holds come with it. Records
+do not.
+
+`human import instance deal.zip --check`, then without `--check`, loads it on
+the target. Only what the bundle holds is created or updated; everything else
+in the namespace stays as it is, so `--prune` is refused for such a bundle.
+
+Over the API, `GET /api/compose/namespace/export/bundle.zip` returns the same
+`.zip`. `select` names what to export, as `module:crm/deal`, `namespace:crm` or
+`workflow:notify_owner`, and may be repeated; `depth` is `alone`, `related`
+(the default) or `everything`; `without` is written as `select` is. It needs
+permission to export each namespace a resource comes from and to read each
+workflow, and carries permissions only for someone who may grant them.
+
 ## How people use an app
 
 An end user never sees modules or the page builder. They open the app from the
