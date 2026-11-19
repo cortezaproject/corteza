@@ -17,7 +17,9 @@ type (
 		ProjectRequestID []uint64 `json:"projectRequestID"`
 		TenantID         uint64   `json:"tenantID,string,omitempty"`
 		ProjectID        uint64   `json:"projectID,string,omitempty"`
-		RevisionID       uint64   `json:"revisionID,string,omitempty"`
+		// narrows to items of any of these projects
+		ProjectIDs []uint64 `json:"-"`
+		RevisionID uint64   `json:"revisionID,string,omitempty"`
 		// Only those tagged with this version: raised on it, or carried over
 		// to it. The service turns it into RevisionIDs and LastRevisionIDs.
 		VersionID       uint64   `json:"versionID,string,omitempty"`

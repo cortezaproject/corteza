@@ -2172,6 +2172,10 @@ func ProjectAiSystemFilter(d drivers.Dialect, f systemType.ProjectAiSystemFilter
 		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
 	}
 
+	if len(f.ProjectIDs) > 0 {
+		ee = append(ee, goqu.C("rel_project").In(f.ProjectIDs))
+	}
+
 	if val := strings.TrimSpace(f.Handle); len(val) > 0 {
 		ee = append(ee, goqu.C("handle").Eq(f.Handle))
 	}
@@ -2543,6 +2547,10 @@ func ProjectPolicyFilter(d drivers.Dialect, f systemType.ProjectPolicyFilter) (e
 		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
 	}
 
+	if len(f.ProjectIDs) > 0 {
+		ee = append(ee, goqu.C("rel_project").In(f.ProjectIDs))
+	}
+
 	if val := strings.TrimSpace(f.Category); len(val) > 0 {
 		ee = append(ee, goqu.C("category").Eq(f.Category))
 	}
@@ -2666,6 +2674,10 @@ func ProjectRequestFilter(d drivers.Dialect, f systemType.ProjectRequestFilter) 
 
 	if f.ProjectID > 0 {
 		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if len(f.ProjectIDs) > 0 {
+		ee = append(ee, goqu.C("rel_project").In(f.ProjectIDs))
 	}
 
 	if f.RevisionID > 0 {

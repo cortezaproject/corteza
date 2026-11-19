@@ -111,6 +111,7 @@ project_policy: {
 			project_policy_id: {goType: "[]uint64", ident: "projectPolicyID", storeIdent: "id"}
 			tenant_id:         schema.TenantFilterField
 			project_id:        schema.ProjectFilterField
+			project_ids:       {goType: "[]uint64", ident: "projectIDs", storeIdent: "rel_project"}
 			category:          {goType: "string"}
 			status:            {goType: "string"}
 			kind:              {goType: "string"}
@@ -118,7 +119,7 @@ project_policy: {
 			deleted:           {goType: "filter.State", storeIdent: "deleted_at"}
 		}
 		query: ["title"]
-		byValue: ["project_policy_id", "project_id", "category", "status", "kind", "owner_id"]
+		byValue: ["project_policy_id", "project_id", "project_ids", "category", "status", "kind", "owner_id"]
 		byNilState: ["deleted"]
 	}
 

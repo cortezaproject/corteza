@@ -221,6 +221,27 @@ func (x *projectAccessIndex) coWorkers(userID uint64) []uint64 {
 	return out
 }
 
+// versionsWorkedOn are the versions of every project the user is a member or
+// an end-user of; nil when the memberships cannot be read.
+func (x *projectAccessIndex) versionsWorkedOn(userID uint64) ([]uint64, bool) {
+	if x == nil {
+		return nil, false
+	}
+	snap := x.snapshot()
+	if snap == nil {
+		return nil, false
+	}
+
+	out := []uint64{}
+	roots := snap.workOn[userID]
+	for id, v := range snap.versions {
+		if roots[v.RootProjectID()] {
+			out = append(out, id)
+		}
+	}
+	return out, true
+}
+
 // namespaceProject is the projectaccess namespace lookup: the project version
 // a namespace belongs to, 0 for a standalone one.
 func (x *projectAccessIndex) namespaceProject(namespaceID uint64) uint64 {

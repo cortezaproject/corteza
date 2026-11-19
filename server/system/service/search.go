@@ -293,7 +293,11 @@ func init() {
 	})
 
 	RegisterSearchKind("policy", "project-policys.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
-		set, _, err := DefaultProjectPolicy.Search(ctx, types.ProjectPolicyFilter{Query: q, Paging: paging(limit)})
+		projects, narrowed := defaultSearchScope.scope(ctx, &types.ProjectPolicy{ID: searchProbeID})
+		if narrowed && len(projects) == 0 {
+			return nil, nil
+		}
+		set, _, err := DefaultProjectPolicy.Search(ctx, types.ProjectPolicyFilter{Query: q, ProjectIDs: projects, Paging: paging(limit)})
 		for _, r := range set {
 			hits = append(hits, SearchTile(&types.SearchHit{Name: r.Title, Link: weburl.ProjectPolicy(r.ProjectID, r.ID)}, r.Meta.Icon, r.Meta.Color))
 		}
@@ -301,7 +305,11 @@ func init() {
 	})
 
 	RegisterSearchKind("request", "project-requests.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
-		set, _, err := DefaultProjectRequest.Search(ctx, types.ProjectRequestFilter{Query: q, Paging: paging(limit)})
+		projects, narrowed := defaultSearchScope.scope(ctx, &types.ProjectRequest{ID: searchProbeID})
+		if narrowed && len(projects) == 0 {
+			return nil, nil
+		}
+		set, _, err := DefaultProjectRequest.Search(ctx, types.ProjectRequestFilter{Query: q, ProjectIDs: projects, Paging: paging(limit)})
 		for _, r := range set {
 			hits = append(hits, &types.SearchHit{Name: r.Title, Link: weburl.DeskRequest(r.ProjectID, r.Section(), r.ID)})
 		}
@@ -309,7 +317,11 @@ func init() {
 	})
 
 	RegisterSearchKind("aiSystem", "project-ai-systems.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
-		set, _, err := DefaultProjectAiSystem.Search(ctx, types.ProjectAiSystemFilter{Query: q, Paging: paging(limit)})
+		projects, narrowed := defaultSearchScope.scope(ctx, &types.ProjectAiSystem{ID: searchProbeID})
+		if narrowed && len(projects) == 0 {
+			return nil, nil
+		}
+		set, _, err := DefaultProjectAiSystem.Search(ctx, types.ProjectAiSystemFilter{Query: q, ProjectIDs: projects, Paging: paging(limit)})
 		for _, r := range set {
 			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.ProjectAiSystem(r.ProjectID, r.ID)}, r.Meta.Icon, r.Meta.Color))
 		}

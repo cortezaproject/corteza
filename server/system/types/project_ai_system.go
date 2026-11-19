@@ -7,13 +7,15 @@ import (
 
 type (
 	ProjectAiSystemFilter struct {
-		ProjectAiSystemID id.Uint64s   `json:"projectAiSystemID"`
-		TenantID          uint64       `json:"tenantID,string,omitempty"`
-		ProjectID         uint64       `json:"projectID,string,omitempty"`
-		Handle            string       `json:"handle,omitempty"`
-		RiskClass         string       `json:"riskClass,omitempty"`
-		Query             string       `json:"query,omitempty"`
-		Deleted           filter.State `json:"deleted"`
+		ProjectAiSystemID id.Uint64s `json:"projectAiSystemID"`
+		TenantID          uint64     `json:"tenantID,string,omitempty"`
+		ProjectID         uint64     `json:"projectID,string,omitempty"`
+		// narrows to items of any of these projects
+		ProjectIDs []uint64     `json:"-"`
+		Handle     string       `json:"handle,omitempty"`
+		RiskClass  string       `json:"riskClass,omitempty"`
+		Query      string       `json:"query,omitempty"`
+		Deleted    filter.State `json:"deleted"`
 
 		LabeledIDs []uint64 `json:"-"`
 

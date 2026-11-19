@@ -11,11 +11,13 @@ type (
 		ProjectPolicyID []uint64 `json:"projectPolicyID"`
 		TenantID        uint64   `json:"tenantID,string,omitempty"`
 		ProjectID       uint64   `json:"projectID,string,omitempty"`
-		Category        string   `json:"category,omitempty"`
-		Status          string   `json:"status,omitempty"`
-		Kind            string   `json:"kind,omitempty"`
-		OwnerID         uint64   `json:"ownerID,string,omitempty"`
-		Query           string   `json:"query,omitempty"`
+		// narrows to items of any of these projects
+		ProjectIDs []uint64 `json:"-"`
+		Category   string   `json:"category,omitempty"`
+		Status     string   `json:"status,omitempty"`
+		Kind       string   `json:"kind,omitempty"`
+		OwnerID    uint64   `json:"ownerID,string,omitempty"`
+		Query      string   `json:"query,omitempty"`
 
 		Deleted filter.State `json:"deleted"`
 

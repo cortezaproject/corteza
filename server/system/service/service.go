@@ -360,6 +360,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultMcpHistory = McpHistory()
 	defaultProjectAccess = newProjectAccessIndex(DefaultStore)
 	projectaccess.SetLookup(defaultProjectAccess.lookup)
+	defaultSearchScope = newSearchScoper()
 	projectaccess.SetNamespaceLookup(defaultProjectAccess.namespaceProject)
 	projectaccess.SetAnyMembers(defaultProjectAccess.anyMembers)
 	projectaccess.SetCoWorkers(defaultProjectAccess.coWorkers)

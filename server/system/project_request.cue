@@ -235,6 +235,7 @@ project_request: {
 			project_request_id: {goType: "[]uint64", ident: "projectRequestID", storeIdent: "id"}
 			tenant_id:          schema.TenantFilterField
 			project_id:         schema.ProjectFilterField
+			project_ids: {goType: "[]uint64", ident: "projectIDs", storeIdent: "rel_project"}
 			revision_id: {goType: "uint64", ident: "revisionID", storeIdent: "rel_revision"}
 			revision_ids: {goType: "[]uint64", ident: "revisionIDs", storeIdent: "rel_revision"}
 			last_revision_ids: {goType: "[]uint64", ident: "lastRevisionIDs", storeIdent: "rel_last_revision"}
@@ -250,7 +251,7 @@ project_request: {
 		}
 
 		query: ["title"]
-		byValue: ["project_request_id", "tenant_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "priority", "queue", "assignee_id", "rule_id", "firing_id", "parent_id"]
+		byValue: ["project_request_id", "tenant_id", "project_id", "project_ids", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "priority", "queue", "assignee_id", "rule_id", "firing_id", "parent_id"]
 		byNilState: ["deleted"]
 	}
 

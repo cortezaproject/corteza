@@ -126,12 +126,13 @@ project_ai_system: {
 			project_ai_system_id: {goType: "[]uint64", ident: "projectAiSystemID", storeIdent: "id"}
 			tenant_id:            schema.TenantFilterField
 			project_id:           schema.ProjectFilterField
+			project_ids:          {goType: "[]uint64", ident: "projectIDs", storeIdent: "rel_project"}
 			handle:               {goType: "string"}
 			risk_class:           {goType: "string"}
 			deleted:              {goType: "filter.State", storeIdent: "deleted_at"}
 		}
 		query: ["handle"]
-		byValue: ["project_ai_system_id", "project_id", "handle", "risk_class"]
+		byValue: ["project_ai_system_id", "project_id", "project_ids", "handle", "risk_class"]
 		byNilState: ["deleted"]
 	}
 
