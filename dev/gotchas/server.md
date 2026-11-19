@@ -363,3 +363,7 @@ Postgres compiles any query whose estimated cost passes `jit_above_cost` (100000
 ## Read on a project's item does not come from its project alone
 
 A policy, request or AI system is read through the project roles (`project-member` and the like, whose expressions look at `resource.project…` lists), but also through the caller's own roles, a rule on one item's ID, or a contextual role that looks at the item (`owner`, `creator`). So "filter by the caller's projects" is exact only when none of the last three applies; the spotlight asks `searchScoper.scope` (`system/service/search_scope.go`), which narrows only then and otherwise searches as before. `rbac.CheckWithoutContextRoles` with an ID no rule names answers the own-roles part; `projectAccessIndex.versionsWorkedOn` lists a person's project versions without a query.
+
+## A LIKE with an ESCAPE clause cannot be built from goqu's `ILike`
+
+goqu wraps a boolean expression in parentheses, so `goqu.L("? ESCAPE '!'", col.ILike(p))` renders `("name" ILIKE $1) ESCAPE '!'`, which no database accepts. A name filter goes through `queryLike` (`store/adapters/rdbms/filter.go`): `LOWER(col) LIKE LOWER(?) ESCAPE '!'`, the same on every dialect, with `%`, `_` and `!` in the query escaped so they match themselves. The generated filters call it from `filters.go.tpl`; a hand-written `ILike("%"+q+"%")` brings the wildcards back.
