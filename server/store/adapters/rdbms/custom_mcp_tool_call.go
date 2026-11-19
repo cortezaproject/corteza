@@ -121,8 +121,7 @@ func mcpSessionScope(q types.McpSessionQuery) (where, having []exp.Expression) {
 		where = append(where, goqu.I("s.created_at").Gte(*q.From))
 	}
 	if search := strings.TrimSpace(q.Search); search != "" {
-		like := "%" + search + "%"
-		match := []exp.Expression{goqu.I("c.tool").ILike(like), goqu.I("s.client_name").ILike(like)}
+		match := []exp.Expression{queryLike(goqu.I("c.tool"), search), queryLike(goqu.I("s.client_name"), search)}
 		if len(q.SearchUserIDs) > 0 {
 			match = append(match, goqu.I("s.rel_user").In(q.SearchUserIDs))
 		}

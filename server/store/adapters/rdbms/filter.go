@@ -37,7 +37,7 @@ func DefaultFilters() (f *extendedFilters) {
 		if resource != "" {
 			ee = append(ee, goqu.Or(
 				goqu.C("resource").Eq(resource),
-				goqu.C("resource").Like(resource+"/%"),
+				prefixLike(goqu.C("resource"), resource+"/"),
 			))
 		}
 
@@ -46,12 +46,11 @@ func DefaultFilters() (f *extendedFilters) {
 		}
 
 		if search := strings.TrimSpace(f.Search); search != "" {
-			like := "%" + search + "%"
 			match := []exp.Expression{
-				goqu.C("description").ILike(like),
-				goqu.C("action").ILike(like),
-				goqu.C("resource").ILike(like),
-				goqu.C("error").ILike(like),
+				queryLike(goqu.C("description"), search),
+				queryLike(goqu.C("action"), search),
+				queryLike(goqu.C("resource"), search),
+				queryLike(goqu.C("error"), search),
 			}
 			if len(f.SearchActorIDs) > 0 {
 				match = append(match, goqu.C("actor_id").In(f.SearchActorIDs))
@@ -453,7 +452,7 @@ func DefaultFilters() (f *extendedFilters) {
 		}
 
 		if f.Resource != "" {
-			ee = append(ee, goqu.C("resource").Like(f.Resource+"%"))
+			ee = append(ee, prefixLike(goqu.C("resource"), f.Resource))
 		}
 
 		if f.ScheduledFrom != nil {
@@ -472,7 +471,7 @@ func DefaultFilters() (f *extendedFilters) {
 		}
 
 		if f.ResourceType != "" {
-			ee = append(ee, goqu.C("resource").Like(f.ResourceType+"%"))
+			ee = append(ee, prefixLike(goqu.C("resource"), f.ResourceType))
 		}
 
 		return ee, f, nil
@@ -545,7 +544,7 @@ func DefaultFilters() (f *extendedFilters) {
 		}
 
 		if len(f.Prefix) > 0 {
-			ee = append(ee, goqu.C("name").Like(f.Prefix+"%"))
+			ee = append(ee, prefixLike(goqu.C("name"), f.Prefix))
 		}
 
 		return ee, f, nil
@@ -625,7 +624,7 @@ func DefaultFilters() (f *extendedFilters) {
 			return
 		}
 
-		ee = append(ee, goqu.C("endpoint").Like("%"+f.Endpoint+"%"))
+		ee = append(ee, queryLike(goqu.C("endpoint"), f.Endpoint))
 
 		return ee, f, nil
 	}
@@ -809,6 +808,12 @@ func queryJSONExpr(dialect drivers.Dialect, path, query string) (goqu.Expression
 const likeEscape = "!"
 
 var likeEscaper = strings.NewReplacer(likeEscape, likeEscape+likeEscape, "%", likeEscape+"%", "_", likeEscape+"_")
+
+// prefixLike matches col against text that starts with prefix, as the
+// database's own LIKE compares case; a % or _ in prefix is that character.
+func prefixLike(col interface{}, prefix string) exp.Expression {
+	return goqu.L("? LIKE ? ESCAPE '"+likeEscape+"'", col, likeEscaper.Replace(prefix)+"%")
+}
 
 // queryLike matches col against text that holds query anywhere, ignoring
 // case; a % or _ in query is that character, not a wildcard.
