@@ -648,7 +648,7 @@ func (c *projectClone) remapTAQSteps(cp *automationTypes.NgAutomation) {
 				continue
 			}
 
-			kind, is := kinds[arg.Target]
+			kind, is := kinds[arg.ArgKey()]
 			if !is {
 				continue
 			}
@@ -693,7 +693,7 @@ func (svc *project) repointTAQAgentRefs(ctx context.Context, s store.Storer, c *
 
 			kinds := automationTypes.NgAutomationStepParamKinds(step)
 			for _, arg := range step.Arguments {
-				if arg == nil || arg.Value == nil || kinds[arg.Target] != resourceref.KindAgent {
+				if arg == nil || arg.Value == nil || kinds[arg.ArgKey()] != resourceref.KindAgent {
 					continue
 				}
 

@@ -239,7 +239,7 @@ func (c *projectClone) remapWorkflowSteps(cp *automationTypes.Workflow) (changed
 				continue
 			}
 
-			kind, is := kinds[arg.Target]
+			kind, is := kinds[arg.ArgKey()]
 			if !is {
 				continue
 			}
