@@ -140,7 +140,7 @@ func (app *HumanApp) InitCLI() {
 		systemCommands.RBAC(ctx, storeInit),
 		systemCommands.Sink(ctx, app),
 		systemCommands.Settings(ctx, app),
-		systemCommands.Import(ctx, storeInit, dalInit, envoyInit),
+		systemCommands.Import(ctx, app, storeInit, dalInit, envoyInit),
 		systemCommands.Export(ctx, app, storeInit, dalInit, envoyInit),
 		serveCmd,
 		upgradeCmd,

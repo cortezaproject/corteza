@@ -27,6 +27,12 @@ type (
 		// CopyExistingWorkflows imports a workflow this instance holds as a
 		// copy next to it instead of replacing it
 		CopyExistingWorkflows bool
+
+		// CheckOnly writes nothing and reports the leftovers. On a store
+		// with transactions the whole import runs and is rolled back, so
+		// what would refuse it refuses the check; on one without, it stops
+		// before the first write.
+		CheckOnly bool
 	}
 
 	ImportReport struct {
@@ -117,6 +123,13 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		}
 	}
 
+	var (
+		checked bool
+
+		// a store without transactions cannot undo a write, so a check
+		// there stops before the first one
+		rollsBack = opt.CheckOnly && transactional(ctx, s)
+	)
 	err = store.Tx(ctx, s, func(ctx context.Context, s store.Storer) (err error) {
 		ep.Params["storer"] = s
 		if err = svc.Prepare(ctx, ep, gg); err != nil {
@@ -135,11 +148,21 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		if report.Leftovers, err = composeEnvoy.Leftovers(ctx, s, gg, nodes); err != nil {
 			return
 		}
+		if opt.CheckOnly && !rollsBack {
+			checked = true
+			return errCheckOnly
+		}
 		if err = svc.Encode(ctx, ep, gg); err != nil {
 			return
 		}
 		if err = workflows.ReplaceTriggers(ctx, s, false); err != nil {
 			return
+		}
+		if opt.CheckOnly {
+			// everything was written, so every refusal an import can meet
+			// was met; the transaction is rolled back
+			checked = true
+			return errCheckOnly
 		}
 		if opt.Prune && len(report.Leftovers) > 0 {
 			if err = composeEnvoy.PruneLeftovers(ctx, s, dl, report.Leftovers); err != nil {
@@ -149,11 +172,27 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		}
 		return
 	})
+	// a store may wrap the error its transaction ends with
+	if checked {
+		return report, nil
+	}
 	if err == nil {
 		report.Workflows = workflows.Result()
 	}
 	return
 }
+
+// transactional tells whether the store runs a transaction it can roll back
+func transactional(ctx context.Context, s store.Storer) (yes bool) {
+	_ = store.Tx(ctx, s, func(_ context.Context, tx store.Storer) error {
+		yes = tx != s
+		return nil
+	})
+	return
+}
+
+// errCheckOnly rolls back the transaction of an import that only checks
+var errCheckOnly = fmt.Errorf("import checked, nothing written")
 
 // carried tells whether the import holds a node for the same resource
 func carried(nodes envoyx.NodeSet, r *envoyx.Node) bool {

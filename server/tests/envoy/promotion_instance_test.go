@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/commands"
 	"github.com/crusttech/human/server/system/service"
+	systemTypes "github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 )
 
@@ -127,4 +129,114 @@ func TestNamespaceExportFilterCarriesPageLayouts(t *testing.T) {
 	file = promoExport(ctx, t, commands.NamespaceExportFilter("crm", false, true, false))
 	req.NotContains(file, "Deals layout", "layouts are left out with their pages")
 	req.NotContains(file, "title: Deals")
+}
+
+// fakePromoter stands in for the project service: it refuses the handles it
+// is told to and records what it installs
+type fakePromoter struct {
+	refuse    map[string]string
+	installed []string
+}
+
+func (f *fakePromoter) PlanPromotion(_ context.Context, in service.ProjectPackageInstall) (*service.PackagePromotion, error) {
+	h := in.Package.Source.Handle
+	return &service.PackagePromotion{Handle: h, Name: in.Package.Name, Refusal: f.refuse[h]}, nil
+}
+
+func (f *fakePromoter) Promote(_ context.Context, in service.ProjectPackageInstall) (*service.ProjectPackageResult, error) {
+	f.installed = append(f.installed, in.Package.Source.Handle)
+	return &service.ProjectPackageResult{Project: &systemTypes.Project{Handle: in.Package.Source.Handle}}, nil
+}
+
+// An instance import checks the file and every package before it writes, and
+// one refusal stops all of it
+func TestInstanceImport(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+		dir = filepath.Join(t.TempDir(), "release")
+	)
+
+	cleanup(t)
+	req.NoError(promoImport(ctx, t, promoStagingCompose))
+	req.NoError(promoCLIImport(ctx, t, wfStagingFile, commands.ImportOptions{}))
+
+	var file bytes.Buffer
+	m, err := commands.ExportInstanceFile(ctx, defaultStore, defaultDal, defaultEnvoy, &file)
+	req.NoError(err)
+	pkg := func(handle string) service.LiveProjectPackage {
+		return service.LiveProjectPackage{Handle: handle, Package: &service.ProjectPackage{Name: handle, Source: service.ProjectPackageSource{Handle: handle}}}
+	}
+	_, err = commands.WriteInstanceExport(dir, file.Bytes(), m, []service.LiveProjectPackage{pkg("crm"), pkg("desk")}, nil)
+	req.NoError(err)
+
+	empty := func() {
+		nss, _, err := store.SearchComposeNamespaces(ctx, defaultStore, types.NamespaceFilter{})
+		req.NoError(err)
+		req.Empty(nss)
+		wff, _, err := store.SearchAutomationWorkflows(ctx, defaultStore, automationTypes.WorkflowFilter{})
+		req.NoError(err)
+		req.Empty(wff)
+	}
+	opt := commands.InstanceImportOptions{}
+
+	t.Run("a check writes nothing", func(t *testing.T) {
+		cleanup(t)
+		pp := &fakePromoter{}
+		plan, err := commands.PlanInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, pp, dir, opt)
+		req.NoError(err)
+		req.Empty(plan.Refusals())
+		req.Len(plan.Projects, 2)
+		req.Empty(pp.installed)
+		empty()
+	})
+
+	t.Run("one refused project stops the file and every package", func(t *testing.T) {
+		cleanup(t)
+		pp := &fakePromoter{refuse: map[string]string{"desk": "the project cannot take a new draft version"}}
+		_, err := commands.RunInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, pp, dir, opt)
+		req.ErrorContains(err, `project "desk": the project cannot take a new draft version`)
+		req.Empty(pp.installed)
+		empty()
+	})
+
+	t.Run("a file that cannot be imported stops every package", func(t *testing.T) {
+		cleanup(t)
+		broken := filepath.Join(t.TempDir(), "broken")
+		raw := strings.Replace(file.String(), "module: deal", "module: no_such_module", 1)
+		req.NotEqual(file.String(), raw)
+		_, err := commands.WriteInstanceExport(broken, []byte(raw), m, []service.LiveProjectPackage{pkg("crm")}, nil)
+		req.NoError(err)
+
+		pp := &fakePromoter{}
+		_, err = commands.RunInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, pp, broken, opt)
+		req.ErrorContains(err, "instance.yaml")
+		req.Empty(pp.installed)
+		empty()
+	})
+
+	t.Run("the file, then each package in the manifest's order", func(t *testing.T) {
+		cleanup(t)
+		pp := &fakePromoter{}
+		res, err := commands.RunInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, pp, dir, opt)
+		req.NoError(err)
+		req.True(res.FileImported)
+		req.Equal([]string{"crm", "desk"}, pp.installed)
+		req.Len(res.Installed, 2)
+		req.NotNil(promoModule(ctx, t, promoNamespace(ctx, t, "crm").ID, "deal"))
+		req.NotNil(wfOne(ctx, t, "wf_deal"))
+	})
+
+	t.Run("a package path may not leave the folder", func(t *testing.T) {
+		evil := filepath.Join(t.TempDir(), "evil")
+		_, err := commands.WriteInstanceExport(evil, file.Bytes(), m, nil, nil)
+		req.NoError(err)
+		raw, err := os.ReadFile(filepath.Join(evil, "manifest.json"))
+		req.NoError(err)
+		raw = bytes.Replace(raw, []byte(`"projects": []`), []byte(`"projects": [{"handle":"x","file":"../../etc/passwd"}]`), 1)
+		req.NoError(os.WriteFile(filepath.Join(evil, "manifest.json"), raw, 0o644))
+
+		_, err = commands.PlanInstanceImport(ctx, defaultStore, defaultDal, defaultEnvoy, &fakePromoter{}, evil, opt)
+		req.ErrorContains(err, "leaves the export's folder")
+	})
 }

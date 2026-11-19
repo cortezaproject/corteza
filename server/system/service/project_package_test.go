@@ -481,3 +481,62 @@ func TestProjectPackage_EveryLiveVersion(t *testing.T) {
 	require.Contains(t, left, draft.Handle)
 	require.True(t, sort.StringsAreSorted(packaged))
 }
+
+func TestProjectPackage_Promotion(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	fx, doc := seedPackageSource(t, s)
+
+	target, ts := newPackageTargetService(t)
+	seedPackageTarget(t, ts, doc)
+	tctx := a.SetIdentityToContext(ctx, a.Authenticated(nextID()))
+
+	pkg := func() ProjectPackageInstall {
+		p := &ProjectPackage{}
+		require.NoError(t, json.Unmarshal(doc, p))
+		return ProjectPackageInstall{Package: p}
+	}
+	handle := fx.parent.Handle
+	require.Equal(t, handle, pkg().Package.Source.Handle)
+
+	// a project the target does not hold arrives under the source's handle
+	plan, err := target.PlanPromotion(tctx, pkg())
+	require.NoError(t, err)
+	require.Empty(t, plan.Refusal)
+	require.Nil(t, plan.Target)
+
+	first, err := target.Promote(tctx, pkg())
+	require.NoError(t, err)
+	require.Equal(t, handle, first.Project.Handle)
+	require.Equal(t, types.ProjectStatusDraft, first.Project.Status)
+
+	// until that draft is published the project cannot be promoted again
+	plan, err = target.PlanPromotion(tctx, pkg())
+	require.NoError(t, err)
+	require.Contains(t, plan.Refusal, "no live version")
+	_, err = target.Promote(tctx, pkg())
+	require.Error(t, err)
+
+	// once it is live, the package is its next draft version
+	first.Project.Status = types.ProjectStatusActive
+	require.NoError(t, store.UpdateProject(ctx, ts, first.Project))
+
+	plan, err = target.PlanPromotion(tctx, pkg())
+	require.NoError(t, err)
+	require.Empty(t, plan.Refusal)
+	require.Equal(t, first.Project.ID, plan.Target.ID)
+
+	second, err := target.Promote(tctx, pkg())
+	require.NoError(t, err)
+	require.Equal(t, first.Project.ID, second.Project.RootProjectID())
+	require.Equal(t, types.ProjectStatusDraft, second.Project.Status)
+
+	// and an open draft refuses the next promotion, naming why
+	plan, err = target.PlanPromotion(tctx, pkg())
+	require.NoError(t, err)
+	require.Contains(t, plan.Refusal, "a draft revision already exists")
+
+	all, _, err := store.SearchProjects(ctx, ts, types.ProjectFilter{})
+	require.NoError(t, err)
+	require.Len(t, all, 2, "one project, two versions")
+}

@@ -6,14 +6,17 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/cli"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	systemService "github.com/crusttech/human/server/system/service"
 )
 
-func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, envoyInit envoyInitFnc) *cobra.Command {
+func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc, dalInit dalInitFnc, envoyInit envoyInitFnc) *cobra.Command {
 	var (
 		replaceOnConflict bool
 		skipOnConflict    bool
@@ -147,7 +150,114 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 		"import a workflow this instance holds as a copy next to it (<handle>_copy) instead of replacing it",
 	)
 
+	cmd.AddCommand(importInstance(ctx, app, storeInit, dalInit, envoyInit))
+
 	return cmd
+}
+
+func importInstance(ctx context.Context, app serviceInitializer, storeInit storeInitFnc, dalInit dalInitFnc, envoyInit envoyInitFnc) *cobra.Command {
+	var (
+		check, prune, allowUnresolved bool
+		owner                         string
+	)
+
+	cmd := &cobra.Command{
+		Use:   "instance [folder]",
+		Short: "Load what human export instance wrote",
+		Long: "Loads the folder human export instance wrote. Everything is checked first,\n" +
+			"and nothing is written when anything refuses: the file's references, what\n" +
+			"each project package needs, and whether its project can take a new draft.\n" +
+			"Then instance.yaml is imported in one transaction and each package installed\n" +
+			"as a draft, in its own: a project under the handle it was exported from, or\n" +
+			"the next draft version of the project that has that handle here.",
+		Args:    cobra.ExactArgs(1),
+		PreRunE: commandPreRunInitActivate(app),
+		Run: func(cmd *cobra.Command, args []string) {
+			ctx = auth.SetIdentityToContext(ctx, auth.ServiceUser())
+
+			s, err := storeInit(ctx)
+			cli.HandleError(err)
+
+			dalSvc, err := dalInit(ctx)
+			cli.HandleError(err)
+
+			envoySvc, err := envoyInit(ctx)
+			cli.HandleError(err)
+
+			opt := InstanceImportOptions{AllowUnresolved: allowUnresolved, Prune: prune}
+			if owner != "" {
+				u, err := systemService.DefaultUser.FindByAny(ctx, owner)
+				cli.HandleError(err)
+				opt.Owner = u.ID
+			}
+
+			w := cmd.OutOrStdout()
+			if check {
+				plan, err := PlanInstanceImport(ctx, s, dalSvc, envoySvc, systemService.DefaultProject, args[0], opt)
+				cli.HandleError(err)
+				printInstancePlan(w, plan)
+				if rr := plan.Refusals(); len(rr) > 0 {
+					cli.HandleError(fmt.Errorf("%d refusal(s); nothing would be imported", len(rr)))
+				}
+				return
+			}
+
+			res, err := RunInstanceImport(ctx, s, dalSvc, envoySvc, systemService.DefaultProject, args[0], opt)
+			printInstanceResult(w, res)
+			cli.HandleError(err)
+		},
+	}
+
+	cmd.Flags().BoolVar(&check, "check", false, "Report what the import would do and write nothing")
+	cmd.Flags().BoolVar(&prune, "prune", false, "Remove what the namespaces the file updates hold beyond it")
+	cmd.Flags().BoolVar(&allowUnresolved, "allow-unresolved", false, "Import references neither the file nor this instance holds as they are")
+	cmd.Flags().StringVar(&owner, "owner", "", "User (ID, email or handle) who owns the projects that are new here")
+	return cmd
+}
+
+// printInstancePlan lists what an instance import would do
+func printInstancePlan(w io.Writer, plan InstanceImportPlan) {
+	m := plan.Manifest
+	if plan.FileRefusal != "" {
+		fmt.Fprintf(w, "%s: REFUSED: %s\n", m.File, plan.FileRefusal)
+	} else {
+		fmt.Fprintf(w, "%s: %d namespace(s), %d workflow(s), %d setting(s)\n", m.File, len(m.Namespaces), len(m.Workflows), m.Settings)
+		printLeftovers(w, plan.File)
+	}
+
+	for _, p := range plan.Projects {
+		switch {
+		case p.Refusal != "":
+			fmt.Fprintf(w, "project %q: REFUSED: %s\n", p.Handle, p.Refusal)
+		case p.Target != nil:
+			fmt.Fprintf(w, "project %q: next draft version of [%d] (revision %d is live)\n", p.Handle, p.Target.ID, p.Target.Revision)
+		default:
+			fmt.Fprintf(w, "project %q: new project, as a draft\n", p.Handle)
+		}
+	}
+	for _, sk := range m.Skipped {
+		fmt.Fprintf(w, "project %q: not in the export (%s)\n", sk.Handle, sk.Reason)
+	}
+}
+
+// printInstanceResult lists what an instance import wrote
+func printInstanceResult(w io.Writer, res InstanceImportResult) {
+	if !res.FileImported {
+		return
+	}
+
+	fmt.Fprintf(w, "imported %s\n", InstanceExportFile)
+	printLeftovers(w, res.File)
+	printWorkflowCopies(w, res.File)
+	for _, r := range res.Installed {
+		fmt.Fprintf(w, "installed draft [%d] %q\n", r.Project.ID, r.Project.Handle)
+		for _, c := range r.Needs.Connections {
+			fmt.Fprintf(w, "  connection %q needs its credentials: %s\n", c.Name, strings.Join(c.Credentials, ", "))
+		}
+		for _, u := range r.Needs.Users {
+			fmt.Fprintf(w, "  no user %q here; the owner stands in\n", u.Email)
+		}
+	}
 }
 
 // printWorkflowCopies lists the workflows imported as copies

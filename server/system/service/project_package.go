@@ -118,6 +118,9 @@ type (
 		// Name of a project of its own; the package's when empty
 		Name string
 
+		// Handle of a project of its own; minted from the name when empty
+		Handle string
+
 		// The package's LLM providers, by ref, as providers of this instance
 		LLMProviders map[uint64]uint64
 
@@ -716,7 +719,12 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 		}
 		src.Meta.Short = name
 
-		handle, err := mintProjectHandle(ctx, svc.store, name)
+		handle := strings.TrimSpace(in.Handle)
+		if handle == "" {
+			handle, err = mintProjectHandle(ctx, svc.store, name)
+		} else {
+			err = projectHandleFree(ctx, svc.store, handle)
+		}
 		if err != nil {
 			return nil, err
 		}
