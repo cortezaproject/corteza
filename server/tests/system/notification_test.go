@@ -600,3 +600,26 @@ func TestNotificationUpdateRecipient(t *testing.T) {
 		Assert(jsonpath.Equal(`$.response.recipient`, strconv.FormatUint(otherUserID, 10))).
 		End()
 }
+
+// An update that does not name a recipient keeps the notification with its
+// recipient.
+func TestNotificationUpdateKeepsRecipient(t *testing.T) {
+	h := newHelper(t)
+	h.clearNotifications()
+
+	ntf := h.makeNotification()
+
+	h.apiInit().
+		Put(fmt.Sprintf("/notification/%d", ntf.ID)).
+		Header("Accept", "application/json").
+		Header("Content-Type", "application/json").
+		JSON(map[string]interface{}{"kind": string(ntf.Kind), "config": ntf.Config}).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	got, err := store.LookupNotificationByID(context.Background(), service.DefaultStore, ntf.ID)
+	h.noError(err)
+	h.a.Equal(ntf.Recipient, got.Recipient)
+}

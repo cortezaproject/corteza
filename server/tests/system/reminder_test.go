@@ -354,3 +354,36 @@ func TestReminderSnooze(t *testing.T) {
 		Assert(helpers.AssertNoErrors).
 		End()
 }
+
+// AssignedBy names who assigned the reminder: an edit that keeps the assignee
+// keeps it, a reassignment sets it to the caller.
+func TestReminderUpdateKeepsAssignedBy(t *testing.T) {
+	h := newHelper(t)
+	h.clearReminders()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "reminder.assign")
+
+	rm := h.makeReminder()
+	assigner := id.Next()
+	rm.AssignedBy = assigner
+	h.noError(store.UpdateReminder(context.Background(), service.DefaultStore, rm))
+
+	update := func(assignedTo uint64) *types.Reminder {
+		h.apiInit().
+			Put(fmt.Sprintf("/reminder/%d", rm.ID)).
+			Header("Accept", "application/json").
+			FormData("resource", "changed:resource").
+			FormData("assignedTo", strconv.FormatUint(assignedTo, 10)).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			End()
+		got, err := store.LookupReminderByID(context.Background(), service.DefaultStore, rm.ID)
+		h.noError(err)
+		return got
+	}
+
+	h.a.Equal(assigner, update(rm.AssignedTo).AssignedBy, "the same assignee keeps who assigned it")
+
+	other := h.createUserWithEmail(h.randEmail())
+	h.a.Equal(h.cUser.ID, update(other.ID).AssignedBy, "a reassignment is the caller's")
+}

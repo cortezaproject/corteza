@@ -104,7 +104,6 @@ func (svc *reminder) Update(ctx context.Context, upd *types.Reminder) (res *type
 		res.Resource = upd.Resource
 		res.Payload = upd.Payload
 		res.AssignedTo = upd.AssignedTo
-		res.AssignedBy = upd.AssignedBy
 		res.UpdatedAt = now()
 
 		if err = store.UpdateReminder(ctx, s, res); err != nil {

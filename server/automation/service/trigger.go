@@ -306,6 +306,7 @@ func (svc *trigger) onUpdate(ctx context.Context, s store.Storer, upd, res *type
 		return err
 	}
 
+	upd.UpdatedBy = auth.GetIdentityFromContext(ctx).Identity()
 	changed := false
 
 	if upd.WorkflowID == 0 {
@@ -347,7 +348,7 @@ func (svc *trigger) onUpdate(ctx context.Context, s store.Storer, upd, res *type
 		changed = true
 		res.Constraints = upd.Constraints
 	}
-	if res.OwnedBy != upd.OwnedBy {
+	if upd.OwnedBy != 0 && res.OwnedBy != upd.OwnedBy {
 		changed = true
 		res.OwnedBy = upd.OwnedBy
 	}

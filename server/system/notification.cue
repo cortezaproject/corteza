@@ -126,6 +126,9 @@ notification: {
 
 	service: {
 		customBodyOps:   ["lookup", "search", "create", "update", "delete"]
+
+		// onUpdate changes the recipient only when the request names one
+		omitUpdateFields: ["recipient"]
 		customFunctions: [
 			{
 				name:    "MarkAsRead"

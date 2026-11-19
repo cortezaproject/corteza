@@ -66,9 +66,9 @@ reminder: {
 		guard: true
 
 		// snooze_count and dismissed_by are managed by onSnooze/onDismiss (and the
-		// onUpdate remind-at reset), not by a plain update payload; excluding them
-		// keeps a generic update from zeroing them.
-		omitUpdateFields: ["snooze_count", "dismissed_by"]
+		// onUpdate remind-at reset), and assigned_by by onUpdate when the assignee
+		// changes, not by a plain update payload.
+		omitUpdateFields: ["snooze_count", "dismissed_by", "assigned_by"]
 
 		undelete: false
 

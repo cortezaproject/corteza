@@ -173,6 +173,9 @@ trigger: {
 		delete:   true
 		undelete: true
 
+		// onUpdate changes the owner only when the request names one
+		omitUpdateFields: ["owned_by"]
+
 		customBodyOps: ["search", "create", "update", "delete", "undelete"]
 
 		customFunctions: [

@@ -72,9 +72,11 @@ func (svc *aiConversation) onUpdate(ctx context.Context, s store.Storer, upd, co
 		return AiConversationErrNotAllowedToUpdate(aProps)
 	}
 
+	upd.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 	conv.AgentID = upd.AgentID
 	conv.Messages = upd.Messages
 	conv.TokenCount = upd.TokenCount
+	conv.UpdatedBy = upd.UpdatedBy
 	conv.UpdatedAt = now()
 
 	if err := store.UpdateAiConversation(ctx, s, conv); err != nil {

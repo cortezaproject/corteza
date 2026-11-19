@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"testing"
 	"time"
 
@@ -408,4 +409,32 @@ func TestTriggerLabels(t *testing.T) {
 		req.NotNil(set.FindByID(ID))
 		req.NotNil(set.FindByID(ID).Labels)
 	})
+}
+
+// An update records who made it and keeps the owner unless it names another.
+func TestTriggerUpdateStampsUpdaterAndKeepsOwner(t *testing.T) {
+	h := newHelper(t)
+	h.clearTriggers()
+	h.clearWorkflows()
+
+	wf := h.repoMakeWorkflow()
+	owner := id.Next()
+	tg := h.createTrigger(&types.Trigger{WorkflowID: wf.ID, ResourceType: "as-created", OwnedBy: owner})
+	helpers.AllowMe(h, wf.RbacResource(), "triggers.manage")
+
+	put := func(form ...string) *types.Trigger {
+		req := h.apiInit().Put(fmt.Sprintf("/triggers/%d", tg.ID)).Header("Accept", "application/json")
+		for i := 0; i < len(form); i += 2 {
+			req = req.FormData(form[i], form[i+1])
+		}
+		req.Expect(t).Status(http.StatusOK).Assert(helpers.AssertNoErrors).End()
+		return h.lookupTriggerByID(tg.ID)
+	}
+
+	got := put("resourceType", "changed")
+	h.a.Equal(h.cUser.ID, got.UpdatedBy)
+	h.a.Equal(owner, got.OwnedBy, "an update without ownedBy keeps the owner")
+
+	newOwner := id.Next()
+	h.a.Equal(newOwner, put("resourceType", "changed", "ownedBy", strconv.FormatUint(newOwner, 10)).OwnedBy)
 }

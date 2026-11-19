@@ -96,7 +96,6 @@ func (svc *trigger) Update(ctx context.Context, upd *types.Trigger) (res *types.
 		res.Enabled = upd.Enabled
 		res.ResourceType = upd.ResourceType
 		res.EventType = upd.EventType
-		res.OwnedBy = upd.OwnedBy
 		res.UpdatedBy = upd.UpdatedBy
 		res.UpdatedAt = now()
 

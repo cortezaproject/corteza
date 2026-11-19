@@ -69,8 +69,6 @@ func (ctrl *Reminder) beforeCreate(ctx context.Context, res *types.Reminder, r *
 // already mapped the plain-value params (and ID).
 func (ctrl *Reminder) beforeUpdate(ctx context.Context, res *types.Reminder, r *request.ReminderUpdate) error {
 	res.Payload = r.Payload
-	res.AssignedAt = time.Now()
-	res.AssignedBy = auth.GetIdentityFromContext(ctx).Identity()
 	return nil
 }
 

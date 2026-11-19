@@ -48,8 +48,13 @@ func TestAiConversation_StarterHoldsIt(t *testing.T) {
 		got, err := svc.FindByID(vesna, conv.ID)
 		require.NoError(t, err)
 		got.Messages = types.AiConversationMessages{{Role: "user", Content: "When does the round close?"}}
+		got.UpdatedBy = 0
 		_, err = svc.Update(vesna, got)
 		require.NoError(t, err)
+
+		stored, err := svc.FindByID(vesna, conv.ID)
+		require.NoError(t, err)
+		require.Equal(t, uint64(101), stored.UpdatedBy, "the update records who made it")
 	})
 
 	t.Run("someone else cannot read or continue it", func(t *testing.T) {
