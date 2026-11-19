@@ -6,7 +6,9 @@ import (
 	"strings"
 	"time"
 
+	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
@@ -57,6 +59,15 @@ type (
 		StartedAt      time.Time `json:"startedAt"`
 		UserID         uint64    `json:"userID,string"`
 		User           string    `json:"user"`
+		// Messaging: the run answered in a Messaging conversation, which
+		// keeps no AI conversation behind.
+		Messaging bool `json:"messaging,omitempty"`
+		// ChatRoomID, ChatRoom and ChatRoomKind are that Messaging
+		// conversation, for a caller who is in it: its ID, its name (empty for
+		// a private conversation) and its kind, "room" or "direct".
+		ChatRoomID   uint64 `json:"chatRoomID,string,omitempty"`
+		ChatRoom     string `json:"chatRoom,omitempty"`
+		ChatRoomKind string `json:"chatRoomKind,omitempty"`
 		types.LlmUsageTotals
 	}
 
@@ -128,6 +139,7 @@ func (svc *llmUsage) ForAgent(ctx context.Context, agentID uint64, req Statistic
 	}
 
 	users := map[uint64]string{}
+	caller := a.GetIdentityFromContext(ctx).Identity()
 	out.ByConversation = make([]TokenUsageConversation, 0, len(sums))
 	for _, s := range sums {
 		row := TokenUsageConversation{ConversationID: s.ConversationID, LlmUsageTotals: s.LlmUsageTotals}
@@ -136,6 +148,8 @@ func (svc *llmUsage) ForAgent(ctx context.Context, agentID uint64, req Statistic
 			row.StartedAt = c.CreatedAt
 			row.UserID = c.CreatedBy
 			row.User = svc.userName(ctx, users, c.CreatedBy)
+		} else {
+			svc.messagingRun(ctx, &row, users, caller)
 		}
 		out.ByConversation = append(out.ByConversation, row)
 	}
@@ -280,6 +294,37 @@ func (svc *llmUsage) summary(ctx context.Context, scope types.LlmUsageSumFilter,
 	}
 
 	return out, nil
+}
+
+// messagingRun fills row, whose AI conversation is gone, from one of its
+// calls when that call was made in a Messaging conversation. The conversation
+// itself is named only to a caller in it: to anyone else it reads as one that
+// does not exist.
+func (svc *llmUsage) messagingRun(ctx context.Context, row *TokenUsageConversation, users map[uint64]string, caller uint64) {
+	if row.ConversationID == 0 {
+		return
+	}
+	calls, _, err := store.SearchLlmUsages(ctx, svc.store, types.LlmUsageFilter{
+		ConversationID: row.ConversationID,
+		Paging:         filter.Paging{Limit: 1},
+	})
+	if err != nil || len(calls) == 0 || calls[0].ChatRoomID == 0 {
+		return
+	}
+
+	call := calls[0]
+	row.Messaging = true
+	row.StartedAt = call.CreatedAt
+	row.UserID = call.CreatedBy
+	row.User = svc.userName(ctx, users, call.CreatedBy)
+
+	if room, _, err := chatMemberOf(ctx, svc.store, call.ChatRoomID, caller); err == nil {
+		row.ChatRoomID = room.ID
+		row.ChatRoomKind = room.Kind
+		if room.Kind != types.ChatRoomKindDirect {
+			row.ChatRoom = room.Name
+		}
+	}
 }
 
 func (svc *llmUsage) sum(ctx context.Context, f types.LlmUsageSumFilter, r types.SystemStatsRangeInfo) ([]types.LlmUsageSum, error) {

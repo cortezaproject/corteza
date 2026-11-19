@@ -49,6 +49,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// project's resources, never another project's.
 	ctx = projectlink.WithCaller(ctx, agent.ProjectID)
 	ctx = actionlog.WithProject(ctx, agent.ProjectID)
+	ctx = withChatRoom(ctx, req.ChatRoomID)
 
 	// The run's action-log entry is the cause of everything the run does.
 	var run RunRecord

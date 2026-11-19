@@ -501,6 +501,9 @@ tokenUsage:
     output: Output
   listColumn: Tokens, 30 days
   loadFailed: Token use could not be loaded.
+  messaging: Messaging
+  messagingNotIn: A conversation you are not in
+  messagingPrivate: Private conversation
   providerDescription: Every call agents made through this provider, counted in the tokens it reported. Shown to people who can edit the provider.
   tiles:
     calls: Calls

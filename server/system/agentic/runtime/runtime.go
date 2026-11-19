@@ -70,6 +70,10 @@ type (
 		// asked and answered, and tool arguments, results and errors.
 		Private bool `json:"-"`
 
+		// ChatRoomID is the Messaging conversation the run answers in;
+		// recorded with each model call.
+		ChatRoomID uint64 `json:"-"`
+
 		// Webapp says someone is chatting in the webapp: a conversation gets a
 		// title once its first reply is written, and a run that does not finish
 		// stores a notice saying why.

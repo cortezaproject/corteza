@@ -130,6 +130,7 @@ var (
 		fix_2026_11_09_addMetaOnProjectPrivacyNoticeVersions,
 		fix_2026_10_27_addStageAndKindOnProjectRuntimeEnforcements,
 		fix_2026_11_18_addAutoRetrieveOnKnowledgeBases,
+		fix_2026_11_19_addRelChatRoomOnLlmUsages,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -684,6 +685,12 @@ func fix_2026_11_18_addAutoRetrieveOnKnowledgeBases(ctx context.Context, s *Stor
 			Store: &dal.CodecAlias{Ident: "auto_retrieve"},
 		},
 	)
+}
+
+// A model call names the Messaging conversation it answered in. Existing
+// calls name none.
+func fix_2026_11_19_addRelChatRoomOnLlmUsages(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.LlmUsage.Ident, systemModel.LlmUsage.Attributes.FindByIdent("ChatRoomID"))
 }
 
 func fix_2026_11_09_addMetaOnProjectPrivacyNoticeVersions(ctx context.Context, s *Store) error {

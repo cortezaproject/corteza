@@ -113,8 +113,30 @@
               </tr>
               <tr v-for="r in rows" :key="r.key" class="border-t border-surface">
                 <td class="px-3 py-2 whitespace-normal break-words">
+                  <span
+                    v-if="r.messaging"
+                    class="flex flex-wrap items-center gap-2"
+                    data-testid="token-usage-messaging"
+                  >
+                    <CTypeChip
+                      resource="system:chat-room"
+                      :hue="CHAT_ROOM_HUE"
+                      filled
+                      :label="$t('agent.tokenUsage.messaging')"
+                    />
+                    <RouterLink
+                      v-if="r.to"
+                      :to="r.to"
+                      class="text-primary hover:underline whitespace-normal break-words"
+                    >
+                      {{ r.name }}
+                    </RouterLink>
+                    <span v-else class="text-muted-color whitespace-normal break-words">
+                      {{ r.name }}
+                    </span>
+                  </span>
                   <button
-                    v-if="scope === 'conversation'"
+                    v-else-if="scope === 'conversation'"
                     type="button"
                     class="text-primary hover:underline text-start whitespace-normal break-words"
                     @click="$emit('open-conversation', r.key)"
@@ -161,7 +183,7 @@
 <script setup>
 import { computed, h, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { components } from '@planetcrust/human-vue'
+import { components, RESOURCE_KINDS } from '@planetcrust/human-vue'
 import RangeSelect from '@/sections/admin/components/Dashboard/RangeSelect.vue'
 import TrendChart from '@/sections/admin/components/Dashboard/TrendChart.vue'
 import { useIsDark } from '@/sections/admin/components/Dashboard/chartTheme'
@@ -173,7 +195,9 @@ import {
 } from '@/sections/admin/components/Dashboard/useSystemStats'
 import { TOKEN_KINDS, tokenColor } from './tokenKinds'
 
-const { CLoadingState, CNotice } = components
+const { CLoadingState, CNotice, CTypeChip } = components
+
+const CHAT_ROOM_HUE = RESOURCE_KINDS['system:chat-room'].hue
 
 const props = defineProps({
   // (params: { from, to, bucket }) => Promise<usage>
@@ -281,13 +305,24 @@ const rows = computed(() => {
   }
   return (usage.value.byConversation || []).map(c => ({
     key: c.conversationID,
-    name: c.firstMessage,
+    name: c.messaging ? messagingName(c) : c.firstMessage,
+    messaging: !!c.messaging,
+    to:
+      c.messaging && c.chatRoomID ? { name: 'messaging', params: { roomID: c.chatRoomID } } : null,
     user: c.user,
     started: c.startedAt ? new Date(c.startedAt).toLocaleString() : '',
     calls: c.calls,
     totals: c,
   }))
 })
+
+// A Messaging run's conversation as the caller may know it: a room by its
+// name, a private conversation as one, and one the caller is not in as such.
+function messagingName(c) {
+  if (!c.chatRoomID) return t('agent.tokenUsage.messagingNotIn')
+  if (c.chatRoomKind === 'direct') return t('agent.tokenUsage.messagingPrivate')
+  return c.chatRoom
+}
 
 function share(x) {
   return allTokens.value ? tokens(x) / allTokens.value : 0

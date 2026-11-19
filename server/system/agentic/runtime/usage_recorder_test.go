@@ -78,6 +78,52 @@ func TestRun_RecordsEveryModelCall(t *testing.T) {
 	assert.Equal(t, 900+300+120+130, resp.Usage.InputTokens, "the run's input counts every call")
 }
 
+// TL;DR: a run answering in a Messaging conversation records that conversation
+// on every model call it makes; any other run records none.
+// Example: a run for room 77 makes a guard check, two turns with a compaction
+// between them, and a title call, and all five rows name room 77; the same
+// question asked outside Messaging names no room.
+func TestRun_RecordsTheChatRoomOnEveryCall(t *testing.T) {
+	store := &historyStore{conv: &types.AiConversation{ID: 9, AgentID: 42, Messages: types.AiConversationMessages{
+		{Role: "context", Content: "Current date and time: Friday."},
+		{Role: "user", Content: "hello"},
+		{Role: "assistant", Content: "Hi."},
+	}}}
+	llm := &mockLLM{
+		caps: Capabilities{ContextWindow: 1000},
+		responses: []LLMResponse{
+			{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}, Usage: Usage{InputTokens: 900}},
+			{Text: "They asked for X; test_tool ran and returned ok.", Usage: Usage{InputTokens: 300}},
+			{Text: "done", Usage: Usage{InputTokens: 130}},
+			{Text: "Asking for X", Usage: Usage{InputTokens: 20}},
+		},
+	}
+	rec := &usageRows{}
+	rt := newRuntimeWithStore(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{result: "ok"}, store)
+	rt.SetUsageRecorder(rec)
+	rt.SetProviderGuard(stubGuard{result: &guard.GuardResult{Safe: true, Usage: &guard.GuardUsage{InputTokens: 33}}})
+
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "do X", ChatRoomID: 77, Webapp: true})
+	require.NoError(t, err)
+
+	kinds := make([]string, len(rec.rows))
+	for i, r := range rec.rows {
+		kinds[i] = r.Kind
+		assert.Equal(t, uint64(77), r.ChatRoomID, "the %s call", r.Kind)
+	}
+	require.Equal(t, []string{
+		types.LlmUsageKindGuard, types.LlmUsageKindTurn, types.LlmUsageKindCompaction, types.LlmUsageKindTurn, types.LlmUsageKindTitle,
+	}, kinds)
+
+	rec.rows = nil
+	_, err = rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "do Y"})
+	require.NoError(t, err)
+	require.NotEmpty(t, rec.rows)
+	for _, r := range rec.rows {
+		assert.Zero(t, r.ChatRoomID, "a run outside Messaging names no room")
+	}
+}
+
 // A call that cannot be stored costs the record, not the run.
 func TestRun_UnrecordedCallDoesNotFailTheRun(t *testing.T) {
 	llm := &mockLLM{responses: []LLMResponse{{Text: "hello", ProviderID: 5, Model: "opus", Usage: Usage{InputTokens: 10, OutputTokens: 1}}}}

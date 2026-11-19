@@ -974,6 +974,11 @@ func (svc *chat) caller(ctx context.Context, cap scope.Capability) (uint64, erro
 // memberOf loads a room and userID's place in it. A room the person is not in
 // is reported the same way as one that does not exist: not found.
 func (svc *chat) memberOf(ctx context.Context, s store.Storer, roomID, userID uint64) (*types.ChatRoom, *types.ChatMember, error) {
+	return chatMemberOf(ctx, s, roomID, userID)
+}
+
+// chatMemberOf is memberOf for a caller outside Messaging.
+func chatMemberOf(ctx context.Context, s store.Storer, roomID, userID uint64) (*types.ChatRoom, *types.ChatMember, error) {
 	if roomID == 0 {
 		return nil, nil, ChatErrNotFound()
 	}

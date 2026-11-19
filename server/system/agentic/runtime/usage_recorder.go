@@ -15,6 +15,21 @@ type UsageRecorder interface {
 	Record(ctx context.Context, u *types.LlmUsage) error
 }
 
+// chatRoomKey holds the Messaging conversation a run answers in.
+type chatRoomKey struct{}
+
+// withChatRoom is ctx answering in the Messaging conversation roomID; 0 is
+// none.
+func withChatRoom(ctx context.Context, roomID uint64) context.Context {
+	return context.WithValue(ctx, chatRoomKey{}, roomID)
+}
+
+// chatRoomOf is the Messaging conversation ctx answers in, 0 outside one.
+func chatRoomOf(ctx context.Context) uint64 {
+	id, _ := ctx.Value(chatRoomKey{}).(uint64)
+	return id
+}
+
 // SetUsageRecorder sets where every model call of a run is recorded.
 func (r *runtime) SetUsageRecorder(u UsageRecorder) {
 	r.usageRecorder = u
@@ -67,6 +82,7 @@ func (r *runtime) storeCall(ctx context.Context, conversation *types.AiConversat
 	u.ProjectID = conversation.ProjectID
 	u.AgentID = conversation.AgentID
 	u.ConversationID = conversation.ID
+	u.ChatRoomID = chatRoomOf(ctx)
 	u.CreatedBy = auth.GetIdentityFromContext(ctx).Identity()
 
 	// A run cut short by its deadline still made the call it is billed for.

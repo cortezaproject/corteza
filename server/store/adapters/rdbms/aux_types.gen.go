@@ -919,6 +919,7 @@ type (
 		ProjectID        uint64    `db:"project_id"`
 		AgentID          uint64    `db:"agent_id"`
 		ConversationID   uint64    `db:"conversation_id"`
+		ChatRoomID       uint64    `db:"chat_room_id"`
 		LlmProviderID    uint64    `db:"llm_provider_id"`
 		Model            string    `db:"model"`
 		Kind             string    `db:"kind"`
@@ -4847,6 +4848,7 @@ func (aux *auxLlmUsage) encode(res *systemType.LlmUsage) (_ error) {
 	aux.ProjectID = res.ProjectID
 	aux.AgentID = res.AgentID
 	aux.ConversationID = res.ConversationID
+	aux.ChatRoomID = res.ChatRoomID
 	aux.LlmProviderID = res.LlmProviderID
 	aux.Model = res.Model
 	aux.Kind = res.Kind
@@ -4869,6 +4871,7 @@ func (aux auxLlmUsage) decode() (res *systemType.LlmUsage, _ error) {
 	res.ProjectID = aux.ProjectID
 	res.AgentID = aux.AgentID
 	res.ConversationID = aux.ConversationID
+	res.ChatRoomID = aux.ChatRoomID
 	res.LlmProviderID = aux.LlmProviderID
 	res.Model = aux.Model
 	res.Kind = aux.Kind
@@ -4891,6 +4894,7 @@ func (aux *auxLlmUsage) scan(row scanner) error {
 		&aux.ProjectID,
 		&aux.AgentID,
 		&aux.ConversationID,
+		&aux.ChatRoomID,
 		&aux.LlmProviderID,
 		&aux.Model,
 		&aux.Kind,

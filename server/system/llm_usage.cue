@@ -37,6 +37,14 @@ llm_usage: {
 				dal: {type: "Ref", refModelResType: "corteza::system:ai-conversation"}
 				json: {field: "conversationID", string: true}
 			}
+			// The Messaging conversation the call answered in; 0 elsewhere.
+			chat_room_id: {
+				ident:      "chatRoomID"
+				goType:     "uint64"
+				storeIdent: "rel_chat_room"
+				dal: {type: "Ref", refModelResType: "corteza::system:chat-room", default: 0}
+				json: {field: "chatRoomID", string: true, omitEmpty: true}
+			}
 			llm_provider_id: {
 				ident:      "llmProviderID"
 				goType:     "uint64"

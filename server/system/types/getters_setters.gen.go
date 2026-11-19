@@ -1305,6 +1305,8 @@ func (r *LlmUsage) GetValue(name string, pos uint) (any, error) {
 		return r.CacheReadTokens, nil
 	case "cacheWriteTokens", "CacheWriteTokens":
 		return r.CacheWriteTokens, nil
+	case "chatRoomID", "ChatRoomID":
+		return r.ChatRoomID, nil
 	case "conversationID", "ConversationID":
 		return r.ConversationID, nil
 	case "createdAt", "CreatedAt":
@@ -1344,6 +1346,8 @@ func (r *LlmUsage) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.Int(value, &r.CacheReadTokens)
 	case "cacheWriteTokens", "CacheWriteTokens":
 		return cast2.Int(value, &r.CacheWriteTokens)
+	case "chatRoomID", "ChatRoomID":
+		return cast2.Uint64(value, &r.ChatRoomID)
 	case "conversationID", "ConversationID":
 		return cast2.Uint64(value, &r.ConversationID)
 	case "createdAt", "CreatedAt":

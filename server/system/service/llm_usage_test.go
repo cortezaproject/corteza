@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
@@ -128,4 +129,84 @@ func TestTokenUsage_NeedsTheRightToUpdate(t *testing.T) {
 	}
 	require.Len(t, mistral, 1)
 	require.Equal(t, uint(1), mistral[0].Calls)
+}
+
+// TL;DR: a run that answered in Messaging, whose AI conversation is deleted
+// afterwards, is listed as a Messaging run from its own calls: when it started
+// and for whom. Its room is named, with its ID, only to someone in that room;
+// to anyone else it is a Messaging run and nothing more. An ordinary
+// conversation is listed as before.
+// Example: Ana asked in Launch and in a private conversation with Bor; both
+// runs' conversations are gone. Ana sees Launch by name and the private
+// conversation by kind, both with their IDs; Cene, in neither, sees two
+// Messaging runs with no name and no ID. The weather tracker conversation
+// reads the same to both.
+func TestTokenUsage_MessagingRunNamesItsRoomToItsMembers(t *testing.T) {
+	svc, ids := usageFixture(t, func(ids usageIDs) usageAccess { return usageAccess{agents: map[uint64]bool{ids.builder: true}} })
+	ctx := context.Background()
+	now := svc.now()
+	ana, bor, cene := id.Next(), id.Next(), id.Next()
+	require.NoError(t, store.CreateUser(ctx, svc.store,
+		&types.User{ID: ana, Email: fmt.Sprintf("ana_%d@example.test", ana), Name: "Ana", CreatedAt: now},
+	))
+
+	launch := &types.ChatRoom{ID: id.Next(), Kind: types.ChatRoomKindRoom, Name: "Launch", CreatedAt: now}
+	direct := &types.ChatRoom{ID: id.Next(), Kind: types.ChatRoomKindDirect, Name: "ana-bor", DirectKey: fmt.Sprintf("%d:%d", ana, bor), CreatedAt: now}
+	require.NoError(t, store.CreateChatRoom(ctx, svc.store, launch, direct))
+	require.NoError(t, store.CreateChatMember(ctx, svc.store,
+		&types.ChatMember{RoomID: launch.ID, UserID: ana, CreatedAt: now},
+		&types.ChatMember{RoomID: direct.ID, UserID: ana, CreatedAt: now},
+		&types.ChatMember{RoomID: direct.ID, UserID: bor, CreatedAt: now},
+	))
+
+	inLaunch, inDirect := id.Next(), id.Next()
+	asked := now.Add(-2 * time.Hour)
+	for _, u := range []*types.LlmUsage{
+		{AgentID: ids.builder, ConversationID: inLaunch, ChatRoomID: launch.ID, LlmProviderID: ids.claude, Model: "opus", Kind: types.LlmUsageKindTurn, InputTokens: 5000, CreatedAt: asked, CreatedBy: ana},
+		{AgentID: ids.builder, ConversationID: inDirect, ChatRoomID: direct.ID, LlmProviderID: ids.claude, Model: "opus", Kind: types.LlmUsageKindTurn, InputTokens: 4000, CreatedAt: asked, CreatedBy: ana},
+	} {
+		require.NoError(t, svc.Record(ctx, u))
+	}
+
+	byConv := func(userID uint64) map[uint64]TokenUsageConversation {
+		got, err := svc.ForAgent(a.SetIdentityToContext(ctx, a.Authenticated(userID)), ids.builder, StatisticsRequest{})
+		require.NoError(t, err)
+		out := map[uint64]TokenUsageConversation{}
+		for _, row := range got.ByConversation {
+			out[row.ConversationID] = row
+		}
+		require.Len(t, out, 3)
+		return out
+	}
+
+	member := byConv(ana)
+	require.True(t, member[inLaunch].Messaging)
+	require.Equal(t, launch.ID, member[inLaunch].ChatRoomID)
+	require.Equal(t, "Launch", member[inLaunch].ChatRoom)
+	require.Equal(t, types.ChatRoomKindRoom, member[inLaunch].ChatRoomKind)
+	require.Equal(t, ana, member[inLaunch].UserID)
+	require.Equal(t, "Ana", member[inLaunch].User)
+	require.True(t, asked.Equal(member[inLaunch].StartedAt), "started when its first call was made")
+
+	require.True(t, member[inDirect].Messaging)
+	require.Equal(t, direct.ID, member[inDirect].ChatRoomID)
+	require.Empty(t, member[inDirect].ChatRoom, "a private conversation has no name to show")
+	require.Equal(t, types.ChatRoomKindDirect, member[inDirect].ChatRoomKind)
+
+	outsider := byConv(cene)
+	for _, conv := range []uint64{inLaunch, inDirect} {
+		row := outsider[conv]
+		require.True(t, row.Messaging)
+		require.Zero(t, row.ChatRoomID, "the room is not named to someone outside it")
+		require.Empty(t, row.ChatRoom)
+		require.Empty(t, row.ChatRoomKind)
+		require.Equal(t, ana, row.UserID)
+	}
+
+	for _, rows := range []map[uint64]TokenUsageConversation{member, outsider} {
+		weather := rows[ids.conv]
+		require.False(t, weather.Messaging)
+		require.Zero(t, weather.ChatRoomID)
+		require.Equal(t, "Build a weather tracker", weather.FirstMessage)
+	}
 }

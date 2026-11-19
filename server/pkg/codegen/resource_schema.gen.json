@@ -664,6 +664,7 @@
   "projectID": "uint64",
   "agentID": "uint64",
   "conversationID": "uint64",
+  "chatRoomID": "uint64",
   "llmProviderID": "uint64",
   "model": "string",
   "kind": "string",

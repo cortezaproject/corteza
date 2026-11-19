@@ -328,6 +328,7 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 			Input:          input,
 			Unattended:     true,
 			Private:        true,
+			ChatRoomID:     r.ID,
 			OnConversation: func(id uint64) { convID = id },
 		}
 		if !agent.Meta.HideToolUsage {

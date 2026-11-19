@@ -4150,6 +4150,19 @@ var LlmUsage = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "ChatRoomID",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:chat-room",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_chat_room"},
+		},
+
+		&dal.Attribute{
 			Ident: "LlmProviderID",
 			Type: &dal.TypeRef{
 				RefAttribute: "id",

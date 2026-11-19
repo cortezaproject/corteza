@@ -19,6 +19,7 @@ type (
 		ProjectID        uint64    `json:"projectID,string,omitempty"`
 		AgentID          uint64    `json:"agentID,string"`
 		ConversationID   uint64    `json:"conversationID,string"`
+		ChatRoomID       uint64    `json:"chatRoomID,omitempty,string"`
 		LlmProviderID    uint64    `json:"llmProviderID,string"`
 		Model            string    `json:"model"`
 		Kind             string    `json:"kind"`
@@ -59,6 +60,10 @@ func (r LlmUsage) Diff(cmp *LlmUsage) []*revisions.Change {
 
 	if r.ConversationID != cmp.ConversationID {
 		out = append(out, &revisions.Change{Key: "conversationID", Old: []any{cmp.ConversationID}, New: []any{r.ConversationID}})
+	}
+
+	if r.ChatRoomID != cmp.ChatRoomID {
+		out = append(out, &revisions.Change{Key: "chatRoomID", Old: []any{cmp.ChatRoomID}, New: []any{r.ChatRoomID}})
 	}
 
 	if r.LlmProviderID != cmp.LlmProviderID {

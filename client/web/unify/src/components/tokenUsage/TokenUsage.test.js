@@ -135,6 +135,65 @@ describe('TokenUsage', () => {
     expect(w.emitted('open-conversation')[0]).toEqual(['77'])
   })
 
+  it('labels a Messaging run, linking its room only for someone in it', async () => {
+    const totals = {
+      calls: 1,
+      inputTokens: 10,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      outputTokens: 1,
+    }
+    const messaging = {
+      ...usage,
+      byConversation: [
+        {
+          ...totals,
+          conversationID: '81',
+          messaging: true,
+          chatRoomID: '500',
+          chatRoom: 'Launch plans for the autumn release',
+          chatRoomKind: 'room',
+          startedAt: '2026-11-04T09:00:00Z',
+          user: 'Ana',
+        },
+        {
+          ...totals,
+          conversationID: '82',
+          messaging: true,
+          chatRoomID: '501',
+          chatRoomKind: 'direct',
+        },
+        { ...totals, conversationID: '83', messaging: true, user: 'Bor' },
+      ],
+    }
+    const w = mountUsage({ load: async () => messaging })
+    await flushPromises()
+
+    const rows = w.findAll('[data-testid="token-usage-conversations"] tbody tr')
+    expect(rows).toHaveLength(3)
+    expect(w.find('[data-testid="token-usage-conversations"] button').exists()).toBe(false)
+
+    const [room, direct, notIn] = rows.map(r => r.find('[data-testid="token-usage-messaging"]'))
+    for (const cell of [room, direct, notIn]) {
+      expect(cell.text()).toContain('agent.tokenUsage.messaging')
+      expect(cell.find('i.pi-at').exists()).toBe(true)
+    }
+
+    const link = room.find('a')
+    expect(link.text()).toBe('Launch plans for the autumn release')
+    expect(JSON.parse(link.attributes('data-to'))).toEqual({
+      name: 'messaging',
+      params: { roomID: '500' },
+    })
+    expect(rows[0].text()).toContain(new Date('2026-11-04T09:00:00Z').toLocaleString())
+
+    expect(direct.find('a').text()).toBe('agent.tokenUsage.messagingPrivate')
+    expect(JSON.parse(direct.find('a').attributes('data-to')).params.roomID).toBe('501')
+
+    expect(notIn.find('a').exists()).toBe(false)
+    expect(notIn.text()).toContain('agent.tokenUsage.messagingNotIn')
+  })
+
   it('lists agents for a provider, each linking to its editor', async () => {
     const w = mountUsage({
       scope: 'agent',

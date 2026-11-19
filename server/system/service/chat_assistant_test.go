@@ -28,6 +28,7 @@ type chatRun struct {
 	input   string
 	tools   bool
 	private bool
+	room    uint64
 }
 
 // chatRunner stands in for the agent runtime: it keeps what it was asked,
@@ -56,7 +57,7 @@ func (f *chatRunner) Run(ctx context.Context, req *runtime.AgentRequest) (*runti
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	defer func() { f.active-- }()
-	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, tools: req.OnTool != nil, private: req.Private})
+	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, tools: req.OnTool != nil, private: req.Private, room: req.ChatRoomID})
 	if !req.Unattended {
 		return nil, fmt.Errorf("a run in a conversation has nobody to ask")
 	}
@@ -229,6 +230,20 @@ func TestChatAssistant_WhatCallsOnIt(t *testing.T) {
 	r.NoError(err)
 	r.Len(chatAnswers(t, svc, as(ana), room.ID), 1)
 	r.Len(run.runs, 1)
+}
+
+// TL;DR: a run names the Messaging conversation it answers in, so its model
+// calls are recorded against it.
+// Example: Bor asks in Launch; the run is for Launch.
+func TestChatAssistant_RunNamesItsRoom(t *testing.T) {
+	svc, run, _, _, as, room, _, _, bor, _ := newChatAssistantTest(t)
+	r := require.New(t)
+
+	_, err := svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" which issues are open?</p>")
+	r.NoError(err)
+	chatAnswers(t, svc, as(bor), room.ID)
+	r.Len(run.runs, 1)
+	r.Equal(room.ID, run.runs[0].room)
 }
 
 // TL;DR: an answer is read with the access of the instance's run-as person
