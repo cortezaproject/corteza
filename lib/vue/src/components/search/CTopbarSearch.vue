@@ -24,6 +24,7 @@
           ref="searchInputRef"
           v-model="query"
           :placeholder="labels.placeholder"
+          :maxlength="MAX_QUERY"
           class="flex-1 border-0 shadow-none bg-transparent focus:ring-0 px-3 py-3"
           data-testid="spotlight-input"
           role="combobox"
@@ -208,7 +209,8 @@ import {
 } from './spotlight'
 
 const MIN_QUERY = 2
-const TYPING_PAUSE = 120
+const TYPING_PAUSE = 250
+const MAX_QUERY = 100
 const LIMIT_ALL = 5
 const LIMIT_GROUP = 25
 
@@ -314,6 +316,9 @@ const recordSearch = computed(() => !!props.discovery && recordsReachable.value)
 // server could not search in one that answered
 const searchFailed = ref(false)
 const failedKinds = ref([])
+// the query every kind's answer on screen is for, and the kinds it could not search
+const allAnswered = ref('')
+const allFailedKinds = ref([])
 const recent = ref([])
 
 const searchInputRef = ref(null)
@@ -479,6 +484,7 @@ watch(showModal, val => {
   activeIndex.value = 0
   shownTerm.value = ''
   allHits.value = []
+  allAnswered.value = ''
   groupHits.value = []
   groupHitsFor.value = ''
   recordHits.value = []
@@ -497,6 +503,7 @@ watch(term, () => {
     loading.value = false
     shownTerm.value = ''
     allHits.value = []
+    allAnswered.value = ''
     groupHits.value = []
     groupHitsFor.value = ''
     searchFailed.value = false
@@ -633,31 +640,37 @@ async function search() {
   cancelRequest?.()
   loading.value = true
 
+  // Every kind's answer for q is asked for once; choosing a filter after it
+  // has come asks for that filter's kinds alone
   const group = SPOTLIGHT_GROUPS.find(g => g.id === activeGroup.value && g.id !== 'places')
-  const calls = [$SystemAPI.searchListCancellable({ query: q, limit: LIMIT_ALL })]
-  if (group) {
-    calls.push(
-      $SystemAPI.searchListCancellable({ query: q, kinds: group.kinds, limit: LIMIT_GROUP }),
-    )
-  }
+  const haveAll = !!group && allAnswered.value === q
+  const find = params => $SystemAPI.searchListCancellable({ query: q, ...params })
+  const allCall = haveAll ? null : find({ limit: LIMIT_ALL })
+  const groupCall = group ? find({ kinds: group.kinds, limit: LIMIT_GROUP }) : null
+  const calls = [allCall, groupCall].filter(Boolean)
   cancelRequest = () => calls.forEach(c => c.cancel())
 
   let all = null
   let narrowed = null
   let failed = false
   try {
-    ;[all, narrowed] = await Promise.all(calls.map(c => c.response()))
+    ;[all, narrowed] = await Promise.all([allCall?.response(), groupCall?.response()])
   } catch (e) {
     if (axios.isCancel(e)) return
     failed = true
   }
   if (q !== term.value) return
 
+  if (!haveAll) {
+    allHits.value = all?.set || []
+    allFailedKinds.value = all?.failed || []
+    allAnswered.value = failed ? '' : q
+  }
+
   searchFailed.value = failed
-  failedKinds.value = [...new Set([...(all?.failed || []), ...(narrowed?.failed || [])])]
+  failedKinds.value = [...new Set([...allFailedKinds.value, ...(narrowed?.failed || [])])]
 
   const moved = shownTerm.value !== q
-  allHits.value = all?.set || []
   groupHits.value = narrowed?.set || []
   groupHitsFor.value = group ? `${group.id}:${q}` : ''
   shownTerm.value = q

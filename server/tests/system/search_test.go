@@ -174,3 +174,15 @@ func TestSearchDoesNotFindMaskedPersonByNameOrEmail(t *testing.T) {
 		Assert(jsonpath.Equal(`$.response.set[0].name`, service.MaskedName)).
 		End()
 }
+
+func TestSearchRefusesOneUserAboveTheirRate(t *testing.T) {
+	h := newHelper(t)
+
+	for i := 0; i < 120; i++ {
+		h.apiInit().Get("/search/").Expect(t).Status(http.StatusOK).End()
+	}
+	h.apiInit().Get("/search/").Expect(t).Status(http.StatusTooManyRequests).End()
+
+	// another user is not held to the first one's count
+	newHelper(t).apiInit().Get("/search/").Expect(t).Status(http.StatusOK).End()
+}

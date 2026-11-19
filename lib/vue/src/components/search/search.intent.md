@@ -47,7 +47,13 @@ Navigation only — it opens things, it does not act on them.
   tries again, never that nothing is named so. When the server answers but
   names kinds it could not search (`failed`), the results show with one line
   under them naming those kinds.
-- Names are searched as the person types, after a short pause. The list
+- Names are searched as the person types, after a pause of a quarter of a
+  second: one request for every kind, and a second for the chosen filter's
+  kinds when one is chosen. Choosing a filter for a query that has already
+  answered asks for that filter's kinds alone. The box takes at most 100
+  characters; the server searches nothing under 2 or over 100, and refuses
+  one person's searches above 120 a minute (429), which shows as search
+  being unavailable. The list
   keeps showing the last loaded query until the typed one has answered, then
   changes once — places, hits, counts and the Records row together. Enter
   ahead of the answer waits for it. Record

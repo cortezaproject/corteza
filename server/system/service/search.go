@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	automationService "github.com/crusttech/human/server/automation/service"
 	automationTypes "github.com/crusttech/human/server/automation/types"
@@ -41,6 +42,10 @@ type (
 const (
 	searchDefaultLimit = 8
 	searchMaxLimit     = 50
+
+	// a query shorter or longer than this, counted in characters, finds nothing
+	searchMinQuery = 2
+	searchMaxQuery = 100
 )
 
 // searchKinds is every kind the search covers, in the order results come back
@@ -86,7 +91,7 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 	out := &types.SearchResult{Set: []*types.SearchHit{}}
 
 	query = strings.TrimSpace(query)
-	if query == "" {
+	if n := utf8.RuneCountInString(query); n < searchMinQuery || n > searchMaxQuery {
 		return out, nil
 	}
 

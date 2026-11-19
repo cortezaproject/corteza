@@ -322,7 +322,7 @@
       "t": "2026-11-11"
     },
     "client/web/unify/e2e/sections/shell/spotlight.spec.ts": {
-      "h": "27fdcb31fdf9",
+      "h": "1b39c90d6330",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-19"
     },
@@ -6342,7 +6342,7 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/search/CTopbarSearch.vue": {
-      "h": "7ca6d0bd69ed",
+      "h": "89535bd85491",
       "doc": "lib/vue/src/components/search/search.intent.md",
       "t": "2026-11-19"
     },

@@ -225,3 +225,31 @@ test('focus taken by the page behind comes back to the box', async ({ page }) =>
   await page.keyboard.type('Admin › Rol')
   await expect(input).toHaveValue('Admin › Rol')
 })
+
+// One search per pause in the typing, and a filter chosen for a query that
+// has already answered asks for that filter's kinds alone.
+test('typing sends one search per pause and a filter click one more', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+
+  const asked: string[] = []
+  page.on('request', r => {
+    if (r.url().includes('/system/search/')) asked.push(new URL(r.url()).search)
+  })
+
+  await page.keyboard.press('Control+k')
+  const input = page.getByTestId('spotlight-input')
+  await expect(input).toBeFocused()
+  await expect(input).toHaveAttribute('maxlength', '100')
+
+  await page.keyboard.type('administrator', { delay: 60 })
+  await expect(page.getByTestId('spotlight-kind-all')).toBeVisible()
+  await page.waitForTimeout(600)
+  expect(asked).toHaveLength(1)
+  expect(asked[0]).toContain('query=administrator')
+
+  await page.getByTestId('spotlight-kind-people').click()
+  await expect(page.getByTestId('spotlight-kind-people')).toHaveAttribute('aria-selected', 'true')
+  await page.waitForTimeout(600)
+  expect(asked).toHaveLength(2)
+  expect(asked[1]).toContain('kinds')
+})

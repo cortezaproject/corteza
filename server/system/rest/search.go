@@ -8,6 +8,10 @@ import (
 	"github.com/crusttech/human/server/system/types"
 )
 
+// searchRequestsPerMinute is how many searches one signed-in user may make
+// in a minute before the rest are refused with 429
+const searchRequestsPerMinute = 120
+
 type (
 	Search struct {
 		svc searchService

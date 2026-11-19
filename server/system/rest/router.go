@@ -1,6 +1,8 @@
 package rest
 
 import (
+	"time"
+
 	"github.com/go-chi/chi/v5"
 
 	"github.com/crusttech/human/server/pkg/auth"
@@ -44,7 +46,10 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewReport(Report{}.New()).MountRoutes(r)
 			handlers.NewSettings(Settings{}.New()).MountRoutes(r)
 			handlers.NewStats(Stats{}.New()).MountRoutes(r)
-			handlers.NewSearch(Search{}.New()).MountRoutes(r)
+			r.Group(func(r chi.Router) {
+				r.Use(auth.HttpRateLimitByIdentity(searchRequestsPerMinute, time.Minute))
+				handlers.NewSearch(Search{}.New()).MountRoutes(r)
+			})
 			handlers.NewReminder(Reminder{}.New()).MountRoutes(r)
 			handlers.NewActionlog(Actionlog{}.New()).MountRoutes(r)
 			handlers.NewMcpSession(McpSession{}.New()).MountRoutes(r)
