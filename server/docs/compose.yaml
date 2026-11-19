@@ -3758,6 +3758,42 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /compose/namespace/export/bundle.zip:
+        get:
+            operationId: namespace.exportBundle
+            summary: Export chosen namespaces, modules, pages, charts and workflows outside a project as a bundle, a .zip listing what it holds and what the target has to hold
+            tags:
+                - Namespaces
+            parameters:
+                - name: select
+                  in: query
+                  required: true
+                  description: What to export, each as kind:handle for a namespace or workflow, kind:namespace/handle for a module, page or chart
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: depth
+                  in: query
+                  required: false
+                  description: 'How far to follow what the chosen resources refer to: alone, related (the default) or everything'
+                  schema:
+                    type: string
+                - name: without
+                  in: query
+                  required: false
+                  description: What to leave out even when referred to, written as select is
+                  schema:
+                    type: array
+                    items:
+                        type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /compose/namespace/import:
         post:
             operationId: namespace.importInit

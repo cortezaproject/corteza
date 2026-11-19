@@ -178,6 +178,15 @@ endpoints:
               name: ext
               required: true
               title: Output file ext
+      - name: exportBundle
+        path: '/export/bundle.zip'
+        method: GET
+        title: Export chosen namespaces, modules, pages, charts and workflows outside a project as a bundle, a .zip listing what it holds and what the target has to hold
+        parameters:
+          get:
+            - { type: '[]string', name: select, required: true, title: 'What to export, each as kind:handle for a namespace or workflow, kind:namespace/handle for a module, page or chart' }
+            - { type: string, name: depth, title: 'How far to follow what the chosen resources refer to: alone, related (the default) or everything' }
+            - { type: '[]string', name: without, title: 'What to leave out even when referred to, written as select is' }
       - name: importInit
         path: '/import'
         method: POST

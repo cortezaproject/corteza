@@ -93,7 +93,7 @@ func (svc *Service) decodeUri(ctx context.Context, p DecodeParams) (nodes NodeSe
 }
 
 func (nvyx *Service) encodeIo(ctx context.Context, dg *DepGraph, p EncodeParams) (err error) {
-	for rt, nn := range NodesByResourceType(dg.Roots()...) {
+	for rt, nn := range NodesByResourceType(writtenRoots(dg)...) {
 		for _, se := range nvyx.encoders[EncodeTypeIo] {
 			nn = OmitPlaceholderNodes(nn...)
 			if len(nn) == 0 {

@@ -577,7 +577,8 @@
       "notification mention/users": "notificationMentionUsers",
       "record testScript": "recordTestScript",
       "module consequences": "moduleConsequences",
-      "namespace importCheck": "namespaceImportCheck"
+      "namespace importCheck": "namespaceImportCheck",
+      "namespace exportBundle": "namespaceExportBundle"
     },
     "automation": {
       "workflow list": "findWorkflows",

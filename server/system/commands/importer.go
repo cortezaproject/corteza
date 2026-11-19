@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/crusttech/human/server/pkg/bundle"
 	"io"
 	"os"
 	"strings"
@@ -225,8 +226,12 @@ func printInstancePlan(w io.Writer, plan InstanceImportPlan) {
 	case plan.FileRefusal != "":
 		fmt.Fprintf(w, "%s: REFUSED: %s\n", label, plan.FileRefusal)
 	default:
-		namespaces, workflows, settings := resourceTotals(m)
-		fmt.Fprintf(w, "%s: %d namespace(s), %d workflow(s), %d setting(s)\n", label, namespaces, workflows, settings)
+		if namespaces, workflows, settings := resourceTotals(m); namespaces+workflows+settings > 0 {
+			fmt.Fprintf(w, "%s: %d namespace(s), %d workflow(s), %d setting(s)\n", label, namespaces, workflows, settings)
+		} else {
+			fmt.Fprintf(w, "%s\n", label)
+		}
+		printChosen(w, m)
 		printLeftovers(w, plan.File)
 	}
 
@@ -250,7 +255,8 @@ func printInstancePlan(w io.Writer, plan InstanceImportPlan) {
 // printInstanceResult lists what an instance import wrote
 func printInstanceResult(w io.Writer, res InstanceImportResult) {
 	if res.FileImported {
-		fmt.Fprintf(w, "imported %s\n", InstanceResourcesPart)
+		fmt.Fprintf(w, "imported %s\n", resourcesLabel(res.Manifest))
+		printChosen(w, res.Manifest)
 		printLeftovers(w, res.File)
 		printWorkflowCopies(w, res.File)
 	}
@@ -305,5 +311,14 @@ func printLeftovers(w io.Writer, report ImportReport) {
 	}
 	if !report.Pruned {
 		fmt.Fprintln(w, "import again with --prune to remove them")
+	}
+}
+
+// printChosen lists what the parts holding chosen resources carry
+func printChosen(w io.Writer, m bundle.Manifest) {
+	for _, p := range m.PartsOf(bundle.PartResources) {
+		if p.Partial {
+			printSelection(w, p)
+		}
 	}
 }

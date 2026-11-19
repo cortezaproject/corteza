@@ -51,7 +51,7 @@ func (svc *Service) encodeStore(ctx context.Context, dg *DepGraph, p EncodeParam
 	}
 
 	// Encoding
-	nodes := NodesByResourceType(dg.Roots()...)
+	nodes := NodesByResourceType(writtenRoots(dg)...)
 	for _, rt := range svc.sortResourceTypes(nodes) {
 		nn := nodes[rt]
 		for _, se := range svc.encoders[EncodeTypeStore] {

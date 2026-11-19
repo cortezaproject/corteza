@@ -96,6 +96,12 @@ export default class GeneratedComposeHelper {
     return this.ComposeAPI.namespaceExport(args, extra)
   }
 
+  // Export chosen namespaces, modules, pages, charts and workflows outside a project as a bundle, a .zip listing what it holds and what the target has to hold
+  namespaceExportBundle(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.ComposeAPI.namespaceExportBundle(args, extra)
+  }
+
   // Initiate namespace import session
   namespaceImportInit(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

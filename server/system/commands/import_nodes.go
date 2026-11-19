@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	composeTypes "github.com/crusttech/human/server/compose/types"
 	"strings"
 
 	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
@@ -113,6 +114,17 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		return
 	}
 
+	// what the import refers to and does not carry is taken from this
+	// instance, to be found rather than written
+	held, err := targetPlaceholders(ctx, s, dl, svc, gg)
+	if err != nil {
+		return
+	}
+	if len(held) > 0 {
+		nodes = append(nodes, held...)
+		gg = envoyx.BuildDepGraph(nodes...)
+	}
+
 	if !opt.AllowUnresolved {
 		missing, err := composeEnvoy.UnresolvedRefs(ctx, s, dl, svc, gg)
 		if err != nil {
@@ -215,4 +227,55 @@ func carried(nodes envoyx.NodeSet, r *envoyx.Node) bool {
 		}
 	}
 	return false
+}
+
+// targetPlaceholders decodes the namespaces, modules, pages and charts the
+// graph refers to without holding them, as placeholders
+func targetPlaceholders(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, gg *envoyx.DepGraph) (out envoyx.NodeSet, err error) {
+	seen := make(map[string]bool)
+	for n, refs := range gg.NodesMissingRefs() {
+		if n.Placeholder {
+			continue
+		}
+		for field, ref := range refs {
+			switch ref.ResourceType {
+			case composeTypes.NamespaceResourceType, composeTypes.ModuleResourceType, composeTypes.PageResourceType, composeTypes.ChartResourceType:
+			default:
+				continue
+			}
+			// step arguments are resolved when the workflow is saved
+			if strings.HasPrefix(field, "Steps.") || len(ref.Identifiers.Slice) == 0 {
+				continue
+			}
+
+			key := fmt.Sprintf("%s %v %v", ref.ResourceType, ref.Scope.Identifiers.Slice, ref.Identifiers.Slice)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+
+			nn, _, err := svc.Decode(ctx, envoyx.DecodeParams{
+				Type:   envoyx.DecodeTypeStore,
+				Params: map[string]any{"storer": s, "dal": dl},
+				Filter: map[string]envoyx.ResourceFilter{ref.ResourceType: {Identifiers: ref.Identifiers, Scope: ref.Scope}},
+			})
+			if err != nil {
+				return nil, fmt.Errorf("cannot look up %s %v: %w", ref.ResourceType, ref.Identifiers.Slice, err)
+			}
+			for _, t := range nn {
+				if t.ResourceType != ref.ResourceType || envoyx.NodeForRef(envoyx.Ref{ResourceType: t.ResourceType, Identifiers: t.Identifiers, Scope: t.Scope}, out...) != nil {
+					continue
+				}
+				// found under the name the import knows its namespace by
+				if !ref.Scope.IsEmpty() && t.Scope.ResourceType == ref.Scope.ResourceType {
+					for _, id := range ref.Scope.Identifiers.Slice {
+						t.Scope.Identifiers = t.Scope.Identifiers.Add(id)
+					}
+				}
+				t.Placeholder = true
+				out = append(out, t)
+			}
+		}
+	}
+	return
 }

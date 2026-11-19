@@ -1,7 +1,10 @@
 package commands
 
 import (
+	"bytes"
 	"context"
+	"fmt"
+	"io"
 
 	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
 	"github.com/crusttech/human/server/compose/types"
@@ -199,6 +202,9 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 		exportNsCommand,
 		exportInstanceCommand,
 	)
+	for _, kind := range SelectionKinds {
+		cmd.AddCommand(exportSelection(ctx, app, storeInit, dalInit, envoyInit, kind))
+	}
 
 	return cmd
 }
@@ -259,4 +265,90 @@ func encodeLocale(ctx context.Context, s store.Storer, nn envoyx.NodeSet) (trans
 	}
 
 	return
+}
+
+// exportSelection is the command exporting one resource of a kind
+func exportSelection(ctx context.Context, app serviceInitializer, storeInit storeInitFnc, dalInit dalInitFnc, envoyInit envoyInitFnc, kind string) *cobra.Command {
+	var (
+		out               string
+		alone, everything bool
+		without           []string
+
+		use   = kind + " [handle]"
+		named = "its handle"
+	)
+	if kind != selectionNamespace && kind != selectionWorkflow {
+		use = kind + " [namespace/handle]"
+		named = "its namespace's handle, a slash and its own handle or ID"
+	}
+
+	cmd := &cobra.Command{
+		Use:   use,
+		Short: "Export one " + kind + " outside a project, with what it refers to",
+		Long: "Writes a bundle, a folder or with a .zip name one zip file, holding the " + kind + " named by " + named + ".\n" +
+			"It comes with the parts that cannot exist without it and with everything it\n" +
+			"refers to, followed until nothing new is found. With --alone what it refers\n" +
+			"to stays behind and has to be on the target; with --everything its whole\n" +
+			"namespace comes. manifest.json lists what the bundle holds, what the target\n" +
+			"has to hold, and what here uses these resources and was left out.\n" +
+			"human import instance loads it.",
+		Args:    cobra.ExactArgs(1),
+		PreRunE: commandPreRunInitService(app),
+		Run: func(cmd *cobra.Command, args []string) {
+			ctx = auth.SetIdentityToContext(ctx, auth.ServiceUser())
+
+			s, err := storeInit(ctx)
+			cli.HandleError(err)
+
+			dalSvc, err := dalInit(ctx)
+			cli.HandleError(err)
+
+			envoySvc, err := envoyInit(ctx)
+			cli.HandleError(err)
+
+			req := ExportRequest{Select: []ExportSelection{ParseExportSelection(kind, args[0])}}
+			switch {
+			case alone && everything:
+				cli.HandleError(fmt.Errorf("--alone and --everything do not go together"))
+			case alone:
+				req.Depth = DepthAlone
+			case everything:
+				req.Depth = DepthEverything
+			}
+			req.Without, err = ParseExportSelections(without)
+			cli.HandleError(err)
+
+			var file bytes.Buffer
+			part, err := ExportSelectionFile(ctx, s, dalSvc, envoySvc, req, ExportAccess{}, &file)
+			cli.HandleError(err)
+
+			_, err = WriteSelectionExport(out, file.Bytes(), part)
+			cli.HandleError(err)
+
+			cmd.PrintErrf("Exported to %s\n", out)
+			printSelection(cmd.ErrOrStderr(), part)
+		},
+	}
+	cmd.Flags().StringVarP(&out, "output", "o", "", "Folder, or .zip file, to write the export to")
+	cmd.Flags().BoolVar(&alone, "alone", false, "Leave what it refers to behind; the target has to hold it")
+	cmd.Flags().BoolVar(&everything, "everything", false, "Take the whole namespace it is in")
+	cmd.Flags().StringSliceVar(&without, "without", nil, "Leave this out even when referred to, as kind:handle or kind:namespace/handle; repeatable")
+	_ = cmd.MarkFlagRequired("output")
+	return cmd
+}
+
+// printSelection lists what an export of chosen resources holds and needs
+func printSelection(w io.Writer, part bundle.Part) {
+	list := func(title string, items []bundle.Item) {
+		if len(items) == 0 {
+			return
+		}
+		fmt.Fprintln(w, title)
+		for _, it := range items {
+			fmt.Fprintf(w, "  %s %s\n", it.Kind, it.Handle)
+		}
+	}
+	list("holds:", part.Holds)
+	list("the target has to hold:", part.Requires)
+	list("also uses these, not exported:", part.UsedBy)
 }

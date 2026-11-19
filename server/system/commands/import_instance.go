@@ -39,6 +39,7 @@ type (
 
 	// InstanceImportResult is what an instance import wrote
 	InstanceImportResult struct {
+		Manifest     bundle.Manifest
 		FileImported bool
 		File         ImportReport
 		Installed    []*service.ProjectPackageResult
@@ -146,11 +147,31 @@ func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal
 		providers = append(providers, pp...)
 	}
 
-	return ImportNodesReport(ctx, s, dl, svc, providers, nodes, ImportOptions{
+	partial := ex.partial()
+	if partial && opt.Prune {
+		return ImportReport{}, fmt.Errorf("a bundle of chosen resources leaves everything else as it is; import it without --prune")
+	}
+
+	report, err := ImportNodesReport(ctx, s, dl, svc, providers, nodes, ImportOptions{
 		AllowUnresolved: opt.AllowUnresolved,
 		Prune:           opt.Prune,
 		CheckOnly:       checkOnly,
 	})
+	if partial {
+		// what a namespace holds beyond chosen resources is not left over
+		report.Leftovers = nil
+	}
+	return report, err
+}
+
+// partial reports whether a resources part holds chosen resources only
+func (ex *instanceExport) partial() bool {
+	for _, part := range ex.manifest.PartsOf(bundle.PartResources) {
+		if part.Partial {
+			return true
+		}
+	}
+	return false
 }
 
 func (ex *instanceExport) hasResources() bool {
@@ -210,6 +231,8 @@ func RunInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		return
 	}
 	defer ex.close()
+
+	res.Manifest = ex.manifest
 
 	plan, err := planInstanceImport(ctx, s, dl, svc, pp, ex, opt)
 	if err != nil {

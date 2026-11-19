@@ -1,0 +1,601 @@
+package commands
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"sort"
+	"strings"
+	"time"
+
+	automationTypes "github.com/crusttech/human/server/automation/types"
+	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/bundle"
+	"github.com/crusttech/human/server/pkg/dal"
+	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/store"
+	systemTypes "github.com/crusttech/human/server/system/types"
+)
+
+// SelectionResourcesPart is where a bundle keeps a chosen set of resources
+const SelectionResourcesPart = "resources/selection.yaml"
+
+const (
+	// DepthAlone exports what was chosen and the parts that cannot exist
+	// without it; everything it refers to has to be on the target
+	DepthAlone = "alone"
+	// DepthRelated also follows what it refers to, until nothing new is found
+	DepthRelated = "related"
+	// DepthEverything takes the whole namespace of what was chosen
+	DepthEverything = "everything"
+
+	selectionNamespace = "namespace"
+	selectionModule    = "module"
+	selectionPage      = "page"
+	selectionChart     = "chart"
+	selectionWorkflow  = "workflow"
+)
+
+// SelectionKinds are the kinds of resource an export can be asked for
+var SelectionKinds = []string{selectionNamespace, selectionModule, selectionPage, selectionChart, selectionWorkflow}
+
+type (
+	// ExportSelection names one resource outside a project: a namespace or a
+	// workflow by its handle, a module, page or chart by its handle and its
+	// namespace's
+	ExportSelection struct {
+		Kind      string `json:"kind"`
+		Handle    string `json:"handle"`
+		Namespace string `json:"namespace,omitempty"`
+	}
+
+	// ExportRequest is what to export and how far to follow what it refers
+	// to. Without names what to leave out even when it is referred to; it
+	// becomes something the target has to hold.
+	ExportRequest struct {
+		Select  []ExportSelection `json:"select"`
+		Depth   string            `json:"depth,omitempty"`
+		Without []ExportSelection `json:"without,omitempty"`
+	}
+
+	// ExportAccess is what the caller of an export may take; a nil check
+	// allows everything
+	ExportAccess struct {
+		Namespace func(*composeTypes.Namespace) bool
+		Workflow  func(*automationTypes.Workflow) bool
+		// NoRules leaves permissions out, for a caller who may not read them
+		NoRules bool
+	}
+
+	selection struct {
+		nodes envoyx.NodeSet
+		// what refers to a node, by the node referred to
+		usedBy map[*envoyx.Node]envoyx.NodeSet
+		// the namespace node of a namespace's ID or slug
+		namespaces map[string]*envoyx.Node
+
+		in      map[*envoyx.Node]bool
+		without map[*envoyx.Node]bool
+	}
+)
+
+func (sel ExportSelection) String() string {
+	if sel.Namespace != "" {
+		return sel.Kind + " " + sel.Namespace + "/" + sel.Handle
+	}
+	return sel.Kind + " " + sel.Handle
+}
+
+// ExportSelectionFile writes the chosen resources as envoy YAML with their
+// permissions and translations. The part that comes back names what the file
+// holds, what the target has to hold already, and what on this instance uses
+// the resources and was left out.
+func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, req ExportRequest, access ExportAccess, w io.Writer) (part bundle.Part, err error) {
+	part = bundle.Part{Path: SelectionResourcesPart, Kind: bundle.PartResources, Partial: true}
+
+	switch req.Depth {
+	case "":
+		req.Depth = DepthRelated
+	case DepthAlone, DepthRelated, DepthEverything:
+	default:
+		return part, fmt.Errorf("unknown depth %q: it is %s, %s or %s", req.Depth, DepthAlone, DepthRelated, DepthEverything)
+	}
+	if len(req.Select) == 0 {
+		return part, fmt.Errorf("nothing was chosen to export")
+	}
+
+	decode := func(f map[string]envoyx.ResourceFilter) (envoyx.NodeSet, error) {
+		nn, _, err := svc.Decode(ctx, envoyx.DecodeParams{
+			Type:   envoyx.DecodeTypeStore,
+			Params: map[string]any{"storer": s, "dal": dl},
+			Filter: f,
+		})
+		return nn, err
+	}
+
+	nodes, _, err := platformNodes(ctx, s, decode)
+	if err != nil {
+		return
+	}
+	x := newSelection(nodes)
+
+	for _, sel := range req.Without {
+		n, err := x.find(sel)
+		if err != nil {
+			return part, err
+		}
+		x.without[n] = true
+	}
+
+	var roots envoyx.NodeSet
+	for _, sel := range req.Select {
+		n, err := x.find(sel)
+		if err != nil {
+			return part, err
+		}
+		if req.Depth == DepthEverything && n.ResourceType != composeTypes.NamespaceResourceType {
+			if ns := x.namespaceOf(n); ns != nil {
+				n = ns
+			}
+		}
+		roots = append(roots, n)
+	}
+
+	for _, n := range roots {
+		x.add(n, true)
+	}
+	if req.Depth != DepthAlone {
+		x.follow()
+	}
+
+	var (
+		included envoyx.NodeSet
+		required = map[*envoyx.Node]bool{}
+		missing  = map[string]bundle.Item{}
+	)
+	for _, n := range x.nodes {
+		if !x.in[n] {
+			continue
+		}
+		included = append(included, n)
+		for key, ref := range n.References {
+			t := x.resolve(n, key, ref)
+			switch {
+			case t == nil:
+				// a reference by ID alone names nothing on another instance
+				if _, names := ref.Identifiers.Idents(); len(names) == 0 {
+					continue
+				}
+				it := bundle.Item{Kind: shortKind(ref.ResourceType), Handle: ref.Identifiers.FriendlyIdentifier()}
+				missing[it.Kind+"\x00"+it.Handle] = it
+			case !x.in[x.owner(t)]:
+				required[x.owner(t)] = true
+			}
+		}
+	}
+
+	for _, n := range included {
+		if !access.allows(x, n) {
+			return part, fmt.Errorf("not allowed to export %s %s", x.item(n).Kind, x.item(n).Handle)
+		}
+	}
+
+	for _, n := range x.nodes {
+		switch {
+		case x.in[n] && x.owner(n) == n:
+			part.Holds = append(part.Holds, x.item(n))
+		case required[n]:
+			part.Requires = append(part.Requires, x.item(n))
+		}
+	}
+	for _, it := range missing {
+		part.Requires = append(part.Requires, it)
+	}
+	for _, u := range x.leftOutUsers() {
+		if access.allows(x, u) {
+			part.UsedBy = append(part.UsedBy, x.item(u))
+		}
+	}
+	for _, list := range [][]bundle.Item{part.Holds, part.Requires, part.UsedBy} {
+		sort.SliceStable(list, func(i, j int) bool {
+			if list[i].Kind != list[j].Kind {
+				return list[i].Kind < list[j].Kind
+			}
+			return list[i].Handle < list[j].Handle
+		})
+	}
+
+	var rules envoyx.NodeSet
+	if !access.NoRules {
+		if rules, err = encodeRbacRules(ctx, s, included); err != nil {
+			return
+		}
+	}
+	translations, err := encodeLocale(ctx, s, included)
+	if err != nil {
+		return
+	}
+	out := append(envoyx.NodeSet{}, included...)
+	out = append(out, rules...)
+	out = append(out, translations...)
+
+	// what is referred to and left out is found on the target, not carried
+	for _, n := range x.nodes {
+		if !x.in[n] && (required[n] || required[x.owner(n)]) {
+			n.Placeholder = true
+			out = append(out, n)
+		}
+	}
+	if !access.NoRules {
+		roles, err := decode(map[string]envoyx.ResourceFilter{systemTypes.RoleResourceType: {}})
+		if err != nil {
+			return part, err
+		}
+		for _, r := range roles {
+			r.Placeholder = true
+		}
+		out = append(out, roles...)
+	}
+
+	p := envoyx.EncodeParams{Type: envoyx.EncodeTypeIo, Params: map[string]any{}}
+	gg, err := svc.Bake(ctx, p, nil, out...)
+	if err != nil {
+		return
+	}
+	p.Params["writer"] = w
+	return part, svc.Encode(ctx, p, gg)
+}
+
+// allows reports whether the caller may take n: by its namespace, or as the
+// workflow it is or belongs to
+func (a ExportAccess) allows(x *selection, n *envoyx.Node) bool {
+	if ns := x.namespaceOf(n); ns != nil {
+		r, ok := ns.Resource.(*composeTypes.Namespace)
+		return a.Namespace == nil || (ok && a.Namespace(r))
+	}
+	if wf, ok := x.owner(n).Resource.(*automationTypes.Workflow); ok {
+		return a.Workflow == nil || a.Workflow(wf)
+	}
+	return true
+}
+
+// ParseExportSelection reads a selection written as a kind and a handle, a
+// module, page or chart as its namespace's handle, a slash and its own
+func ParseExportSelection(kind, ref string) (sel ExportSelection) {
+	sel = ExportSelection{Kind: kind, Handle: ref}
+	if kind != selectionNamespace && kind != selectionWorkflow {
+		if i := strings.Index(ref, "/"); i >= 0 {
+			sel.Namespace, sel.Handle = ref[:i], ref[i+1:]
+		}
+	}
+	return
+}
+
+// ParseExportSelections reads selections written as kind:handle
+func ParseExportSelections(refs []string) (out []ExportSelection, err error) {
+	for _, raw := range refs {
+		for _, ref := range strings.Split(raw, ",") {
+			if ref = strings.TrimSpace(ref); ref == "" {
+				continue
+			}
+			i := strings.Index(ref, ":")
+			if i < 0 {
+				return nil, fmt.Errorf("%q is not a kind, a colon and a handle", ref)
+			}
+			out = append(out, ParseExportSelection(ref[:i], ref[i+1:]))
+		}
+	}
+	return
+}
+
+// WriteSelectionExport writes the chosen resources as a bundle at path, a
+// folder or with a .zip name one zip file
+func WriteSelectionExport(path string, file []byte, part bundle.Part) (m bundle.Manifest, err error) {
+	w, err := bundle.Create(path)
+	if err != nil {
+		return
+	}
+	defer w.Abort()
+
+	if err = w.Put(part.Path, file); err != nil {
+		return
+	}
+	m.Parts = append(m.Parts, part)
+	m.ExportedAt = time.Now().UTC().Truncate(time.Second)
+	return m, w.Close(m)
+}
+
+func newSelection(nodes envoyx.NodeSet) *selection {
+	x := &selection{
+		nodes:      nodes,
+		usedBy:     map[*envoyx.Node]envoyx.NodeSet{},
+		namespaces: map[string]*envoyx.Node{},
+		in:         map[*envoyx.Node]bool{},
+		without:    map[*envoyx.Node]bool{},
+	}
+	for _, n := range nodes {
+		if n.ResourceType == composeTypes.NamespaceResourceType {
+			for _, id := range n.Identifiers.Slice {
+				x.namespaces[id] = n
+			}
+		}
+	}
+	for _, n := range nodes {
+		for key, ref := range n.References {
+			if t := x.resolve(n, key, ref); t != nil && t != n {
+				x.usedBy[t] = append(x.usedBy[t], n)
+			}
+		}
+	}
+	return x
+}
+
+// namespaceOf is the namespace a module, page, layout, chart or field is in
+func (x *selection) namespaceOf(n *envoyx.Node) *envoyx.Node {
+	if n.ResourceType == composeTypes.NamespaceResourceType {
+		return n
+	}
+	for _, id := range n.Scope.Identifiers.Slice {
+		if ns := x.namespaces[id]; ns != nil {
+			return ns
+		}
+	}
+	return nil
+}
+
+// resolve finds the node a reference of n names. A workflow step names a
+// module by handle beside the namespace it is in, under the same step.
+func (x *selection) resolve(n *envoyx.Node, key string, ref envoyx.Ref) *envoyx.Node {
+	if ref.ResourceType == composeTypes.NamespaceResourceType {
+		for _, id := range ref.Identifiers.Slice {
+			if ns := x.namespaces[id]; ns != nil {
+				return ns
+			}
+		}
+		return nil
+	}
+
+	var within *envoyx.Node
+	switch {
+	case !ref.Scope.IsEmpty():
+		for _, id := range ref.Scope.Identifiers.Slice {
+			if ns := x.namespaces[id]; ns != nil {
+				within = ns
+			}
+		}
+	case !n.Scope.IsEmpty():
+		within = x.namespaceOf(n)
+	default:
+		if i := strings.LastIndex(key, "."); i >= 0 {
+			for k, r := range n.References {
+				if r.ResourceType == composeTypes.NamespaceResourceType && strings.HasPrefix(k, key[:i+1]) {
+					within = x.resolve(n, k, r)
+				}
+			}
+		}
+	}
+
+	for _, t := range x.nodes {
+		if t.ResourceType != ref.ResourceType || !t.Identifiers.HasIntersection(ref.Identifiers) {
+			continue
+		}
+		if !t.Scope.IsEmpty() && (within == nil || x.namespaceOf(t) != within) {
+			continue
+		}
+		return t
+	}
+	return nil
+}
+
+// owner is the resource a part belongs to: a field's module, a layout's
+// page, a trigger's workflow; anything else is its own
+func (x *selection) owner(n *envoyx.Node) *envoyx.Node {
+	var key string
+	switch n.ResourceType {
+	case composeTypes.ModuleFieldResourceType:
+		key = "ModuleID"
+	case composeTypes.PageLayoutResourceType:
+		key = "PageID"
+	case automationTypes.TriggerResourceType:
+		key = "WorkflowID"
+	default:
+		return n
+	}
+	if ref, ok := n.References[key]; ok {
+		if t := x.resolve(n, key, ref); t != nil {
+			return t
+		}
+	}
+	return n
+}
+
+// parts are what cannot exist without n: a module's fields, a page's layouts
+// and child pages, a workflow's triggers
+func (x *selection) parts(n *envoyx.Node) (out envoyx.NodeSet) {
+	for _, u := range x.usedBy[n] {
+		if x.owner(u) == n && u != n {
+			out = append(out, u)
+			continue
+		}
+		if n.ResourceType == composeTypes.PageResourceType && u.ResourceType == composeTypes.PageResourceType {
+			if ref, ok := u.References["SelfID"]; ok && x.resolve(u, "SelfID", ref) == n {
+				out = append(out, u)
+			}
+		}
+	}
+	return
+}
+
+// add takes n with its parts. A namespace taken whole brings everything in
+// it; one only referred to comes as itself.
+func (x *selection) add(n *envoyx.Node, whole bool) {
+	if x.in[n] || x.without[n] {
+		return
+	}
+	x.in[n] = true
+
+	if n.ResourceType == composeTypes.NamespaceResourceType {
+		if !whole {
+			return
+		}
+		for _, m := range x.nodes {
+			if m != n && !m.Scope.IsEmpty() && x.namespaceOf(m) == n {
+				x.add(m, false)
+			}
+		}
+		return
+	}
+	for _, p := range x.parts(n) {
+		x.add(p, false)
+	}
+}
+
+// follow takes what the chosen resources refer to, and what that refers to,
+// until nothing new is found. It also takes a module's record pages, and the
+// workflows that work on a namespace taken whole.
+func (x *selection) follow() {
+	whole := map[*envoyx.Node]bool{}
+	for n := range x.in {
+		if n.ResourceType == composeTypes.NamespaceResourceType {
+			whole[n] = true
+		}
+	}
+
+	for grown := true; grown; {
+		before := len(x.in)
+		for _, n := range x.nodes {
+			if !x.in[n] {
+				continue
+			}
+			for key, ref := range n.References {
+				if t := x.resolve(n, key, ref); t != nil {
+					x.add(x.owner(t), false)
+				}
+			}
+
+			for _, u := range x.usedBy[n] {
+				switch {
+				case n.ResourceType == composeTypes.ModuleResourceType && u.ResourceType == composeTypes.PageResourceType:
+					if ref, ok := u.References["ModuleID"]; ok && x.resolve(u, "ModuleID", ref) == n {
+						x.add(u, false)
+					}
+				case u.ResourceType == automationTypes.WorkflowResourceType && whole[x.namespaceOf(n)]:
+					x.add(u, false)
+				}
+			}
+		}
+		grown = len(x.in) > before
+	}
+}
+
+// leftOutUsers lists what uses the chosen resources and is not among them
+func (x *selection) leftOutUsers() (out envoyx.NodeSet) {
+	seen := map[*envoyx.Node]bool{}
+	for _, n := range x.nodes {
+		if !x.in[n] || n.ResourceType == composeTypes.NamespaceResourceType {
+			continue
+		}
+		for _, u := range x.usedBy[n] {
+			o := x.owner(u)
+			if x.in[o] || seen[o] || o == x.owner(n) {
+				continue
+			}
+			seen[o] = true
+			out = append(out, o)
+		}
+	}
+	return
+}
+
+// find is the node a selection names
+func (x *selection) find(sel ExportSelection) (*envoyx.Node, error) {
+	var rt string
+	switch sel.Kind {
+	case selectionNamespace:
+		rt = composeTypes.NamespaceResourceType
+	case selectionModule:
+		rt = composeTypes.ModuleResourceType
+	case selectionPage:
+		rt = composeTypes.PageResourceType
+	case selectionChart:
+		rt = composeTypes.ChartResourceType
+	case selectionWorkflow:
+		rt = automationTypes.WorkflowResourceType
+	default:
+		return nil, fmt.Errorf("unknown kind %q: it is one of %s", sel.Kind, strings.Join(SelectionKinds, ", "))
+	}
+	if sel.Handle == "" {
+		return nil, fmt.Errorf("a %s is chosen by its handle", sel.Kind)
+	}
+
+	scoped := rt != composeTypes.NamespaceResourceType && rt != automationTypes.WorkflowResourceType
+	var within *envoyx.Node
+	if scoped {
+		if sel.Namespace == "" {
+			return nil, fmt.Errorf("a %s is chosen with the namespace it is in", sel.Kind)
+		}
+		if within = x.namespaces[sel.Namespace]; within == nil {
+			return nil, fmt.Errorf("no namespace %q outside a project", sel.Namespace)
+		}
+	}
+
+	for _, n := range x.nodes {
+		if n.ResourceType != rt || !n.Identifiers.Index[sel.Handle] {
+			continue
+		}
+		if scoped && x.namespaceOf(n) != within {
+			continue
+		}
+		return n, nil
+	}
+	return nil, fmt.Errorf("no %s outside a project", sel)
+}
+
+// item names a node for a person
+func (x *selection) item(n *envoyx.Node) bundle.Item {
+	it := bundle.Item{Kind: shortKind(n.ResourceType), Handle: n.Identifiers.FriendlyIdentifier()}
+	switch r := n.Resource.(type) {
+	case *composeTypes.Namespace:
+		it.Handle, it.Name = r.Slug, r.Name
+	case *composeTypes.Module:
+		it.Handle, it.Name = r.Handle, r.Name
+	case *composeTypes.Page:
+		it.Name = r.Title
+		if r.Handle != "" {
+			it.Handle = r.Handle
+		}
+	case *composeTypes.Chart:
+		it.Handle, it.Name = r.Handle, r.Name
+	case *automationTypes.Workflow:
+		if r.Handle != "" {
+			it.Handle = r.Handle
+		}
+		if r.Meta != nil {
+			it.Name = r.Meta.Name
+		}
+	}
+	if ns := x.namespaceOf(n); ns != nil && ns != n {
+		it.Handle = x.item(ns).Handle + "/" + it.Handle
+	}
+	return it
+}
+
+// shortKind is a resource type as a manifest names it
+func shortKind(rt string) string {
+	switch rt {
+	case composeTypes.NamespaceResourceType:
+		return selectionNamespace
+	case composeTypes.ModuleResourceType:
+		return selectionModule
+	case composeTypes.PageResourceType:
+		return selectionPage
+	case composeTypes.ChartResourceType:
+		return selectionChart
+	case automationTypes.WorkflowResourceType:
+		return selectionWorkflow
+	}
+	if i := strings.LastIndex(rt, ":"); i >= 0 {
+		return rt[i+1:]
+	}
+	return rt
+}

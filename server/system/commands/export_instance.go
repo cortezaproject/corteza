@@ -58,61 +58,11 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 		return nn, err
 	}
 
-	var nodes envoyx.NodeSet
-
-	nss, _, err := store.SearchComposeNamespaces(ctx, s, composeTypes.NamespaceFilter{})
+	nodes, holds, err := platformNodes(ctx, s, decode)
 	if err != nil {
 		return
 	}
-	for _, ns := range nss {
-		if ns.ProjectID != 0 {
-			continue
-		}
-
-		var nn envoyx.NodeSet
-		nn, err = decode(NamespaceExportFilter(strconv.FormatUint(ns.ID, 10), false, false, false))
-		if err != nil {
-			return part, fmt.Errorf("namespace %s: %w", ns.Slug, err)
-		}
-		nodes = append(nodes, nn...)
-		part.Holds = append(part.Holds, bundle.Item{Kind: instanceItemNamespace, Handle: ns.Slug, Name: ns.Name})
-	}
-	if err = composeEnvoy.PortablePageBlockRefs(ctx, s, nodes); err != nil {
-		return
-	}
-
-	// One decode per workflow: a decode adds its filter's identifiers to
-	// every node it returns
-	wff, _, err := store.SearchAutomationWorkflows(ctx, s, automationTypes.WorkflowFilter{
-		Disabled:    filter.StateInclusive,
-		SubWorkflow: filter.StateInclusive,
-	})
-	if err != nil {
-		return
-	}
-	for _, wf := range wff {
-		if wf.ProjectID != 0 {
-			continue
-		}
-
-		var nn envoyx.NodeSet
-		nn, err = decode(map[string]envoyx.ResourceFilter{
-			automationTypes.WorkflowResourceType: {Identifiers: envoyx.MakeIdentifiers(wf.ID)},
-		})
-		if err != nil {
-			return part, fmt.Errorf("workflow %d: %w", wf.ID, err)
-		}
-		nodes = append(nodes, nn...)
-
-		label := wf.Handle
-		if label == "" && wf.Meta != nil {
-			label = wf.Meta.Name
-		}
-		if label == "" {
-			label = strconv.FormatUint(wf.ID, 10)
-		}
-		part.Holds = append(part.Holds, bundle.Item{Kind: instanceItemWorkflow, Handle: label})
-	}
+	part.Holds = append(part.Holds, holds...)
 
 	settings, err := decode(map[string]envoyx.ResourceFilter{systemTypes.SettingValueResourceType: {}})
 	if err != nil {
@@ -149,6 +99,66 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 	}
 	p.Params["writer"] = w
 	return part, svc.Encode(ctx, p, gg)
+}
+
+// platformNodes decodes what the instance holds outside its projects, less
+// its settings: every namespace with what is in it and every workflow with
+// its triggers. holds names each namespace and workflow.
+func platformNodes(ctx context.Context, s store.Storer, decode func(map[string]envoyx.ResourceFilter) (envoyx.NodeSet, error)) (nodes envoyx.NodeSet, holds []bundle.Item, err error) {
+	nss, _, err := store.SearchComposeNamespaces(ctx, s, composeTypes.NamespaceFilter{})
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, ns := range nss {
+		if ns.ProjectID != 0 {
+			continue
+		}
+
+		var nn envoyx.NodeSet
+		nn, err = decode(NamespaceExportFilter(strconv.FormatUint(ns.ID, 10), false, false, false))
+		if err != nil {
+			return nil, nil, fmt.Errorf("namespace %s: %w", ns.Slug, err)
+		}
+		nodes = append(nodes, nn...)
+		holds = append(holds, bundle.Item{Kind: instanceItemNamespace, Handle: ns.Slug, Name: ns.Name})
+	}
+	if err = composeEnvoy.PortablePageBlockRefs(ctx, s, nodes); err != nil {
+		return nil, nil, err
+	}
+
+	// One decode per workflow: a decode adds its filter's identifiers to
+	// every node it returns
+	wff, _, err := store.SearchAutomationWorkflows(ctx, s, automationTypes.WorkflowFilter{
+		Disabled:    filter.StateInclusive,
+		SubWorkflow: filter.StateInclusive,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, wf := range wff {
+		if wf.ProjectID != 0 {
+			continue
+		}
+
+		var nn envoyx.NodeSet
+		nn, err = decode(map[string]envoyx.ResourceFilter{
+			automationTypes.WorkflowResourceType: {Identifiers: envoyx.MakeIdentifiers(wf.ID)},
+		})
+		if err != nil {
+			return nil, nil, fmt.Errorf("workflow %d: %w", wf.ID, err)
+		}
+		nodes = append(nodes, nn...)
+
+		label := wf.Handle
+		if label == "" && wf.Meta != nil {
+			label = wf.Meta.Name
+		}
+		if label == "" {
+			label = strconv.FormatUint(wf.ID, 10)
+		}
+		holds = append(holds, bundle.Item{Kind: instanceItemWorkflow, Handle: label})
+	}
+	return nodes, holds, nil
 }
 
 // WriteInstanceExport writes an instance export as a bundle at path, one zip
@@ -209,9 +219,12 @@ func instanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *
 	return buf.Bytes(), part, err
 }
 
-// resourceTotals counts what the resources parts of a manifest hold
+// resourceTotals counts what the resources parts of a manifest hold whole
 func resourceTotals(m bundle.Manifest) (namespaces, workflows, settings int) {
 	for _, p := range m.PartsOf(bundle.PartResources) {
+		if p.Partial {
+			continue
+		}
 		for _, it := range p.Holds {
 			switch it.Kind {
 			case instanceItemNamespace:

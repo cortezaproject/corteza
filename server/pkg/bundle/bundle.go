@@ -61,6 +61,18 @@ type (
 		// Holds lists what the part carries, for a person to read
 		Holds []Item `json:"holds,omitempty"`
 
+		// Partial marks a part holding chosen resources, not everything
+		// their namespaces hold
+		Partial bool `json:"partial,omitempty"`
+
+		// Requires lists what the part refers to and does not carry: the
+		// target has to hold it already
+		Requires []Item `json:"requires,omitempty"`
+
+		// UsedBy lists what on the source uses the part's resources and was
+		// left out, for a person to add
+		UsedBy []Item `json:"usedBy,omitempty"`
+
 		// Counts of what it carries by kind, where a list would be too long
 		Counts map[string]int `json:"counts,omitempty"`
 	}
