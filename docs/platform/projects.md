@@ -134,8 +134,8 @@ stay on the instance they were issued on.
 ### Exporting
 
 Open the project, open the version picker and choose **Export v…**. A
-package document (`.json`) is saved; it holds the version you are viewing.
-Exporting needs permission to update the project.
+bundle (`.zip`) is saved: the package of the version you are viewing, and
+the files it reads. Exporting needs permission to update the project.
 
 From the command line:
 
@@ -153,8 +153,8 @@ The output's name decides the form:
 
 ### Installing
 
-On **Projects**, choose **Install a package** and pick the file. Before
-anything is created, @Human shows what the package holds and what it needs
+On **Projects**, choose **Install a package** and pick the file, a bundle
+(`.zip`) or a package document (`.json`). Before anything is created, @Human shows what the package holds and what it needs
 from this instance:
 
 | The package refers to       | What happens on install                                                                                                         |
