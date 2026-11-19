@@ -21,6 +21,7 @@ import (
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/system/types"
@@ -164,6 +165,14 @@ func seedPackageSource(t *testing.T, s store.Storer) (everyKindFixture, []byte) 
 	))
 	require.NoError(t, store.CreateApplication(ctx, s, &types.Application{
 		ID: nextID(), ProjectID: fx.parent.ID, Name: "Package app", CreatedAt: *now(),
+	}))
+
+	// The Orders module, translated
+	orders, err := store.LookupComposeModuleByNamespaceIDHandle(ctx, s, fx.parent.Config.NamespaceID, "orders")
+	require.NoError(t, err)
+	require.NoError(t, store.CreateResourceTranslation(ctx, s, &types.ResourceTranslation{
+		ID: nextID(), Lang: types.Lang{Tag: locale.MakeTag("sl")}, K: "name", Message: "Naročila", CreatedAt: *now(),
+		Resource: fmt.Sprintf("%s/%d/%d", composeTypes.ModuleResourceType, orders.NamespaceID, orders.ID),
 	}))
 
 	// A user group of the project, with a person in it, giving one of its roles
@@ -813,4 +822,40 @@ func TestProjectPackage_UserGroupsArriveEmptyWithTheirRoles(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, groupsOf(next.Project), 1)
 	require.Equal(t, []string{userGroupResource(gg[0].ID)}, grants(next.Project))
+}
+
+func TestProjectPackage_TranslationsFollowWhatTheyTranslate(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	fx, doc := seedPackageSource(t, s)
+
+	ordersOf := func(st store.Storer, p *types.Project) []string {
+		m, err := store.LookupComposeModuleByNamespaceIDHandle(ctx, st, p.Config.NamespaceID, "orders")
+		require.NoError(t, err)
+		tt, _, err := store.SearchResourceTranslations(ctx, st, types.ResourceTranslationFilter{
+			Resource: fmt.Sprintf("%s/%d/%d", composeTypes.ModuleResourceType, m.NamespaceID, m.ID),
+		})
+		require.NoError(t, err)
+		out := make([]string, 0, len(tt))
+		for _, tr := range tt {
+			out = append(out, tr.Lang.String()+" "+tr.K+" "+tr.Message)
+		}
+		return out
+	}
+	want := []string{"sl name Naročila"}
+
+	// As a project on another instance
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+	target, ts := newPackageTargetService(t)
+	owner, _, _ := seedPackageTarget(t, ts, doc)
+	res, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(owner.ID)), ProjectPackageInstall{Package: pkg})
+	require.NoError(t, err)
+	require.Equal(t, want, ordersOf(ts, res.Project))
+
+	// As the next version on the instance it is on
+	draft, err := svc.CreateRevision(ctx, fx.parent.ID)
+	require.NoError(t, err)
+	require.Equal(t, want, ordersOf(s, draft))
+	require.Equal(t, want, ordersOf(s, fx.parent), "the version copied from keeps its own")
 }

@@ -259,6 +259,11 @@ var packageKinds = []packageKind{
 	kindOf("roleGrants", readPackageRoleGrants, func(ctx context.Context, s store.Storer, res *packageRoleGrant) error {
 		return store.CreateRoleMember(ctx, s, &types.RoleMember{RoleID: res.RoleID, Resource: userGroupResource(res.UserGroupID)})
 	}),
+	kindOf("translations", func(ctx context.Context, s store.Storer, x *packageRead) ([]*types.ResourceTranslation, error) {
+		return namespaceTranslations(ctx, s, x.project.Config.NamespaceID)
+	}, func(ctx context.Context, s store.Storer, res *types.ResourceTranslation) error {
+		return store.CreateResourceTranslation(ctx, s, res)
+	}),
 	kindOf("labels", func(ctx context.Context, s store.Storer, x *packageRead) ([]*types.LabelDefinition, error) {
 		set, _, err := store.SearchLabelDefinitions(ctx, s, types.LabelDefinitionFilter{ProjectID: x.project.ID, Deleted: filter.StateExcluded})
 		return set, err

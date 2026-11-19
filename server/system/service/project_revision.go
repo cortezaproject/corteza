@@ -268,6 +268,7 @@ func (svc *project) buildDraft(ctx context.Context, spec draftSpec) (rev *types.
 
 	syncProjectTAQs(ctx, rev.ID)
 	syncProjectWorkflows(ctx, rev.ID)
+	reloadResourceTranslations(ctx)
 
 	return rev, nil
 }

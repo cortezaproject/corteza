@@ -48,6 +48,7 @@ var (
 		"auxUserGroup":                   "userGroups",
 		"auxLabelDefinition":             "labels",
 		"auxProjectPrivacyNoticeVersion": "privacyNotice",
+		"auxResourceTranslation":         "translations",
 	}
 
 	// packageLeavesBehind says why a kind never travels
@@ -81,13 +82,12 @@ var (
 	// packageUndecided are kinds a project can own that no package carries
 	// and nobody has ruled on
 	packageUndecided = map[string]bool{
-		"auxComposeAttachment":   true,
-		"auxReport":              true,
-		"auxTemplate":            true,
-		"auxResourceTranslation": true,
-		"auxApigwRoute":          true,
-		"auxApigwFilter":         true,
-		"auxQueue":               true,
+		"auxComposeAttachment": true,
+		"auxReport":            true,
+		"auxTemplate":          true,
+		"auxApigwRoute":        true,
+		"auxApigwFilter":       true,
+		"auxQueue":             true,
 	}
 )
 

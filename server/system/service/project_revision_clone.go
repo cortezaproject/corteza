@@ -455,6 +455,10 @@ func (svc *project) runProjectClone(ctx context.Context, s store.Storer, c *proj
 		return fmt.Errorf("copy compose labels into revision: %w", err)
 	}
 
+	if err = cloneResourceTranslations(ctx, s, c); err != nil {
+		return fmt.Errorf("copy translations into revision: %w", err)
+	}
+
 	if err = svc.repointWorkflowRefs(ctx, s, c); err != nil {
 		return fmt.Errorf("repoint workflow references: %w", err)
 	}
