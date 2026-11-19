@@ -540,3 +540,27 @@ func TestProjectPackage_Promotion(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, all, 2, "one project, two versions")
 }
+
+func TestProjectPackage_PermitsTheConnectorsOfThisInstance(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	_, doc := seedPackageSource(t, s)
+
+	target, ts := newPackageTargetService(t)
+	owner, connector, _ := seedPackageTarget(t, ts, doc)
+
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+	pkg.Project.Config.ResourceManagement.Connections = []*types.ProjectPermittedConnection{
+		{ID: "4242", Name: "Warehouse", Connector: connector.Handle},
+		{ID: "4343", Name: "Nowhere", Connector: "not-installed-here"},
+	}
+
+	res, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(owner.ID)), ProjectPackageInstall{Package: pkg})
+	require.NoError(t, err)
+
+	permits := res.Project.Config.ResourceManagement.Connections
+	require.Len(t, permits, 1, "a connector this instance does not have is not permitted")
+	require.Equal(t, strconv.FormatUint(connector.ID, 10), permits[0].ID)
+	require.Equal(t, "Warehouse", permits[0].Name)
+}

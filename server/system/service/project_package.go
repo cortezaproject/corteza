@@ -681,6 +681,25 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 		ai.Providers, ai.Default = kept, mapID(ai.Default)
 	}
 
+	// A permitted connector is this instance's connector of the same handle,
+	// and one it does not have is not permitted here
+	permits := make([]*types.ProjectPermittedConnection, 0, len(src.Config.ResourceManagement.Connections))
+	for _, pc := range src.Config.ResourceManagement.Connections {
+		if pc == nil || pc.Connector == "" {
+			continue
+		}
+		def, err := store.LookupConnectionByHandle(ctx, svc.store, pc.Connector)
+		if packageNotFound(err) || (err == nil && def.DeletedAt != nil) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		cp := *pc
+		cp.ID = strconv.FormatUint(def.ID, 10)
+		permits = append(permits, &cp)
+	}
+	src.Config.ResourceManagement.Connections = permits
+
 	// The package is a project in a store of its own, and the draft is copied
 	// out of it the way a revision is branched
 	mem, closeMem, err := newPackageStore(ctx)
