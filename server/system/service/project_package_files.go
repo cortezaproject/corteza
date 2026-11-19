@@ -21,10 +21,12 @@ const ProjectPackageFileName = "package.json"
 
 type (
 	// ProjectPackageFile is a file one of the package's resources reads. Ref
-	// is the attachment as the resources name it; Hash is the file in the
-	// bundle, and is empty when the package travels without its files.
+	// is the attachment as the resources name it, Of what reads it when that
+	// is not a knowledge source; Hash is the file in the bundle, and is empty
+	// when the package travels without its files.
 	ProjectPackageFile struct {
 		Ref       uint64 `json:"ref,string"`
+		Of        string `json:"of,omitempty"`
 		Hash      string `json:"hash,omitempty"`
 		Name      string `json:"name"`
 		Size      int64  `json:"size"`
@@ -77,21 +79,11 @@ func packageFiles(ctx context.Context, s store.Storer, attachmentIDs []uint64) (
 // WritePackage writes the package into its own folder of a bundle: its files
 // first, each under its hash, then the document that names them
 func (svc *project) WritePackage(ctx context.Context, w *bundle.Writer, dir string, pkg *ProjectPackage) (part bundle.Part, err error) {
-	atts := projectPackageAttachments()
 	for i := range pkg.Files {
 		f := &pkg.Files[i]
 		f.Hash = ""
-		if atts == nil {
-			continue
-		}
 
-		att, err := store.LookupAttachmentByID(ctx, svc.store, f.Ref)
-		if errors.IsNotFound(err) {
-			continue
-		} else if err != nil {
-			return part, err
-		}
-		rc, err := atts.OpenOriginal(att)
+		rc, err := svc.openPackageFile(ctx, *f)
 		if err != nil {
 			return part, fmt.Errorf("file %q: %w", f.Name, err)
 		}
@@ -128,6 +120,43 @@ func (svc *project) WritePackage(ctx context.Context, w *bundle.Writer, dir stri
 		}
 	}
 	return part, w.Put(part.Path, doc)
+}
+
+// openPackageFile opens a file of the package on this instance, or nothing
+// when it is not here to be read
+func (svc *project) openPackageFile(ctx context.Context, f ProjectPackageFile) (io.ReadCloser, error) {
+	if f.Of == packageFileOfPage {
+		if projectPackagePageAttachments == nil {
+			return nil, nil
+		}
+		att, err := store.LookupComposeAttachmentByID(ctx, svc.store, f.Ref)
+		if errors.IsNotFound(err) {
+			return nil, nil
+		} else if err != nil {
+			return nil, err
+		}
+		return nilIfNoFile(projectPackagePageAttachments.OpenOriginal(att))
+	}
+
+	atts := projectPackageAttachments()
+	if atts == nil {
+		return nil, nil
+	}
+	att, err := store.LookupAttachmentByID(ctx, svc.store, f.Ref)
+	if errors.IsNotFound(err) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return nilIfNoFile(atts.OpenOriginal(att))
+}
+
+// nilIfNoFile is the opened file as a plain nil when there is none
+func nilIfNoFile(rc io.ReadSeekCloser, err error) (io.ReadCloser, error) {
+	if err != nil || rc == nil {
+		return nil, err
+	}
+	return rc, nil
 }
 
 // ReadPackage reads a project part of a bundle, and how its files are opened

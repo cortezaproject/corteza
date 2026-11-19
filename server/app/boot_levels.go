@@ -602,6 +602,8 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		cmpService.DefaultRecord,
 	)
 
+	sysService.SetProjectPackagePageAttachments(cmpService.DefaultAttachment)
+
 	sysService.DefaultAgenticRuntime.SetTAQService(autService.DefaultNgAutomation)
 	sysService.DefaultAgenticRuntime.SetWorkflowService(autService.DefaultWorkflow)
 	sysService.DefaultAgenticRuntime.SetNsModResolver(cmpAgentic.NsModResolver())

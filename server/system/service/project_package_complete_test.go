@@ -29,6 +29,7 @@ var (
 		"auxKnowledgeBase":               "knowledgeBases",
 		"auxKnowledgeSource":             "knowledgeSources",
 		"auxAttachment":                  "files",
+		"auxComposeAttachment":           "files",
 		"auxAgent":                       "agents",
 		"auxChatbot":                     "chatbots",
 		"auxProjectRiskFramework":        "riskFrameworks",
@@ -77,17 +78,11 @@ var (
 		"auxFederationExposedModule": "a pairing between two instances",
 		"auxFederationModuleMapping": "a pairing between two instances",
 		"auxFederationSharedModule":  "a pairing between two instances",
-	}
-
-	// packageUndecided are kinds a project can own that no package carries
-	// and nobody has ruled on
-	packageUndecided = map[string]bool{
-		"auxComposeAttachment": true,
-		"auxReport":            true,
-		"auxTemplate":          true,
-		"auxApigwRoute":        true,
-		"auxApigwFilter":       true,
-		"auxQueue":             true,
+		"auxApigwRoute":              "made by a connection for its webhooks",
+		"auxApigwFilter":             "made by a connection for its webhooks",
+		"auxReport":                  "nothing makes one inside a project",
+		"auxQueue":                   "nothing makes one inside a project",
+		"auxTemplate":                "nothing makes one inside a project",
 	}
 )
 
@@ -132,18 +127,18 @@ func TestProjectPackage_EveryProjectKindIsAccountedFor(t *testing.T) {
 		key, carried := packageCarries[row]
 		_, behind := packageLeavesBehind[row]
 		places := 0
-		for _, in := range []bool{carried, behind, packageUndecided[row]} {
+		for _, in := range []bool{carried, behind} {
 			if in {
 				places++
 			}
 		}
-		require.Equalf(t, 1, places, "%s belongs to a project: a package either carries it, leaves it behind for a stated reason, or it is listed as undecided", row)
+		require.Equalf(t, 1, places, "%s belongs to a project: a package either carries it or leaves it behind for a stated reason", row)
 		if carried {
 			require.Truef(t, keys[key], "%s is said to travel as %q, which no package holds", row, key)
 		}
 	}
 
-	for _, list := range []map[string]bool{keysOf(packageCarries), keysOf(packageLeavesBehind), packageUndecided} {
+	for _, list := range []map[string]bool{keysOf(packageCarries), keysOf(packageLeavesBehind)} {
 		for row := range list {
 			require.Truef(t, rows[row], "%s is listed but is no project-scoped row of the store", row)
 		}

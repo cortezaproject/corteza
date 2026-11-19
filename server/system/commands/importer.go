@@ -266,10 +266,13 @@ func printInstanceResult(w io.Writer, res InstanceImportResult) {
 	}
 }
 
-// printFilesNotCarried lists the knowledge sources that arrived without their file
+// printFilesNotCarried lists what arrived without its file
 func printFilesNotCarried(w io.Writer, r *systemService.ProjectPackageResult) {
 	for _, title := range r.FilesNotCarried {
 		fmt.Fprintf(w, "  knowledge source %q arrived without its file\n", title)
+	}
+	for _, what := range r.PageFilesNotCarried {
+		fmt.Fprintf(w, "  %s did not arrive\n", what)
 	}
 }
 

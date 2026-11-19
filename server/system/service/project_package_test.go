@@ -1,10 +1,10 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/crusttech/human/server/pkg/bundle"
 	"io"
 	"path/filepath"
 	"regexp"
@@ -20,6 +20,7 @@ import (
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/store"
@@ -858,4 +859,124 @@ func TestProjectPackage_TranslationsFollowWhatTheyTranslate(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, want, ordersOf(s, draft))
 	require.Equal(t, want, ordersOf(s, fx.parent), "the version copied from keeps its own")
+}
+
+// fakePagePackageAttachments keeps page files in memory, by attachment
+type fakePagePackageAttachments struct {
+	s     store.Storer
+	files map[uint64][]byte
+}
+
+func (f *fakePagePackageAttachments) OpenOriginal(att *composeTypes.Attachment) (io.ReadSeekCloser, error) {
+	data, ok := f.files[att.ID]
+	if !ok {
+		return nil, nil
+	}
+	return readSeekNopCloser{bytes.NewReader(data)}, nil
+}
+
+func (f *fakePagePackageAttachments) CreatePageAttachment(ctx context.Context, namespaceID uint64, name string, size int64, fh io.ReadSeeker, pageID uint64) (*composeTypes.Attachment, error) {
+	data, err := io.ReadAll(fh)
+	if err != nil {
+		return nil, err
+	}
+	att := &composeTypes.Attachment{ID: nextID(), NamespaceID: namespaceID, Kind: composeTypes.PageAttachment, Name: name, CreatedAt: *now()}
+	att.Meta.Original.Size = size
+	if f.files == nil {
+		f.files = map[uint64][]byte{}
+	}
+	f.files[att.ID] = data
+	return att, store.CreateComposeAttachment(ctx, f.s, att)
+}
+
+func TestProjectPackage_PageFilesArriveInABundle(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	fx, _ := seedPackageSource(t, s)
+
+	here := &fakePagePackageAttachments{s: s}
+	att, err := here.CreatePageAttachment(ctx, fx.parent.Config.NamespaceID, "price-list.pdf", 9, bytes.NewReader([]byte("%PDF-list")), 0)
+	require.NoError(t, err)
+	page := &composeTypes.Page{
+		ID: nextID(), NamespaceID: fx.parent.Config.NamespaceID, ProjectID: fx.parent.ID, Handle: "downloads", Title: "Downloads", CreatedAt: *now(),
+		Blocks: composeTypes.PageBlocks{{BlockID: 1, Kind: "File", Options: map[string]any{"attachments": []any{strconv.FormatUint(att.ID, 10)}}}},
+	}
+	require.NoError(t, store.CreateComposePage(ctx, s, page))
+
+	projectPackagePageAttachments = here
+	t.Cleanup(func() { projectPackagePageAttachments = nil })
+
+	src := &project{store: s, ac: permissiveProjectAccess{}, services: &projectServices{}}
+	exported, err := src.ExportPackage(ctx, fx.parent.ID)
+	require.NoError(t, err)
+
+	dir := filepath.Join(t.TempDir(), "bundle")
+	w, err := bundle.Create(dir)
+	require.NoError(t, err)
+	part, err := src.WritePackage(ctx, w, "projects/p", exported)
+	require.NoError(t, err)
+	require.NoError(t, w.Close(bundle.Manifest{Parts: []bundle.Part{part}}))
+
+	r, err := bundle.Open(dir)
+	require.NoError(t, err)
+	defer r.Close()
+	pkg, files, err := ReadPackage(r, r.Manifest().Parts[0])
+	require.NoError(t, err)
+
+	shown := func(st store.Storer, p *types.Project) []uint64 {
+		pp, _, err := store.SearchComposePages(ctx, st, composeTypes.PageFilter{NamespaceID: p.Config.NamespaceID, Handle: "downloads"})
+		require.NoError(t, err)
+		require.Len(t, pp, 1)
+		return pageBlockFiles(&pp[0].Blocks[0])
+	}
+
+	// With the bundle's files the page shows its own copy
+	target, ts := newPackageTargetService(t)
+	target.services.nsSvc = pageCopyingSourceCloner{sourceCopyingCloner{fakeProjectNamespaceCloner{s: ts}}}
+	doc := mustJSON(t, pkg)
+	owner, _, _ := seedPackageTarget(t, ts, doc)
+	tctx := a.SetIdentityToContext(ctx, a.Authenticated(owner.ID))
+	there := &fakePagePackageAttachments{s: ts}
+	projectPackagePageAttachments = there
+
+	res, err := target.InstallPackage(tctx, ProjectPackageInstall{Package: pkg, Files: files})
+	require.NoError(t, err)
+	require.Empty(t, res.PageFilesNotCarried)
+	ids := shown(ts, res.Project)
+	require.Len(t, ids, 1)
+	require.NotEqual(t, att.ID, ids[0])
+	require.Equal(t, []byte("%PDF-list"), there.files[ids[0]])
+
+	// Without them the block is emptied and the page is named
+	target2, ts2 := newPackageTargetService(t)
+	target2.services.nsSvc = pageCopyingSourceCloner{sourceCopyingCloner{fakeProjectNamespaceCloner{s: ts2}}}
+	owner2, _, _ := seedPackageTarget(t, ts2, doc)
+	res, err = target2.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(owner2.ID)), ProjectPackageInstall{Package: pkg})
+	require.NoError(t, err)
+	require.Equal(t, []string{`page "Downloads", file "price-list.pdf"`}, res.PageFilesNotCarried)
+	require.Empty(t, shown(ts2, res.Project))
+}
+
+// pageCopyingSourceCloner also copies the namespace's pages
+type pageCopyingSourceCloner struct{ sourceCopyingCloner }
+
+func (c pageCopyingSourceCloner) CloneFromSourceWithIDs(ctx context.Context, src store.Storer, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, composeTypes.NamespaceCloneIDs, error) {
+	ns, ids, err := c.sourceCopyingCloner.CloneFromSourceWithIDs(ctx, src, sourceNsID, dup)
+	if err != nil {
+		return nil, nil, err
+	}
+	pp, _, err := store.SearchComposePages(ctx, src, composeTypes.PageFilter{NamespaceID: sourceNsID})
+	if err != nil {
+		return nil, nil, err
+	}
+	ids[composeTypes.PageResourceType] = map[uint64]uint64{}
+	for _, p := range pp {
+		cp := *p
+		cp.ID, cp.NamespaceID = nextID(), ns.ID
+		if err = store.CreateComposePage(ctx, c.s, &cp); err != nil {
+			return nil, nil, err
+		}
+		ids[composeTypes.PageResourceType][p.ID] = cp.ID
+	}
+	return ns, ids, nil
 }

@@ -174,6 +174,8 @@ type (
 		// Knowledge sources that arrived with their text but without the
 		// file it was read from
 		FilesNotCarried []string `json:"filesNotCarried"`
+		// PageFilesNotCarried names each page and the file its block lost
+		PageFilesNotCarried []string `json:"pageFilesNotCarried"`
 	}
 )
 
@@ -351,6 +353,11 @@ func exportProjectPackage(ctx context.Context, s store.Storer, p *types.Project)
 	if pkg.Files, err = packageFiles(ctx, s, x.attachmentIDs); err != nil {
 		return nil, err
 	}
+	pageFiles, err := packagePageFiles(ctx, s, sets["pages"].([]*composeTypes.Page))
+	if err != nil {
+		return nil, err
+	}
+	pkg.Files = append(pkg.Files, pageFiles...)
 
 	pkg.Requires.Connections = x.connections
 	pkg.Requires.Connectors = x.connectors
@@ -823,7 +830,12 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 		return nil, err
 	}
 
-	return &ProjectPackageResult{Project: rev, Needs: needs, FilesNotCarried: filesNotCarried}, nil
+	pageFilesNotCarried, err := svc.attachPackagePageFiles(ctx, in, rev)
+	if err != nil {
+		return nil, err
+	}
+
+	return &ProjectPackageResult{Project: rev, Needs: needs, FilesNotCarried: filesNotCarried, PageFilesNotCarried: pageFilesNotCarried}, nil
 }
 
 // newPackageStore opens an empty store in memory that lives until closed.
