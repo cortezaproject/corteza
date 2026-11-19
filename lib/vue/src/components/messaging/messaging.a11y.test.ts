@@ -241,6 +241,15 @@ describe('the thread', () => {
     expect(title.classes()).toEqual(expect.arrayContaining(['text-base', 'font-semibold']))
   })
 
+  it('keeps the tile out of the tab title, which reads the header', async () => {
+    const w = thread()
+    await settle()
+    const tile = w.find('[data-testid="messaging-thread-title"]').element.parentElement!
+    expect(
+      tile.querySelector('[data-testid="messaging-room-tile"]')!.hasAttribute('data-title-exclude'),
+    ).toBe(true)
+  })
+
   it('centres the line a conversation nobody has written in shows', async () => {
     const w = thread()
     await settle()

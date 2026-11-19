@@ -44,7 +44,13 @@
           data-testid="messaging-list-toggle"
           @click="emit('toggle-list')"
         />
-        <CMessagingRoomTile v-if="room" :room="room" :size="headerTo ? 'lg' : 'sm'" />
+        <!-- The tile's initials are not part of the tab title -->
+        <CMessagingRoomTile
+          v-if="room"
+          :room="room"
+          :size="headerTo ? 'lg' : 'sm'"
+          data-title-exclude
+        />
         <CIconTile
           v-else
           v-bind="RESOURCE_KINDS['system:chat-room']"
