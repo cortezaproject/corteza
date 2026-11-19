@@ -285,3 +285,33 @@ func TestSearchDoesNotFindAnAgentByItsStatus(t *testing.T) {
 		Assert(jsonpath.Equal(`$.response.set[0].name`, "named_"+word)).
 		End()
 }
+
+// A % or _ in the query is that character: it matches itself, not anything.
+func TestSearchTakesWildcardCharactersLiterally(t *testing.T) {
+	h := newHelper(t)
+	h.clearApplications()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "applications.search")
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read")
+
+	literal := h.repoMakeSearchableApplication("Siskin 50%_done! " + rs())
+	plain := h.repoMakeSearchableApplication("Siskin 50 and done " + rs())
+
+	find := func(query string, names ...string) {
+		t.Helper()
+		out, err := service.DefaultSearch.Find(h.secCtx(), query, []string{"application"}, 50)
+		h.a.NoError(err)
+		got := []string{}
+		for _, hit := range out.Set {
+			got = append(got, hit.Name)
+		}
+		h.a.ElementsMatch(names, got, query)
+	}
+
+	find("siskin 50", literal.Name, plain.Name)
+	find("50%_DONE!", literal.Name)
+	find("%%")
+	find("__")
+	find("n%d")
+	find("0_a")
+}

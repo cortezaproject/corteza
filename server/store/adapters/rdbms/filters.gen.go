@@ -412,7 +412,7 @@ func AgentFilter(d drivers.Dialect, f systemType.AgentFilter) (ee []goqu.Express
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.short", f.Query); err != nil {
 			return nil, f, err
 		} else {
@@ -507,8 +507,8 @@ func ApigwRouteFilter(d drivers.Dialect, f systemType.ApigwRouteFilter) (ee []go
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("endpoint").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("method").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("endpoint"), f.Query))
+		qq = append(qq, queryLike(goqu.C("method"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -546,7 +546,7 @@ func ApplicationFilter(d drivers.Dialect, f systemType.ApplicationFilter) (ee []
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -596,7 +596,7 @@ func AuthClientFilter(d drivers.Dialect, f systemType.AuthClientFilter) (ee []go
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.name", f.Query); err != nil {
 			return nil, f, err
 		} else {
@@ -691,7 +691,7 @@ func AutomationNgAutomationFilter(d drivers.Dialect, f automationType.NgAutomati
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.short", f.Query); err != nil {
 			return nil, f, err
 		} else {
@@ -894,7 +894,7 @@ func AutomationWorkflowFilter(d drivers.Dialect, f automationType.WorkflowFilter
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.name", f.Query); err != nil {
 			return nil, f, err
 		} else {
@@ -1033,8 +1033,8 @@ func ChatbotFilter(d drivers.Dialect, f systemType.ChatbotFilter) (ee []goqu.Exp
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1068,7 +1068,7 @@ func ChatbotSessionFilter(d drivers.Dialect, f systemType.ChatbotSessionFilter) 
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("status"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1102,7 +1102,7 @@ func ChatbotSessionHandoffFilter(d drivers.Dialect, f systemType.ChatbotSessionH
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("status"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1140,7 +1140,7 @@ func ChatbotSessionStepFilter(d drivers.Dialect, f systemType.ChatbotSessionStep
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("status"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1202,8 +1202,8 @@ func ComposeChartFilter(d drivers.Dialect, f composeType.ChartFilter) (ee []goqu
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1245,8 +1245,8 @@ func ComposeModuleFilter(d drivers.Dialect, f composeType.ModuleFilter) (ee []go
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1304,8 +1304,8 @@ func ComposeNamespaceFilter(d drivers.Dialect, f composeType.NamespaceFilter) (e
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("slug").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
+		qq = append(qq, queryLike(goqu.C("slug"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1351,9 +1351,9 @@ func ComposePageFilter(d drivers.Dialect, f composeType.PageFilter) (ee []goqu.E
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 3)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("description").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
+		qq = append(qq, queryLike(goqu.C("title"), f.Query))
+		qq = append(qq, queryLike(goqu.C("description"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1399,7 +1399,7 @@ func ComposePageLayoutFilter(d drivers.Dialect, f composeType.PageLayoutFilter) 
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1469,7 +1469,7 @@ func ConnectionFilter(d drivers.Dialect, f systemType.ConnectionFilter) (ee []go
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.short", f.Query); err != nil {
 			return nil, f, err
 		} else {
@@ -1536,7 +1536,7 @@ func DalConnectionFilter(d drivers.Dialect, f systemType.DalConnectionFilter) (e
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.name", f.Query); err != nil {
 			return nil, f, err
 		} else {
@@ -1735,8 +1735,8 @@ func FederationNodeFilter(d drivers.Dialect, f federationType.NodeFilter) (ee []
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("base_url").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
+		qq = append(qq, queryLike(goqu.C("base_url"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1798,8 +1798,8 @@ func FederationSharedModuleFilter(d drivers.Dialect, f federationType.SharedModu
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1865,8 +1865,8 @@ func KnowledgeBaseFilter(d drivers.Dialect, f systemType.KnowledgeBaseFilter) (e
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
+		qq = append(qq, queryLike(goqu.C("title"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1956,8 +1956,8 @@ func LabelDefinitionFilter(d drivers.Dialect, f systemType.LabelDefinitionFilter
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("key").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("key"), f.Query))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -1995,7 +1995,7 @@ func LlmProviderFilter(d drivers.Dialect, f systemType.LlmProviderFilter) (ee []
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.short", f.Query); err != nil {
 			return nil, f, err
 		} else {
@@ -2138,7 +2138,7 @@ func ProjectFilter(d drivers.Dialect, f systemType.ProjectFilter) (ee []goqu.Exp
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.short", f.Query); err != nil {
 			return nil, f, err
 		} else {
@@ -2185,7 +2185,7 @@ func ProjectAiSystemFilter(d drivers.Dialect, f systemType.ProjectAiSystemFilter
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2239,7 +2239,7 @@ func ProjectCdnFilter(d drivers.Dialect, f systemType.ProjectCdnFilter) (ee []go
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2273,7 +2273,7 @@ func ProjectDpiaFilter(d drivers.Dialect, f systemType.ProjectDpiaFilter) (ee []
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2327,8 +2327,8 @@ func ProjectExternalFormFilter(d drivers.Dialect, f systemType.ProjectExternalFo
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("url").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
+		qq = append(qq, queryLike(goqu.C("url"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2366,7 +2366,7 @@ func ProjectFriaScenarioFilter(d drivers.Dialect, f systemType.ProjectFriaScenar
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("title"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2412,7 +2412,7 @@ func ProjectKnowledgeRegisterFilter(d drivers.Dialect, f systemType.ProjectKnowl
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2486,7 +2486,7 @@ func ProjectMonitoringRuleFilter(d drivers.Dialect, f systemType.ProjectMonitori
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2568,7 +2568,7 @@ func ProjectPolicyFilter(d drivers.Dialect, f systemType.ProjectPolicyFilter) (e
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("title"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2642,8 +2642,8 @@ func ProjectPwaFilter(d drivers.Dialect, f systemType.ProjectPwaFilter) (ee []go
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("url").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
+		qq = append(qq, queryLike(goqu.C("url"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2725,7 +2725,7 @@ func ProjectRequestFilter(d drivers.Dialect, f systemType.ProjectRequestFilter) 
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("title"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2811,7 +2811,7 @@ func ProjectRiskFrameworkFilter(d drivers.Dialect, f systemType.ProjectRiskFrame
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2861,7 +2861,7 @@ func ProjectRuntimeEnforcementFilter(d drivers.Dialect, f systemType.ProjectRunt
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("title"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2907,7 +2907,7 @@ func ProjectSensitiveDataFilter(d drivers.Dialect, f systemType.ProjectSensitive
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2985,8 +2985,8 @@ func QueueFilter(d drivers.Dialect, f systemType.QueueFilter) (ee []goqu.Express
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("queue").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("consumer").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("queue"), f.Query))
+		qq = append(qq, queryLike(goqu.C("consumer"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -3072,7 +3072,7 @@ func ReportFilter(d drivers.Dialect, f systemType.ReportFilter) (ee []goqu.Expre
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.name", f.Query); err != nil {
 			return nil, f, err
 		} else {
@@ -3163,8 +3163,8 @@ func RoleFilter(d drivers.Dialect, f systemType.RoleFilter) (ee []goqu.Expressio
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -3246,13 +3246,13 @@ func TemplateFilter(d drivers.Dialect, f systemType.TemplateFilter) (ee []goqu.E
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 3)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.short", f.Query); err != nil {
 			return nil, f, err
 		} else {
 			qq = append(qq, expr)
 		}
-		qq = append(qq, goqu.C("type").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("type"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -3286,7 +3286,7 @@ func TenantFilter(d drivers.Dialect, f systemType.TenantFilter) (ee []goqu.Expre
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -3356,10 +3356,10 @@ func UserFilter(d drivers.Dialect, f systemType.UserFilter) (ee []goqu.Expressio
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 4)
-		qq = append(qq, goqu.C("email").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("username").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("email"), f.Query))
+		qq = append(qq, queryLike(goqu.C("username"), f.Query))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
+		qq = append(qq, queryLike(goqu.C("name"), f.Query))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -3401,7 +3401,7 @@ func UserGroupFilter(d drivers.Dialect, f systemType.UserGroupFilter) (ee []goqu
 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
+		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
 		if expr, err := queryJSONExpr(d, "meta.short", f.Query); err != nil {
 			return nil, f, err
 		} else {

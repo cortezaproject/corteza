@@ -278,8 +278,8 @@ func DefaultFilters() (f *extendedFilters) {
 			}
 
 			ee = append(ee, goqu.Or(
-				goqu.C("handle").ILike("%"+q+"%"),
-				goqu.L("?", nameExpr).ILike("%"+q+"%"),
+				queryLike(goqu.C("handle"), q),
+				queryLike(nameExpr, q),
 			))
 		}
 
@@ -307,8 +307,8 @@ func DefaultFilters() (f *extendedFilters) {
 			}
 
 			ee = append(ee, goqu.Or(
-				goqu.C("handle").ILike("%"+q+"%"),
-				goqu.L("?", nameExpr).ILike("%"+q+"%"),
+				queryLike(goqu.C("handle"), q),
+				queryLike(nameExpr, q),
 			))
 		}
 
@@ -802,7 +802,18 @@ func queryJSONExpr(dialect drivers.Dialect, path, query string) (goqu.Expression
 		return nil, err
 	}
 
-	return expr.ILike("%" + query + "%"), nil
+	return queryLike(expr, query), nil
+}
+
+// what a search pattern escapes its own wildcards with
+const likeEscape = "!"
+
+var likeEscaper = strings.NewReplacer(likeEscape, likeEscape+likeEscape, "%", likeEscape+"%", "_", likeEscape+"_")
+
+// queryLike matches col against text that holds query anywhere, ignoring
+// case; a % or _ in query is that character, not a wildcard.
+func queryLike(col interface{}, query string) exp.Expression {
+	return goqu.L("LOWER(?) LIKE LOWER(?) ESCAPE '"+likeEscape+"'", col, "%"+likeEscaper.Replace(query)+"%")
 }
 
 // jsonPathExpr builds the dialect's extract-and-unquote for "<column>.<key>…",

@@ -105,7 +105,7 @@ func {{ .expIdent }}Filter(d drivers.Dialect, f {{ .goFilterType }})(ee []goqu.E
 			qq = append(qq, expr)
 		}
 		{{- else }}
-		qq = append(qq, goqu.C({{ printf "%q" .storeIdent }}).ILike("%" + f.Query + "%"))
+		qq = append(qq, queryLike(goqu.C({{ printf "%q" .storeIdent }}), f.Query))
 		{{- end }}
 		{{- end }}
 		ee = append(ee, goqu.Or(qq...))
