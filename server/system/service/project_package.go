@@ -814,6 +814,10 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 		forgetProjectAccess(rev.ID)
 	}
 
+	if err = svc.attachPackageGroups(ctx, sets["userGroups"].([]*types.UserGroup), rev); err != nil {
+		return nil, err
+	}
+
 	filesNotCarried, err := svc.attachPackageFiles(ctx, in, rev)
 	if err != nil {
 		return nil, err
@@ -846,6 +850,7 @@ type packageRead struct {
 	workflowIDs, aiSystemIDs, roleIDs []uint64
 
 	knowledgeBaseIDs, knowledgeSourceIDs []uint64
+	userGroupIDs                         []uint64
 
 	// Attachments the project's resources read: the files a package carries
 	attachmentIDs []uint64

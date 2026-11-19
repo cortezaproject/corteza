@@ -166,6 +166,20 @@ func seedPackageSource(t *testing.T, s store.Storer) (everyKindFixture, []byte) 
 		ID: nextID(), ProjectID: fx.parent.ID, Name: "Package app", CreatedAt: *now(),
 	}))
 
+	// A user group of the project, with a person in it, giving one of its roles
+	roles, _, err := store.SearchRoles(ctx, s, types.RoleFilter{ProjectID: fx.parent.ID})
+	require.NoError(t, err)
+	require.NotEmpty(t, roles)
+	group := &types.UserGroup{
+		ID: nextID(), ProjectID: fx.parent.RootProjectID(), Handle: "package-staff-" + strconv.FormatUint(nextID(), 36), Meta: &types.UserGroupMeta{Short: "Package staff"},
+		Config: &types.UserGroupConfig{Paths: []types.UserGroupPath{{SelfID: 777001}}}, CreatedAt: *now(),
+	}
+	require.NoError(t, store.CreateUserGroup(ctx, s, group))
+	require.NoError(t, store.CreateRoleMember(ctx, s,
+		&types.RoleMember{RoleID: roles[0].ID, Resource: userGroupResource(group.ID)},
+		&types.RoleMember{RoleID: roles[0].ID, Resource: types.UserResourceType + "/" + strconv.FormatUint(owner.ID, 10)},
+	))
+
 	svc := &project{store: s, ac: permissiveProjectAccess{}, services: &projectServices{}}
 	exported, err := svc.ExportPackage(ctx, fx.parent.ID)
 	require.NoError(t, err)
@@ -738,4 +752,65 @@ func mustJSON(t *testing.T, v any) []byte {
 	doc, err := json.Marshal(v)
 	require.NoError(t, err)
 	return doc
+}
+
+func TestProjectPackage_UserGroupsArriveEmptyWithTheirRoles(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	_, doc := seedPackageSource(t, s)
+
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+	require.NotContains(t, string(doc), "777001", "a group's place in the source's organisation stays there")
+
+	var sent []*types.UserGroup
+	require.NoError(t, json.Unmarshal(pkg.Resources["userGroups"], &sent))
+	require.Len(t, sent, 1)
+
+	target, ts := newPackageTargetService(t)
+	owner, _, _ := seedPackageTarget(t, ts, doc)
+	tctx := a.SetIdentityToContext(ctx, a.Authenticated(owner.ID))
+
+	// the handle is taken here, by a group of no project
+	require.NoError(t, store.CreateUserGroup(ctx, ts, &types.UserGroup{ID: nextID(), Handle: sent[0].Handle, CreatedAt: *now()}))
+
+	groupsOf := func(p *types.Project) types.UserGroupSet {
+		gg, _, err := store.SearchUserGroups(ctx, ts, types.UserGroupFilter{ProjectID: p.RootProjectID()})
+		require.NoError(t, err)
+		return gg
+	}
+	grants := func(p *types.Project) (out []string) {
+		roles, _, err := store.SearchRoles(ctx, ts, types.RoleFilter{ProjectID: p.ID})
+		require.NoError(t, err)
+		for _, r := range roles {
+			mm, _, err := store.SearchRoleMembers(ctx, ts, types.RoleMemberFilter{RoleID: r.ID})
+			require.NoError(t, err)
+			for _, m := range mm {
+				out = append(out, m.Resource)
+			}
+		}
+		return
+	}
+
+	res, err := target.InstallPackage(tctx, ProjectPackageInstall{Package: pkg})
+	require.NoError(t, err)
+
+	gg := groupsOf(res.Project)
+	require.Len(t, gg, 1)
+	require.Equal(t, sent[0].Handle+"-2", gg[0].Handle, "a handle in use here gets the next free one")
+	require.Equal(t, "Package staff", gg[0].Meta.Short)
+	require.NotEqual(t, sent[0].ID, gg[0].ID)
+	require.Equal(t, []string{userGroupResource(gg[0].ID)}, grants(res.Project), "the group gives the role; the person who held it stays behind")
+
+	uu, _, err := store.SearchUsers(ctx, ts, types.UserFilter{UserGroupID: gg[0].ID, AllKinds: true})
+	require.NoError(t, err)
+	require.Empty(t, uu, "the group arrives empty")
+
+	// The next version of that project finds the group it has
+	res.Project.Status = types.ProjectStatusActive
+	require.NoError(t, store.UpdateProject(ctx, ts, res.Project))
+	next, err := target.InstallPackage(tctx, ProjectPackageInstall{Package: pkg, ProjectID: res.Project.ID})
+	require.NoError(t, err)
+	require.Len(t, groupsOf(next.Project), 1)
+	require.Equal(t, []string{userGroupResource(gg[0].ID)}, grants(next.Project))
 }

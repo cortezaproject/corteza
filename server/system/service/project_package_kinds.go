@@ -252,6 +252,13 @@ var packageKinds = []packageKind{
 	}, func(ctx context.Context, s store.Storer, res *rbac.Rule) error {
 		return store.CreateRbacRule(ctx, s, res)
 	}),
+	kindOf("userGroups", readPackageUserGroups, func(ctx context.Context, s store.Storer, res *types.UserGroup) error {
+		return store.CreateUserGroup(ctx, s, res)
+	}),
+	// Loaded as a role's membership, so the copy of the role carries it
+	kindOf("roleGrants", readPackageRoleGrants, func(ctx context.Context, s store.Storer, res *packageRoleGrant) error {
+		return store.CreateRoleMember(ctx, s, &types.RoleMember{RoleID: res.RoleID, Resource: userGroupResource(res.UserGroupID)})
+	}),
 	kindOf("labels", func(ctx context.Context, s store.Storer, x *packageRead) ([]*types.LabelDefinition, error) {
 		set, _, err := store.SearchLabelDefinitions(ctx, s, types.LabelDefinitionFilter{ProjectID: x.project.ID, Deleted: filter.StateExcluded})
 		return set, err
