@@ -82,6 +82,7 @@ publicPages: Public pages
 search:
   all: All
   clearHistory: Clear
+  disabled: Disabled
   groups:
     apps: Apps & pages
     automation: Automation

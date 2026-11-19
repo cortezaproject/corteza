@@ -65,7 +65,13 @@
           @click="pickGroup(tab.id)"
         >
           {{ tab.label }}
-          <span v-if="tab.count !== undefined" class="ms-1 opacity-70">{{ tab.count }}</span>
+          <span
+            v-if="tab.count !== undefined"
+            class="ms-1 opacity-70"
+            data-testid="spotlight-count"
+          >
+            {{ countLabel(tab.count, tab.more) }}
+          </span>
         </button>
       </div>
 
@@ -129,6 +135,9 @@
               <small v-if="row.sub" class="block text-xs text-muted-color">{{ row.sub }}</small>
             </span>
 
+            <CPill v-if="row.disabled" class="flex-none" data-testid="spotlight-disabled">
+              {{ labels.disabled }}
+            </CPill>
             <CTypeChip v-if="row.chip" :label="row.chip" class="flex-none" />
             <kbd
               v-if="row.index === activeIndex"
@@ -193,12 +202,15 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
+import CPill from '../chip/CPill.vue'
 import CTypeChip from '../chip/CTypeChip.vue'
 import { hue, isHue } from '../../utils/hues'
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import {
   SPOTLIGHT_GROUPS,
   SPOTLIGHT_KIND_RESOURCE,
+  atLimit,
+  countLabel,
   groupResults,
   highlightParts,
   itemKey,
@@ -231,6 +243,7 @@ const props = defineProps({
     default: () => ({
       placeholder: 'Search or jump to…',
       recentlyOpened: 'Recently opened',
+      disabled: 'Disabled',
       clearHistory: 'Clear',
       all: 'All',
       groups: {
@@ -351,17 +364,31 @@ const results = computed(() =>
   groupResults(
     [...matchPlaces(placeItems.value, shownTerm.value), ...allHits.value],
     shownTerm.value,
+    LIMIT_ALL,
   ),
 )
 
+// A filter's own, longer answer for the shown query, once it has come
+const narrowedFor = id =>
+  groupHitsFor.value === `${id}:${shownTerm.value}` ? groupHits.value : null
+
 const tabs = computed(() => {
   const list = [
-    { id: 'all', label: props.labels.all, count: results.value.counts.all },
-    ...SPOTLIGHT_GROUPS.map(g => ({
-      id: g.id,
-      label: props.labels.groups[g.id],
-      count: results.value.counts[g.id],
-    })),
+    {
+      id: 'all',
+      label: props.labels.all,
+      count: results.value.counts.all,
+      more: results.value.more.all,
+    },
+    ...SPOTLIGHT_GROUPS.map(g => {
+      const narrowed = narrowedFor(g.id)?.filter(i => g.kinds.includes(i.kind))
+      return {
+        id: g.id,
+        label: props.labels.groups[g.id],
+        count: narrowed ? narrowed.length : results.value.counts[g.id],
+        more: narrowed ? atLimit(narrowed, g.kinds, LIMIT_GROUP) : results.value.more[g.id],
+      }
+    }),
   ]
   if (recordSearch.value) list.push({ id: 'records', label: props.labels.groups.records })
   return list
@@ -380,6 +407,7 @@ function toRow(item, { chip = false, plain = false } = {}) {
     tint: hue(item.icon && isHue(own) ? own : kind.hue).tint,
     parts: plain ? [{ text: item.name, match: false }] : highlightParts(item.name, shownTerm.value),
     sub: item.sub,
+    disabled: !!item.disabled,
     chip: chip && item.kind !== 'place' ? props.labels.kinds[item.kind] : '',
   }
 }
@@ -434,10 +462,7 @@ const sections = computed(() => {
     const items =
       group.id === 'places'
         ? matchPlaces(placeItems.value, shownTerm.value)
-        : (groupHitsFor.value === `${group.id}:${shownTerm.value}`
-            ? groupHits.value
-            : allHits.value
-          ).filter(i => group.kinds.includes(i.kind))
+        : (narrowedFor(group.id) || allHits.value).filter(i => group.kinds.includes(i.kind))
     list = [{ id: group.id, rows: items.map(i => toRow(i, { chip: true })) }]
   }
 

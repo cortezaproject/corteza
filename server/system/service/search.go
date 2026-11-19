@@ -222,7 +222,7 @@ func init() {
 	})
 
 	RegisterSearchKind("workflow", "workflows.search", automationComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
-		set, _, err := automationService.DefaultWorkflow.Search(ctx, automationTypes.WorkflowFilter{Query: q, Paging: paging(limit)})
+		set, _, err := automationService.DefaultWorkflow.Search(ctx, automationTypes.WorkflowFilter{Query: q, Disabled: filter.StateInclusive, Paging: paging(limit)})
 		for _, r := range set {
 			name := r.Handle
 			if r.Meta != nil {
@@ -232,13 +232,13 @@ func init() {
 			if r.Meta != nil {
 				icon, color = r.Meta.Icon, r.Meta.Color
 			}
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Workflow(r.ID)}, icon, color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Workflow(r.ID), Disabled: !r.Enabled}, icon, color))
 		}
 		return hits, err
 	})
 
 	RegisterSearchKind("taq", "ng-automations.search", automationComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
-		set, _, err := automationService.DefaultNgAutomation.Search(ctx, automationTypes.NgAutomationFilter{Query: q, Paging: paging(limit)})
+		set, _, err := automationService.DefaultNgAutomation.Search(ctx, automationTypes.NgAutomationFilter{Query: q, Disabled: filter.StateInclusive, Paging: paging(limit)})
 		for _, r := range set {
 			name := r.Handle
 			if r.Meta != nil {
@@ -251,7 +251,7 @@ func init() {
 				}
 				color = r.Meta.Color
 			}
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.TAQ(r.ID)}, icon, color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.TAQ(r.ID), Disabled: !r.Enabled}, icon, color))
 		}
 		return hits, err
 	})
@@ -267,7 +267,7 @@ func init() {
 	RegisterSearchKind("chatbot", "chatbots.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultChatbot.Search(ctx, types.ChatbotFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Name, r.Handle), Link: weburl.Chatbot(r.ID)}, r.Icon, r.Color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Name, r.Handle), Link: weburl.Chatbot(r.ID), Disabled: !r.Enabled}, r.Icon, r.Color))
 		}
 		return hits, err
 	})

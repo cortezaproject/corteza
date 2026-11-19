@@ -15,6 +15,8 @@ export interface SpotlightItem {
   color?: string
   image?: string
   sub?: string
+  // a workflow, TAQ or chatbot that is switched off
+  disabled?: boolean
   // extra words a place answers to
   keywords?: string[]
   // a discovery hit, for the record kind
@@ -121,11 +123,28 @@ export interface SpotlightResults {
   sections: SpotlightSection[]
   // how many items each filter holds, `all` included
   counts: Record<string, number>
+  // the filters whose count is only what was asked for: more may match
+  more: Record<string, boolean>
 }
 
+// Whether a kind among kinds came back with as many items as were asked for,
+// so that more of it may match than are held. A limit of 0 asks for no count.
+export function atLimit(items: SpotlightItem[], kinds: string[], limit: number): boolean {
+  if (limit <= 0) return false
+  const held: Record<string, number> = {}
+  items.forEach(item => {
+    held[item.kind] = (held[item.kind] || 0) + 1
+  })
+  return kinds.some(kind => (held[kind] || 0) >= limit)
+}
+
+// A filter's count as it is shown: with a plus when more may match
+export const countLabel = (count: number, more: boolean): string =>
+  more ? `${count}+` : `${count}`
+
 // Items sorted into the filter groups, the same link kept once and each
-// group's best matches first
-export function groupResults(items: SpotlightItem[], query: string): SpotlightResults {
+// group's best matches first. limit is how many of each kind were asked for.
+export function groupResults(items: SpotlightItem[], query: string, limit = 0): SpotlightResults {
   const seen = new Set<string>()
   const unique = items.filter(item => {
     const id = item.link || itemKey(item)
@@ -135,6 +154,7 @@ export function groupResults(items: SpotlightItem[], query: string): SpotlightRe
   })
 
   const counts: Record<string, number> = { all: unique.length }
+  const more: Record<string, boolean> = { all: false }
   const sections = SPOTLIGHT_GROUPS.map(group => {
     const all = unique
       .filter(item => group.kinds.includes(item.kind))
@@ -142,10 +162,12 @@ export function groupResults(items: SpotlightItem[], query: string): SpotlightRe
       .sort((a, b) => b.score - a.score || a.at - b.at)
       .map(scored => scored.item)
     counts[group.id] = all.length
+    more[group.id] = group.id !== 'places' && atLimit(items, group.kinds, limit)
+    more.all = more.all || more[group.id]
     return { id: group.id, items: all }
   }).filter(section => section.items.length > 0)
 
-  return { sections, counts }
+  return { sections, counts, more }
 }
 
 // What the spotlight keeps of the things a person opened: a short list in the

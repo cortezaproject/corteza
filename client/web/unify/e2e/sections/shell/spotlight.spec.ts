@@ -253,3 +253,43 @@ test('typing sends one search per pause and a filter click one more', async ({ p
   expect(asked).toHaveLength(2)
   expect(asked[1]).toContain('kinds')
 })
+
+test('a switched-off item says so, and a full kind counts with a plus', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+  const hit = (kind: string, n: number, more = {}) => ({
+    kind,
+    name: `Dunnock ${kind} ${n}`,
+    link: `/x/${kind}/${n}`,
+    ...more,
+  })
+  await page.route('**/system/search/**', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        response: {
+          set: [
+            ...[1, 2, 3, 4, 5].map(n => hit('policy', n)),
+            hit('workflow', 1),
+            hit('workflow', 2, { disabled: true }),
+          ],
+        },
+      }),
+    }),
+  )
+
+  await page.keyboard.press('Control+k')
+  await page.getByTestId('spotlight-input').fill('dunnock')
+  await expect(page.getByTestId('spotlight-row')).toHaveCount(7)
+
+  const count = (id: string) =>
+    page.getByTestId(`spotlight-kind-${id}`).getByTestId('spotlight-count')
+  await expect(count('projects')).toHaveText('5+')
+  await expect(count('automation')).toHaveText('2')
+  await expect(count('all')).toHaveText('7+')
+
+  await expect(page.getByTestId('spotlight-disabled')).toHaveCount(1)
+  await expect(
+    page.getByTestId('spotlight-row').filter({ hasText: 'Dunnock workflow 2' }),
+  ).toContainText('Disabled')
+})

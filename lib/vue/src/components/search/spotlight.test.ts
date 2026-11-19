@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   RECENT_MAX,
+  atLimit,
+  countLabel,
   groupResults,
   highlightParts,
   loadRecent,
@@ -104,7 +106,70 @@ describe('groupResults', () => {
         people: 0,
         desk: 0,
       },
+      more: {
+        all: false,
+        places: false,
+        projects: false,
+        apps: false,
+        modules: false,
+        charts: false,
+        automation: false,
+        people: false,
+        desk: false,
+      },
     })
+  })
+})
+
+describe('counts at the limit', () => {
+  const policies = (n: number) =>
+    Array.from({ length: n }, (_, at) => ({
+      kind: 'policy',
+      name: `Sidechan ${at}`,
+      link: `/p/${at}`,
+    }))
+
+  it('says more may match once a kind came back full', () => {
+    const r = groupResults(
+      [...policies(5), { kind: 'workflow', name: 'Sidechan', link: '/w' }],
+      'sidechan',
+      5,
+    )
+    expect(r.more.projects).toBe(true)
+    expect(r.more.automation).toBe(false)
+    expect(r.more.all).toBe(true)
+    expect(countLabel(r.counts.projects, r.more.projects)).toBe('5+')
+    expect(countLabel(r.counts.automation, r.more.automation)).toBe('1')
+  })
+
+  it('counts exactly when every kind fits', () => {
+    const r = groupResults(policies(4), 'sidechan', 5)
+    expect(r.more.projects).toBe(false)
+    expect(r.more.all).toBe(false)
+    expect(countLabel(r.counts.all, r.more.all)).toBe('4')
+  })
+
+  it('looks at each kind on its own, not at the filter as a whole', () => {
+    const mixed = [
+      ...policies(3),
+      { kind: 'project', name: 'Sidechan a', link: '/a' },
+      { kind: 'project', name: 'Sidechan b', link: '/b' },
+    ]
+    expect(atLimit(mixed, ['policy', 'project'], 5)).toBe(false)
+    expect(atLimit(mixed, ['policy', 'project'], 3)).toBe(true)
+  })
+
+  it('never marks the places, which are all held', () => {
+    const places = Array.from({ length: 6 }, (_, at) => ({
+      kind: 'place',
+      name: `Sidechan ${at}`,
+      link: `/x/${at}`,
+    }))
+    expect(groupResults(places, 'sidechan', 5).more.places).toBe(false)
+  })
+
+  it('asks for no mark without a limit', () => {
+    expect(atLimit(policies(9), ['policy'], 0)).toBe(false)
   })
 })
 

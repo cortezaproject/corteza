@@ -454,6 +454,7 @@ const SEARCH_HINTS = ['kind', 'move', 'open', 'newTab', 'close']
 const searchLabels = computed(() => ({
   placeholder: t('navigation.search.placeholder'),
   recentlyOpened: t('navigation.search.recentlyOpened'),
+  disabled: t('navigation.search.disabled'),
   clearHistory: t('navigation.search.clearHistory'),
   all: t('navigation.search.all'),
   groups: Object.fromEntries(SEARCH_GROUPS.map(k => [k, t(`navigation.search.groups.${k}`)])),

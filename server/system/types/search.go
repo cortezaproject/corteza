@@ -12,6 +12,9 @@ type (
 		Icon  string `json:"icon,omitempty"`
 		Color string `json:"color,omitempty"`
 		Image string `json:"image,omitempty"`
+
+		// set on a workflow, TAQ or chatbot that is switched off
+		Disabled bool `json:"disabled,omitempty"`
 	}
 
 	SearchResult struct {
