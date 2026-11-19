@@ -27,7 +27,7 @@
       />
     </div>
 
-    <div class="flex-1 min-h-0 overflow-y-auto py-1">
+    <div ref="listEl" class="flex-1 min-h-0 overflow-y-auto py-1">
       <CLoadingState v-if="!chat.loaded && !failed" size="sm" />
       <CErrorState v-else-if="failed" bare retry @retry="load" />
       <div v-else-if="chat.rooms.length === 0" class="p-4 text-sm text-muted-color text-center">
@@ -46,6 +46,9 @@
           role="button"
           tabindex="0"
           :aria-current="row.active ? 'true' : undefined"
+          v-tooltip.right="faded.has(row.roomID) ? { value: row.title, showDelay: 500 } : undefined"
+          :data-room-id="row.roomID"
+          :data-faded="faded.has(row.roomID) || undefined"
           data-testid="messaging-room"
           @click="pick(row.roomID)"
           @keydown.enter.prevent="pick(row.roomID)"
@@ -89,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
 import { useNotificationsStore } from '../../stores/useNotificationsStore'
@@ -192,6 +195,30 @@ const groups = computed(() =>
     }))
     .filter(g => g.rows.length > 0),
 )
+
+// The rows whose name is longer than its line, so fades: each shows its whole
+// name in a tooltip. Measured whenever the list or its width changes.
+const listEl = ref<HTMLElement | null>(null)
+const faded = ref(new Set<string>())
+
+function measure() {
+  const next = new Set<string>()
+  listEl.value?.querySelectorAll<HTMLElement>('[data-testid="messaging-room"]').forEach(row => {
+    const name = row.querySelector<HTMLElement>('[data-testid="messaging-room-title"]')
+    if (name && name.scrollWidth > name.clientWidth) next.add(String(row.dataset.roomId))
+  })
+  faded.value = next
+}
+
+watch(groups, () => nextTick(measure), { flush: 'post' })
+
+let resizes: ResizeObserver | undefined
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !listEl.value) return
+  resizes = new ResizeObserver(measure)
+  resizes.observe(listEl.value)
+})
+onBeforeUnmount(() => resizes?.disconnect())
 
 function pick(roomID: string) {
   chat.activeRoomID = roomID

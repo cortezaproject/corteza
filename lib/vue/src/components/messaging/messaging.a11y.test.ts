@@ -190,6 +190,36 @@ describe('the list of conversations', () => {
     await rows()[0].trigger('keydown', { key: 'Enter' })
     expect(useChatStore().activeRoomID).toBe('10')
   })
+  it('gives a name that fades its whole self in a tooltip, and a short one none', async () => {
+    const proto = HTMLElement.prototype
+    const scroll = Object.getOwnPropertyDescriptor(proto, 'scrollWidth')
+    // jsdom lays nothing out: a name of 30 letters or more overflows here
+    Object.defineProperty(proto, 'scrollWidth', {
+      configurable: true,
+      get() {
+        const el = this as unknown as HTMLElement
+        return el.dataset.testid === 'messaging-room-title' && el.textContent!.trim().length >= 30
+          ? 400
+          : 0
+      },
+    })
+    try {
+      const w = within(() => h(CMessagingRooms))
+      await settle()
+      useChatStore().rooms.find((r: any) => r.roomID === '10')!.name =
+        'A room name that is far too long for its line'
+      await settle()
+      const rows = w.findAll('[data-testid="messaging-room"]')
+      const long = rows.find(r => r.attributes('data-room-id') === '10')!
+      const short = rows.find(r => r.attributes('data-room-id') !== '10')!
+      expect(long.attributes('data-faded')).toBe('true')
+      expect(short.attributes('data-faded')).toBeUndefined()
+    } finally {
+      if (scroll) Object.defineProperty(proto, 'scrollWidth', scroll)
+      else delete (proto as any).scrollWidth
+    }
+  })
+
   it('names each conversation on one fading line, without its last message', async () => {
     const w = within(() => h(CMessagingRooms))
     await settle()
