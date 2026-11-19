@@ -7,37 +7,35 @@ import (
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/weburl"
+	"github.com/crusttech/human/server/store"
 	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
 
-// searchNamespaceCap bounds how many namespaces one search looks inside
-const searchNamespaceCap = 25
+// searchNamespaces answers, for one search, which namespaces the caller can
+// read, looking each one up once
+type searchNamespaces struct {
+	ctx  context.Context
+	seen map[uint64]*types.Namespace
+}
 
-// searchInNamespaces runs find in each namespace the caller can read until
-// limit hits are collected; a namespace the caller may not search is skipped
-func searchInNamespaces(ctx context.Context, limit uint, find func(ns *types.Namespace, left uint) ([]*systemTypes.SearchHit, error)) (hits []*systemTypes.SearchHit, err error) {
-	nn, _, err := DefaultNamespace.Find(ctx, types.NamespaceFilter{Paging: filter.Paging{Limit: searchNamespaceCap}})
-	if err != nil {
-		return nil, err
+func newSearchNamespaces(ctx context.Context) *searchNamespaces {
+	return &searchNamespaces{ctx: ctx, seen: make(map[uint64]*types.Namespace)}
+}
+
+// get returns the namespace when it exists, is not deleted and the caller can
+// read it, else nil
+func (c *searchNamespaces) get(id uint64) *types.Namespace {
+	if ns, ok := c.seen[id]; ok {
+		return ns
 	}
 
-	for _, ns := range nn {
-		if uint(len(hits)) >= limit {
-			break
-		}
-		if err = ctx.Err(); err != nil {
-			return nil, err
-		}
-
-		found, err := find(ns, limit-uint(len(hits)))
-		if err != nil {
-			continue
-		}
-		hits = append(hits, found...)
+	ns, err := store.LookupComposeNamespaceByID(c.ctx, DefaultStore, id)
+	if err != nil || ns.DeletedAt != nil || !DefaultAccessControl.CanReadNamespace(c.ctx, ns) {
+		ns = nil
 	}
-
-	return hits, nil
+	c.seen[id] = ns
+	return ns
 }
 
 func init() {
@@ -55,54 +53,75 @@ func init() {
 		return hits, err
 	})
 
-	systemService.RegisterSearchKind("module", "namespaces.search", component, func(ctx context.Context, q string, limit uint) ([]*systemTypes.SearchHit, error) {
-		return searchInNamespaces(ctx, limit, func(ns *types.Namespace, left uint) (hits []*systemTypes.SearchHit, err error) {
-			set, _, err := DefaultModule.Find(ctx, types.ModuleFilter{NamespaceID: ns.ID, Query: q, Paging: filter.Paging{Limit: left}})
-			for _, r := range set {
-				name := r.Name
-				if name == "" {
-					name = r.Handle
-				}
-				hits = append(hits, moduleTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeModuleEdit(ns.Slug, r.ID)}, r))
-			}
-			return hits, err
+	// Modules, pages and charts are each found with one query over every
+	// namespace; a hit stays when the caller can read it and may search its
+	// kind in the namespace it belongs to.
+	systemService.RegisterSearchKind("module", "namespaces.search", component, func(ctx context.Context, q string, limit uint) (hits []*systemTypes.SearchHit, err error) {
+		nn := newSearchNamespaces(ctx)
+		set, _, err := store.SearchComposeModules(ctx, DefaultStore, types.ModuleFilter{
+			Query:  q,
+			Paging: filter.Paging{Limit: limit},
+			Check: func(r *types.Module) (bool, error) {
+				ns := nn.get(r.NamespaceID)
+				return ns != nil && DefaultAccessControl.CanSearchModulesOnNamespace(ctx, ns) && DefaultAccessControl.CanReadModule(ctx, r), nil
+			},
 		})
+		for _, r := range set {
+			name := r.Name
+			if name == "" {
+				name = r.Handle
+			}
+			hits = append(hits, moduleTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeModuleEdit(nn.get(r.NamespaceID).Slug, r.ID)}, r))
+		}
+		return hits, err
 	})
 
-	systemService.RegisterSearchKind("page", "namespaces.search", component, func(ctx context.Context, q string, limit uint) ([]*systemTypes.SearchHit, error) {
-		return searchInNamespaces(ctx, limit, func(ns *types.Namespace, left uint) (hits []*systemTypes.SearchHit, err error) {
-			set, _, err := DefaultPage.Find(ctx, types.PageFilter{NamespaceID: ns.ID, Query: q, Paging: filter.Paging{Limit: left}})
-			for _, r := range set {
+	systemService.RegisterSearchKind("page", "namespaces.search", component, func(ctx context.Context, q string, limit uint) (hits []*systemTypes.SearchHit, err error) {
+		nn := newSearchNamespaces(ctx)
+		set, _, err := store.SearchComposePages(ctx, DefaultStore, types.PageFilter{
+			Query:  q,
+			Paging: filter.Paging{Limit: limit},
+			Check: func(r *types.Page) (bool, error) {
 				// a record page shows one record and has no address without it
 				if r.ModuleID != 0 {
-					continue
+					return false, nil
 				}
-				name := r.Title
-				if name == "" {
-					name = r.Handle
-				}
-				hits = append(hits, pageTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposePage(ns.Slug, r.ID)}, r))
-			}
-			return hits, err
+				ns := nn.get(r.NamespaceID)
+				return ns != nil && DefaultAccessControl.CanSearchPagesOnNamespace(ctx, ns) && DefaultAccessControl.CanReadPage(ctx, r), nil
+			},
 		})
+		for _, r := range set {
+			name := r.Title
+			if name == "" {
+				name = r.Handle
+			}
+			hits = append(hits, pageTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposePage(nn.get(r.NamespaceID).Slug, r.ID)}, r))
+		}
+		return hits, err
 	})
 
-	systemService.RegisterSearchKind("chart", "namespaces.search", component, func(ctx context.Context, q string, limit uint) ([]*systemTypes.SearchHit, error) {
-		return searchInNamespaces(ctx, limit, func(ns *types.Namespace, left uint) (hits []*systemTypes.SearchHit, err error) {
-			set, _, err := DefaultChart.Find(ctx, types.ChartFilter{NamespaceID: ns.ID, Query: q, Paging: filter.Paging{Limit: left}})
-			for _, r := range set {
-				name := r.Name
-				if name == "" {
-					name = r.Handle
-				}
-				var icon, color string
-				if r.Meta != nil {
-					icon, color = r.Meta.Icon, r.Meta.Color
-				}
-				hits = append(hits, systemService.SearchTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeChartEdit(ns.Slug, r.ID)}, icon, color))
-			}
-			return hits, err
+	systemService.RegisterSearchKind("chart", "namespaces.search", component, func(ctx context.Context, q string, limit uint) (hits []*systemTypes.SearchHit, err error) {
+		nn := newSearchNamespaces(ctx)
+		set, _, err := store.SearchComposeCharts(ctx, DefaultStore, types.ChartFilter{
+			Query:  q,
+			Paging: filter.Paging{Limit: limit},
+			Check: func(r *types.Chart) (bool, error) {
+				ns := nn.get(r.NamespaceID)
+				return ns != nil && DefaultAccessControl.CanSearchChartsOnNamespace(ctx, ns) && DefaultAccessControl.CanReadChart(ctx, r), nil
+			},
 		})
+		for _, r := range set {
+			name := r.Name
+			if name == "" {
+				name = r.Handle
+			}
+			var icon, color string
+			if r.Meta != nil {
+				icon, color = r.Meta.Icon, r.Meta.Color
+			}
+			hits = append(hits, systemService.SearchTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeChartEdit(nn.get(r.NamespaceID).Slug, r.ID)}, icon, color))
+		}
+		return hits, err
 	})
 }
 
