@@ -169,21 +169,3 @@ export function decorateLinks(
   }
   return doc.body.innerHTML
 }
-
-// A message's plain text with each link into @Human given as its chip's
-// name, or its kind until it is named. Web addresses elsewhere stay as typed.
-export function previewLinks(
-  text: string,
-  origin: string,
-  previewOf: (_href: string) => LinkPreview | undefined,
-  kindWord: (_kind: string) => string,
-): string {
-  if (!text) return text
-  return splitURLs(text)
-    .map(part => {
-      if (!part.url || !internalPath(part.text, origin)) return part.text
-      const p = previewOf(part.text)
-      return p?.kind ? linkWords(p, kindWord).label : part.text
-    })
-    .join('')
-}

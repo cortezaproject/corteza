@@ -2,9 +2,6 @@ assistant:
   askedBy: asked by {name}
   hint: Ask the assistant
   loadingTools: Getting its tools ready
-  preview:
-    failed: Could not answer
-    working: Working…
   reasons:
     busy: "This could not be answered right now: too many questions are waiting here, or you have asked many in a short time. Ask again in a few minutes."
     denied: This could not be answered, because the access it was asked with does not include running this assistant. An administrator grants Run on the assistant.

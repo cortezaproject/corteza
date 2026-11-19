@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decorateLinks, internalLinks, internalPath, linkifyEscaped, previewLinks } from './links'
+import { decorateLinks, internalLinks, internalPath, linkifyEscaped } from './links'
 
 const ORIGIN = 'https://human.example'
 const REC = `${ORIGIN}/compose/namespace/crm/pages/12/records/34`
@@ -116,16 +116,5 @@ describe('decorateLinks', () => {
     expect(inside.hasAttribute('target')).toBe(false)
     expect(outside.getAttribute('target')).toBe('_blank')
     expect(outside.getAttribute('rel')).toContain('noopener')
-  })
-})
-
-describe('previewLinks', () => {
-  it('gives a link into @Human as its name, or its kind for one the reader may not read', () => {
-    const named = { url: REC, kind: 'compose:record', readable: true, label: 'Acme' }
-    expect(previewLinks(`see ${REC} now`, ORIGIN, () => named, word)).toBe('see Acme now')
-    expect(
-      previewLinks(`see ${REC}`, ORIGIN, () => ({ url: REC, kind: 'compose:record' }), word),
-    ).toBe('see Record')
-    expect(previewLinks(`see ${REC}`, ORIGIN, () => undefined, word)).toBe(`see ${REC}`)
   })
 })

@@ -41,7 +41,7 @@
         <div
           v-for="row in group.rows"
           :key="row.roomID"
-          class="mx-1.5 flex items-start gap-2 rounded-border px-2 py-1.5 cursor-pointer"
+          class="mx-1.5 flex items-center gap-2 rounded-border px-2 py-1.5 cursor-pointer"
           :class="row.active ? 'bg-highlight' : 'hover:bg-emphasis'"
           role="button"
           tabindex="0"
@@ -52,16 +52,12 @@
           @keydown.space.prevent="pick(row.roomID)"
         >
           <CMessagingRoomTile :room="row.room" />
-          <div class="min-w-0 flex-1">
-            <div
-              class="text-sm whitespace-normal break-words"
-              :class="row.unread ? 'font-semibold' : 'font-medium'"
-            >
-              {{ row.title }}
-            </div>
-            <div v-if="row.preview" class="text-caption whitespace-normal break-words line-clamp-2">
-              {{ row.preview }}
-            </div>
+          <div
+            class="room-fade min-w-0 flex-1 overflow-hidden whitespace-nowrap text-sm"
+            :class="row.unread ? 'font-semibold' : 'font-medium'"
+            data-testid="messaging-room-title"
+          >
+            {{ row.title }}
           </div>
           <span
             v-if="row.mentioned"
@@ -98,20 +94,17 @@ import { useI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
 import { useNotificationsStore } from '../../stores/useNotificationsStore'
 import { useUserStore } from '../../stores/useUserStore'
-import { userDisplayName } from '../../utils/avatars'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
 import CCount from '../chip/CCount.vue'
 import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
-import { renderMarkdown } from '@planetcrust/human-js'
-import { htmlToText, isDirect, messagePreview, roomTitle } from './rooms'
+import { isDirect, roomTitle } from './rooms'
 import { useMessagingStarts } from './starts'
-import { internalLinks, linkKindKey, previewLinks } from '../../utils/links'
 
 // The rooms and private conversations the person is in, most recently written
-// first, each with its last message and what is unread. A pick becomes the
-// conversation every messaging screen shows.
+// first, each with what is unread. A pick becomes the conversation every
+// messaging screen shows.
 defineOptions({ name: 'CMessagingRooms' })
 
 defineProps({
@@ -128,7 +121,7 @@ const emit = defineEmits<{
   (_e: 'close'): void
 }>()
 
-const { t, te, locale } = useI18n()
+const { t, locale } = useI18n()
 const chat = useChatStore()
 const { any: mayStart } = useMessagingStarts()
 const users = useUserStore()
@@ -174,53 +167,7 @@ watch(
   { immediate: true },
 )
 
-// --- Links ---
-const origin = typeof window === 'undefined' ? '' : window.location.origin
-
-function kindWord(kind: string): string {
-  const key = linkKindKey(kind)
-  return te(key) ? t(key) : t('messaging.links.kinds.other')
-}
-
-// The links into @Human the rooms' last messages hold, named for the list.
-watch(
-  () =>
-    chat.rooms
-      .filter(r => r.lastMessage && !r.lastMessage.deletedAt)
-      .flatMap(r => internalLinks(String(r.lastMessage.body || ''), origin))
-      .join('\n'),
-  hrefs => {
-    if (hrefs) chat.nameLinks(hrefs.split('\n'))
-  },
-  { immediate: true },
-)
-
-// An assistant's answer as one line: its Markdown read as the text it draws.
-function answerPreview(message: any): string {
-  return htmlToText(renderMarkdown(htmlToText(String(message?.body || '')))).replace(/\s+/g, ' ')
-}
-
 function rowOf(room: any) {
-  const last = room.lastMessage
-  const reply = last?.deletedAt ? null : last?.meta?.assistant
-  const text = last?.deletedAt
-    ? t('messaging.thread.deleted')
-    : reply && reply.status !== 'done'
-      ? t(`messaging.assistant.preview.${reply.status === 'working' ? 'working' : 'failed'}`)
-      : previewLinks(
-          reply
-            ? answerPreview(last)
-            : messagePreview(last, count => t('messaging.files.count', { count }, count)),
-          origin,
-          href => chat.linkPreview(href),
-          kindWord,
-        )
-  const mine = last && String(last.createdBy) === me.value
-  const author = reply
-    ? reply.name
-    : mine
-      ? t('messaging.you')
-      : userDisplayName(users.findByID(String(last?.createdBy)))
   return {
     roomID: String(room.roomID),
     // drawn by its tile: a room's icon or initials, a conversation's people
@@ -228,7 +175,6 @@ function rowOf(room: any) {
     title:
       roomTitle(room, me.value, users.findByID, t('messaging.list.onlyYou'), locale.value) ||
       t('messaging.list.unnamed'),
-    preview: text ? (author ? `${author}: ${text}` : text) : '',
     unread: room.unread || 0,
     mentioned: mentionedRooms.value.has(String(room.roomID)),
     active: String(room.roomID) === chat.activeRoomID,
@@ -254,6 +200,11 @@ function pick(roomID: string) {
 </script>
 
 <style scoped>
+/* A name longer than its row fades out instead of being cut with an ellipsis. */
+.room-fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+
 /* A room that mentions the person: an outlined @ in the room's colour, before
    the unread count. */
 .mention-marker {

@@ -190,6 +190,15 @@ describe('the list of conversations', () => {
     await rows()[0].trigger('keydown', { key: 'Enter' })
     expect(useChatStore().activeRoomID).toBe('10')
   })
+  it('names each conversation on one fading line, without its last message', async () => {
+    const w = within(() => h(CMessagingRooms))
+    await settle()
+    const row = w.findAll('[data-testid="messaging-room"]')[0]
+    expect(row.classes()).toContain('items-center')
+    const title = row.find('[data-testid="messaging-room-title"]')
+    expect(title.classes()).toEqual(expect.arrayContaining(['room-fade', 'whitespace-nowrap']))
+    expect(row.find('.text-caption').exists()).toBe(false)
+  })
 })
 
 describe('the thread', () => {
