@@ -296,6 +296,11 @@ func (app *HumanApp) Provision(ctx context.Context) (err error) {
 		return fmt.Errorf("could not initialize system entities: %w", err)
 	}
 
+	// provisioning imports its configuration through envoy
+	if err = app.initEnvoy(ctx, app.Log); err != nil {
+		return
+	}
+
 	{
 		// register temporary RBAC with bypass roles
 		// this is needed because envoy relies on availability of access-control
