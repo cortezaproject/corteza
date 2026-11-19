@@ -22,6 +22,7 @@ Data models, pages, automations and AI agents in one open platform. Start in ten
 - [Automation (TAQ)](/platform/automation.md): What a TAQ is, the triggers that start it, the steps, branches and loops it is built from, and how it runs.
 - [Agents](/platform/agents.md): LLM providers, what an agent is made of, how tool access works, and everywhere an agent can run.
 - [Chatbots](/platform/chatbots.md): What a chatbot is, the journey of steps it takes visitors through, handoff to human operators, styling, and the widget key and allowed origins.
+- [Messaging](/platform/messaging.md): Rooms and private conversations between the people of an instance — messages, files, reactions, mentions, link chips, what administrators set, and who may start a conversation.
 - [Projects](/platform/projects.md): What a project is in @Human.
 - [Administration](/platform/administration.md): The Admin Area — people, roles and the permission model, the application registry, LLM providers, connections, email, templates and the event log.
 - [Federation](/platform/federation.md): Share records between two @Human servers — turning federation on, pairing servers, exposing a module, mapping it on the receiving side, the read access a peer needs, and how syncing behaves.

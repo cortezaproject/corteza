@@ -47,6 +47,13 @@ A chatbot is a chat widget for visitors outside @Human. It walks each visitor
 through a journey of steps, one of which can be a conversation with an agent,
 and can hand the conversation to a human operator. [Chatbots →](./chatbots)
 
+## Messaging
+
+Messaging is where the people of an instance talk to each other, in rooms and
+in private conversations, with files, reactions and mentions. Only the people
+in a conversation can read it. Tagging @Human there asks an agent, which
+answers for everyone in the conversation. [Messaging →](./messaging)
+
 ## Projects
 
 A project bundles related resources into one governed unit.

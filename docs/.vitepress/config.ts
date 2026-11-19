@@ -65,6 +65,7 @@ export default defineConfig({
           { text: 'Automation (TAQ)', link: '/platform/automation' },
           { text: 'Agents', link: '/platform/agents' },
           { text: 'Chatbots', link: '/platform/chatbots' },
+          { text: 'Messaging', link: '/platform/messaging' },
           { text: 'Projects', link: '/platform/projects' },
           { text: 'Administration', link: '/platform/administration' },
           { text: 'Federation', link: '/platform/federation' },

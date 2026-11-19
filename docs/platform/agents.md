@@ -324,10 +324,15 @@ steps folded behind how long it took. Everyone in the conversation sees it.
   whoever asked. Either way the answer is shown to the whole conversation, so
   choose with that in mind. Picking someone other than yourself takes the
   right to impersonate them, and so does changing an agent that answers as
-  them.
+  them. Whoever asks must still be allowed to run the assistant themselves.
 - **Earlier messages it is given** is how much of the conversation the agent
   reads before the question: 20 by default, 0 for the question alone. Files
   are never sent.
+
+Answers are given one at a time in each conversation. A conversation holds
+at most three questions waiting, and one person asks at most ten times in ten
+minutes; a question beyond that is answered at once with a card saying to ask
+again later.
 
 A room can have its own assistant and its own number of earlier messages, set
 under **@Human in this room** in Room details by an owner of the room who

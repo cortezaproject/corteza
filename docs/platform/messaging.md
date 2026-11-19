@@ -1,0 +1,139 @@
+---
+title: Messaging
+description: Rooms and private conversations between the people of an instance — messages, files, reactions, mentions, link chips, what administrators set, and who may start a conversation.
+---
+
+# Messaging
+
+**Messaging** is where the people of an instance talk to each other: in
+**rooms**, which have a name and people who come and go, and in **private
+conversations** between a fixed small group. Messages arrive as they are
+written, on every screen a person has open.
+
+Open it with the **@** button in the top bar, which shows it in a drawer
+beside whatever you are working on, or as the **Messaging** application, which
+gives a conversation the whole page. The button carries the number of unread
+messages.
+
+## Rooms and private conversations
+
+**New conversation** starts either kind.
+
+|                    | Room                                         | Private conversation                          |
+| ------------------ | -------------------------------------------- | --------------------------------------------- |
+| **Who is in it**   | The people its owner adds                    | You and up to 7 other people, chosen at start |
+| **Changing that**  | The owner adds and removes people            | Nobody can be added or removed                |
+| **Name**           | A name of up to 200 characters, and a tile   | Named after the other people in it            |
+| **Leaving**        | Anyone can leave; the owner can add you back | You cannot leave                              |
+| **@Human answers** | The default assistant, or the room's own     | The default assistant                         |
+
+Starting a private conversation with the same people again opens the one you
+already have.
+
+Only the people in a conversation can read it, post in it or fetch its files.
+No role opens someone else's conversation, an administrator's included, and to
+everyone outside it a conversation looks the same as one that does not exist.
+
+The person who creates a room is its **owner**. An owner renames the room,
+sets its tile, and adds and removes people in **Room details**. An owner who
+leaves hands the room to whoever has been in it longest, and the same happens
+when an owner's account is deleted or suspended.
+
+## Messages
+
+A message is text of up to **8,000 characters**. Web addresses in it become
+links. You can edit or delete your own messages: an edited message is marked
+_(edited)_, and a deleted one stays in place as "Message deleted" with its
+text, files and reactions gone for good. Nobody can edit or remove someone
+else's message.
+
+A conversation you have on screen counts as read while the browser tab is
+visible. Rooms with unread messages show a count in the list.
+
+### Reactions
+
+Anyone in a conversation can react to a message with an emoji. A message
+carries up to 20 different emoji; hovering one names who reacted. Reactions do
+not count as unread messages.
+
+### Files
+
+Attach files with the paperclip, by dropping them on the conversation or by
+pasting. A message carries up to **10 files** of up to **25 MB** each.
+Pictures are shown in the message and open at full size; every other file is
+offered as a download. Files are served only to the people in the
+conversation.
+
+### Mentions
+
+Typing `@` offers the people in the conversation. A mentioned person:
+
+- sees the message highlighted,
+- gets an outlined **@** on the conversation in their list until they read it,
+- gets a notification in the bell, and
+- gets an email if the message is still unread after 10 minutes.
+
+In a room, **@room** mentions everyone in it. A mention reaches only people in
+the conversation, and a name typed without picking it from the list is plain
+text.
+
+When a message is deleted, the notifications it raised lose its text and the
+pending emails are cancelled.
+
+### Links into @Human
+
+A link to something in @Human — a record, a page, a project, a person, an
+agent, another conversation — is drawn as a chip with the thing's kind and
+name. Each reader gets the chip their own access allows: someone who may not
+read the thing sees only what kind of thing it is.
+
+### @Human
+
+Typing `@` also offers **@Human**. A message that tags it is answered in the
+conversation by an agent, for everyone there to read. What answers, and with
+whose access, is covered in
+[@Human in conversations](./agents#human-in-conversations).
+
+## People who are no longer active
+
+When someone's account is deleted or suspended, their messages stay. In a
+private conversation with them you can still read the history and still write,
+and a notice says they will not see new messages. They receive no
+notifications or emails. **Room details** marks them **Deactivated**.
+
+## Administration
+
+**Admin › Interfaces › Messaging** holds the settings for the whole instance:
+
+- **Messaging is on** — off hides Messaging for everyone and keeps every
+  conversation as it is.
+- **@room calls on everyone in the room** — off, `@room` is plain text and
+  notifies nobody.
+- **@Human in conversations** — whether @Human answers, the default assistant,
+  how many earlier messages it is given, and whose access answers are read
+  with. See [@Human in conversations](./agents#human-in-conversations).
+
+Messaging is also an application in the menu, so it can be hidden or shown
+per role like any other. See [Home and apps](./home).
+
+### Who may start conversations
+
+Three permissions, under **Admin › Permissions › System**:
+
+| Permission                                   | Who holds it at first                 |
+| -------------------------------------------- | ------------------------------------- |
+| **Create rooms in Messaging**                | Everyone signed in                    |
+| **Start private conversations in Messaging** | Everyone signed in                    |
+| **Choose a room's assistant in Messaging**   | Nobody, until an administrator grants |
+
+To narrow who may start conversations, deny the permission on a role. Someone
+who may start neither still takes part in every conversation they are added
+to.
+
+### What is recorded
+
+The action log records that a message was posted, edited, deleted or reacted
+to and by whom, and never the text. Messages are kept
+until their author deletes them; there is no retention period, and there is no
+screen from which an administrator reads or removes other people's
+conversations.
