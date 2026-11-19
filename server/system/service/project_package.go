@@ -56,6 +56,9 @@ type (
 
 		// The project's resources by kind, in the order packageKinds lists
 		Resources map[string]json.RawMessage `json:"resources"`
+
+		// The files those resources read
+		Files []ProjectPackageFile `json:"files,omitempty"`
 	}
 
 	ProjectPackageNotice struct {
@@ -127,6 +130,10 @@ type (
 		// Who owns a project of its own and stands in for the users this
 		// instance does not have; whoever installs when zero
 		Owner uint64
+
+		// Opens a file of the bundle the package came in; nil when it came
+		// as a document alone
+		Files PackageFileOpener
 	}
 
 	// ProjectPackageCheck is what installing a package here would need and do
@@ -163,6 +170,10 @@ type (
 	ProjectPackageResult struct {
 		Project *types.Project      `json:"project"`
 		Needs   ProjectPackageNeeds `json:"needs"`
+
+		// Knowledge sources that arrived with their text but without the
+		// file it was read from
+		FilesNotCarried []string `json:"filesNotCarried"`
 	}
 )
 
@@ -335,6 +346,10 @@ func exportProjectPackage(ctx context.Context, s store.Storer, p *types.Project)
 			return nil, err
 		}
 		pkg.Requires.LLMProviders = append(pkg.Requires.LLMProviders, ProjectPackageProvider{Ref: lp.ID, Handle: lp.Handle, Name: lp.Meta.Short, Provider: lp.Provider})
+	}
+
+	if pkg.Files, err = packageFiles(ctx, s, x.attachmentIDs); err != nil {
+		return nil, err
 	}
 
 	pkg.Requires.Connections = x.connections
@@ -799,7 +814,12 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 		forgetProjectAccess(rev.ID)
 	}
 
-	return &ProjectPackageResult{Project: rev, Needs: needs}, nil
+	filesNotCarried, err := svc.attachPackageFiles(ctx, in, rev)
+	if err != nil {
+		return nil, err
+	}
+
+	return &ProjectPackageResult{Project: rev, Needs: needs, FilesNotCarried: filesNotCarried}, nil
 }
 
 // newPackageStore opens an empty store in memory that lives until closed.
@@ -824,6 +844,11 @@ type packageRead struct {
 	ns      *composeTypes.Namespace
 
 	workflowIDs, aiSystemIDs, roleIDs []uint64
+
+	knowledgeBaseIDs, knowledgeSourceIDs []uint64
+
+	// Attachments the project's resources read: the files a package carries
+	attachmentIDs []uint64
 
 	connections []ProjectPackageConnection
 	connectors  []ProjectPackageConnector

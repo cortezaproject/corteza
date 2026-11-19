@@ -3,9 +3,14 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"github.com/crusttech/human/server/pkg/bundle"
+	"io"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cast"
@@ -137,9 +142,26 @@ func seedPackageSource(t *testing.T, s store.Storer) (everyKindFixture, []byte) 
 	require.NoError(t, store.CreateAutomationTrigger(ctx, s, &automationTypes.Trigger{
 		ID: nextID(), ProjectID: fx.parent.ID, WorkflowID: wf.ID, ResourceType: "compose:record", EventType: "afterCreate", CreatedAt: *now(),
 	}))
-	require.NoError(t, store.CreateKnowledgeBase(ctx, s, &types.KnowledgeBase{
+	kb := &types.KnowledgeBase{
 		ID: nextID(), ProjectID: fx.parent.ID, Handle: "package-kb-" + strconv.FormatUint(nextID(), 36), Title: "Package knowledge", CreatedAt: *now(),
-	}))
+	}
+	require.NoError(t, store.CreateKnowledgeBase(ctx, s, kb))
+	att := &types.Attachment{ID: nextID(), Name: "refunds.md", Kind: types.AttachmentKindKnowledge, Url: "refunds-original", CreatedAt: *now()}
+	att.Meta.Original.Size, att.Meta.Original.Mimetype = int64(len(packageFileText)), "text/markdown"
+	require.NoError(t, store.CreateAttachment(ctx, s, att))
+	fileSrc := &types.KnowledgeSource{
+		ID: nextID(), ProjectID: fx.parent.ID, KnowledgeBaseID: kb.ID, Kind: types.KnowledgeSourceKindFile,
+		Title: "Refunds", AttachmentID: att.ID, Status: types.KnowledgeSourceStatusReady, Passages: 1, CreatedAt: *now(),
+	}
+	pageSrc := &types.KnowledgeSource{
+		ID: nextID(), ProjectID: fx.parent.ID, KnowledgeBaseID: kb.ID, Kind: types.KnowledgeSourceKindURL,
+		Title: "Shipping", URL: "https://example.com/shipping", Status: types.KnowledgeSourceStatusReady, Passages: 1, CreatedAt: *now(),
+	}
+	require.NoError(t, store.CreateKnowledgeSource(ctx, s, fileSrc, pageSrc))
+	require.NoError(t, store.CreateKnowledgePassage(ctx, s,
+		&types.KnowledgePassage{ID: nextID(), KnowledgeBaseID: kb.ID, SourceID: fileSrc.ID, Ref: "Refunds", Text: "Refunds take 14 days."},
+		&types.KnowledgePassage{ID: nextID(), KnowledgeBaseID: kb.ID, SourceID: pageSrc.ID, Ref: "Shipping", Text: "Orders ship in 2 days."},
+	))
 	require.NoError(t, store.CreateApplication(ctx, s, &types.Application{
 		ID: nextID(), ProjectID: fx.parent.ID, Name: "Package app", CreatedAt: *now(),
 	}))
@@ -150,6 +172,50 @@ func seedPackageSource(t *testing.T, s store.Storer) (everyKindFixture, []byte) 
 	doc, err := json.Marshal(exported)
 	require.NoError(t, err)
 	return fx, doc
+}
+
+// packageFileText is what the fixture's knowledge file holds
+const packageFileText = "# Refunds\n\nRefunds take 14 days.\n"
+
+// fakePackageAttachments stands in for the attachment service: every
+// original reads as packageFileText, and what an install stores is kept
+type fakePackageAttachments struct {
+	s      store.Storer
+	stored map[uint64]string
+}
+
+func (f *fakePackageAttachments) OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, error) {
+	if att.Url == "" {
+		return nil, nil
+	}
+	return readSeekNopCloser{strings.NewReader(packageFileText)}, nil
+}
+
+func (f *fakePackageAttachments) CreateKnowledgeAttachment(ctx context.Context, knowledgeBaseID uint64, name string, size int64, fh io.ReadSeeker) (*types.Attachment, error) {
+	data, err := io.ReadAll(fh)
+	if err != nil {
+		return nil, err
+	}
+	att := &types.Attachment{ID: nextID(), Name: name, Kind: types.AttachmentKindKnowledge, Url: "stored", CreatedAt: *now()}
+	att.Meta.Original.Size = size
+	if f.stored == nil {
+		f.stored = map[uint64]string{}
+	}
+	f.stored[att.ID] = string(data)
+	return att, store.CreateAttachment(ctx, f.s, att)
+}
+
+type readSeekNopCloser struct{ io.ReadSeeker }
+
+func (readSeekNopCloser) Close() error { return nil }
+
+// withPackageAttachments swaps the attachment service a package reads and
+// stores its files through, for one test
+func withPackageAttachments(t *testing.T, f packageAttachments) {
+	t.Helper()
+	prev := projectPackageAttachments
+	projectPackageAttachments = func() packageAttachments { return f }
+	t.Cleanup(func() { projectPackageAttachments = prev })
 }
 
 // seedPackageTarget gives the installing instance its own of what the
@@ -563,4 +629,113 @@ func TestProjectPackage_PermitsTheConnectorsOfThisInstance(t *testing.T) {
 	require.Len(t, permits, 1, "a connector this instance does not have is not permitted")
 	require.Equal(t, strconv.FormatUint(connector.ID, 10), permits[0].ID)
 	require.Equal(t, "Warehouse", permits[0].Name)
+}
+
+func TestProjectPackage_KnowledgeArrivesWithItsTextAndFiles(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	files := &fakePackageAttachments{s: s}
+	withPackageAttachments(t, files)
+
+	fx, _ := seedPackageSource(t, s)
+	src := &project{store: s, ac: permissiveProjectAccess{}, services: &projectServices{}}
+	exported, err := src.ExportPackage(ctx, fx.parent.ID)
+	require.NoError(t, err)
+	require.Len(t, exported.Files, 1)
+	require.Equal(t, "refunds.md", exported.Files[0].Name)
+	require.Empty(t, exported.Files[0].Hash, "a file has a hash once it is in a bundle")
+
+	// Through a bundle, as one zip file
+	path := filepath.Join(t.TempDir(), "promotion.zip")
+	w, err := bundle.Create(path)
+	require.NoError(t, err)
+	part, err := src.WritePackage(ctx, w, "projects/source", exported)
+	require.NoError(t, err)
+	require.Equal(t, "projects/source/package.json", part.Path)
+	require.Equal(t, 2, part.Counts["knowledgeSources"])
+	require.Equal(t, 2, part.Counts["knowledgePassages"])
+	require.NoError(t, w.Close(bundle.Manifest{Parts: []bundle.Part{part}}))
+
+	r, err := bundle.Open(path)
+	require.NoError(t, err)
+	defer r.Close()
+	require.NoError(t, r.Verify())
+	require.Len(t, r.Manifest().Files, 1)
+	require.EqualValues(t, len(packageFileText), r.Manifest().Files[0].Size)
+
+	pkg, open, err := ReadPackage(r, r.Manifest().PartsOf(bundle.PartProject)[0])
+	require.NoError(t, err)
+	require.Equal(t, r.Manifest().Files[0].Hash, pkg.Files[0].Hash)
+
+	sources := func(ts store.Storer, projectID uint64) (file, page *types.KnowledgeSource, passages types.KnowledgePassageSet) {
+		kbs, _, err := store.SearchKnowledgeBases(ctx, ts, types.KnowledgeBaseFilter{ProjectID: projectID})
+		require.NoError(t, err)
+		var ids []uint64
+		for _, kb := range kbs {
+			ids = append(ids, kb.ID)
+		}
+		ss, _, err := store.SearchKnowledgeSources(ctx, ts, types.KnowledgeSourceFilter{KnowledgeBaseID: ids})
+		require.NoError(t, err)
+		require.Len(t, ss, 2)
+		var srcIDs []uint64
+		for _, src := range ss {
+			srcIDs = append(srcIDs, src.ID)
+			if src.Kind == types.KnowledgeSourceKindFile {
+				file = src
+			} else {
+				page = src
+			}
+		}
+		passages, _, err = store.SearchKnowledgePassages(ctx, ts, types.KnowledgePassageFilter{SourceID: srcIDs})
+		require.NoError(t, err)
+		return
+	}
+
+	t.Run("with its files", func(t *testing.T) {
+		target, ts := newPackageTargetService(t)
+		owner, _, _ := seedPackageTarget(t, ts, mustJSON(t, pkg))
+		stored := &fakePackageAttachments{s: ts}
+		withPackageAttachments(t, stored)
+
+		res, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(owner.ID)), ProjectPackageInstall{Package: pkg, Files: open})
+		require.NoError(t, err)
+		require.Empty(t, res.FilesNotCarried)
+
+		file, page, passages := sources(ts, res.Project.ID)
+		require.Len(t, passages, 2, "the indexed text arrives")
+		require.Equal(t, "https://example.com/shipping", page.URL)
+		require.NotZero(t, file.AttachmentID)
+		require.NotEqual(t, pkg.Files[0].Ref, file.AttachmentID, "the file is this instance's own copy")
+		require.Equal(t, packageFileText, stored.stored[file.AttachmentID])
+	})
+
+	t.Run("as a document alone", func(t *testing.T) {
+		target, ts := newPackageTargetService(t)
+		owner, _, _ := seedPackageTarget(t, ts, mustJSON(t, pkg))
+
+		res, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(owner.ID)), ProjectPackageInstall{Package: pkg})
+		require.NoError(t, err)
+		require.Equal(t, []string{"Refunds"}, res.FilesNotCarried)
+
+		file, _, passages := sources(ts, res.Project.ID)
+		require.Len(t, passages, 2, "the knowledge base still answers")
+		require.Zero(t, file.AttachmentID, "and names no file of another instance")
+	})
+
+	t.Run("a file that is not what its hash says", func(t *testing.T) {
+		target, ts := newPackageTargetService(t)
+		owner, _, _ := seedPackageTarget(t, ts, mustJSON(t, pkg))
+		withPackageAttachments(t, &fakePackageAttachments{s: ts})
+
+		forged := func(string) (io.ReadCloser, error) { return nil, fmt.Errorf("does not match its hash") }
+		_, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(owner.ID)), ProjectPackageInstall{Package: pkg, Files: forged})
+		require.ErrorContains(t, err, `file "refunds.md": does not match its hash`)
+	})
+}
+
+func mustJSON(t *testing.T, v any) []byte {
+	t.Helper()
+	doc, err := json.Marshal(v)
+	require.NoError(t, err)
+	return doc
 }

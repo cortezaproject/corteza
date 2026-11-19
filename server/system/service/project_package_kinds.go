@@ -77,9 +77,38 @@ var packageKinds = []packageKind{
 	}),
 	kindOf("knowledgeBases", func(ctx context.Context, s store.Storer, x *packageRead) ([]*types.KnowledgeBase, error) {
 		set, _, err := store.SearchKnowledgeBases(ctx, s, types.KnowledgeBaseFilter{ProjectID: x.project.ID, Deleted: filter.StateExcluded})
+		for _, kb := range set {
+			x.knowledgeBaseIDs = append(x.knowledgeBaseIDs, kb.ID)
+		}
 		return set, err
 	}, func(ctx context.Context, s store.Storer, res *types.KnowledgeBase) error {
 		return store.CreateKnowledgeBase(ctx, s, res)
+	}),
+	kindOf("knowledgeSources", func(ctx context.Context, s store.Storer, x *packageRead) ([]*types.KnowledgeSource, error) {
+		if len(x.knowledgeBaseIDs) == 0 {
+			return nil, nil
+		}
+		set, _, err := store.SearchKnowledgeSources(ctx, s, types.KnowledgeSourceFilter{KnowledgeBaseID: x.knowledgeBaseIDs})
+		for _, src := range set {
+			x.knowledgeSourceIDs = append(x.knowledgeSourceIDs, src.ID)
+			if src.AttachmentID != 0 {
+				x.attachmentIDs = append(x.attachmentIDs, src.AttachmentID)
+			}
+		}
+		return set, err
+	}, func(ctx context.Context, s store.Storer, res *types.KnowledgeSource) error {
+		return store.CreateKnowledgeSource(ctx, s, res)
+	}),
+	// The passages are a source's text as it was indexed, so a knowledge
+	// base answers on arrival without reading its sources again
+	kindOf("knowledgePassages", func(ctx context.Context, s store.Storer, x *packageRead) ([]*types.KnowledgePassage, error) {
+		if len(x.knowledgeSourceIDs) == 0 {
+			return nil, nil
+		}
+		set, _, err := store.SearchKnowledgePassages(ctx, s, types.KnowledgePassageFilter{SourceID: x.knowledgeSourceIDs})
+		return set, err
+	}, func(ctx context.Context, s store.Storer, res *types.KnowledgePassage) error {
+		return store.CreateKnowledgePassage(ctx, s, res)
 	}),
 	kindOf("agents", func(ctx context.Context, s store.Storer, x *packageRead) ([]*types.Agent, error) {
 		set, _, err := store.SearchAgents(ctx, s, types.AgentFilter{ProjectID: x.project.ID, Deleted: filter.StateExcluded})
