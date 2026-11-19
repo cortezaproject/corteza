@@ -135,7 +135,12 @@
               <small v-if="row.sub" class="block text-xs text-muted-color">{{ row.sub }}</small>
             </span>
 
-            <CPill v-if="row.disabled" class="flex-none" data-testid="spotlight-disabled">
+            <CPill
+              v-if="row.disabled"
+              tone="attention"
+              class="flex-none"
+              data-testid="spotlight-disabled"
+            >
               {{ labels.disabled }}
             </CPill>
             <CTypeChip v-if="row.chip" :label="row.chip" class="flex-none" />

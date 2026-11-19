@@ -289,6 +289,7 @@ test('a switched-off item says so, and a full kind counts with a plus', async ({
   await expect(count('all')).toHaveText('7+')
 
   await expect(page.getByTestId('spotlight-disabled')).toHaveCount(1)
+  await expect(page.getByTestId('spotlight-disabled')).toHaveAttribute('data-tone', 'amber')
   await expect(
     page.getByTestId('spotlight-row').filter({ hasText: 'Dunnock workflow 2' }),
   ).toContainText('Disabled')
