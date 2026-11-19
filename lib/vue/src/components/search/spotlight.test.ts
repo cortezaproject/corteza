@@ -4,6 +4,8 @@ import {
   atLimit,
   countLabel,
   groupResults,
+  isSpotlightShortcut,
+  pageStep,
   highlightParts,
   loadRecent,
   matchPlaces,
@@ -229,5 +231,25 @@ describe('recently opened', () => {
     expect(list).toHaveLength(RECENT_MAX)
     expect(list[0]).toMatchObject({ name: 'R3', link: '/r/3', hue: 'teal' })
     expect(list.filter(i => i.link === '/r/3')).toHaveLength(1)
+  })
+})
+
+describe('the keyboard', () => {
+  it('opens on Ctrl+K and ⌘K whatever case the letter arrives in', () => {
+    expect(isSpotlightShortcut({ key: 'k', ctrlKey: true })).toBe(true)
+    expect(isSpotlightShortcut({ key: 'K', ctrlKey: true })).toBe(true)
+    expect(isSpotlightShortcut({ key: 'K', metaKey: true })).toBe(true)
+    expect(isSpotlightShortcut({ key: 'k' })).toBe(false)
+    expect(isSpotlightShortcut({ key: 'j', ctrlKey: true })).toBe(false)
+    expect(isSpotlightShortcut({ key: 'k', ctrlKey: true, altKey: true })).toBe(false)
+    expect(isSpotlightShortcut({ ctrlKey: true })).toBe(false)
+  })
+
+  it('moves a page of rows and stops at either end', () => {
+    expect(pageStep(0, 12, true)).toBe(5)
+    expect(pageStep(9, 12, true)).toBe(11)
+    expect(pageStep(7, 12, false)).toBe(2)
+    expect(pageStep(3, 12, false)).toBe(0)
+    expect(pageStep(0, 0, true)).toBe(0)
   })
 })

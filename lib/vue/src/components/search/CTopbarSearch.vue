@@ -1,7 +1,7 @@
 <template>
   <CDialog
     v-model:visible="showModal"
-    :title="undefined"
+    :title="labels.label"
     :draggable="false"
     :dismissable-mask="true"
     position="top"
@@ -28,7 +28,9 @@
           class="flex-1 border-0 shadow-none bg-transparent focus:ring-0 px-3 py-3"
           data-testid="spotlight-input"
           role="combobox"
-          aria-expanded="true"
+          aria-autocomplete="list"
+          :aria-label="labels.label"
+          :aria-expanded="rows.length > 0"
           aria-controls="spotlight-list"
           :aria-activedescendant="activeRow ? `spotlight-row-${activeIndex}` : undefined"
           @keydown="onInputKeydown"
@@ -44,15 +46,15 @@
       <div
         v-if="showing"
         class="flex flex-wrap gap-1.5 px-3 py-2 border-b border-surface"
-        role="tablist"
+        role="group"
+        :aria-label="labels.filters"
       >
         <button
           v-for="tab in tabs"
           :key="tab.id"
           type="button"
-          role="tab"
           tabindex="-1"
-          :aria-selected="tab.id === activeGroup"
+          :aria-pressed="tab.id === activeGroup"
           :data-testid="`spotlight-kind-${tab.id}`"
           class="text-xs px-2.5 py-0.5 rounded-full cursor-pointer"
           :class="[
@@ -75,83 +77,85 @@
         </button>
       </div>
 
-      <div
-        v-if="rows.length || emptyMessage"
-        id="spotlight-list"
-        ref="listRef"
-        class="flex-1 overflow-auto p-2"
-        role="listbox"
-      >
-        <template v-for="section in sections" :key="section.id">
+      <div v-if="rows.length || emptyMessage" ref="listRef" class="flex-1 overflow-auto p-2">
+        <div v-if="rows.length" id="spotlight-list" role="listbox" :aria-label="labels.label">
           <div
-            v-if="section.title"
-            class="flex items-center justify-between px-2 pt-2 pb-1 text-[0.66rem] font-semibold uppercase tracking-wider text-muted-color"
+            v-for="section in sections"
+            :key="section.id"
+            role="group"
+            :aria-label="section.title || undefined"
           >
-            <span>{{ section.title }}</span>
-            <button
-              v-if="section.id === 'recent'"
-              type="button"
-              tabindex="-1"
-              class="normal-case tracking-normal font-normal hover:text-color cursor-pointer"
-              @mousedown.prevent
-              @click="clearRecent"
+            <div
+              v-if="section.title"
+              role="presentation"
+              class="flex items-center justify-between px-2 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-color"
             >
-              {{ labels.clearHistory }}
-            </button>
+              <span>{{ section.title }}</span>
+              <button
+                v-if="section.id === 'recent'"
+                type="button"
+                tabindex="-1"
+                class="normal-case tracking-normal font-normal hover:text-color cursor-pointer"
+                @mousedown.prevent
+                @click="clearRecent"
+              >
+                {{ labels.clearHistory }}
+              </button>
+            </div>
+
+            <div
+              v-for="row in section.rows"
+              :id="`spotlight-row-${row.index}`"
+              :key="row.key"
+              role="option"
+              :aria-selected="row.index === activeIndex"
+              :data-active="row.index === activeIndex"
+              data-testid="spotlight-row"
+              class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg cursor-pointer"
+              :class="row.index === activeIndex ? 'bg-emphasis' : ''"
+              @mousemove="activeIndex = row.index"
+              @click="openRow(row, $event.metaKey || $event.ctrlKey)"
+            >
+              <img
+                v-if="row.image"
+                :src="row.image"
+                alt=""
+                class="flex-none w-8 h-8 rounded-lg object-cover"
+              />
+              <CIconTile v-else :icon="row.icon" :hue="row.hue" tile="soft" size="sm" />
+
+              <span class="flex-1 min-w-0 whitespace-normal break-words text-body">
+                <template v-for="(part, at) in row.parts" :key="at">
+                  <b
+                    v-if="part.match"
+                    class="font-semibold text-color"
+                    data-testid="spotlight-match"
+                  >
+                    {{ part.text }}
+                  </b>
+                  <template v-else>{{ part.text }}</template>
+                </template>
+                <small v-if="row.sub" class="block text-xs text-muted-color">{{ row.sub }}</small>
+              </span>
+
+              <CPill
+                v-if="row.disabled"
+                tone="attention"
+                class="flex-none"
+                data-testid="spotlight-disabled"
+              >
+                {{ labels.disabled }}
+              </CPill>
+              <CTypeChip v-if="row.chip" :label="row.chip" class="flex-none" />
+              <kbd
+                v-if="row.index === activeIndex"
+                class="flex-none text-xs text-muted-color border border-surface rounded px-1"
+              >
+                ↵
+              </kbd>
+            </div>
           </div>
-
-          <div
-            v-for="row in section.rows"
-            :id="`spotlight-row-${row.index}`"
-            :key="row.key"
-            role="option"
-            :aria-selected="row.index === activeIndex"
-            :data-active="row.index === activeIndex"
-            data-testid="spotlight-row"
-            class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg cursor-pointer"
-            :class="row.index === activeIndex ? 'bg-emphasis' : ''"
-            @mousemove="activeIndex = row.index"
-            @click="openRow(row, $event.metaKey || $event.ctrlKey)"
-          >
-            <img
-              v-if="row.image"
-              :src="row.image"
-              alt=""
-              class="flex-none w-7 h-7 rounded-[7px] object-cover"
-            />
-            <span
-              v-else
-              class="flex-none grid place-items-center w-7 h-7 rounded-[7px] text-sm"
-              :class="row.tint"
-            >
-              <i :class="row.icon" />
-            </span>
-
-            <span class="flex-1 min-w-0 whitespace-normal break-words text-body">
-              <template v-for="(part, at) in row.parts" :key="at">
-                <b v-if="part.match" class="font-semibold text-primary">{{ part.text }}</b>
-                <template v-else>{{ part.text }}</template>
-              </template>
-              <small v-if="row.sub" class="block text-xs text-muted-color">{{ row.sub }}</small>
-            </span>
-
-            <CPill
-              v-if="row.disabled"
-              tone="attention"
-              class="flex-none"
-              data-testid="spotlight-disabled"
-            >
-              {{ labels.disabled }}
-            </CPill>
-            <CTypeChip v-if="row.chip" :label="row.chip" class="flex-none" />
-            <kbd
-              v-if="row.index === activeIndex"
-              class="flex-none text-xs text-muted-color border border-surface rounded px-1"
-            >
-              ↵
-            </kbd>
-          </div>
-        </template>
+        </div>
 
         <div
           v-if="emptyMessage"
@@ -161,6 +165,10 @@
           <strong class="block text-color mb-1">{{ emptyMessage }}</strong>
           {{ emptyHint }}
         </div>
+      </div>
+
+      <div class="sr-only" role="status" aria-live="polite" data-testid="spotlight-status">
+        {{ announcement }}
       </div>
 
       <div
@@ -177,7 +185,7 @@
         class="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2 border-t border-surface text-xs text-muted-color"
       >
         <span v-if="showing">
-          <kbd>Tab</kbd>
+          <kbd>{{ labels.keys.tab }}</kbd>
           {{ labels.hints.kind }}
         </span>
         <span>
@@ -190,12 +198,12 @@
           {{ labels.hints.open }}
         </span>
         <span>
-          <kbd>Ctrl</kbd>
+          <kbd>{{ IS_MAC ? '⌘' : labels.keys.ctrl }}</kbd>
           <kbd>↵</kbd>
           {{ labels.hints.newTab }}
         </span>
         <span>
-          <kbd>Esc</kbd>
+          <kbd>{{ labels.keys.esc }}</kbd>
           {{ labels.hints.close }}
         </span>
       </div>
@@ -207,15 +215,18 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
+import CIconTile from '../card/CIconTile.vue'
 import CPill from '../chip/CPill.vue'
 import CTypeChip from '../chip/CTypeChip.vue'
-import { hue, isHue } from '../../utils/hues'
+import { isHue } from '../../utils/hues'
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import {
   SPOTLIGHT_GROUPS,
   SPOTLIGHT_KIND_RESOURCE,
   atLimit,
   countLabel,
+  isSpotlightShortcut,
+  pageStep,
   groupResults,
   highlightParts,
   itemKey,
@@ -229,6 +240,7 @@ const MIN_QUERY = 2
 const TYPING_PAUSE = 250
 const MAX_QUERY = 100
 const LIMIT_ALL = 5
+const IS_MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || '')
 const LIMIT_GROUP = 25
 
 const props = defineProps({
@@ -246,6 +258,8 @@ const props = defineProps({
   labels: {
     type: Object,
     default: () => ({
+      label: 'Search',
+      filters: 'Kinds of result',
       placeholder: 'Search or jump to…',
       recentlyOpened: 'Recently opened',
       disabled: 'Disabled',
@@ -283,13 +297,22 @@ const props = defineProps({
       },
       searchRecords: q => `Search inside records for "${q}"`,
       noResults: q => `Nothing you can open is named "${q}"`,
+      noResultsIn: (group, q) => `Nothing under ${group} is named "${q}"`,
+      elsewhere: count => `Found under All: ${count}. Press Tab to change the kind.`,
+      searching: 'Searching',
+      resultCount: count => `Results found: ${count}`,
       noRecords: q => `No record holds "${q}"`,
       recordsUnavailable: 'Record search is unavailable right now',
       unavailable: 'Search is unavailable right now',
       retryHint: 'Press Enter to try again.',
       kindsFailed: kinds => `Could not be searched just now, so results may be missing: ${kinds}`,
       noResultsHint:
-        'Names of screens, projects, modules, pages, automations, agents and people are searched.',
+        'Names of screens, applications, native apps, projects, modules, pages, charts, automations, agents, chatbots, people, roles, policies, AI systems and requests are searched.',
+      keys: {
+        tab: 'Tab',
+        ctrl: 'Ctrl',
+        esc: 'Esc',
+      },
       hints: {
         kind: 'next kind',
         move: 'move',
@@ -409,7 +432,7 @@ function toRow(item, { chip = false, plain = false } = {}) {
     item,
     icon: image ? '' : item.icon || kind.icon,
     image,
-    tint: hue(item.icon && isHue(own) ? own : kind.hue).tint,
+    hue: item.icon && isHue(own) ? own : kind.hue,
     parts: plain ? [{ text: item.name, match: false }] : highlightParts(item.name, shownTerm.value),
     sub: item.sub,
     disabled: !!item.disabled,
@@ -456,7 +479,7 @@ const sections = computed(() => {
             key: 'search-records',
             action: 'records',
             icon: RESOURCE_KINDS['console:search'].icon,
-            tint: hue(RESOURCE_KINDS['console:search'].hue).tint,
+            hue: RESOURCE_KINDS['console:search'].hue,
             parts: [{ text: props.labels.searchRecords(shownTerm.value), match: false }],
           },
         ],
@@ -478,6 +501,11 @@ const sections = computed(() => {
 })
 
 const rows = computed(() => sections.value.flatMap(s => s.rows))
+// An empty kind while the whole list holds results
+const foundElsewhere = computed(
+  () =>
+    activeGroup.value !== 'all' && activeGroup.value !== 'records' && results.value.counts.all > 0,
+)
 const activeRow = computed(() => rows.value[activeIndex.value] || null)
 
 const emptyMessage = computed(() => {
@@ -489,12 +517,29 @@ const emptyMessage = computed(() => {
   }
   const named = activeGroup.value === 'all' ? results.value.counts.all : rows.value.length
   if (named !== 0) return ''
-  return searchFailed.value ? props.labels.unavailable : props.labels.noResults(shownTerm.value)
+  if (searchFailed.value) return props.labels.unavailable
+  return foundElsewhere.value
+    ? props.labels.noResultsIn(props.labels.groups[activeGroup.value], shownTerm.value)
+    : props.labels.noResults(shownTerm.value)
 })
 
 const emptyHint = computed(() => {
   if (activeGroup.value === 'records') return ''
-  return searchFailed.value ? props.labels.retryHint : props.labels.noResultsHint
+  if (searchFailed.value) return props.labels.retryHint
+  return foundElsewhere.value
+    ? props.labels.elsewhere(countLabel(results.value.counts.all, results.value.more.all))
+    : props.labels.noResultsHint
+})
+
+// What a screen reader is told as the list changes: that a search is running,
+// that it found nothing, or how many results the chosen kind holds
+const announcement = computed(() => {
+  if (!showing.value) return ''
+  if (loading.value) return props.labels.searching
+  if (emptyMessage.value) return `${emptyMessage.value} ${emptyHint.value}`.trim()
+  const tab = tabs.value.find(t => t.id === activeGroup.value)
+  if (!tab || tab.count === undefined) return ''
+  return props.labels.resultCount(countLabel(tab.count, tab.more))
 })
 
 // What the list is missing, said under what it does show
@@ -583,9 +628,10 @@ function closeSearch() {
 }
 
 function handleKeydown(e) {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+  if (isSpotlightShortcut(e)) {
     e.preventDefault()
-    openSearch()
+    if (showModal.value) closeSearch()
+    else openSearch()
     return
   }
 
@@ -601,6 +647,12 @@ function onInputKeydown(e) {
     if (!count) return
     const step = e.key === 'ArrowDown' ? 1 : -1
     activeIndex.value = (activeIndex.value + step + count) % count
+    return
+  }
+
+  if (e.key === 'PageDown' || e.key === 'PageUp') {
+    e.preventDefault()
+    activeIndex.value = pageStep(activeIndex.value, rows.value.length, e.key === 'PageDown')
     return
   }
 

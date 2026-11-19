@@ -55,9 +55,9 @@ test('the arrows move the row Enter opens, and Tab narrows to a kind', async ({ 
   await page.keyboard.press('ArrowUp')
   await expect(activeRow(page)).toHaveText(first || '')
 
-  await expect(page.getByTestId('spotlight-kind-all')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('spotlight-kind-all')).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Tab')
-  await expect(page.getByTestId('spotlight-kind-places')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('spotlight-kind-places')).toHaveAttribute('aria-pressed', 'true')
   await expect(input).toBeFocused()
 })
 
@@ -104,7 +104,9 @@ test('a record search that fails says so instead of finding nothing', async ({ p
 
   await expect(page.getByTestId('spotlight-kind-records')).toBeVisible({ timeout: 15_000 })
   await page.getByTestId('spotlight-kind-records').click()
-  await expect(page.getByText('Record search is unavailable right now')).toBeVisible()
+  await expect(
+    page.getByTestId('spotlight-empty').getByText('Record search is unavailable right now'),
+  ).toBeVisible()
   await expect(page.getByText('No record holds')).toHaveCount(0)
 })
 
@@ -202,7 +204,7 @@ test('a filter picked with the pointer leaves the keyboard in the box', async ({
   await expect(page.getByTestId('spotlight-row').first()).toBeVisible()
 
   await page.getByTestId('spotlight-kind-places').click()
-  await expect(page.getByTestId('spotlight-kind-places')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('spotlight-kind-places')).toHaveAttribute('aria-pressed', 'true')
   await expect(input).toBeFocused()
 
   await page.keyboard.type('es')
@@ -248,7 +250,7 @@ test('typing sends one search per pause and a filter click one more', async ({ p
   expect(asked[0]).toContain('query=administrator')
 
   await page.getByTestId('spotlight-kind-people').click()
-  await expect(page.getByTestId('spotlight-kind-people')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('spotlight-kind-people')).toHaveAttribute('aria-pressed', 'true')
   await page.waitForTimeout(600)
   expect(asked).toHaveLength(2)
   expect(asked[1]).toContain('kinds')
@@ -293,4 +295,73 @@ test('a switched-off item says so, and a full kind counts with a plus', async ({
   await expect(
     page.getByTestId('spotlight-row').filter({ hasText: 'Dunnock workflow 2' }),
   ).toContainText('Disabled')
+})
+
+test('the spotlight is named, announces what it found and says where else to look', async ({
+  page,
+}) => {
+  await openShell(page, '/admin/system/users')
+  await page.route('**/system/search/**', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        response: { set: [{ kind: 'policy', name: 'Dunnock policy', link: '/x/policy/1' }] },
+      }),
+    }),
+  )
+
+  await page.keyboard.press('Control+Shift+K')
+  await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible()
+  const input = page.getByRole('combobox', { name: 'Search' })
+  await expect(input).toBeFocused()
+  await expect(input).toHaveAttribute('aria-expanded', 'false')
+
+  await input.fill('dunnock')
+  await expect(page.getByTestId('spotlight-row')).toHaveCount(1)
+  await expect(input).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByTestId('spotlight-status')).toHaveText('Results found: 1')
+  await expect(page.getByRole('group', { name: 'Kinds of result' })).toBeVisible()
+  await expect(page.getByTestId('spotlight-kind-all')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('listbox').locator('> *:not([role="group"])')).toHaveCount(0)
+
+  await page.getByTestId('spotlight-kind-people').click()
+  await expect(page.getByTestId('spotlight-empty')).toContainText(
+    'Nothing under People is named "dunnock"',
+  )
+  await expect(page.getByTestId('spotlight-empty')).toContainText('Found under All: 1')
+  await expect(page.getByTestId('spotlight-status')).toContainText('Nothing under People')
+
+  await page.keyboard.press('Control+k')
+  await expect(page.getByTestId('spotlight')).toBeHidden()
+})
+
+test('the Page keys move a page of rows at a time', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+  await page.route('**/system/search/**', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        response: {
+          set: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({
+            kind: n > 4 ? 'workflow' : 'policy',
+            name: `Dunnock ${n}`,
+            link: `/x/${n}`,
+          })),
+        },
+      }),
+    }),
+  )
+
+  await page.keyboard.press('Control+k')
+  await page.getByTestId('spotlight-input').fill('dunnock')
+  await expect(page.getByTestId('spotlight-row')).toHaveCount(8)
+  await page.keyboard.press('PageDown')
+  await expect(activeRow(page)).toContainText('Dunnock 6')
+  await page.keyboard.press('PageDown')
+  await expect(activeRow(page)).toContainText('Dunnock 8')
+  await page.keyboard.press('PageUp')
+  await expect(activeRow(page)).toContainText('Dunnock 3')
+  await expect(page.getByTestId('spotlight-input')).toBeFocused()
 })

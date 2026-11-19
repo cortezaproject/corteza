@@ -83,6 +83,8 @@ search:
   all: All
   clearHistory: Clear
   disabled: Disabled
+  elsewhere: 'Found under All: {count}. Press Tab to change the kind.'
+  filters: Kinds of result
   groups:
     apps: Apps & pages
     automation: Automation
@@ -99,6 +101,10 @@ search:
     move: move
     newTab: open in a new tab
     open: open
+  keys:
+    ctrl: Ctrl
+    esc: Esc
+    tab: Tab
   kinds:
     agent: Agent
     aiSystem: AI system
@@ -121,7 +127,8 @@ search:
   label: Search
   noRecords: No record holds "{query}"
   noResults: Nothing you can open is named "{query}"
-  noResultsHint: Names of screens, applications, projects, modules, pages, charts, automations, agents, chatbots, people, policies and requests are searched.
+  noResultsHint: Names of screens, applications, native apps, projects, modules, pages, charts, automations, agents, chatbots, people, roles, policies, AI systems and requests are searched.
+  noResultsIn: Nothing under {group} is named "{query}"
   notFoundNamespace: Namespace not found
   notFoundPage: Page not found
   placeholder: Search or jump to…
@@ -130,8 +137,10 @@ search:
   recentlyOpened: Recently opened
   recordRedirectError: Error navigating to record
   recordsUnavailable: Record search is unavailable right now
+  resultCount: 'Results found: {count}'
   retryHint: Press Enter to try again.
   searchRecords: Search inside records for "{query}"
+  searching: Searching
   unavailable: Search is unavailable right now
 sessions: Sessions
 taqs: TAQs

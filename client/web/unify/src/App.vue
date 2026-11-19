@@ -451,7 +451,10 @@ const SEARCH_KINDS = [
   'record',
 ]
 const SEARCH_HINTS = ['kind', 'move', 'open', 'newTab', 'close']
+const SEARCH_KEYS = ['tab', 'ctrl', 'esc']
 const searchLabels = computed(() => ({
+  label: t('navigation.search.label'),
+  filters: t('navigation.search.filters'),
   placeholder: t('navigation.search.placeholder'),
   recentlyOpened: t('navigation.search.recentlyOpened'),
   disabled: t('navigation.search.disabled'),
@@ -461,6 +464,10 @@ const searchLabels = computed(() => ({
   kinds: Object.fromEntries(SEARCH_KINDS.map(k => [k, t(`navigation.search.kinds.${k}`)])),
   searchRecords: query => t('navigation.search.searchRecords', { query }),
   noResults: query => t('navigation.search.noResults', { query }),
+  noResultsIn: (group, query) => t('navigation.search.noResultsIn', { group, query }),
+  elsewhere: count => t('navigation.search.elsewhere', { count }),
+  searching: t('navigation.search.searching'),
+  resultCount: count => t('navigation.search.resultCount', { count }),
   noRecords: query => t('navigation.search.noRecords', { query }),
   recordsUnavailable: t('navigation.search.recordsUnavailable'),
   unavailable: t('navigation.search.unavailable'),
@@ -468,6 +475,7 @@ const searchLabels = computed(() => ({
   kindsFailed: kinds => t('navigation.search.kindsFailed', { kinds }),
   noResultsHint: t('navigation.search.noResultsHint'),
   hints: Object.fromEntries(SEARCH_HINTS.map(k => [k, t(`navigation.search.hints.${k}`)])),
+  keys: Object.fromEntries(SEARCH_KEYS.map(k => [k, t(`navigation.search.keys.${k}`)])),
   notFoundNamespace: t('navigation.search.notFoundNamespace'),
   notFoundPage: t('navigation.search.notFoundPage'),
   recordRedirectError: t('navigation.search.recordRedirectError'),

@@ -218,3 +218,19 @@ export function withRecent(
   }
   return [entry, ...list.filter(i => i.link !== link)].slice(0, RECENT_MAX)
 }
+
+// Ctrl+K or ⌘K, whatever Shift and Caps Lock make of the letter
+export const isSpotlightShortcut = (e: {
+  key?: string
+  metaKey?: boolean
+  ctrlKey?: boolean
+  altKey?: boolean
+}): boolean => !!(e.metaKey || e.ctrlKey) && !e.altKey && (e.key || '').toLowerCase() === 'k'
+
+const PAGE_ROWS = 5
+
+// The row a Page key lands on: a page further, stopping at either end
+export function pageStep(at: number, count: number, down: boolean): number {
+  if (count <= 0) return 0
+  return Math.min(count - 1, Math.max(0, at + (down ? PAGE_ROWS : -PAGE_ROWS)))
+}
