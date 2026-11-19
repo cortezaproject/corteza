@@ -67,6 +67,19 @@ func TestAuthClient_ProjectClientNamesOnlyTheProjects(t *testing.T) {
 	}))
 	require.NoError(t, check(types.AuthClientSecurity{ImpersonateUser: c.member}), "a project member")
 
+	t.Run("an end-user holding the role through their group", func(t *testing.T) {
+		u := &types.User{ID: nextID(), Email: fmt.Sprintf("g-%d@test.invalid", nextID()), UserGroupID: c.group, CreatedAt: *now()}
+		require.NoError(t, store.CreateUser(ctx, s, u))
+		require.NoError(t, store.CreateRoleMember(ctx, s, &types.RoleMember{RoleID: c.liveRole.ID, Resource: types.UserGroupResourceType + "/" + id(c.group)}))
+		require.NoError(t, check(types.AuthClientSecurity{ImpersonateUser: u.ID}))
+	})
+
+	t.Run("an added end-user without a role", func(t *testing.T) {
+		u := nextID()
+		require.NoError(t, store.CreateProjectEndUser(ctx, s, &types.ProjectEndUser{ID: nextID(), ProjectID: c.root.ID, UserID: u, CreatedAt: *now()}))
+		require.NoError(t, check(types.AuthClientSecurity{ImpersonateUser: u}))
+	})
+
 	require.ErrorIs(t, check(types.AuthClientSecurity{PermittedRoles: []string{id(c.draftRole.ID)}}), AuthClientErrRoleNotInProject(),
 		"the draft's role while a live version exists")
 	require.ErrorIs(t, check(types.AuthClientSecurity{ProhibitedRoles: []string{id(nextID())}}), AuthClientErrRoleNotInProject())

@@ -16,7 +16,8 @@ import (
 type (
 	// authClientProject is what a project's auth client may name: the end-user
 	// roles of the chain's role version, the user groups people may be put in,
-	// and the users it may act as.
+	// and the users it may act as: the project's end-users (added, or holding
+	// one of those roles directly or through their group) and its members.
 	authClientProject struct {
 		roles  map[uint64]bool
 		groups map[uint64]bool
@@ -63,11 +64,28 @@ func (svc *authClient) loadAuthClientProject(ctx context.Context, rootID uint64)
 				return nil, err
 			}
 			for _, m := range mm {
-				if strings.HasPrefix(m.Resource, types.UserResourceType+"/") {
+				switch {
+				case strings.HasPrefix(m.Resource, types.UserResourceType+"/"):
 					out.users[rbac.ResourceID(m.Resource)] = true
+				case strings.HasPrefix(m.Resource, types.UserGroupResourceType+"/"):
+					uu, _, err := store.SearchUsers(ctx, svc.store, types.UserFilter{UserGroupID: rbac.ResourceID(m.Resource), AllKinds: true})
+					if err != nil {
+						return nil, err
+					}
+					for _, u := range uu {
+						out.users[u.ID] = true
+					}
 				}
 			}
 		}
+	}
+
+	endUsers, _, err := store.SearchProjectEndUsers(ctx, svc.store, types.ProjectEndUserFilter{ProjectID: rootID})
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range endUsers {
+		out.users[e.UserID] = true
 	}
 
 	members, _, err := store.SearchProjectMembers(ctx, svc.store, types.ProjectMemberFilter{ProjectID: rootID})
