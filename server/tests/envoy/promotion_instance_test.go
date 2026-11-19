@@ -109,3 +109,22 @@ func TestInstanceExportFolder(t *testing.T) {
 	req.NoError(json.Unmarshal(raw, &pkg))
 	req.Equal("CRM", pkg.Name)
 }
+
+// The namespace export of the command line carries a page's layouts
+func TestNamespaceExportFilterCarriesPageLayouts(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	cleanup(t)
+	req.NoError(promoImport(ctx, t, promoStagingCompose))
+
+	file := promoExport(ctx, t, commands.NamespaceExportFilter("crm", false, false, false))
+	req.Contains(file, "Deals layout")
+	req.Contains(file, "deal_chart")
+
+	file = promoExport(ctx, t, commands.NamespaceExportFilter("crm", false, true, false))
+	req.NotContains(file, "Deals layout", "layouts are left out with their pages")
+	req.NotContains(file, "title: Deals")
+}

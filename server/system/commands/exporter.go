@@ -59,56 +59,7 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			envoySvc, err := envoyInit(ctx)
 			cli.HandleError(err)
 
-			scp := envoyx.Scope{
-				ResourceType: types.NamespaceResourceType,
-				Identifiers:  envoyx.MakeIdentifiers(args[0]),
-			}
-
-			f := map[string]envoyx.ResourceFilter{
-				types.NamespaceResourceType: {
-					Identifiers: envoyx.MakeIdentifiers(args[0]),
-					Scope:       scp,
-				},
-			}
-
-			if !omitModules {
-				f[types.ModuleResourceType] = envoyx.ResourceFilter{
-					Scope: scp,
-					Refs: map[string]envoyx.Ref{
-						"NamespaceID": {
-							ResourceType: types.NamespaceResourceType,
-							Identifiers:  envoyx.MakeIdentifiers(args[0]),
-							Scope:        scp,
-						},
-					},
-				}
-			}
-
-			if !omitPages {
-				f[types.PageResourceType] = envoyx.ResourceFilter{
-					Scope: scp,
-					Refs: map[string]envoyx.Ref{
-						"NamespaceID": {
-							ResourceType: types.NamespaceResourceType,
-							Identifiers:  envoyx.MakeIdentifiers(args[0]),
-							Scope:        scp,
-						},
-					},
-				}
-			}
-
-			if !omitCharts {
-				f[types.ChartResourceType] = envoyx.ResourceFilter{
-					Scope: scp,
-					Refs: map[string]envoyx.Ref{
-						"NamespaceID": {
-							ResourceType: types.NamespaceResourceType,
-							Identifiers:  envoyx.MakeIdentifiers(args[0]),
-							Scope:        scp,
-						},
-					},
-				}
-			}
+			f := NamespaceExportFilter(args[0], omitModules, omitPages, omitCharts)
 
 			nodes, _, err := envoySvc.Decode(ctx, envoyx.DecodeParams{
 				Type: envoyx.DecodeTypeStore,
@@ -249,6 +200,36 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 	)
 
 	return cmd
+}
+
+// NamespaceExportFilter selects a namespace, named by slug or ID, with its
+// modules, its pages and their layouts, and its charts
+func NamespaceExportFilter(namespace string, omitModules, omitPages, omitCharts bool) map[string]envoyx.ResourceFilter {
+	var (
+		ident = envoyx.MakeIdentifiers(namespace)
+		scp   = envoyx.Scope{ResourceType: types.NamespaceResourceType, Identifiers: ident}
+		child = envoyx.ResourceFilter{
+			Scope: scp,
+			Refs: map[string]envoyx.Ref{
+				"NamespaceID": {ResourceType: types.NamespaceResourceType, Identifiers: ident, Scope: scp},
+			},
+		}
+		f = map[string]envoyx.ResourceFilter{
+			types.NamespaceResourceType: {Identifiers: ident, Scope: scp},
+		}
+	)
+
+	if !omitModules {
+		f[types.ModuleResourceType] = child
+	}
+	if !omitPages {
+		f[types.PageResourceType] = child
+		f[types.PageLayoutResourceType] = child
+	}
+	if !omitCharts {
+		f[types.ChartResourceType] = child
+	}
+	return f
 }
 
 func encodeRbacRules(ctx context.Context, s store.Storer, nn envoyx.NodeSet) (rules envoyx.NodeSet, err error) {

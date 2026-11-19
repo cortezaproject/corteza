@@ -90,25 +90,8 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 			continue
 		}
 
-		var (
-			ident = envoyx.MakeIdentifiers(strconv.FormatUint(ns.ID, 10))
-			scp   = envoyx.Scope{ResourceType: composeTypes.NamespaceResourceType, Identifiers: ident}
-			child = envoyx.ResourceFilter{
-				Scope: scp,
-				Refs: map[string]envoyx.Ref{
-					"NamespaceID": {ResourceType: composeTypes.NamespaceResourceType, Identifiers: ident, Scope: scp},
-				},
-			}
-			nn envoyx.NodeSet
-		)
-
-		nn, err = decode(map[string]envoyx.ResourceFilter{
-			composeTypes.NamespaceResourceType:  {Identifiers: ident, Scope: scp},
-			composeTypes.ModuleResourceType:     child,
-			composeTypes.PageResourceType:       child,
-			composeTypes.PageLayoutResourceType: child,
-			composeTypes.ChartResourceType:      child,
-		})
+		var nn envoyx.NodeSet
+		nn, err = decode(NamespaceExportFilter(strconv.FormatUint(ns.ID, 10), false, false, false))
 		if err != nil {
 			return m, fmt.Errorf("namespace %s: %w", ns.Slug, err)
 		}
