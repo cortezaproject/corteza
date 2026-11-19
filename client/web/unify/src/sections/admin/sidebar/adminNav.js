@@ -85,7 +85,6 @@ export const adminNav = [
         'system/',
         'connections.search',
       ]),
-      entry('messagingQueues', 'system:queue', 'system.queues', ['system/', 'queues.search']),
       entry(
         'federationNodes',
         'federation:node',
@@ -95,11 +94,15 @@ export const adminNav = [
           federation: true,
         },
       ),
-      entry('recordsAndFiles', 'console:settings', 'compose.settings', [
+      entry('recordsAndFiles', 'console:compose', 'compose.settings', [
         'compose/',
         'settings.read',
       ]),
       entry('labels', 'console:labels', 'system.labels', ['system/', 'labels.search']),
+      entry('integrationGateway', 'system:apigw-route', 'system.apiGateway', [
+        'system/',
+        'apigw-routes.search',
+      ]),
     ],
   },
   {
@@ -122,6 +125,7 @@ export const adminNav = [
         'automation/',
         'sessions.search',
       ]),
+      entry('messagingQueues', 'system:queue', 'system.queues', ['system/', 'queues.search']),
     ],
   },
   {
@@ -131,10 +135,6 @@ export const adminNav = [
       entry('applications', 'system:application', 'system.applications', [
         'system/',
         'applications.search',
-      ]),
-      entry('integrationGateway', 'system:apigw-route', 'system.apiGateway', [
-        'system/',
-        'apigw-routes.search',
       ]),
       entry('appearance', 'console:theming', 'ui.appearance', SETTINGS),
       entry('email', 'console:email', 'system.email', SETTINGS),

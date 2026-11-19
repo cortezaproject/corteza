@@ -80,8 +80,8 @@ export const RESOURCE_KINDS = {
   'system:project-cdn': kind('pi-cloud-download', 'providers'),
   'system:label-definition': kind('pi-tag', 'housekeeping'),
 
-  'system:apigw-route': kind('pi-directions', 'providers'),
-  'federation:node': kind('pi-share-alt', 'providers'),
+  'system:apigw-route': kind('pi-directions', 'data'),
+  'federation:node': kind('pi-share-alt', 'data'),
 
   'console:gate': kind('pi-check-circle', 'rules'),
   'console:compliance': kind('pi-list-check', 'rules'),
@@ -101,7 +101,7 @@ export const RESOURCE_KINDS = {
   'console:action-log': kind('pi-list', 'housekeeping'),
   'console:mcp-history': kind('pi-arrow-right-arrow-left', 'ai'),
   'console:email': kind('pi-envelope', 'interface'),
-  'console:labels': kind('pi-tags', 'housekeeping'),
+  'console:labels': kind('pi-tags', 'data'),
   'console:code-snippets': kind('pi-code', 'interface'),
   'console:profiler': kind('pi-gauge', 'providers'),
   'console:search': kind('pi-search', 'housekeeping'),
