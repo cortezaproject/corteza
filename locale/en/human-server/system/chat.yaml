@@ -30,3 +30,10 @@ errors:
   invalidAssistantContext: An assistant can be given between 0 and 100 earlier messages.
   invalidAssistantSettings: These settings for @Human in conversations could not be read.
   notAllowedToRunAs: Answers can be read with another person's access only by someone who may impersonate that person.
+  notAModerator: Only an owner or a moderator of this room can do this.
+  lastOwner: A room keeps at least one owner. Make someone else an owner first.
+  notInRoom: That person isn't in this room.
+  invalidRole: A person in a room is an owner, a moderator or a member.
+  roomNameFixed: Rooms on this instance keep the name and icon they were started with.
+  roomPeopleFixed: Rooms on this instance keep the people they were started with.
+  replyNotFound: The message being replied to isn't in this room.
