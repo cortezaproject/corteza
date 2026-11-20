@@ -173,17 +173,21 @@ another as a file. A project's workflows travel with it, as a
 [project package](./projects.md#packages), and the export refuses them.
 
 1. On the source instance, open **Workflows** and choose **Export**, or
-   **Export** on one workflow. You get a `.yaml` file with the workflows and
-   their triggers. Modules and namespaces are written by handle, so the file
-   means the same on another instance.
+   **Export** on one workflow. The dialog lists what the file will hold: the
+   workflows with their triggers and, **with what it needs**, the modules and
+   namespaces their steps name. Untick what the target already has, then
+   choose **Export**. You get a `.zip` bundle. Modules and namespaces are
+   written by handle, so the file means the same on another instance.
 2. On the target instance, open **Workflows**, choose **Import** and pick the
-   file. Nothing is written yet: the importer lists the workflows in the file.
-3. For each workflow that is already here, choose **Update**, **Import as
-   copy** or **Skip**. An update replaces the workflow's steps and its
-   triggers with the file's. A copy gets a handle ending in `_copy`.
-4. When a step or trigger names a module, namespace or user that is **not
-   found on this instance**, create it on the target and pick the file again,
-   or tick **Import anyway and keep these references as they are**.
+   file. Nothing is written yet: the dialog lists each resource in the file
+   and what the import does with it.
+3. Under **When something is already here**, choose **Update it**, **Leave
+   it** or **Add a copy**. The choice holds for the whole file. An update
+   replaces a workflow's steps and its triggers with the file's. A copy gets a
+   handle ending in `_copy`.
+4. When a step or trigger names a module, namespace or user that neither the
+   file nor this instance holds, create it on the target and pick the file
+   again, or tick **Import anyway and keep these references as they are**.
 5. Choose **Import**.
 
 Importing needs permission to create workflows; updating one needs permission

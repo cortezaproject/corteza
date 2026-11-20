@@ -783,24 +783,39 @@ belongs to a project travels with it, as a
 [project package](./projects.md#packages); an import that would update one is
 refused, in the console and on the server.
 
-1. On the source instance, open the namespace's settings and choose
-   **Export**. You get a `.zip` file with its modules, pages, charts and their
-   translations.
-2. On the target instance, open **Namespaces**, choose **Import** and pick the
-   file. Give it a name and a short name, then choose **Review**.
-3. The review shows what the import will do before anything is written:
-   * whether it makes a new namespace or updates the one that already has that
-     short name;
-   * the modules, pages and charts it **adds** and **updates**;
-   * what is **here, but not in this file**. These stay as they are unless you
-     tick **Remove what is not in this file**. Removed modules, pages and
-     charts are marked deleted and can be restored. A removed field cannot be
-     brought back, and records no longer show its values;
-   * what is **not found on this instance**, such as an agent a page's chat
-     block names. Create it on the target under the same handle and review
-     again, or tick **Import anyway and leave these references as they are**.
-4. Choose **Import**, or **Update namespace** when the namespace is already
-   there.
+1. On the source instance, choose **Export** on the namespace, in its menu
+   on **Namespaces** or in its settings. A module, a page and a chart have the
+   same **Export** on their own screens.
+2. The dialog shows what the file will hold before it is written:
+   * **How much goes in**: only this resource, the resource **with what it
+     needs** (the default), or, for a module, page or chart, **the whole
+     namespace**;
+   * **Goes into the file**: every resource, by kind and name. Untick one to
+     leave it out;
+   * **The target must already have**: what the file refers to and does not
+     carry, including anything you left out;
+   * **Also uses this**: what on this instance uses the chosen resources and
+     is not in the file. Choose **Add** to take one in.
+3. Choose **Export**. You get a `.zip` bundle.
+4. On the target instance, open **Namespaces**, choose **Import** and pick the
+   file. Nothing is written yet. The dialog shows what the import will do:
+   * **When something is already here**: **Update it**, **Leave it**, or
+     **Add a copy**. One choice for the whole file;
+   * each resource with what happens to it: **Create**, **Update**,
+     **Leave as is** or **Refused**, with the reason for a refusal;
+   * what is here and no longer in the file. These stay as they are unless
+     you tick **Delete what this file no longer holds**. Removed modules,
+     pages and charts are marked deleted and can be restored. A removed field
+     cannot be brought back, and records no longer show its values;
+   * what the file refers to that neither the file nor this instance holds,
+     such as an agent a page's chat block names. Create it on the target under
+     the same handle and pick the file again, or tick **Import anyway and
+     keep these references as they are**;
+   * **This instance must already have**: what the file named as required.
+5. Choose **Import**. It stays unavailable while anything is refused.
+
+The same **Import** takes any file an export wrote: a bundle, a namespace
+`.zip` from an earlier version, or resources as YAML.
 
 Modules, pages and charts are matched by handle inside the namespace, so an
 update keeps the target's records. Agents and chatbots are not part of the
@@ -1182,17 +1197,21 @@ another as a file. A project's workflows travel with it, as a
 [project package](./projects.md#packages), and the export refuses them.
 
 1. On the source instance, open **Workflows** and choose **Export**, or
-   **Export** on one workflow. You get a `.yaml` file with the workflows and
-   their triggers. Modules and namespaces are written by handle, so the file
-   means the same on another instance.
+   **Export** on one workflow. The dialog lists what the file will hold: the
+   workflows with their triggers and, **with what it needs**, the modules and
+   namespaces their steps name. Untick what the target already has, then
+   choose **Export**. You get a `.zip` bundle. Modules and namespaces are
+   written by handle, so the file means the same on another instance.
 2. On the target instance, open **Workflows**, choose **Import** and pick the
-   file. Nothing is written yet: the importer lists the workflows in the file.
-3. For each workflow that is already here, choose **Update**, **Import as
-   copy** or **Skip**. An update replaces the workflow's steps and its
-   triggers with the file's. A copy gets a handle ending in `_copy`.
-4. When a step or trigger names a module, namespace or user that is **not
-   found on this instance**, create it on the target and pick the file again,
-   or tick **Import anyway and keep these references as they are**.
+   file. Nothing is written yet: the dialog lists each resource in the file
+   and what the import does with it.
+3. Under **When something is already here**, choose **Update it**, **Leave
+   it** or **Add a copy**. The choice holds for the whole file. An update
+   replaces a workflow's steps and its triggers with the file's. A copy gets a
+   handle ending in `_copy`.
+4. When a step or trigger names a module, namespace or user that neither the
+   file nor this instance holds, create it on the target and pick the file
+   again, or tick **Import anyway and keep these references as they are**.
 5. Choose **Import**.
 
 Importing needs permission to create workflows; updating one needs permission
