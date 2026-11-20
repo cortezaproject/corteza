@@ -22,6 +22,20 @@ func TestPlainText(t *testing.T) {
 	)
 }
 
+// TL;DR: a person chip reads with the ID it names; a chip for everyone or
+// for the assistant reads as its text.
+// Example: chip 12 "@Ana" reads "@Ana (user 12)".
+func TestPlainTextWithIDs(t *testing.T) {
+	require.Equal(t,
+		"@Human which roles do @Ana (user 12) and @Bo (user 34) have, @room? a & b",
+		PlainTextWithIDs(`<p><span data-type="mention" data-id="human">@Human</span> which roles do `+
+			`<span data-type="mention" class="mention" data-id="12" data-label="Ana">@Ana</span> and `+
+			`<span data-type="mention" data-id="34"><span>@Bo</span></span> have, `+
+			`<span data-type="mention" data-id="0">@room</span>? a &amp; b</p>`),
+	)
+	require.Equal(t, "no chips here", PlainTextWithIDs("<p>no chips <b>here</b></p>"))
+}
+
 func TestEveryone(t *testing.T) {
 	require.True(t, Everyone(`<p><span data-type="mention" data-id="0">@room</span> hi</p>`))
 	require.False(t, Everyone(`<p><span data-type="mention" data-id="10">@ana</span> hi</p>`))

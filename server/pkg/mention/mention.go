@@ -70,6 +70,49 @@ func PlainText(content string) string {
 	return strings.TrimSpace(spaceRun.ReplaceAllString(html.UnescapeString(text), " "))
 }
 
+// PlainTextWithIDs is PlainText with each chip that mentions a person by ID
+// followed by that ID: "@Ana (user 12)". Chips for everyone and for the
+// assistant read as their text alone.
+func PlainTextWithIDs(content string) string {
+	var (
+		z   = nethtml.NewTokenizer(strings.NewReader(content))
+		out strings.Builder
+	)
+	for {
+		tt := z.Next()
+		if tt == nethtml.ErrorToken {
+			return PlainText(out.String())
+		}
+		out.Write(z.Raw())
+		if tt != nethtml.StartTagToken {
+			continue
+		}
+		id, ok := chipUserID(z.Token())
+		if !ok {
+			continue
+		}
+
+		// the chip, up to the span that closes it
+		for depth := 1; depth > 0; {
+			switch z.Next() {
+			case nethtml.ErrorToken:
+				depth = 0
+				continue
+			case nethtml.StartTagToken:
+				if n, _ := z.TagName(); string(n) == "span" {
+					depth++
+				}
+			case nethtml.EndTagToken:
+				if n, _ := z.TagName(); string(n) == "span" {
+					depth--
+				}
+			}
+			out.Write(z.Raw())
+		}
+		out.WriteString(" (user " + strconv.FormatUint(id, 10) + ")")
+	}
+}
+
 // Relabel is a rich-text value with each chip that mentions a person by ID
 // made to say who it names: "@" and the name label gives for that ID, in its
 // text and its data-label. A chip label has no name for is left as its text

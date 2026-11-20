@@ -247,6 +247,24 @@ func TestChatAssistant_RunNamesItsRoom(t *testing.T) {
 	r.Equal(room.ID, run.runs[0].room)
 }
 
+// TL;DR: the assistant reads each person a message mentions with their ID,
+// and is told that no screen is open.
+// Example: a chip for Ana reads "@<her name> (user <her ID>)".
+func TestChatAssistant_ReadsWhoAChipNames(t *testing.T) {
+	svc, run, _, _, as, room, _, ana, bor, _ := newChatAssistantTest(t)
+	r := require.New(t)
+
+	chip := fmt.Sprintf(`<span data-type="mention" class="mention" data-id="%d">@Ana</span>`, ana)
+	_, err := svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" which roles does "+chip+" have?</p>")
+	r.NoError(err)
+	chatAnswers(t, svc, as(bor), room.ID)
+	r.Len(run.runs, 1)
+
+	in := run.runs[0].input
+	r.Regexp(fmt.Sprintf(`which roles does @\S+ \(user %d\) have\?`, ana), in)
+	r.Contains(in, "No screen is open here")
+}
+
 // TL;DR: an answer is read with the access of the instance's run-as person
 // when one is set, and of whoever asked otherwise; either way only someone
 // who may run the agent gets an answer, and the run is private.

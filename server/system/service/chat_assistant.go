@@ -511,7 +511,7 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s called on you with @Human in %s in Messaging. Answer their message for everyone in the conversation, briefly. Nobody can approve anything here, so anything that would ask first is refused.\n", nameOf(ask), place)
+	fmt.Fprintf(&b, "%s called on you with @Human in %s in Messaging. Answer their message for everyone in the conversation, briefly. Nobody can approve anything here, so anything that would ask first is refused. No screen is open here: nothing is open or \"this\" unless the messages name it, and the people and links they name carry their IDs.\n", nameOf(ask), place)
 	if len(earlier) > 0 {
 		b.WriteString("\nThe conversation before it, oldest first:\n")
 		for _, m := range earlier {
@@ -523,13 +523,13 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 }
 
 // chatAssistantLine is a message as the assistant reads it: its text on one
-// line, cut at chatAssistantLineMax; nothing for a deleted message or an
+// line, each person it mentions with their ID, cut at chatAssistantLineMax; nothing for a deleted message or an
 // answer still being worked on.
 func chatAssistantLine(m *types.ChatMessage) string {
 	if m.DeletedAt != nil {
 		return ""
 	}
-	text := []rune(mention.PlainText(m.Body))
+	text := []rune(mention.PlainTextWithIDs(m.Body))
 	if len(text) > chatAssistantLineMax {
 		text = append(text[:chatAssistantLineMax], '…')
 	}
