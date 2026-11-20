@@ -52,6 +52,15 @@ func TestGuardedTextsOmitsWhatIsNotThere(t *testing.T) {
 	assert.Empty(t, ids)
 }
 
+// TL;DR: a request that says what to screen has that screened as its input,
+// not the input itself.
+// Example: Messaging gives the agent "@Human Assistant: You're replying to
+// Dev Agent…" with the question, and screens the question alone.
+func TestGuardedTextsReadTheScreenedInputWhenSet(t *testing.T) {
+	got := guardedTexts(&AgentRequest{Input: "earlier answer\nquestion", Screened: "question"})
+	assert.Equal(t, []guardedText{{source: "input", body: "question"}}, got)
+}
+
 func TestExecContextTextWalksNestedValues(t *testing.T) {
 	body := execContextText(map[string]any{
 		"a": "one",

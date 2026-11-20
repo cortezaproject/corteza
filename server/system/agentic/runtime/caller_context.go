@@ -108,7 +108,9 @@ type guardedText struct {
 func guardedTexts(req *AgentRequest) []guardedText {
 	out := make([]guardedText, 0, 2)
 
-	if req.Input != "" {
+	if req.Screened != "" {
+		out = append(out, guardedText{source: "input", body: req.Screened})
+	} else if req.Input != "" {
 		out = append(out, guardedText{source: "input", body: req.Input})
 	}
 

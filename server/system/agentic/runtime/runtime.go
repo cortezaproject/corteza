@@ -51,6 +51,10 @@ type (
 		ExecContext    map[string]any `json:"execContext"` // User/system context
 		Attachments    []Attachment   `json:"attachments"`
 
+		// Screened is what the input guard reads in place of Input, when set:
+		// the input without the text an agent wrote itself.
+		Screened string `json:"-"`
+
 		// ApprovedTools are the tools the user has agreed this agent may use,
 		// by name. A tool whose mode is "ask" runs only if it is named here.
 		//

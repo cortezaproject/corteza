@@ -325,7 +325,7 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 		ctx, cancel := context.WithTimeout(ctx, chatAssistantTimeout)
 		defer cancel()
 
-		input, err := svc.assistantInput(ctx, r, ask)
+		input, screened, err := svc.assistantInput(ctx, r, ask)
 		if err != nil {
 			svc.logAssistant(card, err)
 			reason = ChatAssistantReasonFailed
@@ -335,6 +335,7 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 		req := &runtime.AgentRequest{
 			AgentID:        agent.ID,
 			Input:          input,
+			Screened:       screened,
 			Unattended:     true,
 			Private:        true,
 			ChatRoomID:     r.ID,
@@ -463,7 +464,7 @@ func (svc *chat) roomUserIDs(ctx context.Context, roomID uint64) []uint64 {
 // assistantInput is what the agent is asked: where it was called on and by
 // whom, the room's earlier messages as far as the room hands them over, and
 // the message that calls on it. People are named; files are not sent.
-func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *types.ChatMessage) (string, error) {
+func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *types.ChatMessage) (input, screened string, err error) {
 	var earlier types.ChatMessageSet
 	if n := svc.roomContext(r); n > 0 && ask.Seq > 1 {
 		f := types.ChatMessageFilter{RoomID: r.ID}
@@ -471,11 +472,11 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 		f.Limit = uint(n + 20)
 		var err error
 		if f.Sorting, err = filter.NewSorting("seq DESC"); err != nil {
-			return "", err
+			return "", "", err
 		}
 		set, _, err := store.SearchChatMessages(ctx, svc.store, f)
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		for _, m := range set {
 			if m.Seq < ask.Seq && m.ID != ask.ID && len(earlier) < n && chatAssistantLine(m) != "" {
@@ -490,7 +491,7 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 	if id, _ := strconv.ParseUint(ask.Meta.ReplyTo, 10, 64); id != 0 {
 		set, _, err := store.SearchChatMessages(ctx, svc.store, types.ChatMessageFilter{RoomID: r.ID, ChatMessageID: []uint64{id}, Deleted: filter.StateInclusive})
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		if len(set) > 0 {
 			answers = set[0]
@@ -508,7 +509,7 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 	}
 	names, err := monitoringActorNames(ctx, svc.store, who)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	nameOf := func(m *types.ChatMessage) string {
 		if m.Meta.Assistant != nil {
@@ -525,19 +526,27 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 		place = fmt.Sprintf("the room %q", r.Name)
 	}
 
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s called on you with @Human in %s in Messaging. Answer their message for everyone in the conversation, briefly. Nobody can approve anything here, so anything that would ask first is refused. No screen is open here: nothing is open or \"this\" unless the messages name it, and the people and links they name carry their IDs.\n", nameOf(ask), place)
-	if len(earlier) > 0 {
-		b.WriteString("\nThe conversation before it, oldest first:\n")
-		for _, m := range earlier {
-			fmt.Fprintf(&b, "%s: %s\n", nameOf(m), chatAssistantLine(m))
+	// b is what the agent reads; sc is that without what an assistant wrote,
+	// for the input guard: its own answers are not anyone's attempt on it.
+	var b, sc strings.Builder
+	write := func(text string, assistants bool) {
+		b.WriteString(text)
+		if !assistants {
+			sc.WriteString(text)
 		}
 	}
-	fmt.Fprintf(&b, "\nThe message from %s:\n%s\n", nameOf(ask), chatAssistantLine(ask))
-	if line := chatRepliesTo(answers, nameOf); line != "" {
-		b.WriteString(line + "\n")
+	write(fmt.Sprintf("%s called on you with @Human in %s in Messaging. Answer their message for everyone in the conversation, briefly. Nobody can approve anything here, so anything that would ask first is refused. No screen is open here: nothing is open or \"this\" unless the messages name it, and the people and links they name carry their IDs.\n", nameOf(ask), place), false)
+	if len(earlier) > 0 {
+		write("\nThe conversation before it, oldest first:\n", false)
+		for _, m := range earlier {
+			write(fmt.Sprintf("%s: %s\n", nameOf(m), chatAssistantLine(m)), m.Meta.Assistant != nil)
+		}
 	}
-	return b.String(), nil
+	write(fmt.Sprintf("\nThe message from %s:\n%s\n", nameOf(ask), chatAssistantLine(ask)), false)
+	if line := chatRepliesTo(answers, nameOf); line != "" {
+		write(line+"\n", answers.Meta.Assistant != nil && answers.DeletedAt == nil)
+	}
+	return b.String(), sc.String(), nil
 }
 
 // chatRepliesTo is what the assistant reads of the message a question
