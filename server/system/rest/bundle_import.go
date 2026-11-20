@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
+	automationService "github.com/crusttech/human/server/automation/service"
 	composeService "github.com/crusttech/human/server/compose/service"
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/auth"
@@ -22,6 +24,7 @@ import (
 	"github.com/crusttech/human/server/system/commands"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
+	"go.uber.org/zap"
 )
 
 type (
@@ -232,6 +235,8 @@ func (ctrl *BundleImport) Apply(ctx context.Context, r *request.BundleImportAppl
 		return nil, errors.InvalidData("%s", ses.worded(err.Error()))
 	}
 
+	syncImportedAutomations(ctx, res.File)
+
 	bundleImportLock.Lock()
 	delete(bundleImportSessions, ses.id)
 	bundleImportLock.Unlock()
@@ -301,4 +306,35 @@ func (ses *bundleImportSession) worded(msg string) string {
 
 func (ses *bundleImportSession) discard() {
 	_ = os.RemoveAll(ses.dir)
+}
+
+// syncImportedAutomations puts the workflows and TAQs an import wrote on the
+// running server, so their triggers fire as the store now holds them. A
+// failure is logged: the import it follows is already written.
+func syncImportedAutomations(ctx context.Context, rep commands.ImportReport) {
+	var wfs, taqs []uint64
+	for _, set := range [][]automationEnvoy.WorkflowImportItem{rep.Workflows.Created, rep.Workflows.Updated, rep.Workflows.Copied} {
+		for _, w := range set {
+			if w.WorkflowID != 0 {
+				wfs = append(wfs, w.WorkflowID)
+			}
+		}
+	}
+	for _, t := range rep.TAQs {
+		if t.ID != 0 && t.Action != "skip" {
+			taqs = append(taqs, t.ID)
+		}
+	}
+
+	warn := func(kind string, err error) {
+		if err != nil && service.DefaultLogger != nil {
+			service.DefaultLogger.Warn("could not register imported automations", zap.String("kind", kind), zap.Error(err))
+		}
+	}
+	if svc := automationService.DefaultWorkflow; svc != nil {
+		warn("workflow", svc.SyncWorkflows(ctx, wfs...))
+	}
+	if svc := automationService.DefaultNgAutomation; svc != nil {
+		warn("taq", svc.SyncAutomations(ctx, taqs...))
+	}
 }

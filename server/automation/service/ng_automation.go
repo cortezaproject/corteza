@@ -1126,6 +1126,32 @@ func (svc *ngAutomation) SyncProject(ctx context.Context, projectID uint64) erro
 		return nil
 	}
 
+	return svc.syncSet(ctx, set)
+}
+
+// SyncAutomations brings the given TAQs' executables and eventbus
+// registrations in line with the store, whatever state each is in: an enabled
+// one fires with the triggers it holds now, a disabled or deleted one does not.
+func (svc *ngAutomation) SyncAutomations(ctx context.Context, automationIDs ...uint64) error {
+	if len(automationIDs) == 0 {
+		return nil
+	}
+
+	set, _, err := store.SearchAutomationNgAutomations(ctx, svc.store, types.NgAutomationFilter{
+		AutomationID: id.Strings(automationIDs...),
+		Deleted:      filter.StateInclusive,
+		Disabled:     filter.StateInclusive,
+	})
+	if err != nil {
+		return err
+	}
+
+	return svc.syncSet(ctx, set)
+}
+
+// syncSet compiles each TAQ as the store holds it, and registers or
+// unregisters it accordingly
+func (svc *ngAutomation) syncSet(ctx context.Context, set types.NgAutomationSet) error {
 	var eng executionEngine
 	for _, a := range set {
 		a.Issues = nil
