@@ -121,7 +121,14 @@ const todayData = async (page: Page, data: Data) => {
     route.fulfill(
       json({
         filter: {},
-        set: [{ agentID: '9700', handle: 'assistant', status: 'active', meta: { system: true } }],
+        set: [
+          {
+            agentID: '9700',
+            handle: 'assistant',
+            status: 'active',
+            meta: { system: true, offer: { everyone: true } },
+          },
+        ],
       }),
     ),
   )
