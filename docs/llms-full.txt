@@ -787,16 +787,20 @@ refused, in the console and on the server.
    on **Namespaces** or in its settings. A module, a page and a chart have the
    same **Export** on their own screens.
 2. The dialog shows what the file will hold before it is written:
-   * **How much goes in**: only this resource, the resource **with what it
-     needs** (the default), or, for a module, page or chart, **the whole
-     namespace**;
+   * **How much goes in**. For a namespace: **Just the namespace** (its name
+     and settings, nothing inside it), **The namespace and everything in it**
+     (its modules, pages and charts), or **The namespace and what it is
+     connected to** (also the workflows that run on its modules; the
+     default). For a module, page or chart: only that resource, the resource
+     **with what it needs** (the default), or **its whole namespace**;
    * **Goes into the file**: every resource, by kind and name. Untick one to
      leave it out;
    * **The target must already have**: what the file refers to and does not
      carry, including anything you left out;
    * **Also uses this**: what on this instance uses the chosen resources and
      is not in the file. Choose **Add** to take one in.
-3. Choose **Export**. You get a `.zip` bundle.
+3. Choose **Export**. You get a `.zip` bundle named after what you chose,
+   such as `namespace-crm.zip` or `module-crm-deal.zip`.
 4. On the target instance, open **Namespaces**, choose **Import** and pick the
    file. Nothing is written yet. The dialog shows what the import will do:
    * **When something is already here**: **Update it**, **Leave it**, or
@@ -997,10 +1001,13 @@ in the namespace stays as it is, so `--prune` is refused for such a bundle.
 
 Over the API, `GET /api/compose/namespace/export/bundle.zip` returns the same
 `.zip`. `select` names what to export, as `module:crm/deal`, `namespace:crm` or
-`workflow:notify_owner`, and may be repeated; `depth` is `alone`, `related`
-(the default) or `everything`; `without` is written as `select` is. It needs
+`workflow:notify_owner`, and may be repeated; `depth` is `bare` (a namespace
+without what it holds), `alone`, `related` (the default) or `everything`;
+`without` is written as `select` is. The file is named after what was chosen.
+`GET /api/compose/namespace/export/bundle` takes the same parameters and lists
+what the file would hold, without writing it. Both need
 permission to export each namespace a resource comes from and to read each
-workflow, and carries permissions only for someone who may grant them.
+workflow; the file carries permissions only for someone who may grant them.
 
 ## How people use an app
 
