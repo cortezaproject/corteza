@@ -361,3 +361,15 @@ The headless browser has no colour emoji font, so a screenshot shows emoji as to
 ### `dev_commit_create` fails on a deletion already staged
 
 The tool runs `git add -A -- <files>`, which refuses a path `git rm` already removed from the index (`pathspec … did not match any files`). Unstage the deletions first (`git diff --cached --name-only --diff-filter=D | xargs git reset -q HEAD --`) and name them in `files`; the tool stages them again.
+
+## `pnpm update` is not a targeted security bump
+
+`pnpm update -r <packages>` rewrites the `^` specifiers in every `package.json` to the newest version, pulls unrelated tooling along and leaves transitive packages where they were. A security bump is a `pnpm.overrides` entry in the root `package.json` (`"pkg@<patched": "^patched"`), `pnpm install`, then prettier on the lockfile. An auto-installed peer (`@modelcontextprotocol/client` under `ext-apps`) ignores the override and stays at its locked version.
+
+## `go mod vendor` sweeps in vendor drift
+
+`server/vendor` and `extra/server-discovery/vendor` hold packages nothing imports any more and a stale copy of the server packages, so `go mod vendor` after a one-module bump deletes and rewrites hundreds of unrelated files. For a single bump, keep the module's own directory and its block in `vendor/modules.txt` and restore the rest; `go build -mod=vendor ./...` confirms it.
+
+## vue 3.5.42 and later break the toast stack's fan-out
+
+With vue at 3.5.42 or later the hovered toast deck stays stacked (`toast-stack.spec.ts`, "fan out on hover"); it passes on 3.5.26. Unit suites do not catch it.
