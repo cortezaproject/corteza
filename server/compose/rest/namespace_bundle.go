@@ -62,16 +62,22 @@ func (ctrl Namespace) ExportPlan(ctx context.Context, r *request.NamespaceExport
 	}
 
 	return exportPlanPayload{
-		Holds:    orEmpty(part.Holds),
-		Requires: orEmpty(part.Requires),
-		UsedBy:   orEmpty(part.UsedBy),
+		Holds:      orEmpty(part.Holds),
+		Requires:   orEmpty(part.Requires),
+		UsedBy:     orEmpty(part.UsedBy),
+		Unportable: orEmpty(part.Unportable),
 	}, nil
 }
 
+// exportPlanPayload is what an export would write: what it holds, what the
+// target has to hold, what here uses it, and the IDs it holds that could not
+// be written portably (Kind is what the ID names, Handle the ID, Name where
+// it sits)
 type exportPlanPayload struct {
-	Holds    []bundle.Item `json:"holds"`
-	Requires []bundle.Item `json:"requires"`
-	UsedBy   []bundle.Item `json:"usedBy"`
+	Holds      []bundle.Item `json:"holds"`
+	Requires   []bundle.Item `json:"requires"`
+	UsedBy     []bundle.Item `json:"usedBy"`
+	Unportable []bundle.Item `json:"unportable"`
 }
 
 func orEmpty(items []bundle.Item) []bundle.Item {

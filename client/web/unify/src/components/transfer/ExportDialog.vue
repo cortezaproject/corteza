@@ -17,9 +17,39 @@
         layout="column"
         data-test-id="export-depth"
       />
+      <p
+        v-else-if="ONLY.includes(kind)"
+        class="m-0 text-description whitespace-normal break-words"
+        data-test-id="export-only"
+      >
+        {{ t(`${P}.only.${kind}`) }}
+      </p>
+      <p
+        v-if="SECRETS.includes(kind)"
+        class="m-0 text-description whitespace-normal break-words"
+        data-test-id="export-secrets"
+      >
+        {{ t(`${P}.secrets.${kind}`) }}
+      </p>
 
       <CNotice v-if="error" tone="negative" data-test-id="export-error">
         <span class="whitespace-normal break-words">{{ error }}</span>
+      </CNotice>
+
+      <CNotice v-if="unportable.length" tone="attention" data-test-id="export-unportable">
+        <div class="flex flex-col gap-1">
+          <span class="whitespace-normal break-words">
+            {{ t(`${P}.unportable`, { count: unportable.length }, unportable.length) }}
+          </span>
+          <span
+            v-for="(u, i) in unportable"
+            :key="i"
+            class="text-description whitespace-normal break-words"
+            data-part="unportable"
+          >
+            {{ t(`${P}.unportableItem`, { kind: u.kind, id: u.handle, where: u.name }) }}
+          </span>
+        </div>
       </CNotice>
 
       <div class="flex flex-col gap-2" data-test-id="export-holds">
@@ -141,14 +171,24 @@ const emit = defineEmits(['update:visible'])
 const P = 'general.transfer.export'
 
 // The depths each kind is offered. A namespace has one of its own, itself
-// with nothing in it; a workflow has no namespace to take whole.
+// with nothing in it; a workflow, a TAQ, an application and a template have
+// no namespace to take whole. A role brings nothing more with what it needs,
+// so it is offered no choice, and ONLY says in one line what is exported.
 const DEPTHS = {
   namespace: ['bare', 'alone', 'related'],
   workflow: ['alone', 'related'],
+  taq: ['alone', 'related'],
+  application: ['alone', 'related'],
+  template: ['alone', 'related'],
+  role: ['related'],
   module: ['alone', 'related', 'everything'],
   page: ['alone', 'related', 'everything'],
   chart: ['alone', 'related', 'everything'],
 }
+const ONLY = ['role']
+
+// The kinds whose credentials and sharing an export leaves behind, said once
+const SECRETS = ['application', 'taq']
 
 const $ComposeAPI = inject('$ComposeAPI')
 const { t, te } = useI18n()
@@ -181,6 +221,9 @@ const depthOptions = computed(() =>
 const holds = computed(() => sortTransferItems(plan.value?.holds))
 const requires = computed(() => sortTransferItems(plan.value?.requires))
 const usedBy = computed(() => sortTransferItems(plan.value?.usedBy))
+// IDs the file keeps because they could not be written by name: kind is what
+// the ID names, handle the ID, name where it sits
+const unportable = computed(() => plan.value?.unportable || [])
 
 // What the file holds, with what was left out beside it, in the order of kinds
 const rows = computed(() => {

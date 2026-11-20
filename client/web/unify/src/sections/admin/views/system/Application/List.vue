@@ -52,6 +52,16 @@
             @click="$router.push({ name: 'system.applications.create' })"
           />
 
+          <Button
+            v-if="canCreate"
+            data-test-id="button-import-application"
+            :label="$t('general.transfer.import.button')"
+            icon="pi pi-upload"
+            size="small"
+            severity="secondary"
+            @click="importOpen = true"
+          />
+
           <CPermissionsButton
             v-if="canGrant"
             v-tooltip.bottom="$t('general.label.permissions')"
@@ -139,10 +149,22 @@
         />
       </div>
     </Popover>
+
+    <ImportDialog v-model:visible="importOpen" @imported="filterList()" />
+    <ExportDialog
+      v-model:visible="exportOpen"
+      kind="application"
+      :select="exportSelect"
+      :name="exportName"
+    />
   </CViewContainer>
 </template>
 
 <script setup>
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import ImportDialog from '@/components/transfer/ImportDialog.vue'
+import { mayExportApplication } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import ItemTile from '@/components/ItemTile.vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -176,6 +198,9 @@ const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'application.create'))
+
+// The one import, and the export of a application outside a project
+const { importOpen, exportOpen, exportSelect, exportName, openExport } = useTransfer()
 
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
@@ -231,6 +256,17 @@ function getActionsMenuItems(item) {
           title: item.name || item.applicationID,
           target: item.name || item.applicationID,
         })
+      },
+    })
+  }
+
+  if (!item.deletedAt && mayExportApplication(item)) {
+    menuItems.push({
+      label: t('general.export'),
+      icon: 'pi pi-download',
+      command: () => {
+        resourceListRef.value.hideActionsMenu()
+        openExport('application', item, item.name)
       },
     })
   }

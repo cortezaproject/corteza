@@ -359,4 +359,88 @@ describe('ImportDialog', () => {
     await choose(w)
     expect(upload.raw).toHaveBeenCalled()
   })
+
+  it('lists TAQs, roles, applications and templates in their order, each in its own chip', async () => {
+    api.bundleImportPlan.mockResolvedValue(
+      planned({
+        items: [
+          { kind: 'template', handle: 'invoice', action: 'create' },
+          { kind: 'application', handle: 'Desk', action: 'update' },
+          { kind: 'role', handle: 'sales', name: 'Sales', action: 'create' },
+          {
+            kind: 'taq',
+            handle: 'on_deal_copy',
+            name: 'On deal (copy)',
+            action: 'copy',
+            reason: 'next to on_deal',
+          },
+          { kind: 'workflow', handle: 'wf', action: 'update' },
+        ],
+      }),
+    )
+    const w = mountDialog()
+    await choose(w)
+
+    const rows = w.findAll('[data-part="item"]')
+    expect(rows.map(r => r.attributes('data-kind'))).toEqual([
+      'workflow',
+      'taq',
+      'role',
+      'application',
+      'template',
+    ])
+    expect(rows.map(r => r.get('[data-part="kind"]').attributes('data-resource'))).toEqual([
+      'automation:workflow',
+      'automation:ng-automation',
+      'system:role',
+      'system:application',
+      'system:template',
+    ])
+    expect(rows[1].get('[data-part="note"]').text()).toBe('next to on_deal')
+  })
+
+  it('words the line of a built-in role the import leaves to this instance', async () => {
+    api.bundleImportPlan.mockResolvedValue(
+      planned({
+        items: [
+          {
+            kind: 'role',
+            handle: 'super-admin',
+            name: 'Super admin',
+            action: 'skip',
+            reason: 'built in; this instance keeps its own',
+          },
+        ],
+      }),
+    )
+    const w = mountDialog()
+    await choose(w)
+
+    const row = w.get('[data-part="item"]')
+    expect(row.get('[data-part="note"]').text()).toBe('general.transfer.import.builtinRole')
+    expect(row.get('[data-tone]').text()).toBe('general.transfer.import.actions.skip')
+  })
+})
+
+describe('import wording', () => {
+  it('says a copy is made of workflows and TAQs, and everything else is updated', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { dirname, join } = await import('node:path')
+    const { fileURLToPath } = await import('node:url')
+    const yaml = (await import('js-yaml')).default
+    const general = yaml.load(
+      readFileSync(
+        join(
+          dirname(fileURLToPath(import.meta.url)),
+          '../../../../../../locale/en/human-webapp/general.yaml',
+        ),
+        'utf8',
+      ),
+    )
+    const hint = general.transfer.import.onExisting.copyHint
+    expect(hint).toMatch(/workflow/i)
+    expect(hint).toMatch(/TAQ/)
+    expect(hint).toMatch(/everything else is updated/)
+    expect(general.transfer.import.builtinRole).toMatch(/built in/i)
+  })
 })

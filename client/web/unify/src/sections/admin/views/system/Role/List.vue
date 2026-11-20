@@ -46,6 +46,16 @@
             size="small"
           />
 
+          <Button
+            v-if="canCreate"
+            data-test-id="button-import-role"
+            :label="$t('general.transfer.import.button')"
+            icon="pi pi-upload"
+            size="small"
+            severity="secondary"
+            @click="importOpen = true"
+          />
+
           <CPermissionsButton
             v-if="canGrant"
             v-tooltip.bottom="$t('general.label.permissions')"
@@ -153,10 +163,22 @@
         </CFormGroup>
       </div>
     </Popover>
+
+    <ImportDialog v-model:visible="importOpen" @imported="filterList()" />
+    <ExportDialog
+      v-model:visible="exportOpen"
+      kind="role"
+      :select="exportSelect"
+      :name="exportName"
+    />
   </CViewContainer>
 </template>
 
 <script setup>
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import ImportDialog from '@/components/transfer/ImportDialog.vue'
+import { mayExportRole } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import ItemTile from '@/components/ItemTile.vue'
 import {
   changedAtText,
@@ -193,6 +215,9 @@ const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'role.create'))
+
+// The one import, and the export of a role outside a project
+const { importOpen, exportOpen, exportSelect, exportName, openExport } = useTransfer()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 
@@ -314,6 +339,17 @@ function getActionsMenuItems(role) {
           title: role.name || role.handle || role.roleID,
           target: role.name || role.handle || role.roleID,
         })
+      },
+    })
+  }
+
+  if (!role.deletedAt && mayExportRole(role)) {
+    items.push({
+      label: t('general.export'),
+      icon: 'pi pi-download',
+      command: () => {
+        resourceListRef.value.hideActionsMenu()
+        openExport('role', role, role.name || role.handle)
       },
     })
   }

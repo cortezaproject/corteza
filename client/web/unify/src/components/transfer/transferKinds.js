@@ -12,21 +12,23 @@ export const TRANSFER_KINDS = {
   chart: 'compose:chart',
   workflow: 'automation:workflow',
   trigger: 'automation:trigger',
+  taq: 'automation:ng-automation',
   automation: 'automation:ng-automation',
+  role: 'system:role',
+  application: 'system:application',
+  template: 'system:template',
   project: 'system:project',
   settings: 'system:settings',
-  role: 'system:role',
   user: 'system:user',
   'user-group': 'system:user-group',
   connection: 'system:connection',
+  'configured-connection': 'system:configured-connection',
   'dal-connection': 'system:dal-connection',
   'llm-provider': 'system:llm-provider',
   agent: 'system:agent',
   chatbot: 'system:chatbot',
   'knowledge-base': 'system:knowledge-base',
-  application: 'system:application',
   'auth-client': 'system:auth-client',
-  template: 'system:template',
   report: 'system:report',
   queue: 'system:queue',
 }
@@ -48,8 +50,9 @@ export function transferKind(kind, { t, te } = {}, count = 1) {
   }
 }
 
-// The selector an export takes for one resource: a namespace or a workflow by
-// its handle, a module, page or chart by its namespace's and its own.
+// The selector an export takes for one resource: a namespace, a workflow, a
+// TAQ, a role or a template by its handle (or ID), an application by its
+// name, a module, page or chart by its namespace's and its own.
 export function exportSelector(kind, handle, namespace = '') {
   return namespace ? `${kind}:${namespace}/${handle}` : `${kind}:${handle}`
 }
@@ -69,9 +72,48 @@ export const mayExportNamespace = namespace =>
 // Whether a workflow may go into an export: not a project's, for the same reason
 export const mayExportWorkflow = workflow => !!workflow && !inProject(workflow.projectID)
 
+// Whether a TAQ may go into an export: a saved one outside a project, chosen
+// by its handle. A list or an editor holds only TAQs the caller may read.
+export const mayExportTAQ = taq => !!taq?.automationID && !!taq.handle && !inProject(taq.projectID)
+
+// The roles every instance defines for itself; they never travel
+const BUILTIN_ROLES = ['super-admin', 'authenticated', 'anonymous']
+
+// Whether a role is one the platform defines on every instance
+export const builtinRole = role =>
+  !!role?.isSystem ||
+  !!role?.isBypass ||
+  BUILTIN_ROLES.includes(String(role?.handle || '').toLowerCase())
+
+// Whether a role may go into an export: a saved one outside a project, with a
+// handle, and not built in
+export const mayExportRole = role =>
+  !!role?.roleID && !!role.handle && !inProject(role.projectID) && !builtinRole(role)
+
+// Whether an application may go into an export: a saved one outside a
+// project, chosen by its name
+export const mayExportApplication = application =>
+  !!application?.applicationID &&
+  !!String(application.name || '').trim() &&
+  !inProject(application.projectID)
+
+// Whether a template may go into an export: a saved one outside a project
+export const mayExportTemplate = template =>
+  !!template?.templateID && !inProject(template.projectID)
+
+// The selector of a role, an application, a template or a TAQ as its list or
+// editor holds it
+export const resourceSelector = {
+  role: r => exportSelector('role', r.handle),
+  application: a => exportSelector('application', a.name),
+  template: t => exportSelector('template', t.handle || t.templateID),
+  taq: a => exportSelector('taq', a.handle),
+}
+
 // The order rows are listed in: a namespace, then what it holds, then
-// automation, then the rest in the order TRANSFER_KINDS names them; an
-// unknown kind comes last. Rows of one kind go by name.
+// workflows and TAQs, then roles, applications and templates, then the rest
+// in the order TRANSFER_KINDS names them; an unknown kind comes last. Rows of
+// one kind go by name.
 const KIND_ORDER = Object.keys(TRANSFER_KINDS)
 const rank = kind => {
   const at = KIND_ORDER.indexOf(kind)

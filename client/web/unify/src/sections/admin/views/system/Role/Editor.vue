@@ -51,6 +51,16 @@
               outlined
               @click="showCloneDialog = true"
             />
+            <Button
+              v-if="mayExport"
+              :label="$t('general.export')"
+              icon="pi pi-download"
+              severity="secondary"
+              size="small"
+              outlined
+              data-test-id="role-export"
+              @click="openExport('role', role, role.name || role.handle)"
+            />
             <CPermissionsButton
               v-if="role.canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
@@ -246,6 +256,14 @@
     </CEditorActions>
   </Form>
 
+  <ExportDialog
+    v-if="isEdit"
+    v-model:visible="exportOpen"
+    kind="role"
+    :select="exportSelect"
+    :name="exportName"
+  />
+
   <!-- Clone Permissions Dialog -->
   <RolePermissionClone
     v-if="isEdit && role"
@@ -255,6 +273,9 @@
 </template>
 
 <script setup>
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { mayExportRole } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
@@ -340,6 +361,14 @@ const showCloneDialog = ref(false)
 // Computed
 const isEdit = computed(() => !!route.params.roleID)
 
+// The export of the role as stored; one of a project travels only in its
+// project package, which the stored projectID tells, as the model drops it
+const ownerProject = ref('')
+const { exportOpen, exportSelect, exportName, openExport } = useTransfer()
+const mayExport = computed(
+  () => isEdit.value && mayExportRole({ ...role.value, projectID: ownerProject.value }),
+)
+
 // Read-only is one condition, used by the fields, the banner and Save alike —
 // a form the user cannot save must not invite them to fill it in.
 const canEdit = computed(() => !isEdit.value || !!role.value?.canUpdateRole)
@@ -424,6 +453,7 @@ async function loadRole() {
   try {
     const raw = await $SystemAPI.roleRead({ roleID })
     role.value = new system.Role(raw)
+    ownerProject.value = raw?.projectID || ''
 
     if (!role.value.meta.context) {
       role.value.meta.context = { expr: '', resourceTypes: [] }

@@ -14,11 +14,27 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || template.canGrant)" #toolbar>
+        <template v-if="isEdit && (canCreate || template.canGrant || mayExport)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.templates.create' } : null"
             :create-label="$t('system.templates.list.createNew')"
           >
+            <Button
+              v-if="mayExport"
+              :label="$t('general.export')"
+              icon="pi pi-download"
+              severity="secondary"
+              size="small"
+              outlined
+              data-test-id="template-export"
+              @click="
+                openExport(
+                  'template',
+                  template,
+                  template.meta?.short || template.handle || template.templateID,
+                )
+              "
+            />
             <CPermissionsButton
               v-if="template.canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
@@ -215,9 +231,20 @@
       />
     </CEditorActions>
   </Form>
+
+  <ExportDialog
+    v-if="isEdit"
+    v-model:visible="exportOpen"
+    kind="template"
+    :select="exportSelect"
+    :name="exportName"
+  />
 </template>
 
 <script setup>
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { mayExportTemplate } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -270,6 +297,14 @@ const typeOptions = computed(() =>
 )
 
 const isEdit = computed(() => !!route.params.templateID)
+
+// The export of the template as stored; one of a project travels only in its
+// project package, which the stored projectID tells, as the model drops it
+const ownerProject = ref('')
+const { exportOpen, exportSelect, exportName, openExport } = useTransfer()
+const mayExport = computed(
+  () => isEdit.value && mayExportTemplate({ ...template.value, projectID: ownerProject.value }),
+)
 
 // Read-only is one condition, used by the fields, the banner and Save alike —
 // a form the user cannot save must not invite them to fill it in.
@@ -356,6 +391,7 @@ async function loadTemplate() {
   try {
     const raw = await $SystemAPI.templateRead({ templateID })
     template.value = new system.Template(raw)
+    ownerProject.value = raw?.projectID || ''
     capture()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.template.fetch.error'))(e)

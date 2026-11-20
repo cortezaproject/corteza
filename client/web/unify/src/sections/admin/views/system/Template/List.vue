@@ -49,6 +49,16 @@
             @click="$router.push({ name: 'system.templates.create' })"
           />
 
+          <Button
+            v-if="canCreate"
+            data-test-id="button-import-template"
+            :label="$t('general.transfer.import.button')"
+            icon="pi pi-upload"
+            size="small"
+            severity="secondary"
+            @click="importOpen = true"
+          />
+
           <CPermissionsButton
             v-if="canGrant"
             v-tooltip.bottom="$t('general.label.permissions')"
@@ -123,10 +133,22 @@
         />
       </div>
     </Popover>
+
+    <ImportDialog v-model:visible="importOpen" @imported="filterList()" />
+    <ExportDialog
+      v-model:visible="exportOpen"
+      kind="template"
+      :select="exportSelect"
+      :name="exportName"
+    />
   </CViewContainer>
 </template>
 
 <script setup>
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import ImportDialog from '@/components/transfer/ImportDialog.vue'
+import { mayExportTemplate } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useScriptButton } from '@/sections/admin/components/Automation/useScriptButton'
@@ -159,6 +181,9 @@ const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'template.create'))
+
+// The one import, and the export of a template outside a project
+const { importOpen, exportOpen, exportSelect, exportName, openExport } = useTransfer()
 
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
@@ -213,6 +238,17 @@ function getActionsMenuItems(item) {
           title: item.meta?.short || item.handle || item.templateID,
           target: item.meta?.short || item.handle || item.templateID,
         })
+      },
+    })
+  }
+
+  if (!item.deletedAt && mayExportTemplate(item)) {
+    menuItems.push({
+      label: t('general.export'),
+      icon: 'pi pi-download',
+      command: () => {
+        resourceListRef.value.hideActionsMenu()
+        openExport('template', item, item.meta?.short || item.handle || item.templateID)
       },
     })
   }

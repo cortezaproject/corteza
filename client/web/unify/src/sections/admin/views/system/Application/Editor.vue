@@ -15,11 +15,21 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || application.canGrant)" #toolbar>
+        <template v-if="isEdit && (canCreate || application.canGrant || mayExport)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.applications.create' } : null"
             :create-label="$t('system.applications.list.createNew')"
           >
+            <Button
+              v-if="mayExport"
+              :label="$t('general.export')"
+              icon="pi pi-download"
+              severity="secondary"
+              size="small"
+              outlined
+              data-test-id="application-export"
+              @click="openExport('application', application, application.name)"
+            />
             <CPermissionsButton
               v-if="application.canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
@@ -240,9 +250,20 @@
       />
     </CEditorActions>
   </Form>
+
+  <ExportDialog
+    v-if="isEdit"
+    v-model:visible="exportOpen"
+    kind="application"
+    :select="exportSelect"
+    :name="exportName"
+  />
 </template>
 
 <script setup>
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { mayExportApplication } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import TileInput from '@/components/TileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
@@ -352,6 +373,15 @@ const isCustomLogo = computed(() => {
 
 const isEdit = computed(() => !!route.params.applicationID)
 
+// The export of the application as stored; one of a project travels only in its
+// project package, which the stored projectID tells, as the model drops it
+const ownerProject = ref('')
+const { exportOpen, exportSelect, exportName, openExport } = useTransfer()
+const mayExport = computed(
+  () =>
+    isEdit.value && mayExportApplication({ ...application.value, projectID: ownerProject.value }),
+)
+
 const kindOptions = computed(() => [
   { label: t('system.applications.editor.unify.kind.section'), value: 'section' },
   { label: t('system.applications.editor.unify.kind.custom'), value: 'custom' },
@@ -445,6 +475,7 @@ async function loadApplication() {
   try {
     const raw = await applicationsStore.findByID(applicationID)
     application.value = new system.Application(raw)
+    ownerProject.value = raw?.projectID || ''
     await loadSource()
     capture()
   } catch (e) {

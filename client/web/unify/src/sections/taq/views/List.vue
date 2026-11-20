@@ -45,6 +45,15 @@
             size="small"
             @click="openCreateDialog"
           />
+          <Button
+            v-if="canCreate"
+            data-test-id="button-import-taq"
+            :label="$t('general.transfer.import.button')"
+            icon="pi pi-upload"
+            size="small"
+            severity="secondary"
+            @click="importOpen = true"
+          />
 
           <CPermissionsButton
             v-if="canGrant"
@@ -128,6 +137,14 @@
 
     <!-- Create TAQ Dialog -->
     <TaqConfigModal v-model:visible="showCreateDialog" mode="create" />
+
+    <ImportDialog v-model:visible="importOpen" @imported="onImported" />
+    <ExportDialog
+      v-model:visible="exportOpen"
+      kind="taq"
+      :select="exportSelect"
+      :name="exportName"
+    />
   </CViewContainer>
 </template>
 
@@ -146,6 +163,10 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import TaqConfigModal from '../components/common/TaqConfigModal.vue'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import ImportDialog from '@/components/transfer/ImportDialog.vue'
+import { mayExportTAQ } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import { useAutomationStore } from '@planetcrust/human-vue'
 
 const {
@@ -222,6 +243,21 @@ function openCreateDialog() {
   showCreateDialog.value = true
 }
 
+// Import and export: a TAQ outside a project travels by its handle, a
+// project's only in its project package
+const { importOpen, exportOpen, exportSelect, exportName, openExport } = useTransfer()
+
+function handleExport(automation) {
+  resourceListRef.value?.hideActionsMenu?.()
+  openExport('taq', automation, automation.meta?.short || automation.handle)
+}
+
+// The list and the sidebar's store take in what an import wrote
+function onImported() {
+  automationStore.fetchList()
+  filterList()
+}
+
 // Row click navigation
 function handleRowClick({ data }) {
   router.push(`/taq/builder/${data.automationID}`)
@@ -242,6 +278,14 @@ function getActionsMenuItems(automation) {
           title: automation.meta?.short || automation.automationID,
         })
       },
+    })
+  }
+
+  if (!automation.deletedAt && mayExportTAQ(automation)) {
+    items.push({
+      label: t('general.export'),
+      icon: 'pi pi-download',
+      command: () => handleExport(automation),
     })
   }
 

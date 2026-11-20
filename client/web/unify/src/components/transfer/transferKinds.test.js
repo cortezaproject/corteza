@@ -9,8 +9,15 @@ import {
   exportSelector,
   inProject,
   itemSelector,
+  builtinRole,
+  mayExportApplication,
   mayExportNamespace,
+  mayExportRole,
+  mayExportTAQ,
+  mayExportTemplate,
   mayExportWorkflow,
+  resourceSelector,
+  sortTransferItems,
   transferKind,
 } from './transferKinds'
 
@@ -18,9 +25,26 @@ const t = (k, n) => `${k}#${n}`
 const te = () => true
 
 // The kinds the server names in a manifest or a plan, by the code that emits them
-// (export_selection.go selection kinds, import_instance.go and the manifest's
+// (export_selection.go selection kinds and shortKind, a TAQ's requirements as
+// portable_refs.go kindLabel names them, import_instance.go and the manifest's
 // settings count)
-const EMITTED = ['namespace', 'module', 'page', 'chart', 'workflow', 'project', 'settings']
+const EMITTED = [
+  'namespace',
+  'module',
+  'page',
+  'chart',
+  'workflow',
+  'taq',
+  'role',
+  'application',
+  'template',
+  'agent',
+  'connection',
+  'configured-connection',
+  'user',
+  'project',
+  'settings',
+]
 
 const general = yaml.load(
   readFileSync(
@@ -81,6 +105,21 @@ describe('selectors', () => {
     expect(exportSelector('module', 'lead', 'crm')).toBe('module:crm/lead')
   })
 
+  it('names a role, a template and a TAQ by handle, an application by its name', () => {
+    expect(resourceSelector.role({ roleID: '1', handle: 'sales' })).toBe('role:sales')
+    expect(resourceSelector.taq({ automationID: '1', handle: 'on_deal' })).toBe('taq:on_deal')
+    expect(resourceSelector.template({ templateID: '7', handle: 'invoice' })).toBe(
+      'template:invoice',
+    )
+    expect(resourceSelector.template({ templateID: '7', handle: '' })).toBe('template:7')
+  })
+
+  it('keeps an application name with spaces and colons whole', () => {
+    expect(resourceSelector.application({ applicationID: '1', name: 'Sales desk: EU' })).toBe(
+      'application:Sales desk: EU',
+    )
+  })
+
   it('reads a plan row as a selector', () => {
     expect(itemSelector({ kind: 'page', handle: 'crm/leads' })).toBe('page:crm/leads')
   })
@@ -108,7 +147,59 @@ describe('what may be exported', () => {
   })
 })
 
+describe('what else may be exported', () => {
+  it('exports a TAQ outside a project that has a handle', () => {
+    expect(mayExportTAQ({ automationID: '1', handle: 'on_deal', projectID: '0' })).toBe(true)
+    expect(mayExportTAQ({ automationID: '1', handle: 'on_deal', projectID: '42' })).toBe(false)
+    expect(mayExportTAQ({ automationID: '1', handle: '' })).toBe(false)
+    expect(mayExportTAQ(null)).toBe(false)
+  })
+
+  it('never exports a built-in role or a project role', () => {
+    const role = { roleID: '1', handle: 'sales' }
+    expect(mayExportRole(role)).toBe(true)
+    expect(mayExportRole({ ...role, projectID: '42' })).toBe(false)
+    expect(mayExportRole({ ...role, handle: '' })).toBe(false)
+    for (const handle of ['super-admin', 'Authenticated', 'anonymous']) {
+      expect(builtinRole({ handle }), handle).toBe(true)
+      expect(mayExportRole({ ...role, handle }), handle).toBe(false)
+    }
+    expect(mayExportRole({ ...role, isSystem: true })).toBe(false)
+    expect(mayExportRole({ ...role, isBypass: true })).toBe(false)
+  })
+
+  it('exports an application by its name and a template, outside a project', () => {
+    expect(mayExportApplication({ applicationID: '1', name: 'Desk' })).toBe(true)
+    expect(mayExportApplication({ applicationID: '1', name: ' ' })).toBe(false)
+    expect(mayExportApplication({ applicationID: '1', name: 'Desk', projectID: '9' })).toBe(false)
+    expect(mayExportTemplate({ templateID: '1', handle: '' })).toBe(true)
+    expect(mayExportTemplate({ templateID: '1', projectID: '9' })).toBe(false)
+    expect(mayExportTemplate(null)).toBe(false)
+  })
+})
+
 describe('sortTransferItems', () => {
+  it('lists workflows, then TAQs, then roles, applications and templates', () => {
+    const sorted = sortTransferItems([
+      { kind: 'template', handle: 'invoice' },
+      { kind: 'agent', handle: 'helper' },
+      { kind: 'application', handle: 'Desk' },
+      { kind: 'role', handle: 'sales' },
+      { kind: 'taq', handle: 'on_deal' },
+      { kind: 'workflow', handle: 'wf' },
+      { kind: 'module', handle: 'crm/deal' },
+    ])
+    expect(sorted.map(i => i.kind)).toEqual([
+      'module',
+      'workflow',
+      'taq',
+      'role',
+      'application',
+      'template',
+      'agent',
+    ])
+  })
+
   it('lists a namespace first, then modules, pages, charts and workflows, each by name', async () => {
     const { sortTransferItems } = await import('./transferKinds')
     const sorted = sortTransferItems([

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/steinfletcher/apitest-jsonpath"
 )
 
 // A TAQ exported over the API needs read on it; a project's is refused by name
@@ -44,4 +46,46 @@ func TestNamespaceExportBundleTAQ(t *testing.T) {
 	helpers.AllowMe(h, theirs.RbacResource(), "read")
 	_, body = h.exportBundle("select=taq:their_taq")
 	h.a.Contains(string(body), "taq their_taq belongs to a project")
+}
+
+// The export plan lists the IDs a TAQ holds that could not be written as
+// handles, with what they name and where they sit
+func TestNamespaceExportPlanUnportable(t *testing.T) {
+	var (
+		ctx  = context.Background()
+		h    = newHelper(t)
+		s    = service.DefaultStore
+		gone = strconv.FormatUint(id.Next(), 10)
+	)
+	h.noError(store.TruncateAutomationNgAutomations(ctx, s))
+
+	taq := &automationTypes.NgAutomation{
+		ID: id.Next(), Handle: "lost_taq", Meta: &automationTypes.NgAutomationMeta{Short: "Lost"}, CreatedAt: time.Now(),
+		Steps: automationTypes.NgAutomationStepSet{{ID: id.Next(), Handle: "find", Kind: "function", Ref: "composeRecordsSearch", Arguments: []*automationTypes.Expr{
+			{Target: "module", Type: "ID", Value: gone},
+		}}},
+	}
+	h.noError(store.CreateAutomationNgAutomation(ctx, s, taq))
+	helpers.AllowMe(h, taq.RbacResource(), "read")
+
+	var aux struct {
+		Response struct {
+			Holds      []bundle.Item `json:"holds"`
+			Unportable []bundle.Item `json:"unportable"`
+		}
+	}
+	h.apiInit().
+		Get("/namespace/export/bundle").
+		Query("select", "taq:lost_taq").
+		Query("depth", "alone").
+		Expect(h.t).
+		Status(http.StatusOK).
+		Assert(jsonpath.Present("$.response.unportable")).
+		End().
+		JSON(&aux)
+
+	h.a.Len(aux.Response.Unportable, 1)
+	h.a.Equal(gone, aux.Response.Unportable[0].Handle)
+	h.a.Equal("module", aux.Response.Unportable[0].Kind)
+	h.a.Contains(aux.Response.Unportable[0].Name, "taq lost_taq")
 }

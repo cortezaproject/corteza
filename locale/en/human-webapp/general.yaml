@@ -568,7 +568,8 @@ transfer:
     automation: Automation | Automations
     chart: Chart | Charts
     chatbot: Chatbot | Chatbots
-    connection: Connection | Connections
+    configured-connection: Connection | Connections
+    connection: Connector | Connectors
     dal-connection: Data connection | Data connections
     knowledge-base: Knowledge base | Knowledge bases
     llm-provider: LLM provider | LLM providers
@@ -582,6 +583,7 @@ transfer:
     report: Report | Reports
     role: Role | Roles
     settings: Setting | Settings
+    taq: TAQ | TAQs
     template: Template | Templates
     trigger: Trigger | Triggers
     user: User | Users
@@ -607,7 +609,7 @@ transfer:
       skip: Leave it
       skipHint: What is here stays as it is.
       copy: Add a copy
-      copyHint: A workflow that is already here is added again under a free handle; everything else is updated.
+      copyHint: A workflow or TAQ that is already here is added again next to it, under a free handle; everything else is updated.
     prune:
       label: Delete what this file no longer holds
       kept: These stay as they are unless you tick the box.
@@ -619,6 +621,7 @@ transfer:
     items: What this import does here ({count})
     nothing: This import changes nothing here.
     requires: This instance must already have ({count})
+    builtinRole: Built in. Every instance keeps its own, so the one here stays as it is.
     actions:
       create: Create
       update: Update
@@ -662,6 +665,15 @@ transfer:
         workflow:
           label: Only this workflow | Only these workflows
           hint: The workflow and its triggers. | The workflows and their triggers.
+        taq:
+          label: Only this TAQ
+          hint: The TAQ with its triggers, steps and settings. The namespaces, modules and workflows its steps and triggers name must already be on the target.
+        application:
+          label: Only this application
+          hint: The application and its page. The namespace and modules its page reads must already be on the target.
+        template:
+          label: Only this template
+          hint: The template alone. The header and footer templates it is laid out with must already be on the target.
       related:
         namespace:
           label: The namespace and what it is connected to
@@ -669,6 +681,15 @@ transfer:
         workflow:
           label: With what it needs | With what they need
           hint: Also the modules and namespaces its steps and triggers name, and the workflows it calls. | Also the modules and namespaces their steps and triggers name, and the workflows they call.
+        taq:
+          label: With what it needs
+          hint: The TAQ with its triggers, plus the namespaces, modules and workflows its steps and triggers name. Agents, connections and the user it runs as are never exported, so the target must already have them.
+        application:
+          label: With what it needs
+          hint: The application and its page, plus the namespace and modules its page reads.
+        template:
+          label: With what it needs
+          hint: The template, plus the header and footer templates it is laid out with.
         any:
           label: With what it needs
           hint: Also everything it refers to, followed until nothing new is found.
@@ -676,6 +697,13 @@ transfer:
         any:
           label: Its whole namespace
           hint: The namespace it belongs to, everything in that namespace, and what that is connected to.
+    only:
+      role: The role and its permission rules on what this file holds. Its members stay behind, and nothing else comes along with it.
+    secrets:
+      application: Who the application is shared with and its public key stay behind.
+      taq: Passwords, tokens and authorisation headers in its HTTP steps stay behind.
+    unportable: This export keeps {count} ID it could not write by name. Another instance refuses it unless it has the same ID. | This export keeps {count} IDs it could not write by name. Another instance refuses them unless it has the same IDs.
+    unportableItem: "{kind} {id}, in {where}"
     holds: Resources in this export ({n} of {m})
     leftOut: Left out, so the target must have it
     requires: The target must already have ({count})

@@ -145,7 +145,7 @@
             v-for="item in items"
             :key="`${item.kind}:${item.handle}`"
             :item="item"
-            :note="item.reason"
+            :note="noteOf(item)"
             data-part="item"
           >
             <template #end>
@@ -205,7 +205,7 @@
           v-for="item in resultItems"
           :key="`${item.kind}:${item.handle}`"
           :item="item"
-          :note="item.reason"
+          :note="noteOf(item)"
         >
           <template #end>
             <CPill :tone="ACTION_TONES[item.action] || 'neutral'" class="shrink-0">
@@ -343,6 +343,16 @@ const canApply = computed(
     !refusals.value.length &&
     (writes.value > 0 || (prune.value && leftovers.value.length > 0)),
 )
+
+// What a plan line says beside its action: the server's reason, worded here
+// for a built-in role the import leaves to this instance
+const BUILTIN_REASON = 'built in'
+const noteOf = item =>
+  item.kind === 'role' &&
+  item.action === 'skip' &&
+  String(item.reason || '').startsWith(BUILTIN_REASON)
+    ? t(`${P}.builtinRole`)
+    : item.reason || ''
 
 const actionLabel = action => (te(`${P}.actions.${action}`) ? t(`${P}.actions.${action}`) : action)
 

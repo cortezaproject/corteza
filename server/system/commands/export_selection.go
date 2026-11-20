@@ -316,10 +316,12 @@ func ParseExportSelection(kind, ref string) (sel ExportSelection) {
 	return
 }
 
-// ParseExportSelections reads selections written as kind:handle
+// ParseExportSelections reads selections written as kind:handle, several to
+// a value when separated by commas. A comma not followed by a kind and a
+// colon is part of the name before it, as in an application's name.
 func ParseExportSelections(refs []string) (out []ExportSelection, err error) {
 	for _, raw := range refs {
-		for _, ref := range strings.Split(raw, ",") {
+		for _, ref := range splitSelections(raw) {
 			if ref = strings.TrimSpace(ref); ref == "" {
 				continue
 			}
@@ -331,6 +333,30 @@ func ParseExportSelections(refs []string) (out []ExportSelection, err error) {
 		}
 	}
 	return
+}
+
+// splitSelections splits a value at each comma that starts another selection
+func splitSelections(raw string) (out []string) {
+	parts := strings.Split(raw, ",")
+	for i, p := range parts {
+		if i > 0 && len(out) > 0 && !startsSelection(p) {
+			out[len(out)-1] += "," + p
+			continue
+		}
+		out = append(out, p)
+	}
+	return
+}
+
+// startsSelection tells a value that opens with a kind and a colon
+func startsSelection(p string) bool {
+	p = strings.TrimSpace(p)
+	for _, k := range SelectionKinds {
+		if strings.HasPrefix(p, k+":") {
+			return true
+		}
+	}
+	return false
 }
 
 // SelectionExportName names the file of an export after what was chosen:

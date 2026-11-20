@@ -117,6 +117,9 @@ describe('ExportDialog', () => {
     const offered = {
       namespace: ['bare', 'alone', 'related'],
       workflow: ['alone', 'related'],
+      taq: ['alone', 'related'],
+      application: ['alone', 'related'],
+      template: ['alone', 'related'],
     }
     for (const [kind, depths] of Object.entries(offered)) {
       const other = mountDialog({ kind, select: [`${kind}:x`] })
@@ -127,6 +130,84 @@ describe('ExportDialog', () => {
           .map(b => b.attributes('data-choice')),
       ).toEqual(depths)
     }
+  })
+
+  it('words the depths of a TAQ, an application and a template for that kind', async () => {
+    for (const kind of ['taq', 'application', 'template']) {
+      const w = mountDialog({ kind, select: [`${kind}:x`] })
+      await open(w)
+      const labels = w.findAll('[data-test-id="export-depth"] [data-choice]').map(b => b.text())
+      expect(labels).toEqual([
+        `general.transfer.export.depth.alone.${kind}.label`,
+        `general.transfer.export.depth.related.${kind}.label`,
+      ])
+      expect(api.namespaceExportPlan).toHaveBeenLastCalledWith(
+        expect.objectContaining({ select: [`${kind}:x`], depth: 'related' }),
+      )
+    }
+  })
+
+  it('offers a role no choice and says in one line what is exported', async () => {
+    const w = mountDialog({ kind: 'role', select: ['role:sales'] })
+    await open(w)
+    expect(w.find('[data-test-id="export-depth"]').exists()).toBe(false)
+    expect(w.get('[data-test-id="export-only"]').text()).toBe('general.transfer.export.only.role')
+    expect(api.namespaceExportPlan).toHaveBeenLastCalledWith({
+      select: ['role:sales'],
+      depth: 'related',
+      without: [],
+    })
+  })
+
+  it('says what stays behind for a TAQ and an application, and for nothing else', async () => {
+    for (const kind of ['taq', 'application']) {
+      const w = mountDialog({ kind, select: [`${kind}:x`] })
+      await open(w)
+      expect(w.get('[data-test-id="export-secrets"]').text()).toBe(
+        `general.transfer.export.secrets.${kind}`,
+      )
+    }
+    for (const kind of ['role', 'template', 'module']) {
+      const w = mountDialog({ kind, select: [`${kind}:x`] })
+      await open(w)
+      expect(w.find('[data-test-id="export-secrets"]').exists(), kind).toBe(false)
+    }
+  })
+
+  it('lists what a TAQ needs and the IDs it could not write by name', async () => {
+    api.namespaceExportPlan.mockResolvedValue({
+      holds: [item('taq', 'on_deal', 'On deal')],
+      requires: [
+        item('agent', 'helper'),
+        item('configured-connection', 'Mail'),
+        item('connection', 'gmail'),
+        item('user', 'runner@example.com'),
+      ],
+      usedBy: [],
+      unportable: [
+        { kind: 'module', handle: '42', name: 'taq on_deal, step "find" argument module' },
+      ],
+    })
+    const w = mountDialog({ kind: 'taq', select: ['taq:on_deal'] })
+    await open(w)
+
+    const requires = w.findAll('[data-part="require"]')
+    expect(requires.map(r => r.get('[data-part="kind"]').attributes('data-resource'))).toEqual([
+      'system:user',
+      'system:connection',
+      'system:configured-connection',
+      'system:agent',
+    ])
+    const notice = w.get('[data-test-id="export-unportable"]')
+    expect(notice.text()).toContain('{"count":1}')
+    expect(notice.get('[data-part="unportable"]').text()).toContain('"id":"42"')
+    expect(notice.get('[data-part="unportable"]').text()).toContain('step \\"find\\"')
+  })
+
+  it('shows no unportable notice when every ID was written by name', async () => {
+    const w = mountDialog()
+    await open(w)
+    expect(w.find('[data-test-id="export-unportable"]').exists()).toBe(false)
   })
 
   it('asks again when the depth changes', async () => {
