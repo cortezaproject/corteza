@@ -143,3 +143,21 @@ func TestOneImport(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestImportDanglingRefInNewNamespace(t *testing.T) {
+	ctx := context.Background()
+	cleanup(t)
+
+	err := promoCLIImport(ctx, t, `
+namespace:
+  dangling:
+    name: Dangling
+    modules:
+      holder:
+        name: Holder
+        fields:
+          other: { label: Other, kind: Record, options: { module: missing } }
+`, commands.ImportOptions{})
+	require.ErrorContains(t, err, "references not found in the import or on this instance")
+	require.ErrorContains(t, err, "corteza::compose:module [missing]")
+}

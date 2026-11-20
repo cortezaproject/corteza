@@ -284,11 +284,7 @@ func targetPlaceholders(ctx context.Context, s store.Storer, dl dal.FullService,
 			}
 			seen[key] = true
 
-			nn, _, err := svc.Decode(ctx, envoyx.DecodeParams{
-				Type:   envoyx.DecodeTypeStore,
-				Params: map[string]any{"storer": s, "dal": dl},
-				Filter: map[string]envoyx.ResourceFilter{ref.ResourceType: {Identifiers: ref.Identifiers, Scope: ref.Scope}},
-			})
+			nn, err := composeEnvoy.LookupRef(ctx, s, dl, svc, ref)
 			if err != nil {
 				return nil, fmt.Errorf("cannot look up %s %v: %w", ref.ResourceType, ref.Identifiers.Slice, err)
 			}

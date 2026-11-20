@@ -133,13 +133,7 @@ func UnresolvedRefs(ctx context.Context, s store.Storer, dl dal.FullService, svc
 			has, ok := found[key]
 			if !ok {
 				var nn envoyx.NodeSet
-				nn, _, err = svc.Decode(ctx, envoyx.DecodeParams{
-					Type:   envoyx.DecodeTypeStore,
-					Params: map[string]any{"storer": s, "dal": dl},
-					Filter: map[string]envoyx.ResourceFilter{
-						ref.ResourceType: {Identifiers: ref.Identifiers, Scope: ref.Scope},
-					},
-				})
+				nn, err = LookupRef(ctx, s, dl, svc, ref)
 				if err != nil {
 					return nil, fmt.Errorf("cannot look up %s %v: %w", ref.ResourceType, ref.Identifiers.Slice, err)
 				}
@@ -174,4 +168,39 @@ func ProjectNamespaces(ctx context.Context, s store.Storer, nodes envoyx.NodeSet
 		}
 	}
 	return
+}
+
+// LookupRef decodes what a reference names on this instance; nothing when the
+// namespace it is scoped to is not here either
+func LookupRef(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, ref envoyx.Ref) (envoyx.NodeSet, error) {
+	if ref.Scope.ResourceType == types.NamespaceResourceType {
+		held := false
+		ids, slugs := ref.Scope.Identifiers.Idents()
+		for _, slug := range slugs {
+			if _, err := store.LookupComposeNamespaceBySlug(ctx, s, slug); err == nil {
+				held = true
+			} else if err != store.ErrNotFound {
+				return nil, err
+			}
+		}
+		for _, id := range ids {
+			if _, err := store.LookupComposeNamespaceByID(ctx, s, id); err == nil {
+				held = true
+			} else if err != store.ErrNotFound {
+				return nil, err
+			}
+		}
+		if !held {
+			return nil, nil
+		}
+	}
+
+	nn, _, err := svc.Decode(ctx, envoyx.DecodeParams{
+		Type:   envoyx.DecodeTypeStore,
+		Params: map[string]any{"storer": s, "dal": dl},
+		Filter: map[string]envoyx.ResourceFilter{
+			ref.ResourceType: {Identifiers: ref.Identifiers, Scope: ref.Scope},
+		},
+	})
+	return nn, err
 }
