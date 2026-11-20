@@ -224,6 +224,7 @@ func (s *chatbotPreview) SubmitMessage(ctx context.Context, ps *ChatbotPreviewSe
 			Unattended:     true,
 			Input:          input,
 			ConversationID: cid,
+			Titled:         true,
 		})
 		if err != nil {
 			s.emit(cid, "agent_error", map[string]any{"error": err.Error()})

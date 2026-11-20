@@ -40,8 +40,21 @@ func (s *historyStore) Update(_ context.Context, c *types.AiConversation) (*type
 
 func (s *historyStore) DeleteByID(_ context.Context, _ uint64) error { return nil }
 
+// SetTitle names the kept conversation when it has no title, as the real store
+// does.
+func (s *historyStore) SetTitle(_ context.Context, id uint64, title string) error {
+	if s.conv != nil && s.conv.ID == id && s.conv.Title == "" {
+		s.conv.Title = title
+	}
+	return nil
+}
+
+// newRuntimeWithStore runs what a run leaves to the background before Run
+// returns, so a test sees it.
 func newRuntimeWithStore(reg Registry, llm LLMClient, mcp MCPClient, store ConversationStore) *runtime {
-	return Runtime(reg, llm, mcp, store, nil, nil)
+	rt := Runtime(reg, llm, mcp, store, nil, nil)
+	rt.background = func(f func()) { f() }
+	return rt
 }
 
 // manyTools is an agent granted n tools that each run without asking.

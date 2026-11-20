@@ -292,17 +292,22 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 
 	conversation.TokenCount = usage.ContextWindow
 	conversation.SystemPrompt = compiledPrompt
-	if req.Webapp && runErr == nil && execResult != nil && execResult.Pending == nil {
-		r.writeTitle(ctx, conversation, execResult.FinalResponse, config)
-	}
 	// A run that did not finish says why, in the conversation, for every
 	// screen that opens it.
 	if req.Webapp && runErr != nil {
 		conversation.Messages = append(conversation.Messages, noticeMessage(runErr, time.Now()))
 	}
 	stampNew(conversation.Messages, fresh, time.Now())
-	if _, err := r.conversationStore.Update(context.WithoutCancel(ctx), conversation); err != nil && runErr == nil {
-		return nil, fmt.Errorf("failed to save conversation: %w", err)
+	_, saveErr := r.conversationStore.Update(context.WithoutCancel(ctx), conversation)
+	if saveErr != nil && runErr == nil {
+		return nil, fmt.Errorf("failed to save conversation: %w", saveErr)
+	}
+	if req.Titled && saveErr == nil {
+		answer := ""
+		if runErr == nil && execResult != nil && execResult.Pending == nil {
+			answer = execResult.FinalResponse
+		}
+		r.titleLater(ctx, conversation, answer, config, auth.GetIdentityFromContext(ctx).Identity())
 	}
 
 	if runErr != nil {

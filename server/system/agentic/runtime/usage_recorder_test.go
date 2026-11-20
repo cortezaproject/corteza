@@ -103,7 +103,7 @@ func TestRun_RecordsTheChatRoomOnEveryCall(t *testing.T) {
 	rt.SetUsageRecorder(rec)
 	rt.SetProviderGuard(stubGuard{result: &guard.GuardResult{Safe: true, Usage: &guard.GuardUsage{InputTokens: 33}}})
 
-	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "do X", ChatRoomID: 77, Webapp: true})
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "do X", ChatRoomID: 77, Titled: true})
 	require.NoError(t, err)
 
 	kinds := make([]string, len(rec.rows))

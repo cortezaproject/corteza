@@ -217,3 +217,24 @@ func TestAiConversation_HistoryFilters(t *testing.T) {
 		require.Equal(t, []uint64{102}, ids, "without search, only yourself")
 	})
 }
+
+// TL;DR: a title written after a run fills an empty title only, and touches
+// nothing else in the conversation.
+// Example: the title of a stopped run is written a moment after the run saved;
+// a turn saved in between must keep its messages.
+func TestAiConversation_SetTitleFillsAnEmptyTitle(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &aiConversation{store: s, ac: searchAccess{}}
+	me := a.SetIdentityToContext(ctx, a.Authenticated(101))
+
+	conv, err := svc.Create(me, &types.AiConversation{AgentID: nextID(), Messages: types.AiConversationMessages{{Role: "user", Content: "hi"}}})
+	require.NoError(t, err)
+
+	require.NoError(t, svc.SetTitle(ctx, conv.ID, "Greeting"))
+	require.NoError(t, svc.SetTitle(ctx, conv.ID, "Something else"))
+
+	got, err := svc.FindByID(me, conv.ID)
+	require.NoError(t, err)
+	require.Equal(t, "Greeting", got.Title, "a named conversation keeps its name")
+	require.Len(t, got.Messages, 1)
+}

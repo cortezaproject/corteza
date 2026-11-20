@@ -79,6 +79,7 @@ type (
 	// AgenticRunner abstracts the agentic runtime execution.
 	AgenticRunner interface {
 		Run(ctx context.Context, req *agenticRuntime.AgentRequest) (*agenticRuntime.AgentResponse, error)
+		SetOnTitle(fn func(userID, conversationID uint64, title string))
 		SetTAQService(s agenticRuntime.TAQService)
 		SetWorkflowService(s agenticRuntime.WorkflowService)
 		SetNsModResolver(s agenticRuntime.NsModResolver)
@@ -425,6 +426,16 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 				"state":          state,
 			}, userID)
 		}
+	}
+
+	// Each of a person's screens hears when a conversation of theirs is named.
+	if ws != nil {
+		DefaultAgenticRuntime.SetOnTitle(func(userID, conversationID uint64, title string) {
+			_ = ws.Send("aiConversationTitle", map[string]any{
+				"conversationID": strconv.FormatUint(conversationID, 10),
+				"title":          title,
+			}, userID)
+		})
 	}
 
 	DefaultAgenticRuntime.SetRecorder(DefaultAgent)

@@ -184,6 +184,15 @@ ai_conversation: {
 					args: [ {ident: "agentID", goType: "uint64"}]
 					return: [ "[]uint64"]
 				},
+				{
+					// names a conversation that has no title, leaving the rest of it
+					expIdent: "SetAiConversationTitle"
+					args: [
+						{ident: "id", goType: "uint64"},
+						{ident: "title", goType: "string"},
+					]
+					return: []
+				},
 			]
 		}
 	}

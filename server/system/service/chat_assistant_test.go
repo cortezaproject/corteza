@@ -30,6 +30,7 @@ type chatRun struct {
 	tools    bool
 	private  bool
 	room     uint64
+	titled   bool
 }
 
 // chatRunner stands in for the agent runtime: it keeps what it was asked,
@@ -58,7 +59,7 @@ func (f *chatRunner) Run(ctx context.Context, req *runtime.AgentRequest) (*runti
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	defer func() { f.active-- }()
-	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, screened: req.Screened, tools: req.OnTool != nil, private: req.Private, room: req.ChatRoomID})
+	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, screened: req.Screened, tools: req.OnTool != nil, private: req.Private, room: req.ChatRoomID, titled: req.Titled})
 	if !req.Unattended {
 		return nil, fmt.Errorf("a run in a conversation has nobody to ask")
 	}
@@ -282,6 +283,7 @@ func TestChatAssistant_RunsAsTheRunAsPersonOrTheAsker(t *testing.T) {
 	chatAnswers(t, svc, as(bor), room.ID)
 	r.Equal(bor, run.runs[0].as)
 	r.True(run.runs[0].private, "the room's text stays out of the run's events")
+	r.True(run.runs[0].titled, "a Messaging conversation is named, as people read it")
 
 	svc.settings.Messaging.Assistant.RunAs = strconv.FormatUint(ana, 10)
 	_, err = svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" two</p>")

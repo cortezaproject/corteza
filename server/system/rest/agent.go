@@ -163,6 +163,7 @@ func (ctrl *Agent) Exec(ctx context.Context, r *request.AgentExec) (interface{},
 		ExecContext:    r.Context,
 		ApprovedTools:  r.ApprovedTools,
 		Webapp:         true,
+		Titled:         true,
 	})
 }
 

@@ -340,6 +340,7 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 			Private:        true,
 			ChatRoomID:     r.ID,
 			OnConversation: func(id uint64) { convID = id },
+			Titled:         true,
 		}
 		if !agent.Meta.HideToolUsage {
 			req.OnTool = func(ev runtime.ToolEvent) {

@@ -22,3 +22,17 @@ func (s *Store) AiConversationStarters(ctx context.Context, agentID uint64) ([]u
 
 	return s.scanUint64s(ctx, query)
 }
+
+// SetAiConversationTitle names a conversation that has no title; one named in
+// the meantime keeps its name, and nothing else in it changes.
+func (s *Store) SetAiConversationTitle(ctx context.Context, id uint64, title string) error {
+	query := s.Dialect.GOQU().
+		Update(aiConversationTable).
+		Set(goqu.Record{"title": title}).
+		Where(
+			goqu.C("id").Eq(id),
+			goqu.Or(goqu.C("title").IsNull(), goqu.C("title").Eq("")),
+		)
+
+	return s.Exec(ctx, query)
+}

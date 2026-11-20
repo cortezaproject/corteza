@@ -24,4 +24,22 @@ describe('useAgentChatStore history', () => {
     expect(list).toHaveBeenCalledWith(expect.objectContaining({ agentID: '1', mine: true }))
     expect(store.getHistory('1').map((c: any) => c.title)).toEqual(['Mine'])
   })
+
+  // A conversation named after its first run takes the name on every screen
+  // of the person's, in the open tab and in the lists, without a reload.
+  it('names a conversation when its title arrives', async () => {
+    const list = vi.fn(async () => ({ set: [{ aiConversationID: '9', title: '' }] }))
+    const store = storeWith({ aiConversationList: list })
+    await store.loadHistory('1')
+    store.openConversationFromHistory('1', { aiConversationID: '9', messages: [] })
+
+    const handled = store.handleRealtime({
+      '@type': 'aiConversationTitle',
+      '@value': { conversationID: '9', title: 'Ride log question' },
+    })
+
+    expect(handled).toBe(true)
+    expect(store.findConversation('9')?.title).toBe('Ride log question')
+    expect(store.getHistory('1')[0].title).toBe('Ride log question')
+  })
 })

@@ -114,6 +114,7 @@ func (ctrl *AiConversation) Continue(ctx context.Context, r *request.AiConversat
 		ConversationID: conv.ID,
 		Input:          r.Input,
 		Webapp:         true,
+		Titled:         true,
 	})
 }
 

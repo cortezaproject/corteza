@@ -814,6 +814,7 @@ func (svc *chatbotSession) SubmitMessage(ctx context.Context, cb *types.Chatbot,
 			Unattended:     true,
 			Input:          input,
 			ConversationID: convID,
+			Titled:         true,
 		})
 		if err != nil {
 			svc.emit(convID, "agent_error", map[string]any{"error": err.Error()})

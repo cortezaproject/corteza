@@ -31,6 +31,20 @@ type (
 		runAccess         RunAccess
 		classifier        Classifier
 		knowledgeSearch   KnowledgeSearcher
+
+		// onTitle hears a conversation named after its first run, for the
+		// screens of the person who ran it.
+		onTitle func(userID, conversationID uint64, title string)
+
+		// background runs work the run does not wait for; nil runs it in a
+		// goroutine.
+		background func(func())
+	}
+
+	// TitleWriter fills a conversation's title when it has none, leaving the
+	// rest of the conversation as it is.
+	TitleWriter interface {
+		SetTitle(ctx context.Context, ID uint64, title string) error
 	}
 
 	// RunAccess says whether the caller may run an agent
@@ -78,10 +92,14 @@ type (
 		// recorded with each model call.
 		ChatRoomID uint64 `json:"-"`
 
-		// Webapp says someone is chatting in the webapp: a conversation gets a
-		// title once its first reply is written, and a run that does not finish
-		// stores a notice saying why.
+		// Webapp says someone is chatting in the webapp: a run that does not
+		// finish stores a notice saying why.
 		Webapp bool `json:"-"`
+
+		// Titled names the conversation once its first run ends, however it
+		// ends: a conversation people read (the webapp, a chatbot, Messaging,
+		// an agent run through MCP), not an automation's.
+		Titled bool `json:"-"`
 
 		// ChatbotID is the chatbot whose session started the run; the
 		// enforcements that check that chatbot check the run.
@@ -350,6 +368,11 @@ func Runtime(reg Registry, llm LLMClient, mcp MCPClient, convStore ConversationS
 		knowledgeBase:     kb,
 		obs:               obs,
 	}
+}
+
+// SetOnTitle sets who hears a conversation's new title.
+func (r *runtime) SetOnTitle(fn func(userID, conversationID uint64, title string)) {
+	r.onTitle = fn
 }
 
 func (r *runtime) SetTAQService(s TAQService) {

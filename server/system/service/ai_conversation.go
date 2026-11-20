@@ -157,3 +157,10 @@ func (svc *aiConversation) Starters(ctx context.Context, agentID uint64) ([]uint
 	}
 	return []uint64{}, nil
 }
+
+// SetTitle names a conversation that has no title yet. It is the agent
+// runtime's, after a run it was already allowed to make, so it checks no
+// access of its own.
+func (svc *aiConversation) SetTitle(ctx context.Context, ID uint64, title string) error {
+	return store.SetAiConversationTitle(ctx, svc.store, ID, title)
+}

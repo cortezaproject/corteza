@@ -377,6 +377,7 @@ func (h *agentHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		AgentID:        a.ID,
 		Input:          toolkit.Str(args, "input"),
 		ConversationID: conversationID,
+		Titled:         true,
 	}
 
 	if _, err = toolkit.JSONArg(args, "context", "context", &execReq.ExecContext); err != nil {

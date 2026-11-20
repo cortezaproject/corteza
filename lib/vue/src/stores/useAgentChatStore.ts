@@ -313,6 +313,10 @@ export const useAgentChatStore = defineStore('agentChat', () => {
   // handleRealtime takes the server's word that one of the person's runs
   // started or finished; true when the message was one.
   function handleRealtime(msg: any): boolean {
+    if (msg?.['@type'] === 'aiConversationTitle') {
+      nameConversation(msg['@value'] || {})
+      return true
+    }
     if (msg?.['@type'] !== 'agentRun') return false
     const v = msg['@value'] || {}
     const id = String(v.conversationID || '')
@@ -338,6 +342,27 @@ export const useAgentChatStore = defineStore('agentChat', () => {
       refreshConversation(conv)
     }
     return true
+  }
+
+  // nameConversation gives a conversation the title its first run was named
+  // with, in its open tab and in the history lists.
+  function nameConversation({
+    conversationID,
+    title,
+  }: {
+    conversationID?: string
+    title?: string
+  }) {
+    const id = String(conversationID || '')
+    if (!id || !title) return
+    const conv = findConversation(id)
+    if (conv) conv.title = title
+    for (const [agentID, list] of Object.entries(history.value)) {
+      if (!list.some((c: any) => String(c.aiConversationID) === id)) continue
+      history.value[agentID] = list.map((c: any) =>
+        String(c.aiConversationID) === id ? { ...c, title } : c,
+      )
+    }
   }
 
   // refreshConversation replaces a tab's messages with the stored ones, times
