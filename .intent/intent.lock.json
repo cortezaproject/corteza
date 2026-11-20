@@ -5872,14 +5872,14 @@
       "t": "2026-11-10"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.test.ts": {
-      "h": "38043a775d36",
+      "h": "68c03c9afce2",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.vue": {
-      "h": "d53f7f172dc0",
+      "h": "f8b8c12cac77",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-19"
+      "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.vue": {
       "h": "7653c433b8ac",

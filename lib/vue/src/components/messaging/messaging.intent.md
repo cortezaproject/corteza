@@ -99,8 +99,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   labelled button (Room details, Conversation details) and leaves it out of
   the header; without `toolsTo` the header's own ⓘ is the way in.
 - `CMessagingAssistantCard.vue` — an assistant's answer to a message that
-  tagged @Human (`meta.assistant` on a message nobody wrote): a violet
-  tinted card naming the assistant, the time and who asked. While it works,
+  tagged @Human (`meta.assistant` on a message nobody wrote): named like any
+  message, with the assistant, the time and who asked, over a violet tinted
+  box that holds the rest. While it works,
   each tool step as it happens (`CChatTrail`) over "Working…" and the time
   so far; once done, the answer, drawn from Markdown, under "Worked for 9s ·
   4 steps", which opens the steps; a failed run says why instead (it broke,

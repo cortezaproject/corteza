@@ -36,6 +36,23 @@ describe('CMessagingAssistantCard', () => {
     expect(w.text()).toContain('messaging.assistant.askedBy')
   })
 
+  // TL;DR: the answer is named like any message; only what it says is tinted.
+  // Example: "@Human Assistant 3:02 PM · asked by Ana" sits above the violet
+  // box, the summary and the answer inside it.
+  it('names the answer above its tinted box, like any message', () => {
+    const w = render({ status: 'done', steps, durationMs: 9000 }, '<p>Two are open.</p>')
+    const header = w.find('[data-testid="messaging-assistant-header"]')
+    const box = w.find('[data-testid="messaging-assistant-box"]')
+    expect(header.text()).toContain('@Human Assistant')
+    expect(header.text()).toContain('3:02 PM')
+    expect(box.classes()).toContain('assistant-box')
+    expect(box.element.contains(header.element)).toBe(false)
+    expect(box.text()).not.toContain('@Human Assistant')
+    expect(box.text()).not.toContain('messaging.assistant.askedBy')
+    expect(box.find('[data-testid="messaging-assistant-answer"]').exists()).toBe(true)
+    expect(box.find('[data-testid="messaging-assistant-summary"]').exists()).toBe(true)
+  })
+
   // TL;DR: a finished answer folds its steps behind how long it took.
   // Example: "Worked for 9s · 2 steps" opens the two steps on a click.
   it('folds the steps of a finished answer behind its summary', async () => {
