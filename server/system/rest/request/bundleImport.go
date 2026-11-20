@@ -1,0 +1,432 @@
+package request
+
+// This file is auto-generated.
+//
+// Changes to this file may cause incorrect behavior and will be lost if
+// the code is regenerated.
+//
+// Definitions file that controls how this file is generated:
+//
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/crusttech/human/server/pkg/payload"
+	"github.com/go-chi/chi/v5"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"strings"
+)
+
+// dummy vars to prevent
+// unused imports complain
+var (
+	_ = chi.URLParam
+	_ = multipart.ErrMessageTooLarge
+	_ = payload.ParseUint64s
+	_ = strings.ToLower
+	_ = io.EOF
+	_ = fmt.Errorf
+	_ = json.NewEncoder
+)
+
+type (
+	// Internal API interface
+	BundleImportUpload struct {
+		// Upload POST parameter
+		//
+		// The file to import
+		Upload *multipart.FileHeader
+	}
+
+	BundleImportPlan struct {
+		// SessionID PATH parameter
+		//
+		// Import session ID
+		SessionID uint64 `json:",string"`
+
+		// OnExisting POST parameter
+		//
+		// What happens to what this instance already holds: update (the default), skip, or copy for a workflow
+		OnExisting string
+
+		// Prune POST parameter
+		//
+		// Remove what the updated namespaces hold beyond the import
+		Prune bool
+
+		// AllowUnresolved POST parameter
+		//
+		// Import references neither the import nor this instance holds as they are
+		AllowUnresolved bool
+	}
+
+	BundleImportApply struct {
+		// SessionID PATH parameter
+		//
+		// Import session ID
+		SessionID uint64 `json:",string"`
+
+		// OnExisting POST parameter
+		//
+		// What happens to what this instance already holds: update (the default), skip, or copy for a workflow
+		OnExisting string
+
+		// Prune POST parameter
+		//
+		// Remove what the updated namespaces hold beyond the import
+		Prune bool
+
+		// AllowUnresolved POST parameter
+		//
+		// Import references neither the import nor this instance holds as they are
+		AllowUnresolved bool
+	}
+
+	BundleImportDiscard struct {
+		// SessionID PATH parameter
+		//
+		// Import session ID
+		SessionID uint64 `json:",string"`
+	}
+)
+
+// NewBundleImportUpload request
+func NewBundleImportUpload() *BundleImportUpload {
+	return &BundleImportUpload{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportUpload) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"upload": r.Upload,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportUpload) GetUpload() *multipart.FileHeader {
+	return r.Upload
+}
+
+// Fill processes request and fills internal variables
+func (r *BundleImportUpload) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			// Ignoring upload as its handled in the POST params section
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if _, r.Upload, err = req.FormFile("upload"); err != nil {
+			return fmt.Errorf("error processing uploaded file: %w", err)
+		}
+
+	}
+
+	return err
+}
+
+// NewBundleImportPlan request
+func NewBundleImportPlan() *BundleImportPlan {
+	return &BundleImportPlan{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportPlan) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"sessionID":       r.SessionID,
+		"onExisting":      r.OnExisting,
+		"prune":           r.Prune,
+		"allowUnresolved": r.AllowUnresolved,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportPlan) GetSessionID() uint64 {
+	return r.SessionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportPlan) GetOnExisting() string {
+	return r.OnExisting
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportPlan) GetPrune() bool {
+	return r.Prune
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportPlan) GetAllowUnresolved() bool {
+	return r.AllowUnresolved
+}
+
+// Fill processes request and fills internal variables
+func (r *BundleImportPlan) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["onExisting"]; ok && len(val) > 0 {
+				r.OnExisting, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["prune"]; ok && len(val) > 0 {
+				r.Prune, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["allowUnresolved"]; ok && len(val) > 0 {
+				r.AllowUnresolved, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["onExisting"]; ok && len(val) > 0 {
+			r.OnExisting, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["prune"]; ok && len(val) > 0 {
+			r.Prune, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["allowUnresolved"]; ok && len(val) > 0 {
+			r.AllowUnresolved, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "sessionID")
+		r.SessionID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewBundleImportApply request
+func NewBundleImportApply() *BundleImportApply {
+	return &BundleImportApply{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportApply) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"sessionID":       r.SessionID,
+		"onExisting":      r.OnExisting,
+		"prune":           r.Prune,
+		"allowUnresolved": r.AllowUnresolved,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportApply) GetSessionID() uint64 {
+	return r.SessionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportApply) GetOnExisting() string {
+	return r.OnExisting
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportApply) GetPrune() bool {
+	return r.Prune
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportApply) GetAllowUnresolved() bool {
+	return r.AllowUnresolved
+}
+
+// Fill processes request and fills internal variables
+func (r *BundleImportApply) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["onExisting"]; ok && len(val) > 0 {
+				r.OnExisting, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["prune"]; ok && len(val) > 0 {
+				r.Prune, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["allowUnresolved"]; ok && len(val) > 0 {
+				r.AllowUnresolved, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["onExisting"]; ok && len(val) > 0 {
+			r.OnExisting, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["prune"]; ok && len(val) > 0 {
+			r.Prune, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["allowUnresolved"]; ok && len(val) > 0 {
+			r.AllowUnresolved, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "sessionID")
+		r.SessionID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewBundleImportDiscard request
+func NewBundleImportDiscard() *BundleImportDiscard {
+	return &BundleImportDiscard{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportDiscard) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"sessionID": r.SessionID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportDiscard) GetSessionID() uint64 {
+	return r.SessionID
+}
+
+// Fill processes request and fills internal variables
+func (r *BundleImportDiscard) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "sessionID")
+		r.SessionID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}

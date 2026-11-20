@@ -3529,6 +3529,30 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRiskFrameworkDelete(args, extra)
   }
 
+  // Upload what is to be imported and open an import session on it; a bundle (.zip), a project package (.json), a namespace export (.zip of YAML) or a YAML file
+  bundleImportUpload(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.bundleImportUpload(args, extra)
+  }
+
+  // Report what the import session would do to each namespace, module, page, chart, workflow and project, and why it would be refused; writes nothing
+  bundleImportPlan(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'sessionID')
+    return this.SystemAPI.bundleImportPlan(args, extra)
+  }
+
+  // Run the import session; everything is checked first and nothing is written when anything refuses
+  bundleImportApply(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'sessionID')
+    return this.SystemAPI.bundleImportApply(args, extra)
+  }
+
+  // Close the import session and delete its upload
+  bundleImportDiscard(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'sessionID')
+    return this.SystemAPI.bundleImportDiscard(args, extra)
+  }
+
   // List tenants
   // Mirrors SystemAPI.tenantList.
   findTenants(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

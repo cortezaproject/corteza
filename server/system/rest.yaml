@@ -7978,6 +7978,49 @@ endpoints:
                 title: Risk framework ID,
               }
 
+  - title: Import
+    path: '/import'
+    entrypoint: bundleImport
+    authentication: []
+    imports:
+      - mime/multipart
+    apis:
+      - name: upload
+        method: POST
+        title: Upload what is to be imported and open an import session on it; a bundle (.zip), a project package (.json), a namespace export (.zip of YAML) or a YAML file
+        path: '/'
+        parameters:
+          post:
+            - { type: '*multipart.FileHeader', name: upload, required: true, title: 'The file to import' }
+      - name: plan
+        method: POST
+        title: Report what the import session would do to each namespace, module, page, chart, workflow and project, and why it would be refused; writes nothing
+        path: '/{sessionID}/plan'
+        parameters:
+          path:
+            - { type: uint64, name: sessionID, required: true, title: Import session ID }
+          post:
+            - { type: string, name: onExisting, title: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow' }
+            - { type: bool, name: prune, title: 'Remove what the updated namespaces hold beyond the import' }
+            - { type: bool, name: allowUnresolved, title: 'Import references neither the import nor this instance holds as they are' }
+      - name: apply
+        method: POST
+        title: Run the import session; everything is checked first and nothing is written when anything refuses
+        path: '/{sessionID}/apply'
+        parameters:
+          path:
+            - { type: uint64, name: sessionID, required: true, title: Import session ID }
+          post:
+            - { type: string, name: onExisting, title: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow' }
+            - { type: bool, name: prune, title: 'Remove what the updated namespaces hold beyond the import' }
+            - { type: bool, name: allowUnresolved, title: 'Import references neither the import nor this instance holds as they are' }
+      - name: discard
+        method: DELETE
+        title: Close the import session and delete its upload
+        path: '/{sessionID}'
+        parameters:
+          path:
+            - { type: uint64, name: sessionID, required: true, title: Import session ID }
   - title: Tenants
     path: '/tenants'
     entrypoint: tenant

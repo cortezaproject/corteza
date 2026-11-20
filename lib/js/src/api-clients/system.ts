@@ -20477,6 +20477,169 @@ export default class System {
     return `/projects/${projectID}/risk-frameworks/${projectRiskFrameworkID}`
   }
 
+  // Upload what is to be imported and open an import session on it; a bundle (.zip), a project package (.json), a namespace export (.zip of YAML) or a YAML file
+  async bundleImportUpload(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { upload } = (a as KV) || {}
+    if (!upload) {
+      throw Error('field upload is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.bundleImportUploadEndpoint(),
+    }
+    cfg.data = {
+      upload,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  bundleImportUploadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.bundleImportUpload(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  bundleImportUploadEndpoint(): string {
+    return '/import/'
+  }
+
+  // Report what the import session would do to each namespace, module, page, chart, workflow and project, and why it would be refused; writes nothing
+  async bundleImportPlan(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { sessionID, onExisting, prune, allowUnresolved } = (a as KV) || {}
+    if (!sessionID) {
+      throw Error('field sessionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.bundleImportPlanEndpoint({
+        sessionID,
+      }),
+    }
+    cfg.data = {
+      onExisting,
+      prune,
+      allowUnresolved,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  bundleImportPlanCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.bundleImportPlan(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  bundleImportPlanEndpoint(a: KV): string {
+    const { sessionID } = a || {}
+    return `/import/${sessionID}/plan`
+  }
+
+  // Run the import session; everything is checked first and nothing is written when anything refuses
+  async bundleImportApply(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { sessionID, onExisting, prune, allowUnresolved } = (a as KV) || {}
+    if (!sessionID) {
+      throw Error('field sessionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.bundleImportApplyEndpoint({
+        sessionID,
+      }),
+    }
+    cfg.data = {
+      onExisting,
+      prune,
+      allowUnresolved,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  bundleImportApplyCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.bundleImportApply(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  bundleImportApplyEndpoint(a: KV): string {
+    const { sessionID } = a || {}
+    return `/import/${sessionID}/apply`
+  }
+
+  // Close the import session and delete its upload
+  async bundleImportDiscard(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { sessionID } = (a as KV) || {}
+    if (!sessionID) {
+      throw Error('field sessionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.bundleImportDiscardEndpoint({
+        sessionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  bundleImportDiscardCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.bundleImportDiscard(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  bundleImportDiscardEndpoint(a: KV): string {
+    const { sessionID } = a || {}
+    return `/import/${sessionID}`
+  }
+
   // List tenants
   async tenantList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { query, handle, status, deleted, labels, limit, incTotal, pageCursor, sort } =

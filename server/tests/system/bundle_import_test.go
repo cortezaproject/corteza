@@ -1,0 +1,209 @@
+package system
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"testing"
+	"time"
+
+	automationTypes "github.com/crusttech/human/server/automation/types"
+	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/service"
+	"github.com/crusttech/human/server/system/types"
+	"github.com/crusttech/human/server/tests/helpers"
+)
+
+const bundleImportNamespace = `
+namespace:
+  imp_ns:
+    name: Imported
+    enabled: true
+    modules:
+      thing:
+        name: Thing
+        fields:
+          title: { label: Title }
+`
+
+const bundleImportModule = `
+module:
+  - handle: thing
+    name: Thing, changed
+    namespaceID: imp_ns
+`
+
+const bundleImportWorkflow = `
+workflow:
+  - handle: imp_wf
+    enabled: true
+    meta: { name: Imported workflow }
+`
+
+type (
+	bundleImportPlan struct {
+		Items []struct {
+			Kind, Handle, Action, Reason string
+		}
+		Refusals []string
+	}
+)
+
+func (h helper) bundleImportCall(method, path string, form map[string]string, file, name string) []byte {
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	if name != "" {
+		part, err := writer.CreateFormFile("upload", name)
+		h.noError(err)
+		_, err = part.Write([]byte(file))
+		h.noError(err)
+	}
+	for k, v := range form {
+		h.noError(writer.WriteField(k, v))
+	}
+	h.noError(writer.Close())
+
+	out := h.apiInit().
+		Method(method).
+		URL(path).
+		Header("Accept", "application/json").
+		Body(body.String()).
+		ContentType(writer.FormDataContentType()).
+		Expect(h.t).
+		End()
+	defer out.Response.Body.Close()
+	bb, err := io.ReadAll(out.Response.Body)
+	h.noError(err)
+	return bb
+}
+
+func (h helper) bundleImportUpload(file, name string) string {
+	var aux struct {
+		Response struct {
+			SessionID string `json:"sessionID"`
+		}
+	}
+	bb := h.bundleImportCall("POST", "/import/", nil, file, name)
+	h.noError(json.Unmarshal(bb, &aux))
+	h.a.NotEmpty(aux.Response.SessionID, string(bb))
+	return aux.Response.SessionID
+}
+
+func (h helper) bundleImportPlan(sessionID string, form map[string]string) (plan bundleImportPlan) {
+	var aux struct{ Response bundleImportPlan }
+	bb := h.bundleImportCall("POST", fmt.Sprintf("/import/%s/plan", sessionID), form, "", "")
+	h.noError(json.Unmarshal(bb, &aux))
+	return aux.Response
+}
+
+func (plan bundleImportPlan) lines() (out []string) {
+	out = []string{}
+	for _, it := range plan.Items {
+		out = append(out, it.Action+" "+it.Kind+" "+it.Handle)
+	}
+	return
+}
+
+func TestBundleImport(t *testing.T) {
+	h := newHelper(t)
+	ctx := context.Background()
+	h.noError(store.TruncateComposeNamespaces(ctx, service.DefaultStore))
+	h.noError(store.TruncateComposeModules(ctx, service.DefaultStore))
+	h.noError(store.TruncateAutomationWorkflows(ctx, service.DefaultStore))
+
+	t.Run("an upload that is none of the kinds is refused", func(t *testing.T) {
+		bb := h.bundleImportCall("POST", "/import/", nil, "x", "notes.txt")
+		h.a.Contains(string(bb), "an import is a .zip, .json or .yaml file")
+	})
+
+	sessionID := h.bundleImportUpload(bundleImportNamespace, "ns.yaml")
+
+	t.Run("a new namespace needs the right to create one", func(t *testing.T) {
+		plan := h.bundleImportPlan(sessionID, nil)
+		h.a.NotEmpty(plan.Refusals)
+		h.a.Empty(plan.Items)
+
+		bb := h.bundleImportCall("POST", fmt.Sprintf("/import/%s/apply", sessionID), nil, "", "")
+		h.a.Contains(string(bb), "nothing was imported")
+		_, err := store.LookupComposeNamespaceBySlug(ctx, service.DefaultStore, "imp_ns")
+		h.a.Error(err)
+	})
+
+	t.Run("with it the plan lists what is created and apply writes it", func(t *testing.T) {
+		helpers.AllowMe(h, composeTypes.ComponentRbacResource(), "namespace.create")
+
+		plan := h.bundleImportPlan(sessionID, nil)
+		h.a.Empty(plan.Refusals)
+		h.a.Equal([]string{"create module imp_ns/thing", "create namespace imp_ns"}, plan.lines())
+		_, err := store.LookupComposeNamespaceBySlug(ctx, service.DefaultStore, "imp_ns")
+		h.a.Error(err, "a plan writes nothing")
+
+		bb := h.bundleImportCall("POST", fmt.Sprintf("/import/%s/apply", sessionID), nil, "", "")
+		ns, err := store.LookupComposeNamespaceBySlug(ctx, service.DefaultStore, "imp_ns")
+		h.a.NoError(err, string(bb))
+		h.a.Equal("Imported", ns.Name)
+
+		bb = h.bundleImportCall("POST", fmt.Sprintf("/import/%s/plan", sessionID), nil, "", "")
+		h.a.Contains(string(bb), "import session not found", "an applied session is closed")
+	})
+
+	t.Run("a module landing in a namespace needs update on that namespace", func(t *testing.T) {
+		ns, err := store.LookupComposeNamespaceBySlug(ctx, service.DefaultStore, "imp_ns")
+		h.noError(err)
+		sessionID := h.bundleImportUpload(bundleImportModule, "module.yaml")
+
+		plan := h.bundleImportPlan(sessionID, nil)
+		h.a.NotEmpty(plan.Refusals)
+
+		helpers.AllowMe(h, composeTypes.NamespaceRbacResource(ns.ID), "update")
+		plan = h.bundleImportPlan(sessionID, nil)
+		h.a.Empty(plan.Refusals)
+		h.a.Equal([]string{"update module imp_ns/thing"}, plan.lines())
+
+		plan = h.bundleImportPlan(sessionID, map[string]string{"onExisting": "skip"})
+		h.a.Equal([]string{"skip module imp_ns/thing"}, plan.lines())
+
+		plan = h.bundleImportPlan(sessionID, map[string]string{"prune": "true"})
+		h.a.NotEmpty(plan.Refusals, "pruning needs delete on the namespace")
+	})
+
+	t.Run("a workflow needs the right to create one", func(t *testing.T) {
+		sessionID := h.bundleImportUpload(bundleImportWorkflow, "wf.yaml")
+		plan := h.bundleImportPlan(sessionID, nil)
+		h.a.NotEmpty(plan.Refusals)
+
+		helpers.AllowMe(h, automationTypes.ComponentRbacResource(), "workflow.create")
+		plan = h.bundleImportPlan(sessionID, nil)
+		h.a.Empty(plan.Refusals)
+		h.a.Equal([]string{"create workflow imp_wf"}, plan.lines())
+	})
+
+	t.Run("permission rules need grant and stay on what the import carries", func(t *testing.T) {
+		role := h.MyRole()
+		h.noError(store.UpsertRole(ctx, service.DefaultStore, &types.Role{ID: role, Name: "importer", Handle: "importer", CreatedAt: time.Now()}))
+		own := fmt.Sprintf("namespace:\n  ruled_ns:\n    name: Ruled\nallow:\n  %d:\n    corteza::compose:namespace/ruled_ns: [read]\n", role)
+		outside := fmt.Sprintf("namespace:\n  ruled_ns:\n    name: Ruled\nallow:\n  %d:\n    corteza::compose:namespace/ruled_ns: [read]\n    corteza::system/: [grant]\n", role)
+
+		sessionID := h.bundleImportUpload(own, "own.yaml")
+		plan := h.bundleImportPlan(sessionID, nil)
+		h.a.NotEmpty(plan.Refusals, "rules need grant")
+
+		helpers.AllowMe(h, composeTypes.ComponentRbacResource(), "grant")
+		plan = h.bundleImportPlan(sessionID, nil)
+		h.a.Empty(plan.Refusals)
+
+		sessionID = h.bundleImportUpload(outside, "outside.yaml")
+		plan = h.bundleImportPlan(sessionID, nil)
+		h.a.NotEmpty(plan.Refusals, "a rule on the system is outside the import")
+		h.a.Contains(plan.Refusals[0], "permission rule")
+	})
+
+	t.Run("a session belongs to who opened it", func(t *testing.T) {
+		bb := h.bundleImportCall("POST", "/import/123/plan", nil, "", "")
+		h.a.Contains(string(bb), "import session not found")
+	})
+}

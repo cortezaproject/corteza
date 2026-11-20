@@ -6,10 +6,12 @@ import (
 	"strings"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
+	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
 
@@ -182,4 +184,202 @@ func importRefused(n *envoyx.Node, op string) error {
 
 func importNotAllowed(refused string) error {
 	return NamespaceErrImportNotAllowed(&namespaceActionProps{refused: refused})
+}
+
+// AuthorizeImport refuses an import of any mix of resources the caller could
+// not write by hand. A namespace the instance has needs update on it, and
+// delete to prune it; a new one needs namespace create. A module, page or
+// chart arriving without its namespace needs update on the namespace it
+// lands in. Settings need settings manage. A permission rule needs grant on
+// its component and has to be on a resource the import itself carries. A
+// workflow the instance has needs update, and triggers manage when triggers
+// come with it. Everything else is held to checkImportRights.
+func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, prune bool) error {
+	var (
+		s   = svc.store
+		ses = rbac.ContextToSession(ctx)
+		can = func(op string, res rbac.Resource) bool { return rbac.Global().Can(ses, op, res) }
+
+		rest    envoyx.NodeSet
+		carried = make(map[string]bool)
+		checked = make(map[uint64]bool)
+	)
+
+	// update, and delete to prune, on a namespace the instance has
+	target := func(ns *types.Namespace) error {
+		if checked[ns.ID] {
+			return nil
+		}
+		checked[ns.ID] = true
+		if ns.ProjectID != 0 {
+			return NamespaceErrImportIntoProject()
+		}
+		if !svc.ac.CanUpdateNamespace(ctx, ns) {
+			return NamespaceErrNotAllowedToUpdate()
+		}
+		if prune && !svc.ac.CanDeleteNamespace(ctx, ns) {
+			return NamespaceErrNotAllowedToDelete()
+		}
+		return nil
+	}
+
+	lookup := func(ii envoyx.Identifiers) (*types.Namespace, error) {
+		ids, slugs := ii.Idents()
+		for _, slug := range slugs {
+			ns, err := store.LookupComposeNamespaceBySlug(ctx, s, slug)
+			if err == nil {
+				return ns, nil
+			} else if err != store.ErrNotFound {
+				return nil, err
+			}
+		}
+		if len(slugs) == 0 {
+			for _, id := range ids {
+				ns, err := store.LookupComposeNamespaceByID(ctx, s, id)
+				if err == nil {
+					return ns, nil
+				} else if err != store.ErrNotFound {
+					return nil, err
+				}
+			}
+		}
+		return nil, nil
+	}
+
+	composed := false
+	for _, n := range nodes {
+		if n.Placeholder || n.Resource == nil {
+			continue
+		}
+		if !strings.HasPrefix(n.ResourceType, "corteza::compose:") {
+			continue
+		}
+		composed = true
+
+		if n.ResourceType != types.NamespaceResourceType {
+			continue
+		}
+		for _, id := range n.Identifiers.Slice {
+			carried[id] = true
+		}
+		ns, err := lookup(n.Identifiers)
+		if err != nil {
+			return err
+		}
+		if ns == nil {
+			if !svc.ac.CanCreateNamespace(ctx) {
+				return NamespaceErrNotAllowedToCreate()
+			}
+			continue
+		}
+		if err = target(ns); err != nil {
+			return err
+		}
+	}
+	if composed {
+		if err := refuseUngoverned(); err != nil {
+			return err
+		}
+	}
+
+	for _, n := range nodes {
+		if n.Placeholder || n.Resource == nil {
+			continue
+		}
+
+		switch {
+		case n.ResourceType == systemTypes.SettingValueResourceType:
+			if !systemService.DefaultAccessControl.CanManageSettings(ctx) {
+				return importNotAllowed("settings")
+			}
+
+		case n.ResourceType == rbac.RuleResourceType:
+			if err := svc.ruleAllowed(ctx, n, nodes); err != nil {
+				return err
+			}
+
+		case n.ResourceType == automationTypes.TriggerResourceType:
+			// with its workflow in the import, a trigger replaces the ones
+			// a workflow the instance has
+			ref, has := n.References["WorkflowID"]
+			parent := envoyx.NodeForRef(ref, nodes...)
+			if has && parent != nil && !parent.Placeholder {
+				existing, err := svc.importExisting(ctx, s, parent.ResourceType, parent.Identifiers)
+				if err != nil {
+					return err
+				}
+				if existing != nil && !can("triggers.manage", existing) {
+					return importRefused(parent, "triggers.manage")
+				}
+			}
+			rest = append(rest, n)
+
+		case strings.HasPrefix(n.ResourceType, "corteza::compose:") && n.ResourceType != types.NamespaceResourceType:
+			// a resource arriving without its namespace lands in one the
+			// instance has
+			inFile := false
+			for _, id := range n.Scope.Identifiers.Slice {
+				inFile = inFile || carried[id]
+			}
+			if inFile {
+				continue
+			}
+			ns, err := lookup(n.Scope.Identifiers)
+			if err != nil {
+				return err
+			}
+			if ns == nil {
+				return importNotAllowed("a resource of a namespace neither the import nor this instance holds")
+			}
+			if err = target(ns); err != nil {
+				return err
+			}
+
+		default:
+			rest = append(rest, n)
+		}
+	}
+
+	return svc.checkImportRights(ctx, s, rest)
+}
+
+// ruleAllowed refuses a permission rule the caller may not grant, and one on
+// anything but a resource the import carries: every segment of its path has
+// to name a resource, and the last one a resource of the import.
+func (svc namespace) ruleAllowed(ctx context.Context, n *envoyx.Node, nodes envoyx.NodeSet) error {
+	r, ok := n.Resource.(*rbac.Rule)
+	if !ok {
+		return importNotAllowed("a permission rule it cannot read")
+	}
+
+	path := strings.Split(r.Resource, "/")
+	var component rbac.Resource
+	switch {
+	case strings.HasPrefix(path[0], "corteza::compose:"):
+		component = rbac.NewResource(types.ComponentRbacResource())
+	case strings.HasPrefix(path[0], "corteza::automation:"):
+		component = rbac.NewResource(automationTypes.ComponentRbacResource())
+	default:
+		return importNotAllowed("a permission rule on " + r.Resource)
+	}
+	if !rbac.Global().Can(rbac.ContextToSession(ctx), "grant", component) {
+		return importNotAllowed("permission rules")
+	}
+
+	inside := len(path) > 1
+	for i := 1; inside && i < len(path); i++ {
+		ref, has := n.References["Path."+strconv.Itoa(i-1)]
+		if !has {
+			inside = false
+			break
+		}
+		if i == len(path)-1 {
+			last := envoyx.NodeForRef(ref, nodes...)
+			inside = last != nil && !last.Placeholder
+		}
+	}
+	if !inside {
+		return importNotAllowed("a permission rule on " + r.Resource + ", outside what it imports")
+	}
+	return nil
 }

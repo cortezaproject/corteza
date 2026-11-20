@@ -483,7 +483,11 @@
       "chat roomAssistant": "chatRoomAssistant",
       "project exportPackageBundle": "projectExportPackageBundle",
       "project checkPackageBundle": "projectCheckPackageBundle",
-      "project installPackageBundle": "projectInstallPackageBundle"
+      "project installPackageBundle": "projectInstallPackageBundle",
+      "bundleImport upload": "bundleImportUpload",
+      "bundleImport plan": "bundleImportPlan",
+      "bundleImport apply": "bundleImportApply",
+      "bundleImport discard": "bundleImportDiscard"
     },
     "compose": {
       "namespace list": "findNamespaces",

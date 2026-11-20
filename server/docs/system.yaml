@@ -69,6 +69,7 @@ tags:
       description: 'Comply submissions of a project: one obligation of a regime reported for a version and one of its AI systems'
     - name: Service desk
     - name: Project risk frameworks
+    - name: Import
     - name: Tenants
     - name: Data migration layer
 paths:
@@ -5764,6 +5765,130 @@ paths:
                                 variables:
                                     type: object
                                     description: variables
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/import/:
+        post:
+            operationId: bundleImport.upload
+            summary: Upload what is to be imported and open an import session on it; a bundle (.zip), a project package (.json), a namespace export (.zip of YAML) or a YAML file
+            tags:
+                - Import
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            properties:
+                                upload:
+                                    type: string
+                                    format: binary
+                                    description: The file to import
+                            required:
+                                - upload
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/import/{sessionID}:
+        delete:
+            operationId: bundleImport.discard
+            summary: Close the import session and delete its upload
+            tags:
+                - Import
+            parameters:
+                - name: sessionID
+                  in: path
+                  required: true
+                  description: Import session ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/import/{sessionID}/apply:
+        post:
+            operationId: bundleImport.apply
+            summary: Run the import session; everything is checked first and nothing is written when anything refuses
+            tags:
+                - Import
+            parameters:
+                - name: sessionID
+                  in: path
+                  required: true
+                  description: Import session ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                allowUnresolved:
+                                    type: boolean
+                                    description: Import references neither the import nor this instance holds as they are
+                                onExisting:
+                                    type: string
+                                    description: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow'
+                                prune:
+                                    type: boolean
+                                    description: Remove what the updated namespaces hold beyond the import
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/import/{sessionID}/plan:
+        post:
+            operationId: bundleImport.plan
+            summary: Report what the import session would do to each namespace, module, page, chart, workflow and project, and why it would be refused; writes nothing
+            tags:
+                - Import
+            parameters:
+                - name: sessionID
+                  in: path
+                  required: true
+                  description: Import session ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                allowUnresolved:
+                                    type: boolean
+                                    description: Import references neither the import nor this instance holds as they are
+                                onExisting:
+                                    type: string
+                                    description: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow'
+                                prune:
+                                    type: boolean
+                                    description: Remove what the updated namespaces hold beyond the import
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

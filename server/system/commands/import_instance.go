@@ -36,6 +36,10 @@ type (
 
 		// Envoy overrides how envoy merges, for the older flags
 		Envoy envoyx.EnvoyConfig
+
+		// Authorize refuses resources the caller may not write, before
+		// anything is checked against the store; nil allows everything
+		Authorize func(ctx context.Context, nodes envoyx.NodeSet, prune bool) error
 	}
 
 	// InstanceImportPlan is what loading an instance export would do
@@ -90,7 +94,7 @@ type (
 // Refusals lists everything that stops the import; empty when it can run
 func (p InstanceImportPlan) Refusals() (out []string) {
 	if p.FileRefusal != "" {
-		out = append(out, resourcesLabel(p.Manifest)+": "+p.FileRefusal)
+		out = append(out, p.Label+": "+p.FileRefusal)
 	}
 	for _, pr := range p.Projects {
 		if pr.Refusal != "" {
@@ -288,6 +292,12 @@ func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal
 		providers = append(providers, pp...)
 	}
 
+	if opt.Authorize != nil {
+		if err := opt.Authorize(ctx, nodes, opt.Prune); err != nil {
+			return ImportReport{}, err
+		}
+	}
+
 	partial := ex.partial()
 	if partial && opt.Prune {
 		return ImportReport{}, fmt.Errorf("a bundle of chosen resources leaves everything else as it is; import it without --prune")
@@ -417,6 +427,9 @@ func (ex *instanceExport) Plan(ctx context.Context, s store.Storer, dl dal.FullS
 func (ex *instanceExport) Run(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, pp ProjectPromoter, opt InstanceImportOptions) (InstanceImportResult, error) {
 	return runInstanceImport(ctx, s, dl, svc, pp, ex, opt)
 }
+
+// Manifest is the manifest of a bundle; empty for anything else
+func (ex *instanceExport) Manifest() bundle.Manifest { return ex.manifest }
 
 // Close releases what the import holds open
 func (ex *instanceExport) Close() { ex.close() }

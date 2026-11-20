@@ -130,6 +130,7 @@ type (
 		Clone(ctx context.Context, namespaceID uint64, dup *types.Namespace, decoder func() (envoyx.NodeSet, error)) (ns *types.Namespace, err error)
 		CloneFromStore(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, error)
 		CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, types.NamespaceCloneIDs, error)
+		AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, prune bool) error
 		ImportInit(ctx context.Context, f multipart.File, size int64) (namespaceImportSession, error)
 		ImportCheck(ctx context.Context, sessionID uint64, dup *types.Namespace, opt NamespaceImportOptions) (NamespaceImportReview, error)
 		ImportRun(ctx context.Context, sessionID uint64, dup *types.Namespace, opt NamespaceImportOptions) (ns *types.Namespace, err error)

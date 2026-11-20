@@ -91,6 +91,7 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewProjectSubmission(ProjectSubmission{}.New()).MountRoutes(r, attributeToProject)
 			handlers.NewProjectRequestDesk(ProjectRequestDesk{}.New()).MountRoutes(r)
 
+			handlers.NewBundleImport(BundleImport{}.New()).MountRoutes(r)
 			handlers.NewTenant(Tenant{}.New()).MountRoutes(r)
 
 			// Admin-authed chatbot preview API. Mirrors /api/widget/v1 but
