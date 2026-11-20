@@ -216,7 +216,13 @@ func (p userActionProps) Format(in string, err error) string {
 	}
 
 	if p.user == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{user}}", "user")
+		pairs = append(pairs, "{{user.handle}}", "user")
+		pairs = append(pairs, "{{user.email}}", "user")
+		pairs = append(pairs, "{{user.name}}", "user")
+		pairs = append(pairs, "{{user.username}}", "user")
+		pairs = append(pairs, "{{user.ID}}", "user")
 	} else {
 		// replacement for "{{user}}": its ID first, then the fields as defined
 		pairs = append(
@@ -239,7 +245,13 @@ func (p userActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.handle}}", "new")
+		pairs = append(pairs, "{{new.email}}", "new")
+		pairs = append(pairs, "{{new.name}}", "new")
+		pairs = append(pairs, "{{new.username}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -262,7 +274,13 @@ func (p userActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.handle}}", "update")
+		pairs = append(pairs, "{{update.email}}", "update")
+		pairs = append(pairs, "{{update.name}}", "update")
+		pairs = append(pairs, "{{update.username}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -285,7 +303,13 @@ func (p userActionProps) Format(in string, err error) string {
 	}
 
 	if p.existing == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{existing}}", "existing")
+		pairs = append(pairs, "{{existing.handle}}", "existing")
+		pairs = append(pairs, "{{existing.email}}", "existing")
+		pairs = append(pairs, "{{existing.name}}", "existing")
+		pairs = append(pairs, "{{existing.username}}", "existing")
+		pairs = append(pairs, "{{existing.ID}}", "existing")
 	} else {
 		// replacement for "{{existing}}": its ID first, then the fields as defined
 		pairs = append(
@@ -308,7 +332,17 @@ func (p userActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.userID}}", "filter")
+		pairs = append(pairs, "{{filter.roleID}}", "filter")
+		pairs = append(pairs, "{{filter.handle}}", "filter")
+		pairs = append(pairs, "{{filter.email}}", "filter")
+		pairs = append(pairs, "{{filter.username}}", "filter")
+		pairs = append(pairs, "{{filter.deleted}}", "filter")
+		pairs = append(pairs, "{{filter.suspended}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

@@ -182,7 +182,10 @@ func (p apigwRouteActionProps) Format(in string, err error) string {
 	}
 
 	if p.route == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{route}}", "route")
+		pairs = append(pairs, "{{route.endpoint}}", "route")
+		pairs = append(pairs, "{{route.ID}}", "route")
 	} else {
 		// replacement for "{{route}}": its ID first, then the fields as defined
 		pairs = append(
@@ -199,7 +202,10 @@ func (p apigwRouteActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.endpoint}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -216,7 +222,10 @@ func (p apigwRouteActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.endpoint}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -233,6 +242,7 @@ func (p apigwRouteActionProps) Format(in string, err error) string {
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined

@@ -190,7 +190,11 @@ func (p pageLayoutActionProps) Format(in string, err error) string {
 	}
 
 	if p.pageLayout == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{pageLayout}}", "page layout")
+		pairs = append(pairs, "{{pageLayout.handle}}", "page layout")
+		pairs = append(pairs, "{{pageLayout.ID}}", "page layout")
+		pairs = append(pairs, "{{pageLayout.namespaceID}}", "page layout")
 	} else {
 		// replacement for "{{pageLayout}}": its ID first, then the fields as defined
 		pairs = append(
@@ -209,7 +213,12 @@ func (p pageLayoutActionProps) Format(in string, err error) string {
 	}
 
 	if p.changed == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{changed}}", "changed")
+		pairs = append(pairs, "{{changed.handle}}", "changed")
+		pairs = append(pairs, "{{changed.ID}}", "changed")
+		pairs = append(pairs, "{{changed.namespaceID}}", "changed")
+		pairs = append(pairs, "{{changed.blocks}}", "changed")
 	} else {
 		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
@@ -230,7 +239,13 @@ func (p pageLayoutActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.handle}}", "filter")
+		pairs = append(pairs, "{{filter.namespaceID}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
+		pairs = append(pairs, "{{filter.limit}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
@@ -253,7 +268,10 @@ func (p pageLayoutActionProps) Format(in string, err error) string {
 	}
 
 	if p.namespace == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{namespace}}", "namespace")
+		pairs = append(pairs, "{{namespace.slug}}", "namespace")
+		pairs = append(pairs, "{{namespace.ID}}", "namespace")
 	} else {
 		// replacement for "{{namespace}}": its ID first, then the fields as defined
 		pairs = append(

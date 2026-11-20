@@ -185,7 +185,11 @@ func (p projectRiskFrameworkActionProps) Format(in string, err error) string {
 	}
 
 	if p.projectRiskFramework == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{projectRiskFramework}}", "project risk framework")
+		pairs = append(pairs, "{{projectRiskFramework.name}}", "project risk framework")
+		pairs = append(pairs, "{{projectRiskFramework.handle}}", "project risk framework")
+		pairs = append(pairs, "{{projectRiskFramework.ID}}", "project risk framework")
 	} else {
 		// replacement for "{{projectRiskFramework}}": its ID first, then the fields as defined
 		pairs = append(
@@ -204,7 +208,11 @@ func (p projectRiskFrameworkActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.name}}", "new")
+		pairs = append(pairs, "{{new.handle}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -223,7 +231,11 @@ func (p projectRiskFrameworkActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.name}}", "update")
+		pairs = append(pairs, "{{update.handle}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -242,6 +254,7 @@ func (p projectRiskFrameworkActionProps) Format(in string, err error) string {
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined

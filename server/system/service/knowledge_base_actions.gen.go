@@ -185,7 +185,10 @@ func (p knowledgeBaseActionProps) Format(in string, err error) string {
 	}
 
 	if p.knowledgeBase == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{knowledgeBase}}", "knowledge base")
+		pairs = append(pairs, "{{knowledgeBase.handle}}", "knowledge base")
+		pairs = append(pairs, "{{knowledgeBase.ID}}", "knowledge base")
 	} else {
 		// replacement for "{{knowledgeBase}}": its ID first, then the fields as defined
 		pairs = append(
@@ -202,7 +205,10 @@ func (p knowledgeBaseActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.handle}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -219,7 +225,10 @@ func (p knowledgeBaseActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.handle}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -236,7 +245,11 @@ func (p knowledgeBaseActionProps) Format(in string, err error) string {
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
+		pairs = append(pairs, "{{search.knowledgeBaseID}}", "search")
+		pairs = append(pairs, "{{search.handle}}", "search")
+		pairs = append(pairs, "{{search.deleted}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(

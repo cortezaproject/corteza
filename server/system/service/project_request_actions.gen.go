@@ -285,7 +285,10 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 	}
 
 	if p.projectRequest == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{projectRequest}}", "project request")
+		pairs = append(pairs, "{{projectRequest.title}}", "project request")
+		pairs = append(pairs, "{{projectRequest.ID}}", "project request")
 	} else {
 		// replacement for "{{projectRequest}}": its ID first, then the fields as defined
 		pairs = append(
@@ -302,7 +305,10 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.title}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -319,7 +325,10 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.title}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -336,6 +345,7 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined
@@ -349,7 +359,10 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 	}
 
 	if p.version == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{version}}", "version")
+		pairs = append(pairs, "{{version.handle}}", "version")
+		pairs = append(pairs, "{{version.ID}}", "version")
 	} else {
 		// replacement for "{{version}}": its ID first, then the fields as defined
 		pairs = append(

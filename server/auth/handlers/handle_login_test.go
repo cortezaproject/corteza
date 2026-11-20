@@ -136,7 +136,7 @@ func Test_loginProc(t *testing.T) {
 		},
 		{
 			name:    "credentials linked to invalid user",
-			payload: map[string]string{"email": "mockuser@example.tld", "error": "credentials {{credentials.kind}} linked to disabled or deleted user user"},
+			payload: map[string]string{"email": "mockuser@example.tld", "error": "credentials credentials linked to disabled or deleted user user"},
 			alerts:  []request.Alert(nil),
 			link:    GetLinks().Login,
 			fn: func(*settings.Settings) {

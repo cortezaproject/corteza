@@ -195,7 +195,12 @@ func (p resourceTranslationActionProps) Format(in string, err error) string {
 	}
 
 	if p.resourceTranslation == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{resourceTranslation}}", "resource translation")
+		pairs = append(pairs, "{{resourceTranslation.lang}}", "resource translation")
+		pairs = append(pairs, "{{resourceTranslation.resource}}", "resource translation")
+		pairs = append(pairs, "{{resourceTranslation.K}}", "resource translation")
+		pairs = append(pairs, "{{resourceTranslation.ID}}", "resource translation")
 	} else {
 		// replacement for "{{resourceTranslation}}": its ID first, then the fields as defined
 		pairs = append(
@@ -216,7 +221,12 @@ func (p resourceTranslationActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.lang}}", "new")
+		pairs = append(pairs, "{{new.resource}}", "new")
+		pairs = append(pairs, "{{new.K}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -237,7 +247,12 @@ func (p resourceTranslationActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.lang}}", "update")
+		pairs = append(pairs, "{{update.resource}}", "update")
+		pairs = append(pairs, "{{update.K}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -258,7 +273,15 @@ func (p resourceTranslationActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.translationID}}", "filter")
+		pairs = append(pairs, "{{filter.lang}}", "filter")
+		pairs = append(pairs, "{{filter.resource}}", "filter")
+		pairs = append(pairs, "{{filter.resourceType}}", "filter")
+		pairs = append(pairs, "{{filter.ownerID}}", "filter")
+		pairs = append(pairs, "{{filter.deleted}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

@@ -199,7 +199,13 @@ func (p reminderActionProps) Format(in string, err error) string {
 	}
 
 	if p.reminder == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{reminder}}", "reminder")
+		pairs = append(pairs, "{{reminder.resource}}", "reminder")
+		pairs = append(pairs, "{{reminder.ID}}", "reminder")
+		pairs = append(pairs, "{{reminder.assignedTo}}", "reminder")
+		pairs = append(pairs, "{{reminder.assignedBy}}", "reminder")
+		pairs = append(pairs, "{{reminder.remindAt}}", "reminder")
 	} else {
 		// replacement for "{{reminder}}": its ID first, then the fields as defined
 		pairs = append(
@@ -222,7 +228,13 @@ func (p reminderActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.resource}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
+		pairs = append(pairs, "{{new.assignedTo}}", "new")
+		pairs = append(pairs, "{{new.assignedBy}}", "new")
+		pairs = append(pairs, "{{new.remindAt}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -245,7 +257,13 @@ func (p reminderActionProps) Format(in string, err error) string {
 	}
 
 	if p.updated == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{updated}}", "updated")
+		pairs = append(pairs, "{{updated.resource}}", "updated")
+		pairs = append(pairs, "{{updated.ID}}", "updated")
+		pairs = append(pairs, "{{updated.assignedTo}}", "updated")
+		pairs = append(pairs, "{{updated.assignedBy}}", "updated")
+		pairs = append(pairs, "{{updated.remindAt}}", "updated")
 	} else {
 		// replacement for "{{updated}}": its ID first, then the fields as defined
 		pairs = append(
@@ -268,7 +286,16 @@ func (p reminderActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.resource}}", "filter")
+		pairs = append(pairs, "{{filter.reminderID}}", "filter")
+		pairs = append(pairs, "{{filter.assignedTo}}", "filter")
+		pairs = append(pairs, "{{filter.scheduledFrom}}", "filter")
+		pairs = append(pairs, "{{filter.scheduledUntil}}", "filter")
+		pairs = append(pairs, "{{filter.excludeDismissed}}", "filter")
+		pairs = append(pairs, "{{filter.scheduledOnly}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

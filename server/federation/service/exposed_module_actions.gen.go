@@ -219,7 +219,12 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.module == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{module}}", "module")
+		pairs = append(pairs, "{{module.ID}}", "module")
+		pairs = append(pairs, "{{module.ComposeNamespaceID}}", "module")
+		pairs = append(pairs, "{{module.ComposeModuleID}}", "module")
+		pairs = append(pairs, "{{module.NodeID}}", "module")
 	} else {
 		// replacement for "{{module}}": its ID first, then the fields as defined
 		pairs = append(
@@ -240,7 +245,12 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
+		pairs = append(pairs, "{{update.ComposeNamespaceID}}", "update")
+		pairs = append(pairs, "{{update.ComposeModuleID}}", "update")
+		pairs = append(pairs, "{{update.NodeID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -261,7 +271,12 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.create == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{create}}", "create")
+		pairs = append(pairs, "{{create.ID}}", "create")
+		pairs = append(pairs, "{{create.ComposeNamespaceID}}", "create")
+		pairs = append(pairs, "{{create.ComposeModuleID}}", "create")
+		pairs = append(pairs, "{{create.NodeID}}", "create")
 	} else {
 		// replacement for "{{create}}": its ID first, then the fields as defined
 		pairs = append(
@@ -282,7 +297,12 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.delete == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{delete}}", "delete")
+		pairs = append(pairs, "{{delete.ID}}", "delete")
+		pairs = append(pairs, "{{delete.ComposeNamespaceID}}", "delete")
+		pairs = append(pairs, "{{delete.ComposeModuleID}}", "delete")
+		pairs = append(pairs, "{{delete.NodeID}}", "delete")
 	} else {
 		// replacement for "{{delete}}": its ID first, then the fields as defined
 		pairs = append(
@@ -303,7 +323,11 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
+		pairs = append(pairs, "{{filter.limit}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
@@ -322,7 +346,10 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.node == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{node}}", "node")
+		pairs = append(pairs, "{{node.ID}}", "node")
+		pairs = append(pairs, "{{node.Name}}", "node")
 	} else {
 		// replacement for "{{node}}": its ID first, then the fields as defined
 		pairs = append(

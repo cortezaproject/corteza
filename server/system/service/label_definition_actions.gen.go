@@ -185,7 +185,10 @@ func (p labelDefinitionActionProps) Format(in string, err error) string {
 	}
 
 	if p.labelDefinition == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{labelDefinition}}", "label definition")
+		pairs = append(pairs, "{{labelDefinition.key}}", "label definition")
+		pairs = append(pairs, "{{labelDefinition.ID}}", "label definition")
 	} else {
 		// replacement for "{{labelDefinition}}": its ID first, then the fields as defined
 		pairs = append(
@@ -202,7 +205,10 @@ func (p labelDefinitionActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.key}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -219,7 +225,10 @@ func (p labelDefinitionActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.key}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -236,7 +245,11 @@ func (p labelDefinitionActionProps) Format(in string, err error) string {
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
+		pairs = append(pairs, "{{search.labelDefinitionID}}", "search")
+		pairs = append(pairs, "{{search.projectID}}", "search")
+		pairs = append(pairs, "{{search.deleted}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(

@@ -145,7 +145,10 @@ func (p settingsActionProps) Format(in string, err error) string {
 	}
 
 	if p.settings == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{settings}}", "settings")
+		pairs = append(pairs, "{{settings.name}}", "settings")
+		pairs = append(pairs, "{{settings.value}}", "settings")
 	} else {
 		// replacement for "{{settings}}": its ID first, then the fields as defined
 		pairs = append(

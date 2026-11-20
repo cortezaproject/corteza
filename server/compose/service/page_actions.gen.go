@@ -200,7 +200,13 @@ func (p pageActionProps) Format(in string, err error) string {
 	}
 
 	if p.page == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{page}}", "page")
+		pairs = append(pairs, "{{page.title}}", "page")
+		pairs = append(pairs, "{{page.handle}}", "page")
+		pairs = append(pairs, "{{page.ID}}", "page")
+		pairs = append(pairs, "{{page.namespaceID}}", "page")
+		pairs = append(pairs, "{{page.moduleID}}", "page")
 	} else {
 		// replacement for "{{page}}": its ID first, then the fields as defined
 		pairs = append(
@@ -223,7 +229,17 @@ func (p pageActionProps) Format(in string, err error) string {
 	}
 
 	if p.changed == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{changed}}", "changed")
+		pairs = append(pairs, "{{changed.title}}", "changed")
+		pairs = append(pairs, "{{changed.handle}}", "changed")
+		pairs = append(pairs, "{{changed.ID}}", "changed")
+		pairs = append(pairs, "{{changed.namespaceID}}", "changed")
+		pairs = append(pairs, "{{changed.description}}", "changed")
+		pairs = append(pairs, "{{changed.moduleID}}", "changed")
+		pairs = append(pairs, "{{changed.blocks}}", "changed")
+		pairs = append(pairs, "{{changed.visible}}", "changed")
+		pairs = append(pairs, "{{changed.weight}}", "changed")
 	} else {
 		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
@@ -254,7 +270,15 @@ func (p pageActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.handle}}", "filter")
+		pairs = append(pairs, "{{filter.root}}", "filter")
+		pairs = append(pairs, "{{filter.namespaceID}}", "filter")
+		pairs = append(pairs, "{{filter.parentID}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
+		pairs = append(pairs, "{{filter.limit}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
@@ -281,7 +305,11 @@ func (p pageActionProps) Format(in string, err error) string {
 	}
 
 	if p.namespace == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{namespace}}", "namespace")
+		pairs = append(pairs, "{{namespace.name}}", "namespace")
+		pairs = append(pairs, "{{namespace.slug}}", "namespace")
+		pairs = append(pairs, "{{namespace.ID}}", "namespace")
 	} else {
 		// replacement for "{{namespace}}": its ID first, then the fields as defined
 		pairs = append(

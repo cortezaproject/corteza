@@ -185,7 +185,10 @@ func (p moduleMappingActionProps) Format(in string, err error) string {
 	}
 
 	if p.created == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{created}}", "created")
+		pairs = append(pairs, "{{created.FederationModuleID}}", "created")
+		pairs = append(pairs, "{{created.ComposeModuleID}}", "created")
 	} else {
 		// replacement for "{{created}}": its ID first, then the fields as defined
 		pairs = append(
@@ -202,7 +205,10 @@ func (p moduleMappingActionProps) Format(in string, err error) string {
 	}
 
 	if p.mapping == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{mapping}}", "mapping")
+		pairs = append(pairs, "{{mapping.FederationModuleID}}", "mapping")
+		pairs = append(pairs, "{{mapping.ComposeModuleID}}", "mapping")
 	} else {
 		// replacement for "{{mapping}}": its ID first, then the fields as defined
 		pairs = append(
@@ -219,7 +225,10 @@ func (p moduleMappingActionProps) Format(in string, err error) string {
 	}
 
 	if p.changed == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{changed}}", "changed")
+		pairs = append(pairs, "{{changed.FederationModuleID}}", "changed")
+		pairs = append(pairs, "{{changed.ComposeModuleID}}", "changed")
 	} else {
 		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
@@ -236,7 +245,11 @@ func (p moduleMappingActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
+		pairs = append(pairs, "{{filter.limit}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

@@ -196,7 +196,13 @@ func (p notificationActionProps) Format(in string, err error) string {
 	}
 
 	if p.notification == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{notification}}", "notification")
+		pairs = append(pairs, "{{notification.ID}}", "notification")
+		pairs = append(pairs, "{{notification.recipient}}", "notification")
+		pairs = append(pairs, "{{notification.createdBy}}", "notification")
+		pairs = append(pairs, "{{notification.kind}}", "notification")
+		pairs = append(pairs, "{{notification.config}}", "notification")
 	} else {
 		// replacement for "{{notification}}": its ID first, then the fields as defined
 		pairs = append(
@@ -219,7 +225,13 @@ func (p notificationActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
+		pairs = append(pairs, "{{new.recipient}}", "new")
+		pairs = append(pairs, "{{new.createdBy}}", "new")
+		pairs = append(pairs, "{{new.kind}}", "new")
+		pairs = append(pairs, "{{new.config}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -242,7 +254,13 @@ func (p notificationActionProps) Format(in string, err error) string {
 	}
 
 	if p.updated == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{updated}}", "updated")
+		pairs = append(pairs, "{{updated.ID}}", "updated")
+		pairs = append(pairs, "{{updated.recipient}}", "updated")
+		pairs = append(pairs, "{{updated.createdBy}}", "updated")
+		pairs = append(pairs, "{{updated.kind}}", "updated")
+		pairs = append(pairs, "{{updated.config}}", "updated")
 	} else {
 		// replacement for "{{updated}}": its ID first, then the fields as defined
 		pairs = append(
@@ -265,7 +283,13 @@ func (p notificationActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.notificationID}}", "filter")
+		pairs = append(pairs, "{{filter.recipient}}", "filter")
+		pairs = append(pairs, "{{filter.kind}}", "filter")
+		pairs = append(pairs, "{{filter.read}}", "filter")
+		pairs = append(pairs, "{{filter.deleted}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

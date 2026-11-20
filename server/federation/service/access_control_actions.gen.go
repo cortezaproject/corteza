@@ -147,7 +147,12 @@ func (p accessControlActionProps) Format(in string, err error) string {
 	}
 
 	if p.rule == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{rule}}", "rule")
+		pairs = append(pairs, "{{rule.operation}}", "rule")
+		pairs = append(pairs, "{{rule.roleID}}", "rule")
+		pairs = append(pairs, "{{rule.access}}", "rule")
+		pairs = append(pairs, "{{rule.resource}}", "rule")
 	} else {
 		// replacement for "{{rule}}": its ID first, then the fields as defined
 		pairs = append(

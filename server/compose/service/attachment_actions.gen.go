@@ -265,7 +265,16 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{url}}", fns(p.url))
 
 	if p.attachment == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{attachment}}", "attachment")
+		pairs = append(pairs, "{{attachment.name}}", "attachment")
+		pairs = append(pairs, "{{attachment.kind}}", "attachment")
+		pairs = append(pairs, "{{attachment.url}}", "attachment")
+		pairs = append(pairs, "{{attachment.previewUrl}}", "attachment")
+		pairs = append(pairs, "{{attachment.meta}}", "attachment")
+		pairs = append(pairs, "{{attachment.ownerID}}", "attachment")
+		pairs = append(pairs, "{{attachment.ID}}", "attachment")
+		pairs = append(pairs, "{{attachment.namespaceID}}", "attachment")
 	} else {
 		// replacement for "{{attachment}}": its ID first, then the fields as defined
 		pairs = append(
@@ -294,7 +303,11 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.filter}}", "filter")
+		pairs = append(pairs, "{{filter.kind}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
@@ -313,7 +326,11 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	}
 
 	if p.namespace == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{namespace}}", "namespace")
+		pairs = append(pairs, "{{namespace.name}}", "namespace")
+		pairs = append(pairs, "{{namespace.slug}}", "namespace")
+		pairs = append(pairs, "{{namespace.ID}}", "namespace")
 	} else {
 		// replacement for "{{namespace}}": its ID first, then the fields as defined
 		pairs = append(
@@ -332,7 +349,11 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	}
 
 	if p.record == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{record}}", "record")
+		pairs = append(pairs, "{{record.ID}}", "record")
+		pairs = append(pairs, "{{record.moduleID}}", "record")
+		pairs = append(pairs, "{{record.namespaceID}}", "record")
 	} else {
 		// replacement for "{{record}}": its ID first, then the fields as defined
 		pairs = append(
@@ -351,7 +372,11 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	}
 
 	if p.page == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{page}}", "page")
+		pairs = append(pairs, "{{page.handle}}", "page")
+		pairs = append(pairs, "{{page.title}}", "page")
+		pairs = append(pairs, "{{page.ID}}", "page")
 	} else {
 		// replacement for "{{page}}": its ID first, then the fields as defined
 		pairs = append(
@@ -370,7 +395,11 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	}
 
 	if p.module == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{module}}", "module")
+		pairs = append(pairs, "{{module.handle}}", "module")
+		pairs = append(pairs, "{{module.name}}", "module")
+		pairs = append(pairs, "{{module.ID}}", "module")
 	} else {
 		// replacement for "{{module}}": its ID first, then the fields as defined
 		pairs = append(

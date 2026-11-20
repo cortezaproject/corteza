@@ -180,7 +180,12 @@ func (p nodeActionProps) Format(in string, err error) string {
 	}
 
 	if p.node == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{node}}", "node")
+		pairs = append(pairs, "{{node.Name}}", "node")
+		pairs = append(pairs, "{{node.BaseURL}}", "node")
+		pairs = append(pairs, "{{node.ID}}", "node")
+		pairs = append(pairs, "{{node.Status}}", "node")
 	} else {
 		// replacement for "{{node}}": its ID first, then the fields as defined
 		pairs = append(
@@ -203,7 +208,10 @@ func (p nodeActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{email}}", fns(p.email))
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.status}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

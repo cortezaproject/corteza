@@ -186,7 +186,10 @@ func (p applicationActionProps) Format(in string, err error) string {
 	}
 
 	if p.application == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{application}}", "application")
+		pairs = append(pairs, "{{application.name}}", "application")
+		pairs = append(pairs, "{{application.ID}}", "application")
 	} else {
 		// replacement for "{{application}}": its ID first, then the fields as defined
 		pairs = append(
@@ -203,7 +206,10 @@ func (p applicationActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.name}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -220,7 +226,10 @@ func (p applicationActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.name}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -237,7 +246,12 @@ func (p applicationActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.name}}", "filter")
+		pairs = append(pairs, "{{filter.deleted}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

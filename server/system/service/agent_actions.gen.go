@@ -292,7 +292,10 @@ func (p agentActionProps) Format(in string, err error) string {
 	}
 
 	if p.agent == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{agent}}", "agent")
+		pairs = append(pairs, "{{agent.handle}}", "agent")
+		pairs = append(pairs, "{{agent.ID}}", "agent")
 	} else {
 		// replacement for "{{agent}}": its ID first, then the fields as defined
 		pairs = append(
@@ -309,7 +312,10 @@ func (p agentActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.handle}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -326,7 +332,10 @@ func (p agentActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.handle}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -343,6 +352,7 @@ func (p agentActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined

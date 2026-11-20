@@ -195,7 +195,10 @@ func (p chatActionProps) Format(in string, err error) string {
 	}
 
 	if p.room == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{room}}", "room")
+		pairs = append(pairs, "{{room.kind}}", "room")
+		pairs = append(pairs, "{{room.ID}}", "room")
 	} else {
 		// replacement for "{{room}}": its ID first, then the fields as defined
 		pairs = append(

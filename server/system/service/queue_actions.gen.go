@@ -184,7 +184,10 @@ func (p queueActionProps) Format(in string, err error) string {
 	}
 
 	if p.queue == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{queue}}", "queue")
+		pairs = append(pairs, "{{queue.queue}}", "queue")
+		pairs = append(pairs, "{{queue.ID}}", "queue")
 	} else {
 		// replacement for "{{queue}}": its ID first, then the fields as defined
 		pairs = append(
@@ -201,7 +204,11 @@ func (p queueActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.queue}}", "new")
+		pairs = append(pairs, "{{new.consumer}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -220,7 +227,11 @@ func (p queueActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.queue}}", "update")
+		pairs = append(pairs, "{{update.consumer}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -239,6 +250,7 @@ func (p queueActionProps) Format(in string, err error) string {
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined

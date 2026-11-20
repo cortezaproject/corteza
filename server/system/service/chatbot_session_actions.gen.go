@@ -171,7 +171,11 @@ func (p chatbotSessionActionProps) Format(in string, err error) string {
 	}
 
 	if p.session == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{session}}", "session")
+		pairs = append(pairs, "{{session.ID}}", "session")
+		pairs = append(pairs, "{{session.ChatbotID}}", "session")
+		pairs = append(pairs, "{{session.Status}}", "session")
 	} else {
 		// replacement for "{{session}}": its ID first, then the fields as defined
 		pairs = append(
@@ -190,7 +194,11 @@ func (p chatbotSessionActionProps) Format(in string, err error) string {
 	}
 
 	if p.handoff == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{handoff}}", "handoff")
+		pairs = append(pairs, "{{handoff.ID}}", "handoff")
+		pairs = append(pairs, "{{handoff.SessionID}}", "handoff")
+		pairs = append(pairs, "{{handoff.Status}}", "handoff")
 	} else {
 		// replacement for "{{handoff}}": its ID first, then the fields as defined
 		pairs = append(
@@ -209,6 +217,7 @@ func (p chatbotSessionActionProps) Format(in string, err error) string {
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined

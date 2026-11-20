@@ -178,7 +178,11 @@ func (p {{ $.Service }}ActionProps) Format(in string, err error) string {
 	{{- else }}
 
 	if p.{{ $prop.Name }} == nil {
+        // a subject that was never set reads as its noun, and so does each of its fields
         pairs = append(pairs, "{{"{{"}}{{ $prop.Name }}}}", "{{ $prop.Name | snakecase | replace "_" " " }}")
+    {{- range $f := $prop.Fields }}
+        pairs = append(pairs, "{{"{{"}}{{ $prop.Name }}.{{ $f }}}}", "{{ $prop.Name | snakecase | replace "_" " " }}")
+    {{- end }}
 	} else {
 	    // replacement for "{{"{{"}}{{ $prop.Name }}}}": its ID first, then the fields as defined
         pairs = append(

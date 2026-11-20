@@ -57,3 +57,19 @@ func TestRecordAction_FailureSubject(t *testing.T) {
 	att := attachmentActionProps{attachment: &types.Attachment{ID: 5}}
 	require.Equal(t, "deleted attachment 5", att.Format("deleted {{attachment}}", nil))
 }
+
+// A message that names a field of a subject nobody set reads as the subject's
+// noun, never as the placeholder; a set subject still gives the field.
+func TestActionProps_FieldOfAMissingSubject(t *testing.T) {
+	msg := "credentials {{credentials.kind}} linked to {{user.handle}} in {{role.name}}"
+
+	require.Equal(t, "credentials credentials linked to user in role", authActionProps{}.Format(msg, nil))
+
+	set := authActionProps{
+		credentials: &types.Credential{Kind: "password"},
+		user:        &types.User{Handle: "wren"},
+		role:        &types.Role{Name: "Keepers"},
+	}
+	require.Equal(t, "credentials password linked to wren in Keepers", set.Format(msg, nil))
+	require.NotContains(t, authActionProps{user: &types.User{Handle: "wren"}}.Format(msg, nil), "{{")
+}

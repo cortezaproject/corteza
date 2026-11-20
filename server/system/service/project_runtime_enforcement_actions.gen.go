@@ -245,7 +245,10 @@ func (p projectRuntimeEnforcementActionProps) Format(in string, err error) strin
 	}
 
 	if p.projectRuntimeEnforcement == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{projectRuntimeEnforcement}}", "project runtime enforcement")
+		pairs = append(pairs, "{{projectRuntimeEnforcement.title}}", "project runtime enforcement")
+		pairs = append(pairs, "{{projectRuntimeEnforcement.ID}}", "project runtime enforcement")
 	} else {
 		// replacement for "{{projectRuntimeEnforcement}}": its ID first, then the fields as defined
 		pairs = append(
@@ -262,7 +265,10 @@ func (p projectRuntimeEnforcementActionProps) Format(in string, err error) strin
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.title}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -279,7 +285,10 @@ func (p projectRuntimeEnforcementActionProps) Format(in string, err error) strin
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.title}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -296,6 +305,7 @@ func (p projectRuntimeEnforcementActionProps) Format(in string, err error) strin
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined
@@ -309,7 +319,10 @@ func (p projectRuntimeEnforcementActionProps) Format(in string, err error) strin
 	}
 
 	if p.agent == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{agent}}", "agent")
+		pairs = append(pairs, "{{agent.handle}}", "agent")
+		pairs = append(pairs, "{{agent.ID}}", "agent")
 	} else {
 		// replacement for "{{agent}}": its ID first, then the fields as defined
 		pairs = append(

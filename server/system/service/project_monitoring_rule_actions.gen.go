@@ -212,7 +212,10 @@ func (p projectMonitoringRuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.projectMonitoringRule == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{projectMonitoringRule}}", "project monitoring rule")
+		pairs = append(pairs, "{{projectMonitoringRule.name}}", "project monitoring rule")
+		pairs = append(pairs, "{{projectMonitoringRule.ID}}", "project monitoring rule")
 	} else {
 		// replacement for "{{projectMonitoringRule}}": its ID first, then the fields as defined
 		pairs = append(
@@ -229,7 +232,10 @@ func (p projectMonitoringRuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.name}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -246,7 +252,10 @@ func (p projectMonitoringRuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.name}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -263,6 +272,7 @@ func (p projectMonitoringRuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined

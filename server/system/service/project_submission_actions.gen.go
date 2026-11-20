@@ -186,7 +186,10 @@ func (p projectSubmissionActionProps) Format(in string, err error) string {
 	}
 
 	if p.projectSubmission == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{projectSubmission}}", "project submission")
+		pairs = append(pairs, "{{projectSubmission.obligation}}", "project submission")
+		pairs = append(pairs, "{{projectSubmission.ID}}", "project submission")
 	} else {
 		// replacement for "{{projectSubmission}}": its ID first, then the fields as defined
 		pairs = append(
@@ -203,6 +206,7 @@ func (p projectSubmissionActionProps) Format(in string, err error) string {
 	}
 
 	if p.search == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{search}}", "search")
 	} else {
 		// replacement for "{{search}}": its ID first, then the fields as defined

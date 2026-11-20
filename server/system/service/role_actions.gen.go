@@ -249,7 +249,12 @@ func (p roleActionProps) Format(in string, err error) string {
 	}
 
 	if p.member == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{member}}", "member")
+		pairs = append(pairs, "{{member.handle}}", "member")
+		pairs = append(pairs, "{{member.email}}", "member")
+		pairs = append(pairs, "{{member.name}}", "member")
+		pairs = append(pairs, "{{member.ID}}", "member")
 	} else {
 		// replacement for "{{member}}": its ID first, then the fields as defined
 		pairs = append(
@@ -270,7 +275,10 @@ func (p roleActionProps) Format(in string, err error) string {
 	}
 
 	if p.group == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{group}}", "group")
+		pairs = append(pairs, "{{group.handle}}", "group")
+		pairs = append(pairs, "{{group.ID}}", "group")
 	} else {
 		// replacement for "{{group}}": its ID first, then the fields as defined
 		pairs = append(
@@ -287,7 +295,11 @@ func (p roleActionProps) Format(in string, err error) string {
 	}
 
 	if p.role == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{role}}", "role")
+		pairs = append(pairs, "{{role.handle}}", "role")
+		pairs = append(pairs, "{{role.name}}", "role")
+		pairs = append(pairs, "{{role.ID}}", "role")
 	} else {
 		// replacement for "{{role}}": its ID first, then the fields as defined
 		pairs = append(
@@ -306,7 +318,11 @@ func (p roleActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.handle}}", "new")
+		pairs = append(pairs, "{{new.name}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -325,7 +341,11 @@ func (p roleActionProps) Format(in string, err error) string {
 	}
 
 	if p.update == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{update}}", "update")
+		pairs = append(pairs, "{{update.handle}}", "update")
+		pairs = append(pairs, "{{update.name}}", "update")
+		pairs = append(pairs, "{{update.ID}}", "update")
 	} else {
 		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
@@ -344,7 +364,11 @@ func (p roleActionProps) Format(in string, err error) string {
 	}
 
 	if p.existing == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{existing}}", "existing")
+		pairs = append(pairs, "{{existing.handle}}", "existing")
+		pairs = append(pairs, "{{existing.name}}", "existing")
+		pairs = append(pairs, "{{existing.ID}}", "existing")
 	} else {
 		// replacement for "{{existing}}": its ID first, then the fields as defined
 		pairs = append(
@@ -363,7 +387,11 @@ func (p roleActionProps) Format(in string, err error) string {
 	}
 
 	if p.target == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{target}}", "target")
+		pairs = append(pairs, "{{target.handle}}", "target")
+		pairs = append(pairs, "{{target.name}}", "target")
+		pairs = append(pairs, "{{target.ID}}", "target")
 	} else {
 		// replacement for "{{target}}": its ID first, then the fields as defined
 		pairs = append(
@@ -382,7 +410,16 @@ func (p roleActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.roleID}}", "filter")
+		pairs = append(pairs, "{{filter.memberID}}", "filter")
+		pairs = append(pairs, "{{filter.handle}}", "filter")
+		pairs = append(pairs, "{{filter.name}}", "filter")
+		pairs = append(pairs, "{{filter.deleted}}", "filter")
+		pairs = append(pairs, "{{filter.archived}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

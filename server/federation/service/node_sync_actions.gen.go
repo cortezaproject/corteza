@@ -159,7 +159,12 @@ func (p nodeSyncActionProps) Format(in string, err error) string {
 	}
 
 	if p.nodeSync == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{nodeSync}}", "node sync")
+		pairs = append(pairs, "{{nodeSync.NodeID}}", "node sync")
+		pairs = append(pairs, "{{nodeSync.SyncStatus}}", "node sync")
+		pairs = append(pairs, "{{nodeSync.SyncType}}", "node sync")
+		pairs = append(pairs, "{{nodeSync.TimeOfAction}}", "node sync")
 	} else {
 		// replacement for "{{nodeSync}}": its ID first, then the fields as defined
 		pairs = append(
@@ -180,7 +185,9 @@ func (p nodeSyncActionProps) Format(in string, err error) string {
 	}
 
 	if p.nodeSyncFilter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{nodeSyncFilter}}", "node sync filter")
+		pairs = append(pairs, "{{nodeSyncFilter.Query}}", "node sync filter")
 	} else {
 		// replacement for "{{nodeSyncFilter}}": its ID first, then the fields as defined
 		pairs = append(

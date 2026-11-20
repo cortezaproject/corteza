@@ -198,7 +198,12 @@ func (p namespaceActionProps) Format(in string, err error) string {
 	}
 
 	if p.namespace == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{namespace}}", "namespace")
+		pairs = append(pairs, "{{namespace.name}}", "namespace")
+		pairs = append(pairs, "{{namespace.slug}}", "namespace")
+		pairs = append(pairs, "{{namespace.ID}}", "namespace")
+		pairs = append(pairs, "{{namespace.enabled}}", "namespace")
 	} else {
 		// replacement for "{{namespace}}": its ID first, then the fields as defined
 		pairs = append(
@@ -219,7 +224,13 @@ func (p namespaceActionProps) Format(in string, err error) string {
 	}
 
 	if p.changed == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{changed}}", "changed")
+		pairs = append(pairs, "{{changed.name}}", "changed")
+		pairs = append(pairs, "{{changed.slug}}", "changed")
+		pairs = append(pairs, "{{changed.ID}}", "changed")
+		pairs = append(pairs, "{{changed.meta}}", "changed")
+		pairs = append(pairs, "{{changed.enabled}}", "changed")
 	} else {
 		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
@@ -244,7 +255,12 @@ func (p namespaceActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{refused}}", fns(p.refused))
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.slug}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
+		pairs = append(pairs, "{{filter.limit}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

@@ -183,7 +183,9 @@ func (p sharedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.module == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{module}}", "module")
+		pairs = append(pairs, "{{module.ID}}", "module")
 	} else {
 		// replacement for "{{module}}": its ID first, then the fields as defined
 		pairs = append(
@@ -198,7 +200,9 @@ func (p sharedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.changed == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{changed}}", "changed")
+		pairs = append(pairs, "{{changed.ID}}", "changed")
 	} else {
 		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
@@ -213,7 +217,11 @@ func (p sharedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
+		pairs = append(pairs, "{{filter.limit}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
@@ -232,7 +240,10 @@ func (p sharedModuleActionProps) Format(in string, err error) string {
 	}
 
 	if p.node == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{node}}", "node")
+		pairs = append(pairs, "{{node.ID}}", "node")
+		pairs = append(pairs, "{{node.Name}}", "node")
 	} else {
 		// replacement for "{{node}}": its ID first, then the fields as defined
 		pairs = append(

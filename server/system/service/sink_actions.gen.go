@@ -193,7 +193,14 @@ func (p sinkActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{sinkParams}}", fns(p.sinkParams))
 
 	if p.mailHeader == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{mailHeader}}", "mail header")
+		pairs = append(pairs, "{{mailHeader.to}}", "mail header")
+		pairs = append(pairs, "{{mailHeader.CC}}", "mail header")
+		pairs = append(pairs, "{{mailHeader.BCC}}", "mail header")
+		pairs = append(pairs, "{{mailHeader.from}}", "mail header")
+		pairs = append(pairs, "{{mailHeader.replyTo}}", "mail header")
+		pairs = append(pairs, "{{mailHeader.raw}}", "mail header")
 	} else {
 		// replacement for "{{mailHeader}}": its ID first, then the fields as defined
 		pairs = append(

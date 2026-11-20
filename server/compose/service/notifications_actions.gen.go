@@ -190,7 +190,15 @@ func (p notificationActionProps) Format(in string, err error) string {
 	}
 
 	if p.mail == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{mail}}", "mail")
+		pairs = append(pairs, "{{mail.subject}}", "mail")
+		pairs = append(pairs, "{{mail.to}}", "mail")
+		pairs = append(pairs, "{{mail.cc}}", "mail")
+		pairs = append(pairs, "{{mail.replyTo}}", "mail")
+		pairs = append(pairs, "{{mail.contentPlain}}", "mail")
+		pairs = append(pairs, "{{mail.contentHTML}}", "mail")
+		pairs = append(pairs, "{{mail.remoteAttachments}}", "mail")
 	} else {
 		// replacement for "{{mail}}": its ID first, then the fields as defined
 		pairs = append(

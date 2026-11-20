@@ -204,7 +204,9 @@ func (p dalSchemaAlterationActionProps) Format(in string, err error) string {
 	}
 
 	if p.dalSchemaAlteration == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{dalSchemaAlteration}}", "dal schema alteration")
+		pairs = append(pairs, "{{dalSchemaAlteration.ID}}", "dal schema alteration")
 	} else {
 		// replacement for "{{dalSchemaAlteration}}": its ID first, then the fields as defined
 		pairs = append(
@@ -219,7 +221,9 @@ func (p dalSchemaAlterationActionProps) Format(in string, err error) string {
 	}
 
 	if p.new == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{new}}", "new")
+		pairs = append(pairs, "{{new.ID}}", "new")
 	} else {
 		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
@@ -236,7 +240,9 @@ func (p dalSchemaAlterationActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{dismiss}}", fns(p.dismiss))
 
 	if p.existing == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{existing}}", "existing")
+		pairs = append(pairs, "{{existing.ID}}", "existing")
 	} else {
 		// replacement for "{{existing}}": its ID first, then the fields as defined
 		pairs = append(
@@ -251,7 +257,13 @@ func (p dalSchemaAlterationActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.alterationID}}", "filter")
+		pairs = append(pairs, "{{filter.batchID}}", "filter")
+		pairs = append(pairs, "{{filter.kind}}", "filter")
+		pairs = append(pairs, "{{filter.deleted}}", "filter")
+		pairs = append(pairs, "{{filter.completed}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

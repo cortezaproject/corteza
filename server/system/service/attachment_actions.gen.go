@@ -208,7 +208,15 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{url}}", fns(p.url))
 
 	if p.attachment == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{attachment}}", "attachment")
+		pairs = append(pairs, "{{attachment.name}}", "attachment")
+		pairs = append(pairs, "{{attachment.kind}}", "attachment")
+		pairs = append(pairs, "{{attachment.url}}", "attachment")
+		pairs = append(pairs, "{{attachment.previewUrl}}", "attachment")
+		pairs = append(pairs, "{{attachment.meta}}", "attachment")
+		pairs = append(pairs, "{{attachment.ownerID}}", "attachment")
+		pairs = append(pairs, "{{attachment.ID}}", "attachment")
 	} else {
 		// replacement for "{{attachment}}": its ID first, then the fields as defined
 		pairs = append(
@@ -235,7 +243,11 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.filter}}", "filter")
+		pairs = append(pairs, "{{filter.kind}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(

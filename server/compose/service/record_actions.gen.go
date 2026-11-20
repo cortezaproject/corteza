@@ -286,7 +286,12 @@ func (p recordActionProps) Format(in string, err error) string {
 	}
 
 	if p.record == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{record}}", "record")
+		pairs = append(pairs, "{{record.ID}}", "record")
+		pairs = append(pairs, "{{record.moduleID}}", "record")
+		pairs = append(pairs, "{{record.namespaceID}}", "record")
+		pairs = append(pairs, "{{record.ownedBy}}", "record")
 	} else {
 		// replacement for "{{record}}": its ID first, then the fields as defined
 		pairs = append(
@@ -307,7 +312,12 @@ func (p recordActionProps) Format(in string, err error) string {
 	}
 
 	if p.changed == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{changed}}", "changed")
+		pairs = append(pairs, "{{changed.ID}}", "changed")
+		pairs = append(pairs, "{{changed.moduleID}}", "changed")
+		pairs = append(pairs, "{{changed.namespaceID}}", "changed")
+		pairs = append(pairs, "{{changed.ownedBy}}", "changed")
 	} else {
 		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
@@ -328,7 +338,14 @@ func (p recordActionProps) Format(in string, err error) string {
 	}
 
 	if p.filter == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{filter}}", "filter")
+		pairs = append(pairs, "{{filter.query}}", "filter")
+		pairs = append(pairs, "{{filter.namespaceID}}", "filter")
+		pairs = append(pairs, "{{filter.moduleID}}", "filter")
+		pairs = append(pairs, "{{filter.deleted}}", "filter")
+		pairs = append(pairs, "{{filter.sort}}", "filter")
+		pairs = append(pairs, "{{filter.limit}}", "filter")
 	} else {
 		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
@@ -353,7 +370,11 @@ func (p recordActionProps) Format(in string, err error) string {
 	}
 
 	if p.namespace == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{namespace}}", "namespace")
+		pairs = append(pairs, "{{namespace.name}}", "namespace")
+		pairs = append(pairs, "{{namespace.slug}}", "namespace")
+		pairs = append(pairs, "{{namespace.ID}}", "namespace")
 	} else {
 		// replacement for "{{namespace}}": its ID first, then the fields as defined
 		pairs = append(
@@ -372,7 +393,12 @@ func (p recordActionProps) Format(in string, err error) string {
 	}
 
 	if p.module == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{module}}", "module")
+		pairs = append(pairs, "{{module.name}}", "module")
+		pairs = append(pairs, "{{module.handle}}", "module")
+		pairs = append(pairs, "{{module.ID}}", "module")
+		pairs = append(pairs, "{{module.namespaceID}}", "module")
 	} else {
 		// replacement for "{{module}}": its ID first, then the fields as defined
 		pairs = append(
@@ -396,7 +422,10 @@ func (p recordActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{field}}", fns(p.field))
 
 	if p.positionField == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{positionField}}", "position field")
+		pairs = append(pairs, "{{positionField.name}}", "position field")
+		pairs = append(pairs, "{{positionField.label}}", "position field")
 	} else {
 		// replacement for "{{positionField}}": its ID first, then the fields as defined
 		pairs = append(
@@ -413,7 +442,10 @@ func (p recordActionProps) Format(in string, err error) string {
 	}
 
 	if p.groupField == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{groupField}}", "group field")
+		pairs = append(pairs, "{{groupField.name}}", "group field")
+		pairs = append(pairs, "{{groupField.label}}", "group field")
 	} else {
 		// replacement for "{{groupField}}": its ID first, then the fields as defined
 		pairs = append(
@@ -431,7 +463,9 @@ func (p recordActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{value}}", fns(p.value))
 
 	if p.valueErrors == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{valueErrors}}", "value errors")
+		pairs = append(pairs, "{{valueErrors.set}}", "value errors")
 	} else {
 		// replacement for "{{valueErrors}}": its ID first, then the fields as defined
 		pairs = append(

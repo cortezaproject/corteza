@@ -160,7 +160,13 @@ func (p credentialsActionProps) Format(in string, err error) string {
 	}
 
 	if p.user == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{user}}", "user")
+		pairs = append(pairs, "{{user.handle}}", "user")
+		pairs = append(pairs, "{{user.email}}", "user")
+		pairs = append(pairs, "{{user.name}}", "user")
+		pairs = append(pairs, "{{user.username}}", "user")
+		pairs = append(pairs, "{{user.ID}}", "user")
 	} else {
 		// replacement for "{{user}}": its ID first, then the fields as defined
 		pairs = append(
@@ -183,7 +189,9 @@ func (p credentialsActionProps) Format(in string, err error) string {
 	}
 
 	if p.credentials == nil {
+		// a subject that was never set reads as its noun, and so does each of its fields
 		pairs = append(pairs, "{{credentials}}", "credentials")
+		pairs = append(pairs, "{{credentials.kind}}", "credentials")
 	} else {
 		// replacement for "{{credentials}}": its ID first, then the fields as defined
 		pairs = append(
