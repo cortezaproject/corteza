@@ -807,7 +807,7 @@ data-sources:
           label: Default table or container name
           placeholder: compose_record
         params:
-          description: "Data source parameters, e.g.: {'{'}\"dsn\": \"postgres://user:pass{'@'}host:port/dbname\"{'}'}"
+          description: 'Data source parameters, e.g.: {''{''}"dsn": "postgres://user:pass{''@''}host:port/dbname"{''}''}'
           label: Data source parameters
           placeholder: "postgres://user:pass{'@'}host:port/dbname"
         type:
@@ -958,6 +958,12 @@ messaging:
         description: Off hides Messaging for everyone and keeps every conversation as it is.
         label: Messaging is on
       title: Messaging
+    receipts:
+      description: How far each person in a conversation has read.
+      shown:
+        description: Off, nobody sees how far the others in a conversation have read.
+        label: Show read receipts
+      title: Read receipts
     rooms:
       assistant:
         description: Off, every room answers with the default assistant above. On, a room's owners choose.
@@ -1075,7 +1081,7 @@ llmProviders:
       providerOther: Other (Custom URL)
       short: Name
       status: Status
-      statusReason: "The last check of this provider failed: {reason}"
+      statusReason: 'The last check of this provider failed: {reason}'
       statusOptions:
         active: Active
         inactive: Inactive
@@ -1212,7 +1218,7 @@ roles:
         label: Contextual role
         applies-to-label: Applies to
         applies-to-description: The kinds of resource this role can grant access to. The expression is checked only on these.
-        expression-placeholder: "For example: user.email == \"ada{'@'}example.com\" {'||'} has(user.labels.teams, \"ops\")"
+        expression-placeholder: 'For example: user.email == "ada{''@''}example.com" {''||''} has(user.labels.teams, "ops")'
         variables: 'This expression can read (click to insert):'
         types:
           authClient: Auth clients
@@ -1355,7 +1361,7 @@ settings:
         title: Authentication email sender
         validate-email: Please enter valid email address
       mfa:
-        description: "Second sign-in factors: one-time codes sent by email and authenticator app (TOTP) codes, and whether each one is enforced."
+        description: 'Second sign-in factors: one-time codes sent by email and authenticator app (TOTP) codes, and whether each one is enforced.'
         TOTP:
           enabled: Enable TOTP (time-based one-time password via mobile app)
           enabledDescription: Offers a code from an authenticator app as a second sign-in step.

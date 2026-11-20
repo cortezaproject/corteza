@@ -159,6 +159,9 @@ type (
 
 			// Rooms may choose their own assistant and how much it reads
 			RoomAssistant bool `kv:"room-assistant" json:"roomAssistant"`
+
+			// Keeps how far each person has read from the others in a room
+			ReadReceiptsHidden bool `kv:"read-receipts-hidden" json:"readReceiptsHidden"`
 		} `kv:"messaging" json:"messaging"`
 
 		SMTP struct {

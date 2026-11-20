@@ -346,6 +346,43 @@ describe('useChatStore', () => {
     expect(store.findRoom('10').unread).toBe(1)
   })
 
+  it("moves another person's receipt as they read and as they write", async () => {
+    const members = [
+      { userID: ME, lastReadSeq: 2 },
+      { userID: OTHER, lastReadSeq: 1 },
+    ]
+    const store = await loaded({}, [room({ readReceipts: true, members })])
+    const theirs = () => store.findRoom('10').members.find((m: any) => m.userID === OTHER)
+
+    store.handleRealtime({
+      '@type': 'chatRead',
+      '@value': { roomID: '10', userID: OTHER, lastReadSeq: 2 },
+    })
+    expect(theirs().lastReadSeq).toBe(2)
+    expect(store.findRoom('10')).toMatchObject({ lastReadSeq: 2, unread: 0 })
+
+    // never back
+    store.handleRealtime({
+      '@type': 'chatRead',
+      '@value': { roomID: '10', userID: OTHER, lastReadSeq: 1 },
+    })
+    expect(theirs().lastReadSeq).toBe(2)
+
+    // whoever writes a message has read up to it
+    store.handleRealtime(arrived(message(3)))
+    expect(theirs().lastReadSeq).toBe(3)
+  })
+
+  it('moves nobody while the room hides read receipts', async () => {
+    const members = [
+      { userID: ME, lastReadSeq: 2 },
+      { userID: OTHER, lastReadSeq: 0 },
+    ]
+    const store = await loaded({}, [room({ readReceipts: false, members })])
+    store.handleRealtime(arrived(message(3)))
+    expect(store.findRoom('10').members[1].lastReadSeq).toBe(0)
+  })
+
   it('takes in a room the person was added to, and lets go of one they left', async () => {
     const chatRoomRead = vi
       .fn()

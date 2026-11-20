@@ -169,6 +169,26 @@ describe('Messaging settings', () => {
     expect(save(fixed.wrapper).attributes('disabled')).toBeDefined()
   })
 
+  it('shows read receipts on until hidden, and saves hiding them', async () => {
+    const { wrapper, api } = await mountPage(vi.fn(async () => stored()))
+    expect(switchOf(wrapper, 'admin-messaging-read-receipts').props('modelValue')).toBe(true)
+
+    switchOf(wrapper, 'admin-messaging-read-receipts').vm.$emit('update:modelValue', false)
+    await flushPromises()
+    await save(wrapper).trigger('click')
+    await flushPromises()
+    expect(api.settingsUpdate).toHaveBeenLastCalledWith({
+      values: [{ name: 'messaging.read-receipts-hidden', value: true }],
+    })
+
+    const hidden = await mountPage(
+      vi.fn(async () => [...stored(), { name: 'messaging.read-receipts-hidden', value: true }]),
+    )
+    expect(switchOf(hidden.wrapper, 'admin-messaging-read-receipts').props('modelValue')).toBe(
+      false,
+    )
+  })
+
   // TL;DR: Save is offered once something changed, and writes only that.
   // Example: turning @room off writes that one setting; turning the
   // assistant off keeps its agent and run-as, and leaves the count unset.

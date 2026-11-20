@@ -3,7 +3,7 @@
     <span
       v-if="stack.shown.length"
       class="flex shrink-0"
-      :class="size === 'sm' ? '[&>*+*]:-ms-1' : '[&>*+*]:-ms-2'"
+      :class="size === 'sm' || size === 'xs' ? '[&>*+*]:-ms-1' : '[&>*+*]:-ms-2'"
     >
       <CAvatar
         v-for="p in stack.shown"
@@ -46,7 +46,7 @@ const props = withDefaults(
     people: AvatarPerson[]
     max?: number
     label?: string
-    size?: 'sm' | 'md' | 'lg'
+    size?: 'xs' | 'sm' | 'md' | 'lg'
   }>(),
   { max: 3, label: '', size: 'sm' },
 )

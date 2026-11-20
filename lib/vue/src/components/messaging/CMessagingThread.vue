@@ -344,14 +344,28 @@
                 >
                   {{ row.time }}
                 </time>
+                <!-- Who has read up to this message, in a lane of its own at the
+                   row's end, clear of the actions above it -->
+                <div v-if="receiptsOn" class="receipts-lane flex shrink-0 justify-end self-end">
+                  <span
+                    v-if="row.readers.length"
+                    class="flex"
+                    :aria-label="row.readLabel"
+                    data-testid="messaging-read-receipts"
+                    :data-readers="row.readers.join(',')"
+                  >
+                    <CAvatarStack :people="row.readPeople" size="xs" />
+                  </span>
+                </div>
                 <!-- React on every sent message, Edit and Delete on one's own, on
                    hover or keyboard focus -->
                 <div
                   v-if="row.canReact && editingID !== row.key"
-                  class="message-actions absolute -top-3 end-2 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
-                  :class="
-                    deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0'
-                  "
+                  class="message-actions absolute -top-3 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
+                  :class="[
+                    deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0',
+                    receiptsOn ? 'end-[4.5rem]' : 'end-2',
+                  ]"
                   data-testid="messaging-message-actions"
                 >
                   <Button
@@ -507,7 +521,8 @@ import { routerKey } from 'vue-router'
 import { sanitizeHtml } from '@planetcrust/human-js'
 import { useChatStore } from '../../stores/useChatStore'
 import { useUserStore } from '../../stores/useUserStore'
-import { userDisplayName } from '../../utils/avatars'
+import { userAvatarPerson, userDisplayName, type AvatarPerson } from '../../utils/avatars'
+import CAvatarStack from '../avatar/CAvatarStack.vue'
 import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
@@ -546,6 +561,7 @@ import {
   listNames,
   mentionsReader,
   messagePreview,
+  readReceipts,
   roomTitle,
   textToHTML,
 } from './rooms'
@@ -647,10 +663,22 @@ function dayLabel(iso: string): string {
 // Messages one person writes this soon after each other read as one run.
 const RUN_MS = 5 * 60000
 
+// Read receipts, while the room shows them: who has read up to each message.
+const receiptsOn = computed(() => !!room.value?.readReceipts)
+const receipts = computed(() => readReceipts(room.value, th.value?.messages || [], me.value))
+
+function readerPerson(userID: string): AvatarPerson {
+  const user = users.findByID(userID)
+  return user
+    ? userAvatarPerson($SystemAPI?.baseURL || '', user)
+    : { id: userID, name: personName(userID) }
+}
+
 const rows = computed(() => {
   let lastDay = ''
   let before: any = null
   return (th.value?.messages || []).map((m: any) => {
+    const readers = receipts.value[String(m.messageID)] || []
     const day = dayKey(m.createdAt)
     const newDay = day !== lastDay
     lastDay = day
@@ -682,6 +710,11 @@ const rows = computed(() => {
       body: m.body,
       html: assistant ? '' : withLinks(withFaces(sanitizeHtml(String(m.body || '')))),
       emojiOnly: !assistant && !deleted && isEmojiOnly(htmlToText(String(m.body || ''))),
+      readers,
+      readPeople: readers.map(readerPerson),
+      readLabel: readers.length
+        ? t('messaging.thread.readBy', { names: listNames(readers.map(personName), locale.value) })
+        : '',
       mentionsMe: mentionsReader(m, me.value),
       pending: !!m.pending,
       failed: !!m.failed,
@@ -1273,6 +1306,11 @@ watch(
 </script>
 
 <style scoped>
+/* Room for three read receipts and a count, so every row's text ends alike. */
+.receipts-lane {
+  width: 3.5rem;
+  min-height: 1rem;
+}
 /* A message of one to three emoji and nothing else, drawn large. */
 .message-body.is-emoji-only {
   font-size: 2.25rem;

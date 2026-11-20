@@ -299,7 +299,8 @@ func TestChat_UnreadAndWhoHears(t *testing.T) {
 
 		h := wire.last(chatEventRead)
 		require.NotNil(t, h)
-		require.Equal(t, []uint64{bor}, h.userIDs, "only the reader's own screens hear it")
+		require.ElementsMatch(t, []uint64{ana, bor}, h.userIDs, "the room hears who read how far")
+		require.Equal(t, strconv.FormatUint(bor, 10), h.payload.(map[string]any)["userID"])
 
 		_, err = svc.Post(as(ana), room.ID, "third")
 		require.NoError(t, err)

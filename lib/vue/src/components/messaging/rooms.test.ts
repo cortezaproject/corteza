@@ -7,6 +7,7 @@ import {
   listNames,
   messagePreview,
   otherMemberIDs,
+  readReceipts,
   roomTitle,
   textToHTML,
 } from './rooms'
@@ -128,5 +129,46 @@ describe('files in the list and the thread', () => {
     expect(fileSize(40)).toBe('40 B')
     expect(fileSize(840_000)).toBe('840 kB')
     expect(fileSize(1_234_567)).toBe('1.2 MB')
+  })
+})
+
+describe('readReceipts', () => {
+  const sent = (seq: number, over = {}) => ({ messageID: `m${seq}`, seq, ...over })
+  const messages = [sent(3), sent(4), sent(6)]
+  const reader = (userID: string, lastReadSeq: number, over = {}) => ({
+    userID,
+    lastReadSeq,
+    ...over,
+  })
+
+  it('puts each person at the newest message they have read up to', () => {
+    const room = {
+      readReceipts: true,
+      members: [reader('1', 6), reader('2', 5), reader('3', 4), reader('4', 9)],
+    }
+    expect(readReceipts(room, messages, '1')).toEqual({ m4: ['2', '3'], m6: ['4'] })
+  })
+
+  it('leaves out the reader, people no longer active, and places older than what is held', () => {
+    const room = {
+      readReceipts: true,
+      members: [reader('1', 6), reader('2', 6, { inactive: true }), reader('3', 2), reader('5', 0)],
+    }
+    expect(readReceipts(room, messages, '1')).toEqual({})
+  })
+
+  it('skips a message still being sent or not sent', () => {
+    const room = { readReceipts: true, members: [reader('2', 9)] }
+    const held = [
+      sent(3),
+      { messageID: 'p', pending: true },
+      sent(0, { messageID: 'f', failed: true }),
+    ]
+    expect(readReceipts(room, held, '1')).toEqual({ m3: ['2'] })
+  })
+
+  it('shows nothing in a room that hides receipts', () => {
+    const room = { readReceipts: false, members: [reader('2', 6)] }
+    expect(readReceipts(room, messages, '1')).toEqual({})
   })
 })

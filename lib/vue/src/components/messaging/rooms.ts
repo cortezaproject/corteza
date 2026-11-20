@@ -146,3 +146,27 @@ export function dayOf(iso?: string, now = new Date()): 'today' | 'yesterday' | '
   if (day === new Date(now.getTime() - 86400000).toDateString()) return 'yesterday'
   return 'earlier'
 }
+
+// Where each other person's read receipt sits: the newest of messages (oldest
+// first) at or before how far they have read, keyed by its messageID, each
+// list in the order the room lists its members. Nobody for the reader, a
+// person no longer active, one who has read nothing, or one whose place is
+// older than the first message held; a message still being sent holds none.
+export function readReceipts(room: any, messages: any[], me: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  if (!room?.readReceipts) return out
+  const sent = messages.filter(m => !m.pending && !m.failed && m.seq > 0)
+  if (!sent.length) return out
+  for (const m of room.members || []) {
+    const userID = String(m.userID)
+    const seq = Number(m.lastReadSeq) || 0
+    if (userID === me || m.inactive || seq < sent[0].seq) continue
+    let at = sent[0]
+    for (const s of sent) {
+      if (s.seq > seq) break
+      at = s
+    }
+    ;(out[String(at.messageID)] ||= []).push(userID)
+  }
+  return out
+}

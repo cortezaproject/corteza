@@ -1018,7 +1018,9 @@ func (svc *chat) tellReactions(ctx context.Context, roomID, messageID uint64, gr
 }
 
 // MarkRead records that the caller has read a room up to seq. It never moves
-// back, and never past the room's last message.
+// back, and never past the room's last message. The room's people are told,
+// so their screens move the reader's receipt; only the caller's own screens
+// are while read receipts are hidden.
 func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.ChatRoomView, error) {
 	me, err := svc.caller(ctx, scope.CapRead)
 	if err != nil {
@@ -1034,11 +1036,19 @@ func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.C
 		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
 			return nil, err
 		}
-		// the caller's other screens drop the badge too
+		to := []uint64{me}
+		if !svc.messaging().ReadReceiptsHidden {
+			people, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{r.ID}})
+			if err != nil {
+				return nil, err
+			}
+			to = chatUserIDs(people)
+		}
 		svc.send(ctx, chatEventRead, map[string]any{
 			"roomID":      strconv.FormatUint(r.ID, 10),
+			"userID":      strconv.FormatUint(me, 10),
 			"lastReadSeq": seq,
-		}, me)
+		}, to...)
 	}
 	// a mention edited into a message already read is cleared by the next read
 	if err = svc.clearMentions(ctx, me, r.ID, mine.LastReadSeq); err != nil {
@@ -1130,14 +1140,20 @@ func (svc *chat) messaging() (out chatMessagingSettings) {
 		return
 	}
 	m := svc.settings.Messaging
-	return chatMessagingSettings{RoomNameFixed: m.RoomNameFixed, RoomPeopleFixed: m.RoomPeopleFixed, RoomAssistant: m.RoomAssistant}
+	return chatMessagingSettings{
+		RoomNameFixed:      m.RoomNameFixed,
+		RoomPeopleFixed:    m.RoomPeopleFixed,
+		RoomAssistant:      m.RoomAssistant,
+		ReadReceiptsHidden: m.ReadReceiptsHidden,
+	}
 }
 
 // chatMessagingSettings is what the instance fixes for every room.
 type chatMessagingSettings struct {
-	RoomNameFixed   bool
-	RoomPeopleFixed bool
-	RoomAssistant   bool
+	RoomNameFixed      bool
+	RoomPeopleFixed    bool
+	RoomAssistant      bool
+	ReadReceiptsHidden bool
 }
 
 // chatModerates is whether a role renames a room and changes its people.
@@ -1213,8 +1229,13 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 			return nil, err
 		}
 	}
+	fixed := svc.messaging()
 	byRoom := map[uint64][]*types.ChatRoomMember{}
 	for _, m := range people {
+		if fixed.ReadReceiptsHidden && m.UserID != me {
+			m = m.Clone()
+			m.LastReadSeq = 0
+		}
 		rm := &types.ChatRoomMember{ChatMember: m, Inactive: !active[m.UserID]}
 		if rm.Inactive {
 			rm.Name = goneNames[strconv.FormatUint(m.UserID, 10)]
@@ -1233,7 +1254,6 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		}
 	}
 
-	fixed := svc.messaging()
 	for _, r := range rooms {
 		v := &types.ChatRoomView{ChatRoom: r, Members: byRoom[r.ID], LastMessage: svc.settled(last[r.LastMessageID])}
 		mine := v.People().FindByUserID(me)
@@ -1247,6 +1267,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		moderates := room && chatModerates(mine.Role)
 		v.LastReadSeq = mine.LastReadSeq
 		v.Unread = max(r.LastSeq-mine.LastReadSeq, 0)
+		v.ReadReceipts = !fixed.ReadReceiptsHidden
 		v.CanUpdate = moderates && !fixed.RoomNameFixed
 		v.CanManageMembers = moderates && !fixed.RoomPeopleFixed
 		v.CanSetRoles = owns

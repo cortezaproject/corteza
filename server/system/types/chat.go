@@ -61,8 +61,10 @@ type (
 		// Messages newer than the viewer last read.
 		Unread int `json:"unread"`
 		// The viewer's own place in the room.
-		LastReadSeq int          `json:"lastReadSeq"`
-		LastMessage *ChatMessage `json:"lastMessage,omitempty"`
+		LastReadSeq int `json:"lastReadSeq"`
+		// Members carry how far each has read; their lastReadSeq is 0 otherwise.
+		ReadReceipts bool         `json:"readReceipts"`
+		LastMessage  *ChatMessage `json:"lastMessage,omitempty"`
 
 		// Renames the room and changes its icon.
 		CanUpdate bool `json:"canUpdate"`

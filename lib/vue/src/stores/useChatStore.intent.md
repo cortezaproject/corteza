@@ -67,6 +67,10 @@ section.
   opened while the tab is hidden is read when the tab shows.
   `markRead` is a no-op when nothing is unread, and a failed one is put right
   by the next room list.
+- While a room shows read receipts (`readReceipts`), its members carry how
+  far each has read (`lastReadSeq`), moved forward only: by a `chatRead`
+  naming someone else (`userID`), and by a message they write. A `chatRead`
+  naming the person, or naming nobody, is their own read on another screen.
 - A realtime message that skips a `seq` re-reads the room's latest page, once
   the load under way ends when there is one. A latest page that does not reach
   the newest message held replaces the thread and its cursor, keeping only the

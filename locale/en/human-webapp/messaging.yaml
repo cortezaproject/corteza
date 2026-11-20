@@ -140,6 +140,7 @@ thread:
   react: Add a reaction
   reactedBy: '{names} reacted with {emoji}'
   reactSearch: Search emoji
+  readBy: 'Read by {names}'
   start: This is the start of the conversation.
   today: Today
   yesterday: Yesterday

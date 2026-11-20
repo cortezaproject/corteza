@@ -18,7 +18,8 @@ tests:
 ## Intention
 
 Messaging for the whole instance, on one page: whether it is on, whether
-@room calls on a room's people, what answers @Human, what rooms may change
+@room calls on a room's people, whether people see how far the others have
+read, what answers @Human, what rooms may change
 about themselves, and where who may start a room or a private conversation
 is decided.
 
@@ -30,6 +31,9 @@ is decided.
 - A Mentions section: a switch for @room (`messaging.room-mentions-disabled`,
   shown on when the setting is not true). Off, @room is plain text and tells
   nobody.
+- A Read receipts section: a switch (`messaging.read-receipts-hidden`, shown
+  on when the setting is not true). Off, the server sends nobody how far the
+  others in a conversation have read, and no conversation shows it.
 - An @Human in conversations section, one setting `messaging.assistant`
   (an object): a switch (`disabled`, shown on when not true); Default
   assistant, the instance's active agents with the shipped assistant as the

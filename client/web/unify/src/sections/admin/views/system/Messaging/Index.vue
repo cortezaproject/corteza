@@ -47,6 +47,20 @@
         </CEditorSection>
 
         <CEditorSection
+          id="receipts"
+          icon="pi pi-eye"
+          :title="$t('system.messaging.editor.receipts.title')"
+          :description="$t('system.messaging.editor.receipts.description')"
+        >
+          <CInputToggleCard
+            v-model="draft.readReceipts"
+            :label="$t('system.messaging.editor.receipts.shown.label')"
+            :description="$t('system.messaging.editor.receipts.shown.description')"
+            data-testid="admin-messaging-read-receipts"
+          />
+        </CEditorSection>
+
+        <CEditorSection
           id="assistant"
           resource="corteza::system:agent"
           :title="$t('system.messaging.editor.assistant.title')"
@@ -211,6 +225,7 @@ const ASSISTANT = 'messaging.assistant'
 const ROOM_NAME_FIXED = 'messaging.room-name-fixed'
 const ROOM_PEOPLE_FIXED = 'messaging.room-people-fixed'
 const ROOM_ASSISTANT = 'messaging.room-assistant'
+const READ_RECEIPTS_HIDDEN = 'messaging.read-receipts-hidden'
 const CONTEXT_DEFAULT = 20
 const OPERATIONS = ['chat-room.create', 'chat-direct.create']
 
@@ -234,6 +249,7 @@ const draft = reactive({
   roomName: true,
   roomPeople: true,
   roomAssistant: false,
+  readReceipts: true,
 })
 
 // The select holds SHIPPED for the shipped assistant: an empty value shows
@@ -276,6 +292,7 @@ function formOf(source) {
     roomNameFixed: !source.roomName,
     roomPeopleFixed: !source.roomPeople,
     roomAssistant: !!source.roomAssistant,
+    readReceiptsHidden: !source.readReceipts,
     assistant: {
       disabled: !source.assistantOn,
       agentID: String(source.agentID || ''),
@@ -297,6 +314,7 @@ function fromHeld(h) {
     roomName: !h.roomNameFixed,
     roomPeople: !h.roomPeopleFixed,
     roomAssistant: !!h.roomAssistant,
+    readReceipts: !h.readReceiptsHidden,
     assistantOn: a.disabled !== true,
     agentID: a.agentID ? String(a.agentID) : '',
     runAs: a.runAs ? String(a.runAs) : null,
@@ -311,7 +329,7 @@ const changes = computed(() => {
   const out = {}
   if (now.disabled !== was.disabled) out.disabled = true
   if (now.roomMentionsDisabled !== was.roomMentionsDisabled) out.roomMentionsDisabled = true
-  for (const key of ['roomNameFixed', 'roomPeopleFixed', 'roomAssistant']) {
+  for (const key of ['roomNameFixed', 'roomPeopleFixed', 'roomAssistant', 'readReceiptsHidden']) {
     if (now[key] !== was[key]) out[key] = true
   }
   if (JSON.stringify(now.assistant) !== JSON.stringify(was.assistant)) out.assistant = true
@@ -338,6 +356,7 @@ async function loadSettings() {
       roomNameFixed: setting(ROOM_NAME_FIXED) === true,
       roomPeopleFixed: setting(ROOM_PEOPLE_FIXED) === true,
       roomAssistant: setting(ROOM_ASSISTANT) === true,
+      readReceiptsHidden: setting(READ_RECEIPTS_HIDDEN) === true,
       assistant: assistant && typeof assistant === 'object' ? assistant : {},
     }
     Object.assign(draft, fromHeld(held.value))
@@ -370,6 +389,9 @@ async function handleSave() {
     values.push({ name: ROOM_PEOPLE_FIXED, value: now.roomPeopleFixed })
   }
   if (changes.value.roomAssistant) values.push({ name: ROOM_ASSISTANT, value: now.roomAssistant })
+  if (changes.value.readReceiptsHidden) {
+    values.push({ name: READ_RECEIPTS_HIDDEN, value: now.readReceiptsHidden })
+  }
   let assistant = held.value.assistant
   if (changes.value.assistant) {
     const { contextMessages, ...rest } = now.assistant
@@ -389,6 +411,7 @@ async function handleSave() {
       roomNameFixed: now.roomNameFixed,
       roomPeopleFixed: now.roomPeopleFixed,
       roomAssistant: now.roomAssistant,
+      readReceiptsHidden: now.readReceiptsHidden,
       assistant,
     }
     $toast.toastSuccess(t('notification.settings.update.success'))

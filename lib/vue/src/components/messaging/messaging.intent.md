@@ -38,6 +38,7 @@ tests:
   - client/web/unify/e2e/sections/messaging/details.spec.ts
   - client/web/unify/e2e/sections/messaging/roles.spec.ts
   - client/web/unify/e2e/sections/messaging/emoji.spec.ts
+  - client/web/unify/e2e/sections/messaging/receipts.spec.ts
 ---
 
 # messaging/
@@ -79,7 +80,11 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   the row of pills on hover. Edit turns the text into a box in place (Enter saves, Esc
   cancels), ↑ in an empty message box edits their last message, and Delete
   asks in a popover first. An edited message ends with "(edited)", its time
-  on hover; a deleted one keeps its row as "Message deleted". A message whose
+  on hover; a deleted one keeps its row as "Message deleted". While the room
+  shows read receipts, every row ends in a lane holding the faces of who has
+  read up to that message (`CAvatarStack`, `xs`, three and a count), named
+  "Read by …" for a screen reader, and the hover actions sit left of that
+  lane. A message whose
   text is one to three emoji and nothing else (`isEmojiOnly`) draws them at
   2.25rem. The message box offers emoji (`CChatComposer`'s `emojiPicker`
   and `emojiShortcodes`): the smiley's picker, or ":" and two letters. The message box
@@ -174,7 +179,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   one as "📎 name" or "📎 n files"), typed text as the rich text a message is
   stored as (its web addresses as links, its picked mentions as chips) and
   back (for editing), whether a
-  message calls on the reader, day grouping, a file's type tag and size.
+  message calls on the reader, day grouping, a file's type tag and size, and
+  where each read receipt sits (`readReceipts`: the newest sent message at
+  or before how far a person has read, never the reader's own, a person no
+  longer active, or a place older than the first message held).
 - `starts.ts` — `useMessagingStarts`: whether the person may start a room
   (`chat-room.create`), a private conversation (`chat-direct.create`), or
   either, from their effective permissions; both until those are read, the
