@@ -12,6 +12,7 @@ import (
 
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/commands"
+	"github.com/crusttech/human/server/system/service"
 )
 
 func planLines(plan commands.InstanceImportPlan) (out []string) {
@@ -119,7 +120,7 @@ func TestOneImport(t *testing.T) {
 
 	t.Run("a project package document plans its project", func(t *testing.T) {
 		path := filepath.Join(dir, "desk.json")
-		require.NoError(t, os.WriteFile(path, []byte(`{"source":{"handle":"desk","name":"Desk"}}`), 0o600))
+		require.NoError(t, os.WriteFile(path, []byte(`{"format":"`+service.ProjectPackageFormat+`","source":{"handle":"desk","name":"Desk"}}`), 0o600))
 
 		ex, err := commands.OpenImport(path)
 		require.NoError(t, err)

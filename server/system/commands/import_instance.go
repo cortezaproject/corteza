@@ -198,6 +198,9 @@ func OpenImport(paths ...string) (*instanceExport, error) {
 			if err = json.Unmarshal(doc, pkg); err != nil {
 				return nil, fmt.Errorf("%s: not a project package: %w", path, err)
 			}
+			if pkg.Format != service.ProjectPackageFormat {
+				return nil, fmt.Errorf("%s: not a project package", path)
+			}
 			part := bundle.Part{Path: filepath.Base(path), Kind: bundle.PartProject, Handle: pkg.Source.Handle}
 			return &instanceExport{projects: []instanceProject{{part: part, pkg: pkg}}}, nil
 		}

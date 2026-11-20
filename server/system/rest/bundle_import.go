@@ -18,6 +18,7 @@ import (
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/scope"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/commands"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
@@ -85,14 +86,15 @@ func (BundleImport) New() *BundleImport {
 }
 
 func (callerPromoter) PlanPromotion(ctx context.Context, in service.ProjectPackageInstall) (*service.PackagePromotion, error) {
-	p, err := service.DefaultProject.PlanPromotion(ctx, in)
-	if err != nil {
-		return nil, err
+	// a project this instance does not have is one the caller creates
+	if h := in.Package.Source.Handle; h != "" && !service.DefaultAccessControl.CanCreateProject(ctx) {
+		if _, err := store.LookupProjectByHandle(ctx, service.DefaultStore, h); errors.IsNotFound(err) {
+			return &service.PackagePromotion{Handle: h, Name: in.Package.Name, Refusal: "not allowed to create projects"}, nil
+		} else if err != nil {
+			return nil, err
+		}
 	}
-	if p.Refusal == "" && p.Target == nil && !service.DefaultAccessControl.CanCreateProject(ctx) {
-		p.Refusal = "not allowed to create projects"
-	}
-	return p, nil
+	return service.DefaultProject.PlanPromotion(ctx, in)
 }
 
 func (callerPromoter) Promote(ctx context.Context, in service.ProjectPackageInstall) (*service.ProjectPackageResult, error) {

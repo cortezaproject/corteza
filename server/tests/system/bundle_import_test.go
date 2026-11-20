@@ -97,6 +97,7 @@ func (h helper) bundleImportPlan(sessionID string, form map[string]string) (plan
 	var aux struct{ Response bundleImportPlan }
 	bb := h.bundleImportCall("POST", fmt.Sprintf("/import/%s/plan", sessionID), form, "", "")
 	h.noError(json.Unmarshal(bb, &aux))
+	h.a.NotContains(string(bb), `"error"`, string(bb))
 	return aux.Response
 }
 
@@ -200,6 +201,21 @@ func TestBundleImport(t *testing.T) {
 		plan = h.bundleImportPlan(sessionID, nil)
 		h.a.NotEmpty(plan.Refusals, "a rule on the system is outside the import")
 		h.a.Contains(plan.Refusals[0], "permission rule")
+	})
+
+	t.Run("a project package needs the right to create projects", func(t *testing.T) {
+		bb := h.bundleImportCall("POST", "/import/", nil, `{"some":"json"}`, "other.json")
+		h.a.Contains(string(bb), "not a project package")
+
+		pkg := fmt.Sprintf(`{"format":%q,"version":1,"source":{"handle":"imp_project","name":"Imported project"},"name":"Imported project","resources":{}}`, service.ProjectPackageFormat)
+		sessionID := h.bundleImportUpload(pkg, "project.json")
+		plan := h.bundleImportPlan(sessionID, nil)
+		h.a.Equal([]string{"refuse project imp_project"}, plan.lines())
+		h.a.Equal("not allowed to create projects", plan.Items[0].Reason)
+
+		helpers.AllowMe(h, types.ComponentRbacResource(), "project.create")
+		bb = h.bundleImportCall("POST", fmt.Sprintf("/import/%s/plan", sessionID), nil, "", "")
+		h.a.NotContains(string(bb), "not allowed to create projects")
 	})
 
 	t.Run("a session belongs to who opened it", func(t *testing.T) {
