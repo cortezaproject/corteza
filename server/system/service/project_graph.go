@@ -28,6 +28,9 @@ type (
 		Handle string
 
 		Refs []resourceref.Ref
+
+		// Content is the resource as stored, which the gate fingerprint hashes.
+		Content any
 	}
 
 	externalLoader func(ctx context.Context, resourceType string, id uint64) (*GraphSource, error)
@@ -257,6 +260,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 			ID:           c.ID,
 			Name:         firstNonEmpty(c.Name, c.Connection.Meta.Short, c.Connection.Handle),
 			Handle:       c.Connection.Handle,
+			Content:      configuredConnectionContent(c),
 		})
 	}
 
@@ -295,6 +299,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 			ID:           p.ID,
 			Name:         firstNonEmpty(p.Title, p.Handle),
 			Handle:       p.Handle,
+			Content:      p,
 			Refs:         p.ResourceRefs(),
 		})
 	}
@@ -310,6 +315,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 			ID:           c.ID,
 			Name:         firstNonEmpty(c.Name, c.Handle),
 			Handle:       c.Handle,
+			Content:      c,
 			Refs:         c.ResourceRefs(),
 		})
 	}
@@ -336,6 +342,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 			ID:           a.ID,
 			Name:         firstNonEmpty(name, a.Handle),
 			Handle:       a.Handle,
+			Content:      a,
 			Refs:         a.ResourceRefs(),
 		})
 	}
@@ -379,6 +386,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 				Name:         name,
 				Handle:       w.Handle,
 				Refs:         refs,
+				Content:      workflowContent{w, tt.FilterByWorkflowID(w.ID)},
 			})
 		}
 	}
@@ -398,6 +406,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 			ID:           a.ID,
 			Name:         firstNonEmpty(a.Meta.Short, a.Handle),
 			Handle:       a.Handle,
+			Content:      a,
 			Refs:         append(a.ResourceRefs(), agentNamespaceRefs(a, modulesByNamespace)...),
 		})
 	}
@@ -413,6 +422,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 			ID:           c.ID,
 			Name:         firstNonEmpty(c.Name, c.Handle),
 			Handle:       c.Handle,
+			Content:      c,
 			Refs:         c.ResourceRefs(),
 		})
 	}
@@ -427,6 +437,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 			Kind:         "app",
 			ID:           a.ID,
 			Name:         a.Name,
+			Content:      applicationContent{a, a.Source},
 			Refs:         applicationRefs(a),
 		})
 	}
@@ -442,6 +453,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 			ID:           k.ID,
 			Name:         firstNonEmpty(k.Title, k.Handle),
 			Handle:       k.Handle,
+			Content:      k,
 			Refs:         k.ResourceRefs(),
 		})
 	}
@@ -476,6 +488,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 				Name:         firstNonEmpty(r.Name, r.Handle),
 				Handle:       r.Handle,
 				Refs:         roleRuleRefs(byRole[r.ID]),
+				Content:      roleContent{r, sortedRules(byRole[r.ID])},
 			})
 		}
 

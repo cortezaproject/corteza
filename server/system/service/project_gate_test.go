@@ -2,9 +2,12 @@ package service
 
 import (
 	"context"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
@@ -1118,4 +1121,144 @@ func TestSectionGatesInTheViewAndInbox(t *testing.T) {
 	require.Len(t, items, 1)
 	require.Equal(t, "build.agents", items[0].Gate)
 	require.Equal(t, types.GateRequestOpen, items[0].State)
+}
+
+// TestSignOffLapsesWhenContentChanges — a gate holds the content it was signed
+// against: a resource changed inside the draft lapses the gates over its area,
+// while a save that changes nothing, or a change elsewhere, leaves them signed.
+func TestSignOffLapsesWhenContentChanges(t *testing.T) {
+	type draftState struct {
+		svc   *project
+		s     store.Storer
+		draft *types.Project
+		field *composeTypes.ModuleField
+		wf    *automationTypes.Workflow
+		agent *types.Agent
+	}
+
+	signed := func(t *testing.T, gates ...string) *draftState {
+		t.Helper()
+		ctx := context.Background()
+		svc, s := newTestProjectRevisionService(t)
+		root := seedRevisionProject(t, s, "gates-content-"+strconv.FormatUint(nextID(), 10))
+		draft, err := svc.CreateRevision(ctx, root.ID)
+		require.NoError(t, err)
+
+		mod := &composeTypes.Module{ID: nextID(), NamespaceID: draft.Config.NamespaceID, ProjectID: draft.ID, Handle: "visits", Name: "Visits"}
+		require.NoError(t, store.CreateComposeModule(ctx, s, mod))
+		field := &composeTypes.ModuleField{ID: nextID(), ModuleID: mod.ID, NamespaceID: mod.NamespaceID, Name: "email", Kind: "Email", Label: "Email"}
+		require.NoError(t, store.CreateComposeModuleField(ctx, s, field))
+		wf := &automationTypes.Workflow{ID: nextID(), ProjectID: draft.ID, Handle: "confirm", Meta: &automationTypes.WorkflowMeta{Name: "Confirm"},
+			Steps: automationTypes.WorkflowStepSet{{ID: 1, Kind: "function", Ref: "emailSend"}}}
+		require.NoError(t, store.CreateAutomationWorkflow(ctx, s, wf))
+		agent := &types.Agent{ID: nextID(), ProjectID: draft.ID, Handle: "triage", Behavior: types.AgentBehavior{SystemPrompt: "Sort the requests."}}
+		require.NoError(t, store.CreateAgent(ctx, s, agent))
+
+		p := seedGatePeople(t, s, root.ID)
+		_, err = svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{Keys: gates})
+		require.NoError(t, err)
+		for _, g := range gates {
+			signGate(t, svc, draft.ID, p, g)
+		}
+		return &draftState{svc: svc, s: s, draft: draft, field: field, wf: wf, agent: agent}
+	}
+
+	states := func(t *testing.T, d *draftState) map[string]string {
+		t.Helper()
+		view, err := d.svc.Gates(context.Background(), d.draft.ID)
+		require.NoError(t, err)
+		out := map[string]string{}
+		for _, g := range view.Gates {
+			out[g.Key] = g.State
+		}
+		return out
+	}
+
+	now := func() *time.Time { n := time.Now().Add(time.Minute); return &n }
+
+	cases := []struct {
+		name   string
+		change func(t *testing.T, d *draftState)
+		lapsed []string
+	}{
+		{
+			name: "a field made required and relabelled",
+			change: func(t *testing.T, d *draftState) {
+				d.field.Required, d.field.Label = true, "Contact e-mail"
+				require.NoError(t, store.UpdateComposeModuleField(context.Background(), d.s, d.field))
+			},
+			lapsed: []string{"build"},
+		},
+		{
+			name: "an AI system added",
+			change: func(t *testing.T, d *draftState) {
+				require.NoError(t, store.CreateProjectAiSystem(context.Background(), d.s, &types.ProjectAiSystem{
+					ID: nextID(), ProjectID: d.draft.ID, Handle: "decision-notifier", RiskClass: "high",
+				}))
+			},
+			lapsed: []string{"govern"},
+		},
+		{
+			name: "a workflow step pointed elsewhere",
+			change: func(t *testing.T, d *draftState) {
+				d.wf.Steps[0].Ref = "httpRequestSend"
+				require.NoError(t, store.UpdateAutomationWorkflow(context.Background(), d.s, d.wf))
+			},
+			lapsed: []string{"build"},
+		},
+		{
+			name: "an agent's prompt rewritten",
+			change: func(t *testing.T, d *draftState) {
+				d.agent.Behavior.SystemPrompt = "Close every request."
+				require.NoError(t, store.UpdateAgent(context.Background(), d.s, d.agent))
+			},
+			lapsed: []string{"build"},
+		},
+		{
+			name: "the quality management text edited",
+			change: func(t *testing.T, d *draftState) {
+				ctx := context.Background()
+				draft, err := store.LookupProjectByID(ctx, d.s, d.draft.ID)
+				require.NoError(t, err)
+				draft.Meta.Qms = "Art. 17 procedures, revised."
+				draft.Meta.QmsUpdatedAt = now()
+				require.NoError(t, store.UpdateProject(ctx, d.s, draft))
+			},
+			lapsed: []string{"setup"},
+		},
+		{
+			name: "saves that change nothing",
+			change: func(t *testing.T, d *draftState) {
+				ctx := context.Background()
+				d.field.UpdatedAt = now()
+				require.NoError(t, store.UpdateComposeModuleField(ctx, d.s, d.field))
+				d.wf.UpdatedAt = now()
+				require.NoError(t, store.UpdateAutomationWorkflow(ctx, d.s, d.wf))
+				d.agent.Revision++
+				d.agent.UpdatedAt = now()
+				require.NoError(t, store.UpdateAgent(ctx, d.s, d.agent))
+			},
+		},
+	}
+
+	gates := []string{"setup", "build", "govern"}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := signed(t, gates...)
+			for _, g := range gates {
+				require.Equal(t, types.GateStateSigned, states(t, d)[g], "gate %s before the change", g)
+			}
+
+			tc.change(t, d)
+
+			got := states(t, d)
+			for _, g := range gates {
+				want := types.GateStateSigned
+				if slices.Contains(tc.lapsed, g) {
+					want = types.GateStateLapsed
+				}
+				require.Equal(t, want, got[g], "gate %s", g)
+			}
+		})
+	}
 }

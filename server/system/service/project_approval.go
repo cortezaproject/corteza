@@ -10,7 +10,9 @@ import (
 	"strconv"
 	"strings"
 
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -26,10 +28,12 @@ import (
 //
 // So the fingerprint covers the DRAFT's contribution and nothing else:
 //
-//   - what the revision contains: every resource the project graph enumerates
-//     (kind + handle, the same identity the diff matches on), plus every module
-//     with its fields and their types. This is what makes the fingerprint work
-//     on a FIRST publish too, where there is no parent and the plan is empty by
+//   - what the revision contains: every resource the project graph enumerates,
+//     by the identity the diff matches on and by its stored content, plus every
+//     module, field and page layout by content. Content leaves out when and by
+//     whom a row was written (volatileKeys) and what the system writes into it
+//     (contentDrop), so a save that changes nothing changes nothing here. This
+//     is what makes the fingerprint work on a FIRST publish too, where there is no parent and the plan is empty by
 //     definition -- an empty plan says nothing about risk (which is why a first
 //     publish needs approval at all), so something else has to carry it.
 //   - what publishing would change: each plan change's op/kind/module/name/
@@ -123,6 +127,8 @@ var governanceAreas = map[string][]string{
 	"mr":    types.ProjectMonitoringRuleSections,
 	"scn":   types.ProjectRiskSections,
 	"rfw":   types.ProjectRiskSections,
+	"ais":   types.ProjectAiSystemSections,
+	"sum":   {"setup.summary"},
 	"res":   {"setup.aiProviders", "setup.infraProviders", "setup.connections"},
 	"gates": {"setup.gates"},
 	"role":  {"setup.members"},
@@ -149,7 +155,7 @@ func (svc *project) gatePrints(ctx context.Context, draft *types.Project) (*vers
 		if resourceDiffSkip[s.Kind] {
 			continue
 		}
-		add("res\x1f"+diffKey(s)+"\x1f"+firstNonEmpty(s.Name, s.Handle), graphKindAreas[s.Kind]...)
+		add("res\x1f"+diffKey(s)+"\x1f"+firstNonEmpty(s.Name, s.Handle)+"\x1f"+contentPrint(s.Content, contentDrop[s.Kind]...), graphKindAreas[s.Kind]...)
 	}
 
 	mods, _, err := store.SearchComposeModules(ctx, svc.store, composeTypes.ModuleFilter{
@@ -159,7 +165,7 @@ func (svc *project) gatePrints(ctx context.Context, draft *types.Project) (*vers
 		return nil, err
 	}
 	for _, m := range mods {
-		add("mod\x1f"+m.Handle+"\x1f"+m.Name, "build.dataLayer")
+		add("mod\x1f"+m.Handle+"\x1f"+contentPrint(m, "fields"), "build.dataLayer")
 	}
 	if len(mods) > 0 {
 		ff, _, err := store.SearchComposeModuleFields(ctx, svc.store, composeTypes.ModuleFieldFilter{
@@ -173,8 +179,18 @@ func (svc *project) gatePrints(ctx context.Context, draft *types.Project) (*vers
 			byID[m.ID] = m.Handle
 		}
 		for _, f := range ff {
-			add("fld\x1f"+byID[f.ModuleID]+"\x1f"+f.Name+"\x1f"+f.Kind, "build.dataLayer")
+			add("fld\x1f"+byID[f.ModuleID]+"\x1f"+f.Name+"\x1f"+contentPrint(f), "build.dataLayer")
 		}
+	}
+
+	layouts, _, err := store.SearchComposePageLayouts(ctx, svc.store, composeTypes.PageLayoutFilter{
+		NamespaceID: draft.Config.NamespaceID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, l := range layouts {
+		add("lay\x1f"+l.Handle+"\x1f"+contentPrint(l), "build.pages")
 	}
 
 	// -- what the revision states and how it is governed ---------------------
@@ -241,26 +257,20 @@ func hashLines(lines []string) string {
 }
 
 // governanceLines are the parts of a revision the project graph does not
-// enumerate: its Context registers, its Setup config and gate set, and its
-// role matrices, which decide who may sign it. Each row is hashed by content;
+// enumerate: its Context registers, its AI systems, its Summary, its Setup
+// config and gate set, and its role matrices, which decide who may sign it.
+// Each row is hashed by content;
 // timestamps and authorship are left out so saving an unchanged record does
 // not move the fingerprint.
 func (svc *project) governanceLines(ctx context.Context, draft *types.Project) ([]printLine, error) {
 	var lines []printLine
 
 	add := func(kind string, v any) error {
-		raw, err := json.Marshal(v)
+		m, err := contentMap(v)
 		if err != nil {
 			return err
 		}
-		var m map[string]any
-		if err = json.Unmarshal(raw, &m); err != nil {
-			return err
-		}
-		for _, k := range []string{"createdAt", "updatedAt", "deletedAt", "createdBy", "updatedBy", "deletedBy"} {
-			delete(m, k)
-		}
-		raw, err = json.Marshal(m)
+		raw, err := json.Marshal(m)
 		if err != nil {
 			return err
 		}
@@ -379,6 +389,29 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		}
 	}
 
+	systems, _, err := store.SearchProjectAiSystems(ctx, svc.store, types.ProjectAiSystemFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range systems {
+		entries, _, err := store.SearchProjectAiSystemEntrys(ctx, svc.store, types.ProjectAiSystemEntryFilter{ProjectAiSystemID: r.ID})
+		if err != nil {
+			return nil, err
+		}
+		refs := make([]string, 0, len(entries))
+		for _, e := range entries {
+			refs = append(refs, e.ResourceRef)
+		}
+		sort.Strings(refs)
+		if err = add("ais", aiSystemContent{r, refs}); err != nil {
+			return nil, err
+		}
+	}
+
+	if err = add("sum", draft.Meta); err != nil {
+		return nil, err
+	}
+
 	if err = add("res", draft.Config.ResourceManagement); err != nil {
 		return nil, err
 	}
@@ -399,4 +432,126 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 	}
 
 	return lines, nil
+}
+
+// volatileKeys are the parts of a stored row that change when it is written
+// without its content changing: when, and by whom.
+var volatileKeys = map[string]bool{
+	"createdAt": true, "updatedAt": true, "deletedAt": true,
+	"createdBy": true, "updatedBy": true, "deletedBy": true,
+	"qmsUpdatedAt": true, "qmsUpdatedBy": true,
+}
+
+// contentDrop are the top-level keys of a graph resource that the system or
+// the instance writes rather than the revision: an agent's save counter, an
+// application's per-user flags and its place in the instance's app list.
+var contentDrop = map[string][]string{
+	"agent": {"revision"},
+	"app":   {"flags", "weight"},
+}
+
+// contentMap is v as a JSON object without its volatile keys, at any depth.
+func contentMap(v any) (map[string]any, error) {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var m map[string]any
+	if err = json.Unmarshal(raw, &m); err != nil {
+		return nil, err
+	}
+	stripVolatile(m)
+	return m, nil
+}
+
+func stripVolatile(v any) {
+	switch t := v.(type) {
+	case map[string]any:
+		for k, c := range t {
+			if volatileKeys[k] {
+				delete(t, k)
+				continue
+			}
+			stripVolatile(c)
+		}
+	case []any:
+		for _, c := range t {
+			stripVolatile(c)
+		}
+	}
+}
+
+// contentPrint is a digest of v's content: v as JSON, without its volatile keys
+// and without the top-level keys in drop. JSON objects marshal with sorted
+// keys, so the same content always prints the same.
+func contentPrint(v any, drop ...string) string {
+	if v == nil {
+		return ""
+	}
+	m, err := contentMap(v)
+	if err != nil {
+		return "!" + err.Error()
+	}
+	for _, k := range drop {
+		delete(m, k)
+	}
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return "!" + err.Error()
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
+}
+
+// configuredConnectionContent is what a configured connection holds for the
+// revision: not the connector definition it snapshots, and not the discovery
+// state the poller writes into its config.
+func configuredConnectionContent(c *types.ConfiguredConnection) any {
+	cfg := c.Config
+	cfg.Discovery = nil
+	return struct {
+		Name         string                           `json:"name"`
+		Status       string                           `json:"status"`
+		ConnectionID uint64                           `json:"connectionID,string"`
+		Config       types.ConfiguredConnectionConfig `json:"config"`
+	}{c.Name, c.Status, c.ConnectionID, cfg}
+}
+
+// workflowContent is a workflow with the triggers that start it.
+type workflowContent struct {
+	*automationTypes.Workflow
+	Triggers automationTypes.TriggerSet `json:"triggers"`
+}
+
+// applicationContent is an application with its source, which its JSON leaves out.
+type applicationContent struct {
+	*types.Application
+	Source string `json:"source"`
+}
+
+// roleContent is a role with the permission rules it holds.
+type roleContent struct {
+	*types.Role
+	Rules rbac.RuleSet `json:"rules"`
+}
+
+// aiSystemContent is an AI system with the resources it includes.
+type aiSystemContent struct {
+	*types.ProjectAiSystem
+	Entries []string `json:"entries"`
+}
+
+// sortedRules orders a role's rules, which the store returns in no set order.
+func sortedRules(rr rbac.RuleSet) rbac.RuleSet {
+	out := slices.Clone(rr)
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Resource != out[j].Resource {
+			return out[i].Resource < out[j].Resource
+		}
+		if out[i].Operation != out[j].Operation {
+			return out[i].Operation < out[j].Operation
+		}
+		return out[i].Access < out[j].Access
+	})
+	return out
 }
