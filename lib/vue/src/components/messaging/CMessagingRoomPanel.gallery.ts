@@ -6,7 +6,7 @@ import { WithConversations } from './galleryFixture'
 // At the width it has beside a conversation.
 const panel = (props: Record<string, unknown>) => () =>
   h(WithConversations, () =>
-    h('div', { class: 'flex h-[28rem] w-[360px] flex-col border border-surface rounded-border' }, [
+    h('div', { class: 'flex h-[28rem] w-[440px] flex-col border border-surface rounded-border' }, [
       h(CMessagingRoomPanel, props),
     ]),
   )

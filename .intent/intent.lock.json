@@ -5907,7 +5907,7 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.gallery.ts": {
-      "h": "990e52ae9906",
+      "h": "dc0fc1304791",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
@@ -5967,7 +5967,7 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "55be8c3c8b1b",
+      "h": "f6ff0cdfcc21",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },

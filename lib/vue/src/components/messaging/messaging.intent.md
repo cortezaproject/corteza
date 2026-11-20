@@ -100,8 +100,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   in the header, one round icon button named Room details or Conversation
   details, pressed and tinted like an open drawer's topbar button while the
   details show; pressing it again closes them. The host's `#actions` keep to
-  the header's end. The details stand beside the conversation as a 360 px
-  card at its end, framed like the shell's drawers (border, rounded corners,
+  the header's end. The details stand beside the conversation as a 440 px
+  card at its end, the shell's drawers' own width, framed like them (border, rounded corners,
   shadow, a gap to the edges), and stay open as the reader moves to another
   conversation; with `detailsSwap` (the drawer) they take the conversation's
   place instead, its scroll kept for the way back, and another conversation

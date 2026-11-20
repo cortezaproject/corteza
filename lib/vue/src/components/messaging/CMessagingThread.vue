@@ -434,7 +434,7 @@
         :class="
           detailsSwap
             ? 'flex min-h-0 min-w-0 flex-1 flex-col'
-            : 'details-card flex min-h-0 w-[360px] max-w-[50%] shrink-0 flex-col'
+            : 'details-card flex min-h-0 w-[440px] max-w-[50%] shrink-0 flex-col'
         "
       >
         <CMessagingRoomPanel
