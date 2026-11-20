@@ -3,7 +3,7 @@
     <span v-if="project" class="flex items-center gap-3 min-w-0" data-test-id="topbar-project">
       <TopbarTile :icon="projectIcon(shown)" :hue="projectColor(shown)" />
       <span
-        class="max-w-2xl break-words"
+        class="break-words"
         :class="nameWraps ? 'min-w-40 whitespace-normal' : 'whitespace-nowrap'"
         data-test-id="topbar-project-name"
       >
