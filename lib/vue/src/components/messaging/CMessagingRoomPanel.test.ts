@@ -121,6 +121,21 @@ describe('CMessagingRoomPanel', () => {
 describe('the details in a thread', () => {
   const body = (w: any) => w.find('[data-testid="messaging-messages"]')
 
+  // TL;DR: ⓘ follows the conversation's name; the host's own buttons keep to
+  // the header's end.
+  // Example: in a drawer the header reads tile, name, ⓘ, then ↗ and ✕.
+  it("puts ⓘ right after the conversation's name", async () => {
+    const w = within(() =>
+      h(CMessagingThread, { roomID: '10' }, { actions: () => h('button', { id: 'close' }) }),
+    )
+    await settle()
+    const info = w.find('[data-testid="messaging-details"]').element
+    expect(info.previousElementSibling?.getAttribute('data-testid')).toBe('messaging-thread-title')
+    const actions = info.nextElementSibling as HTMLElement
+    expect(actions.querySelector('#close')).not.toBeNull()
+    expect(actions.classList.contains('ms-auto')).toBe(true)
+  })
+
   // TL;DR: ⓘ opens the details beside the conversation, pressed while open.
   // Example: the messages stay in view next to the panel; a second press
   // closes it.

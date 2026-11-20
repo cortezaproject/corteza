@@ -96,15 +96,16 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   kind, muted and dashed. It opens in the same tab through the router; a
   modified click, or a path the router does not host, is the browser's. A
   link to another site opens in a new tab. `headerTo` draws the
-  header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere (the
-  topbar's tools) and leaves it out of the header. ⓘ is one round icon
-  button wherever it sits, named Room details or Conversation details,
-  pressed and tinted like an open drawer's topbar button while the details
-  show; pressing it again closes them. The details stand beside the
-  conversation, a 360 px column at its end, and stay open as the reader
-  moves to another conversation; with `detailsSwap` (the drawer) they take
-  the conversation's place instead, its scroll kept for the way back, and
-  another conversation closes them.
+  header elsewhere (the topbar's title). ⓘ follows the conversation's name
+  in the header, one round icon button named Room details or Conversation
+  details, pressed and tinted like an open drawer's topbar button while the
+  details show; pressing it again closes them. The host's `#actions` keep to
+  the header's end. The details stand beside the conversation as a 360 px
+  card at its end, framed like the shell's drawers (border, rounded corners,
+  shadow, a gap to the edges), and stay open as the reader moves to another
+  conversation; with `detailsSwap` (the drawer) they take the conversation's
+  place instead, its scroll kept for the way back, and another conversation
+  closes them.
 - `CMessagingAssistantCard.vue` — an assistant's answer to a message that
   tagged @Human (`meta.assistant` on a message nobody wrote): named like any
   message, with the assistant, the time and who asked, over a violet tinted

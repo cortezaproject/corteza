@@ -57,7 +57,7 @@
           tile="soft"
           :size="headerTo ? 'md' : 'sm'"
         />
-        <div class="flex-1 min-w-0" data-testid="messaging-thread-title">
+        <div class="min-w-0" data-testid="messaging-thread-title">
           <span
             :class="
               headerTo
@@ -68,23 +68,24 @@
             {{ room ? title : t('messaging.title') }}
           </span>
         </div>
-        <!-- ⓘ, the way to the details: here, or among the host's tools -->
-        <Teleport v-if="room" :to="toolsTo || 'body'" :disabled="!toolsTo" defer>
-          <Button
-            icon="pi pi-info-circle"
-            severity="secondary"
-            variant="text"
-            rounded
-            :size="toolsTo ? undefined : 'small'"
-            :class="['shrink-0', toolsTo ? '' : '!w-8 !h-8', detailsOpen && detailsTint]"
-            :aria-label="detailsLabel"
-            :aria-pressed="detailsOpen"
-            v-tooltip.bottom="{ value: detailsLabel, showDelay: 500 }"
-            data-testid="messaging-details"
-            @click="detailsOpen = !detailsOpen"
-          />
-        </Teleport>
-        <slot name="actions" />
+        <!-- ⓘ, the way to the details, right after the name -->
+        <Button
+          v-if="room"
+          icon="pi pi-info-circle"
+          severity="secondary"
+          variant="text"
+          rounded
+          size="small"
+          :class="['!w-8 !h-8 shrink-0', detailsOpen && detailsTint]"
+          :aria-label="detailsLabel"
+          :aria-pressed="detailsOpen"
+          v-tooltip.bottom="{ value: detailsLabel, showDelay: 500 }"
+          data-testid="messaging-details"
+          @click="detailsOpen = !detailsOpen"
+        />
+        <div v-if="$slots.actions" class="ms-auto flex shrink-0 items-center gap-1">
+          <slot name="actions" />
+        </div>
       </div>
     </Teleport>
 
@@ -433,7 +434,7 @@
         :class="
           detailsSwap
             ? 'flex min-h-0 min-w-0 flex-1 flex-col'
-            : 'flex min-h-0 w-[360px] max-w-[50%] shrink-0 flex-col border-s border-surface'
+            : 'details-card flex min-h-0 w-[360px] max-w-[50%] shrink-0 flex-col'
         "
       >
         <CMessagingRoomPanel
@@ -556,12 +557,6 @@ const props = defineProps({
   },
   // A selector the header is drawn in instead of above the messages.
   headerTo: {
-    type: String,
-    default: '',
-  },
-  // A selector the details button is drawn in, labelled, instead of in the
-  // header (the shell's topbar tools).
-  toolsTo: {
     type: String,
     default: '',
   },
@@ -1271,6 +1266,15 @@ watch(
 </script>
 
 <style scoped>
+/* The details beside the conversation: a card like the shell's drawers. */
+.details-card {
+  margin: 0.75rem 0.75rem 0.75rem 0.5rem;
+  background-color: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-border-radius-xl);
+  box-shadow: var(--p-overlay-popover-shadow);
+  overflow: hidden;
+}
 /* A message is a line of chat, not a document: its paragraphs sit close. */
 .message-body :deep(p) {
   margin: 0;

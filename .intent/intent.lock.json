@@ -2757,12 +2757,12 @@
       "t": "2026-11-18"
     },
     "client/web/unify/src/sections/messaging/views/Messaging.test.js": {
-      "h": "855c8684d8f0",
+      "h": "cafb908f7391",
       "doc": "client/web/unify/src/sections/messaging/messaging.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-20"
     },
     "client/web/unify/src/sections/messaging/views/Messaging.vue": {
-      "h": "d55ea0f42155",
+      "h": "0ee60bc8e088",
       "doc": "client/web/unify/src/sections/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
@@ -5907,7 +5907,7 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.test.ts": {
-      "h": "b51e9bfa2dea",
+      "h": "0382036f2882",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
@@ -5962,7 +5962,7 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "83004a6e831d",
+      "h": "55be8c3c8b1b",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
