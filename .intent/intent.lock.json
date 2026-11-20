@@ -5917,12 +5917,12 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.test.ts": {
-      "h": "3544ee211bae",
+      "h": "ee2dcdb125a9",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.vue": {
-      "h": "a1bce7080315",
+      "h": "f1da928eb1bd",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },

@@ -193,6 +193,39 @@ describe('CMessagingRoomPanel', () => {
     expect(why()).toBe('messaging.details.readOnly')
   })
 
+  // TL;DR: Leave room asks in a dialog; a refusal stays in it, and leaving
+  // closes it.
+  // Example: Dana clicks Leave room, the dialog opens; the first try fails
+  // and says so; the second leaves.
+  it('asks in a dialog before leaving', async () => {
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
+    await settle()
+    const chat = useChatStore()
+    const removeMember = vi
+      .spyOn(chat, 'removeMember')
+      .mockRejectedValueOnce(new Error('no way'))
+      .mockResolvedValueOnce(undefined)
+    const dialog = () => w.findComponent({ name: 'Dialog' })
+    expect(dialog().props('visible')).toBe(false)
+
+    await w.find('[data-testid="messaging-leave"]').trigger('click')
+    await settle()
+    expect(dialog().props('visible')).toBe(true)
+
+    const confirm = () =>
+      document.querySelector('[data-testid="messaging-leave-confirm-button"]') as HTMLElement
+    confirm().click()
+    await settle()
+    expect(removeMember).toHaveBeenCalledWith('10', '1')
+    expect(dialog().props('visible')).toBe(true)
+    expect(document.body.textContent).toContain('no way')
+
+    confirm().click()
+    await settle()
+    expect(removeMember).toHaveBeenCalledTimes(2)
+    expect(dialog().props('visible')).toBe(false)
+  })
+
   // TL;DR: a row opens its page in the panel, and the arrow leads back.
   // Example: People lists the three members; back shows the summary again.
   it('opens a page in the panel and leads back to the summary', async () => {

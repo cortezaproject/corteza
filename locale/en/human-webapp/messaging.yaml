@@ -33,7 +33,8 @@ details:
   failed: That could not be saved. Try again.
   leave: Leave room
   leaveAction: Leave
-  leaveAsk: Leave this room? You stop receiving its messages, and only its owners and moderators can add you back.
+  leaveAsk: You stop receiving its messages, and only its owners and moderators can add you back.
+  leaveTitle: Leave this room?
   make:
     member: Make member
     moderator: Make moderator

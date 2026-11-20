@@ -142,7 +142,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   instance's default, and whether the room counts its own earlier messages
   (0 to 100), shown only while the server says the reader may set it
   (`canSetAssistant`) and @Human is on; Name and icon, a room's name and
-  tile (`CItemTileInput`) — and Leave room in red, asked in a popover
+  tile (`CItemTileInput`) — and Leave room in red, asked in a dialog
   first. People lists owners, then moderators, then members, each with
   their role as a rounded pill (Owner in the info tone, Moderator violet,
   Member neutral); ⋯ on a person offers Make owner / Make moderator / Make
@@ -213,8 +213,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   (`canUpdate`, `canManageMembers`, `canSetRoles`, `canSetAssistant`,
   `canLeave`), which holds their role in the room (owner, moderator or
   member) and what the instance fixes for every room: the controls are left
-  out or disabled, never offered and then refused. Leaving asks in a popover
-  first: only an owner or a moderator can add the person back.
+  out or disabled, never offered and then refused. Leaving asks in a dialog first
+  (Leave this room?), and a refusal stays in it: only an owner or a
+  moderator can add the person back.
 - The drawer's list opens with the drawer when the window is at least
   1100 px wide or no conversation is picked yet, waits for the drawer to
   slide in (320 ms) before it is placed, and on a narrower window folds once

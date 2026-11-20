@@ -295,28 +295,41 @@
       </p>
     </div>
 
-    <Popover ref="leavePop">
-      <div class="flex max-w-64 flex-col gap-2 text-sm" data-testid="messaging-leave-confirm">
-        <span>{{ t('messaging.details.leaveAsk') }}</span>
-        <div class="flex justify-end gap-1.5">
-          <Button
-            :label="t('general.label.cancel')"
-            severity="secondary"
-            variant="text"
-            size="small"
-            @click="leavePop?.hide()"
-          />
-          <Button
-            :label="t('messaging.details.leaveAction')"
-            severity="danger"
-            size="small"
-            :loading="busy"
-            data-testid="messaging-leave-confirm-button"
-            @click="confirmLeave"
-          />
-        </div>
-      </div>
-    </Popover>
+    <CDialog
+      v-model:visible="leaving"
+      :title="t('messaging.details.leaveTitle')"
+      size="sm"
+      data-testid="messaging-leave-confirm"
+    >
+      <p class="m-0 text-sm whitespace-normal break-words">
+        {{ t('messaging.details.leaveAsk') }}
+      </p>
+      <p
+        v-if="leaveError"
+        class="m-0 mt-2 text-sm text-red-600 whitespace-normal break-words"
+        role="alert"
+      >
+        {{ leaveError }}
+      </p>
+      <template #footer>
+        <Button
+          :label="t('general.label.cancel')"
+          severity="secondary"
+          variant="text"
+          size="small"
+          :disabled="busy"
+          @click="leaving = false"
+        />
+        <Button
+          :label="t('messaging.details.leaveAction')"
+          severity="danger"
+          size="small"
+          :loading="busy"
+          data-testid="messaging-leave-confirm-button"
+          @click="confirmLeave"
+        />
+      </template>
+    </CDialog>
   </section>
 </template>
 
@@ -325,6 +338,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
+import CDialog from '../dialog/CDialog.vue'
 import CIconTile from '../card/CIconTile.vue'
 import CInputSelect from '../input/CInputSelect.vue'
 import CInputToggleCard from '../input/CInputToggleCard.vue'
@@ -649,17 +663,28 @@ const add = (userID: unknown) => {
 
 const remove = (userID: string) => run(() => chat.removeMember(props.roomID, userID))
 
-const leavePop = ref<any>(null)
+// Leaving is asked in a dialog; a refusal stays in it.
+const leaving = ref(false)
+const leaveError = ref('')
 
-function askLeave(event: Event) {
-  leavePop.value?.show(event)
+function askLeave() {
+  leaveError.value = ''
+  leaving.value = true
 }
 
-const confirmLeave = () =>
-  run(async () => {
+async function confirmLeave() {
+  if (busy.value) return
+  busy.value = true
+  leaveError.value = ''
+  try {
     await chat.removeMember(props.roomID, me.value)
-    leavePop.value?.hide()
-  })
+    leaving.value = false
+  } catch (e: any) {
+    leaveError.value = e?.message || t('messaging.details.failed')
+  } finally {
+    busy.value = false
+  }
+}
 </script>
 
 <style scoped>
