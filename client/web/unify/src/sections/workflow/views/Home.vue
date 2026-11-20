@@ -47,15 +47,22 @@
             icon="pi pi-plus"
             size="small"
           />
-          <Import
+          <Button
             v-if="canCreate"
             data-test-id="button-import-workflow"
+            :label="$t('general.transfer.import.button')"
+            icon="pi pi-upload"
+            size="small"
+            severity="secondary"
             :disabled="importProcessing"
-            @import="importJSON"
-            @imported="onImported"
-            @failed="onImportFailed"
+            @click="importOpen = true"
           />
-          <Export :workflows="workflowIDs" size="small" severity="secondary" />
+          <Export
+            :workflows="workflowIDs"
+            :name="t('general.transfer.export.workflows', workflowIDs.length)"
+            size="small"
+            severity="secondary"
+          />
 
           <CPermissionsButton
             v-if="canGrant"
@@ -156,6 +163,14 @@
         />
       </div>
     </Popover>
+
+    <ImportDialog v-model:visible="importOpen" :take-file="takeLegacyFile" @imported="onImported" />
+    <ExportDialog
+      v-model:visible="exportOpen"
+      kind="workflow"
+      :select="exportSelect"
+      :name="exportName"
+    />
   </CViewContainer>
 </template>
 
@@ -175,9 +190,10 @@ import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useLabelsStore } from '../stores/labels'
 import { useWorkflowStore } from '@planetcrust/human-vue'
-import Import from '../components/Import.vue'
 import Export from '../components/Export.vue'
-import { exportWorkflows } from '../lib/exportWorkflows'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import ImportDialog from '@/components/transfer/ImportDialog.vue'
+import { exportSelector, mayExportWorkflow } from '@/components/transfer/transferKinds'
 import NamespaceModuleSelector from '../components/NamespaceModuleSelector.vue'
 
 const {
@@ -205,6 +221,10 @@ const workflowStore = useWorkflowStore()
 // Dialog / popover visibility
 const filterMenu = ref()
 const importProcessing = ref(false)
+const importOpen = ref(false)
+const exportOpen = ref(false)
+const exportSelect = ref([])
+const exportName = ref('')
 
 function toggleFilterMenu(event) {
   filterMenu.value.toggle(event)
@@ -275,7 +295,10 @@ const {
   },
 )
 
-const workflowIDs = computed(() => workflowList.value.map(w => w.workflowID))
+// The listed workflows an export may take: a project's travels with its project
+const workflowIDs = computed(() =>
+  workflowList.value.filter(mayExportWorkflow).map(w => w.workflowID),
+)
 
 // Resolve namespace/module names whenever the list changes
 watch(workflowList, workflows => {
@@ -369,45 +392,38 @@ async function handleStatusChange(workflow) {
   }
 }
 
-async function handleExportWorkflow(workflow) {
-  try {
-    await exportWorkflows(
-      $AutomationAPI,
-      [workflow.workflowID],
-      workflow.meta?.name || workflow.handle || 'workflow',
-    )
-  } catch (e) {
-    toast.add({
-      severity: 'error',
-      summary: t('notification.export-failed'),
-      detail: e?.message,
-      life: 8000,
-    })
-  }
+function handleExportWorkflow(workflow) {
+  exportSelect.value = [exportSelector('workflow', workflow.workflowID)]
+  exportName.value = workflow.meta?.name || workflow.handle || workflow.workflowID
+  exportOpen.value = true
 }
 
-// What the server wrote from an imported file
-function onImported({ created = [], updated = [], copied = [] } = {}) {
-  toast.add({
-    severity: 'success',
-    summary: t('notification.import.imported-workflows'),
-    detail: t('notification.import.imported-counts', {
-      created: created.length + copied.length,
-      updated: updated.length,
-    }),
-    life: 5000,
-  })
+// What the server wrote from an imported file is listed in the dialog; the
+// list and the sidebar's store take it in
+function onImported() {
   workflowStore.fetchList({ disabled: 1 })
   filterList()
 }
 
-function onImportFailed(e) {
-  toast.add({
-    severity: 'error',
-    summary: t('notification.import.failed-import'),
-    detail: e?.message,
-    life: 8000,
-  })
+// The workflows of a JSON export the browser used to write, or nothing when
+// the file is not one
+async function legacyWorkflows(file) {
+  if (!/\.json$/i.test(file?.name || '')) return undefined
+  try {
+    const { workflows } = JSON.parse(await file.text())
+    return Array.isArray(workflows) && workflows.length ? workflows : undefined
+  } catch {
+    return undefined
+  }
+}
+
+// Takes a JSON export the browser used to write before it reaches the import
+// session, which reads project packages from .json files
+async function takeLegacyFile(file) {
+  const workflows = await legacyWorkflows(file)
+  if (!workflows) return false
+  importJSON(workflows)
+  return true
 }
 
 // Creates the workflows of a JSON export the browser used to write
@@ -489,11 +505,13 @@ function getActionsMenuItems(workflow) {
     })
   }
 
-  items.push({
-    label: t('general.export'),
-    icon: 'pi pi-download',
-    command: () => handleExportWorkflow(workflow),
-  })
+  if (mayExportWorkflow(workflow)) {
+    items.push({
+      label: t('general.export'),
+      icon: 'pi pi-download',
+      command: () => handleExportWorkflow(workflow),
+    })
+  }
 
   if (workflow.deletedAt ? workflow.canUndeleteWorkflow : workflow.canDeleteWorkflow) {
     items.push({ separator: true })

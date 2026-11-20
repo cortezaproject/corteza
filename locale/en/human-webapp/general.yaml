@@ -198,34 +198,6 @@ filter:
   title: Filter Workflows
 general: General
 handle: Handle
-import:
-  file: Workflow file
-  in-this-file: Workflows in this file
-  label: Import
-  mode:
-    copy: Import as copy
-    label: What to do with "{name}", which is already here
-    skip: Skip
-    update: Update
-  new: New
-  no-workflows-in-file: No workflows found in this file.
-  not-allowed: You may not create workflows
-  reassign-run-as: "NOTE: the Run as workflow property won't be imported and should be reassigned"
-  unresolved:
-    allow: Import anyway and keep these references as they are
-    in:
-      step: '{workflow}, step {stepID}: {kind} "{value}"'
-      trigger: '{workflow}, trigger: {kind} "{value}"'
-      workflow: '{workflow}, run as: {kind} "{value}"'
-    kind:
-      module: module
-      namespace: namespace
-      role: role
-      template: template
-      user: user
-      workflow: workflow
-    title: Not found on this instance
-  upload-files: Browse or drop files to upload...
 including: Including
 label:
   'no': 'No'
@@ -588,6 +560,102 @@ themes:
     light: Light
 today: Today
 toasts: Messages and workflow prompts
+transfer:
+  kinds:
+    agent: Agent | Agents
+    application: Application | Applications
+    auth-client: Auth client | Auth clients
+    automation: Automation | Automations
+    chart: Chart | Charts
+    chatbot: Chatbot | Chatbots
+    connection: Connection | Connections
+    dal-connection: Data connection | Data connections
+    knowledge-base: Knowledge base | Knowledge bases
+    llm-provider: LLM provider | LLM providers
+    module: Module | Modules
+    module-field: Field | Fields
+    namespace: Namespace | Namespaces
+    page: Page | Pages
+    page-layout: Page layout | Page layouts
+    project: Project | Projects
+    queue: Queue | Queues
+    report: Report | Reports
+    role: Role | Roles
+    settings: Setting | Settings
+    template: Template | Templates
+    trigger: Trigger | Triggers
+    user: User | Users
+    user-group: User group | User groups
+    workflow: Workflow | Workflows
+  import:
+    button: Import
+    title: Import from a file
+    lead: Choose a file an export wrote — a bundle (.zip), a project package (.json) or resources as YAML (.yaml or .yml). Nothing is written to this instance until you import.
+    drop: Click or drop the file to import here
+    invalidFile: An import is a .zip, .json, .yaml or .yml file.
+    invalidResponse: The server did not start an import session for this file.
+    chooseAnother: Choose another file
+    file:
+      project: Project package {name}
+      selection: Chosen resources and what they need
+      instance: Everything an instance held outside its projects
+      exportedAt: Exported {date}
+    onExisting:
+      label: When something is already here
+      update: Update it
+      updateHint: What the file holds replaces what is here.
+      skip: Leave it
+      skipHint: What is here stays as it is.
+      copy: Add a copy
+      copyHint: A workflow that is already here is added again under a free handle; everything else is updated.
+    prune:
+      label: Delete what this file no longer holds
+      kept: These stay as they are unless you tick the box.
+      removed: Removed modules, pages and charts are marked deleted and can be restored. A removed field cannot be brought back, and records no longer show its values.
+    unresolved:
+      hint: The file refers to things that neither the file nor this instance holds. Create them here first, or import anyway and keep the references as they are.
+      allow: Import anyway and keep these references as they are
+    refusals: This import cannot run, for this reason | This import cannot run, for these {count} reasons
+    items: What this import does here ({count})
+    nothing: This import changes nothing here.
+    requires: This instance must already have ({count})
+    actions:
+      create: Create
+      update: Update
+      copy: Add a copy
+      skip: Leave as is
+      refuse: Refused
+    submit: Import {count} resource | Import {count} resources
+    done: Done
+    result:
+      done: The import is done.
+      counts:
+        create: "{count} created"
+        update: "{count} updated"
+        copy: "{count} added as a copy"
+        skip: "{count} left as they were"
+      pruned: What the file no longer holds was deleted here.
+      installed: Projects installed ({count})
+      draft: Installed as a draft
+  export:
+    title: Export {name}
+    workflows: "{count} workflow | {count} workflows"
+    depth:
+      label: How much goes in
+      alone:
+        namespace: Only this namespace
+        module: Only this module
+        page: Only this page
+        chart: Only this chart
+        workflow: Only this workflow | Only these workflows
+      related: With what it needs
+      everything: The whole namespace
+    holds: Goes into the file ({n} of {m})
+    leftOut: Left out, so the target must have it
+    requires: The target must already have ({count})
+    usedBy: Also uses this ({count})
+    add: Add
+    submit: Export {count} resource | Export {count} resources
 tryAgain: Try again
 tooltip:
   dragAndDrop: Drag and drop to change order

@@ -2,9 +2,10 @@
   <div v-if="localWorkflow" class="flex flex-col gap-4 p-3">
     <div v-if="workflow.workflowID && workflow.workflowID !== '0'" class="flex gap-2">
       <export
+        v-if="mayExportWorkflow(workflow)"
         data-test-id="button-export-workflow"
         :workflows="[workflow.workflowID]"
-        :file-name="workflow.meta.name || workflow.handle"
+        :name="workflow.meta.name || workflow.handle || workflow.workflowID"
         size="small"
         severity="secondary"
       />
@@ -221,6 +222,7 @@
 import { components, useConfirmDelete, useHistoryBack } from '@planetcrust/human-vue'
 import { automation } from '@planetcrust/human-js'
 import Export from '../Export.vue'
+import { mayExportWorkflow } from '@/components/transfer/transferKinds'
 import NamespaceModuleSelector from '../NamespaceModuleSelector.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
@@ -380,6 +382,8 @@ export default {
   },
 
   methods: {
+    mayExportWorkflow,
+
     addIODef(key) {
       this.localWorkflow.meta[key].push({ name: '', label: '', types: ['String'], required: false })
     },

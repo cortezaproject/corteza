@@ -1,33 +1,41 @@
 <template>
   <Button
+    v-bind="$attrs"
     data-test-id="button-export-workflow"
     :label="$t('general.export')"
     icon="pi pi-download"
     :severity="severity"
     :size="size"
-    :loading="exporting"
     :disabled="!workflows.length"
-    @click="onExport"
+    @click="open = true"
   >
     <slot />
   </Button>
+  <ExportDialog
+    v-model:visible="open"
+    kind="workflow"
+    :select="workflows.map(id => exportSelector('workflow', id))"
+    :name="name"
+  />
 </template>
 
 <script setup>
-import { inject, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { useToast } from 'primevue/usetoast'
-import { exportWorkflows } from '../lib/exportWorkflows'
+import { ref } from 'vue'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { exportSelector } from '@/components/transfer/transferKinds'
 
-const props = defineProps({
+// Export for workflows, by ID: opens the export dialog on them.
+defineOptions({ inheritAttrs: false })
+
+defineProps({
   workflows: {
     type: Array,
     default: () => [],
   },
 
-  fileName: {
+  name: {
     type: String,
-    default: 'workflows-export',
+    default: '',
   },
 
   size: {
@@ -41,24 +49,5 @@ const props = defineProps({
   },
 })
 
-const $AutomationAPI = inject('$AutomationAPI')
-const { t } = useI18n()
-const toast = useToast()
-const exporting = ref(false)
-
-async function onExport() {
-  exporting.value = true
-  try {
-    await exportWorkflows($AutomationAPI, props.workflows, props.fileName)
-  } catch (e) {
-    toast.add({
-      severity: 'error',
-      summary: t('notification.export-failed'),
-      detail: e?.message,
-      life: 8000,
-    })
-  } finally {
-    exporting.value = false
-  }
-}
+const open = ref(false)
 </script>

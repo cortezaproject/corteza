@@ -49,11 +49,26 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template v-if="isEdit && (namespace?.canCreatePage || page?.canGrant)" #toolbar>
+        <template
+          v-if="
+            isEdit && (namespace?.canCreatePage || mayExportNamespace(namespace) || page?.canGrant)
+          "
+          #toolbar
+        >
           <CEditorToolbar
             :create-to="namespace?.canCreatePage ? { name: 'admin.pages.create' } : null"
             :create-label="$t('page.createNew')"
           >
+            <Button
+              v-if="mayExportNamespace(namespace)"
+              :label="$t('general.label.export')"
+              icon="pi pi-download"
+              size="small"
+              severity="secondary"
+              outlined
+              data-test-id="page-export"
+              @click="exportOpen = true"
+            />
             <CPermissionsButton
               v-if="page?.canGrant"
               :resource="`corteza::compose:page/${page.namespaceID}/${page.pageID}`"
@@ -311,6 +326,20 @@
       @keep="conflict.keepEditing()"
       @overwrite="handleOverwrite"
       @reload="conflict.reload()"
+    />
+
+    <ExportDialog
+      v-if="isEdit"
+      v-model:visible="exportOpen"
+      kind="page"
+      :select="[
+        exportSelector(
+          'page',
+          page.handle || page.pageID,
+          namespace?.slug || namespace?.namespaceID,
+        ),
+      ]"
+      :name="page.title || page.handle || page.pageID"
     />
 
     <CEditorActions :back-to="{ name: 'admin.pages' }">
@@ -720,6 +749,8 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import PageTranslator from '@/sections/compose/components/Admin/Page/PageTranslator.vue'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { exportSelector, mayExportNamespace } from '@/components/transfer/transferKinds'
 import { useResourceTranslations } from '@/sections/compose/composables/useResourceTranslations'
 
 const props = defineProps({
@@ -743,6 +774,7 @@ const loading = ref(false)
 const saving = ref(false)
 const deleting = ref(false)
 const cloning = ref(false)
+const exportOpen = ref(false)
 const page = ref(null)
 const initialPage = ref(null)
 

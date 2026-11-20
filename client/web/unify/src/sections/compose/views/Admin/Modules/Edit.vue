@@ -63,13 +63,14 @@
 
         <!-- Export Button -->
         <Button
-          v-if="namespace?.canExportModules"
+          v-if="mayExportNamespace(namespace)"
           :label="$t('general.label.export')"
           icon="pi pi-download"
           size="small"
           severity="secondary"
           outlined
-          @click="exportModule"
+          data-test-id="module-export"
+          @click="exportOpen = true"
         />
 
         <!-- Record Page Button -->
@@ -390,6 +391,20 @@
       @reload="conflict.reload()"
     />
 
+    <ExportDialog
+      v-if="isEdit"
+      v-model:visible="exportOpen"
+      kind="module"
+      :select="[
+        exportSelector(
+          'module',
+          module.handle || module.moduleID,
+          namespace?.slug || namespace?.namespaceID,
+        ),
+      ]"
+      :name="module.name || module.handle || module.moduleID"
+    />
+
     <CEditorActions
       :back-to="true"
       @back="goBack({ name: 'admin.modules', params: { slug: route.params.slug } })"
@@ -463,6 +478,8 @@ import DalSettings from '@/sections/compose/components/Admin/Module/DalSettings.
 import UniqueValues from '@/sections/compose/components/Admin/Module/UniqueValues.vue'
 import RecordRevisionsSettings from '@/sections/compose/components/Admin/Module/RecordRevisionsSettings.vue'
 import { isReservedFieldName } from '@/sections/project/config/dataLayer'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { exportSelector, mayExportNamespace } from '@/components/transfer/transferKinds'
 import { consequenceUseLink } from '@/sections/project/config/consequenceLinks'
 import FederationSettings from '@/sections/compose/components/Admin/Module/FederationSettings.vue'
 import DiscoverySettings from '@/sections/compose/components/Admin/Module/DiscoverySettings.vue'
@@ -513,6 +530,7 @@ const pageStore = usePageStore()
 // State
 const loading = ref(false)
 const saving = ref(false)
+const exportOpen = ref(false)
 const deleting = ref(false)
 const cloning = ref(false)
 const module = ref(null)
@@ -1259,17 +1277,4 @@ watch(
     loadModule()
   },
 )
-
-function exportModule() {
-  if (!module.value) return
-  const blob = new Blob([JSON.stringify({ type: 'module', list: [module.value] }, null, 2)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${module.value.handle || module.value.name || 'module'}-export.json`
-  a.click()
-  URL.revokeObjectURL(url)
-}
 </script>

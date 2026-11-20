@@ -44,7 +44,15 @@
                   icon="pi pi-plus"
                   size="small"
                 />
-                <NamespaceImporter v-if="canCreate" @imported="onImported" @failed="onFailed" />
+                <Button
+                  v-if="canCreate"
+                  :label="$t('general.transfer.import.button')"
+                  icon="pi pi-upload"
+                  size="small"
+                  severity="secondary"
+                  data-test-id="namespace-import"
+                  @click="importOpen = true"
+                />
               </template>
               <CPermissionsButton
                 v-if="canGrant"
@@ -219,7 +227,15 @@
               icon="pi pi-plus"
               size="small"
             />
-            <NamespaceImporter v-if="canCreate" @imported="onImported" @failed="onFailed" />
+            <Button
+              v-if="canCreate"
+              :label="$t('general.transfer.import.button')"
+              icon="pi pi-upload"
+              size="small"
+              severity="secondary"
+              data-test-id="namespace-import"
+              @click="importOpen = true"
+            />
           </template>
           <CPermissionsButton
             v-if="canGrant"
@@ -287,6 +303,14 @@
     </div>
   </Popover>
 
+  <ImportDialog v-model:visible="importOpen" @imported="onImported" />
+  <ExportDialog
+    v-model:visible="exportOpen"
+    kind="namespace"
+    :select="exportSelect"
+    :name="exportName"
+  />
+
   <!-- One popup shared by every card's actions button -->
   <Menu ref="cardMenuRef" :model="cardMenuItems" popup>
     <template #item="{ item, props: menuProps }">
@@ -304,7 +328,9 @@ const projectLabels = { byID: {}, loaded: false }
 </script>
 
 <script setup>
-import NamespaceImporter from '@/sections/compose/components/Namespaces/NamespaceImporter.vue'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import ImportDialog from '@/components/transfer/ImportDialog.vue'
+import { exportSelector, mayExportNamespace } from '@/components/transfer/transferKinds'
 import NamespaceTile from '@/sections/compose/components/NamespaceTile.vue'
 import { useNamespaceStore } from '@planetcrust/human-vue'
 import {
@@ -539,7 +565,7 @@ const getActionsMenuItems = namespace => {
     })
   }
 
-  if (namespace.canExportNamespace) {
+  if (mayExportNamespace(namespace)) {
     items.push({
       label: t('namespace.export'),
       icon: 'pi pi-download',
@@ -596,31 +622,21 @@ function handleDelete(namespace) {
   })
 }
 
-function exportNamespace(namespace) {
-  const params = {
-    namespaceID: namespace.namespaceID,
-    filename: encodeURIComponent((namespace.name || 'namespace').replace(/\./g, '-')),
-  }
+// The export and import dialogs, one of each for every namespace
+const importOpen = ref(false)
+const exportOpen = ref(false)
+const exportSelect = ref([])
+const exportName = ref('')
 
-  const token = $ComposeAPI.accessTokenFn ? $ComposeAPI.accessTokenFn() : ''
-  const exportUrl = `${$ComposeAPI.baseURL}${$ComposeAPI.namespaceExportEndpoint(params)}?jwt=${encodeURIComponent(token)}`
-  window.open(exportUrl)
+function exportNamespace(namespace) {
+  exportSelect.value = [exportSelector('namespace', namespace.slug || namespace.namespaceID)]
+  exportName.value = namespace.name || namespace.slug || namespace.namespaceID
+  exportOpen.value = true
 }
 
 function onImported() {
-  namespaceStore
-    .load({ force: true })
-    .then(() => {
-      filterList()
-      $toast.toastSuccess(t('notification.namespace.imported'))
-    })
-    .catch(() => {
-      $toast.toastDanger(t('notification.namespace.importFailed'))
-    })
-}
-
-function onFailed(err) {
-  $toast.toastDanger(err?.message || t('notification.namespace.importFailed'))
+  namespaceStore.load({ force: true }).catch(() => {})
+  filterList()
 }
 
 function refreshAll() {

@@ -46,7 +46,7 @@
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
         <template
-          v-if="isEdit && (canCreate || namespace.canExportNamespace || namespace.canGrant)"
+          v-if="isEdit && (canCreate || mayExportNamespace(namespace) || namespace.canGrant)"
           #toolbar
         >
           <CEditorToolbar
@@ -54,13 +54,14 @@
             :create-label="$t('namespace.manage.toolbar.buttons.createNew')"
           >
             <Button
-              v-if="namespace.canExportNamespace"
+              v-if="mayExportNamespace(namespace)"
               :label="$t('namespace.export')"
               icon="pi pi-download"
               size="small"
               severity="secondary"
               outlined
-              @click="exportNamespace"
+              data-test-id="namespace-export"
+              @click="exportOpen = true"
             />
             <CPermissionsButton
               v-if="namespace.canGrant"
@@ -181,6 +182,14 @@
       @reload="conflict.reload()"
     />
 
+    <ExportDialog
+      v-if="isEdit"
+      v-model:visible="exportOpen"
+      kind="namespace"
+      :select="[exportSelector('namespace', namespace.slug || namespace.namespaceID)]"
+      :name="namespace.name || namespace.slug || namespace.namespaceID"
+    />
+
     <CEditorActions :back-to="true" @back="goBack({ name: 'namespace.list' })">
       <CInputDelete
         v-if="isEdit && namespace.canDeleteNamespace"
@@ -240,6 +249,8 @@ const {
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NamespaceTranslator from '@/sections/compose/components/Namespaces/NamespaceTranslator.vue'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { exportSelector, mayExportNamespace } from '@/components/transfer/transferKinds'
 
 const route = useRoute()
 const router = useRouter()
@@ -254,6 +265,7 @@ const loading = ref(false)
 const saving = ref(false)
 const deleting = ref(false)
 const cloning = ref(false)
+const exportOpen = ref(false)
 const namespace = ref(null)
 const { capture, markSaved } = useDraftGuard({
   draft: namespace,
@@ -501,17 +513,6 @@ function configureNamespace() {
     name: 'admin.modules',
     params: { slug: namespace.value.slug || namespace.value.namespaceID },
   })
-}
-
-function exportNamespace() {
-  const params = {
-    namespaceID: namespace.value.namespaceID,
-    filename: encodeURIComponent((namespace.value.name || 'namespace').replace(/\./g, '-')),
-  }
-
-  const token = $ComposeAPI.accessTokenFn ? $ComposeAPI.accessTokenFn() : ''
-  const exportUrl = `${$ComposeAPI.baseURL}${$ComposeAPI.namespaceExportEndpoint(params)}?jwt=${encodeURIComponent(token)}`
-  window.open(exportUrl)
 }
 
 async function onLogoSelect(files) {

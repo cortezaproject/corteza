@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 // The workflow section's own list offered enable/disable, delete and undelete
 // on every row, while the admin section's list of the same resource gated all
@@ -48,18 +48,29 @@ vi.mock('file-saver', () => ({ saveAs: vi.fn() }))
 vi.mock('../stores/labels', () => ({
   useLabelsStore: () => ({ namespaceLabels: [], moduleLabels: [], load: vi.fn() }),
 }))
-vi.mock('../components/Import.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/components/transfer/ImportDialog.vue', () => ({
+  default: { name: 'ImportDialog', props: ['visible', 'takeFile'], template: '<div />' },
+}))
+vi.mock('@/components/transfer/ExportDialog.vue', () => ({
+  default: {
+    name: 'ExportDialog',
+    props: ['visible', 'kind', 'select', 'name'],
+    template: '<div />',
+  },
+}))
 vi.mock('../components/Export.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../components/NamespaceModuleSelector.vue', () => ({ default: { template: '<div />' } }))
 
 import Home from './Home.vue'
+
+let api = { workflowListCancellable: () => ({}) }
 
 function mountHome() {
   return mount(Home, {
     global: {
       mocks: { $t: k => k },
       provide: {
-        $AutomationAPI: { workflowListCancellable: () => ({}) },
+        $AutomationAPI: api,
         $ComposeAPI: {},
         $Auth: { user: { userID: 'U1' } },
       },
@@ -134,9 +145,54 @@ describe('workflow list row actions', () => {
     expect(labels).toContain(RESTORE)
   })
 
+  it("offers no export of a project's workflow, which travels with its project", () => {
+    const labels = labelsFor({ workflowID: 'W1', projectID: '42' })
+    expect(labels).toContain('general.label.edit')
+    expect(labels).not.toContain(EXPORT)
+  })
+
   it('always keeps edit and export, which need no write permission', () => {
     const labels = labelsFor({ workflowID: 'W1' })
     expect(labels).toContain('general.label.edit')
     expect(labels).toContain(EXPORT)
+  })
+})
+
+describe('workflow list export and import', () => {
+  it("opens the export dialog on a row's workflow", async () => {
+    const w = mountHome()
+    const exp = (h.capturedActionItems({ workflowID: 'W1', meta: { name: 'Nightly' } }) || []).find(
+      i => i.label === EXPORT,
+    )
+    exp.command()
+    await w.vm.$nextTick()
+
+    const dialog = w.findComponent({ name: 'ExportDialog' })
+    expect(dialog.props()).toMatchObject({
+      visible: true,
+      kind: 'workflow',
+      select: ['workflow:W1'],
+      name: 'Nightly',
+    })
+  })
+
+  it('takes a JSON file the browser used to write and creates its workflows', async () => {
+    api = {
+      workflowListCancellable: () => ({}),
+      workflowCreate: vi.fn().mockResolvedValue({ workflowID: 'N1' }),
+      triggerCreate: vi.fn(),
+    }
+    const w = mountHome()
+    const take = w.findComponent({ name: 'ImportDialog' }).props('takeFile')
+    const file = text => ({ name: 'old.json', text: () => Promise.resolve(text) })
+
+    expect(await take(file(JSON.stringify({ workflows: [{ handle: 'old' }] })))).toBe(true)
+    await flushPromises()
+    expect(api.workflowCreate).toHaveBeenCalledWith(expect.objectContaining({ handle: 'old' }))
+
+    // a project package, an empty export or another file goes to the import session
+    expect(await take(file(JSON.stringify({ format: 'human-project-package' })))).toBe(false)
+    expect(await take(file(JSON.stringify({ workflows: [] })))).toBe(false)
+    expect(await take({ name: 'release.zip', text: () => Promise.resolve('') })).toBe(false)
   })
 })

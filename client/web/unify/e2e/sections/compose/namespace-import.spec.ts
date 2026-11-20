@@ -2,15 +2,16 @@ import type { Page } from '@playwright/test'
 import { appReady, expect, shot, test, watchForCrashes } from '../../fixtures'
 import type { Api } from '../../fixtures'
 
-// Importing a namespace file under the short name of a namespace that is
-// already here: the importer reviews what the file would do, updates the
-// namespace in place, and removes what the file left out only when asked.
+// Importing a file into a namespace that is already here: the import dialog
+// plans what the file would do before anything is written, updates the
+// namespace in place, and deletes what the file no longer holds only when
+// asked. A reference nothing holds stops the import until it is let through.
+// The namespace's own Export opens the export dialog and downloads a bundle.
 //
-// The file is the export of a second namespace made through the API, so it
-// carries that namespace's IDs, as a file from another instance would.
+// The file is envoy YAML naming the namespace and its modules by handle, as a
+// file written on another instance carries no IDs from this one.
 
 const STAMP = Date.now()
-const SOURCE = `e2e_import_source_${STAMP}`
 const TARGET = `e2e_import_target_${STAMP}`
 
 const field = (name: string) => ({ name, kind: 'String', label: name })
@@ -29,22 +30,21 @@ async function namespaceWith(api: Api, slug: string, modules: Record<string, str
   return ns.namespaceID as string
 }
 
-// The namespace's export, as the bytes the importer is given
-async function exported(api: Api, namespaceID: string): Promise<Buffer> {
-  const b64 = await api.page.evaluate(async namespaceID => {
-    const compose = (document.querySelector('#app') as any).__vue_app__.config.globalProperties
-      .$ComposeAPI
-    const rsp = await fetch(
-      compose.baseURL + compose.namespaceExportEndpoint({ namespaceID, filename: 'release' }),
-      { headers: { Authorization: `Bearer ${compose.accessTokenFn()}` } },
-    )
-    const bytes = new Uint8Array(await rsp.arrayBuffer())
-    let bin = ''
-    bytes.forEach(b => (bin += String.fromCharCode(b)))
-    return btoa(bin)
-  }, namespaceID)
-  return Buffer.from(b64, 'base64')
-}
+// A namespace with modules, as the YAML an export writes
+const yamlOf = (slug: string, modules: Record<string, string[]>) =>
+  [
+    'namespace:',
+    `  ${slug}:`,
+    `    name: ${slug}`,
+    '    enabled: true',
+    '    modules:',
+    ...Object.entries(modules).flatMap(([handle, fields]) => [
+      `      ${handle}:`,
+      `        name: ${handle}`,
+      '        fields:',
+      ...fields.flatMap(f => [`          ${f}:`, `            title: ${f}`]),
+    ]),
+  ].join('\n')
 
 async function held(api: Api, namespaceID: string): Promise<string[]> {
   const { set } = await api.compose('moduleList', { namespaceID })
@@ -53,72 +53,66 @@ async function held(api: Api, namespaceID: string): Promise<string[]> {
     .sort()
 }
 
-// Opens the importer on the namespace list and takes the file to its review
-async function review(page: Page, file: Buffer, slug = TARGET) {
+const tid = (id: string) => `[data-test-id="${id}"]`
+const item = (page: Page, handle: string) =>
+  page.locator(`${tid('import-items')} [data-part="item"][data-handle="${handle}"]`)
+
+// Opens the import dialog on the namespace list and takes the file to its plan
+async function plan(page: Page, text: string) {
   await page.goto('/compose/namespaces')
   await appReady(page)
-  await page.getByRole('button', { name: 'Import', exact: true }).first().click()
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({ name: 'release.zip', mimeType: 'application/zip', buffer: file })
-  await page.locator('#import-name').fill(slug)
-  await page.locator('#import-slug').fill(slug)
-  await page.locator('[data-test-id="namespace-import-review-button"]').click()
-  await expect(page.locator('[data-test-id="namespace-import-review"]')).toBeVisible()
+  await page.locator(tid('namespace-import')).first().click()
+  await page.locator(`${tid('import-dialog')} input[type="file"]`).setInputFiles({
+    name: 'release.yaml',
+    mimeType: 'application/yaml',
+    buffer: Buffer.from(text),
+  })
+  await expect(page.locator(tid('import-plan-step'))).toBeVisible()
 }
 
 test.describe.serial('namespace import into a namespace that is already here', () => {
-  let sourceID = ''
   let targetID = ''
-  let file: Buffer
+  const file = yamlOf(TARGET, { deal: ['title'], invoice: ['total'] })
 
   test.beforeAll(async ({ api }) => {
-    sourceID = await namespaceWith(api, SOURCE, { deal: ['title'], invoice: ['total'] })
     targetID = await namespaceWith(api, TARGET, {
       deal: ['title', 'old_stage'],
       legacy_notes: ['body'],
     })
-    file = await exported(api, sourceID)
   })
 
   test.afterAll(async ({ api }) => {
     // Best-effort: an e2e leftover is noise, not a failure.
-    for (const namespaceID of [sourceID, targetID]) {
-      if (namespaceID) await api.compose('namespaceDelete', { namespaceID }).catch(() => {})
-    }
+    if (targetID) await api.compose('namespaceDelete', { namespaceID: targetID }).catch(() => {})
   })
 
-  test('the review lists what the file adds, updates and leaves out, and keeps the rest', async ({
+  test('the plan lists what the file adds and updates, and keeps the rest', async ({
     page,
     api,
   }) => {
     const crashes = watchForCrashes(page)
-    await review(page, file)
+    await plan(page, file)
 
-    await expect(page.locator('[data-test-id="namespace-import-target"]')).toContainText(
-      'is already here',
-    )
-    await expect(page.locator('[data-test-id="namespace-import-creates"]')).toContainText(
-      `module ${TARGET}/invoice`,
-    )
-    await expect(page.locator('[data-test-id="namespace-import-updates"]')).toContainText(
-      `module ${TARGET}/deal`,
-    )
-    const leftovers = page.locator('[data-test-id="namespace-import-leftovers"]')
+    await expect(item(page, TARGET)).toContainText('Update')
+    await expect(item(page, `${TARGET}/invoice`)).toContainText('Create')
+    await expect(item(page, `${TARGET}/deal`)).toContainText('Update')
+    const leftovers = page.locator(tid('import-leftovers'))
     await expect(leftovers).toContainText(`field ${TARGET}/deal.old_stage`)
     await expect(leftovers).toContainText(`module ${TARGET}/legacy_notes`)
+    await expect(
+      page.locator(`${tid('import-leftovers')} input[type="checkbox"]`),
+    ).not.toBeChecked()
 
-    await shot(page, 'namespace-import-review')
+    await shot(page, 'namespace-import-plan')
 
-    // Reviewing wrote nothing
+    // Planning wrote nothing
     expect(await held(api, targetID)).toEqual(
       ['deal', 'deal.old_stage', 'deal.title', 'legacy_notes', 'legacy_notes.body'].sort(),
     )
 
-    await page.locator('[data-test-id="namespace-import-run"]').click()
-    await expect(page.locator('[data-test-id="namespace-import-review"]')).toBeHidden({
-      timeout: 30000,
-    })
+    await page.locator(tid('import-apply')).click()
+    await expect(page.locator(tid('import-result-step'))).toBeVisible({ timeout: 30000 })
+    await expect(page.locator(tid('import-result-create'))).toContainText('1 created')
     await expect
       .poll(() => held(api, targetID), { timeout: 30000 })
       .toEqual(
@@ -135,19 +129,55 @@ test.describe.serial('namespace import into a namespace that is already here', (
     expect(crashes).toEqual([])
   })
 
-  test('ticking the removal takes out what the file does not carry', async ({ page, api }) => {
+  test('ticking the removal deletes what the file does not hold', async ({ page, api }) => {
     const crashes = watchForCrashes(page)
-    await review(page, file)
+    await plan(page, file)
 
-    await expect(page.locator('[data-test-id="namespace-import-creates"]')).toHaveCount(0)
-    await page.locator('[data-test-id="namespace-import-prune"]').click()
+    await expect(item(page, `${TARGET}/invoice`)).toContainText('Update')
+    await page.locator(`${tid('import-prune')}`).click()
+    await expect(page.locator(`${tid('import-leftovers')} input[type="checkbox"]`)).toBeChecked()
     await shot(page, 'namespace-import-prune')
-    await page.locator('[data-test-id="namespace-import-run"]').click()
+    await page.locator(tid('import-apply')).click()
+    await expect(page.locator(tid('import-result-step'))).toBeVisible({ timeout: 30000 })
 
     await expect
       .poll(() => held(api, targetID), { timeout: 30000 })
       .toEqual(['deal', 'deal.title', 'invoice', 'invoice.total'].sort())
     expect(crashes).toEqual([])
+  })
+
+  test('closing the dialog discards the import and writes nothing', async ({ page, api }) => {
+    const discarded = page.waitForRequest(
+      r => r.method() === 'DELETE' && /\/system\/import\/\d+$/.test(r.url()),
+    )
+    await plan(page, yamlOf(TARGET, { deal: ['title', 'added_later'] }))
+    await page.locator(tid('import-cancel')).click()
+    await discarded
+    await expect(page.locator(tid('import-dialog'))).toBeHidden()
+    expect(await held(api, targetID)).toEqual(['deal', 'deal.title', 'invoice', 'invoice.total'])
+  })
+
+  test("the namespace's Export downloads a bundle of what the plan lists", async ({ page }) => {
+    await page.goto('/compose/namespaces')
+    await appReady(page)
+    await page.locator(tid('namespace-view-cards')).click()
+    await page.locator(`${tid(`namespace-card-${targetID}`)} ${tid('namespace-card-menu')}`).click()
+    await page.locator('.p-menu-item', { hasText: 'Export' }).first().click()
+
+    const dialog = page.locator(tid('export-dialog'))
+    await expect(dialog.locator('[data-part="hold"]')).toHaveCount(3)
+    await expect(
+      dialog.locator(`[data-part="hold"][data-handle="${TARGET}/invoice"]`),
+    ).toBeVisible()
+    await expect(
+      dialog.locator(`[data-part="hold"][data-handle="${TARGET}"] input[type="checkbox"]`),
+    ).toBeDisabled()
+
+    // the dialog opens the bundle's address, and the download lands on the page
+    const download = page.waitForEvent('download')
+    await page.locator(tid('export-submit')).click()
+    expect((await download).suggestedFilename()).toBe('bundle.zip')
+    await expect(dialog).toBeHidden()
   })
 
   test('a block naming an agent that is not here holds the import until it is let through', async ({
@@ -156,37 +186,36 @@ test.describe.serial('namespace import into a namespace that is already here', (
   }) => {
     const crashes = watchForCrashes(page)
     const slug = `e2e_import_unresolved_${STAMP}`
-    const withAgent = await namespaceWith(api, `${slug}_source`, {})
     let imported = ''
     try {
-      await api.compose('pageCreate', {
-        namespaceID: withAgent,
-        title: 'Desk',
-        handle: 'desk',
-        blocks: [
-          {
-            blockID: '1',
-            kind: 'AgentChat',
-            title: 'Ask',
-            options: { defaultAgentID: '424242424242424242' },
-            xywh: [0, 0, 12, 10],
-          },
-        ],
-      })
+      await plan(
+        page,
+        [
+          'namespace:',
+          `  ${slug}:`,
+          `    name: ${slug}`,
+          '    enabled: true',
+          '    pages:',
+          '      desk:',
+          '        title: Desk',
+          '        blocks:',
+          '          - kind: AgentChat',
+          '            title: Ask',
+          '            options:',
+          '              defaultAgentID: "424242424242424242"',
+          '            xywh: [0, 0, 12, 10]',
+        ].join('\n'),
+      )
 
-      await review(page, await exported(api, withAgent), slug)
-      await expect(page.locator('[data-test-id="namespace-import-target"]')).toContainText(
-        'makes a new namespace',
-      )
-      await expect(page.locator('[data-test-id="namespace-import-unresolved"]')).toContainText(
-        'agent "424242424242424242"',
-      )
-      const run = page.locator('[data-test-id="namespace-import-run"]')
+      await expect(page.locator(tid('import-refusals'))).toContainText('agent "424242424242424242"')
+      const run = page.locator(tid('import-apply'))
       await expect(run).toBeDisabled()
 
-      await page.locator('[data-test-id="namespace-import-allow-unresolved"]').click()
+      await page.locator(`${tid('import-unresolved')} ${tid('import-allow-unresolved')}`).click()
+      await expect(item(page, slug)).toContainText('Create')
       await expect(run).toBeEnabled()
       await run.click()
+      await expect(page.locator(tid('import-result-step'))).toBeVisible({ timeout: 30000 })
 
       await expect
         .poll(
@@ -200,9 +229,7 @@ test.describe.serial('namespace import into a namespace that is already here', (
         .not.toBe('')
       expect(crashes).toEqual([])
     } finally {
-      for (const namespaceID of [withAgent, imported]) {
-        if (namespaceID) await api.compose('namespaceDelete', { namespaceID }).catch(() => {})
-      }
+      if (imported) await api.compose('namespaceDelete', { namespaceID: imported }).catch(() => {})
     }
   })
 })

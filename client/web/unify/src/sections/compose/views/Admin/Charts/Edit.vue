@@ -27,13 +27,14 @@
             :create-label="$t('chart.createNew')"
           >
             <Button
-              v-if="namespace?.canExportCharts"
+              v-if="mayExportNamespace(namespace)"
               :label="$t('general.label.export')"
               icon="pi pi-download"
               size="small"
               severity="secondary"
               outlined
-              @click="exportChart"
+              data-test-id="chart-export"
+              @click="exportOpen = true"
             />
             <CPermissionsButton
               v-if="chart.canGrant"
@@ -253,6 +254,20 @@
       @reload="conflict.reload()"
     />
 
+    <ExportDialog
+      v-if="isEdit"
+      v-model:visible="exportOpen"
+      kind="chart"
+      :select="[
+        exportSelector(
+          'chart',
+          chart.handle || chart.chartID,
+          namespace?.slug || namespace?.namespaceID,
+        ),
+      ]"
+      :name="chart.name || chart.handle || chart.chartID"
+    />
+
     <CEditorActions
       :back-to="true"
       @back="goBack({ name: 'admin.charts', params: { slug: route.params.slug } })"
@@ -396,6 +411,8 @@ import { useModuleStore } from '@planetcrust/human-vue'
 import ChartRenderer from '../../../components/Chart/ChartRenderer.vue'
 import { evaluatePlacementFilter, usesRecordVariables } from '../../../lib/record-filter'
 import ChartTranslator from '../../../components/Admin/Chart/ChartTranslator.vue'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { exportSelector, mayExportNamespace } from '@/components/transfer/transferKinds'
 import * as Reports from '../../../components/Chart/Report/index.js'
 
 const {
@@ -451,6 +468,7 @@ const { capture, markSaved } = useDraftGuard({
 
 const loading = ref(false)
 const processing = ref(false)
+const exportOpen = ref(false)
 const processingSave = ref(false)
 const processingClone = ref(false)
 const processingDelete = ref(false)
@@ -955,18 +973,5 @@ async function handleDelete() {
     processing.value = false
     processingDelete.value = false
   }
-}
-
-function exportChart() {
-  if (!chart.value) return
-  const blob = new Blob([JSON.stringify({ type: 'chart', list: [chart.value] }, null, 2)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${chart.value.handle || chart.value.name || 'chart'}-export.json`
-  a.click()
-  URL.revokeObjectURL(url)
 }
 </script>
