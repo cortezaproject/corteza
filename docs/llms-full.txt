@@ -846,8 +846,8 @@ easy to hand over. The folder has to be empty or not exist yet.
 On the target, load the folder or the `.zip`:
 
 ```sh
-human import instance release.zip --check   # what it would do; writes nothing
-human import instance release.zip
+human import release.zip --check   # what it would do; writes nothing
+human import release.zip
 ```
 
 Every file is first checked against the hash its manifest gives, and a bundle
@@ -869,6 +869,38 @@ someone to review and publish:
 names who owns the projects that are new. The file and each package are
 written separately: if a package fails after the check, the command says what
 was already written.
+
+### One import command
+
+`human import` reads whatever an export wrote: a bundle as a folder or a
+`.zip`, a project package document (`.json`), a namespace export from the
+console (a `.zip` of YAML), a workflow file, or plain YAML files and folders.
+
+With `--check` it prints the plan and writes nothing. The plan has one line
+for each namespace, module, page, chart, workflow and project in the import:
+
+```
+  update namespace crm
+  update module crm/deal
+  create chart crm/deal_chart
+  create project desk: new project, as a draft
+  REFUSED project billing: the project has an open draft
+```
+
+* `create`: the target does not have it yet.
+* `update`: the target has it, found by its handle, and it is brought in line
+  with the import. For a project this is its next draft version.
+* `skip`: the target has it and it is left as it is.
+* `copy`: a workflow the target has is imported next to it under a free
+  handle.
+* `REFUSED`: the import cannot run as things stand; the reason follows.
+
+What happens to things the target already has is one choice for the whole
+import: `--on-existing update` (the default), `--on-existing skip`, or
+`--on-existing copy`, which copies workflows and updates everything else.
+`--prune`, `--allow-unresolved` and `--owner` work as described above.
+
+`human import instance` is the same command under its earlier name.
 
 ### Exporting one thing
 
@@ -914,7 +946,7 @@ The command lists, and `manifest.json` records under `resources/selection.yaml`:
 Permissions and translations of what the bundle holds come with it. Records
 do not.
 
-`human import instance deal.zip --check`, then without `--check`, loads it on
+`human import deal.zip --check`, then without `--check`, loads it on
 the target. Only what the bundle holds is created or updated; everything else
 in the namespace stays as it is, so `--prune` is refused for such a bundle.
 
