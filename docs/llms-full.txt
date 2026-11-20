@@ -902,6 +902,36 @@ import: `--on-existing update` (the default), `--on-existing skip`, or
 
 `human import instance` is the same command under its earlier name.
 
+Over the API the same import is a session of three calls:
+
+1. `POST /api/system/import/` with the file as `upload` opens the session and
+   returns its `sessionID` and, for a bundle, the manifest.
+2. `POST /api/system/import/{sessionID}/plan` returns the plan: `items` with
+   the action for each resource and project, `refusals` when it cannot run,
+   `leftovers`, and what a bundle of chosen resources `requires`. Nothing is
+   written.
+3. `POST /api/system/import/{sessionID}/apply` runs it and closes the session.
+
+Plan and apply take `onExisting` (`update`, `skip` or `copy`), `prune` and
+`allowUnresolved`. A session belongs to whoever opened it and lasts an hour;
+`DELETE /api/system/import/{sessionID}` closes it early.
+
+An import over the API writes only what the person could have written by
+hand, and is refused otherwise:
+
+* a new namespace needs permission to create namespaces; one that is already
+  there needs permission to update it, and to delete it for `prune`;
+* a module, page or chart arriving without its namespace needs permission to
+  update the namespace it lands in;
+* a new workflow needs permission to create workflows; one that is already
+  there needs permission to update it, and to manage its triggers when the
+  import carries triggers for it;
+* settings need permission to manage settings;
+* permission rules need permission to grant, and may only be on resources the
+  import itself carries;
+* a project package needs permission to create projects, or to start a new
+  version of the project it updates.
+
 ### Exporting one thing
 
 A release is often one module or one page, not the whole instance. On the
