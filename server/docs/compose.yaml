@@ -3776,7 +3776,7 @@ paths:
                 - name: depth
                   in: query
                   required: false
-                  description: 'How far to follow what the chosen resources refer to: alone, related (the default) or everything'
+                  description: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything'
                   schema:
                     type: string
                 - name: without
@@ -3812,7 +3812,7 @@ paths:
                 - name: depth
                   in: query
                   required: false
-                  description: 'How far to follow what the chosen resources refer to: alone, related (the default) or everything'
+                  description: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything'
                   schema:
                     type: string
                 - name: without

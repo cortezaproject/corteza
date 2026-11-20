@@ -83,6 +83,19 @@ func TestNamespaceExportBundle(t *testing.T) {
 		h.a.Contains(string(body), "is not a kind, a colon and a handle")
 	})
 
+	t.Run("the file is named after what was chosen", func(t *testing.T) {
+		name := func(query string) string {
+			q, err := url.ParseQuery(query)
+			h.noError(err)
+			res := h.apiInit().Get("/namespace/export/bundle.zip").QueryCollection(q).Expect(h.t).Status(200).End()
+			defer res.Response.Body.Close()
+			return res.Response.Header.Get("Content-Disposition")
+		}
+		h.a.Equal("attachment; filename=module-bundled-deal.zip", name("select=module:bundled/deal"))
+		h.a.Equal("attachment; filename=namespace-bundled.zip", name("select=namespace:bundled"))
+		h.a.Equal("attachment; filename=module-bundled-deal-and-1-more.zip", name("select=module:bundled/deal&select=module:bundled/account"))
+	})
+
 	t.Run("the plan lists the same choice without writing a file", func(t *testing.T) {
 		plan := func(query string) (out struct {
 			Response struct {
@@ -104,6 +117,12 @@ func TestNamespaceExportBundle(t *testing.T) {
 		dropped := plan("select=module:bundled/deal&without=module:bundled/account").Response
 		h.a.NotContains(names(dropped.Holds), "module bundled/account")
 		h.a.Contains(names(dropped.Requires), "module bundled/account")
+
+		bare := plan("select=namespace:bundled&depth=bare").Response
+		h.a.Equal([]string{"namespace bundled"}, names(bare.Holds))
+
+		whole := plan("select=namespace:bundled&depth=alone").Response
+		h.a.Contains(names(whole.Holds), "module bundled/deal")
 
 		used := plan("select=module:bundled/account&depth=alone").Response
 		h.a.Contains(names(used.UsedBy), "module bundled/deal")

@@ -21,6 +21,9 @@ import (
 const SelectionResourcesPart = "resources/selection.yaml"
 
 const (
+	// DepthBare exports a chosen namespace as itself, with nothing it holds;
+	// any other kind as DepthAlone does
+	DepthBare = "bare"
 	// DepthAlone exports what was chosen and the parts that cannot exist
 	// without it; everything it refers to has to be on the target
 	DepthAlone = "alone"
@@ -96,9 +99,9 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 	switch req.Depth {
 	case "":
 		req.Depth = DepthRelated
-	case DepthAlone, DepthRelated, DepthEverything:
+	case DepthBare, DepthAlone, DepthRelated, DepthEverything:
 	default:
-		return part, fmt.Errorf("unknown depth %q: it is %s, %s or %s", req.Depth, DepthAlone, DepthRelated, DepthEverything)
+		return part, fmt.Errorf("unknown depth %q: it is %s, %s, %s or %s", req.Depth, DepthBare, DepthAlone, DepthRelated, DepthEverything)
 	}
 	if len(req.Select) == 0 {
 		return part, fmt.Errorf("nothing was chosen to export")
@@ -133,6 +136,7 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 		if err != nil {
 			return part, err
 		}
+		part.Chosen = append(part.Chosen, x.item(n))
 		if req.Depth == DepthEverything && n.ResourceType != composeTypes.NamespaceResourceType {
 			if ns := x.namespaceOf(n); ns != nil {
 				n = ns
@@ -142,9 +146,9 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 	}
 
 	for _, n := range roots {
-		x.add(n, true)
+		x.add(n, req.Depth != DepthBare)
 	}
-	if req.Depth != DepthAlone {
+	if req.Depth == DepthRelated || req.Depth == DepthEverything {
 		x.follow()
 	}
 
@@ -286,6 +290,27 @@ func ParseExportSelections(refs []string) (out []ExportSelection, err error) {
 		}
 	}
 	return
+}
+
+// SelectionExportName names the file of an export after what was chosen:
+// its kind and handle, and how many more when there were several
+func SelectionExportName(part bundle.Part) string {
+	if len(part.Chosen) == 0 {
+		return "export.zip"
+	}
+	first := part.Chosen[0]
+	name := first.Kind + "-" + first.Handle
+	if more := len(part.Chosen) - 1; more > 0 {
+		name += fmt.Sprintf("-and-%d-more", more)
+	}
+	name = strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '_', r == '-', r == '.':
+			return r
+		}
+		return '-'
+	}, name)
+	return name + ".zip"
 }
 
 // WriteSelectionExport writes the chosen resources as a bundle at path, a

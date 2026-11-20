@@ -45,7 +45,7 @@ func (ctrl Namespace) ExportBundle(ctx context.Context, r *request.NamespaceExpo
 		return nil, err
 	}
 	archive, err := os.ReadFile(path)
-	return ctrl.serveExport(ctx, "bundle.zip", bytes.NewReader(archive), err)
+	return ctrl.serveExport(ctx, commands.SelectionExportName(part), bytes.NewReader(archive), err)
 }
 
 // ExportPlan lists what ExportBundle would write for the same choice

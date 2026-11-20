@@ -65,6 +65,10 @@ type (
 		// their namespaces hold
 		Partial bool `json:"partial,omitempty"`
 
+		// Chosen lists what a partial part was asked for; the rest of what
+		// it holds came along with these
+		Chosen []Item `json:"chosen,omitempty"`
+
 		// Requires lists what the part refers to and does not carry: the
 		// target has to hold it already
 		Requires []Item `json:"requires,omitempty"`

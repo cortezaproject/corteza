@@ -207,7 +207,7 @@ type (
 
 		// Depth GET parameter
 		//
-		// How far to follow what the chosen resources refer to: alone, related (the default) or everything
+		// How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything
 		Depth string
 
 		// Without GET parameter
@@ -224,7 +224,7 @@ type (
 
 		// Depth GET parameter
 		//
-		// How far to follow what the chosen resources refer to: alone, related (the default) or everything
+		// How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything
 		Depth string
 
 		// Without GET parameter
