@@ -37,7 +37,13 @@ const stored = (id: string, question: string, title = '') => ({
 
 // The drawer's chat: agents offered by the sidebar, the list beside it.
 function mountDrawer(
-  opts: { agents?: any[]; history?: Record<string, any[]>; extra?: any; props?: any } = {},
+  opts: {
+    agents?: any[]
+    history?: Record<string, any[]>
+    extra?: any
+    props?: any
+    provide?: Record<string, any>
+  } = {},
 ) {
   setActivePinia(createPinia())
   const history = opts.history || {}
@@ -56,7 +62,7 @@ function mountDrawer(
   }
   const w = mount(CAgentChat, {
     props: { translations, listPlacement: 'beside', ...opts.props },
-    global: { provide: { $SystemAPI: api } },
+    global: { provide: { $SystemAPI: api, ...opts.provide } },
     attachTo: document.body,
   })
   return { w, api }
@@ -157,6 +163,44 @@ describe('CAgentChat conversation list beside the drawer', () => {
     await flushPromises()
     expect(api.aiConversationDelete).toHaveBeenCalledWith({ aiConversationID: '7' })
     expect(rows()).toHaveLength(0)
+  })
+
+  // TL;DR: the list is the person's own conversations, whatever else is open.
+  // Example: an administrator opened a colleague's conversation from the
+  // agent's History, and it sat in their own list until the page reloaded.
+  it("lists none of somebody else's conversations opened from an agent's History", async () => {
+    mountDrawer({ provide: { $Auth: { user: { userID: '5' } } } })
+    await settle()
+
+    const store = useAgentChatStore()
+    store.openConversationFromHistory('1', { ...stored('8', 'q', 'Their chat'), createdBy: '6' })
+    store.openConversationFromHistory('1', { ...stored('9', 'q', 'My chat'), createdBy: '5' })
+    await flushPromises()
+
+    const names = rows().map(r => r.textContent)
+    expect(names.some(n => n?.includes('My chat'))).toBe(true)
+    expect(names.some(n => n?.includes('Their chat'))).toBe(false)
+  })
+
+  // Somebody else's conversation is read, never added to: its composer is
+  // off and says why, and its last question offers no retry.
+  it("keeps the composer off on somebody else's conversation", async () => {
+    const { w } = mountDrawer({ provide: { $Auth: { user: { userID: '5' } } } })
+    await settle()
+    const store = useAgentChatStore()
+    const box = () => w.find('[data-testid="chat-composer-box"] textarea')
+
+    store.openConversationFromHistory('1', { ...stored('8', 'q', 'Their chat'), createdBy: '6' })
+    await flushPromises()
+    expect(box().attributes('disabled')).toBeDefined()
+    expect(box().attributes('placeholder')).toBe('x.notYours')
+    expect(w.findComponent({ name: 'CChatMessages' }).props('retryable')).toBe(false)
+
+    store.openConversationFromHistory('1', { ...stored('9', 'q', 'My chat'), createdBy: '5' })
+    await flushPromises()
+    expect(box().attributes('disabled')).toBeUndefined()
+    expect(box().attributes('placeholder')).toBe('x.placeholder')
+    expect(w.findComponent({ name: 'CChatMessages' }).props('retryable')).toBe(true)
   })
 
   // The header names the open conversation over its agent, with no picker.

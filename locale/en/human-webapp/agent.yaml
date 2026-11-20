@@ -462,6 +462,7 @@ sidebar:
     show: Conversations
   newChat: New chat
   noAgents: No assistant agents are configured for your account.
+  notYours: Somebody else started this conversation, so you can read it but not add to it.
   placeholder: Message...
   run:
     askAgain: Ask again

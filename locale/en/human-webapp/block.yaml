@@ -64,6 +64,7 @@ agentChat:
     show: Conversations
   newChat: New chat
   noAgents: No agent configured
+  notYours: Somebody else started this conversation, so you can read it but not add to it.
   placeholder: Message...
   run:
     askAgain: Ask again

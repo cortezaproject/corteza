@@ -5,6 +5,8 @@
 export interface AgentChatTranslations {
   title: string
   placeholder: string
+  // The composer's line on a conversation somebody else started.
+  notYours: string
   thinking: string
   empty: string
   newChat: string
@@ -84,6 +86,7 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
   return {
     title: k('title'),
     placeholder: k('placeholder'),
+    notYours: k('notYours'),
     thinking: k('thinking'),
     empty: k('empty'),
     newChat: k('newChat'),

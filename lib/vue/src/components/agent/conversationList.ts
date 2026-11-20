@@ -117,9 +117,11 @@ export function useConversationList(opts: {
       }
 
       // Open and stored, but not in the history read last (started since).
+      // Somebody else's, opened from an agent's History, is not the person's.
       for (const conv of open) {
         const id = conv.conversationID ? String(conv.conversationID) : ''
         if (!id || stored.some((h: any) => String(h.aiConversationID) === id)) continue
+        if (!agentStore.isMine(conv)) continue
         const question = firstQuestion(conv.messages)
         out.push(
           item(agentID, {

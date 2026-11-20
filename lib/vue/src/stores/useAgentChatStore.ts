@@ -6,6 +6,7 @@ import { useRightSidebarStore } from './useRightSidebarStore'
 
 export const useAgentChatStore = defineStore('agentChat', () => {
   const $SystemAPI = inject<any>('$SystemAPI')
+  const $Auth = inject<any>('$Auth', null)
   const availableAgents = ref<any[]>([])
   const activeAgentID = ref<string | null>(null)
   const conversations = ref<Record<string, any[]>>({})
@@ -198,6 +199,7 @@ export const useAgentChatStore = defineStore('agentChat', () => {
       last.conversationID = cid
       last.messages = messages
       last.title = conv.title || ''
+      last.startedBy = String(conv.createdBy || '')
       activeConversationIndex.value[agentID] = current.length - 1
       return
     }
@@ -208,8 +210,17 @@ export const useAgentChatStore = defineStore('agentChat', () => {
       messages,
       conversationID: cid,
       title: conv.title || '',
+      startedBy: String(conv.createdBy || ''),
     })
     activeConversationIndex.value[agentID] = current.length - 1
+  }
+
+  // isMine tells a tab of the person's own conversation from one somebody
+  // else started, opened from an agent's History; a new chat is theirs.
+  function isMine(conv: any): boolean {
+    const by = String(conv?.startedBy || '')
+    const me = String($Auth?.user?.userID || '')
+    return !by || by === '0' || !me || by === me
   }
 
   // Soft-delete a conversation server-side, then prune locally.
@@ -479,6 +490,7 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     getHistory,
     isHistoryLoading,
     openConversationFromHistory,
+    isMine,
     deleteConversation,
   }
 })

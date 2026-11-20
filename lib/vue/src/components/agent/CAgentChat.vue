@@ -116,13 +116,13 @@
       :run="activeRun"
       :hide-thinking="!!activeAgentMeta?.hideReasoning"
       :hide-tool-usage="!!activeAgentMeta?.hideToolUsage"
-      :disabled="!activeAgentID || !!setupNotice"
-      :placeholder="setupNotice ? translations.setup.waiting : translations.placeholder"
+      :disabled="!activeAgentID || !!setupNotice || !ownConversation"
+      :placeholder="composerPlaceholder"
       :thinking-label="translations.thinking"
       :labels="translations.run"
       :failure="translations.failure"
       :fix-links="fixLinks"
-      retryable
+      :retryable="ownConversation"
       stoppable
       @send="onSend"
       @retry="onSend"
@@ -392,6 +392,16 @@ watch(
 const activeConversation = computed(() => {
   if (!activeAgentID.value) return null
   return agentStore.getConversation(activeAgentID.value)
+})
+
+// A conversation somebody else started, opened from an agent's History, is
+// read here and never continued.
+const ownConversation = computed(() => agentStore.isMine(activeConversation.value))
+
+const composerPlaceholder = computed(() => {
+  if (setupNotice.value) return props.translations.setup.waiting
+  if (!ownConversation.value) return props.translations.notYours
+  return props.translations.placeholder
 })
 
 const conversations = computed(() => {
