@@ -161,7 +161,16 @@ test.describe.serial('namespace import into a namespace that is already here', (
     await page.goto('/compose/namespaces')
     await appReady(page)
     await page.locator(tid('namespace-view-cards')).click()
-    await page.locator(`${tid(`namespace-card-${targetID}`)} ${tid('namespace-card-menu')}`).click()
+    // A popup menu closes on a scroll of the list, and the scroll that brings
+    // its button into view lands a frame after the click: scroll first.
+    const menuButton = page.locator(
+      `${tid(`namespace-card-${targetID}`)} ${tid('namespace-card-menu')}`,
+    )
+    await menuButton.scrollIntoViewIfNeeded()
+    await page.evaluate(
+      () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))),
+    )
+    await menuButton.click()
     await page.locator('.p-menu-item', { hasText: 'Export' }).first().click()
 
     const dialog = page.locator(tid('export-dialog'))
