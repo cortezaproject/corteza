@@ -13,7 +13,6 @@ import (
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
-	"github.com/crusttech/human/server/pkg/weburl"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/agentic/runtime"
 	"github.com/crusttech/human/server/system/agentic/systemagents"
@@ -246,27 +245,6 @@ func TestChatAssistant_RunNamesItsRoom(t *testing.T) {
 	chatAnswers(t, svc, as(bor), room.ID)
 	r.Len(run.runs, 1)
 	r.Equal(room.ID, run.runs[0].room)
-}
-
-// TL;DR: the assistant reads each link into @Human with what it points at,
-// a path or one to this instance; a link to another site stays as written.
-// Example: "/agentic/12/edit" reads "/agentic/12/edit (agent 12)".
-func TestChatAssistant_ReadsWhatALinkPointsAt(t *testing.T) {
-	svc, run, _, _, as, room, _, _, bor, _ := newChatAssistantTest(t)
-	r := require.New(t)
-
-	_, err := svc.Post(as(bor), room.ID, "<p>see /compose/namespace/crm/pages/5/records/7, then "+weburl.Role(31)+".</p>")
-	r.NoError(err)
-	_, err = svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" can you see /agentic/514791342463909889/edit or https://elsewhere.example/agentic/9/edit?</p>")
-	r.NoError(err)
-	chatAnswers(t, svc, as(bor), room.ID)
-	r.Len(run.runs, 1)
-
-	in := run.runs[0].input
-	r.Contains(in, "/agentic/514791342463909889/edit (agent 514791342463909889) or")
-	r.Contains(in, "/records/7 (record 7, page 5, in namespace crm), then")
-	r.Contains(in, weburl.Role(31)+" (role 31).")
-	r.Contains(in, "https://elsewhere.example/agentic/9/edit?\n")
 }
 
 // TL;DR: an answer is read with the access of the instance's run-as person

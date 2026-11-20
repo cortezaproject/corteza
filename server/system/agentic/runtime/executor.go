@@ -525,6 +525,7 @@ func (r *runtime) runExecutionLoop(
 	// Messages from here on are this loop's; earlier ones are stamped already,
 	// or were saved before times existed.
 	ownFrom := len(conversation.Messages)
+	names := linkNames{}
 
 	// The canary differs per conversation, so it follows the part of the
 	// prompt every conversation of the agent shares and a provider can cache.
@@ -592,7 +593,7 @@ func (r *runtime) runExecutionLoop(
 		llmResp, llmErr := r.llm.Chat(ctx, ChatRequest{
 			System:     stablePrompt,
 			SystemTail: canaryTail,
-			History:    conversation.Messages,
+			History:    names.history(ctx, conversation.Messages),
 			Tools:      toolset.callable(),
 			Config:     config,
 			OnDelta:    hooks.onDelta,
@@ -821,7 +822,7 @@ func (r *runtime) runExecutionLoop(
 		llmResp, llmErr := r.llm.Chat(ctx, ChatRequest{
 			System:     stablePrompt,
 			SystemTail: canaryTail,
-			History:    conversation.Messages,
+			History:    names.history(ctx, conversation.Messages),
 			Tools:      toolset.callable(),
 			Config:     config,
 			OnDelta:    hooks.onDelta,
