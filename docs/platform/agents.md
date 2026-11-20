@@ -335,9 +335,10 @@ minutes; a question beyond that is answered at once with a card saying to ask
 again later.
 
 A room can have its own assistant and its own number of earlier messages, set
-under **@Human in this room** in Room details by an owner of the room who
-holds **Choose a room's assistant in Messaging**. Nobody holds that permission
-until you grant it. A private conversation always uses the default.
+under **@Human in this room** in Room details by an owner of the room, once
+**Rooms choose their own assistant** is on under **What rooms may change**. It
+is off until you turn it on, and while it is off every room answers with the
+default. A private conversation always uses the default.
 
 An agent answering in a conversation never changes data: nobody is there to
 approve it, so a tool set to ask first is refused. The card shows the agent's

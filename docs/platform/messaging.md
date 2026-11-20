@@ -19,13 +19,13 @@ messages.
 
 **New conversation** starts either kind.
 
-|                    | Room                                         | Private conversation                          |
-| ------------------ | -------------------------------------------- | --------------------------------------------- |
-| **Who is in it**   | The people its owner adds                    | You and up to 7 other people, chosen at start |
-| **Changing that**  | The owner adds and removes people            | Nobody can be added or removed                |
-| **Name**           | A name of up to 200 characters, and a tile   | Named after the other people in it            |
-| **Leaving**        | Anyone can leave; the owner can add you back | You cannot leave                              |
-| **@Human answers** | The default assistant, or the room's own     | The default assistant                         |
+|                    | Room                                                     | Private conversation                          |
+| ------------------ | -------------------------------------------------------- | --------------------------------------------- |
+| **Who is in it**   | The people its owners and moderators add                 | You and up to 7 other people, chosen at start |
+| **Changing that**  | Owners and moderators add and remove people              | Nobody can be added or removed                |
+| **Name**           | A name of up to 200 characters, and a tile               | Named after the other people in it            |
+| **Leaving**        | Anyone can leave; an owner or moderator can add you back | You cannot leave                              |
+| **@Human answers** | The default assistant, or the room's own                 | The default assistant                         |
 
 Starting a private conversation with the same people again opens the one you
 already have.
@@ -34,10 +34,20 @@ Only the people in a conversation can read it, post in it or fetch its files.
 No role opens someone else's conversation, an administrator's included, and to
 everyone outside it a conversation looks the same as one that does not exist.
 
-The person who creates a room is its **owner**. An owner renames the room,
-sets its tile, and adds and removes people in **Room details**. An owner who
-leaves hands the room to whoever has been in it longest, and the same happens
-when an owner's account is deleted or suspended.
+Everyone in a room has a role, shown beside their name on the People page of
+**Room details**:
+
+| Role          | What they can do                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| **Owner**     | Everything: rename the room and set its tile, add and remove anyone, give roles, choose its assistant |
+| **Moderator** | Rename the room and set its tile, add people, remove members                                          |
+| **Member**    | Read, post and leave                                                                                  |
+
+The person who creates a room is its first owner. An owner makes someone else
+an owner, a moderator or a member from **⋯** beside them; a room always keeps
+at least one owner. An owner who leaves, when no other owner can sign in,
+hands the room to whoever has been in it longest, and the same happens when
+an owner's account is deleted or suspended.
 
 ## Messages
 
@@ -112,19 +122,22 @@ notifications or emails. **Room details** marks them **Deactivated**.
 - **@Human in conversations** — whether @Human answers, the default assistant,
   how many earlier messages it is given, and whose access answers are read
   with. See [@Human in conversations](./agents#human-in-conversations).
+- **What rooms may change** — whether rooms change their name and icon,
+  change their people, and choose their own assistant. A switch turned off
+  holds in every room, whatever role anyone has there; the first two are on
+  and the assistant is off until you turn it on.
 
 Messaging is also an application in the menu, so it can be hidden or shown
 per role like any other. See [Home and apps](./home).
 
 ### Who may start conversations
 
-Three permissions, under **Admin › Permissions › System**:
+Two permissions, under **Admin › Permissions › System**:
 
-| Permission                                   | Who holds it at first                 |
-| -------------------------------------------- | ------------------------------------- |
-| **Create rooms in Messaging**                | Everyone signed in                    |
-| **Start private conversations in Messaging** | Everyone signed in                    |
-| **Choose a room's assistant in Messaging**   | Nobody, until an administrator grants |
+| Permission                                   | Who holds it at first |
+| -------------------------------------------- | --------------------- |
+| **Create rooms in Messaging**                | Everyone signed in    |
+| **Start private conversations in Messaging** | Everyone signed in    |
 
 To narrow who may start conversations, deny the permission on a role. Someone
 who may start neither still takes part in every conversation they are added
