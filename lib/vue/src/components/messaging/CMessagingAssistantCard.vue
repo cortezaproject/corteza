@@ -190,8 +190,12 @@ const elapsed = computed(() =>
 </script>
 
 <style scoped>
-/* The assistant's own tint: violet, the agent concern's hue. */
+/* The assistant's own tint: violet, the agent concern's hue. As wide as
+   what it holds, between 16rem and 48rem, never wider than the row. */
 .assistant-box {
+  width: fit-content;
+  min-width: min(16rem, 100%);
+  max-width: min(48rem, 100%);
   border: 1px solid color-mix(in srgb, var(--p-violet-500, #8b5cf6) 45%, transparent);
   background: color-mix(in srgb, var(--p-violet-500, #8b5cf6) 9%, transparent);
 }
