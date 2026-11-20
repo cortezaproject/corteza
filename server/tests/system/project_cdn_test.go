@@ -18,6 +18,7 @@ func (h helper) allowCdns() {
 	helpers.AllowMe(h, types.ComponentRbacResource(), "project-cdn.create")
 	helpers.AllowMe(h, types.ComponentRbacResource(), "project-cdns.search")
 	helpers.AllowMe(h, types.ProjectCdnRbacResource(0), "read")
+	helpers.AllowMe(h, types.ProjectRbacResource(0), "read")
 }
 
 func TestProjectCdnCreateOnADraft(t *testing.T) {
@@ -138,6 +139,7 @@ func TestProjectCdnRefusedOnAPublishedVersion(t *testing.T) {
 func TestProjectCdnListHidesWhatCannotBeRead(t *testing.T) {
 	h := newHelper(t)
 	helpers.AllowMe(h, types.ComponentRbacResource(), "project-cdns.search")
+	helpers.AllowMe(h, types.ProjectRbacResource(0), "read")
 
 	_, draft := h.repoMakeProjectChain()
 	h.noError(store.CreateProjectCdn(context.Background(), service.DefaultStore, &types.ProjectCdn{
@@ -151,5 +153,23 @@ func TestProjectCdnListHidesWhatCannotBeRead(t *testing.T) {
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
 		Assert(jsonpath.Len(`$.response.set`, 0)).
+		End()
+}
+
+// The list carries the project's cdnjs setting and what uses each origin, so
+// it is refused to who cannot read the project.
+func TestProjectCdnListNeedsTheProjectsRead(t *testing.T) {
+	h := newHelper(t)
+	helpers.AllowMe(h, types.ComponentRbacResource(), "project-cdns.search")
+	helpers.AllowMe(h, types.ProjectCdnRbacResource(0), "read")
+
+	_, draft := h.repoMakeProjectChain()
+
+	h.apiInit().
+		Get(fmt.Sprintf("/projects/%d/cdns/", draft.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("project-cdn.errors.notAllowedToRead")).
 		End()
 }
