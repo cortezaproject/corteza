@@ -125,7 +125,10 @@
         <section v-if="intakeShown" :class="CARD" data-test-id="request-intake">
           <PartHeading :title="$t(`${T}.intake.title`)" />
           <div class="flex flex-col gap-1.5">
-            <span :class="LABEL">{{ $t(`${T}.intake.channel`) }}</span>
+            <span :class="LABEL">
+              {{ $t(`${T}.intake.channel`) }}
+              <span class="text-red-500">*</span>
+            </span>
             <CSegmented
               v-model="draft.channel"
               :options="channelOptions"
@@ -1458,8 +1461,12 @@ const channelOptions = computed(() => channels.value.filter(c => c.enabled))
 const liveChannel = computed(
   () => channels.value.find(c => c.id === draft.value.channel)?.liveContact || false,
 )
+// Received by starts empty: the agent says how it came in, and who asked.
 const requesterGiven = computed(
-  () => !intakeShown.value || !!draft.value.requesterID || !!draft.value.requesterName.trim(),
+  () =>
+    !intakeShown.value ||
+    (channelOptions.value.some(c => c.id === draft.value.channel) &&
+      (!!draft.value.requesterID || !!draft.value.requesterName.trim())),
 )
 const endUserIDs = computed(() => store.endUserIDsFor(project.value))
 const endUserContact = computed(() => store.userById(draft.value.requesterID)?.email || '')
@@ -1467,18 +1474,6 @@ const endUserContact = computed(() => store.userById(draft.value.requesterID)?.e
 watch(
   () => draft.value?.requesterID,
   id => id && store.ensureUsers([id]).catch(() => {}),
-  { immediate: true },
-)
-// Each new request starts on the first channel the desk has enabled, as
-// opened rather than as a change.
-watch(
-  () => [intakeShown.value, channelOptions.value, draft.value],
-  ([shown, opts]) => {
-    if (!shown || opts.some(c => c.id === draft.value.channel)) return
-    const untouched = !dirty.value
-    draft.value.channel = opts[0]?.id || ''
-    if (untouched) saving.reset()
-  },
   { immediate: true },
 )
 

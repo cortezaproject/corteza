@@ -187,8 +187,10 @@ test.describe.serial('the service desk', () => {
       ).toHaveAttribute('data-placeholder', new RegExp(hint))
       await byTestId(page, 'request-title').fill(`${section} ${STAMP}`)
       // A request a person asks for says who asked.
-      if (['incident', 'feature_request', 'privacy_request'].includes(type))
+      if (['incident', 'feature_request', 'privacy_request'].includes(type)) {
+        await byTestId(page, 'request-channel-email').click()
         await byTestId(page, 'request-requester-name').fill('Ana Novak')
+      }
       await byTestId(page, `request-field-${field}`).click()
       await page.locator('.p-select-option', { hasText: category }).click()
       await byTestId(page, `request-field-${longField}`).fill(`Why ${section} ${STAMP}`)

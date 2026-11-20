@@ -969,9 +969,11 @@ test.describe.serial('the Service Desk', () => {
     await open(page, `/desk/incidents?project=${projects[0]}`, 'requests-new')
     await byTestId(page, 'requests-new').click()
 
-    // Received by starts on the first enabled channel; a phone call is live
+    // Received by starts empty, for the agent to pick; a phone call is live
     // contact, so the form says the first response is met.
-    await expect(byTestId(page, 'request-channel-phone')).toHaveAttribute('aria-checked', 'true')
+    await expect(byTestId(page, 'request-channel-phone')).toHaveAttribute('aria-checked', 'false')
+    await expect(byTestId(page, 'request-channel-live')).toHaveCount(0)
+    await byTestId(page, 'request-channel-phone').click()
     await expect(byTestId(page, 'request-channel-live')).toContainText('first response')
     await byTestId(page, 'request-channel-email').click()
     await expect(byTestId(page, 'request-channel-live')).toHaveCount(0)
