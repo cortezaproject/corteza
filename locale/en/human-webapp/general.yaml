@@ -641,7 +641,7 @@ transfer:
     title: Export {name}
     workflows: "{count} workflow | {count} workflows"
     depth:
-      label: How much goes in
+      label: What is exported
       bare:
         namespace:
           label: Just the namespace
@@ -676,7 +676,7 @@ transfer:
         any:
           label: Its whole namespace
           hint: The namespace it belongs to, everything in that namespace, and what that is connected to.
-    holds: Goes into the file ({n} of {m})
+    holds: Resources in this export ({n} of {m})
     leftOut: Left out, so the target must have it
     requires: The target must already have ({count})
     usedBy: Also uses this ({count})

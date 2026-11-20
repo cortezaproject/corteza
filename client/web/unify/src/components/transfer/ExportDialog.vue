@@ -14,8 +14,7 @@
         :options="depthOptions"
         input-id="export-depth"
         buttons
-        layout="grid"
-        :columns="depthOptions.length"
+        layout="column"
         data-test-id="export-depth"
       />
 

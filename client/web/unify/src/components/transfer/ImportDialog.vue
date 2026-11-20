@@ -69,8 +69,7 @@
         :options="onExistingOptions"
         input-id="import-on-existing"
         buttons
-        layout="grid"
-        :columns="3"
+        layout="column"
         :disabled="applying"
         data-test-id="import-on-existing"
       />
