@@ -899,7 +899,8 @@ test.describe.serial('the Service Desk', () => {
     await expect(ownerPage.locator('[data-test-id^="request-message-picked-"]')).toHaveText(
       'You were mentioned here',
     )
-    await ownerPage.getByTestId('notification-bell').click()
+    // Opening the notification closed the drawer, leaving the discussion clear.
+    await expect(ownerPage.locator('.right-sidebar')).toBeHidden()
 
     // The owner makes the message a backlog item and answers it.
     const bubble = ownerPage.locator('[data-test-id^="request-message-bubble-"]').first()
