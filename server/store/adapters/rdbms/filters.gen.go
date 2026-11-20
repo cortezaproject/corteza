@@ -442,6 +442,10 @@ func AiConversationFilter(d drivers.Dialect, f systemType.AiConversationFilter) 
 		ee = append(ee, goqu.C("rel_agent").Eq(f.AgentID))
 	}
 
+	if f.CreatedBy > 0 {
+		ee = append(ee, goqu.C("created_by").Eq(f.CreatedBy))
+	}
+
 	return ee, f, err
 }
 

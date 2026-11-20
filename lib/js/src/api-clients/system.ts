@@ -10657,7 +10657,7 @@ export default class System {
 
   // List AI conversations
   async aiConversationList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { agentID, deleted, limit, incTotal, pageCursor, sort } = (a as KV) || {}
+    const { agentID, mine, deleted, limit, incTotal, pageCursor, sort } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -10665,6 +10665,7 @@ export default class System {
     }
     cfg.params = {
       agentID,
+      mine,
       deleted,
       limit,
       incTotal,

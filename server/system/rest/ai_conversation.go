@@ -55,6 +55,15 @@ func (ctrl *AiConversation) makeFilter(ctx context.Context, r *request.AiConvers
 		}
 	)
 
+	// Mine: the conversations the person asking started, whatever else their
+	// roles let them search.
+	if r.Mine {
+		f.CreatedBy = auth.GetIdentityFromContext(ctx).Identity()
+		if f.CreatedBy == 0 {
+			return f, errors.Unauthorized("listing your own conversations needs a signed-in user")
+		}
+	}
+
 	if f.Paging, err = filter.NewPaging(r.Limit, r.PageCursor); err != nil {
 		return f, err
 	}

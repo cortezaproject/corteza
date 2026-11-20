@@ -721,6 +721,12 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: mine
+                  in: query
+                  required: false
+                  description: Only the conversations the person asking started
+                  schema:
+                    type: boolean
                 - name: deleted
                   in: query
                   required: false

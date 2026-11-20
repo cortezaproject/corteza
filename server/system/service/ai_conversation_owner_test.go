@@ -132,3 +132,35 @@ func TestAiConversation_MembersRunTheirProjectsAgents(t *testing.T) {
 	_, err = svc.Create(ctx, &types.AiConversation{AgentID: 9})
 	require.Error(t, err, "an agent in no project")
 }
+
+// searchAccess may search every conversation: an administrator.
+type searchAccess struct{ startOnlyAccess }
+
+func (searchAccess) CanSearchAiConversations(context.Context) bool { return true }
+
+// TL;DR: a person's own history is the conversations they started, even for
+// someone allowed to search everybody's.
+// Example: an administrator's Assistant history listed the website visitors'
+// conversations with the site's agent and other people's chats.
+func TestAiConversation_OwnHistoryForASearcher(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &aiConversation{store: s, ac: searchAccess{}}
+
+	as := func(id uint64) context.Context { return a.SetIdentityToContext(ctx, a.Authenticated(id)) }
+	admin, visitor := as(101), as(102)
+	agentID := nextID()
+
+	mine, err := svc.Create(admin, &types.AiConversation{AgentID: agentID})
+	require.NoError(t, err)
+	_, err = svc.Create(visitor, &types.AiConversation{AgentID: agentID})
+	require.NoError(t, err)
+
+	all, _, err := svc.Search(admin, types.AiConversationFilter{AgentID: agentID})
+	require.NoError(t, err)
+	require.Len(t, all, 2, "the agent's whole history, for its review")
+
+	own, _, err := svc.Search(admin, types.AiConversationFilter{AgentID: agentID, CreatedBy: 101})
+	require.NoError(t, err)
+	require.Len(t, own, 1)
+	require.Equal(t, mine.ID, own[0].ID)
+}

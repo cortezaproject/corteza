@@ -39,6 +39,11 @@ type (
 		// Filter by agent ID
 		AgentID uint64 `json:",string"`
 
+		// Mine GET parameter
+		//
+		// Only the conversations the person asking started
+		Mine bool
+
 		// Deleted GET parameter
 		//
 		// Exclude (0, default), include (1) or return only (2) deleted conversations
@@ -125,6 +130,7 @@ func NewAiConversationList() *AiConversationList {
 func (r AiConversationList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"agentID":    r.AgentID,
+		"mine":       r.Mine,
 		"deleted":    r.Deleted,
 		"limit":      r.Limit,
 		"incTotal":   r.IncTotal,
@@ -136,6 +142,11 @@ func (r AiConversationList) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r AiConversationList) GetAgentID() uint64 {
 	return r.AgentID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationList) GetMine() bool {
+	return r.Mine
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -172,6 +183,12 @@ func (r *AiConversationList) Fill(req *http.Request) (err error) {
 
 		if val, ok := tmp["agentID"]; ok && len(val) > 0 {
 			r.AgentID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["mine"]; ok && len(val) > 0 {
+			r.Mine, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

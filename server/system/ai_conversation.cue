@@ -127,10 +127,11 @@ ai_conversation: {
 			tenant_id: schema.TenantFilterField
 			project_id: schema.ProjectFilterField
 			agent_id: {goType: "uint64", ident: "agentID", storeIdent: "rel_agent"}
+			created_by: {goType: "uint64", ident: "createdBy", storeIdent: "created_by"}
 			deleted: {goType: "filter.State", storeIdent: "deleted_at"}
 		}
 
-		byValue: ["ai_conversation_id", "agent_id"]
+		byValue: ["ai_conversation_id", "agent_id", "created_by"]
 		byNilState: ["deleted"]
 	}
 

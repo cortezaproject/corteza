@@ -142,7 +142,12 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     if (!agentID) return
     historyLoading.value = { ...historyLoading.value, [agentID]: true }
     try {
-      const res = await $SystemAPI.aiConversationList({ agentID, deleted: 0, limit: 200 })
+      const res = await $SystemAPI.aiConversationList({
+        agentID,
+        mine: true,
+        deleted: 0,
+        limit: 200,
+      })
       const set = (res?.set || []) as any[]
       // Newest first; backend may already sort, but we don't trust it.
       set.sort((a, b) => {

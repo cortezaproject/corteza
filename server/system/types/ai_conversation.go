@@ -11,6 +11,7 @@ type (
 	AiConversationFilter struct {
 		AiConversationID id.Uint64s   `json:"aiConversationID"`
 		AgentID          uint64       `json:"agentID,string"`
+		CreatedBy        uint64       `json:"createdBy,string"`
 		Deleted          filter.State `json:"deleted"`
 
 		// Check fn is called by store backend for each resource found function can

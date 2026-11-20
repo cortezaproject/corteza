@@ -4401,6 +4401,7 @@ endpoints:
         parameters:
           get:
             - { type: uint64, name: agentID, title: Filter by agent ID }
+            - { type: bool, name: mine, title: 'Only the conversations the person asking started' }
             - {
                 type: uint,
                 name: deleted,
