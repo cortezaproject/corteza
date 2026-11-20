@@ -590,8 +590,8 @@ transfer:
   import:
     button: Import
     title: Import from a file
-    lead: Choose a file an export wrote — a bundle (.zip), a project package (.json) or resources as YAML (.yaml or .yml). Nothing is written to this instance until you import.
-    drop: Click or drop the file to import here
+    lead: "Choose a file an export wrote: a bundle (.zip), a project package (.json) or resources as YAML (.yaml or .yml). Choosing a file only reads it. The next step shows what it would change here, and nothing changes until you choose Import there."
+    drop: Click or drop a file here to see what it would import
     invalidFile: An import is a .zip, .json, .yaml or .yml file.
     invalidResponse: The server did not start an import session for this file.
     chooseAnother: Choose another file
