@@ -90,19 +90,19 @@
                   data-testid="admin-messaging-context"
                 />
               </CFormGroup>
+              <CFormGroup
+                :label="$t('system.messaging.editor.assistant.runAs.label')"
+                :description="$t('system.messaging.editor.assistant.runAs.description')"
+              >
+                <CInputUser
+                  v-model="draft.runAs"
+                  show-clear
+                  :placeholder="$t('system.messaging.editor.assistant.runAs.asker')"
+                  :disabled="!draft.assistantOn"
+                  data-testid="admin-messaging-run-as"
+                />
+              </CFormGroup>
             </CFormSection>
-            <CFormGroup
-              :label="$t('system.messaging.editor.assistant.runAs.label')"
-              :description="$t('system.messaging.editor.assistant.runAs.description')"
-            >
-              <CInputUser
-                v-model="draft.runAs"
-                show-clear
-                :placeholder="$t('system.messaging.editor.assistant.runAs.asker')"
-                :disabled="!draft.assistantOn"
-                data-testid="admin-messaging-run-as"
-              />
-            </CFormGroup>
           </div>
         </CEditorSection>
 

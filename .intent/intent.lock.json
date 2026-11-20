@@ -1097,9 +1097,9 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/Messaging/Index.vue": {
-      "h": "5488ddcaee69",
+      "h": "c2d96c59cb93",
       "doc": "client/web/unify/src/sections/admin/views/system/Messaging/Index.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-20"
     },
     "client/web/unify/src/sections/admin/views/system/Queue/Editor.vue": {
       "h": "94607376fd30",

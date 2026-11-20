@@ -34,7 +34,8 @@ a room or a private conversation, or choose a room's assistant, is decided.
   assistant, the instance's active agents with the shipped assistant as the
   empty choice (`agentID`); Earlier messages it is given, 0 to 100, 20 when
   unset (`contextMessages`); and Answers with the access of, a person or
-  nobody for whoever asks (`runAs`). The server refuses a run-as person the
+  nobody for whoever asks (`runAs`), half a row wide like the two above.
+  The server refuses a run-as person the
   saver is not and may not impersonate.
 - A Who may start conversations and choose assistants section naming the
   three system-component operations, `chat-room.create`, `chat-direct.create`
