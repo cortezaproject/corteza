@@ -161,6 +161,30 @@ permissions on each one, or on all of them. The
 [automation permissions reference](/reference/permissions/automation) lists
 them.
 
+## Moving TAQs to another instance
+
+A TAQ that lives outside a project can be carried from one instance to
+another as a file. A project's TAQs travel with it, as a
+[project package](./projects.md#packages), and have no **Export**.
+
+1. On the source instance, open **TAQ Automations** and choose **Export** in
+   the menu of a TAQ. **Only this TAQ** takes the TAQ with its triggers;
+   **With what it needs**, the default, also takes the namespaces, modules
+   and workflows its steps and triggers name. Agents, connections and the
+   user it runs as are listed as what the target must already have.
+   Passwords, tokens and authorisation headers in its HTTP steps stay behind.
+2. On the target instance, open **TAQ Automations**, choose **Import** and
+   pick the file. **Update it** replaces a TAQ with the same handle,
+   keeping the credentials it has; **Add a copy** adds it next to that one,
+   with a handle ending in `_copy`.
+3. Choose **Import**. A TAQ imported in the console or over the API fires at
+   once; one imported with `human import` fires after the server restarts.
+
+On the server, `human export taq <handle>` writes the same file. See
+[Moving a namespace to another instance](./namespaces.md#exporting-one-thing)
+for the depths, what never leaves the source, and the permissions an import
+needs.
+
 ## Workflows
 
 @Human also contains a separate designer, **Workflows**. It is switched off on
@@ -195,7 +219,9 @@ to update it and to manage its triggers. A JSON file exported by an earlier
 version still imports, as new workflows only.
 
 On the server, `human import` reads the same file. It updates workflows that
-are already there; `--copy-existing-workflows` imports them as copies instead.
+are already there; `--on-existing copy` imports them as copies instead.
+Workflows imported this way fire after the server restarts; those imported in
+the console or over the API fire at once.
 
 ## Where to go next
 

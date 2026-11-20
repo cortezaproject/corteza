@@ -52,6 +52,11 @@ Some roles are not assigned by hand:
   anything. They are set by
   [`RBAC_BYPASS_ROLES`](/reference/environment#RBAC_BYPASS_ROLES).
 
+A role outside a project can be moved to another instance with **Export** in
+its menu or on its screen, and **Import** on **Roles**. The file holds the
+role and its permission rules, without its members; built-in roles are never
+exported. See [Moving a namespace to another instance](./namespaces.md#exporting-one-thing).
+
 ### User groups
 
 **User groups** arrange users in a hierarchy, with every user in exactly one
@@ -93,6 +98,11 @@ they act as a user and get that user's permissions. The
 **Applications** is the registry behind the menu on the home screen: each entry
 has a name, a logo, a URL, and settings for whether it is **Enabled** and
 **Listed**. See [Home and apps](./home#applications).
+
+**Export** in an application's menu or on its screen writes it to a file,
+with the namespace and modules its page reads if you choose; **Import** on
+**Applications** loads one. Who the application is shared with stays behind.
+See [Moving a namespace to another instance](./namespaces.md#exporting-one-thing).
 
 ## AI
 
@@ -159,7 +169,10 @@ again. See the [environment variables](/reference/environment).
   and notifications. The mail server can also be set with
   [environment variables](/reference/environment#email-sending).
 - **Templates** are reusable documents, such as emails and PDFs, built from
-  content and partial templates.
+  content and partial templates. **Export** writes a template to a file, with
+  the header and footer it is laid out with if you choose, and **Import**
+  loads one on another instance; see
+  [Moving a namespace to another instance](./namespaces.md#exporting-one-thing).
 - **Code Snippets** are pieces of code, such as scripts or markup, injected
   into the web app.
 

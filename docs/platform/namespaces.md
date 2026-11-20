@@ -204,8 +204,9 @@ Either way the export is a **bundle**:
   never published has no live version.
 - `resources/instance.yaml`: everything outside a project. Every namespace
   with its modules, pages and charts, their permissions and translations,
-  every workflow with its triggers (disabled ones too), and the instance-wide
-  settings that may travel.
+  every workflow with its triggers and every TAQ (disabled ones too), every
+  role but the built-in ones, every application and template, and the
+  instance-wide settings that may travel.
 - `projects/<handle>/package.json`: one
   [project package](./projects.md#packages) per project, of its live version.
   A draft is not exported.
@@ -214,6 +215,23 @@ Either way the export is a **bundle**:
 
 A folder is easy to review and to keep under version control; a `.zip` is
 easy to hand over. The folder has to be empty or not exist yet.
+
+Some things never leave the source instance:
+
+- Users. A role comes without its members, and a TAQ or workflow that runs
+  as someone names that user as something the target must already have.
+- The built-in roles: Super admin, Authenticated, Anonymous, and the
+  [automatic and bypass roles](./administration.md#roles) the instance is
+  configured with. Every instance has its own, so they are never exported,
+  and an import never changes them.
+- Who an application is shared with and its public key. An application that
+  is new on the target starts unshared; one that is already there keeps how
+  it is shared.
+- Passwords, tokens and authorisation headers in the HTTP steps of a TAQ. A
+  TAQ the import updates keeps the ones the target has; a new one needs them
+  filled in.
+- Agents, connections and connectors a TAQ names. They are listed as what the
+  target must already have, under the same handle or name.
 
 On the target, load the folder or the `.zip`:
 
@@ -242,6 +260,11 @@ names who owns the projects that are new. The file and each package are
 written separately: if a package fails after the check, the command says what
 was already written.
 
+`human import` runs in its own process, so the server that is already running
+does not see the workflows and TAQs it wrote: they fire once that server
+restarts. Workflows and TAQs imported in the console or over the API fire at
+once.
+
 ### One import command
 
 `human import` reads whatever an export wrote: a bundle as a folder or a
@@ -249,12 +272,16 @@ was already written.
 console (a `.zip` of YAML), a workflow file, or plain YAML files and folders.
 
 With `--check` it prints the plan and writes nothing. The plan has one line
-for each namespace, module, page, chart, workflow and project in the import:
+for each namespace, module, page, chart, workflow, TAQ, role, application,
+template and project in the import:
 
 ```
   update namespace crm
   update module crm/deal
   create chart crm/deal_chart
+  copy taq notify_owner_copy: next to notify_owner
+  create role sales
+  skip role super-admin: built in; this instance keeps its own
   create project desk: new project, as a draft
   REFUSED project billing: the project has an open draft
 ```
@@ -263,14 +290,20 @@ for each namespace, module, page, chart, workflow and project in the import:
 - `update`: the target has it, found by its handle, and it is brought in line
   with the import. For a project this is its next draft version.
 - `skip`: the target has it and it is left as it is.
-- `copy`: a workflow the target has is imported next to it under a free
-  handle.
+- `copy`: a workflow or TAQ the target has is imported next to it under a
+  free handle, such as `notify_owner_copy`.
 - `REFUSED`: the import cannot run as things stand; the reason follows.
 
 What happens to things the target already has is one choice for the whole
 import: `--on-existing update` (the default), `--on-existing skip`, or
-`--on-existing copy`, which copies workflows and updates everything else.
-`--prune`, `--allow-unresolved` and `--owner` work as described above.
+`--on-existing copy`, which copies workflows and TAQs and updates everything
+else. `--prune`, `--allow-unresolved` and `--owner` work as described above.
+
+The target finds what it already has among the resources outside its
+projects: a role, a template, a workflow and a TAQ by handle, an application
+by name. A template's handle is unique across the instance, so a file whose
+template has the handle of one a project holds is refused, and the reason
+names it.
 
 `human import instance` is the same command under its earlier name.
 
@@ -298,6 +331,13 @@ hand, and is refused otherwise:
 - a new workflow needs permission to create workflows; one that is already
   there needs permission to update it, and to manage its triggers when the
   import carries triggers for it;
+- a new TAQ needs permission to create TAQs, and one that is already there
+  permission to update it. A TAQ that runs as someone other than the person
+  importing needs permission to impersonate that user;
+- a new role, application or template needs permission to create one of its
+  kind, and one that is already there permission to update it. An
+  application that brings its own page also needs permission to manage that
+  page's source;
 - settings need permission to manage settings;
 - permission rules need permission to grant, and may only be on resources the
   import itself carries;
@@ -307,8 +347,9 @@ hand, and is refused otherwise:
 ### Exporting one thing
 
 A release is often one module or one page, not the whole instance. On the
-server, name a namespace, module, page, chart or workflow that lives outside a
-project, and export it as a bundle:
+server, name a namespace, module, page, chart, workflow, TAQ, role,
+application or template that lives outside a project, and export it as a
+bundle:
 
 ```sh
 human export module crm/deal -o deal.zip               # with what it refers to
@@ -316,11 +357,25 @@ human export module crm/deal --alone -o deal.zip       # just the module
 human export module crm/deal --everything -o crm.zip   # its whole namespace
 human export namespace crm -o crm/
 human export workflow notify_owner -o notify.zip
+human export taq notify_owner -o notify.zip
+human export role sales -o sales.zip
+human export application "Sales desk" -o desk.zip
+human export template invoice -o invoice.zip
 ```
 
 A module, page or chart is named by its namespace's short name, a slash and
-its own handle; a page without a handle by its ID. How much comes along is the
-**depth**:
+its own handle; a page without a handle by its ID. A TAQ, a role and a
+template are named by their handle, an application by its name. A built-in
+role cannot be exported.
+
+The console has the same export. **Export** is in the menu of each TAQ on
+**TAQ Automations**, and in the menu of each role, application and template
+under **Admin**, as well as on their own screens. Each of those lists also
+has **Import**, which opens the same import as **Namespaces**. A TAQ, role,
+application or template that belongs to a project has no **Export**: it
+travels in the project's package.
+
+How much comes along is the **depth**:
 
 - **With what it refers to**, the default. The resource, the parts that cannot
   exist without it, and everything it refers to, followed until nothing new is
@@ -329,9 +384,17 @@ its own handle; a page without a handle by its ID. How much comes along is the
   modules and charts its blocks show. A chart brings the modules it reports
   on. A workflow brings its triggers and the modules and namespaces its steps
   name. A namespace brings everything in it and the workflows that work on it.
+  A TAQ brings its triggers and the namespaces, modules and workflows its
+  steps and triggers name. An application brings the namespace and modules
+  its page reads. A template brings the header and footer templates it is
+  laid out with. A role brings its permission rules on what the bundle holds,
+  and nothing else.
 - **`--alone`**. The resource and its parts only. What it refers to stays
-  behind, and the target has to hold it already.
-- **`--everything`**. The whole namespace the resource is in.
+  behind, and the target has to hold it already. A TAQ alone still has its
+  triggers.
+- **`--everything`**. The whole namespace the resource is in. A TAQ, role,
+  application or template is in no namespace, so for them it is the same as
+  the default.
 
 References are followed one way: a module brings what it points at, not
 everything that points at it. `--without module:crm/account` leaves something
@@ -346,21 +409,31 @@ The command lists, and `manifest.json` records under `resources/selection.yaml`:
   a page that lists the module's records. Export those too if they changed.
 
 Permissions and translations of what the bundle holds come with it. Records
-do not.
+do not, and neither does what the list under
+[Exporting a whole instance](#exporting-a-whole-instance) says never leaves
+the source.
+
+When a TAQ step holds an ID that cannot be written as a handle or a name, the
+bundle keeps the ID, and the console's **Export** shows a warning naming
+each one. Another instance refuses such a TAQ unless it has a resource with
+that ID.
 
 `human import deal.zip --check`, then without `--check`, loads it on
 the target. Only what the bundle holds is created or updated; everything else
 in the namespace stays as it is, so `--prune` is refused for such a bundle.
 
 Over the API, `GET /api/compose/namespace/export/bundle.zip` returns the same
-`.zip`. `select` names what to export, as `module:crm/deal`, `namespace:crm` or
-`workflow:notify_owner`, and may be repeated; `depth` is `bare` (a namespace
+`.zip`. `select` names what to export, as `module:crm/deal`, `namespace:crm`,
+`workflow:notify_owner`, `taq:notify_owner`, `role:sales`,
+`application:Sales desk` or `template:invoice`, and may be repeated; `depth` is `bare` (a namespace
 without what it holds), `alone`, `related` (the default) or `everything`;
 `without` is written as `select` is. The file is named after what was chosen.
 `GET /api/compose/namespace/export/bundle` takes the same parameters and lists
 what the file would hold, without writing it. Both need
 permission to export each namespace a resource comes from and to read each
-workflow; the file carries permissions only for someone who may grant them.
+workflow, TAQ, role, application and template; the file carries permissions
+only for someone who may grant them. The listing also has `unportable`: the
+IDs a TAQ holds that could not be written by handle or name.
 
 ## How people use an app
 
