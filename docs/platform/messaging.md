@@ -60,6 +60,10 @@ else's message.
 A conversation you have on screen counts as read while the browser tab is
 visible. Rooms with unread messages show a count in the list.
 
+Small faces at the end of a message show who in the conversation has read up
+to it: each person's face sits at the last message they have read, and moves
+as they read on. Your own face is not shown to you.
+
 ### Reactions
 
 Anyone in a conversation can react to a message with an emoji. A message
@@ -119,6 +123,8 @@ notifications or emails. **Room details** marks them **Deactivated**.
   conversation as it is.
 - **@room calls on everyone in the room** — off, `@room` is plain text and
   notifies nobody.
+- **Show read receipts** — off, nobody sees how far the others in a
+  conversation have read, and no faces show at the end of messages.
 - **@Human in conversations** — whether @Human answers, the default assistant,
   how many earlier messages it is given, and whose access answers are read
   with. See [@Human in conversations](./agents#human-in-conversations).
