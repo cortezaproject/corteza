@@ -122,12 +122,23 @@ func (ctrl *AiConversation) makeFilterPayload(_ context.Context, nn types.AiConv
 		return nil, err
 	}
 
-	return &aiConversationSetPayload{Filter: f, Set: nn}, nil
+	return &aiConversationSetPayload{Filter: f, Set: nn, WebsiteUserID: websiteUserID()}, nil
 }
 
+// aiConversationSetPayload is a page of conversations; one whose createdBy is
+// WebsiteUserID was started by a visitor of the public chat.
 type aiConversationSetPayload struct {
-	Filter types.AiConversationFilter `json:"filter"`
-	Set    types.AiConversationSet    `json:"set"`
+	Filter        types.AiConversationFilter `json:"filter"`
+	Set           types.AiConversationSet    `json:"set"`
+	WebsiteUserID string                     `json:"websiteUserID,omitempty"`
+}
+
+// websiteUserID is the user the public chat's conversations are started as.
+func websiteUserID() string {
+	if u := auth.ServiceUser(); u != nil && u.ID != 0 {
+		return strconv.FormatUint(u.ID, 10)
+	}
+	return ""
 }
 
 // Running lists the caller's runs that are still going, so a screen opened
@@ -177,7 +188,10 @@ const websiteStarter = "website"
 // starterID is the user a startedBy filter names.
 func starterID(v string) (uint64, error) {
 	if v == websiteStarter {
-		return auth.ServiceUser().ID, nil
+		if u := auth.ServiceUser(); u != nil && u.ID != 0 {
+			return u.ID, nil
+		}
+		return 0, errors.Internal("the public chat's user is not set up")
 	}
 	id, err := strconv.ParseUint(v, 10, 64)
 	if err != nil || id == 0 {
@@ -200,10 +214,10 @@ func (ctrl *AiConversation) Starters(ctx context.Context, r *request.AiConversat
 	if err != nil {
 		return nil, err
 	}
-	website := auth.ServiceUser().ID
-	out := &aiConversationStarters{Starters: []string{}, WebsiteUserID: strconv.FormatUint(website, 10)}
+	website := websiteUserID()
+	out := &aiConversationStarters{Starters: []string{}, WebsiteUserID: website}
 	for _, id := range ids {
-		if id == website {
+		if website != "" && strconv.FormatUint(id, 10) == website {
 			out.Starters = append(out.Starters, websiteStarter)
 			continue
 		}

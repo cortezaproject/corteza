@@ -332,6 +332,48 @@ describe('Agent editor rail', () => {
     }
   })
 
+  // A slower answer to an earlier filter never replaces a later one's rows.
+  it("keeps History's rows from the latest filter when answers arrive out of order", async () => {
+    const w = await mountEditor()
+    await w.find('[data-editor-sections-view="history"]').trigger('click')
+    await flushPromises()
+
+    const answers = []
+    api.aiConversationList = vi.fn(() => new Promise(resolve => answers.push(resolve)))
+    const list = w.findAllComponents({ name: 'CResourceList' }).at(-1)
+    list.vm.$emit('update:filter', { ...list.vm.$attrs.filter, range: '1D' })
+    list.vm.$emit('update:filter', { ...list.vm.$attrs.filter, range: '1M' })
+    await flushPromises()
+    expect(answers).toHaveLength(2)
+
+    answers[1]({ set: [{ aiConversationID: 'month' }] })
+    await flushPromises()
+    answers[0]({ set: [{ aiConversationID: 'day' }] })
+    await flushPromises()
+
+    const shown = w.findAllComponents({ name: 'CResourceList' }).at(-1).vm.$attrs.items
+    expect(shown.map(c => c.aiConversationID)).toEqual(['month'])
+  })
+
+  // The list itself says which starter is the public chat's, so its rows read
+  // as website visitors even when the starters call fails.
+  it('labels website visitors from the list, without the starters call', async () => {
+    const w = await mountEditor()
+    api.aiConversationStarters = vi.fn(async () => {
+      throw new Error('down')
+    })
+    api.aiConversationList.mockResolvedValue({
+      set: [{ aiConversationID: '1', createdBy: '9' }],
+      websiteUserID: '9',
+    })
+    await w.find('[data-editor-sections-view="history"]').trigger('click')
+    await flushPromises()
+
+    const s = w.vm.$.setupState
+    expect(s.isWebsiteStarter('9')).toBe(true)
+    expect(s.isWebsiteStarter('42')).toBe(false)
+  })
+
   it('puts the built-in notice above the editor, not under it', async () => {
     const w = await mountEditor({
       agent: agentRecord({ meta: { short: 'Helper', system: true } }),

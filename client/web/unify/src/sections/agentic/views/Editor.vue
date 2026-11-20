@@ -1752,8 +1752,13 @@ watch(
   { immediate: true },
 )
 
+// Each load is numbered, so a slower answer to an earlier filter never
+// replaces the rows of a later one.
+let conversationsLoad = 0
+
 async function loadConversations() {
   if (!agent.value || !agent.value.agentID) return
+  const load = ++conversationsLoad
   loadingConversations.value = true
   try {
     const res = await $SystemAPI.aiConversationList({
@@ -1764,7 +1769,9 @@ async function loadConversations() {
       incTotal: true,
       ...historyQuery(filterConversations.value),
     })
+    if (load !== conversationsLoad) return
     agentConversations.value = res.set || []
+    if (res.websiteUserID) websiteUserID.value = res.websiteUserID
 
     pagingConversations.value = {
       ...pagingConversations.value,
@@ -1773,12 +1780,13 @@ async function loadConversations() {
       total: res.filter?.total ?? agentConversations.value.length,
     }
   } catch (e) {
+    if (load !== conversationsLoad) return
     if (e.message !== 'canceled') {
       agentConversations.value = []
       $toast.toastDanger(t('agent.editor.history.loadError'))
     }
   } finally {
-    loadingConversations.value = false
+    if (load === conversationsLoad) loadingConversations.value = false
   }
 }
 
@@ -1808,7 +1816,7 @@ async function loadStarters() {
   try {
     const res = await $SystemAPI.aiConversationStarters({ agentID: agent.value.agentID })
     starters.value = res?.starters || []
-    websiteUserID.value = res?.websiteUserID || ''
+    if (res?.websiteUserID) websiteUserID.value = res.websiteUserID
     const people = starters.value.filter(id => id !== WEBSITE_STARTER)
     if (people.length) await userStore.resolveUsers(people).catch(() => {})
   } catch {
