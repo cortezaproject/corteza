@@ -156,6 +156,10 @@ Playwright deletes a download's file when the context that produced it closes, w
 
 A context's first `page.goto(deepLink)` detours through `/auth/callback` and sometimes lands on `/` instead of the link, the default `page` fixture included; anything the home page also has (the assistant's ProseMirror composer, the topbar) still matches. Wait for something only the target screen has, and go again until it is there (`open()` in `e2e/sections/compose/comment-typing.spec.ts`).
 
+### A due reminder's toast covers the topbar
+
+The dev database is shared data, and a reminder of the e2e user's that has fallen due drops a toast over the middle of the topbar and stays there. A click on a topbar tool, or a hover near the top of the page, then times out with "`[data-toast="reminder"]` … intercepts pointer events", after a few tries blamed on `boot-splash`, which reads like a boot that never finished. Call `closeToastsInTheWay(page)` from `e2e/fixtures.ts` before the click; it closes the toast only in that page. `dev_ui_verify` meets the same toast and has no handler: click its `[data-toast-close]` as a step.
+
 ## Browser checks
 
 ### `drive.mjs` checks
