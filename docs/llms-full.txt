@@ -863,6 +863,10 @@ Either way the export is a **bundle**:
 A folder is easy to review and to keep under version control; a `.zip` is
 easy to hand over. The folder has to be empty or not exist yet.
 
+There is no depth to choose: the export holds everything outside a project
+and the live version of every project. `human projects export` writes one
+project's package the same way, whole.
+
 Some things never leave the source instance:
 
 * Users. A role comes without its members, and a TAQ or workflow that runs
@@ -874,9 +878,13 @@ Some things never leave the source instance:
 * Who an application is shared with and its public key. An application that
   is new on the target starts unshared; one that is already there keeps how
   it is shared.
-* Passwords, tokens and authorisation headers in the HTTP steps of a TAQ. A
-  TAQ the import updates keeps the ones the target has; a new one needs them
-  filled in.
+* Credentials written into the steps of a workflow or TAQ: the bearer token,
+  password and authorisation headers of an HTTP request, the secret a JWT is
+  signed with and an OAuth2 client secret. A workflow or TAQ the import
+  updates keeps the ones the target has; a new one, a copy included, needs
+  them filled in. A step that reads one from a variable or a setting keeps
+  that expression. A file written by hand that holds a credential imports it
+  as it is.
 * Agents, connections and connectors a TAQ names. They are listed as what the
   target must already have, under the same handle or name.
 
@@ -977,7 +985,8 @@ hand, and is refused otherwise:
   update the namespace it lands in;
 * a new workflow needs permission to create workflows; one that is already
   there needs permission to update it, and to manage its triggers when the
-  import carries triggers for it;
+  import carries triggers for it. A workflow that runs as someone other than
+  the person importing needs permission to impersonate that user;
 * a new TAQ needs permission to create TAQs, and one that is already there
   permission to update it. A TAQ that runs as someone other than the person
   importing needs permission to impersonate that user;
@@ -1002,7 +1011,8 @@ bundle:
 human export module crm/deal -o deal.zip               # with what it refers to
 human export module crm/deal --alone -o deal.zip       # just the module
 human export module crm/deal --everything -o crm.zip   # its whole namespace
-human export namespace crm -o crm/
+human export namespace crm -o crm/                     # the namespace and what it is connected to
+human export namespace crm --alone -o crm.zip          # just the namespace
 human export workflow notify_owner -o notify.zip
 human export taq notify_owner -o notify.zip
 human export role sales -o sales.zip
@@ -1022,7 +1032,8 @@ has **Import**, which opens the same import as **Namespaces**. A TAQ, role,
 application or template that belongs to a project has no **Export**: it
 travels in the project's package.
 
-How much comes along is the **depth**:
+How much comes along is the **depth**. The three choices mean the same for
+every kind:
 
 * **With what it refers to**, the default. The resource, the parts that cannot
   exist without it, and everything it refers to, followed until nothing new is
@@ -1036,12 +1047,20 @@ How much comes along is the **depth**:
   its page reads. A template brings the header and footer templates it is
   laid out with. A role brings its permission rules on what the bundle holds,
   and nothing else.
-* **`--alone`**. The resource and its parts only. What it refers to stays
-  behind, and the target has to hold it already. A TAQ alone still has its
-  triggers.
-* **`--everything`**. The whole namespace the resource is in. A TAQ, role,
-  application or template is in no namespace, so for them it is the same as
-  the default.
+* **`--alone`**. The resource and the parts that cannot exist without it,
+  nothing else. What it refers to stays behind, and the target has to hold it
+  already. A module alone still has its fields, a page its layouts and the
+  pages under it, a TAQ its triggers. A namespace alone is just the
+  namespace: its name and settings, with nothing inside it.
+* **`--everything`**. The whole namespace the resource is in, and what that
+  is connected to. For a namespace this is the same as the default. A
+  workflow, TAQ, role, application or template is in no namespace, so for
+  them it is the same as the default too.
+
+A namespace with everything in it but without the workflows that run on it,
+the middle choice, is **The namespace and everything in it** in the console's
+**Export**. On the command line, take the default and leave the workflows out
+with `--without workflow:<handle>`.
 
 References are followed one way: a module brings what it points at, not
 everything that points at it. `--without module:crm/account` leaves something
@@ -1072,9 +1091,10 @@ in the namespace stays as it is, so `--prune` is refused for such a bundle.
 Over the API, `GET /api/compose/namespace/export/bundle.zip` returns the same
 `.zip`. `select` names what to export, as `module:crm/deal`, `namespace:crm`,
 `workflow:notify_owner`, `taq:notify_owner`, `role:sales`,
-`application:Sales desk` or `template:invoice`, and may be repeated; `depth` is `bare` (a namespace
-without what it holds), `alone`, `related` (the default) or `everything`;
-`without` is written as `select` is. The file is named after what was chosen.
+`application:Sales desk` or `template:invoice`, and may be repeated. `depth`
+is `bare` (what `--alone` exports), `alone` (for a namespace, everything in it
+without what it is connected to; for any other kind the same as `bare`),
+`related` (the default) or `everything`. `without` is written as `select` is. The file is named after what was chosen.
 `GET /api/compose/namespace/export/bundle` takes the same parameters and lists
 what the file would hold, without writing it. Both need
 permission to export each namespace a resource comes from and to read each
@@ -1276,7 +1296,8 @@ another as a file. A project's TAQs travel with it, as a
    **With what it needs**, the default, also takes the namespaces, modules
    and workflows its steps and triggers name. Agents, connections and the
    user it runs as are listed as what the target must already have.
-   Passwords, tokens and authorisation headers in its HTTP steps stay behind.
+   Credentials written into its steps, such as the token of an HTTP request,
+   stay behind.
 2. On the target instance, open **TAQ Automations**, choose **Import** and
    pick the file. **Update it** replaces a TAQ with the same handle,
    keeping the credentials it has; **Add a copy** adds it next to that one,
@@ -1306,20 +1327,24 @@ another as a file. A project's workflows travel with it, as a
    namespaces their steps name. Untick what the target already has, then
    choose **Export**. You get a `.zip` bundle. Modules and namespaces are
    written by handle, so the file means the same on another instance.
+   Credentials written into the steps, such as the token of an HTTP request,
+   stay behind.
 2. On the target instance, open **Workflows**, choose **Import** and pick the
    file. Nothing is written yet: the dialog lists each resource in the file
    and what the import does with it.
 3. Under **When something is already here**, choose **Update it**, **Leave
    it** or **Add a copy**. The choice holds for the whole file. An update
-   replaces a workflow's steps and its triggers with the file's. A copy gets a
-   handle ending in `_copy`.
+   replaces a workflow's steps and its triggers with the file's, keeping the
+   credentials its steps have here. A copy gets a handle ending in `_copy`
+   and no credentials.
 4. When a step or trigger names a module, namespace or user that neither the
    file nor this instance holds, create it on the target and pick the file
    again, or tick **Import anyway and keep these references as they are**.
 5. Choose **Import**.
 
 Importing needs permission to create workflows; updating one needs permission
-to update it and to manage its triggers. A JSON file exported by an earlier
+to update it and to manage its triggers. A workflow that runs as someone
+other than you also needs permission to impersonate that user. A JSON file exported by an earlier
 version still imports, as new workflows only.
 
 On the server, `human import` reads the same file. It updates workflows that
@@ -2090,7 +2115,11 @@ organisation, or keep it as a starting point for new projects.
 
 A package never holds members, end users, requests, sign-offs or records, and
 it never holds a credential: connection secrets, keys and chatbot widget keys
-stay on the instance they were issued on.
+stay on the instance they were issued on, and so do the passwords, tokens and
+secrets written into the steps of its workflows and TAQs. Installed as the
+next version of a project, a workflow or TAQ gets back the ones that project
+holds, step by step; installed as a project of its own, it has none until
+you enter them.
 
 ### Exporting
 

@@ -129,7 +129,11 @@ organisation, or keep it as a starting point for new projects.
 
 A package never holds members, end users, requests, sign-offs or records, and
 it never holds a credential: connection secrets, keys and chatbot widget keys
-stay on the instance they were issued on.
+stay on the instance they were issued on, and so do the passwords, tokens and
+secrets written into the steps of its workflows and TAQs. Installed as the
+next version of a project, a workflow or TAQ gets back the ones that project
+holds, step by step; installed as a project of its own, it has none until
+you enter them.
 
 ### Exporting
 

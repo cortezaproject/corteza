@@ -172,7 +172,8 @@ another as a file. A project's TAQs travel with it, as a
    **With what it needs**, the default, also takes the namespaces, modules
    and workflows its steps and triggers name. Agents, connections and the
    user it runs as are listed as what the target must already have.
-   Passwords, tokens and authorisation headers in its HTTP steps stay behind.
+   Credentials written into its steps, such as the token of an HTTP request,
+   stay behind.
 2. On the target instance, open **TAQ Automations**, choose **Import** and
    pick the file. **Update it** replaces a TAQ with the same handle,
    keeping the credentials it has; **Add a copy** adds it next to that one,
@@ -202,20 +203,24 @@ another as a file. A project's workflows travel with it, as a
    namespaces their steps name. Untick what the target already has, then
    choose **Export**. You get a `.zip` bundle. Modules and namespaces are
    written by handle, so the file means the same on another instance.
+   Credentials written into the steps, such as the token of an HTTP request,
+   stay behind.
 2. On the target instance, open **Workflows**, choose **Import** and pick the
    file. Nothing is written yet: the dialog lists each resource in the file
    and what the import does with it.
 3. Under **When something is already here**, choose **Update it**, **Leave
    it** or **Add a copy**. The choice holds for the whole file. An update
-   replaces a workflow's steps and its triggers with the file's. A copy gets a
-   handle ending in `_copy`.
+   replaces a workflow's steps and its triggers with the file's, keeping the
+   credentials its steps have here. A copy gets a handle ending in `_copy`
+   and no credentials.
 4. When a step or trigger names a module, namespace or user that neither the
    file nor this instance holds, create it on the target and pick the file
    again, or tick **Import anyway and keep these references as they are**.
 5. Choose **Import**.
 
 Importing needs permission to create workflows; updating one needs permission
-to update it and to manage its triggers. A JSON file exported by an earlier
+to update it and to manage its triggers. A workflow that runs as someone
+other than you also needs permission to impersonate that user. A JSON file exported by an earlier
 version still imports, as new workflows only.
 
 On the server, `human import` reads the same file. It updates workflows that
