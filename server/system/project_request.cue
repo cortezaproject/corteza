@@ -138,10 +138,37 @@ project_request: {
 				sortable: true
 				dal: {type: "Text", length: 32}
 			}
-			// portal | api | email | monitoring | automation | agent | import
+			// desk | portal | api | email | monitoring | automation | agent | import
 			source: {
 				goType: "string"
 				dal: {type: "Text", length: 32}
+			}
+			// The intake channel a request logged at the desk was received by,
+			// by its ID in the desk's intake settings ("phone", "walk_in", …).
+			channel: {
+				goType: "string"
+				dal: {type: "Text", length: 64}
+			}
+			// Who asked: the project end-user's user ID when they are one, or
+			// a name and a way to reach them as the agent typed them.
+			requester_id: {
+				schema.AttributeUserRef
+				ident:      "requesterID"
+				expIdent:   "RequesterID"
+				storeIdent: "rel_requester"
+				json:       "requesterID,string"
+			}
+			requester_name: {
+				ident:    "requesterName"
+				expIdent: "RequesterName"
+				goType:   "string"
+				dal: {type: "Text", length: 255}
+			}
+			requester_contact: {
+				ident:    "requesterContact"
+				expIdent: "RequesterContact"
+				goType:   "string"
+				dal: {type: "Text", length: 255}
 			}
 			// Must be a member of the project.
 			assignee_id: {
@@ -243,6 +270,7 @@ project_request: {
 			status: {goType: "[]string"}
 			priority: {goType: "[]string"}
 			queue: {goType: "string"}
+			channel: {goType: "string"}
 			assignee_id: {goType: "uint64", ident: "assigneeID", storeIdent: "rel_assignee"}
 			rule_id: {goType: "uint64", ident: "ruleID", storeIdent: "rel_rule"}
 			firing_id: {goType: "uint64", ident: "firingID", storeIdent: "rel_firing"}
@@ -251,7 +279,7 @@ project_request: {
 		}
 
 		query: ["title"]
-		byValue: ["project_request_id", "tenant_id", "project_id", "project_ids", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "priority", "queue", "assignee_id", "rule_id", "firing_id", "parent_id"]
+		byValue: ["project_request_id", "tenant_id", "project_id", "project_ids", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "priority", "queue", "channel", "assignee_id", "rule_id", "firing_id", "parent_id"]
 		byNilState: ["deleted"]
 	}
 

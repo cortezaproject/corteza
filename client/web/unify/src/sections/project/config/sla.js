@@ -104,6 +104,75 @@ export const approvalTargets = (a = {}) => ({
 export const providerName = p =>
   String(p?.meta?.short || p?.handle || p?.provider || p?.llmProviderID || '').trim()
 
+// The intake channels a desk starts with, as the server's DefaultDeskChannels:
+// a live-contact channel is one where the agent spoke to the requester.
+export const DEFAULT_CHANNELS = [
+  { id: 'phone', name: 'Phone call', enabled: true, liveContact: true },
+  { id: 'walk_in', name: 'Walk-in', enabled: true, liveContact: true },
+  { id: 'email', name: 'Email', enabled: true, liveContact: false },
+  { id: 'chat', name: 'Chat', enabled: true, liveContact: false },
+]
+
+// The desk's intake channels, or the defaults while none are saved.
+export const intakeChannels = intake =>
+  intake?.channels?.length
+    ? intake.channels.map(c => ({
+        id: c.id,
+        name: c.name,
+        enabled: !!c.enabled,
+        liveContact: !!c.liveContact,
+      }))
+    : DEFAULT_CHANNELS.map(c => ({ ...c }))
+
+// A new channel's ID from its name as the server gives it: lower case, each
+// run of other characters one underscore, numbered when taken.
+export const channelID = (name, taken = new Set()) => {
+  const base =
+    String(name || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'channel'
+  let id = base
+  for (let n = 2; taken.has(id); n++) id = `${base}_${n}`
+  return id
+}
+
+// The channels with a new one's ID filled in from its name.
+export const channelsWithIDs = channels => {
+  const taken = new Set(channels.map(c => c.id).filter(Boolean))
+  return channels.map(c => {
+    if (c.id || !String(c.name || '').trim()) return c
+    const id = channelID(c.name.trim(), taken)
+    taken.add(id)
+    return { ...c, id }
+  })
+}
+
+// What a save changes in the intake channels, as the server logs it: each
+// channel added, renamed, switched on or off or for live contact, then each
+// removed.
+const intakeChanges = (old, next) => {
+  const was = new Map(intakeChannels(old).map(c => [c.id, c]))
+  const onOff = b => (b ? 'on' : 'off')
+  const out = []
+  for (const c of channelsWithIDs(intakeChannels(next))) {
+    const f = `intake.${c.id}`
+    const p = was.get(c.id)
+    was.delete(c.id)
+    if (!p) {
+      out.push({ field: f, old: '', new: c.name.trim() })
+      continue
+    }
+    if (p.name !== c.name.trim()) out.push({ field: `${f}.name`, old: p.name, new: c.name.trim() })
+    if (p.enabled !== c.enabled)
+      out.push({ field: `${f}.enabled`, old: onOff(p.enabled), new: onOff(c.enabled) })
+    if (p.liveContact !== c.liveContact)
+      out.push({ field: `${f}.liveContact`, old: onOff(p.liveContact), new: onOff(c.liveContact) })
+  }
+  for (const c of was.values()) out.push({ field: `intake.${c.id}`, old: c.name, new: '' })
+  return out
+}
+
 // What a save of the desk's settings changes, as the server logs it: each
 // field from old to new as text.
 export const deskChanges = (old, next) => {
@@ -139,6 +208,7 @@ export const deskChanges = (old, next) => {
   const [m, n] = [approvalTargets(old.approvals), approvalTargets(next.approvals)]
   add('approvals.normalDays', m.normalDays, n.normalDays)
   add('approvals.emergencyHours', m.emergencyHours, n.emergencyHours)
+  if (next.intake) out.push(...intakeChanges(old.intake, next.intake))
   return out
 }
 

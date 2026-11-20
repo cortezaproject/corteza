@@ -3499,6 +3499,8 @@ func (r *ProjectRequest) GetValue(name string, pos uint) (any, error) {
 		return r.AiSystemID, nil
 	case "assigneeID", "AssigneeID":
 		return r.AssigneeID, nil
+	case "channel", "Channel":
+		return r.Channel, nil
 	case "createdAt", "CreatedAt":
 		return r.CreatedAt, nil
 	case "createdBy", "CreatedBy":
@@ -3529,6 +3531,12 @@ func (r *ProjectRequest) GetValue(name string, pos uint) (any, error) {
 		return r.Queue, nil
 	case "refNo", "RefNo":
 		return r.RefNo, nil
+	case "requesterContact", "RequesterContact":
+		return r.RequesterContact, nil
+	case "requesterID", "RequesterID":
+		return r.RequesterID, nil
+	case "requesterName", "RequesterName":
+		return r.RequesterName, nil
 	case "resolveBy", "ResolveBy":
 		return r.ResolveBy, nil
 	case "resolvedAt", "ResolvedAt":
@@ -3578,6 +3586,8 @@ func (r *ProjectRequest) SetValue(name string, pos uint, value any) (err error) 
 		return cast2.Uint64(value, &r.AiSystemID)
 	case "assigneeID", "AssigneeID":
 		return cast2.Uint64(value, &r.AssigneeID)
+	case "channel", "Channel":
+		return cast2.String(value, &r.Channel)
 	case "createdAt", "CreatedAt":
 		return cast2.Time(value, &r.CreatedAt)
 	case "createdBy", "CreatedBy":
@@ -3608,6 +3618,12 @@ func (r *ProjectRequest) SetValue(name string, pos uint, value any) (err error) 
 		return cast2.String(value, &r.Queue)
 	case "refNo", "RefNo":
 		return cast2.Int(value, &r.RefNo)
+	case "requesterContact", "RequesterContact":
+		return cast2.String(value, &r.RequesterContact)
+	case "requesterID", "RequesterID":
+		return cast2.Uint64(value, &r.RequesterID)
+	case "requesterName", "RequesterName":
+		return cast2.String(value, &r.RequesterName)
 	case "resolveBy", "ResolveBy":
 		return cast2.TimePtr(value, &r.ResolveBy)
 	case "resolvedAt", "ResolvedAt":

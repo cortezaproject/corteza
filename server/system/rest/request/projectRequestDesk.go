@@ -71,6 +71,11 @@ type (
 		// Service Desk queue filter (first_line, ai_behaviour, …)
 		Queue string
 
+		// Channel GET parameter
+		//
+		// Only those received by this intake channel
+		Channel string
+
 		// AssigneeID GET parameter
 		//
 		// Filter by assignee (user ID)
@@ -149,6 +154,11 @@ type (
 		// Gate request decision targets: normalDays (1, 2, 3, 5 or 10) and emergencyHours (1, 2, 4 or 8); kept when not sent
 		Approvals *types.DeskApprovalSettings
 
+		// Intake POST parameter
+		//
+		// Intake channels New request offers: id, name, enabled and liveContact each; at least one enabled, and one used by a request cannot be removed; kept when not sent
+		Intake *types.DeskIntakeSettings
+
 		// Reason POST parameter
 		//
 		// Why the settings change
@@ -171,6 +181,7 @@ func (r ProjectRequestDeskList) Auditable() map[string]interface{} {
 		"status":        r.Status,
 		"priority":      r.Priority,
 		"queue":         r.Queue,
+		"channel":       r.Channel,
 		"assigneeID":    r.AssigneeID,
 		"workerID":      r.WorkerID,
 		"watcherID":     r.WatcherID,
@@ -217,6 +228,11 @@ func (r ProjectRequestDeskList) GetPriority() []string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskList) GetQueue() string {
 	return r.Queue
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskList) GetChannel() string {
+	return r.Channel
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -324,6 +340,12 @@ func (r *ProjectRequestDeskList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["queue"]; ok && len(val) > 0 {
 			r.Queue, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["channel"]; ok && len(val) > 0 {
+			r.Channel, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -437,6 +459,7 @@ func (r ProjectRequestDeskSettings) Auditable() map[string]interface{} {
 		"queues":    r.Queues,
 		"advisor":   r.Advisor,
 		"approvals": r.Approvals,
+		"intake":    r.Intake,
 		"reason":    r.Reason,
 	}
 }
@@ -459,6 +482,11 @@ func (r ProjectRequestDeskSettings) GetAdvisor() *types.DeskAdvisorSettings {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskSettings) GetApprovals() *types.DeskApprovalSettings {
 	return r.Approvals
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskSettings) GetIntake() *types.DeskIntakeSettings {
+	return r.Intake
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -535,6 +563,18 @@ func (r *ProjectRequestDeskSettings) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["intake[]"]; ok {
+				r.Intake, err = types.ParseDeskIntake(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["intake"]; ok {
+				r.Intake, err = types.ParseDeskIntake(val)
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["reason"]; ok && len(val) > 0 {
 				r.Reason, err = val[0], nil
 				if err != nil {
@@ -594,6 +634,18 @@ func (r *ProjectRequestDeskSettings) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["approvals"]; ok {
 			r.Approvals, err = types.ParseDeskApprovals(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["intake[]"]; ok {
+			r.Intake, err = types.ParseDeskIntake(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["intake"]; ok {
+			r.Intake, err = types.ParseDeskIntake(val)
 			if err != nil {
 				return err
 			}

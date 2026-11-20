@@ -33,6 +33,8 @@ func (s *deskSettingsStore) BulkSet(_ context.Context, vv types.SettingValueSet)
 			err = json.Unmarshal(v.Value, &s.current.Desk.Advisor)
 		case "desk.approvals":
 			err = json.Unmarshal(v.Value, &s.current.Desk.Approvals)
+		case "desk.intake":
+			err = json.Unmarshal(v.Value, &s.current.Desk.Intake)
 		case "desk.change-log":
 			err = json.Unmarshal(v.Value, &s.current.Desk.ChangeLog)
 		}

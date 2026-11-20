@@ -121,6 +121,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await expect(byTestId(page, 'request-panel')).toBeVisible()
     await expect(byTestId(page, 'request-provenance-note')).toContainText('Raised by hand')
     await byTestId(page, 'request-title').fill(TITLE)
+    await byTestId(page, 'request-requester-name').fill('Ana Novak')
     await byTestId(page, 'request-description-input').fill('Reviewers overrode 40% of replies.')
     await byTestId(page, 'request-scenario').click()
     await page.locator('.p-select-option', { hasText: SCENARIO }).click()
@@ -142,6 +143,9 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
       status: 'new',
       priority: 'high',
       queue: 'first_line',
+      source: 'desk',
+      channel: 'phone',
+      requesterName: 'Ana Novak',
       riskScenarioID: scenarioID,
       meta: { impact: 'high', urgency: 'medium' },
     })
@@ -195,7 +199,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await expect(byTestId(page, 'request-timeline-what')).toHaveText([
       'Resolved — Retrained the reviewers on the policy. · Edited Serious incident under EU AI Act Art. 73',
       `Work started · Assigned to ${owner}`,
-      'Raised in the console',
+      'Logged at the desk',
     ])
     await expect(byTestId(page, 'request-timeline-who').first()).toContainText(`${owner} · `)
     await shot(page, 'manage-incident-resolved')
@@ -283,6 +287,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
 
     await byTestId(desk, 'requests-new').click()
     await byTestId(desk, 'request-title').fill(LIVE_TITLE)
+    await byTestId(desk, 'request-requester-name').fill('Ana Novak')
     await byTestId(desk, 'panel-save').click()
     await expect(desk).toHaveURL(/[?&]panel=\d+/)
     liveID = new URL(desk.url()).searchParams.get('panel') || ''
@@ -307,6 +312,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await expect(byTestId(page, `requests-card-${liveID}`)).toHaveCount(0)
     await byTestId(page, 'requests-new').click()
     await byTestId(page, 'request-title').fill(`Second test ${STAMP}`)
+    await byTestId(page, 'request-requester-name').fill('Ana Novak')
     await byTestId(page, 'panel-save').click()
     await expect(page).toHaveURL(/[?&]panel=\d+/)
     const testID = new URL(page.url()).searchParams.get('panel') || ''

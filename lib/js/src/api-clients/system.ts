@@ -18456,6 +18456,7 @@ export default class System {
       versionID,
       status,
       queue,
+      channel,
       assigneeID,
       workerID,
       watcherID,
@@ -18487,6 +18488,7 @@ export default class System {
       versionID,
       status,
       queue,
+      channel,
       assigneeID,
       workerID,
       watcherID,
@@ -18541,6 +18543,10 @@ export default class System {
       priority,
       queue,
       source,
+      channel,
+      requesterID,
+      requesterName,
+      requesterContact,
       assigneeID,
       riskScenarioID,
       aiSystemID,
@@ -18575,6 +18581,10 @@ export default class System {
       priority,
       queue,
       source,
+      channel,
+      requesterID,
+      requesterName,
+      requesterContact,
       assigneeID,
       riskScenarioID,
       aiSystemID,
@@ -18666,6 +18676,10 @@ export default class System {
       priority,
       queue,
       source,
+      channel,
+      requesterID,
+      requesterName,
+      requesterContact,
       assigneeID,
       riskScenarioID,
       aiSystemID,
@@ -18700,6 +18714,10 @@ export default class System {
       priority,
       queue,
       source,
+      channel,
+      requesterID,
+      requesterName,
+      requesterContact,
       assigneeID,
       riskScenarioID,
       aiSystemID,
@@ -19729,6 +19747,7 @@ export default class System {
       status,
       priority,
       queue,
+      channel,
       assigneeID,
       workerID,
       watcherID,
@@ -19753,6 +19772,7 @@ export default class System {
       status,
       priority,
       queue,
+      channel,
       assigneeID,
       workerID,
       watcherID,
@@ -19855,7 +19875,7 @@ export default class System {
 
   // Save the Service Desk settings with why they change; the change is logged with who made it and when, and a new warning share moves every open request&#x27;s warning
   async projectRequestDeskSettings(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { sla, queues, advisor, approvals, reason } = (a as KV) || {}
+    const { sla, queues, advisor, approvals, intake, reason } = (a as KV) || {}
     if (!reason) {
       throw Error('field reason is empty')
     }
@@ -19869,6 +19889,7 @@ export default class System {
       queues,
       advisor,
       approvals,
+      intake,
       reason,
     }
     return this.api()

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   advisorSettings,
+  channelID,
+  channelsWithIDs,
+  DEFAULT_CHANNELS,
+  intakeChannels,
   activeClock,
   approvalTargets,
   bySla,
@@ -291,5 +295,50 @@ describe('approval decision targets', () => {
     expect(deskChanges(base, { ...base, approvals: { normalDays: 3, emergencyHours: 4 } })).toEqual(
       [],
     )
+  })
+})
+
+describe('intake channels', () => {
+  it('are the defaults until some are saved', () => {
+    expect(intakeChannels({})).toEqual(DEFAULT_CHANNELS)
+    expect(intakeChannels({ channels: [{ id: 'fax', name: 'Fax' }] })).toEqual([
+      { id: 'fax', name: 'Fax', enabled: false, liveContact: false },
+    ])
+  })
+
+  it('give a new channel an ID from its name, as the server does', () => {
+    expect(channelID('Microsoft Teams')).toBe('microsoft_teams')
+    expect(channelID(' -- ')).toBe('channel')
+    expect(channelID('Phone', new Set(['phone', 'phone_2']))).toBe('phone_3')
+    expect(
+      channelsWithIDs([
+        { id: 'chat', name: 'Chat' },
+        { id: '', name: 'Chat' },
+        { id: '', name: '' },
+      ]).map(c => c.id),
+    ).toEqual(['chat', 'chat_2', ''])
+  })
+
+  it('log what a save changes: added, renamed, switched, then removed', () => {
+    const next = {
+      sla: {},
+      queues: {},
+      intake: {
+        channels: [
+          { id: 'phone', name: 'Phone', enabled: true, liveContact: true },
+          { id: 'walk_in', name: 'Walk-in', enabled: false, liveContact: true },
+          { id: 'email', name: 'Email', enabled: true, liveContact: true },
+          { id: '', name: ' Microsoft Teams ', enabled: true, liveContact: false },
+        ],
+      },
+    }
+    expect(deskChanges({ sla: {}, queues: {}, intake: {} }, next)).toEqual([
+      { field: 'intake.phone.name', old: 'Phone call', new: 'Phone' },
+      { field: 'intake.walk_in.enabled', old: 'on', new: 'off' },
+      { field: 'intake.email.liveContact', old: 'off', new: 'on' },
+      { field: 'intake.microsoft_teams', old: '', new: 'Microsoft Teams' },
+      { field: 'intake.chat', old: 'Chat', new: '' },
+    ])
+    expect(deskChanges({ sla: {}, queues: {} }, { sla: {}, queues: {}, intake: {} })).toEqual([])
   })
 })

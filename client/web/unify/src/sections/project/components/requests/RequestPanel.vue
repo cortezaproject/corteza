@@ -15,7 +15,7 @@
       :back-label="$t(`${T}.back`, { section: sectionLabel })"
       :editable="editable"
       savable
-      :can-save="!!draft.title.trim()"
+      :can-save="!!draft.title.trim() && requesterGiven"
       :save-label="draft.id ? '' : $t(`${T}.create`)"
       :dirty="dirty"
       :status="saveStatus"
@@ -119,6 +119,62 @@
             <span class="text-item-title">
               {{ $t(`${T}.family.${draft.blocksParent ? 'blocks' : 'blocksNot'}`) }}
             </span>
+          </div>
+        </section>
+
+        <section v-if="intakeShown" :class="CARD" data-test-id="request-intake">
+          <PartHeading :title="$t(`${T}.intake.title`)" />
+          <div class="flex flex-col gap-1.5">
+            <span :class="LABEL">{{ $t(`${T}.intake.channel`) }}</span>
+            <CSegmented
+              v-model="draft.channel"
+              :options="channelOptions"
+              option-label="name"
+              option-value="id"
+              fluid
+              test-id="request-channel"
+            />
+            <span v-if="liveChannel" class="text-caption" data-test-id="request-channel-live">
+              {{ $t(`${T}.intake.live`) }}
+            </span>
+          </div>
+          <div
+            class="grid gap-x-4 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
+          >
+            <CFormGroup input-id="request-requester" :label="$t(`${T}.intake.who`)" required>
+              <div class="flex flex-col gap-2">
+                <CInputUser
+                  v-if="endUserIDs.length"
+                  v-model="draft.requesterID"
+                  :users="endUserIDs"
+                  :placeholder="$t(`${T}.intake.endUser`)"
+                  data-test-id="request-requester-user"
+                />
+                <InputText
+                  v-if="!draft.requesterID"
+                  id="request-requester"
+                  v-model="draft.requesterName"
+                  :placeholder="$t(`${T}.intake.namePlaceholder`)"
+                  data-test-id="request-requester-name"
+                />
+              </div>
+            </CFormGroup>
+            <CFormGroup input-id="request-contact" :label="$t(`${T}.intake.contact`)">
+              <InputText
+                v-if="!draft.requesterID"
+                id="request-contact"
+                v-model="draft.requesterContact"
+                :placeholder="$t(`${T}.intake.contactPlaceholder`)"
+                data-test-id="request-requester-contact"
+              />
+              <span
+                v-else
+                class="text-sm text-color whitespace-normal break-words"
+                data-test-id="request-requester-email"
+              >
+                {{ endUserContact || $t(`${T}.intake.noEmail`) }}
+              </span>
+            </CFormGroup>
           </div>
         </section>
 
@@ -525,17 +581,6 @@
               <div
                 class="grid gap-x-4 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
               >
-                <CFormGroup input-id="request-source" :label="$t(`${T}.fields.source`)">
-                  <CInputSelect
-                    v-model="draft.source"
-                    input-id="request-source"
-                    :options="sourceOptions"
-                    option-label="label"
-                    option-value="value"
-                    :disabled="!editable"
-                    data-test-id="request-source"
-                  />
-                </CFormGroup>
                 <CFormGroup input-id="request-tags" :label="$t(`${T}.fields.tags`)">
                   <CInputTags
                     v-model="draft.tags"
@@ -841,14 +886,14 @@ import {
   requestFromApi,
   requestPayload,
   requestSnapshot,
-  SOURCES,
+  INTAKE_TYPES,
   STATUS_TONE,
   adviceUsable,
   triages,
   typeSection,
 } from '../../config/requests'
 import { STATUS_TONE as REPORT_TONE, regimeByKey, submissionFromApi } from '../../config/comply'
-import { classFor, LEVELS, priorityFor } from '../../config/sla'
+import { classFor, intakeChannels, LEVELS, priorityFor } from '../../config/sla'
 import { queuesOf } from '../../config/stages'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
@@ -1144,6 +1189,8 @@ const loadRefs = async () => {
 onMounted(() => {
   loadRefs().catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err))
   loadDesk()
+  // Whoever may not list the project's end-users types who asked.
+  if (intakeShown.value) store.loadEndUserIDs(project.value).catch(() => {})
 })
 watch(
   () => draft.value?.revisionID,
@@ -1401,8 +1448,38 @@ const priority = computed(() => {
 const queueOptions = computed(() =>
   queuesOf(typeSection(draft.value.type)).map(q => ({ value: q.value, label: t(q.labelKey) })),
 )
-const sourceOptions = computed(() =>
-  SOURCES.map(s => ({ value: s, label: t(`${T}.sources.${s}`) })),
+// A request a person asks for, logged at the desk, records the channel it
+// came in by and who asked: an end-user of the project, or a name as typed.
+const intakeShown = computed(
+  () => !!draft.value && !draft.value.id && INTAKE_TYPES.includes(draft.value.type),
+)
+const channels = computed(() => intakeChannels(store.deskIntake))
+const channelOptions = computed(() => channels.value.filter(c => c.enabled))
+const liveChannel = computed(
+  () => channels.value.find(c => c.id === draft.value.channel)?.liveContact || false,
+)
+const requesterGiven = computed(
+  () => !intakeShown.value || !!draft.value.requesterID || !!draft.value.requesterName.trim(),
+)
+const endUserIDs = computed(() => store.endUserIDsFor(project.value))
+const endUserContact = computed(() => store.userById(draft.value.requesterID)?.email || '')
+// The end-user who asked, named on the request's origin line.
+watch(
+  () => draft.value?.requesterID,
+  id => id && store.ensureUsers([id]).catch(() => {}),
+  { immediate: true },
+)
+// Each new request starts on the first channel the desk has enabled, as
+// opened rather than as a change.
+watch(
+  () => [intakeShown.value, channelOptions.value, draft.value],
+  ([shown, opts]) => {
+    if (!shown || opts.some(c => c.id === draft.value.channel)) return
+    const untouched = !dirty.value
+    draft.value.channel = opts[0]?.id || ''
+    if (untouched) saving.reset()
+  },
+  { immediate: true },
 )
 
 const headerLine = computed(() => {
@@ -1413,12 +1490,26 @@ const headerLine = computed(() => {
   return [category ? valueLabel(key, category) : props.kindLabel, d.ref].join(' · ')
 })
 
-const fromLine = computed(() =>
-  t(`${T}.description.from`, {
-    source: t(draft.value.ruleID ? `${T}.fromRule` : `${T}.sources.${draft.value.source}`),
-    when: formatStamp(draft.value.createdAt, locale.value),
-  }),
-)
+const fromLine = computed(() => {
+  const d = draft.value
+  const when = formatStamp(d.createdAt, locale.value)
+  if (!d.channel) {
+    return t(`${T}.description.from`, {
+      source: t(d.ruleID ? `${T}.fromRule` : `${T}.sources.${d.source}`),
+      when,
+    })
+  }
+  const asker = d.requesterID ? store.userById(d.requesterID) : null
+  const name = asker ? asker.name || asker.email || d.requesterID : d.requesterName
+  const contact = asker ? asker.email : d.requesterContact
+  return t(`${T}.description.${contact ? 'fromChannelContact' : 'fromChannel'}`, {
+    channel: channels.value.find(c => c.id === d.channel)?.name || d.channel,
+    name,
+    contact,
+    by: memberName(d.createdBy) || t(`${T}.timeline.someone`),
+    when,
+  })
+})
 
 const memberName = id => props.members.find(m => m.id === id)?.name || id
 

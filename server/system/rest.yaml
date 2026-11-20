@@ -7243,6 +7243,7 @@ endpoints:
             - { type: uint64, name: versionID, title: 'Only those tagged with this version: raised on it, or carried over to it by a publish' }
             - { type: '[]string', name: status, title: Status filter }
             - { type: string, name: queue, title: 'Service Desk queue filter (first_line, ai_behaviour, …)' }
+            - { type: string, name: channel, title: 'Only those received by this intake channel' }
             - { type: uint64, name: assigneeID, title: Filter by assignee (user ID) }
             - { type: uint64, name: workerID, title: 'Only those this user works: as assignee or collaborator' }
             - { type: uint64, name: watcherID, title: Only those this user watches }
@@ -7274,7 +7275,11 @@ endpoints:
             - { type: string, name: urgency, title: 'Urgency (high|medium|low); with impact it sets the priority through the desk''s impact × urgency table' }
             - { type: string, name: priority, title: 'Priority (critical|high|medium|low); sent without impact and urgency, the request gets the pair that gives it' }
             - { type: string, name: queue, title: 'Service Desk queue, one of its type''s (first_line|ai_behaviour|problems for an incident, …); routed when left empty on create' }
-            - { type: string, name: source, title: 'Channel or source (portal|api|email|monitoring|automation|agent|import)' }
+            - { type: string, name: source, title: 'Where it came from (desk|portal|api|email|monitoring|automation|agent|import); a request logged with a channel is desk' }
+            - { type: string, name: channel, title: 'The intake channel it was received by, one of the desk''s enabled ones (phone, walk_in, email, chat, …); a live-contact channel records the first response on creation' }
+            - { type: uint64, name: requesterID, title: 'Who asked, when they are an end-user of the project (user ID)' }
+            - { type: string, name: requesterName, title: 'Who asked, as typed, when they are not an end-user of the project' }
+            - { type: string, name: requesterContact, title: 'How to reach who asked: a phone number or an email address' }
             - { type: uint64, name: assigneeID, title: Assignee (user ID of a project member) }
             - { type: uint64, name: riskScenarioID, title: A risk scenario of the version it was raised on }
             - { type: uint64, name: aiSystemID, title: An AI system of the version it was raised on }
@@ -7315,7 +7320,11 @@ endpoints:
             - { type: string, name: urgency, title: 'Urgency (high|medium|low); kept when left empty' }
             - { type: string, name: priority, title: 'Priority (critical|high|medium|low); a new impact or urgency sets it, a new priority alone sets the pair that gives it' }
             - { type: string, name: queue, title: 'Service Desk queue, one of its type''s (first_line|ai_behaviour|problems for an incident, …); kept when left empty' }
-            - { type: string, name: source, title: 'Channel or source (portal|api|email|monitoring|automation|agent|import)' }
+            - { type: string, name: source, title: 'Where it came from (desk|portal|api|email|monitoring|automation|agent|import); a request logged with a channel is desk' }
+            - { type: string, name: channel, title: 'The intake channel it was received by, one of the desk''s enabled ones (phone, walk_in, email, chat, …); a live-contact channel records the first response on creation' }
+            - { type: uint64, name: requesterID, title: 'Who asked, when they are an end-user of the project (user ID)' }
+            - { type: string, name: requesterName, title: 'Who asked, as typed, when they are not an end-user of the project' }
+            - { type: string, name: requesterContact, title: 'How to reach who asked: a phone number or an email address' }
             - { type: uint64, name: assigneeID, title: Assignee (user ID of a project member) }
             - { type: uint64, name: riskScenarioID, title: A risk scenario of the version it was raised on }
             - { type: uint64, name: aiSystemID, title: An AI system of the version it was raised on }
@@ -7593,6 +7602,7 @@ endpoints:
             - { type: '[]string', name: status, title: Status filter }
             - { type: '[]string', name: priority, title: 'Priority filter (critical|high|medium|low)' }
             - { type: string, name: queue, title: 'Service Desk queue filter (first_line, ai_behaviour, …)' }
+            - { type: string, name: channel, title: 'Only those received by this intake channel' }
             - { type: uint64, name: assigneeID, title: Filter by assignee (user ID) }
             - { type: uint64, name: workerID, title: 'Only those this user works: as assignee or collaborator' }
             - { type: uint64, name: watcherID, title: Only those this user watches }
@@ -7621,6 +7631,7 @@ endpoints:
             - { name: queues, type: 'map[string]types.DeskQueueSettings', title: 'Each queue''s owner and next review, by the queue', parser: 'types.ParseDeskQueues' }
             - { name: advisor, type: '*types.DeskAdvisorSettings', title: 'The triage advisor: on, and the LLM provider and model it runs on (none: the default provider); kept when not sent', parser: 'types.ParseDeskAdvisor' }
             - { name: approvals, type: '*types.DeskApprovalSettings', title: 'Gate request decision targets: normalDays (1, 2, 3, 5 or 10) and emergencyHours (1, 2, 4 or 8); kept when not sent', parser: 'types.ParseDeskApprovals' }
+            - { name: intake, type: '*types.DeskIntakeSettings', title: 'Intake channels New request offers: id, name, enabled and liveContact each; at least one enabled, and one used by a request cannot be removed; kept when not sent', parser: 'types.ParseDeskIntake' }
             - { name: reason, type: string, required: true, title: Why the settings change }
 
   # Custom risk frameworks of a project row. The built-in fundamental-rights

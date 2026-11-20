@@ -43,7 +43,10 @@ type Page = import('@playwright/test').Page
 // accepted on a ticket, which then asks why its priority differs, set aside
 // on another, asked for again where there was none, and accepted from the
 // list; an administrator switches the advisor on in Desk settings › Intake,
-// and the change log says so.
+// and the change log says so. The owner logs a phone call on New request,
+// with who asked and how to reach them, and its first response is met on
+// save; an administrator adds an intake channel, and the phone, which a
+// request came in by, cannot be removed.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -956,6 +959,91 @@ test.describe.serial('the Service Desk', () => {
       /respondBy|resolveBy|pausedAt|respondedAt/,
     )
     await context.close()
+  })
+
+  test('a phone call is logged at the desk with who asked: its first response is met on save, and the ticket says where it came from', async ({
+    browser,
+  }) => {
+    const context = await contextAs(browser, OWNER, PASSWORD)
+    const page = await context.newPage()
+    await open(page, `/desk/incidents?project=${projects[0]}`, 'requests-new')
+    await byTestId(page, 'requests-new').click()
+
+    // Received by starts on the first enabled channel; a phone call is live
+    // contact, so the form says the first response is met.
+    await expect(byTestId(page, 'request-channel-phone')).toHaveAttribute('aria-checked', 'true')
+    await expect(byTestId(page, 'request-channel-live')).toContainText('first response')
+    await byTestId(page, 'request-channel-email').click()
+    await expect(byTestId(page, 'request-channel-live')).toHaveCount(0)
+    await byTestId(page, 'request-channel-phone').click()
+
+    await byTestId(page, 'request-title').fill(`Phone Alpha ${STAMP}`)
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    await byTestId(page, 'request-requester-name').fill('Ana Novak')
+    await byTestId(page, 'request-requester-contact').fill('+386 1 234 5678')
+    await shot(page, 'service-desk-new-request-phone')
+    await byTestId(page, 'panel-save').click()
+    await expect(page).toHaveURL(/[?&]panel=\d+/)
+
+    await expect(byTestId(page, 'request-sla-respond-state')).toHaveText('Met')
+    await expect(byTestId(page, 'request-description')).toContainText(
+      /Phone call · from Ana Novak \(\+386 1 234 5678\) · logged by .+ · /,
+    )
+    await expect(byTestId(page, 'request-intake')).toHaveCount(0)
+    await context.close()
+  })
+
+  test('an administrator adds an intake channel; one a request came in by cannot be removed, and the change is logged', async ({
+    api,
+    browser,
+  }) => {
+    const desk = (await api.system('settingsCurrent')).desk || {}
+    const [original, originalLog] = [desk.intake || { channels: [] }, desk.changeLog || []]
+    try {
+      const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+      const page = await admin.newPage()
+      await open(page, '/desk/deskSettings', 'desk-settings-tab-intake')
+      await byTestId(page, 'desk-settings-tab-intake').click()
+      const phone = byTestId(page, 'desk-channel-phone')
+      await expect(phone.locator('[data-test-id="desk-channel-used"]')).toHaveText(
+        /^[1-9]\d* requests?$/,
+      )
+      await expect(phone.locator('[data-test-id="desk-channel-remove"]')).toBeDisabled()
+
+      await byTestId(page, 'desk-channel-add').click()
+      await byTestId(page, 'desk-channel-new-4')
+        .locator('[data-test-id="desk-channel-name"]')
+        .fill('Letter')
+      await shot(page, 'service-desk-intake-channels')
+      await byTestId(page, 'desk-settings-save').click()
+      await expect(byTestId(page, 'desk-settings-changes')).toHaveText(
+        'Intake channel added: Letter',
+      )
+      await byTestId(page, 'desk-settings-reason').fill('Post reaches the desk too')
+      await byTestId(page, 'desk-settings-confirm').click()
+      await expect
+        .poll(async () =>
+          ((await api.system('settingsCurrent')).desk?.intake?.channels || []).map(c => c.id),
+        )
+        .toContain('letter')
+      await expect(byTestId(page, 'desk-log')).toContainText('Intake channel added: Letter')
+
+      // The server holds the line the screen draws.
+      await expect(
+        api.system('projectRequestDeskSettings', {
+          intake: { channels: [{ id: 'letter', name: 'Letter', enabled: true }] },
+          reason: 'drop the phone',
+        }),
+      ).rejects.toThrow(/can be disabled but not removed/)
+      await admin.close()
+    } finally {
+      await api.system('settingsUpdate', {
+        values: [
+          { name: 'desk.intake', value: original },
+          { name: 'desk.change-log', value: originalLog },
+        ],
+      })
+    }
   })
 
   test('About to breach lists an overdue work item, the list shows its clock, and the filter narrows it', async ({

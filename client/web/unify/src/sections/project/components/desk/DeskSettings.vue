@@ -40,12 +40,14 @@
         :editable="canEdit"
         @update="draft.queues = $event"
       />
-      <DeskAdvisor
-        v-else-if="tab === 'intake'"
-        :advisor="draft.advisor"
-        :editable="canEdit"
-        @update="draft.advisor = $event"
-      />
+      <template v-else-if="tab === 'intake'">
+        <DeskChannels :intake="draft.intake" :editable="canEdit" @update="draft.intake = $event" />
+        <DeskAdvisor
+          :advisor="draft.advisor"
+          :editable="canEdit"
+          @update="draft.advisor = $event"
+        />
+      </template>
       <DeskChangeLog v-else />
     </PanelBody>
 
@@ -99,7 +101,14 @@
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { advisorSettings, approvalTargets, deskChanges, slaSettings } from '../../config/sla'
+import {
+  advisorSettings,
+  approvalTargets,
+  channelsWithIDs,
+  deskChanges,
+  intakeChannels,
+  slaSettings,
+} from '../../config/sla'
 import { useConsoleStore } from '../../stores/console'
 import { useDeskSettingsLoad } from '../../composables/useDeskSettingsLoad'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
@@ -110,13 +119,14 @@ import SectionLead from '../shared/SectionLead.vue'
 import DeskAdvisor from './DeskAdvisor.vue'
 import DeskApprovalTargets from './DeskApprovalTargets.vue'
 import DeskChangeLog from './DeskChangeLog.vue'
+import DeskChannels from './DeskChannels.vue'
 import DeskQueues from './DeskQueues.vue'
 import DeskSlaPolicies from './DeskSlaPolicies.vue'
 import { useDeskChanges } from './useDeskChanges'
 
 // Desk settings: the service levels requests are raised with, the decision
-// targets of gate requests, who owns each queue, the triage advisor, and the
-// log of every change. Each tab edits one draft; Save, top right, opens a
+// targets of gate requests, who owns each queue, the intake channels and the
+// triage advisor, and the log of every change. Each tab edits one draft; Save, top right, opens a
 // dialog that lists what it changes and asks why, and the server logs both.
 // Whoever may manage the organisation's settings changes them; the rest of
 // the desk reads them.
@@ -144,6 +154,7 @@ const stored = () => ({
   queues: JSON.parse(JSON.stringify(store.deskQueues || {})),
   advisor: advisorSettings(store.deskAdvisor),
   approvals: approvalTargets(store.deskApprovalTargets),
+  intake: { channels: intakeChannels(store.deskIntake) },
 })
 const draft = ref(stored())
 const reason = ref('')
@@ -158,13 +169,20 @@ const changes = computed(() =>
       queues: store.deskQueues,
       advisor: store.deskAdvisor,
       approvals: store.deskApprovalTargets,
+      intake: store.deskIntake,
     },
     draft.value,
   ),
 )
 // What another tab or session saved shows, unless this one has edits.
 watch(
-  () => [store.deskSla, store.deskQueues, store.deskAdvisor, store.deskApprovalTargets],
+  () => [
+    store.deskSla,
+    store.deskQueues,
+    store.deskAdvisor,
+    store.deskApprovalTargets,
+    store.deskIntake,
+  ],
   () => !changes.value.length && reset(),
 )
 
@@ -179,7 +197,10 @@ async function save() {
   if (status.value === 'saving' || !reason.value.trim()) return
   status.value = 'saving'
   try {
-    await store.saveDeskSettings({ ...draft.value, reason: reason.value.trim() })
+    const intake = changes.value.some(c => c.field.startsWith('intake.'))
+      ? { channels: channelsWithIDs(draft.value.intake.channels) }
+      : undefined
+    await store.saveDeskSettings({ ...draft.value, intake, reason: reason.value.trim() })
     reset()
     confirming.value = false
     savedAt.value = new Date()

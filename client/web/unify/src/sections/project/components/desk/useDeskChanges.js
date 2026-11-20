@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n'
 import { useChangeTypes } from '../../composables/useChangeTypes'
 import { monthLabel } from '../../config/desk'
-import { PRIORITY_BY_NUMBER, providerName } from '../../config/sla'
+import { intakeChannels, PRIORITY_BY_NUMBER, providerName } from '../../config/sla'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import { useSlaText } from '../requests/useSla'
@@ -31,6 +31,8 @@ export const useDeskChanges = () => {
     id
       ? providerName(store.deskProviders.find(p => String(p.llmProviderID) === id)) || id
       : t(`${S}.intake.default`)
+
+  const channelName = id => intakeChannels(store.deskIntake).find(c => c.id === id)?.name || id
 
   const changeText = ({ field, old, new: next }) => {
     const [part, key, ...rest] = field.split('.')
@@ -63,6 +65,16 @@ export const useDeskChanges = () => {
         from: key === 'normalDays' ? days(Number(old)) : hours(Number(old)),
         to: key === 'normalDays' ? days(Number(next)) : hours(Number(next)),
       })
+    if (part === 'intake') {
+      if (!rest.length)
+        return t(`${S}.changes.${next ? 'channelAdded' : 'channelRemoved'}`, { name: next || old })
+      if (rest[0] === 'name') return t(`${S}.changes.channelName`, { from: old, to: next })
+      return t(`${S}.changes.${rest[0] === 'enabled' ? 'channelEnabled' : 'channelLive'}`, {
+        name: channelName(key),
+        from: t(`${S}.changes.${old}`),
+        to: t(`${S}.changes.${next}`),
+      })
+    }
     if (part === 'advisor' && key === 'on')
       return t(`${S}.changes.advisorOn`, { from: onOff(old), to: onOff(next) })
     if (part === 'advisor' && key === 'privacy')

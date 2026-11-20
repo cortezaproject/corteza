@@ -17,41 +17,45 @@ import (
 
 type (
 	ProjectRequest struct {
-		ID             uint64             `json:"requestID,string"`
-		TenantID       uint64             `json:"tenantID,string,omitempty"`
-		ProjectID      uint64             `json:"projectID,string"`
-		RevisionID     uint64             `json:"revisionID,string"`
-		LastRevisionID uint64             `json:"lastRevisionID,string"`
-		Test           bool               `json:"test"`
-		Untriaged      bool               `json:"untriaged"`
-		Type           string             `json:"type"`
-		RefNo          int                `json:"refNo"`
-		Title          string             `json:"title"`
-		Description    string             `json:"description"`
-		Status         string             `json:"status"`
-		Priority       string             `json:"priority"`
-		Queue          string             `json:"queue"`
-		Source         string             `json:"source"`
-		AssigneeID     uint64             `json:"assigneeID,string"`
-		RiskScenarioID uint64             `json:"riskScenarioID,string"`
-		AiSystemID     uint64             `json:"aiSystemID,string"`
-		RuleID         uint64             `json:"ruleID,string"`
-		FiringID       uint64             `json:"firingID,string"`
-		ParentID       uint64             `json:"parentID,string"`
-		DueAt          *time.Time         `json:"dueAt,omitempty"`
-		ResolvedAt     *time.Time         `json:"resolvedAt,omitempty"`
-		RespondBy      *time.Time         `json:"respondBy,omitempty"`
-		ResolveBy      *time.Time         `json:"resolveBy,omitempty"`
-		RespondedAt    *time.Time         `json:"respondedAt,omitempty"`
-		PausedAt       *time.Time         `json:"pausedAt,omitempty"`
-		SlaWarnAt      *time.Time         `json:"slaWarnAt,omitempty"`
-		Meta           ProjectRequestMeta `json:"meta"`
-		CreatedAt      time.Time          `json:"createdAt,omitempty"`
-		UpdatedAt      *time.Time         `json:"updatedAt,omitempty"`
-		DeletedAt      *time.Time         `json:"deletedAt,omitempty"`
-		CreatedBy      uint64             `json:"createdBy,string"`
-		UpdatedBy      uint64             `json:"updatedBy,string,omitempty"`
-		DeletedBy      uint64             `json:"deletedBy,string,omitempty"`
+		ID               uint64             `json:"requestID,string"`
+		TenantID         uint64             `json:"tenantID,string,omitempty"`
+		ProjectID        uint64             `json:"projectID,string"`
+		RevisionID       uint64             `json:"revisionID,string"`
+		LastRevisionID   uint64             `json:"lastRevisionID,string"`
+		Test             bool               `json:"test"`
+		Untriaged        bool               `json:"untriaged"`
+		Type             string             `json:"type"`
+		RefNo            int                `json:"refNo"`
+		Title            string             `json:"title"`
+		Description      string             `json:"description"`
+		Status           string             `json:"status"`
+		Priority         string             `json:"priority"`
+		Queue            string             `json:"queue"`
+		Source           string             `json:"source"`
+		Channel          string             `json:"channel"`
+		RequesterID      uint64             `json:"requesterID,string"`
+		RequesterName    string             `json:"requesterName"`
+		RequesterContact string             `json:"requesterContact"`
+		AssigneeID       uint64             `json:"assigneeID,string"`
+		RiskScenarioID   uint64             `json:"riskScenarioID,string"`
+		AiSystemID       uint64             `json:"aiSystemID,string"`
+		RuleID           uint64             `json:"ruleID,string"`
+		FiringID         uint64             `json:"firingID,string"`
+		ParentID         uint64             `json:"parentID,string"`
+		DueAt            *time.Time         `json:"dueAt,omitempty"`
+		ResolvedAt       *time.Time         `json:"resolvedAt,omitempty"`
+		RespondBy        *time.Time         `json:"respondBy,omitempty"`
+		ResolveBy        *time.Time         `json:"resolveBy,omitempty"`
+		RespondedAt      *time.Time         `json:"respondedAt,omitempty"`
+		PausedAt         *time.Time         `json:"pausedAt,omitempty"`
+		SlaWarnAt        *time.Time         `json:"slaWarnAt,omitempty"`
+		Meta             ProjectRequestMeta `json:"meta"`
+		CreatedAt        time.Time          `json:"createdAt,omitempty"`
+		UpdatedAt        *time.Time         `json:"updatedAt,omitempty"`
+		DeletedAt        *time.Time         `json:"deletedAt,omitempty"`
+		CreatedBy        uint64             `json:"createdBy,string"`
+		UpdatedBy        uint64             `json:"updatedBy,string,omitempty"`
+		DeletedBy        uint64             `json:"deletedBy,string,omitempty"`
 	}
 
 	ProjectRequestMeta struct {
@@ -188,6 +192,22 @@ func (r ProjectRequest) Diff(cmp *ProjectRequest) []*revisions.Change {
 
 	if r.Source != cmp.Source {
 		out = append(out, &revisions.Change{Key: "source", Old: []any{cmp.Source}, New: []any{r.Source}})
+	}
+
+	if r.Channel != cmp.Channel {
+		out = append(out, &revisions.Change{Key: "channel", Old: []any{cmp.Channel}, New: []any{r.Channel}})
+	}
+
+	if r.RequesterID != cmp.RequesterID {
+		out = append(out, &revisions.Change{Key: "requesterID", Old: []any{cmp.RequesterID}, New: []any{r.RequesterID}})
+	}
+
+	if r.RequesterName != cmp.RequesterName {
+		out = append(out, &revisions.Change{Key: "requesterName", Old: []any{cmp.RequesterName}, New: []any{r.RequesterName}})
+	}
+
+	if r.RequesterContact != cmp.RequesterContact {
+		out = append(out, &revisions.Change{Key: "requesterContact", Old: []any{cmp.RequesterContact}, New: []any{r.RequesterContact}})
 	}
 
 	if r.AssigneeID != cmp.AssigneeID {

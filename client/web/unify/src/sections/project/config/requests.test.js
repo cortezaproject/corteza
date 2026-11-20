@@ -347,3 +347,44 @@ it('asks a serious incident its Art. 73 case, and resolves only once it is named
   ).toBe(true)
   expect(regulatoryAnswered('task')).toBe(true)
 })
+
+describe('a request logged from a channel', () => {
+  it('sends the channel and who asked only when it is raised', () => {
+    const r = {
+      ...blankRequest('incident', '7'),
+      title: 'x',
+      channel: 'phone',
+      requesterName: ' Ana Novak ',
+      requesterContact: ' ana@example.com ',
+    }
+    expect(requestPayload(r)).toMatchObject({
+      channel: 'phone',
+      requesterName: 'Ana Novak',
+      requesterContact: 'ana@example.com',
+    })
+    expect(requestPayload({ ...r, requesterID: '42' })).toMatchObject({
+      requesterID: '42',
+      requesterName: undefined,
+      requesterContact: undefined,
+    })
+    const saved = requestPayload({ ...r, id: '9' })
+    expect(saved.channel).toBeUndefined()
+    expect(saved.requesterName).toBeUndefined()
+  })
+
+  it('reads who asked off the API row', () => {
+    const r = requestFromApi({
+      requestID: '1',
+      channel: 'walk_in',
+      requesterID: '0',
+      requesterName: 'Ana',
+      requesterContact: '+386',
+    })
+    expect([r.channel, r.requesterID, r.requesterName, r.requesterContact]).toEqual([
+      'walk_in',
+      '',
+      'Ana',
+      '+386',
+    ])
+  })
+})

@@ -1244,41 +1244,45 @@ type (
 
 	// auxProjectRequest is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectRequest struct {
-		ID             uint64                        `db:"id"`
-		TenantID       uint64                        `db:"tenant_id"`
-		ProjectID      uint64                        `db:"project_id"`
-		RevisionID     uint64                        `db:"revision_id"`
-		LastRevisionID uint64                        `db:"last_revision_id"`
-		Test           bool                          `db:"test"`
-		Untriaged      bool                          `db:"untriaged"`
-		Type           string                        `db:"type"`
-		RefNo          int                           `db:"ref_no"`
-		Title          string                        `db:"title"`
-		Description    string                        `db:"description"`
-		Status         string                        `db:"status"`
-		Priority       string                        `db:"priority"`
-		Queue          string                        `db:"queue"`
-		Source         string                        `db:"source"`
-		AssigneeID     uint64                        `db:"assignee_id"`
-		RiskScenarioID uint64                        `db:"risk_scenario_id"`
-		AiSystemID     uint64                        `db:"ai_system_id"`
-		RuleID         uint64                        `db:"rule_id"`
-		FiringID       uint64                        `db:"firing_id"`
-		ParentID       uint64                        `db:"parent_id"`
-		DueAt          *time.Time                    `db:"due_at"`
-		ResolvedAt     *time.Time                    `db:"resolved_at"`
-		RespondBy      *time.Time                    `db:"respond_by"`
-		ResolveBy      *time.Time                    `db:"resolve_by"`
-		RespondedAt    *time.Time                    `db:"responded_at"`
-		PausedAt       *time.Time                    `db:"paused_at"`
-		SlaWarnAt      *time.Time                    `db:"sla_warn_at"`
-		Meta           systemType.ProjectRequestMeta `db:"meta"`
-		CreatedAt      time.Time                     `db:"created_at"`
-		UpdatedAt      *time.Time                    `db:"updated_at"`
-		DeletedAt      *time.Time                    `db:"deleted_at"`
-		CreatedBy      uint64                        `db:"created_by"`
-		UpdatedBy      uint64                        `db:"updated_by"`
-		DeletedBy      uint64                        `db:"deleted_by"`
+		ID               uint64                        `db:"id"`
+		TenantID         uint64                        `db:"tenant_id"`
+		ProjectID        uint64                        `db:"project_id"`
+		RevisionID       uint64                        `db:"revision_id"`
+		LastRevisionID   uint64                        `db:"last_revision_id"`
+		Test             bool                          `db:"test"`
+		Untriaged        bool                          `db:"untriaged"`
+		Type             string                        `db:"type"`
+		RefNo            int                           `db:"ref_no"`
+		Title            string                        `db:"title"`
+		Description      string                        `db:"description"`
+		Status           string                        `db:"status"`
+		Priority         string                        `db:"priority"`
+		Queue            string                        `db:"queue"`
+		Source           string                        `db:"source"`
+		Channel          string                        `db:"channel"`
+		RequesterID      uint64                        `db:"requester_id"`
+		RequesterName    string                        `db:"requester_name"`
+		RequesterContact string                        `db:"requester_contact"`
+		AssigneeID       uint64                        `db:"assignee_id"`
+		RiskScenarioID   uint64                        `db:"risk_scenario_id"`
+		AiSystemID       uint64                        `db:"ai_system_id"`
+		RuleID           uint64                        `db:"rule_id"`
+		FiringID         uint64                        `db:"firing_id"`
+		ParentID         uint64                        `db:"parent_id"`
+		DueAt            *time.Time                    `db:"due_at"`
+		ResolvedAt       *time.Time                    `db:"resolved_at"`
+		RespondBy        *time.Time                    `db:"respond_by"`
+		ResolveBy        *time.Time                    `db:"resolve_by"`
+		RespondedAt      *time.Time                    `db:"responded_at"`
+		PausedAt         *time.Time                    `db:"paused_at"`
+		SlaWarnAt        *time.Time                    `db:"sla_warn_at"`
+		Meta             systemType.ProjectRequestMeta `db:"meta"`
+		CreatedAt        time.Time                     `db:"created_at"`
+		UpdatedAt        *time.Time                    `db:"updated_at"`
+		DeletedAt        *time.Time                    `db:"deleted_at"`
+		CreatedBy        uint64                        `db:"created_by"`
+		UpdatedBy        uint64                        `db:"updated_by"`
+		DeletedBy        uint64                        `db:"deleted_by"`
 	}
 
 	// auxProjectRequestMessage is an auxiliary structure used for transporting to/from RDBMS store
@@ -6060,6 +6064,10 @@ func (aux *auxProjectRequest) encode(res *systemType.ProjectRequest) (_ error) {
 	aux.Priority = res.Priority
 	aux.Queue = res.Queue
 	aux.Source = res.Source
+	aux.Channel = res.Channel
+	aux.RequesterID = res.RequesterID
+	aux.RequesterName = res.RequesterName
+	aux.RequesterContact = res.RequesterContact
 	aux.AssigneeID = res.AssigneeID
 	aux.RiskScenarioID = res.RiskScenarioID
 	aux.AiSystemID = res.AiSystemID
@@ -6103,6 +6111,10 @@ func (aux auxProjectRequest) decode() (res *systemType.ProjectRequest, _ error) 
 	res.Priority = aux.Priority
 	res.Queue = aux.Queue
 	res.Source = aux.Source
+	res.Channel = aux.Channel
+	res.RequesterID = aux.RequesterID
+	res.RequesterName = aux.RequesterName
+	res.RequesterContact = aux.RequesterContact
 	res.AssigneeID = aux.AssigneeID
 	res.RiskScenarioID = aux.RiskScenarioID
 	res.AiSystemID = aux.AiSystemID
@@ -6146,6 +6158,10 @@ func (aux *auxProjectRequest) scan(row scanner) error {
 		&aux.Priority,
 		&aux.Queue,
 		&aux.Source,
+		&aux.Channel,
+		&aux.RequesterID,
+		&aux.RequesterName,
+		&aux.RequesterContact,
 		&aux.AssigneeID,
 		&aux.RiskScenarioID,
 		&aux.AiSystemID,

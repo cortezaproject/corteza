@@ -508,6 +508,8 @@ export const useConsoleStore = defineStore('project-console', () => {
   const deskAdvisor = ref({})
   // The decision target of each change type of a gate request.
   const deskApprovalTargets = ref({})
+  // The intake channels New request offers, as saved (none: the defaults).
+  const deskIntake = ref({})
   const deskProviders = ref([])
   const deskSettingsLoaded = ref(false)
   const deskChangeLog = ref([])
@@ -518,6 +520,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     deskSla.value = desk.sla || {}
     deskAdvisor.value = desk.advisor || {}
     deskApprovalTargets.value = desk.approvals || {}
+    deskIntake.value = desk.intake || {}
     deskChangeLog.value = desk.changeLog || []
   }
 
@@ -547,10 +550,11 @@ export const useConsoleStore = defineStore('project-console', () => {
     return deskQueues.value
   }
 
-  // Saves the desk's service levels, queues, triage advisor and approval
-  // decision targets with why they change; the server logs the save.
-  async function saveDeskSettings({ sla, queues, advisor, approvals, reason }) {
-    await $SystemAPI.projectRequestDeskSettings({ sla, queues, advisor, approvals, reason })
+  // Saves the desk's service levels, queues, triage advisor, approval
+  // decision targets and intake channels with why they change; the server
+  // logs the save.
+  async function saveDeskSettings({ sla, queues, advisor, approvals, intake, reason }) {
+    await $SystemAPI.projectRequestDeskSettings({ sla, queues, advisor, approvals, intake, reason })
     return fetchDeskSettings()
   }
 
@@ -1103,6 +1107,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     saveDeskSettings,
     deskSla,
     deskAdvisor,
+    deskIntake,
     deskApprovalTargets,
     deskProviders,
     deskSettingsLoaded,

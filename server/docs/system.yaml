@@ -7785,6 +7785,12 @@ paths:
                   description: Service Desk queue filter (first_line, ai_behaviour, …)
                   schema:
                     type: string
+                - name: channel
+                  in: query
+                  required: false
+                  description: Only those received by this intake channel
+                  schema:
+                    type: string
                 - name: assigneeID
                   in: query
                   required: false
@@ -7904,6 +7910,9 @@ paths:
                                 approvals:
                                     type: object
                                     description: 'Gate request decision targets: normalDays (1, 2, 3, 5 or 10) and emergencyHours (1, 2, 4 or 8); kept when not sent'
+                                intake:
+                                    type: object
+                                    description: 'Intake channels New request offers: id, name, enabled and liveContact each; at least one enabled, and one used by a request cannot be removed; kept when not sent'
                                 queues:
                                     type: object
                                     description: Each queue's owner and next review, by the queue
@@ -12494,6 +12503,12 @@ paths:
                   description: Service Desk queue filter (first_line, ai_behaviour, …)
                   schema:
                     type: string
+                - name: channel
+                  in: query
+                  required: false
+                  description: Only those received by this intake channel
+                  schema:
+                    type: string
                 - name: assigneeID
                   in: query
                   required: false
@@ -12620,6 +12635,9 @@ paths:
                                     type: string
                                     format: uint64
                                     description: Assignee (user ID of a project member)
+                                channel:
+                                    type: string
+                                    description: The intake channel it was received by, one of the desk's enabled ones (phone, walk_in, email, chat, …); a live-contact channel records the first response on creation
                                 description:
                                     type: string
                                     description: What happened or what is being asked for
@@ -12643,6 +12661,16 @@ paths:
                                 queue:
                                     type: string
                                     description: Service Desk queue, one of its type's (first_line|ai_behaviour|problems for an incident, …); routed when left empty on create
+                                requesterContact:
+                                    type: string
+                                    description: 'How to reach who asked: a phone number or an email address'
+                                requesterID:
+                                    type: string
+                                    format: uint64
+                                    description: Who asked, when they are an end-user of the project (user ID)
+                                requesterName:
+                                    type: string
+                                    description: Who asked, as typed, when they are not an end-user of the project
                                 resolution:
                                     type: string
                                     description: What was done and why it fixes it; required to resolve
@@ -12656,7 +12684,7 @@ paths:
                                     description: A risk scenario of the version it was raised on
                                 source:
                                     type: string
-                                    description: Channel or source (portal|api|email|monitoring|automation|agent|import)
+                                    description: Where it came from (desk|portal|api|email|monitoring|automation|agent|import); a request logged with a channel is desk
                                 status:
                                     type: string
                                     description: Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)
@@ -12782,6 +12810,9 @@ paths:
                                     type: string
                                     format: uint64
                                     description: Assignee (user ID of a project member)
+                                channel:
+                                    type: string
+                                    description: The intake channel it was received by, one of the desk's enabled ones (phone, walk_in, email, chat, …); a live-contact channel records the first response on creation
                                 description:
                                     type: string
                                     description: What happened or what is being asked for
@@ -12801,6 +12832,16 @@ paths:
                                 queue:
                                     type: string
                                     description: Service Desk queue, one of its type's (first_line|ai_behaviour|problems for an incident, …); kept when left empty
+                                requesterContact:
+                                    type: string
+                                    description: 'How to reach who asked: a phone number or an email address'
+                                requesterID:
+                                    type: string
+                                    format: uint64
+                                    description: Who asked, when they are an end-user of the project (user ID)
+                                requesterName:
+                                    type: string
+                                    description: Who asked, as typed, when they are not an end-user of the project
                                 resolution:
                                     type: string
                                     description: What was done and why it fixes it; required to resolve
@@ -12810,7 +12851,7 @@ paths:
                                     description: A risk scenario of the version it was raised on
                                 source:
                                     type: string
-                                    description: Channel or source (portal|api|email|monitoring|automation|agent|import)
+                                    description: Where it came from (desk|portal|api|email|monitoring|automation|agent|import); a request logged with a channel is desk
                                 status:
                                     type: string
                                     description: Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)

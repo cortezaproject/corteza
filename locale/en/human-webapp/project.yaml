@@ -2543,6 +2543,11 @@ console:
         none: none
         'on': 'on'
         'off': 'off'
+        channelAdded: 'Intake channel added: {name}'
+        channelRemoved: 'Intake channel removed: {name}'
+        channelName: 'Intake channel renamed: {from} → {to}'
+        channelEnabled: '{name} offered on New request: {from} → {to}'
+        channelLive: '{name} counts as live contact: {from} → {to}'
         target: '{priority} {clock}: {from} → {to}'
         warnPct: 'Warn at {from}% → {to}%'
         pauseCustomer: 'Pause while waiting on the customer: {from} → {to}'
@@ -2566,8 +2571,23 @@ console:
         why:
           normal: Every approver the gate names must approve. One send-back returns it to the sender to revise and resend.
           emergency: The same approvers decide it, to the shorter target. The person raising the request picks it.
+      channels:
+        title: Intake channels
+        hint: "The ways a request reaches the desk, offered under Received by on New request. On a live-contact channel the agent speaks to the requester, so logging the request records its first response as met."
+        channel: Channel
+        namePlaceholder: Channel name, for example Microsoft Teams
+        enabled: Enabled
+        enabledOf: 'Offer {name} on New request'
+        live: Live contact
+        liveOf: '{name} counts as live contact'
+        usedBy: Used by
+        requests: 'No requests | 1 request | {count} requests'
+        unsaved: Not saved yet
+        remove: 'Remove {name}'
+        keep: "A channel requests came in by can be switched off but not removed, so they keep where they came from; and one channel stays enabled."
+        add: Add a channel
       intake:
-        lead: "How requests filed outside the desk are triaged before anyone works them."
+        lead: "How requests reach the desk, and how those filed outside it are triaged."
         title: Triage advisor
         hint: An AI model reads each request as it arrives in Triage and recommends its queue, impact, urgency and who should work it, with why. Nothing changes until a person accepts the recommendation or classifies the request themselves.
         'on': Recommend how to triage each request
@@ -2776,6 +2796,7 @@ console:
       evidence: Evidence
       raisedFromRule: 'Raised by hand from the rule “{rule}”'
       raised:
+        desk: Logged at the desk
         portal: Raised in the console
         api: Raised through the API
         email: Logged from an email
@@ -2927,6 +2948,7 @@ console:
       whyPlaceholder: What made the recommended priority wrong
       whySave: Record why
     sources:
+      desk: Logged at the desk
       portal: Portal
       api: API
       email: Email
@@ -3031,6 +3053,18 @@ console:
         review: What is to be reviewed, and against what
         issue_backlog: What the problem or idea is, and where it was found
       from: 'From {source} · {when}'
+      fromChannel: '{channel} · from {name} · logged by {by} · {when}'
+      fromChannelContact: '{channel} · from {name} ({contact}) · logged by {by} · {when}'
+    intake:
+      title: Who asked
+      channel: Received by
+      live: You spoke to the requester, so the first response is recorded as met when you save.
+      who: Who is asking
+      endUser: An end-user of this project
+      namePlaceholder: Full name
+      contact: How to reach them
+      contactPlaceholder: Phone or email
+      noEmail: This end-user has no email address.
     upstream:
       none: Not associated
     provenance:

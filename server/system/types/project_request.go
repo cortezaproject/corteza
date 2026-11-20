@@ -29,6 +29,7 @@ type (
 		Status          []string `json:"status,omitempty"`
 		Priority        []string `json:"priority,omitempty"`
 		Queue           string   `json:"queue,omitempty"`
+		Channel         string   `json:"channel,omitempty"`
 		AssigneeID      uint64   `json:"assigneeID,string,omitempty"`
 		// Only those this user works, as assignee or collaborator, and only
 		// those this user watches.
@@ -109,7 +110,7 @@ var (
 	}
 
 	ProjectRequestPriorities = []string{"critical", "high", "medium", "low"}
-	ProjectRequestSources    = []string{"portal", "api", "email", "monitoring", "automation", "agent", "import"}
+	ProjectRequestSources    = []string{"desk", "portal", "api", "email", "monitoring", "automation", "agent", "import"}
 
 	// ProjectRequestFields are, by type, the canonical fields it adds to the
 	// envelope with the values each allows; nil allows any text.

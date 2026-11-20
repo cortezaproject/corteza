@@ -6838,6 +6838,37 @@ var ProjectRequest = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Channel",
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "channel"},
+		},
+
+		&dal.Attribute{
+			Ident: "RequesterID",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_requester"},
+		},
+
+		&dal.Attribute{
+			Ident: "RequesterName",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "requester_name"},
+		},
+
+		&dal.Attribute{
+			Ident: "RequesterContact",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "requester_contact"},
+		},
+
+		&dal.Attribute{
 			Ident: "AssigneeID", Sortable: true,
 			Type: &dal.TypeRef{HasDefault: true,
 				DefaultValue: 0,

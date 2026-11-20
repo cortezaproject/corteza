@@ -964,6 +964,105 @@ func ProjectRequestErrInvalidQueue(mm ...*projectRequestActionProps) *errors.Err
 	return e
 }
 
+// ProjectRequestErrUnknownChannel returns "system:project-request.unknownChannel" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrUnknownChannel(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the channel is not one of the desk's enabled intake channels", nil),
+
+		errors.Meta("type", "unknownChannel"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.unknownChannel"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrMissingRequester returns "system:project-request.missingRequester" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrMissingRequester(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a request logged from a channel says who asked: an end-user of the project, or a name", nil),
+
+		errors.Meta("type", "missingRequester"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.missingRequester"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrRequesterNotEndUser returns "system:project-request.requesterNotEndUser" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrRequesterNotEndUser(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the requester is not an end-user of this project", nil),
+
+		errors.Meta("type", "requesterNotEndUser"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.requesterNotEndUser"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectRequestErrInvalidField returns "system:project-request.invalidField" as *errors.Error
 //
 // This function is auto-generated.

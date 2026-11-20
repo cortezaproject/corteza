@@ -58,6 +58,22 @@ type (
 		EmergencyHours int `json:"emergencyHours,omitempty"`
 	}
 
+	// DeskIntakeSettings are the channels a request logged at the desk can
+	// be received by; none saved yet means DefaultDeskChannels.
+	DeskIntakeSettings struct {
+		Channels []DeskChannel `json:"channels"`
+	}
+
+	// DeskChannel is one way a request reaches the desk. A live-contact
+	// channel is one where the agent spoke to the requester, so logging the
+	// request is its first response.
+	DeskChannel struct {
+		ID          string `json:"id"`
+		Name        string `json:"name"`
+		Enabled     bool   `json:"enabled"`
+		LiveContact bool   `json:"liveContact"`
+	}
+
 	// PriorityMatrix is an impact × urgency table: the row is the impact,
 	// the column the urgency (high, medium, low), each cell a priority from
 	// 1 (critical) to 4 (low).
@@ -107,6 +123,8 @@ type (
 			Advisor DeskAdvisorSettings `kv:"advisor,final" json:"advisor"`
 			// The decision target of each change type of a gate request.
 			Approvals DeskApprovalSettings `kv:"approvals,final" json:"approvals"`
+			// The intake channels New request offers.
+			Intake DeskIntakeSettings `kv:"intake,final" json:"intake"`
 			// Every save of these settings, newest first.
 			ChangeLog []DeskChange `kv:"change-log,final" json:"changeLog"`
 		} `kv:"desk" json:"desk"`
@@ -963,6 +981,44 @@ func ParseDeskApprovals(ss []string) (*DeskApprovalSettings, error) {
 	}
 	s := &DeskApprovalSettings{}
 	return s, json.Unmarshal([]byte(ss[0]), s)
+}
+
+// ParseDeskIntake reads the intake channels from a form value; none sent
+// keeps the saved ones.
+func ParseDeskIntake(ss []string) (*DeskIntakeSettings, error) {
+	if len(ss) == 0 || ss[0] == "" {
+		return nil, nil
+	}
+	s := &DeskIntakeSettings{}
+	return s, json.Unmarshal([]byte(ss[0]), s)
+}
+
+// DefaultDeskChannels are the intake channels a desk starts with.
+func DefaultDeskChannels() []DeskChannel {
+	return []DeskChannel{
+		{ID: "phone", Name: "Phone call", Enabled: true, LiveContact: true},
+		{ID: "walk_in", Name: "Walk-in", Enabled: true, LiveContact: true},
+		{ID: "email", Name: "Email", Enabled: true},
+		{ID: "chat", Name: "Chat", Enabled: true},
+	}
+}
+
+// ChannelsOrDefault are the saved channels, or the defaults when none are.
+func (s DeskIntakeSettings) ChannelsOrDefault() []DeskChannel {
+	if len(s.Channels) == 0 {
+		return DefaultDeskChannels()
+	}
+	return s.Channels
+}
+
+// Channel is the channel with id, if there is one.
+func (s DeskIntakeSettings) Channel(id string) (DeskChannel, bool) {
+	for _, c := range s.ChannelsOrDefault() {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return DeskChannel{}, false
 }
 
 // ParseDeskQueues reads each queue's settings from a form value.

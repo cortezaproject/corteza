@@ -122,6 +122,7 @@ var (
 		fix_2026_11_03_addServiceLevelOnProjectRequests,
 		// Before any fix that reads requests through the model.
 		fix_2026_11_06_addUntriagedOnProjectRequests,
+		fix_2026_11_20_addRequesterOnProjectRequests,
 		fix_2026_11_03_addSlaWarnAtOnProjectRequests,
 		fix_2026_11_05_addIconAndColorOnChatbots,
 		fix_2026_11_06_addTitleOnAiConversations,
@@ -986,6 +987,23 @@ func fix_2026_11_09_restateStatutoryClocksOnProjectRequests(ctx context.Context,
 // filed it; every request there before is left out of Triage.
 func fix_2026_11_06_addUntriagedOnProjectRequests(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent("Untriaged"))
+}
+
+// A request logged at the desk keeps the channel it came in by and who asked;
+// the text columns start empty on the requests already stored.
+func fix_2026_11_20_addRequesterOnProjectRequests(ctx context.Context, s *Store) error {
+	for _, ident := range []string{"Channel", "RequesterID", "RequesterName", "RequesterContact"} {
+		attr := *systemModel.ProjectRequest.Attributes.FindByIdent(ident)
+		if t, ok := attr.Type.(*dal.TypeText); ok {
+			empty := *t
+			empty.HasDefault, empty.DefaultValue = true, ""
+			attr.Type = &empty
+		}
+		if err := addColumn(ctx, s, systemModel.ProjectRequest.Ident, &attr); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // A held match keeps the action it matched as it was logged; rows held before

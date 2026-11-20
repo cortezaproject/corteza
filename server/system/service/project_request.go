@@ -207,6 +207,9 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 		}
 
 		normalizeProjectRequest(new)
+		if err = svc.checkRequester(ctx, root, new); err != nil {
+			return err
+		}
 		new.Classify(nil, slaSettings().Table())
 		if new.Status == "" {
 			new.Status = types.ProjectRequestStatusNew
@@ -258,6 +261,12 @@ func (svc *projectRequest) insert(ctx context.Context, p *types.Project, new *ty
 		new.ResolvedAt = now()
 	}
 	new.ApplySLA(nil, new.CreatedAt, slaSettings())
+	// Logging a request received in person or on the phone is its first response.
+	if c, ok := intakeSettings().Channel(new.Channel); ok && new.Channel != "" && c.LiveContact {
+		at := new.CreatedAt
+		new.RespondedAt = &at
+		new.SetSLAWarnAt(slaSettings())
+	}
 
 	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		if new.RefNo, err = nextProjectRequestRef(ctx, s, new.ProjectID, new.Type, new.Test); err != nil {
@@ -310,6 +319,11 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		upd.CreatedAt = res.CreatedAt
 		if upd.Queue == "" {
 			upd.Queue = res.Queue
+		}
+		// Where it came from, by what channel and from whom stay as raised;
+		// a source sent replaces it, except on one logged from a channel.
+		if upd.Source == "" || res.Channel != "" {
+			upd.Source = res.Source
 		}
 		normalizeProjectRequest(upd)
 		upd.Classify(res, slaSettings().Table())
@@ -662,6 +676,46 @@ func nextProjectRequestRef(ctx context.Context, s store.ProjectRequests, root ui
 
 // slaSettings are the service levels the desk sets, read when a request's
 // clocks are set.
+func intakeSettings() types.DeskIntakeSettings {
+	if CurrentSettings == nil {
+		return types.DeskIntakeSettings{}
+	}
+	return CurrentSettings.Desk.Intake
+}
+
+// checkRequester holds a request logged from an intake channel to one of the
+// desk's enabled channels and to who asked: an end-user of the chain root,
+// whose details stay in the end-user register, or a name as typed. Such a
+// request came in at the desk.
+func (svc *projectRequest) checkRequester(ctx context.Context, root uint64, r *types.ProjectRequest) error {
+	r.Channel = strings.TrimSpace(r.Channel)
+	r.RequesterName = strings.TrimSpace(r.RequesterName)
+	r.RequesterContact = strings.TrimSpace(r.RequesterContact)
+	if r.Channel == "" {
+		r.RequesterID, r.RequesterName, r.RequesterContact = 0, "", ""
+		return nil
+	}
+	if c, ok := intakeSettings().Channel(r.Channel); !ok || !c.Enabled {
+		return ProjectRequestErrUnknownChannel()
+	}
+	r.Source = "desk"
+	if r.RequesterID == 0 {
+		if r.RequesterName == "" {
+			return ProjectRequestErrMissingRequester()
+		}
+		return nil
+	}
+	eu, _, err := store.SearchProjectEndUsers(ctx, svc.store, types.ProjectEndUserFilter{ProjectID: root, UserID: r.RequesterID})
+	if err != nil {
+		return err
+	}
+	if len(eu) == 0 {
+		return ProjectRequestErrRequesterNotEndUser()
+	}
+	r.RequesterName, r.RequesterContact = "", ""
+	return nil
+}
+
 func slaSettings() types.DeskSLASettings {
 	if CurrentSettings == nil {
 		return types.DeskSLASettings{}

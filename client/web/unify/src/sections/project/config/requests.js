@@ -31,7 +31,20 @@ export const STATUSES = [
 export const OPEN_STATUSES = STATUSES.slice(0, 5)
 
 export const PRIORITIES = ['critical', 'high', 'medium', 'low']
-export const SOURCES = ['portal', 'api', 'email', 'monitoring', 'automation', 'agent', 'import']
+export const SOURCES = [
+  'desk',
+  'portal',
+  'api',
+  'email',
+  'monitoring',
+  'automation',
+  'agent',
+  'import',
+]
+
+// The request types a person asks for, which a request logged at the desk
+// records who asked and how it came in.
+export const INTAKE_TYPES = ['incident', 'feature_request', 'privacy_request']
 
 // The CPill tone of each priority and status.
 export const PRIORITY_TONE = {
@@ -441,6 +454,12 @@ export const blankRequest = (type, revisionID = '') => ({
   urgency: 'medium',
   priority: 'medium',
   source: 'portal',
+  // The intake channel it was received by, and who asked: an end-user of
+  // the project, or a name and a way to reach them as typed.
+  channel: '',
+  requesterID: '',
+  requesterName: '',
+  requesterContact: '',
   // Left empty, the server routes it when it is raised.
   queue: '',
   assigneeID: '',
@@ -510,6 +529,10 @@ export const requestFromApi = raw => ({
   urgency: raw.meta?.urgency || 'medium',
   priority: raw.priority || 'medium',
   source: raw.source || 'portal',
+  channel: raw.channel || '',
+  requesterID: id(raw.requesterID),
+  requesterName: raw.requesterName || '',
+  requesterContact: raw.requesterContact || '',
   queue: raw.queue || '',
   assigneeID: id(raw.assigneeID),
   riskScenarioID: id(raw.riskScenarioID),
@@ -546,16 +569,25 @@ export const filledFields = fields =>
       .sort(([a], [b]) => a.localeCompare(b)),
   )
 
-// The request body of a raise or an update. Type and version go only on a
-// raise; the server keeps them as raised.
+// The request body of a raise or an update. Type, version, source, channel
+// and who asked go only on a raise; the server keeps them as raised.
 export const requestPayload = r => ({
-  ...(r.id ? {} : { type: r.type, revisionID: r.revisionID || undefined }),
+  ...(r.id
+    ? {}
+    : {
+        type: r.type,
+        revisionID: r.revisionID || undefined,
+        source: r.source,
+        channel: r.channel || undefined,
+        requesterID: r.requesterID || undefined,
+        requesterName: r.requesterID ? undefined : r.requesterName.trim() || undefined,
+        requesterContact: r.requesterID ? undefined : r.requesterContact.trim() || undefined,
+      }),
   title: r.title.trim(),
   description: r.description,
   status: r.status,
   impact: r.impact,
   urgency: r.urgency,
-  source: r.source,
   queue: r.queue || undefined,
   assigneeID: r.assigneeID || '0',
   riskScenarioID: r.riskScenarioID || '0',

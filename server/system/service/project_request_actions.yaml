@@ -139,6 +139,18 @@ errors:
     message: "the queue is not one of this request type's"
     severity: warning
 
+  - error: unknownChannel
+    message: "the channel is not one of the desk's enabled intake channels"
+    severity: warning
+
+  - error: missingRequester
+    message: "a request logged from a channel says who asked: an end-user of the project, or a name"
+    severity: warning
+
+  - error: requesterNotEndUser
+    message: "the requester is not an end-user of this project"
+    severity: warning
+
   - error: invalidField
     message: "a field is not part of this request type, or its value is not one of the allowed values"
     severity: warning

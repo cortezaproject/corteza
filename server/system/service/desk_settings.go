@@ -46,6 +46,7 @@ type (
 		Advisor *types.DeskAdvisorSettings
 		// The approval decision targets; nil keeps them.
 		Approvals *types.DeskApprovalSettings
+		Intake    *types.DeskIntakeSettings
 		Reason    string
 	}
 )
@@ -97,8 +98,16 @@ func (svc *deskSettings) Update(ctx context.Context, upd DeskSettingsUpdate) (*t
 			return nil, errors.InvalidData("a normal change is decided in 1, 2, 3, 5 or 10 days and an emergency in 1, 2, 4 or 8 hours")
 		}
 	}
+	intake := cur.Intake
+	if upd.Intake != nil {
+		intake = normalizeIntake(*upd.Intake)
+		if err := svc.checkIntake(ctx, cur.Intake, intake); err != nil {
+			return nil, err
+		}
+	}
 	changes := append(deskChanges(cur.SLA, cur.Queues, upd.SLA, upd.Queues), advisorChanges(cur.Advisor, advisor)...)
 	changes = append(changes, approvalChanges(cur.Approvals, approvals)...)
+	changes = append(changes, intakeChanges(cur.Intake, intake)...)
 	if len(changes) == 0 {
 		return nil, errors.InvalidData("nothing in the desk settings changed")
 	}
@@ -110,7 +119,7 @@ func (svc *deskSettings) Update(ctx context.Context, upd DeskSettingsUpdate) (*t
 	}
 
 	vv := types.SettingValueSet{}
-	for name, v := range map[string]any{"desk.sla": upd.SLA, "desk.queues": upd.Queues, "desk.advisor": advisor, "desk.approvals": approvals, "desk.change-log": log} {
+	for name, v := range map[string]any{"desk.sla": upd.SLA, "desk.queues": upd.Queues, "desk.advisor": advisor, "desk.approvals": approvals, "desk.intake": intake, "desk.change-log": log} {
 		raw, err := json.Marshal(v)
 		if err != nil {
 			return nil, err
@@ -174,6 +183,129 @@ func approvalChanges(o, n types.DeskApprovalSettings) (cc []types.DeskSettingCha
 	}
 	if o.Emergency() != n.Emergency() {
 		cc = append(cc, types.DeskSettingChange{Field: "approvals.emergencyHours", Old: fmt.Sprint(o.Emergency()), New: fmt.Sprint(n.Emergency())})
+	}
+	return
+}
+
+// normalizeIntake trims each channel's name and gives a new one an ID from it.
+func normalizeIntake(in types.DeskIntakeSettings) types.DeskIntakeSettings {
+	out := types.DeskIntakeSettings{Channels: make([]types.DeskChannel, 0, len(in.Channels))}
+	taken := map[string]bool{}
+	for _, c := range in.Channels {
+		taken[strings.TrimSpace(c.ID)] = true
+	}
+	for _, c := range in.Channels {
+		c.Name = strings.TrimSpace(c.Name)
+		c.ID = strings.TrimSpace(c.ID)
+		if c.ID == "" && c.Name != "" {
+			c.ID = channelID(c.Name, taken)
+			taken[c.ID] = true
+		}
+		out.Channels = append(out.Channels, c)
+	}
+	return out
+}
+
+// channelID is name in lower case with every run of other characters as one
+// underscore ("Microsoft Teams" → "microsoft_teams"), numbered when taken.
+func channelID(name string, taken map[string]bool) string {
+	var b strings.Builder
+	sep := false
+	for _, r := range strings.ToLower(name) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			if sep && b.Len() > 0 {
+				b.WriteByte('_')
+			}
+			b.WriteRune(r)
+			sep = false
+			continue
+		}
+		sep = true
+	}
+	id := b.String()
+	if id == "" {
+		id = "channel"
+	}
+	for n, base := 2, id; taken[id]; n++ {
+		id = base + "_" + strconv.Itoa(n)
+	}
+	return id
+}
+
+// checkIntake refuses channels without a name or with a name or ID twice, a
+// set with none enabled, and the removal of a channel a request was
+// received by, so every request keeps where it came from.
+func (svc *deskSettings) checkIntake(ctx context.Context, cur, upd types.DeskIntakeSettings) error {
+	names, ids, enabled := map[string]bool{}, map[string]bool{}, false
+	for _, c := range upd.Channels {
+		name := strings.ToLower(c.Name)
+		if c.Name == "" || c.ID == "" {
+			return errors.InvalidData("every intake channel needs a name")
+		}
+		if names[name] || ids[c.ID] {
+			return errors.InvalidData("two intake channels have the same name")
+		}
+		names[name], ids[c.ID] = true, true
+		enabled = enabled || c.Enabled
+	}
+	if !enabled {
+		return errors.InvalidData("keep at least one intake channel enabled")
+	}
+	for _, c := range cur.ChannelsOrDefault() {
+		if ids[c.ID] {
+			continue
+		}
+		_, f, err := store.SearchProjectRequests(ctx, svc.store, types.ProjectRequestFilter{
+			Channel: c.ID,
+			Test:    filter.StateInclusive,
+			Deleted: filter.StateInclusive,
+			Paging:  filter.Paging{Limit: 1, IncTotal: true},
+		})
+		if err != nil {
+			return err
+		}
+		if f.Total > 0 {
+			return errors.InvalidData("the intake channel %q has requests received by it, so it can be disabled but not removed", c.Name)
+		}
+	}
+	return nil
+}
+
+// intakeChanges lists each channel added, removed, renamed, switched on or
+// off, or with live contact switched, by its ID.
+func intakeChanges(o, n types.DeskIntakeSettings) (cc []types.DeskSettingChange) {
+	was := map[string]types.DeskChannel{}
+	for _, c := range o.ChannelsOrDefault() {
+		was[c.ID] = c
+	}
+	onOff := func(b bool) string {
+		if b {
+			return "on"
+		}
+		return "off"
+	}
+	for _, c := range n.ChannelsOrDefault() {
+		f := "intake." + c.ID
+		p, ok := was[c.ID]
+		delete(was, c.ID)
+		if !ok {
+			cc = append(cc, types.DeskSettingChange{Field: f, New: c.Name})
+			continue
+		}
+		if p.Name != c.Name {
+			cc = append(cc, types.DeskSettingChange{Field: f + ".name", Old: p.Name, New: c.Name})
+		}
+		if p.Enabled != c.Enabled {
+			cc = append(cc, types.DeskSettingChange{Field: f + ".enabled", Old: onOff(p.Enabled), New: onOff(c.Enabled)})
+		}
+		if p.LiveContact != c.LiveContact {
+			cc = append(cc, types.DeskSettingChange{Field: f + ".liveContact", Old: onOff(p.LiveContact), New: onOff(c.LiveContact)})
+		}
+	}
+	for _, c := range o.ChannelsOrDefault() {
+		if _, gone := was[c.ID]; gone {
+			cc = append(cc, types.DeskSettingChange{Field: "intake." + c.ID, Old: c.Name})
+		}
 	}
 	return
 }

@@ -71,6 +71,11 @@ type (
 		// Service Desk queue filter (first_line, ai_behaviour, …)
 		Queue string
 
+		// Channel GET parameter
+		//
+		// Only those received by this intake channel
+		Channel string
+
 		// AssigneeID GET parameter
 		//
 		// Filter by assignee (user ID)
@@ -190,8 +195,28 @@ type (
 
 		// Source POST parameter
 		//
-		// Channel or source (portal|api|email|monitoring|automation|agent|import)
+		// Where it came from (desk|portal|api|email|monitoring|automation|agent|import); a request logged with a channel is desk
 		Source string
+
+		// Channel POST parameter
+		//
+		// The intake channel it was received by, one of the desk's enabled ones (phone, walk_in, email, chat, …); a live-contact channel records the first response on creation
+		Channel string
+
+		// RequesterID POST parameter
+		//
+		// Who asked, when they are an end-user of the project (user ID)
+		RequesterID uint64 `json:",string"`
+
+		// RequesterName POST parameter
+		//
+		// Who asked, as typed, when they are not an end-user of the project
+		RequesterName string
+
+		// RequesterContact POST parameter
+		//
+		// How to reach who asked: a phone number or an email address
+		RequesterContact string
 
 		// AssigneeID POST parameter
 		//
@@ -299,8 +324,28 @@ type (
 
 		// Source POST parameter
 		//
-		// Channel or source (portal|api|email|monitoring|automation|agent|import)
+		// Where it came from (desk|portal|api|email|monitoring|automation|agent|import); a request logged with a channel is desk
 		Source string
+
+		// Channel POST parameter
+		//
+		// The intake channel it was received by, one of the desk's enabled ones (phone, walk_in, email, chat, …); a live-contact channel records the first response on creation
+		Channel string
+
+		// RequesterID POST parameter
+		//
+		// Who asked, when they are an end-user of the project (user ID)
+		RequesterID uint64 `json:",string"`
+
+		// RequesterName POST parameter
+		//
+		// Who asked, as typed, when they are not an end-user of the project
+		RequesterName string
+
+		// RequesterContact POST parameter
+		//
+		// How to reach who asked: a phone number or an email address
+		RequesterContact string
 
 		// AssigneeID POST parameter
 		//
@@ -546,6 +591,7 @@ func (r ProjectRequestList) Auditable() map[string]interface{} {
 		"versionID":  r.VersionID,
 		"status":     r.Status,
 		"queue":      r.Queue,
+		"channel":    r.Channel,
 		"assigneeID": r.AssigneeID,
 		"workerID":   r.WorkerID,
 		"watcherID":  r.WatcherID,
@@ -595,6 +641,11 @@ func (r ProjectRequestList) GetStatus() []string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestList) GetQueue() string {
 	return r.Queue
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetChannel() string {
+	return r.Channel
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -710,6 +761,12 @@ func (r *ProjectRequestList) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+		if val, ok := tmp["channel"]; ok && len(val) > 0 {
+			r.Channel, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 		if val, ok := tmp["assigneeID"]; ok && len(val) > 0 {
 			r.AssigneeID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
@@ -813,26 +870,30 @@ func NewProjectRequestCreate() *ProjectRequestCreate {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"projectID":      r.ProjectID,
-		"type":           r.Type,
-		"revisionID":     r.RevisionID,
-		"title":          r.Title,
-		"description":    r.Description,
-		"status":         r.Status,
-		"impact":         r.Impact,
-		"urgency":        r.Urgency,
-		"priority":       r.Priority,
-		"queue":          r.Queue,
-		"source":         r.Source,
-		"assigneeID":     r.AssigneeID,
-		"riskScenarioID": r.RiskScenarioID,
-		"aiSystemID":     r.AiSystemID,
-		"dueAt":          r.DueAt,
-		"tags":           r.Tags,
-		"fields":         r.Fields,
-		"resolution":     r.Resolution,
-		"parentID":       r.ParentID,
-		"triaged":        r.Triaged,
+		"projectID":        r.ProjectID,
+		"type":             r.Type,
+		"revisionID":       r.RevisionID,
+		"title":            r.Title,
+		"description":      r.Description,
+		"status":           r.Status,
+		"impact":           r.Impact,
+		"urgency":          r.Urgency,
+		"priority":         r.Priority,
+		"queue":            r.Queue,
+		"source":           r.Source,
+		"channel":          r.Channel,
+		"requesterID":      r.RequesterID,
+		"requesterName":    r.RequesterName,
+		"requesterContact": r.RequesterContact,
+		"assigneeID":       r.AssigneeID,
+		"riskScenarioID":   r.RiskScenarioID,
+		"aiSystemID":       r.AiSystemID,
+		"dueAt":            r.DueAt,
+		"tags":             r.Tags,
+		"fields":           r.Fields,
+		"resolution":       r.Resolution,
+		"parentID":         r.ParentID,
+		"triaged":          r.Triaged,
 	}
 }
 
@@ -889,6 +950,26 @@ func (r ProjectRequestCreate) GetQueue() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestCreate) GetSource() string {
 	return r.Source
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetChannel() string {
+	return r.Channel
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetRequesterID() uint64 {
+	return r.RequesterID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetRequesterName() string {
+	return r.RequesterName
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetRequesterContact() string {
+	return r.RequesterContact
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1022,6 +1103,34 @@ func (r *ProjectRequestCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["source"]; ok && len(val) > 0 {
 				r.Source, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["channel"]; ok && len(val) > 0 {
+				r.Channel, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["requesterID"]; ok && len(val) > 0 {
+				r.RequesterID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["requesterName"]; ok && len(val) > 0 {
+				r.RequesterName, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["requesterContact"]; ok && len(val) > 0 {
+				r.RequesterContact, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1167,6 +1276,34 @@ func (r *ProjectRequestCreate) Fill(req *http.Request) (err error) {
 			}
 		}
 
+		if val, ok := req.Form["channel"]; ok && len(val) > 0 {
+			r.Channel, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["requesterID"]; ok && len(val) > 0 {
+			r.RequesterID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["requesterName"]; ok && len(val) > 0 {
+			r.RequesterName, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["requesterContact"]; ok && len(val) > 0 {
+			r.RequesterContact, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
 		if val, ok := req.Form["assigneeID"]; ok && len(val) > 0 {
 			r.AssigneeID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
@@ -1306,26 +1443,30 @@ func NewProjectRequestUpdate() *ProjectRequestUpdate {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestUpdate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"projectID":      r.ProjectID,
-		"requestID":      r.RequestID,
-		"title":          r.Title,
-		"description":    r.Description,
-		"status":         r.Status,
-		"impact":         r.Impact,
-		"urgency":        r.Urgency,
-		"priority":       r.Priority,
-		"queue":          r.Queue,
-		"source":         r.Source,
-		"assigneeID":     r.AssigneeID,
-		"riskScenarioID": r.RiskScenarioID,
-		"aiSystemID":     r.AiSystemID,
-		"dueAt":          r.DueAt,
-		"tags":           r.Tags,
-		"fields":         r.Fields,
-		"resolution":     r.Resolution,
-		"triaged":        r.Triaged,
-		"triageReason":   r.TriageReason,
-		"updatedAt":      r.UpdatedAt,
+		"projectID":        r.ProjectID,
+		"requestID":        r.RequestID,
+		"title":            r.Title,
+		"description":      r.Description,
+		"status":           r.Status,
+		"impact":           r.Impact,
+		"urgency":          r.Urgency,
+		"priority":         r.Priority,
+		"queue":            r.Queue,
+		"source":           r.Source,
+		"channel":          r.Channel,
+		"requesterID":      r.RequesterID,
+		"requesterName":    r.RequesterName,
+		"requesterContact": r.RequesterContact,
+		"assigneeID":       r.AssigneeID,
+		"riskScenarioID":   r.RiskScenarioID,
+		"aiSystemID":       r.AiSystemID,
+		"dueAt":            r.DueAt,
+		"tags":             r.Tags,
+		"fields":           r.Fields,
+		"resolution":       r.Resolution,
+		"triaged":          r.Triaged,
+		"triageReason":     r.TriageReason,
+		"updatedAt":        r.UpdatedAt,
 	}
 }
 
@@ -1377,6 +1518,26 @@ func (r ProjectRequestUpdate) GetQueue() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestUpdate) GetSource() string {
 	return r.Source
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetChannel() string {
+	return r.Channel
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetRequesterID() uint64 {
+	return r.RequesterID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetRequesterName() string {
+	return r.RequesterName
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetRequesterContact() string {
+	return r.RequesterContact
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1501,6 +1662,34 @@ func (r *ProjectRequestUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["source"]; ok && len(val) > 0 {
 				r.Source, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["channel"]; ok && len(val) > 0 {
+				r.Channel, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["requesterID"]; ok && len(val) > 0 {
+				r.RequesterID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["requesterName"]; ok && len(val) > 0 {
+				r.RequesterName, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["requesterContact"]; ok && len(val) > 0 {
+				r.RequesterContact, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1634,6 +1823,34 @@ func (r *ProjectRequestUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["source"]; ok && len(val) > 0 {
 			r.Source, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["channel"]; ok && len(val) > 0 {
+			r.Channel, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["requesterID"]; ok && len(val) > 0 {
+			r.RequesterID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["requesterName"]; ok && len(val) > 0 {
+			r.RequesterName, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["requesterContact"]; ok && len(val) > 0 {
+			r.RequesterContact, err = val[0], nil
 			if err != nil {
 				return err
 			}
