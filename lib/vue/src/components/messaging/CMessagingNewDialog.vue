@@ -1,5 +1,5 @@
 <template>
-  <CDialog v-model:visible="visible" :title="t('messaging.new.title')" size="sm">
+  <CDialog v-model:visible="visible" :title="t('messaging.new.title')" size="md">
     <div class="flex flex-col gap-4" data-testid="messaging-new-dialog">
       <CSegmented
         v-if="kinds.length > 1"

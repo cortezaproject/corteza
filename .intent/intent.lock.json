@@ -5902,9 +5902,9 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingNewDialog.vue": {
-      "h": "0f63a85e22cc",
+      "h": "1fcf56f60a43",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.gallery.ts": {
       "h": "990e52ae9906",
