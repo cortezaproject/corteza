@@ -1,5 +1,13 @@
 import type { Page } from '@playwright/test'
-import { BASE_URL, appReady, clientsOn, contextAs, expect, test } from '../../fixtures'
+import {
+  BASE_URL,
+  appReady,
+  clientsOn,
+  closeToastsInTheWay,
+  contextAs,
+  expect,
+  test,
+} from '../../fixtures'
 
 // Two people in a room: one reacts from a message's hover bar, the other sees
 // the emoji arrive without reloading, adds theirs by clicking the pill, and
@@ -51,6 +59,7 @@ test.describe.serial('messaging reactions', () => {
     browser,
     api,
   }) => {
+    await closeToastsInTheWay(page)
     await page.goto(`/messaging/${roomID}`)
     await expect(message(page)).toBeVisible()
 
