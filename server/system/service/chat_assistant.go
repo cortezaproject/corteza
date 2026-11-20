@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -16,6 +17,7 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mention"
 	"github.com/crusttech/human/server/pkg/scope"
+	"github.com/crusttech/human/server/pkg/weburl"
 	"github.com/crusttech/human/server/pkg/xss"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/agentic/runtime"
@@ -523,17 +525,84 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 }
 
 // chatAssistantLine is a message as the assistant reads it: its text on one
-// line, cut at chatAssistantLineMax; nothing for a deleted message or an
-// answer still being worked on.
+// line with each link into @Human named, cut at chatAssistantLineMax; nothing
+// for a deleted message or an answer still being worked on.
 func chatAssistantLine(m *types.ChatMessage) string {
 	if m.DeletedAt != nil {
 		return ""
 	}
-	text := []rune(mention.PlainText(m.Body))
+	text := []rune(chatAssistantLinks(mention.PlainText(m.Body)))
 	if len(text) > chatAssistantLineMax {
 		text = append(text[:chatAssistantLineMax], '…')
 	}
 	return string(text)
+}
+
+var (
+	// A web address, or a path standing as a word of its own.
+	chatAssistantLink    = regexp.MustCompile(`(?:^|[\s(])(https?://[^\s<>"']+|/[A-Za-z][^\s<>"']*)`)
+	chatAssistantLinkEnd = regexp.MustCompile(`[.,;:!?)\]}]+$`)
+)
+
+// chatAssistantLinks is text with each link into @Human followed by what it
+// points at, as kind and IDs: "/agentic/12/edit (agent 12)". Only a path and
+// a link to this instance's own host count; nothing is looked up.
+func chatAssistantLinks(text string) string {
+	base, _ := url.Parse(weburl.Base())
+	var (
+		b  strings.Builder
+		at int
+	)
+	for _, m := range chatAssistantLink.FindAllStringSubmatchIndex(text, -1) {
+		link := chatAssistantLinkEnd.ReplaceAllString(text[m[2]:m[3]], "")
+		u, err := url.Parse(link)
+		if err != nil || (u.Host != "" && (base == nil || !strings.EqualFold(u.Host, base.Host))) {
+			continue
+		}
+		ref, ok := weburl.Parse(link)
+		if !ok {
+			continue
+		}
+		end := m[2] + len(link)
+		b.WriteString(text[at:end] + " (" + chatAssistantRef(ref) + ")")
+		at = end
+	}
+	b.WriteString(text[at:])
+	return b.String()
+}
+
+// chatAssistantRef is what a link points at in the words the assistant's
+// tools use: "record 3, module 2, in namespace crm".
+func chatAssistantRef(ref weburl.Ref) string {
+	kind := ref.Kind
+	if i := strings.IndexByte(kind, ':'); i >= 0 {
+		kind = kind[i+1:]
+	}
+	kind = strings.ReplaceAll(kind, "-", " ")
+
+	parts := []string{kind}
+	switch {
+	case ref.ID != 0:
+		parts[0] += " " + strconv.FormatUint(ref.ID, 10)
+	case kind == "namespace":
+		parts[0] += " " + ref.Slug
+	}
+	if ref.ModuleID != 0 {
+		parts = append(parts, "module "+strconv.FormatUint(ref.ModuleID, 10))
+	}
+	if ref.PageID != 0 {
+		parts = append(parts, "page "+strconv.FormatUint(ref.PageID, 10))
+	}
+	if ref.Slug != "" && kind != "namespace" {
+		parts = append(parts, "in namespace "+ref.Slug)
+	}
+	if ref.Stage != "" {
+		parts = append(parts, "stage "+ref.Stage)
+	}
+	if ref.Section != "" {
+		parts = append(parts, "section "+ref.Section)
+	}
+	return strings.Join(parts, ", ")
 }
 
 var chatParagraphs = regexp.MustCompile(`\n{2,}`)
