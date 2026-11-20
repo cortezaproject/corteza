@@ -369,3 +369,7 @@ A policy, request or AI system is read through the project roles (`project-membe
 ## A LIKE with an ESCAPE clause cannot be built from goqu's `ILike`
 
 goqu wraps a boolean expression in parentheses, so `goqu.L("? ESCAPE '!'", col.ILike(p))` renders `("name" ILIKE $1) ESCAPE '!'`, which no database accepts. A name filter goes through `queryLike` (`store/adapters/rdbms/filter.go`): `LOWER(col) LIKE LOWER(?) ESCAPE '!'`, the same on every dialect, with `%`, `_` and `!` in the query escaped so they match themselves. The generated filters call it from `filters.go.tpl`; a hand-written `ILike("%"+q+"%")` brings the wildcards back.
+
+## Codegen never deletes what a removed resource generated
+
+Taking a resource out of its `.cue` and a group out of `rest.yaml` and running `make codegen` rewrites the shared generated files but leaves the resource's own outputs behind: `system/rest/handlers/<x>.go`, `rest/request/<x>.go`, `rest/<x>.gen.go`, `types/<x>.gen.go`, `store/tests/<x>s_test.go`. Delete them with `git rm`, then build: the compiler names the rest. `pkg/envoy/resource/rbac_references_*.gen.go` and `rbac_rules_parse.gen.go` say "auto-generated" but nothing writes them any more (the cue writes `pkg/envoyx/`); they are trimmed by hand.

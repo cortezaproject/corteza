@@ -349,3 +349,7 @@ The board keys an entry by session, not by checkout: `board.sh set` from a new w
 ### A project made through `mcp.py` is not in the cleanup ledger
 
 `mcp.py` records only `compose_namespace_create`; `system_project_create` makes a namespace too, but `cleanup.sh` reports 0 for it. Delete a scratch project by hand (`api.sh DELETE /system/projects/{id}`), with the users and auth clients it made.
+
+### `dev_commit_create` fails on a deletion already staged
+
+The tool runs `git add -A -- <files>`, which refuses a path `git rm` already removed from the index (`pathspec … did not match any files`). Unstage the deletions first (`git diff --cached --name-only --diff-filter=D | xargs git reset -q HEAD --`) and name them in `files`; the tool stages them again.
