@@ -77,6 +77,32 @@ describe('CMessagingRoomPanel', () => {
     expect(tile.find('.pi-info-circle').exists()).toBe(true)
   })
 
+  // TL;DR: a page starts with its fields, no line describing the page; only a
+  // reader who may not change the room is told why.
+  // Example: the owner's Name and icon opens on Room name; a member's opens on
+  // the read-only note.
+  it('opens a page on its fields, noting only why a reader may not change them', async () => {
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
+    await settle()
+    const captionsOn = async (row: string) => {
+      await w.find(`[data-testid="messaging-room-row-${row}"]`).trigger('click')
+      await settle()
+      const n = w.findAll('[data-testid="messaging-room-body"] > div > p.text-caption').length
+      await w.find('[data-testid="messaging-room-back"]').trigger('click')
+      await settle()
+      return n
+    }
+    useChatStore().rooms[0].canSetAssistant = true
+    await settle()
+    expect(await captionsOn('people')).toBe(0)
+    expect(await captionsOn('assistant')).toBe(0)
+    expect(await captionsOn('room')).toBe(0)
+
+    useChatStore().rooms[0].canUpdate = false
+    await settle()
+    expect(await captionsOn('room')).toBe(1)
+  })
+
   // TL;DR: a row opens its page in the panel, and the arrow leads back.
   // Example: People lists the three members; back shows the summary again.
   it('opens a page in the panel and leads back to the summary', async () => {

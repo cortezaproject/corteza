@@ -132,11 +132,6 @@
 
       <!-- The people in it, added and removed by an owner -->
       <div v-else-if="page === 'people'" class="flex flex-col gap-3 p-3">
-        <p class="m-0 text-caption whitespace-normal break-words">
-          {{
-            t(`messaging.details.sections.people.${direct ? 'directDescription' : 'description'}`)
-          }}
-        </p>
         <CFormGroup v-if="room.canManageMembers" :label="t('messaging.details.add')">
           <CInputUser
             :model-value="null"
@@ -198,9 +193,6 @@
         class="flex flex-col gap-4 p-3"
         data-testid="messaging-room-assistant"
       >
-        <p class="m-0 text-caption whitespace-normal break-words">
-          {{ t('messaging.details.sections.assistant.description') }}
-        </p>
         <CFormGroup
           :label="t('messaging.details.assistant.agent')"
           :description="t('messaging.details.assistant.agentHelp')"
@@ -246,12 +238,8 @@
         class="flex flex-col gap-4 p-3"
         data-testid="messaging-room-details"
       >
-        <p class="m-0 text-caption whitespace-normal break-words">
-          {{
-            room.canUpdate
-              ? t('messaging.details.sections.room.description')
-              : t('messaging.details.readOnly')
-          }}
+        <p v-if="!room.canUpdate" class="m-0 text-caption whitespace-normal break-words">
+          {{ t('messaging.details.readOnly') }}
         </p>
         <CFormGroup :label="t('messaging.details.name')" input-id="messaging-room-name">
           <InputText

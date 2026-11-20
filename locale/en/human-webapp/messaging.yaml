@@ -44,13 +44,7 @@ details:
     room: Name and icon
   sections:
     assistant:
-      description: What tagging {'@'}Human does in this room.
       title: "{'@'}Human in this room"
-    people:
-      description: Owners add and remove people.
-      directDescription: The people in a private conversation cannot be changed.
-    room:
-      description: Its name and the tile that stands for it.
   unknown: Unknown person
 drawer:
   openPage: Open in Messaging

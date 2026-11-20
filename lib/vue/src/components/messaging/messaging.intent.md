@@ -144,7 +144,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   set it (`canSetAssistant`) while @Human is on; Name and icon, a room's
   name and tile (`CItemTileInput`, the owner's to change) — and Leave room
   in red, asked in a popover first. A page opens in the panel with ← back
-  to the summary; @Human and Name and icon save from the panel's header,
+  to the summary and starts on its fields, no line describing it; only a
+  member who may not change the room reads why above Name and icon's; @Human and Name and icon save from the panel's header,
   only once something changed. Beside a conversation the summary closes
   with ✕; in its place (`swap`) ← leads back to it. A private conversation
   has People only.
