@@ -298,14 +298,18 @@ func exportSelection(ctx context.Context, app serviceInitializer, storeInit stor
 		Use:   use,
 		Short: "Export one " + label + " outside a project, with what it refers to",
 		Long: "Writes a bundle, a folder or with a .zip name one zip file, holding the " + label + " named by " + named + ".\n" +
-			"It comes with the parts that cannot exist without it and with everything it\n" +
-			"refers to, followed until nothing new is found. With --alone what it refers\n" +
-			"to stays behind and has to be on the target; with --everything its whole\n" +
-			"namespace comes (a role, application, template or TAQ is in none, so\n" +
-			"there it takes what it refers to). manifest.json lists what the bundle\n" +
-			"holds, what the target has to hold, and what here uses these resources and\n" +
-			"was left out.\n" +
-			"human import instance loads it.",
+			"How much comes along is the same for every kind:\n" +
+			"  (default)     the resource, the parts that cannot exist without it, and\n" +
+			"                everything it refers to, followed until nothing new is found\n" +
+			"  --alone       the resource and the parts that cannot exist without it,\n" +
+			"                nothing else; for a namespace, just the namespace\n" +
+			"  --everything  the whole namespace it is in and what that is connected to;\n" +
+			"                for a namespace, or a kind that is in none, the default\n" +
+			"What stays behind has to be on the target. --without leaves out one more\n" +
+			"thing, such as a namespace's modules one by one. manifest.json lists what the\n" +
+			"bundle holds, what the target has to hold, and what here uses these\n" +
+			"resources and was left out.\n" +
+			"human import loads it.",
 		Args:    cobra.ExactArgs(1),
 		PreRunE: commandPreRunInitService(app),
 		Run: func(cmd *cobra.Command, args []string) {
@@ -321,14 +325,8 @@ func exportSelection(ctx context.Context, app serviceInitializer, storeInit stor
 			cli.HandleError(err)
 
 			req := ExportRequest{Select: []ExportSelection{ParseExportSelection(kind, args[0])}}
-			switch {
-			case alone && everything:
-				cli.HandleError(fmt.Errorf("--alone and --everything do not go together"))
-			case alone:
-				req.Depth = DepthAlone
-			case everything:
-				req.Depth = DepthEverything
-			}
+			req.Depth, err = ExportFlagDepth(alone, everything)
+			cli.HandleError(err)
 			req.Without, err = ParseExportSelections(without)
 			cli.HandleError(err)
 
@@ -344,11 +342,27 @@ func exportSelection(ctx context.Context, app serviceInitializer, storeInit stor
 		},
 	}
 	cmd.Flags().StringVarP(&out, "output", "o", "", "Folder, or .zip file, to write the export to")
-	cmd.Flags().BoolVar(&alone, "alone", false, "Leave what it refers to behind; the target has to hold it")
-	cmd.Flags().BoolVar(&everything, "everything", false, "Take the whole namespace it is in")
+	cmd.Flags().BoolVar(&alone, "alone", false, "Only the resource and the parts that cannot exist without it; for a namespace, just the namespace")
+	cmd.Flags().BoolVar(&everything, "everything", false, "The whole namespace it is in and what that is connected to")
 	cmd.Flags().StringSliceVar(&without, "without", nil, "Leave this out even when referred to, as kind:handle or kind:namespace/handle; repeatable")
 	_ = cmd.MarkFlagRequired("output")
 	return cmd
+}
+
+// ExportFlagDepth is the depth the export command's flags ask for. --alone is the
+// resource itself for every kind, which for a namespace is the namespace
+// without what it holds; nothing asks for the default, which follows what it
+// refers to; --everything takes its whole namespace.
+func ExportFlagDepth(alone, everything bool) (string, error) {
+	switch {
+	case alone && everything:
+		return "", fmt.Errorf("--alone and --everything do not go together")
+	case alone:
+		return DepthBare, nil
+	case everything:
+		return DepthEverything, nil
+	}
+	return DepthRelated, nil
 }
 
 // printSelection lists what an export of chosen resources holds and needs

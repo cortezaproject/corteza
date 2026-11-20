@@ -91,6 +91,34 @@ func TestSelectionExportDepths(t *testing.T) {
 		require.Equal(t, whole, items(part.Holds), "everything takes the namespace of what was chosen")
 	})
 
+	t.Run("each command-line flag means the same for every kind", func(t *testing.T) {
+		depth := func(alone, everything bool) string {
+			d, err := commands.ExportFlagDepth(alone, everything)
+			require.NoError(t, err)
+			return d
+		}
+		ns := commands.ExportSelection{Kind: "namespace", Handle: "crm"}
+		wf := commands.ExportSelection{Kind: "workflow", Handle: "wf_deal"}
+		holds := func(sel commands.ExportSelection, d string) []string {
+			part, _ := selectionExport(ctx, t, commands.ExportRequest{Select: []commands.ExportSelection{sel}, Depth: d})
+			return items(part.Holds)
+		}
+
+		// --alone is the resource itself, a namespace without what it holds
+		require.Equal(t, []string{"namespace crm"}, holds(ns, depth(true, false)))
+		require.Equal(t, []string{"module crm/deal"}, holds(deal, depth(true, false)))
+		require.Equal(t, []string{"workflow wf_deal"}, holds(wf, depth(true, false)))
+
+		// --everything is the whole namespace, which a namespace's default
+		// already is, and a kind in no namespace takes the default
+		require.Equal(t, holds(ns, depth(false, false)), holds(ns, depth(false, true)))
+		require.Equal(t, holds(ns, depth(false, false)), holds(deal, depth(false, true)))
+		require.Equal(t, holds(wf, depth(false, false)), holds(wf, depth(false, true)))
+
+		_, err := commands.ExportFlagDepth(true, true)
+		require.ErrorContains(t, err, "do not go together")
+	})
+
 	t.Run("what is left out on purpose is required", func(t *testing.T) {
 		part, _ := selectionExport(ctx, t, commands.ExportRequest{
 			Select:  []commands.ExportSelection{deal},
