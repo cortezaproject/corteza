@@ -107,6 +107,36 @@
         </CEditorSection>
 
         <CEditorSection
+          id="rooms"
+          icon="pi pi-users"
+          :title="$t('system.messaging.editor.rooms.title')"
+          :description="$t('system.messaging.editor.rooms.description')"
+        >
+          <div class="flex flex-col gap-4" data-testid="admin-messaging-rooms">
+            <CFormSection :columns="2">
+              <CInputToggleCard
+                v-model="draft.roomName"
+                :label="$t('system.messaging.editor.rooms.name.label')"
+                :description="$t('system.messaging.editor.rooms.name.description')"
+                data-testid="admin-messaging-room-name"
+              />
+              <CInputToggleCard
+                v-model="draft.roomPeople"
+                :label="$t('system.messaging.editor.rooms.people.label')"
+                :description="$t('system.messaging.editor.rooms.people.description')"
+                data-testid="admin-messaging-room-people"
+              />
+              <CInputToggleCard
+                v-model="draft.roomAssistant"
+                :label="$t('system.messaging.editor.rooms.assistant.label')"
+                :description="$t('system.messaging.editor.rooms.assistant.description')"
+                data-testid="admin-messaging-room-assistant"
+              />
+            </CFormSection>
+          </div>
+        </CEditorSection>
+
+        <CEditorSection
           id="starting"
           icon="pi pi-lock"
           :title="$t('system.messaging.editor.starting.title')"
@@ -157,9 +187,9 @@ import { useI18n } from 'vue-i18n'
 import { components, useRBACStore } from '@planetcrust/human-vue'
 
 // Messaging for the whole instance: whether it is on, whether @room calls on
-// a room's people, what answers @Human, and where who may start a room or a
-// private conversation, or choose a room's assistant, is set (three
-// operations on the system component, in Permissions).
+// a room's people, what answers @Human, what rooms may change about
+// themselves, and where who may start a room or a private conversation is
+// set (two operations on the system component, in Permissions).
 const {
   CEditorSection,
   CEditorSections,
@@ -178,15 +208,18 @@ const rbac = useRBACStore()
 const DISABLED = 'messaging.disabled'
 const ROOM_MENTIONS_DISABLED = 'messaging.room-mentions-disabled'
 const ASSISTANT = 'messaging.assistant'
+const ROOM_NAME_FIXED = 'messaging.room-name-fixed'
+const ROOM_PEOPLE_FIXED = 'messaging.room-people-fixed'
+const ROOM_ASSISTANT = 'messaging.room-assistant'
 const CONTEXT_DEFAULT = 20
-const OPERATIONS = ['chat-room.create', 'chat-direct.create', 'chat-room-assistant.manage']
+const OPERATIONS = ['chat-room.create', 'chat-direct.create']
 
 const loading = ref(false)
 const saving = ref(false)
 // Why the settings could not be read; null while nothing failed.
 const loadFailed = ref(null)
 
-// The settings as read: the three rows, the assistant's object as stored.
+// The settings as read: the rows, the assistant's object as stored.
 const held = ref(null)
 
 // The form: an empty agent is the shipped assistant, an empty run-as whoever
@@ -198,6 +231,9 @@ const draft = reactive({
   agentID: '',
   runAs: null,
   contextMessages: null,
+  roomName: true,
+  roomPeople: true,
+  roomAssistant: false,
 })
 
 // The select holds SHIPPED for the shipped assistant: an empty value shows
@@ -237,6 +273,9 @@ function formOf(source) {
   return {
     disabled: !source.enabled,
     roomMentionsDisabled: !source.roomMentions,
+    roomNameFixed: !source.roomName,
+    roomPeopleFixed: !source.roomPeople,
+    roomAssistant: !!source.roomAssistant,
     assistant: {
       disabled: !source.assistantOn,
       agentID: String(source.agentID || ''),
@@ -255,6 +294,9 @@ function fromHeld(h) {
   return {
     enabled: !h.disabled,
     roomMentions: !h.roomMentionsDisabled,
+    roomName: !h.roomNameFixed,
+    roomPeople: !h.roomPeopleFixed,
+    roomAssistant: !!h.roomAssistant,
     assistantOn: a.disabled !== true,
     agentID: a.agentID ? String(a.agentID) : '',
     runAs: a.runAs ? String(a.runAs) : null,
@@ -269,6 +311,9 @@ const changes = computed(() => {
   const out = {}
   if (now.disabled !== was.disabled) out.disabled = true
   if (now.roomMentionsDisabled !== was.roomMentionsDisabled) out.roomMentionsDisabled = true
+  for (const key of ['roomNameFixed', 'roomPeopleFixed', 'roomAssistant']) {
+    if (now[key] !== was[key]) out[key] = true
+  }
   if (JSON.stringify(now.assistant) !== JSON.stringify(was.assistant)) out.assistant = true
   return out
 })
@@ -290,6 +335,9 @@ async function loadSettings() {
     held.value = {
       disabled: setting(DISABLED) === true,
       roomMentionsDisabled: setting(ROOM_MENTIONS_DISABLED) === true,
+      roomNameFixed: setting(ROOM_NAME_FIXED) === true,
+      roomPeopleFixed: setting(ROOM_PEOPLE_FIXED) === true,
+      roomAssistant: setting(ROOM_ASSISTANT) === true,
       assistant: assistant && typeof assistant === 'object' ? assistant : {},
     }
     Object.assign(draft, fromHeld(held.value))
@@ -317,6 +365,11 @@ async function handleSave() {
   if (changes.value.roomMentionsDisabled) {
     values.push({ name: ROOM_MENTIONS_DISABLED, value: now.roomMentionsDisabled })
   }
+  if (changes.value.roomNameFixed) values.push({ name: ROOM_NAME_FIXED, value: now.roomNameFixed })
+  if (changes.value.roomPeopleFixed) {
+    values.push({ name: ROOM_PEOPLE_FIXED, value: now.roomPeopleFixed })
+  }
+  if (changes.value.roomAssistant) values.push({ name: ROOM_ASSISTANT, value: now.roomAssistant })
   let assistant = held.value.assistant
   if (changes.value.assistant) {
     const { contextMessages, ...rest } = now.assistant
@@ -333,6 +386,9 @@ async function handleSave() {
     held.value = {
       disabled: now.disabled,
       roomMentionsDisabled: now.roomMentionsDisabled,
+      roomNameFixed: now.roomNameFixed,
+      roomPeopleFixed: now.roomPeopleFixed,
+      roomAssistant: now.roomAssistant,
       assistant,
     }
     $toast.toastSuccess(t('notification.settings.update.success'))

@@ -138,6 +138,23 @@ type (
 		UserID uint64 `json:",string"`
 	}
 
+	ChatMemberRole struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// UserID PATH parameter
+		//
+		// User ID
+		UserID uint64 `json:",string"`
+
+		// Role POST parameter
+		//
+		// owner, moderator or member
+		Role string
+	}
+
 	ChatMessageList struct {
 		// RoomID PATH parameter
 		//
@@ -854,6 +871,101 @@ func (r ChatMemberRemove) GetUserID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ChatMemberRemove) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "userID")
+		r.UserID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatMemberRole request
+func NewChatMemberRole() *ChatMemberRole {
+	return &ChatMemberRole{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberRole) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+		"userID": r.UserID,
+		"role":   r.Role,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberRole) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberRole) GetUserID() uint64 {
+	return r.UserID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberRole) GetRole() string {
+	return r.Role
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatMemberRole) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["role"]; ok && len(val) > 0 {
+				r.Role, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["role"]; ok && len(val) > 0 {
+			r.Role, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string

@@ -539,6 +539,11 @@ export const useChatStore = defineStore('chat', () => {
     putRoom(await $SystemAPI.chatMemberAdd({ roomID, userID }))
   }
 
+  // Makes a person in a room an owner, a moderator or a member.
+  async function setMemberRole(roomID: string, userID: string, role: string) {
+    putRoom(await $SystemAPI.chatMemberRole({ roomID, userID, role }))
+  }
+
   // Takes a person out of a room; taking oneself out is leaving it.
   async function removeMember(roomID: string, userID: string) {
     await $SystemAPI.chatMemberRemove({ roomID, userID })
@@ -730,6 +735,7 @@ export const useChatStore = defineStore('chat', () => {
     setRoomAssistant,
     addMember,
     removeMember,
+    setMemberRole,
     resync,
     handleRealtime,
     links,

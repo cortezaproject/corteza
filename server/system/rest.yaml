@@ -4526,6 +4526,16 @@ endpoints:
           path:
             - { type: uint64, name: roomID, required: true, title: Room ID }
             - { type: uint64, name: userID, required: true, title: User ID }
+      - name: memberRole
+        method: PATCH
+        title: Make a person in a room an owner, a moderator or a member
+        path: '/rooms/{roomID}/members/{userID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: userID, required: true, title: User ID }
+          post:
+            - { type: string, name: role, required: true, title: 'owner, moderator or member' }
       - name: messageList
         method: GET
         title: List a room's messages, newest first

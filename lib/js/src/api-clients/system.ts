@@ -11256,6 +11256,54 @@ export default class System {
     return `/chat/rooms/${roomID}/members/${userID}`
   }
 
+  // Make a person in a room an owner, a moderator or a member
+  async chatMemberRole(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, userID, role } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    if (!role) {
+      throw Error('field role is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'patch',
+      url: this.chatMemberRoleEndpoint({
+        roomID,
+        userID,
+      }),
+    }
+    cfg.data = {
+      role,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatMemberRoleCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatMemberRole(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatMemberRoleEndpoint(a: KV): string {
+    const { roomID, userID } = a || {}
+    return `/chat/rooms/${roomID}/members/${userID}`
+  }
+
   // List a room&#x27;s messages, newest first
   async chatMessageList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { roomID, limit, pageCursor } = (a as KV) || {}

@@ -3512,6 +3512,47 @@ paths:
                         application/json:
                             schema:
                                 type: object
+        patch:
+            operationId: chat.memberRole
+            summary: Make a person in a room an owner, a moderator or a member
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: userID
+                  in: path
+                  required: true
+                  description: User ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                role:
+                                    type: string
+                                    description: owner, moderator or member
+                            required:
+                                - role
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat/rooms/{roomID}/messages:
         get:
             operationId: chat.messageList

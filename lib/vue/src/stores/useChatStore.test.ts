@@ -391,6 +391,26 @@ describe('useChatStore', () => {
     expect(store.thread('10').messages.map(m => m.seq)).toEqual([1, 2])
   })
 
+  // TL;DR: a role given is the room as the server returns it.
+  // Example: making person 2 a moderator stores the room with them as one.
+  it('gives a person a role and keeps the room the server returns', async () => {
+    const chatMemberRole = vi.fn(async ({ roomID, userID, role }: any) => ({
+      roomID,
+      kind: 'room',
+      name: 'Desk',
+      members: [
+        { roomID, userID: ME, role: 'owner' },
+        { roomID, userID, role },
+      ],
+    }))
+    const store = await loaded({ chatMemberRole })
+    await store.setMemberRole('10', '2', 'moderator')
+    expect(chatMemberRole).toHaveBeenCalledWith({ roomID: '10', userID: '2', role: 'moderator' })
+    expect(store.findRoom('10')?.members?.find((m: any) => m.userID === '2')?.role).toBe(
+      'moderator',
+    )
+  })
+
   it('drops a room the person leaves', async () => {
     const chatMemberRemove = vi.fn(async () => ({}))
     const store = await loaded({ chatMemberRemove })

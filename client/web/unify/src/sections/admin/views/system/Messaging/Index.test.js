@@ -133,6 +133,42 @@ describe('Messaging settings', () => {
     expect(save(wrapper).attributes('disabled')).toBeDefined()
   })
 
+  // TL;DR: what rooms may change shows as stored, the assistant off until
+  // allowed, and each switch writes its own setting.
+  // Example: nothing stored shows names and people on and the assistant off;
+  // turning people off and the assistant on writes those two settings.
+  it('shows and saves what rooms may change', async () => {
+    const { wrapper, api } = await mountPage(vi.fn(async () => stored()))
+    const value = id => switchOf(wrapper, id).props('modelValue')
+    expect(value('admin-messaging-room-name')).toBe(true)
+    expect(value('admin-messaging-room-people')).toBe(true)
+    expect(value('admin-messaging-room-assistant')).toBe(false)
+
+    switchOf(wrapper, 'admin-messaging-room-people').vm.$emit('update:modelValue', false)
+    switchOf(wrapper, 'admin-messaging-room-assistant').vm.$emit('update:modelValue', true)
+    await flushPromises()
+    await save(wrapper).trigger('click')
+    await flushPromises()
+    expect(api.settingsUpdate).toHaveBeenLastCalledWith({
+      values: [
+        { name: 'messaging.room-people-fixed', value: true },
+        { name: 'messaging.room-assistant', value: true },
+      ],
+    })
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+
+    const fixed = await mountPage(
+      vi.fn(async () => [
+        ...stored(),
+        { name: 'messaging.room-name-fixed', value: true },
+        { name: 'messaging.room-assistant', value: true },
+      ]),
+    )
+    expect(switchOf(fixed.wrapper, 'admin-messaging-room-name').props('modelValue')).toBe(false)
+    expect(switchOf(fixed.wrapper, 'admin-messaging-room-assistant').props('modelValue')).toBe(true)
+    expect(save(fixed.wrapper).attributes('disabled')).toBeDefined()
+  })
+
   // TL;DR: Save is offered once something changed, and writes only that.
   // Example: turning @room off writes that one setting; turning the
   // assistant off keeps its agent and run-as, and leaves the count unset.

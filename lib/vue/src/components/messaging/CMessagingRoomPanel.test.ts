@@ -103,6 +103,96 @@ describe('CMessagingRoomPanel', () => {
     expect(await captionsOn('room')).toBe(1)
   })
 
+  // TL;DR: each person's role shows as a pill, and the menu offers what the
+  // reader's own role allows.
+  // Example: Dana, the owner, may make Maja a moderator or an owner, or
+  // remove her, and has no menu on herself while she is the only owner; as a
+  // moderator she may only remove Maja, a member, and nothing about Luka, an
+  // owner; as a member she has no menu at all.
+  it("shows roles and offers what the reader's role allows", async () => {
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
+    await settle()
+    await w.find('[data-testid="messaging-room-row-people"]').trigger('click')
+    await settle()
+
+    const roles = () =>
+      w.findAll('[data-testid="messaging-room-member-role"]').map((p: any) => p.text())
+    const menus = () =>
+      w
+        .findAll('[data-testid="messaging-room-member"]')
+        .map((row: any) => row.find('[data-testid="messaging-room-member-menu"]').exists())
+    const offered = async (row: number) => {
+      await w.findAll('[data-testid="messaging-room-member-menu"]')[row].trigger('click')
+      await settle()
+      return (w.findComponent({ name: 'Menu' }).props('model') as any[])
+        .filter(i => !i.separator)
+        .map(i => i.key)
+    }
+
+    expect(roles()).toEqual([
+      'messaging.details.roles.owner',
+      'messaging.details.roles.member',
+      'messaging.details.roles.member',
+    ])
+    expect(menus()).toEqual([false, true, true])
+    expect(await offered(0)).toEqual(['owner', 'moderator', 'remove'])
+
+    const room = useChatStore().rooms[0]
+    room.members[0].role = 'moderator'
+    room.members[2].role = 'owner'
+    room.canSetRoles = false
+    await settle()
+    // owners, then moderators, then members: Luka, Dana, Maja
+    expect(roles()).toEqual([
+      'messaging.details.roles.owner',
+      'messaging.details.roles.moderator',
+      'messaging.details.roles.member',
+    ])
+    expect(menus()).toEqual([false, false, true])
+    expect(await offered(0)).toEqual(['remove'])
+
+    room.members[0].role = 'member'
+    room.canManageMembers = false
+    await settle()
+    expect(menus()).toEqual([false, false, false])
+  })
+
+  // TL;DR: a role chosen from the menu goes to the server for that person.
+  // Example: Dana makes Maja a moderator.
+  it('gives the role picked from the menu', async () => {
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
+    await settle()
+    const chat = useChatStore()
+    const setMemberRole = vi.spyOn(chat, 'setMemberRole').mockResolvedValue(undefined)
+    await w.find('[data-testid="messaging-room-row-people"]').trigger('click')
+    await settle()
+    await w.findAll('[data-testid="messaging-room-member-menu"]')[0].trigger('click')
+    await settle()
+    const items = w.findComponent({ name: 'Menu' }).props('model') as any[]
+    items.find(i => i.key === 'moderator').command()
+    await settle()
+    expect(setMemberRole).toHaveBeenCalledWith('10', '2', 'moderator')
+  })
+
+  // TL;DR: a name the reader may not change says why: their role, or the
+  // instance.
+  // Example: as a member Dana reads that members cannot rename; as an owner
+  // on an instance that fixes names she reads that rooms keep theirs.
+  it('says why the name cannot be changed', async () => {
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
+    await settle()
+    const room = useChatStore().rooms[0]
+    room.canUpdate = false
+    await settle()
+    await w.find('[data-testid="messaging-room-row-room"]').trigger('click')
+    await settle()
+    const why = () => w.find('[data-testid="messaging-room-read-only"]').text()
+    expect(why()).toBe('messaging.details.readOnlyInstance')
+    room.members[0].role = 'member'
+    await settle()
+    expect(why()).toBe('messaging.details.readOnly')
+  })
+
   // TL;DR: a row opens its page in the panel, and the arrow leads back.
   // Example: People lists the three members; back shows the summary again.
   it('opens a page in the panel and leads back to the summary', async () => {

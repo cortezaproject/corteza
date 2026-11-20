@@ -29,6 +29,7 @@ type (
 		people       int
 		emoji        string
 		attachmentID uint64
+		role         string
 		diff         []*revisions.Change
 		old          json.RawMessage
 		before       any
@@ -112,6 +113,14 @@ func (p *chatActionProps) setAttachmentID(attachmentID uint64) *chatActionProps 
 	return p
 }
 
+// setRole updates chatActionProps's role
+//
+// This function is auto-generated.
+func (p *chatActionProps) setRole(role string) *chatActionProps {
+	p.role = role
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -166,6 +175,7 @@ func (p chatActionProps) Serialize() actionlog.Meta {
 	m.Set("people", p.people, true)
 	m.Set("emoji", p.emoji, true)
 	m.Set("attachmentID", p.attachmentID, true)
+	m.Set("role", p.role, true)
 
 	return m
 }
@@ -218,6 +228,7 @@ func (p chatActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{people}}", fns(p.people))
 	pairs = append(pairs, "{{emoji}}", fns(p.emoji))
 	pairs = append(pairs, "{{attachmentID}}", fns(p.attachmentID))
+	pairs = append(pairs, "{{role}}", fns(p.role))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -355,6 +366,25 @@ func ChatActionLeave(props ...*chatActionProps) *chatAction {
 		resource:  "system:chat-room",
 		action:    "leave",
 		log:       "left {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionSetMemberRole returns "system:chat-room.setMemberRole" action
+//
+// This function is auto-generated.
+func ChatActionSetMemberRole(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "setMemberRole",
+		log:       "made user {{userID}} {{role}} of {{room}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -587,7 +617,7 @@ func ChatErrNotAllowedToSetAssistant(mm ...*chatActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("your access does not include choosing a room's assistant", nil),
+		p.Format("rooms on this instance answer with the instance's assistant", nil),
 
 		errors.Meta("type", "notAllowedToSetAssistant"),
 		errors.Meta("resource", "system:chat-room"),
@@ -851,7 +881,7 @@ func ChatErrNotAnOwner(mm ...*chatActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("only an owner of this room can rename it or change who is in it", nil),
+		p.Format("only an owner of this room can do this", nil),
 
 		errors.Meta("type", "notAnOwner"),
 		errors.Meta("resource", "system:chat-room"),
@@ -862,6 +892,204 @@ func ChatErrNotAnOwner(mm ...*chatActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notAnOwner"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotAModerator returns "system:chat-room.notAModerator" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotAModerator(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only an owner or a moderator of this room can do this", nil),
+
+		errors.Meta("type", "notAModerator"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notAModerator"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrLastOwner returns "system:chat-room.lastOwner" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrLastOwner(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a room keeps at least one owner; make someone else an owner first", nil),
+
+		errors.Meta("type", "lastOwner"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.lastOwner"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotInRoom returns "system:chat-room.notInRoom" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotInRoom(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("that person is not in this room", nil),
+
+		errors.Meta("type", "notInRoom"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notInRoom"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrInvalidRole returns "system:chat-room.invalidRole" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrInvalidRole(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a person in a room is an owner, a moderator or a member", nil),
+
+		errors.Meta("type", "invalidRole"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.invalidRole"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrRoomNameFixed returns "system:chat-room.roomNameFixed" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrRoomNameFixed(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("rooms on this instance keep the name and icon they were started with", nil),
+
+		errors.Meta("type", "roomNameFixed"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.roomNameFixed"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrRoomPeopleFixed returns "system:chat-room.roomPeopleFixed" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrRoomPeopleFixed(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("rooms on this instance keep the people they were started with", nil),
+
+		errors.Meta("type", "roomPeopleFixed"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.roomPeopleFixed"),
 
 		errors.StackSkip(1),
 	)

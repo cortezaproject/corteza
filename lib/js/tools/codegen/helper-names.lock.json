@@ -479,7 +479,8 @@
       "bundleImport upload": "bundleImportUpload",
       "bundleImport plan": "bundleImportPlan",
       "bundleImport apply": "bundleImportApply",
-      "bundleImport discard": "bundleImportDiscard"
+      "bundleImport discard": "bundleImportDiscard",
+      "chat memberRole": "chatMemberRole"
     },
     "compose": {
       "namespace list": "findNamespaces",

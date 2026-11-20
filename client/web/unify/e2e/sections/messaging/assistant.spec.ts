@@ -96,9 +96,17 @@ test.describe.serial('messaging @Human', () => {
   let boID: string
   let providerID: string
   let agentID: string
+  let roomAssistantWas: unknown
 
   test.beforeAll(async ({ api }) => {
     stub = await stubModel()
+    // rooms choose their own assistant only where the instance lets them
+    const settings = await api.system('settingsList', {})
+    roomAssistantWas =
+      (settings || []).find((s: any) => s.name === 'messaging.room-assistant')?.value ?? false
+    await api.system('settingsUpdate', {
+      values: [{ name: 'messaging.room-assistant', value: true }],
+    })
 
     const bo = await api.system('userCreate', { ...BO, userGroupID: '0' })
     boID = bo.userID
@@ -133,6 +141,11 @@ test.describe.serial('messaging @Human', () => {
   })
 
   test.afterAll(async ({ api }) => {
+    await api
+      .system('settingsUpdate', {
+        values: [{ name: 'messaging.room-assistant', value: roomAssistantWas }],
+      })
+      .catch(() => {})
     if (roomID) {
       const room = await api.system('chatRoomRead', { roomID }).catch(() => null)
       if (room?.members?.some((m: any) => m.userID === boID))

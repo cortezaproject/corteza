@@ -32,7 +32,7 @@ unread, and the conversation the drawer and the Messaging page both show.
 ## API surface consumed
 
 System API: `chatRoomList`, `chatRoomRead`, `chatRoomCreate`,
-`chatRoomUpdate` (name, icon and colour together), `chatRoomAssistant`, `chatMemberAdd`, `chatMemberRemove`, `chatMessageList`
+`chatRoomUpdate` (name, icon and colour together), `chatRoomAssistant`, `chatMemberAdd`, `chatMemberRemove`, `chatMemberRole` (a person's role, answering with the room), `chatMessageList`
 (50 a page, `pageCursor` for the page before), `chatMessageCreate`,
 `chatRead`, `chatMessageUpdate`, `chatMessageDelete`, `chatReactionAdd`,
 `chatReactionRemove` (each answering with the message's emoji, all of

@@ -1951,6 +1951,14 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatMemberRemove(args, extra)
   }
 
+  // Make a person in a room an owner, a moderator or a member
+  async chatMemberRole(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.chatMemberRole(args, extra)
+  }
+
   // List a room's messages, newest first
   async chatMessageList(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'roomID')

@@ -34,6 +34,7 @@ type (
 		SetRoomAssistant(ctx context.Context, roomID, agentID uint64, ownContext bool, contextMessages int) (*types.ChatRoomView, error)
 		AddMember(ctx context.Context, roomID, userID uint64) (*types.ChatRoomView, error)
 		RemoveMember(ctx context.Context, roomID, userID uint64) error
+		SetMemberRole(ctx context.Context, roomID, userID uint64, role string) (*types.ChatRoomView, error)
 		Messages(ctx context.Context, f types.ChatMessageFilter) ([]*types.ChatMessageView, types.ChatMessageFilter, error)
 		React(ctx context.Context, roomID, messageID uint64, emoji string) ([]*types.ChatReactionGroup, error)
 		Unreact(ctx context.Context, roomID, messageID uint64, emoji string) ([]*types.ChatReactionGroup, error)
@@ -102,6 +103,10 @@ func (ctrl *Chat) MemberAdd(ctx context.Context, r *request.ChatMemberAdd) (inte
 
 func (ctrl *Chat) MemberRemove(ctx context.Context, r *request.ChatMemberRemove) (interface{}, error) {
 	return api.OK(), ctrl.svc.RemoveMember(ctx, r.RoomID, r.UserID)
+}
+
+func (ctrl *Chat) MemberRole(ctx context.Context, r *request.ChatMemberRole) (interface{}, error) {
+	return ctrl.svc.SetMemberRole(ctx, r.RoomID, r.UserID, r.Role)
 }
 
 func (ctrl *Chat) MessageList(ctx context.Context, r *request.ChatMessageList) (interface{}, error) {

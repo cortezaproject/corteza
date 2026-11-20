@@ -132,6 +132,15 @@ type (
 
 			// What answers a mention of @Human in a conversation.
 			Assistant MessagingAssistantSettings `kv:"assistant,final" json:"assistant"`
+
+			// Rooms keep the name and icon they were started with
+			RoomNameFixed bool `kv:"room-name-fixed" json:"roomNameFixed"`
+
+			// Rooms keep the people they were started with
+			RoomPeopleFixed bool `kv:"room-people-fixed" json:"roomPeopleFixed"`
+
+			// Rooms may choose their own assistant and how much it reads
+			RoomAssistant bool `kv:"room-assistant" json:"roomAssistant"`
 		} `kv:"messaging" json:"messaging"`
 
 		SMTP struct {

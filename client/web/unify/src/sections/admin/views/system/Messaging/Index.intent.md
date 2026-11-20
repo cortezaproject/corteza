@@ -18,8 +18,9 @@ tests:
 ## Intention
 
 Messaging for the whole instance, on one page: whether it is on, whether
-@room calls on a room's people, what answers @Human, and where who may start
-a room or a private conversation, or choose a room's assistant, is decided.
+@room calls on a room's people, what answers @Human, what rooms may change
+about themselves, and where who may start a room or a private conversation
+is decided.
 
 ## UX capabilities
 
@@ -37,9 +38,17 @@ a room or a private conversation, or choose a room's assistant, is decided.
   nobody for whoever asks (`runAs`), half a row wide like the two above.
   The server refuses a run-as person the
   saver is not and may not impersonate.
-- A Who may start conversations and choose assistants section naming the
-  three system-component operations, `chat-room.create`, `chat-direct.create`
-  and `chat-room-assistant.manage`, by their
+- A What rooms may change section, three switches that hold in every room
+  whatever role anyone has there: Rooms change their name and icon
+  (`messaging.room-name-fixed`, shown on when not true); Rooms change their
+  people (`messaging.room-people-fixed`, likewise; anyone can still leave);
+  and Rooms choose their own assistant (`messaging.room-assistant`, off
+  until set), off meaning every room answers with the default assistant and
+  count above, whatever a room chose before. Within a room, owners and
+  moderators rename it and change its people, owners alone give roles and
+  choose its assistant.
+- A Who may start conversations section naming the two system-component
+  operations, `chat-room.create` and `chat-direct.create`, by their
   Permissions titles, each with a link to Admin › Permissions › System for
   whoever may grant. The page itself writes no permission.
 - The form holds what was loaded and opens clean: the shipped assistant and
@@ -63,6 +72,5 @@ a room or a private conversation, or choose a room's assistant, is decided.
   ones (`messaging.roomMentionsDisabled`); a write under the camel name stores
   a row nothing decodes.
 - Everyone signed in holds the two start operations from the base
-  provisioning, so a deny on a role is what narrows them, and nobody holds
-  `chat-room-assistant.manage` until it is granted; a page that wrote rules here would
-  have to keep that reading.
+  provisioning, so a deny on a role is what narrows them; a page that wrote
+  rules here would have to keep that reading.

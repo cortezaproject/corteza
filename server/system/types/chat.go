@@ -64,10 +64,14 @@ type (
 		LastReadSeq int          `json:"lastReadSeq"`
 		LastMessage *ChatMessage `json:"lastMessage,omitempty"`
 
-		CanUpdate        bool `json:"canUpdate"`
+		// Renames the room and changes its icon.
+		CanUpdate bool `json:"canUpdate"`
+		// Adds people and removes members; an owner removes anyone.
 		CanManageMembers bool `json:"canManageMembers"`
 		CanLeave         bool `json:"canLeave"`
-		// An owner who may choose rooms' assistants.
+		// Makes people owners, moderators or members.
+		CanSetRoles bool `json:"canSetRoles"`
+		// Chooses the room's assistant and how much it reads.
 		CanSetAssistant bool `json:"canSetAssistant"`
 	}
 
@@ -98,10 +102,12 @@ const (
 	ChatRoomKindRoom   = "room"
 	ChatRoomKindDirect = "direct"
 
-	// An owner renames the room and adds or removes people; a member reads
-	// and posts.
-	ChatMemberOwner  = "owner"
-	ChatMemberMember = "member"
+	// A person's role in a room. An owner does everything and gives roles;
+	// a moderator renames the room, adds people and removes members; a member
+	// reads and posts. What the instance fixes for every room, no role does.
+	ChatMemberOwner     = "owner"
+	ChatMemberModerator = "moderator"
+	ChatMemberMember    = "member"
 
 	// The most people a private conversation holds.
 	ChatDirectMaxMembers = 8

@@ -36,6 +36,7 @@ tests:
   - client/web/unify/e2e/sections/messaging/assistant.spec.ts
   - lib/vue/src/components/messaging/CMessagingRoomPanel.test.ts
   - client/web/unify/e2e/sections/messaging/details.spec.ts
+  - client/web/unify/e2e/sections/messaging/roles.spec.ts
 ---
 
 # messaging/
@@ -136,16 +137,23 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 - `CMessagingRoomPanel.vue` — a conversation's details as a panel, the way
   Element shows a room's, headed like the topbar's sidebars with ⓘ on a soft
   tile in the hue the pressed ⓘ button wears: a summary of its tile and
-  name, then a row for
-  each of its pages — People, adding and removing them as an owner; @Human
-  in this room, the assistant that answers here among those the person may
-  run, or the instance's default, and whether the room counts its own
-  earlier messages (0 to 100), shown only to an owner the server says may
-  set it (`canSetAssistant`) while @Human is on; Name and icon, a room's
-  name and tile (`CItemTileInput`, the owner's to change) — and Leave room
-  in red, asked in a popover first. A page opens in the panel with ← back
-  to the summary and starts on its fields, no line describing it; only a
-  member who may not change the room reads why above Name and icon's; @Human and Name and icon save from the panel's header,
+  name, then a row for each of its pages — People; @Human in this room,
+  the assistant that answers here among those the person may run, or the
+  instance's default, and whether the room counts its own earlier messages
+  (0 to 100), shown only while the server says the reader may set it
+  (`canSetAssistant`) and @Human is on; Name and icon, a room's name and
+  tile (`CItemTileInput`) — and Leave room in red, asked in a popover
+  first. People lists owners, then moderators, then members, each with
+  their role as a rounded pill (Owner in the info tone, Moderator violet,
+  Member neutral); ⋯ on a person offers Make owner / Make moderator / Make
+  member to whoever may give roles (`canSetRoles`; on oneself only while
+  another owner stays) and Remove from the room to whoever may change the
+  people (`canManageMembers`), an owner for anyone, a moderator for members
+  only. A person with nothing to offer has no ⋯. A page opens in the panel
+  with ← back to the summary and starts on its fields, no line describing
+  it; a reader who may not change the name reads why above Name and icon's:
+  their role as a member, or the instance keeping rooms' names. @Human and
+  Name and icon save from the panel's header,
   only once something changed. Beside a conversation the summary closes
   with ✕; in its place (`swap`) ← leads back to it. A private conversation
   has People only.
@@ -202,9 +210,11 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   Editing is plain text, as the composer is, so formatting the message held
   is not kept by an edit. A failed edit or delete stays open with its error.
 - What the person may do comes from the room as the server sent it
-  (`canUpdate`, `canManageMembers`, `canLeave`): the controls are left out or
-  disabled, never offered and then refused. Leaving asks in a popover first:
-  only an owner can add the person back.
+  (`canUpdate`, `canManageMembers`, `canSetRoles`, `canSetAssistant`,
+  `canLeave`), which holds their role in the room (owner, moderator or
+  member) and what the instance fixes for every room: the controls are left
+  out or disabled, never offered and then refused. Leaving asks in a popover
+  first: only an owner or a moderator can add the person back.
 - The drawer's list opens with the drawer when the window is at least
   1100 px wide or no conversation is picked yet, waits for the drawer to
   slide in (320 ms) before it is placed, and on a narrower window folds once

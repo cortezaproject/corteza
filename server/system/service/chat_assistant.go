@@ -170,12 +170,21 @@ func chatAsked(m *types.ChatMessage) bool {
 	return slices.Contains(m.Meta.Mentioned, chatAssistantTold)
 }
 
+// roomOwn is what r chose for its assistant, while the instance lets rooms
+// choose; nil otherwise.
+func (svc *chat) roomOwn(r *types.ChatRoom) *types.ChatRoomAssistant {
+	if !svc.messaging().RoomAssistant {
+		return nil
+	}
+	return r.Meta.Assistant
+}
+
 // roomAgent is the agent that answers @Human in r: the room's own, else the
 // instance's, else the shipped assistant. Nil when it is gone or switched off.
 func (svc *chat) roomAgent(ctx context.Context, r *types.ChatRoom) *types.Agent {
 	var id string
-	if r.Meta.Assistant != nil {
-		id = r.Meta.Assistant.AgentID
+	if own := svc.roomOwn(r); own != nil {
+		id = own.AgentID
 	}
 	if id == "" && svc.settings != nil {
 		id = svc.settings.Messaging.Assistant.AgentID
@@ -202,8 +211,8 @@ func (svc *chat) roomContext(r *types.ChatRoom) int {
 	if svc.settings != nil && svc.settings.Messaging.Assistant.ContextMessages != nil {
 		n = *svc.settings.Messaging.Assistant.ContextMessages
 	}
-	if r.Meta.Assistant != nil && r.Meta.Assistant.OwnContext {
-		n = r.Meta.Assistant.ContextMessages
+	if own := svc.roomOwn(r); own != nil && own.OwnContext {
+		n = own.ContextMessages
 	}
 	return min(max(n, 0), ChatAssistantContextMax)
 }
@@ -563,8 +572,8 @@ func (svc *chat) settled(m *types.ChatMessage) *types.ChatMessage {
 }
 
 // SetRoomAssistant sets which agent answers @Human in a room and how many
-// earlier messages it is given; an owner of the room who may choose rooms'
-// assistants does it, among the agents they may run. Agent 0 with no count
+// earlier messages it is given; an owner of the room does it, where the
+// instance lets rooms choose, among the agents they may run. Agent 0 with no count
 // of its own puts the room back on the instance's.
 func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, ownContext bool, contextMessages int) (*types.ChatRoomView, error) {
 	var (
@@ -578,10 +587,14 @@ func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, o
 		if me, err = svc.caller(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if r, err = svc.ownerOf(ctx, roomID, me, aProps); err != nil {
+		var mine *types.ChatMember
+		if r, mine, err = svc.roomOf(ctx, roomID, me, aProps); err != nil {
 			return err
 		}
-		if !svc.ac.CanManageChatRoomAssistant(ctx) {
+		if mine.Role != types.ChatMemberOwner {
+			return ChatErrNotAnOwner()
+		}
+		if !svc.messaging().RoomAssistant {
 			return ChatErrNotAllowedToSetAssistant()
 		}
 

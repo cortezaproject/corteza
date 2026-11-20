@@ -632,16 +632,15 @@ func TestChat_RoomTile(t *testing.T) {
 }
 
 // chatMay answers whether the caller may start a room or a private
-// conversation, choose a room's assistant and impersonate people; everyone
-// may run agents but the people in noRun.
+// conversation and impersonate people; everyone may run agents but the
+// people in noRun.
 type chatMay struct {
-	rooms, direct, assistant, impersonate bool
-	noRun                                 []uint64
+	rooms, direct, impersonate bool
+	noRun                      []uint64
 }
 
-func (m chatMay) CanCreateChatRoom(context.Context) bool          { return m.rooms }
-func (m chatMay) CanCreateChatDirect(context.Context) bool        { return m.direct }
-func (m chatMay) CanManageChatRoomAssistant(context.Context) bool { return m.assistant }
+func (m chatMay) CanCreateChatRoom(context.Context) bool   { return m.rooms }
+func (m chatMay) CanCreateChatDirect(context.Context) bool { return m.direct }
 func (m chatMay) CanImpersonateUser(context.Context, *types.User) bool {
 	return m.impersonate
 }
@@ -754,7 +753,8 @@ func TestChat_AnOwnerWhoLeavesHandsTheRoomOver(t *testing.T) {
 func TestChat_AnOutsiderCannotTellARoomExists(t *testing.T) {
 	svc, log, _, as, ana, bor, cene, _ := newChatTest(t)
 	withChatFiles(t, svc, log)
-	svc.ac = chatMay{rooms: true, direct: true, assistant: true}
+	svc.ac = chatMay{rooms: true, direct: true}
+	svc.settings.Messaging.RoomAssistant = true
 
 	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
 	require.NoError(t, err)

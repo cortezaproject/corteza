@@ -88,7 +88,8 @@ func newChatAssistantTest(t *testing.T) (svc *chat, run *chatRunner, log *memory
 	svc, log, wire, as, ana, bor, cene, _ = newChatTest(t)
 	run = &chatRunner{s: svc.store, output: "Two issues are **open**.\n\n- Broken <export>\n- Pricing copy"}
 	svc.runtime, svc.assist = run, newChatAssist()
-	svc.ac = chatMay{rooms: true, direct: true, assistant: true}
+	svc.ac = chatMay{rooms: true, direct: true}
+	svc.settings.Messaging.RoomAssistant = true
 
 	shipped = chatTestAgent(t, svc, systemagents.AssistantHandle, "@Human Assistant")
 	var err error
@@ -271,7 +272,8 @@ func TestChatAssistant_RunsAsTheRunAsPersonOrTheAsker(t *testing.T) {
 	r.Equal(ana, run.runs[1].as)
 	r.Equal(strconv.FormatUint(bor, 10), answers[1].Meta.Assistant.AskedBy)
 
-	svc.ac = chatMay{rooms: true, direct: true, assistant: true, noRun: []uint64{bor}}
+	svc.ac = chatMay{rooms: true, direct: true, noRun: []uint64{bor}}
+	svc.settings.Messaging.RoomAssistant = true
 	_, err = svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" three</p>")
 	r.NoError(err)
 	answers = chatAnswers(t, svc, as(bor), room.ID)
@@ -295,8 +297,9 @@ func TestChatAssistant_RunsAsTheRunAsPersonOrTheAsker(t *testing.T) {
 	r.Equal(bor, run.runs[3].as)
 }
 
-// TL;DR: a room's own agent and message count beat the instance's, and the
-// agent is given exactly that many earlier messages, deleted ones left out.
+// TL;DR: a room's own agent and message count beat the instance's while the
+// instance lets rooms choose, and the agent is given exactly that many
+// earlier messages, deleted ones left out.
 // Example: the instance gives 1 message to the shipped assistant; Launch
 // names the release writer and 2 messages, so the writer reads "beta" and
 // "gamma" but not "alpha"; with 0 it reads only the question.
@@ -344,32 +347,45 @@ func TestChatAssistant_RoomSettingsBeatTheInstance(t *testing.T) {
 	r.NotContains(run.runs[2].input, "before it")
 	r.Contains(run.runs[2].input, "third")
 
+	// once the instance stops rooms choosing, the room's choice is not used,
+	// though it is kept
+	svc.settings.Messaging.RoomAssistant = false
+	_, err = svc.Post(as(ana), room.ID, "<p>"+chatHumanChip+" fourth</p>")
+	r.NoError(err)
+	chatAnswers(t, svc, as(ana), room.ID)
+	r.Equal(shipped.ID, run.runs[3].agentID)
+	r.Contains(run.runs[3].input, "The conversation before it", "the instance's one earlier message, not the room's none")
+	svc.settings.Messaging.RoomAssistant = true
+
 	// back on the instance's
 	v, err = svc.SetRoomAssistant(as(ana), room.ID, 0, false, 0)
 	r.NoError(err)
 	r.Nil(v.Meta.Assistant)
 }
 
-// TL;DR: choosing a room's assistant takes owning the room and holding the
-// permission, and the count stays within bounds.
-// Example: Bor, a member, is refused; Ana without the permission is refused
-// and her view says so; with it she may, but not 101 messages and not an
-// agent that does not exist.
+// TL;DR: choosing a room's assistant takes owning the room on an instance
+// that lets rooms choose, and the count stays within bounds.
+// Example: Bor, a member, is refused; Ana, the owner, is refused while the
+// instance fixes the assistant, and her view says so; once it lets rooms
+// choose she may, but not 101 messages and not an agent that does not exist.
 func TestChatAssistant_WhoMaySetARoomsAssistant(t *testing.T) {
 	svc, _, _, _, as, room, shipped, ana, bor, _ := newChatAssistantTest(t)
 	r := require.New(t)
 
 	_, err := svc.SetRoomAssistant(as(bor), room.ID, shipped.ID, false, 0)
-	r.Error(err)
+	r.ErrorContains(err, "only an owner")
 
 	svc.ac = chatMay{rooms: true, direct: true}
+	svc.settings.Messaging.RoomAssistant = false
 	_, err = svc.SetRoomAssistant(as(ana), room.ID, shipped.ID, false, 0)
+	r.ErrorContains(err, "instance's assistant")
 	r.Error(err)
 	v, err := svc.Room(as(ana), room.ID)
 	r.NoError(err)
 	r.False(v.CanSetAssistant)
 
-	svc.ac = chatMay{rooms: true, direct: true, assistant: true}
+	svc.ac = chatMay{rooms: true, direct: true}
+	svc.settings.Messaging.RoomAssistant = true
 	v, err = svc.Room(as(ana), room.ID)
 	r.NoError(err)
 	r.True(v.CanSetAssistant)
@@ -381,10 +397,12 @@ func TestChatAssistant_WhoMaySetARoomsAssistant(t *testing.T) {
 	r.Error(err)
 	_, err = svc.SetRoomAssistant(as(ana), room.ID, 12345, false, 0)
 	r.Error(err)
-	svc.ac = chatMay{rooms: true, direct: true, assistant: true, noRun: []uint64{ana}}
+	svc.ac = chatMay{rooms: true, direct: true, noRun: []uint64{ana}}
+	svc.settings.Messaging.RoomAssistant = true
 	_, err = svc.SetRoomAssistant(as(ana), room.ID, shipped.ID, false, 0)
 	r.Error(err, "an agent the owner may not run")
-	svc.ac = chatMay{rooms: true, direct: true, assistant: true}
+	svc.ac = chatMay{rooms: true, direct: true}
+	svc.settings.Messaging.RoomAssistant = true
 	_, err = svc.SetRoomAssistant(as(ana), room.ID, shipped.ID, false, 0)
 	r.NoError(err)
 
@@ -578,7 +596,8 @@ func TestChatAssistant_ARoomsAgentRunsAsTheRunAsPerson(t *testing.T) {
 	r.NoError(err)
 
 	svc.settings.Messaging.Assistant.RunAs = strconv.FormatUint(bor, 10)
-	svc.ac = chatMay{rooms: true, direct: true, assistant: true, impersonate: true}
+	svc.ac = chatMay{rooms: true, direct: true, impersonate: true}
+	svc.settings.Messaging.RoomAssistant = true
 	v, err = svc.SetRoomAssistant(as(ana), room.ID, writer.ID, false, 0)
 	r.NoError(err)
 	r.Equal(strconv.FormatUint(writer.ID, 10), v.Meta.Assistant.AgentID)

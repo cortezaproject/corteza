@@ -55,6 +55,7 @@ export const WithConversations = defineComponent({
         unread: 0,
         canUpdate: true,
         canManageMembers: true,
+        canSetRoles: true,
         canLeave: true,
       },
       {

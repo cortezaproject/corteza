@@ -33,11 +33,20 @@ details:
   failed: That could not be saved. Try again.
   leave: Leave room
   leaveAction: Leave
-  leaveAsk: Leave this room? You stop receiving its messages, and only its owner can add you back.
+  leaveAsk: Leave this room? You stop receiving its messages, and only its owners and moderators can add you back.
+  make:
+    member: Make member
+    moderator: Make moderator
+    owner: Make owner
+  memberActions: Change this person's role or remove them
   name: Room name
-  owner: Owner
-  readOnly: Your access to this room is as a member, so its name and its people are read-only.
-  remove: Remove from the conversation
+  readOnly: You are a member of this room, so its name and icon are read-only. Its owners and moderators can change them.
+  readOnlyInstance: Rooms on this instance keep the name and icon they were started with, as set in Admin under Messaging.
+  remove: Remove from the room
+  roles:
+    member: Member
+    moderator: Moderator
+    owner: Owner
   roomTitle: Room details
   rows:
     people: People

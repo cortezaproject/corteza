@@ -26,7 +26,7 @@ const i18n = () =>
         messaging: {
           button:
             'Messaging | Messaging, {count} unread message | Messaging, {count} unread messages',
-          details: { deactivated: 'Deactivated', owner: 'Owner' },
+          details: { deactivated: 'Deactivated', roles: { owner: 'Owner', member: 'Member' } },
           thread: {
             announce: 'New message from {name}: {text}',
             inactive: "{name}'s account is no longer active.",

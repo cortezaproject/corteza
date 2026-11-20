@@ -130,7 +130,9 @@
         </nav>
       </template>
 
-      <!-- The people in it, added and removed by an owner -->
+      <!-- The people in it and their roles: an owner or a moderator adds
+           people and removes members, an owner gives roles and removes
+           anyone -->
       <div v-else-if="page === 'people'" class="flex flex-col gap-3 p-3">
         <CFormGroup v-if="room.canManageMembers" :label="t('messaging.details.add')">
           <CInputUser
@@ -157,8 +159,13 @@
                 :fallback="m.name || t('messaging.details.unknown')"
               />
             </div>
-            <CPill v-if="m.role === 'owner'" class="shrink-0">
-              {{ t('messaging.details.owner') }}
+            <CPill
+              v-if="!direct"
+              :tone="ROLE_TONES[m.role] || 'neutral'"
+              class="shrink-0"
+              data-testid="messaging-room-member-role"
+            >
+              {{ roleLabel(m.role) }}
             </CPill>
             <CPill
               v-if="m.inactive"
@@ -170,21 +177,27 @@
               {{ t('messaging.details.deactivated') }}
             </CPill>
             <Button
-              v-if="room.canManageMembers && m.userID !== me"
-              icon="pi pi-times"
+              v-if="actionsFor(m).length"
+              icon="pi pi-ellipsis-h"
               severity="secondary"
               variant="text"
               rounded
               size="small"
               class="shrink-0"
-              :aria-label="t('messaging.details.remove')"
-              v-tooltip.bottom="{ value: t('messaging.details.remove'), showDelay: 500 }"
+              :aria-label="t('messaging.details.memberActions')"
+              aria-haspopup="true"
               :disabled="busy"
-              data-testid="messaging-room-remove"
-              @click="remove(m.userID)"
+              data-testid="messaging-room-member-menu"
+              @click="openMemberMenu($event, m)"
             />
           </div>
         </div>
+        <Menu
+          ref="memberMenu"
+          :model="memberMenuItems"
+          :popup="true"
+          data-testid="messaging-room-member-actions"
+        />
       </div>
 
       <!-- The room's own answer to @Human, for an owner who may choose it -->
@@ -238,8 +251,18 @@
         class="flex flex-col gap-4 p-3"
         data-testid="messaging-room-details"
       >
-        <p v-if="!room.canUpdate" class="m-0 text-caption whitespace-normal break-words">
-          {{ t('messaging.details.readOnly') }}
+        <p
+          v-if="!room.canUpdate"
+          class="m-0 text-caption whitespace-normal break-words"
+          data-testid="messaging-room-read-only"
+        >
+          {{
+            t(
+              myRole === 'member'
+                ? 'messaging.details.readOnly'
+                : 'messaging.details.readOnlyInstance',
+            )
+          }}
         </p>
         <CFormGroup :label="t('messaging.details.name')" input-id="messaging-room-name">
           <InputText
@@ -315,9 +338,9 @@ import { isDirect } from './rooms'
 // A conversation's details as a panel: what it is and a row for each of its
 // pages — the people in it, the assistant that answers @Human in it, a room's
 // name and tile — and the way out. Each page opens in the panel with a way
-// back; the assistant and the name save from the header. Renaming and
-// changing who is in it are an owner's, the assistant an owner's who may
-// choose rooms' assistants; leaving is asked first. `swap` is the drawer's:
+// back; the assistant and the name save from the header. What the reader may
+// change follows their role and what the instance fixes for every room, as
+// the server reports it; leaving is asked first. `swap` is the drawer's:
 // the panel stands in for the conversation, so its summary leads back to it
 // rather than closing.
 defineOptions({ name: 'CMessagingRoomPanel' })
@@ -350,6 +373,57 @@ const me = computed(() => String($Auth?.user?.userID || ''))
 const room = computed(() => (props.roomID ? chat.findRoom(props.roomID) : undefined))
 const direct = computed(() => isDirect(room.value))
 
+// A role's pill: an owner in the primary hue, a moderator in violet.
+const ROLE_TONES: Record<string, string> = { owner: 'info', moderator: 'violet' }
+const ROLES = ['owner', 'moderator', 'member']
+// Owners first, then moderators, then members.
+const rank = (role: string) => (ROLES.includes(role) ? ROLES.indexOf(role) : ROLES.length)
+const roleLabel = (role: string) =>
+  t(`messaging.details.roles.${ROLES.includes(role) ? role : 'member'}`)
+
+const myRole = computed(
+  () => room.value?.members?.find((m: any) => String(m.userID) === me.value)?.role || 'member',
+)
+const owners = computed(
+  () => (room.value?.members || []).filter((m: any) => m.role === 'owner').length,
+)
+
+// What the reader may do to one person: give them another role, as an owner
+// (stepping down only while another owner stays), and take them out, an
+// owner anyone, a moderator members only.
+function actionsFor(m: any) {
+  const r = room.value
+  if (!r || direct.value) return []
+  const self = String(m.userID) === me.value
+  const out: any[] = []
+  if (r.canSetRoles && (!self || owners.value > 1)) {
+    for (const role of ROLES) {
+      if (role === m.role) continue
+      out.push({
+        key: role,
+        label: t(`messaging.details.make.${role}`),
+        command: () => run(() => chat.setMemberRole(props.roomID, String(m.userID), role)),
+      })
+    }
+  }
+  if (!self && r.canManageMembers && (myRole.value === 'owner' || m.role === 'member')) {
+    if (out.length) out.push({ separator: true })
+    out.push({
+      key: 'remove',
+      label: t('messaging.details.remove'),
+      command: () => remove(String(m.userID)),
+    })
+  }
+  return out
+}
+
+const memberMenu = ref<any>(null)
+const memberMenuItems = ref<any[]>([])
+function openMemberMenu(event: Event, m: any) {
+  memberMenuItems.value = actionsFor(m)
+  memberMenu.value?.toggle(event)
+}
+
 type Page = 'summary' | 'people' | 'assistant' | 'room'
 const page = ref<Page>('summary')
 
@@ -377,7 +451,7 @@ const members = computed(() =>
       inactive: !!m.inactive,
       name: m.name,
     }))
-    .sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner')),
+    .sort((a, b) => rank(a.role) - rank(b.role)),
 )
 
 // The name as typed; the room's own until somebody types.

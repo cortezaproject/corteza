@@ -60,12 +60,10 @@ type chat struct {
 }
 
 // chatAccessController answers whether the caller may start a room or a
-// private conversation, choose a room's assistant, run an agent, and act as
-// another person.
+// private conversation, run an agent, and act as another person.
 type chatAccessController interface {
 	CanCreateChatRoom(context.Context) bool
 	CanCreateChatDirect(context.Context) bool
-	CanManageChatRoomAssistant(context.Context) bool
 	CanRunAgent(context.Context, *types.Agent) bool
 	CanImpersonateUser(context.Context, *types.User) bool
 }
@@ -249,8 +247,9 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 	return res, nil
 }
 
-// UpdateRoom sets a room's name, icon and colour; only an owner may. An
-// empty icon or colour takes it away.
+// UpdateRoom sets a room's name, icon and colour; an owner or a moderator
+// may, where the instance lets rooms rename themselves. An empty icon or
+// colour takes it away.
 func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, color string) (*types.ChatRoomView, error) {
 	var (
 		aProps = (&chatActionProps{}).setRoom(chatAskedFor(roomID))
@@ -263,8 +262,15 @@ func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, colo
 		if me, err = svc.caller(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if r, err = svc.ownerOf(ctx, roomID, me, aProps); err != nil {
+		var mine *types.ChatMember
+		if r, mine, err = svc.roomOf(ctx, roomID, me, aProps); err != nil {
 			return err
+		}
+		if !chatModerates(mine.Role) {
+			return ChatErrNotAModerator()
+		}
+		if svc.messaging().RoomNameFixed {
+			return ChatErrRoomNameFixed()
 		}
 		if name = strings.TrimSpace(name); name == "" {
 			return ChatErrMissingName()
@@ -291,7 +297,8 @@ func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, colo
 	return res, nil
 }
 
-// AddMember puts a person into a room; only an owner may. Adding someone
+// AddMember puts a person into a room as a member; an owner or a moderator
+// may, where the instance lets rooms change their people. Adding someone
 // already there changes nothing.
 func (svc *chat) AddMember(ctx context.Context, roomID, userID uint64) (*types.ChatRoomView, error) {
 	var (
@@ -306,7 +313,11 @@ func (svc *chat) AddMember(ctx context.Context, roomID, userID uint64) (*types.C
 		if me, err = svc.caller(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if r, err = svc.ownerOf(ctx, roomID, me, aProps); err != nil {
+		var mine *types.ChatMember
+		if r, mine, err = svc.roomOf(ctx, roomID, me, aProps); err != nil {
+			return err
+		}
+		if err = svc.mayChangePeople(mine); err != nil {
 			return err
 		}
 		if err = svc.checkPeople(ctx, []uint64{userID}, me); err != nil {
@@ -342,9 +353,11 @@ func (svc *chat) AddMember(ctx context.Context, roomID, userID uint64) (*types.C
 	return res, nil
 }
 
-// RemoveMember takes a person out of a room: an owner removes anyone, anyone
-// removes themselves. When the last owner leaves, whoever has been there
-// longest owns the room; when the last person leaves, the room is deleted.
+// RemoveMember takes a person out of a room: an owner removes anyone, a
+// moderator removes members, where the instance lets rooms change their
+// people; anyone removes themselves. When the last owner leaves, whoever has
+// been there longest owns the room; when the last person leaves, the room is
+// deleted.
 func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error {
 	var (
 		aProps = (&chatActionProps{}).setUserID(userID).setRoom(chatAskedFor(roomID))
@@ -373,15 +386,21 @@ func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error 
 			if r.Kind != types.ChatRoomKindRoom {
 				return ChatErrPrivateIsFixed()
 			}
-			if userID != me && mine.Role != types.ChatMemberOwner {
-				return ChatErrNotAnOwner()
+			if userID != me {
+				if err = svc.mayChangePeople(mine); err != nil {
+					return err
+				}
 			}
 
 			if told, _, err = store.SearchChatMembers(ctx, s, types.ChatMemberFilter{RoomID: []uint64{r.ID}}); err != nil {
 				return err
 			}
-			if told.FindByUserID(userID) == nil {
+			them := told.FindByUserID(userID)
+			if them == nil {
 				return nil
+			}
+			if userID != me && them.Role != types.ChatMemberMember && mine.Role != types.ChatMemberOwner {
+				return ChatErrNotAnOwner()
 			}
 			if err = store.DeleteChatMemberByRoomIDUserID(ctx, s, r.ID, userID); err != nil {
 				return err
@@ -419,6 +438,82 @@ func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error 
 	// the person removed hears it too: the room leaves their list
 	svc.tellRoom(ctx, told, r.ID)
 	return nil
+}
+
+// SetMemberRole makes a person in a room an owner, a moderator or a member;
+// an owner of the room does it. A room keeps at least one owner, so its last
+// owner stays one. Giving someone the role they hold changes nothing.
+func (svc *chat) SetMemberRole(ctx context.Context, roomID, userID uint64, role string) (*types.ChatRoomView, error) {
+	var (
+		aProps  = (&chatActionProps{}).setUserID(userID).setRole(role).setRoom(chatAskedFor(roomID))
+		r       *types.ChatRoom
+		me      uint64
+		changed bool
+		err     error
+	)
+
+	err = func() error {
+		if me, err = svc.caller(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+		if role != types.ChatMemberOwner && role != types.ChatMemberModerator && role != types.ChatMemberMember {
+			return ChatErrInvalidRole()
+		}
+
+		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+			var mine *types.ChatMember
+			if r, mine, err = svc.memberOf(ctx, s, roomID, me); err != nil {
+				return err
+			}
+			aProps.setRoom(r)
+			if r.Kind != types.ChatRoomKindRoom {
+				return ChatErrPrivateIsFixed()
+			}
+			if mine.Role != types.ChatMemberOwner {
+				return ChatErrNotAnOwner()
+			}
+
+			people, _, err := store.SearchChatMembers(ctx, s, types.ChatMemberFilter{RoomID: []uint64{r.ID}})
+			if err != nil {
+				return err
+			}
+			them := people.FindByUserID(userID)
+			if them == nil {
+				return ChatErrNotInRoom()
+			}
+			if them.Role == role {
+				return nil
+			}
+			if them.Role == types.ChatMemberOwner {
+				owners := 0
+				for _, m := range people {
+					if m.Role == types.ChatMemberOwner {
+						owners++
+					}
+				}
+				if owners < 2 {
+					return ChatErrLastOwner()
+				}
+			}
+			them.Role = role
+			changed = true
+			return store.UpdateChatMember(ctx, s, them)
+		})
+	}()
+	if changed || err != nil {
+		if err = svc.record(ctx, aProps, ChatActionSetMemberRole, err); err != nil {
+			return nil, err
+		}
+	}
+
+	res, err := svc.view(ctx, me, r)
+	if err != nil {
+		return nil, err
+	}
+	if changed {
+		svc.tellRoom(ctx, res.People(), r.ID)
+	}
+	return res, nil
 }
 
 // HandOver gives each room userID owns, where no other owner can still sign
@@ -1002,20 +1097,52 @@ func chatMemberOf(ctx context.Context, s store.Storer, roomID, userID uint64) (*
 	return r, mm[0], nil
 }
 
-// ownerOf loads a room userID owns; a private conversation has no owner.
-func (svc *chat) ownerOf(ctx context.Context, roomID, userID uint64, aProps *chatActionProps) (*types.ChatRoom, error) {
+// roomOf loads a room userID is in, and their place in it; a private
+// conversation has no roles and nothing about it changes.
+func (svc *chat) roomOf(ctx context.Context, roomID, userID uint64, aProps *chatActionProps) (*types.ChatRoom, *types.ChatMember, error) {
 	r, mine, err := svc.memberOf(ctx, svc.store, roomID, userID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	aProps.setRoom(r)
 	if r.Kind != types.ChatRoomKindRoom {
-		return nil, ChatErrPrivateIsFixed()
+		return nil, nil, ChatErrPrivateIsFixed()
 	}
-	if mine.Role != types.ChatMemberOwner {
-		return nil, ChatErrNotAnOwner()
+	return r, mine, nil
+}
+
+// mayChangePeople holds that mine may add people to their room and remove
+// its members: an owner or a moderator, where the instance lets rooms change
+// their people.
+func (svc *chat) mayChangePeople(mine *types.ChatMember) error {
+	if !chatModerates(mine.Role) {
+		return ChatErrNotAModerator()
 	}
-	return r, nil
+	if svc.messaging().RoomPeopleFixed {
+		return ChatErrRoomPeopleFixed()
+	}
+	return nil
+}
+
+// messaging is the instance's messaging settings; none read, the defaults.
+func (svc *chat) messaging() (out chatMessagingSettings) {
+	if svc.settings == nil {
+		return
+	}
+	m := svc.settings.Messaging
+	return chatMessagingSettings{RoomNameFixed: m.RoomNameFixed, RoomPeopleFixed: m.RoomPeopleFixed, RoomAssistant: m.RoomAssistant}
+}
+
+// chatMessagingSettings is what the instance fixes for every room.
+type chatMessagingSettings struct {
+	RoomNameFixed   bool
+	RoomPeopleFixed bool
+	RoomAssistant   bool
+}
+
+// chatModerates is whether a role renames a room and changes its people.
+func chatModerates(role string) bool {
+	return role == types.ChatMemberOwner || role == types.ChatMemberModerator
 }
 
 // checkPeople holds that everyone in ids but the caller is a person who can
@@ -1106,6 +1233,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		}
 	}
 
+	fixed := svc.messaging()
 	for _, r := range rooms {
 		v := &types.ChatRoomView{ChatRoom: r, Members: byRoom[r.ID], LastMessage: svc.settled(last[r.LastMessageID])}
 		mine := v.People().FindByUserID(me)
@@ -1114,13 +1242,16 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		}
 		sort.SliceStable(v.Members, func(i, j int) bool { return v.Members[i].CreatedAt.Before(v.Members[j].CreatedAt) })
 
-		owns := r.Kind == types.ChatRoomKindRoom && mine.Role == types.ChatMemberOwner
+		room := r.Kind == types.ChatRoomKindRoom
+		owns := room && mine.Role == types.ChatMemberOwner
+		moderates := room && chatModerates(mine.Role)
 		v.LastReadSeq = mine.LastReadSeq
 		v.Unread = max(r.LastSeq-mine.LastReadSeq, 0)
-		v.CanUpdate = owns
-		v.CanManageMembers = owns
-		v.CanSetAssistant = owns && svc.ac.CanManageChatRoomAssistant(ctx)
-		v.CanLeave = r.Kind == types.ChatRoomKindRoom
+		v.CanUpdate = moderates && !fixed.RoomNameFixed
+		v.CanManageMembers = moderates && !fixed.RoomPeopleFixed
+		v.CanSetRoles = owns
+		v.CanSetAssistant = owns && fixed.RoomAssistant
+		v.CanLeave = room
 		out = append(out, v)
 	}
 	return out, nil

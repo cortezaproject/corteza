@@ -26,6 +26,8 @@ props:
     type: string
   - name: attachmentID
     type: uint64
+  - name: role
+    type: string
 
 actions:
   - action: createRoom
@@ -47,6 +49,10 @@ actions:
   - action: leave
     title: "Leave a room"
     log: "left {{room}}"
+
+  - action: setMemberRole
+    title: "Give a person a role in a room"
+    log: "made user {{userID}} {{role}} of {{room}}"
 
   - action: postMessage
     title: "Post a message"
@@ -86,7 +92,7 @@ actions:
 
 errors:
   - error: notAllowedToSetAssistant
-    message: "your access does not include choosing a room's assistant"
+    message: "rooms on this instance answer with the instance's assistant"
     severity: warning
 
   - error: unknownAssistant
@@ -118,7 +124,31 @@ errors:
     severity: warning
 
   - error: notAnOwner
-    message: "only an owner of this room can rename it or change who is in it"
+    message: "only an owner of this room can do this"
+    severity: warning
+
+  - error: notAModerator
+    message: "only an owner or a moderator of this room can do this"
+    severity: warning
+
+  - error: lastOwner
+    message: "a room keeps at least one owner; make someone else an owner first"
+    severity: warning
+
+  - error: notInRoom
+    message: "that person is not in this room"
+    severity: warning
+
+  - error: invalidRole
+    message: "a person in a room is an owner, a moderator or a member"
+    severity: warning
+
+  - error: roomNameFixed
+    message: "rooms on this instance keep the name and icon they were started with"
+    severity: warning
+
+  - error: roomPeopleFixed
+    message: "rooms on this instance keep the people they were started with"
     severity: warning
 
   - error: missingName

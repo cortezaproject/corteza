@@ -934,7 +934,7 @@ messaging:
         other: The assistant set now, which is not among the active assistants listed here
         shipped: "{'@'}Human Assistant, as shipped"
       context:
-        description: Between 0 and 100. With 0 it reads only the message that tags it. A room can set its own.
+        description: Between 0 and 100. With 0 it reads only the message that tags it. A room's owners can set their own where rooms may choose their assistant.
         label: Earlier messages it is given
       description: Tagging {'@'}Human in a room or a private conversation asks an assistant, which answers there for everyone in it. It never changes data there, since nobody can approve it.
       enabled:
@@ -958,10 +958,22 @@ messaging:
         description: Off hides Messaging for everyone and keeps every conversation as it is.
         label: Messaging is on
       title: Messaging
+    rooms:
+      assistant:
+        description: Off, every room answers with the default assistant above. On, a room's owners choose.
+        label: Rooms choose their own assistant
+      description: What a room's owners and moderators may change about it. A switch turned off holds in every room, whatever role anyone has there.
+      name:
+        description: Off, a room keeps the name and icon it was started with.
+        label: Rooms change their name and icon
+      people:
+        description: Off, a room keeps the people it was started with. Anyone can still leave.
+        label: Rooms change their people
+      title: What rooms may change
     starting:
-      description: Set per role in Permissions. Everyone signed in may start rooms and private conversations until you deny it to a role there; nobody chooses a room's assistant until you allow it.
+      description: Set per role in Permissions. Everyone signed in may start rooms and private conversations until you deny it to a role there.
       open: Open in Permissions
-      title: Who may start conversations and choose assistants
+      title: Who may start conversations
     title: Messaging
 labels:
   editor:
