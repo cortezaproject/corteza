@@ -48,6 +48,10 @@ var packageKinds = []packageKind{
 			SubWorkflow: filter.StateInclusive,
 		})
 		x.workflowIDs = set.IDs()
+		// a credential a step holds stays on this instance
+		for _, wf := range set {
+			wf.WithoutSecrets()
+		}
 		return set, err
 	}, func(ctx context.Context, s store.Storer, res *automationTypes.Workflow) error {
 		return store.CreateAutomationWorkflow(ctx, s, res)
@@ -71,6 +75,9 @@ var packageKinds = []packageKind{
 			Deleted:   filter.StateExcluded,
 			Disabled:  filter.StateInclusive,
 		})
+		for _, a := range set {
+			a.WithoutSecrets()
+		}
 		return set, err
 	}, func(ctx context.Context, s store.Storer, res *automationTypes.NgAutomation) error {
 		return store.CreateAutomationNgAutomation(ctx, s, res)

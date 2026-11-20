@@ -180,6 +180,9 @@ func importCreateOp(rt string) (op, component string) {
 // importRefused names the resource and the operation it would have needed.
 func importRefused(n *envoyx.Node, op string) error {
 	what := strings.TrimPrefix(strings.TrimPrefix(n.ResourceType, "corteza::system:"), "corteza::automation:")
+	if n.ResourceType == automationTypes.NgAutomationResourceType {
+		what = "TAQ"
+	}
 	if len(n.Identifiers.Slice) > 0 {
 		what += " " + strconv.Quote(n.Identifiers.Slice[0])
 	}
@@ -350,6 +353,9 @@ func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, 
 			} else if !can("workflow.create", rbac.NewResource(automationTypes.ComponentRbacResource())) {
 				return importRefused(n, "workflow.create")
 			}
+			if err = runAsAllowed(ctx, s, n); err != nil {
+				return err
+			}
 
 		case n.ResourceType == automationTypes.NgAutomationResourceType:
 			if err := taqAllowed(ctx, s, n, can); err != nil {
@@ -419,9 +425,23 @@ func taqAllowed(ctx context.Context, s store.Storer, n *envoyx.Node, can func(st
 		return importRefused(n, "ng-automation.create")
 	}
 
+	return runAsAllowed(ctx, s, n)
+}
+
+// runAsAllowed refuses a workflow or TAQ that runs as someone other than the
+// caller, unless the caller may impersonate that user: the right the
+// workflow and TAQ services ask for when one is saved by hand to run as
+// another user, or changed while it does
+func runAsAllowed(ctx context.Context, s store.Storer, n *envoyx.Node) error {
 	u, err := automationEnvoy.RunAsUser(ctx, s, n)
 	if err != nil {
 		return err
+	}
+	if _, named := n.References["RunAs"]; u == nil && !named {
+		// a run-as the file gives by ID alone
+		if wf, ok := n.Resource.(*automationTypes.Workflow); ok && wf.RunAs != 0 {
+			u = &systemTypes.User{ID: wf.RunAs}
+		}
 	}
 	if u != nil && u.ID != auth.GetIdentityFromContext(ctx).Identity() && !systemService.DefaultAccessControl.CanImpersonateUser(ctx, u) {
 		return importRefused(n, "impersonate on the user it runs as")

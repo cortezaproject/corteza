@@ -182,3 +182,27 @@ func TestWorkflowImportNeedsPermissions(t *testing.T) {
 	msg = h.wfTransferPost("/workflows/import/check", "namespace:\n  crm: { name: CRM }\n", nil, nil)
 	h.a.Equal("workflow.errors.importInvalidFile", msg)
 }
+
+// Updating a workflow that runs as somebody else replaces its steps, which
+// takes impersonate on them, as saving it by hand does, even when the file
+// keeps the same run-as user
+func TestWorkflowImportUpdateRunningAsSomebodyElseNeedsImpersonate(t *testing.T) {
+	h := newHelper(t)
+	h.clearTransfer()
+	bot := h.repoMakeRunAsUser()
+
+	h.noError(store.CreateAutomationWorkflow(context.Background(), service.DefaultStore, &types.Workflow{
+		ID: id.Next(), Handle: "wf_bot", Enabled: true, RunAs: bot.ID, Meta: &types.WorkflowMeta{Name: "Runs as the bot"},
+	}))
+	helpers.AllowMe(h, types.ComponentRbacResource(), "workflow.create")
+	helpers.AllowMe(h, types.WorkflowRbacResource(0), "update", "triggers.manage")
+
+	file := fmt.Sprintf("workflow:\n  - handle: wf_bot\n    enabled: true\n    runAs: %s\n    meta: { name: Changed }\n", bot.Email)
+	msg := h.wfTransferPost("/workflows/import/run", file, nil, nil)
+	h.a.Equal("workflow.errors.importNotAllowedToSetRunAs", msg)
+	h.a.Equal("Runs as the bot", h.transferWorkflows()[0].Meta.Name, "nothing is written")
+
+	helpers.AllowMe(h, bot.RbacResource(), "impersonate")
+	h.a.Empty(h.wfTransferPost("/workflows/import/run", file, nil, nil))
+	h.a.Equal("Changed", h.transferWorkflows()[0].Meta.Name)
+}

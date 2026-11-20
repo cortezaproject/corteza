@@ -39,6 +39,8 @@ func TestBundleImportTAQRights(t *testing.T) {
 		plan := h.bundleImportPlan(sessionID, nil)
 		h.a.NotEmpty(plan.Refusals)
 		h.a.Contains(plan.Refusals[0], "ng-automation.create")
+		h.a.Contains(plan.Refusals[0], `TAQ "imp_taq"`, "the refusal names the kind as people know it")
+		h.a.NotContains(plan.Refusals[0], `ng-automation "`)
 
 		helpers.AllowMe(h, automationTypes.ComponentRbacResource(), "ng-automation.create")
 		plan = h.bundleImportPlan(sessionID, nil)

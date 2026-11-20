@@ -104,6 +104,18 @@
               @click="onRunClick"
             />
           </template>
+          <template v-if="mayExport">
+            <Divider layout="vertical" class="!m-0" />
+            <Button
+              :label="$t('general.export')"
+              icon="pi pi-download"
+              severity="secondary"
+              outlined
+              size="small"
+              data-test-id="taq-export"
+              @click="openExport('taq', stored, editor.name.value)"
+            />
+          </template>
           <template v-if="issues.all.length">
             <Divider layout="vertical" class="!m-0" />
             <Button
@@ -561,6 +573,14 @@
     />
 
     <!-- General Config Modal -->
+    <ExportDialog
+      v-model:visible="exportOpen"
+      kind="taq"
+      :select="exportSelect"
+      :name="exportName"
+      :unsaved="editor.isDirty.value"
+    />
+
     <TaqConfigModal
       v-model:visible="showConfigDialog"
       mode="edit"
@@ -638,6 +658,9 @@ import StepNode from '@/sections/taq/components/flow/StepNode.vue'
 import TriggerNode from '@/sections/taq/components/flow/TriggerNode.vue'
 import RunModal from '@/sections/taq/components/builder/RunModal.vue'
 import TaqConfigModal from '@/sections/taq/components/common/TaqConfigModal.vue'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { mayExportTAQ } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 
 const route = useRoute()
 
@@ -657,6 +680,22 @@ const router = useRouter()
 const store = useAutomationStore()
 const $AutomationAPI = inject('$AutomationAPI')
 const editor = useFlowEditor()
+
+// The export of the TAQ as last saved: its handle and project as they stood
+// when the builder last held no unsaved change
+const stored = ref({})
+watch(
+  () => {
+    const { automationID, handle, projectID } = editor.automation.value
+    return [editor.isDirty.value, automationID, handle, projectID]
+  },
+  ([dirty, automationID, handle, projectID]) => {
+    if (!dirty) stored.value = { automationID, handle, projectID }
+  },
+  { immediate: true },
+)
+const { exportOpen, exportSelect, exportName, openExport } = useTransfer()
+const mayExport = computed(() => editor.isSaved.value && mayExportTAQ(stored.value))
 
 // Who else has this TAQ open, for the topbar pill.
 usePresence(

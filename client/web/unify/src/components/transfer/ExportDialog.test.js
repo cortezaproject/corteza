@@ -159,8 +159,8 @@ describe('ExportDialog', () => {
     })
   })
 
-  it('says what stays behind for a TAQ and an application, and for nothing else', async () => {
-    for (const kind of ['taq', 'application']) {
+  it('says what stays behind for a workflow, a TAQ and an application, and for nothing else', async () => {
+    for (const kind of ['workflow', 'taq', 'application']) {
       const w = mountDialog({ kind, select: [`${kind}:x`] })
       await open(w)
       expect(w.get('[data-test-id="export-secrets"]').text()).toBe(
@@ -208,6 +208,18 @@ describe('ExportDialog', () => {
     const w = mountDialog()
     await open(w)
     expect(w.find('[data-test-id="export-unportable"]').exists()).toBe(false)
+  })
+
+  it('says it holds what was last saved only when the editor has unsaved changes', async () => {
+    const dirty = mountDialog({ kind: 'taq', select: ['taq:x'], unsaved: true })
+    await open(dirty)
+    expect(dirty.get('[data-test-id="export-unsaved"]').text()).toBe(
+      'general.transfer.export.unsaved',
+    )
+
+    const clean = mountDialog({ kind: 'taq', select: ['taq:x'] })
+    await open(clean)
+    expect(clean.find('[data-test-id="export-unsaved"]').exists()).toBe(false)
   })
 
   it('asks again when the depth changes', async () => {

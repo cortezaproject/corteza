@@ -10,9 +10,11 @@ import (
 	"strings"
 	"time"
 
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
@@ -647,6 +649,12 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 		return nil, err
 	}
 
+	if target != nil {
+		if err = keepPackageSecrets(ctx, svc.store, target, sets); err != nil {
+			return nil, err
+		}
+	}
+
 	// The package's own copy, repointed at this instance before it is loaded
 	src := pkg.Project.Clone()
 	srcNs := pkg.Namespace.Clone()
@@ -836,6 +844,54 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 	}
 
 	return &ProjectPackageResult{Project: rev, Needs: needs, FilesNotCarried: filesNotCarried, PageFilesNotCarried: pageFilesNotCarried}, nil
+}
+
+// keepPackageSecrets gives each credential the package's workflows and TAQs
+// leave out the value the version it follows holds, in the workflow or TAQ of
+// the same handle and the step of the same ID; a project of its own starts
+// without them
+func keepPackageSecrets(ctx context.Context, s store.Storer, target *types.Project, sets map[string]any) error {
+	ww, _, err := store.SearchAutomationWorkflows(ctx, s, automationTypes.WorkflowFilter{
+		ProjectID:   target.ID,
+		Deleted:     filter.StateExcluded,
+		Disabled:    filter.StateInclusive,
+		SubWorkflow: filter.StateInclusive,
+	})
+	if err != nil {
+		return err
+	}
+	workflows := make(map[string]*automationTypes.Workflow, len(ww))
+	for _, wf := range ww {
+		if wf.Handle != "" {
+			workflows[strings.ToLower(wf.Handle)] = wf
+		}
+	}
+	for _, wf := range sets["workflows"].([]*automationTypes.Workflow) {
+		if stored := workflows[strings.ToLower(wf.Handle)]; wf.Handle != "" && stored != nil {
+			wf.KeepSecrets(stored)
+		}
+	}
+
+	aa, _, err := store.SearchAutomationNgAutomations(ctx, s, automationTypes.NgAutomationFilter{
+		ProjectID: target.ID,
+		Deleted:   filter.StateExcluded,
+		Disabled:  filter.StateInclusive,
+	})
+	if err != nil {
+		return err
+	}
+	taqs := make(map[string]*automationTypes.NgAutomation, len(aa))
+	for _, a := range aa {
+		if a.Handle != "" {
+			taqs[strings.ToLower(a.Handle)] = a
+		}
+	}
+	for _, a := range sets["automations"].([]*automationTypes.NgAutomation) {
+		if stored := taqs[strings.ToLower(a.Handle)]; a.Handle != "" && stored != nil {
+			a.KeepSecrets(stored)
+		}
+	}
+	return nil
 }
 
 // newPackageStore opens an empty store in memory that lives until closed.

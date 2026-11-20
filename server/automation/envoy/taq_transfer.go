@@ -340,7 +340,7 @@ func (ti *TAQImport) Settle(ctx context.Context, s store.Storer, nodes envoyx.No
 			}
 			a.UpdatedAt = &now
 			a.UpdatedBy = userID
-			keepSecrets(a, ex)
+			a.KeepSecrets(ex)
 		} else {
 			if a.ID, err = e.newID(ctx, s); err != nil {
 				return

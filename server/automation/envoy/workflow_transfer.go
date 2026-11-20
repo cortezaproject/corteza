@@ -729,6 +729,7 @@ func (wi *WorkflowImport) Settle(ctx context.Context, s store.Storer, userID uin
 			if userID > 0 {
 				wf.UpdatedBy = userID
 			}
+			wf.KeepSecrets(ex)
 
 			var tt types.TriggerSet
 			if tt, err = workflowTriggers(ctx, s, ex.ID); err != nil {

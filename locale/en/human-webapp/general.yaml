@@ -700,7 +700,9 @@ transfer:
       role: The role and its permission rules on what this file holds. Its members stay behind, and nothing else comes along with it.
     secrets:
       application: Who the application is shared with and its public key stay behind.
-      taq: Passwords, tokens and authorisation headers in its HTTP steps stay behind.
+      taq: Credentials written into its steps stay behind, such as the token, password and authorisation headers of an HTTP request and the secret of a JWT or OAuth2 step.
+      workflow: Credentials written into its steps stay behind, such as the token, password and authorisation headers of an HTTP request and the secret of a JWT or OAuth2 step.
+    unsaved: Changes you have not saved are not in this file. It holds what was last saved.
     unportable: This export keeps {count} ID it could not write by name. Another instance refuses it unless it has the same ID. | This export keeps {count} IDs it could not write by name. Another instance refuses them unless it has the same IDs.
     unportableItem: "{kind} {id}, in {where}"
     holds: Resources in this export ({n} of {m})

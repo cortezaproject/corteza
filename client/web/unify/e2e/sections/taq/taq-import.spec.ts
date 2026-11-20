@@ -28,9 +28,10 @@ async function openList(page: Page) {
 
 test.describe.serial('TAQ export and import', () => {
   let file = ''
+  let taqID = ''
 
   test.beforeAll(async ({ api }) => {
-    await api.automation('ngAutomationCreate', {
+    const created = await api.automation('ngAutomationCreate', {
       handle: HANDLE,
       meta: { short: NAME, description: '' },
       enabled: true,
@@ -50,6 +51,7 @@ test.describe.serial('TAQ export and import', () => {
       ],
       paths: [{ parentID: '1', childID: '2' }],
     })
+    taqID = created.automationID
   })
 
   test.afterAll(async ({ api }) => {
@@ -81,6 +83,17 @@ test.describe.serial('TAQ export and import', () => {
     expect(bundle.suggestedFilename()).toMatch(/\.zip$/)
     file = testInfo.outputPath('taq.zip')
     await bundle.saveAs(file)
+  })
+
+  test('the builder exports the TAQ that is open in it', async ({ page }, testInfo) => {
+    await page.goto(`/taq/builder/${taqID}`)
+    await page.locator(tid('taq-export')).click()
+
+    const dialog = page.locator(tid('export-dialog'))
+    await expect(dialog.locator(`[data-part="hold"][data-handle="${HANDLE}"]`)).toBeVisible()
+    await expect(dialog.locator(tid('export-unsaved'))).toHaveCount(0)
+    await expect(page.locator(tid('export-submit'))).toBeEnabled()
+    await page.screenshot({ path: testInfo.outputPath('taq-builder-export.png') })
   })
 
   test('the bundle comes back in as a copy next to the TAQ that is here', async ({

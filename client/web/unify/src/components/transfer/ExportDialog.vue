@@ -7,6 +7,13 @@
     @update:visible="onVisible"
   >
     <div class="flex flex-col gap-5">
+      <p
+        v-if="unsaved"
+        class="m-0 text-description whitespace-normal break-words"
+        data-test-id="export-unsaved"
+      >
+        {{ t(`${P}.unsaved`) }}
+      </p>
       <CInputChoices
         v-if="depthOptions.length > 1"
         v-model="depth"
@@ -164,6 +171,8 @@ const props = defineProps({
   kind: { type: String, required: true },
   select: { type: Array, default: () => [] },
   name: { type: String, default: '' },
+  // The editor it is opened from holds changes not yet saved
+  unsaved: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:visible'])
@@ -188,7 +197,7 @@ const DEPTHS = {
 const ONLY = ['role']
 
 // The kinds whose credentials and sharing an export leaves behind, said once
-const SECRETS = ['application', 'taq']
+const SECRETS = ['application', 'taq', 'workflow']
 
 const $ComposeAPI = inject('$ComposeAPI')
 const { t, te } = useI18n()

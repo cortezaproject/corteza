@@ -180,10 +180,9 @@ func (ctrl Workflow) authorizeWorkflowImport(ctx context.Context, plan []automat
 			}
 		}
 
+		// an update replaces the steps, which takes the same right as
+		// making the workflow run as them, as saving it by hand does
 		if p.RunAs == 0 || p.RunAs == caller {
-			continue
-		}
-		if p.Action == "update" && p.Existing != nil && p.Existing.RunAs == p.RunAs {
 			continue
 		}
 		if !ctrl.ac.CanImpersonateUser(ctx, &sysTypes.User{ID: p.RunAs}) {

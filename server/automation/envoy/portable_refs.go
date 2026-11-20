@@ -324,6 +324,9 @@ func equalityOp(op string) bool {
 }
 
 func kindLabel(kind string) string {
+	if kind == types.NgAutomationResourceType {
+		return "taq"
+	}
 	if i := strings.LastIndex(kind, ":"); i >= 0 {
 		return kind[i+1:]
 	}

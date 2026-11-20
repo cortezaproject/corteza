@@ -980,3 +980,96 @@ func (c pageCopyingSourceCloner) CloneFromSourceWithIDs(ctx context.Context, src
 	}
 	return ns, ids, nil
 }
+
+// A package leaves the credentials its workflows' and TAQs' steps hold
+// behind; installed as the next version of a project it gets back the ones
+// that version's predecessor holds, and as a project of its own it has none
+func TestProjectPackage_LeavesStepCredentials(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	fx, _ := seedPackageSource(t, s)
+
+	bearer := func(v string) []*automationTypes.Expr {
+		return []*automationTypes.Expr{
+			{Target: "url", Type: "String", Value: "https://example.com/hook"},
+			{Target: "headerAuthBearer", Type: "String", Value: v},
+		}
+	}
+	require.NoError(t, store.CreateAutomationWorkflow(ctx, s, &automationTypes.Workflow{
+		ID: nextID(), ProjectID: fx.parent.ID, Handle: "posts-out", Meta: &automationTypes.WorkflowMeta{Name: "Posts out"}, CreatedAt: *now(),
+		Steps: automationTypes.WorkflowStepSet{{ID: 7, Kind: automationTypes.WorkflowStepKindFunction, Ref: "httpRequestSend", Arguments: bearer("package-wf-bearer")}},
+	}))
+	require.NoError(t, store.CreateAutomationNgAutomation(ctx, s, &automationTypes.NgAutomation{
+		ID: nextID(), ProjectID: fx.parent.ID, Handle: "posts-out-taq", Meta: &automationTypes.NgAutomationMeta{Short: "Posts out"}, CreatedAt: *now(),
+		Steps: automationTypes.NgAutomationStepSet{{ID: 8, Handle: "post", Kind: "function", Ref: "httpRequestSend", Arguments: bearer("package-taq-bearer")}},
+	}))
+
+	svc := &project{store: s, ac: permissiveProjectAccess{}, services: &projectServices{}}
+	exported, err := svc.ExportPackage(ctx, fx.parent.ID)
+	require.NoError(t, err)
+	doc, err := json.Marshal(exported)
+	require.NoError(t, err)
+	require.Contains(t, string(doc), "posts-out")
+	require.NotContains(t, string(doc), "package-wf-bearer", "a workflow's credential stays")
+	require.NotContains(t, string(doc), "package-taq-bearer", "a TAQ's credential stays")
+
+	stepArg := func(args []*automationTypes.Expr) any {
+		for _, a := range args {
+			if a.ArgKey() == "headerAuthBearer" {
+				return a.Value
+			}
+		}
+		return "missing"
+	}
+	installed := func(ts store.Storer, projectID uint64) (wf, taq any) {
+		ww, _, err := store.SearchAutomationWorkflows(ctx, ts, automationTypes.WorkflowFilter{ProjectID: projectID, Disabled: filter.StateInclusive, SubWorkflow: filter.StateInclusive})
+		require.NoError(t, err)
+		for _, w := range ww {
+			if w.Handle == "posts-out" {
+				wf = stepArg(w.Steps[0].Arguments)
+			}
+		}
+		aa, _, err := store.SearchAutomationNgAutomations(ctx, ts, automationTypes.NgAutomationFilter{ProjectID: projectID, Disabled: filter.StateInclusive})
+		require.NoError(t, err)
+		for _, a := range aa {
+			if a.Handle == "posts-out-taq" {
+				taq = stepArg(a.Steps[0].Arguments)
+			}
+		}
+		return
+	}
+
+	t.Run("the next version gets back the ones its project holds", func(t *testing.T) {
+		target, ts := newPackageTargetService(t)
+		seedPackageTarget(t, ts, doc)
+		live := seedRevisionProject(t, ts, "live-with-credentials")
+		require.NoError(t, store.CreateAutomationWorkflow(ctx, ts, &automationTypes.Workflow{
+			ID: nextID(), ProjectID: live.ID, Handle: "posts-out", Meta: &automationTypes.WorkflowMeta{Name: "Posts out"}, CreatedAt: *now(),
+			Steps: automationTypes.WorkflowStepSet{{ID: 7, Kind: automationTypes.WorkflowStepKindFunction, Ref: "httpRequestSend", Arguments: bearer("wf-here")}},
+		}))
+		require.NoError(t, store.CreateAutomationNgAutomation(ctx, ts, &automationTypes.NgAutomation{
+			ID: nextID(), ProjectID: live.ID, Handle: "posts-out-taq", Meta: &automationTypes.NgAutomationMeta{Short: "Posts out"}, CreatedAt: *now(),
+			Steps: automationTypes.NgAutomationStepSet{{ID: 8, Handle: "post", Kind: "function", Ref: "httpRequestSend", Arguments: bearer("taq-here")}},
+		}))
+
+		pkg := &ProjectPackage{}
+		require.NoError(t, json.Unmarshal(doc, pkg))
+		res, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(nextID())), ProjectPackageInstall{Package: pkg, ProjectID: live.ID})
+		require.NoError(t, err)
+		wf, taq := installed(ts, res.Project.ID)
+		require.Equal(t, "wf-here", wf)
+		require.Equal(t, "taq-here", taq)
+	})
+
+	t.Run("a project of its own has none", func(t *testing.T) {
+		target, ts := newPackageTargetService(t)
+		seedPackageTarget(t, ts, doc)
+		pkg := &ProjectPackage{}
+		require.NoError(t, json.Unmarshal(doc, pkg))
+		res, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(nextID())), ProjectPackageInstall{Package: pkg})
+		require.NoError(t, err)
+		wf, taq := installed(ts, res.Project.ID)
+		require.Nil(t, wf)
+		require.Nil(t, taq)
+	})
+}

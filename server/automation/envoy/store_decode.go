@@ -107,6 +107,9 @@ func (d StoreDecoder) extendedWorkflowDecoder(ctx context.Context, s store.Store
 	for _, b := range base {
 		wf := b.Resource.(*types.Workflow)
 
+		// a credential a step holds stays on this instance
+		wf.WithoutSecrets()
+
 		rewritten, err := portableWorkflowSteps(ctx, s, wf)
 		if err != nil {
 			return nil, err
