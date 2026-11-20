@@ -787,13 +787,13 @@ refused, in the console and on the server.
    on **Namespaces** or in its settings. A module, a page and a chart have the
    same **Export** on their own screens.
 2. The dialog shows what the file will hold before it is written:
-   * **How much goes in**. For a namespace: **Just the namespace** (its name
+   * **What is exported**. For a namespace: **Just the namespace** (its name
      and settings, nothing inside it), **The namespace and everything in it**
      (its modules, pages and charts), or **The namespace and what it is
      connected to** (also the workflows that run on its modules; the
      default). For a module, page or chart: only that resource, the resource
      **with what it needs** (the default), or **its whole namespace**;
-   * **Goes into the file**: every resource, by kind and name. Untick one to
+   * **Resources in this export**: every resource, by kind and name. Untick one to
      leave it out;
    * **The target must already have**: what the file refers to and does not
      carry, including anything you left out;
