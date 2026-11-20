@@ -1909,6 +1909,18 @@ Small faces at the end of a message show who in the conversation has read up
 to it: each person's face sits at the last message they have read, and moves
 as they read on. Your own face is not shown to you.
 
+### Replies
+
+**Reply** in a message's hover bar answers that message. Your reply shows
+the start of the message it answers above its own text, as that message is
+now: edited, it shows the new text, and deleted, it says "Message deleted".
+Clicking it goes back to the original, loading older messages to reach it.
+
+Whoever wrote the message you reply to is told as if you had mentioned
+them: the reply is marked for them, their bell says you replied to them,
+and they get an email if it is still unread after 10 minutes. Nobody is told
+of a reply to their own message, or to an @Human answer.
+
 ### Reactions
 
 Anyone in a conversation can react to a message with an emoji. A message
