@@ -50,26 +50,6 @@ func (m AuthClient) LabelResourceID() uint64 {
 	return m.ID
 }
 
-func (m *Report) SetLabel(key string, value labelTypes.LabelValue) {
-	if m.Labels == nil {
-		m.Labels = make(map[string]labelTypes.LabelValue)
-	}
-
-	m.Labels[key] = value
-}
-
-func (m Report) GetLabels() map[string]labelTypes.LabelValue {
-	return m.Labels
-}
-
-func (Report) LabelResourceKind() string {
-	return "report"
-}
-
-func (m Report) LabelResourceID() uint64 {
-	return m.ID
-}
-
 func (m *Role) SetLabel(key string, value labelTypes.LabelValue) {
 	if m.Labels == nil {
 		m.Labels = make(map[string]labelTypes.LabelValue)

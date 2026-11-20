@@ -121,7 +121,6 @@ func cleanup(t *testing.T) {
 		store.TruncateApigwFilters(ctx, defaultStore),
 		store.TruncateAuthClients(ctx, defaultStore),
 		store.TruncateQueues(ctx, defaultStore),
-		store.TruncateReports(ctx, defaultStore),
 		store.TruncateRoles(ctx, defaultStore),
 		store.TruncateTemplates(ctx, defaultStore),
 		store.TruncateUsers(ctx, defaultStore),

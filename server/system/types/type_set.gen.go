@@ -20,7 +20,6 @@ type (
 	QueueMessageSet                []*QueueMessage
 	ReminderSet                    []*Reminder
 	NotificationSet                []*Notification
-	ReportSet                      []*Report
 	ResourceTranslationSet         []*ResourceTranslation
 	RoleSet                        []*Role
 	RoleMemberSet                  []*RoleMember
@@ -587,50 +586,6 @@ func (set NotificationSet) FindByID(ID uint64) *Notification {
 }
 
 func (set NotificationSet) IDs() (IDs []uint64) {
-	IDs = make([]uint64, len(set))
-
-	for i := range set {
-		IDs[i] = set[i].ID
-	}
-
-	return
-}
-
-func (set ReportSet) Walk(w func(*Report) error) (err error) {
-	for i := range set {
-		if err = w(set[i]); err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-func (set ReportSet) Filter(f func(*Report) (bool, error)) (out ReportSet, err error) {
-	var ok bool
-	out = ReportSet{}
-	for i := range set {
-		if ok, err = f(set[i]); err != nil {
-			return
-		} else if ok {
-			out = append(out, set[i])
-		}
-	}
-
-	return
-}
-
-func (set ReportSet) FindByID(ID uint64) *Report {
-	for i := range set {
-		if set[i].ID == ID {
-			return set[i]
-		}
-	}
-
-	return nil
-}
-
-func (set ReportSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

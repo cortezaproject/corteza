@@ -140,8 +140,6 @@ func (ye *yamlEncoder) Prepare(ctx context.Context, ee ...*envoy.ResourceState) 
 			err = f(applicationFromResource(res, ye.cfg), e)
 		case *resource.APIGateway:
 			err = f(apiGatewayFromResource(res, ye.cfg), e)
-		case *resource.Report:
-			err = f(reportFromResource(res, ye.cfg), e)
 		case *resource.Setting:
 			err = f(settingFromResource(res, ye.cfg), e)
 		case *resource.RbacRule:

@@ -6,6 +6,6 @@ import (
 	"github.com/crusttech/human/server/store"
 )
 
-func testResourceTranslations(t *testing.T, s store.Reports) {
+func testResourceTranslations(t *testing.T, s store.ResourceTranslations) {
 	t.Skip("@todo")
 }

@@ -140,7 +140,6 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ApigwRouteRbacResource(0)),
 		rbac.NewResource(types.AuthClientRbacResource(0)),
 		rbac.NewResource(types.QueueRbacResource(0)),
-		rbac.NewResource(types.ReportRbacResource(0)),
 		rbac.NewResource(types.RoleRbacResource(0)),
 		rbac.NewResource(types.UserGroupRbacResource(0)),
 		rbac.NewResource(types.TemplateRbacResource(0)),
@@ -271,26 +270,6 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.QueueResourceType,
 			"any":  types.QueueRbacResource(0),
 			"op":   "queue.write",
-		},
-		{
-			"type": types.ReportResourceType,
-			"any":  types.ReportRbacResource(0),
-			"op":   "read",
-		},
-		{
-			"type": types.ReportResourceType,
-			"any":  types.ReportRbacResource(0),
-			"op":   "update",
-		},
-		{
-			"type": types.ReportResourceType,
-			"any":  types.ReportRbacResource(0),
-			"op":   "delete",
-		},
-		{
-			"type": types.ReportResourceType,
-			"any":  types.ReportRbacResource(0),
-			"op":   "run",
 		},
 		{
 			"type": types.RoleResourceType,
@@ -1010,16 +989,6 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
-			"op":   "report.create",
-		},
-		{
-			"type": types.ComponentResourceType,
-			"any":  types.ComponentRbacResource(),
-			"op":   "reports.search",
-		},
-		{
-			"type": types.ComponentResourceType,
-			"any":  types.ComponentRbacResource(),
 			"op":   "reminder.assign",
 		},
 		{
@@ -1561,34 +1530,6 @@ func (svc accessControl) CanReadQueueOnQueue(ctx context.Context, r *types.Queue
 // This function is auto-generated
 func (svc accessControl) CanWriteQueueOnQueue(ctx context.Context, r *types.Queue) bool {
 	return svc.can(ctx, "queue.write", r)
-}
-
-// CanReadReport checks if current user can read report
-//
-// This function is auto-generated
-func (svc accessControl) CanReadReport(ctx context.Context, r *types.Report) bool {
-	return svc.can(ctx, "read", r)
-}
-
-// CanUpdateReport checks if current user can update report
-//
-// This function is auto-generated
-func (svc accessControl) CanUpdateReport(ctx context.Context, r *types.Report) bool {
-	return svc.can(ctx, "update", r)
-}
-
-// CanDeleteReport checks if current user can delete report
-//
-// This function is auto-generated
-func (svc accessControl) CanDeleteReport(ctx context.Context, r *types.Report) bool {
-	return svc.can(ctx, "delete", r)
-}
-
-// CanRunReport checks if current user can run report
-//
-// This function is auto-generated
-func (svc accessControl) CanRunReport(ctx context.Context, r *types.Report) bool {
-	return svc.can(ctx, "run", r)
 }
 
 // CanReadRole checks if current user can read role
@@ -2617,22 +2558,6 @@ func (svc accessControl) CanSearchTemplates(ctx context.Context) bool {
 	return svc.can(ctx, "templates.search", r)
 }
 
-// CanCreateReport checks if current user can create report
-//
-// This function is auto-generated
-func (svc accessControl) CanCreateReport(ctx context.Context) bool {
-	r := &types.Component{}
-	return svc.can(ctx, "report.create", r)
-}
-
-// CanSearchReports checks if current user can list, search or filter reports
-//
-// This function is auto-generated
-func (svc accessControl) CanSearchReports(ctx context.Context) bool {
-	r := &types.Component{}
-	return svc.can(ctx, "reports.search", r)
-}
-
 // CanAssignReminder checks if current user can  assign reminders
 //
 // This function is auto-generated
@@ -3150,8 +3075,6 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacAuthClientResourceValidator(r, oo...)
 	case types.QueueResourceType:
 		return rbacQueueResourceValidator(r, oo...)
-	case types.ReportResourceType:
-		return rbacReportResourceValidator(r, oo...)
 	case types.RoleResourceType:
 		return rbacRoleResourceValidator(r, oo...)
 	case types.UserGroupResourceType:
@@ -3267,12 +3190,6 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadQueue(ctx, svc.store, ids[0])
-	case types.ReportResourceType:
-		if hasWildcard {
-			return rbac.NewResource(types.ReportRbacResource(ids[0])), nil
-		}
-
-		return loadReport(ctx, svc.store, ids[0])
 	case types.RoleResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.RoleRbacResource(ids[0])), nil
@@ -3507,13 +3424,6 @@ func rbacResourceOperations(r string) map[string]bool {
 			"delete":      true,
 			"queue.read":  true,
 			"queue.write": true,
-		}
-	case types.ReportResourceType:
-		return map[string]bool{
-			"read":   true,
-			"update": true,
-			"delete": true,
-			"run":    true,
 		}
 	case types.RoleResourceType:
 		return map[string]bool{
@@ -3756,8 +3666,6 @@ func rbacResourceOperations(r string) map[string]bool {
 			"application.flag.global":             true,
 			"template.create":                     true,
 			"templates.search":                    true,
-			"report.create":                       true,
-			"reports.search":                      true,
 			"reminder.assign":                     true,
 			"queue.create":                        true,
 			"queues.search":                       true,
@@ -3997,51 +3905,6 @@ func rbacQueueResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for queue resource", i)
-			}
-
-			if _, err := cast.ToUint64E(pp[i]); err != nil {
-				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
-			}
-		}
-	}
-	return nil
-}
-
-// rbacReportResourceValidator checks validity of RBAC resource and operations
-//
-// # Notes
-// Can be called without operations to check for validity of resource string only
-//
-// This function is auto-generated
-func rbacReportResourceValidator(r string, oo ...string) error {
-	if !strings.HasPrefix(r, types.ReportResourceType) {
-		// expecting resource to always include path
-		return fmt.Errorf("invalid resource type")
-	}
-
-	defOps := rbacResourceOperations(r)
-	for _, o := range oo {
-		if !defOps[o] {
-			return fmt.Errorf("invalid operation '%s' for report resource", o)
-		}
-	}
-
-	const sep = "/"
-	var (
-		pp  = strings.Split(strings.Trim(r[len(types.ReportResourceType):], sep), sep)
-		prc = []string{
-			"ID",
-		}
-	)
-
-	if len(pp) != len(prc) {
-		return fmt.Errorf("invalid resource path structure")
-	}
-
-	for i := 0; i < len(pp); i++ {
-		if pp[i] != "*" {
-			if i > 0 && pp[i-1] == "*" {
-				return fmt.Errorf("invalid path wildcard level (%d) for report resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

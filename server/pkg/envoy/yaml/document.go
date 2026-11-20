@@ -5,6 +5,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/envoy"
 	"github.com/crusttech/human/server/pkg/envoy/resource"
+	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/y7s"
 	"gopkg.in/yaml.v3"
 )
@@ -21,7 +22,6 @@ type (
 		applications applicationSet
 
 		apiGateway apiGatewaySet
-		reports    reportSet
 
 		settings settingSet
 		rbac     rbacRuleSet
@@ -62,8 +62,8 @@ func (doc *Document) UnmarshalYAML(n *yaml.Node) (err error) {
 		case "apigateway", "apigw":
 			return v.Decode(&doc.apiGateway)
 
-		case "reports":
-			return v.Decode(&doc.reports)
+		case "report", "reports":
+			return envoyx.RemovedKindError(k.Value)
 
 		case "applications":
 			return v.Decode(&doc.applications)
@@ -125,15 +125,6 @@ func (doc *Document) MarshalYAML() (interface{}, error) {
 		doc.templates.configureEncoder(doc.cfg)
 
 		dn, err = encodeResource(dn, "templates", doc.templates, doc.cfg.MappedOutput, "handle")
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if doc.reports != nil && len(doc.reports) > 0 {
-		doc.reports.configureEncoder(doc.cfg)
-
-		dn, err = encodeResource(dn, "reports", doc.reports, doc.cfg.MappedOutput, "handle")
 		if err != nil {
 			return nil, err
 		}
@@ -217,9 +208,6 @@ func (doc *Document) Decode(ctx context.Context) ([]resource.Interface, error) {
 	}
 	if doc.applications != nil {
 		mm = append(mm, doc.applications)
-	}
-	if doc.reports != nil {
-		mm = append(mm, doc.reports)
 	}
 	if doc.apiGateway != nil {
 		mm = append(mm, doc.apiGateway)
@@ -315,10 +303,6 @@ func (doc *Document) addAutomationWorkflow(m *automationWorkflow) {
 
 func (doc *Document) addApiGateway(a *apiGateway) {
 	doc.apiGateway = append(doc.apiGateway, a)
-}
-
-func (doc *Document) addReport(a *report) {
-	doc.reports = append(doc.reports, a)
 }
 
 func (doc *Document) addRole(r *role) {

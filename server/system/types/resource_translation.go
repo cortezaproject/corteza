@@ -31,7 +31,7 @@ type (
 	}
 )
 
-// Value scan on ReportDataSourceSet gracefully handles conversion from NULL
+// Value stores the language as its tag
 func (l Lang) Value() (driver.Value, error) {
 	return l.String(), nil
 }

@@ -21,7 +21,6 @@ component: schema.#component & {
 		"queue-message":                queue_message
 		"reminder":                     reminder
 		"notification":                 notification
-		"report":                       report
 		"resource-translation":         resource_translation
 		"role":                         role
 		"role-member":                  role_member
@@ -121,9 +120,6 @@ component: schema.#component & {
 
 		"template.create": description:  "Create template"
 		"templates.search": description: "List, search or filter templates"
-
-		"report.create": description:  "Create report"
-		"reports.search": description: "List, search or filter reports"
 
 		"reminder.assign": description: " Assign reminders"
 

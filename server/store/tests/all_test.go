@@ -266,9 +266,6 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("reminder", func(t *testing.T) {
 		testReminders(t, s)
 	})
-	t.Run("report", func(t *testing.T) {
-		testReports(t, s)
-	})
 	t.Run("resourceActivity", func(t *testing.T) {
 		testResourceActivitys(t, s)
 	})

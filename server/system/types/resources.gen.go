@@ -20,7 +20,6 @@ const (
 	QueueMessageResourceType                = "corteza::system:queue-message"
 	ReminderResourceType                    = "corteza::system:reminder"
 	NotificationResourceType                = "corteza::system:notification"
-	ReportResourceType                      = "corteza::system:report"
 	ResourceTranslationResourceType         = "corteza::system:resource-translation"
 	RoleResourceType                        = "corteza::system:role"
 	RoleMemberResourceType                  = "corteza::system:role-member"

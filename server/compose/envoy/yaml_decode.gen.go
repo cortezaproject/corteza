@@ -201,7 +201,7 @@ func (d *auxYamlDoc) UnmarshalYAML(n *yaml.Node) (err error) {
 			aux, err = d.unmarshalYAML(kv, v)
 			d.nodes = append(d.nodes, aux...)
 			if err != nil {
-				err = errors.Wrap(err, "failed to unmarshal node")
+				return errors.Wrap(err, "failed to unmarshal node")
 			}
 		}
 		return nil

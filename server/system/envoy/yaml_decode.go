@@ -16,6 +16,8 @@ func (d *auxYamlDoc) unmarshalYAML(k string, n *yaml.Node) (out envoyx.NodeSet, 
 	switch k {
 	case "settings", "setting":
 		out, err = d.unmarshalSettingsNode(n)
+	default:
+		err = envoyx.RemovedKindError(k)
 	}
 
 	return

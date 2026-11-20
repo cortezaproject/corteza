@@ -100,18 +100,6 @@ func (e StoreEncoder) validateQueue(res *types.Queue) (err error) {
 	return
 }
 
-func (e StoreEncoder) setReportDefaults(res *types.Report) (err error) {
-	if res.CreatedAt.IsZero() {
-		res.CreatedAt = time.Now()
-	}
-
-	return
-}
-
-func (e StoreEncoder) validateReport(res *types.Report) (err error) {
-	return
-}
-
 func (e StoreEncoder) setRoleDefaults(res *types.Role) (err error) {
 	if res.CreatedAt.IsZero() {
 		res.CreatedAt = time.Now()

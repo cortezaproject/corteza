@@ -61,7 +61,6 @@ type (
 		Truncate(ctx context.Context, mf ModelRef, operations OperationSet) (err error)
 
 		Run(ctx context.Context, pp Pipeline) (iter Iterator, err error)
-		Dryrun(ctx context.Context, pp Pipeline) (err error)
 
 		ApplyAlteration(ctx context.Context, alts ...*Alteration) (errs []error, err error)
 		ReloadModel(ctx context.Context, currentAlts []*Alteration, model *Model) (newAlts []*Alteration, err error)
@@ -373,80 +372,53 @@ func (svc *service) Run(ctx context.Context, pp Pipeline) (iter Iterator, err er
 		return
 	}
 
-	return svc.run(ctx, pp.root(), false)
-}
-
-// Dryrun processes the Pipeline but doesn't return the iterator
-// @todo consider reworking this; I'm not the biggest fan of this one
-//
-// The method is primarily used by system reports to obtain some metadata
-func (svc *service) Dryrun(ctx context.Context, pp Pipeline) (err error) {
-	// @note we don't need to do any optimization or analisis here
-	pp, err = svc.pipelinePrerun(ctx, pp)
-	if err != nil {
-		return
-	}
-
-	_, err = svc.run(ctx, pp.root(), true)
-	return
+	return svc.run(ctx, pp.root())
 }
 
 // run is the recursive counterpart to run
-func (svc *service) run(ctx context.Context, s PipelineStep, dry bool) (it Iterator, err error) {
+func (svc *service) run(ctx context.Context, s PipelineStep) (it Iterator, err error) {
 	switch s := s.(type) {
 	case *Datasource:
 		err = s.init(ctx)
 		if err != nil {
 			return
 		}
-		if dry {
-			return nil, nil
-		}
 		return s.exec(ctx)
 
 	case *Aggregate:
-		it, err = svc.run(ctx, s.rel, dry)
+		it, err = svc.run(ctx, s.rel)
 		if err != nil {
 			return
 		}
 
-		if dry {
-			return nil, s.dryrun(ctx)
-		}
 		return s.iterator(ctx, it)
 
 	case *Join:
 		var left Iterator
 		var right Iterator
-		left, err = svc.run(ctx, s.relLeft, dry)
+		left, err = svc.run(ctx, s.relLeft)
 		if err != nil {
 			return
 		}
-		right, err = svc.run(ctx, s.relRight, dry)
+		right, err = svc.run(ctx, s.relRight)
 		if err != nil {
 			return
 		}
 
-		if dry {
-			return nil, s.dryrun(ctx)
-		}
 		return s.iterator(ctx, left, right)
 
 	case *Link:
 		var left Iterator
 		var right Iterator
-		left, err = svc.run(ctx, s.relLeft, dry)
+		left, err = svc.run(ctx, s.relLeft)
 		if err != nil {
 			return
 		}
-		right, err = svc.run(ctx, s.relRight, dry)
+		right, err = svc.run(ctx, s.relRight)
 		if err != nil {
 			return
 		}
 
-		if dry {
-			return nil, s.dryrun(ctx)
-		}
 		return s.iterator(ctx, left, right)
 	}
 
@@ -1139,7 +1111,7 @@ func (svc *service) getModelByRef(mr ModelRef) *Model {
 	return svc.FindModelByResourceIdent(mr.ConnectionID, mr.ResourceType, mr.Resource)
 }
 
-// pipelinePrerun performs the common operations for both the Run and Dryrun
+// pipelinePrerun performs the common operations before Run
 func (svc *service) pipelinePrerun(ctx context.Context, pp Pipeline) (_ Pipeline, err error) {
 	err = pp.LinkSteps()
 	if err != nil {

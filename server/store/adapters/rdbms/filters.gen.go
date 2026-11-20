@@ -282,9 +282,6 @@ type (
 		// optional reminder filter function called after the generated function
 		Reminder func(*Store, systemType.ReminderFilter) ([]goqu.Expression, systemType.ReminderFilter, error)
 
-		// optional report filter function called after the generated function
-		Report func(*Store, systemType.ReportFilter) ([]goqu.Expression, systemType.ReportFilter, error)
-
 		// optional resourceActivity filter function called after the generated function
 		ResourceActivity func(*Store, discoveryType.ResourceActivityFilter) ([]goqu.Expression, discoveryType.ResourceActivityFilter, error)
 
@@ -3040,45 +3037,6 @@ func ReminderFilter(d drivers.Dialect, f systemType.ReminderFilter) (ee []goqu.E
 
 	if f.AssignedTo > 0 {
 		ee = append(ee, goqu.C("assigned_to").Eq(f.AssignedTo))
-	}
-
-	return ee, f, err
-}
-
-// ReportFilter returns logical expressions
-//
-// This function is called from Store.QueryReports() and can be extended
-// by setting Store.Filters.Report. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func ReportFilter(d drivers.Dialect, f systemType.ReportFilter) (ee []goqu.Expression, _ systemType.ReportFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if val := strings.TrimSpace(f.Handle); len(val) > 0 {
-		ee = append(ee, goqu.C("handle").Eq(f.Handle))
-	}
-
-	if len(f.ReportID) > 0 {
-		ee = append(ee, goqu.C("id").In(f.ReportID))
-	}
-
-	if len(f.LabeledIDs) > 0 {
-		ee = append(ee, goqu.I("id").In(f.LabeledIDs))
-	}
-
-	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, queryLike(goqu.C("handle"), f.Query))
-		if expr, err := queryJSONExpr(d, "meta.name", f.Query); err != nil {
-			return nil, f, err
-		} else {
-			qq = append(qq, expr)
-		}
-		ee = append(ee, goqu.Or(qq...))
 	}
 
 	return ee, f, err

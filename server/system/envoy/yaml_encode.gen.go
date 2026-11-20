@@ -98,17 +98,6 @@ func (e YamlEncoder) Encode(ctx context.Context, p envoyx.EncodeParams, rt strin
 			return
 		}
 
-	case types.ReportResourceType:
-		aux, err = e.encodeReports(ctx, p, nodes, tt)
-		if err != nil {
-			return
-		}
-		// Root level resources are always encoded as a map
-		out, err = y7s.AddMap(out, "report", aux)
-		if err != nil {
-			return
-		}
-
 	case types.RoleResourceType:
 		aux, err = e.encodeRoles(ctx, p, nodes, tt)
 		if err != nil {
@@ -501,75 +490,6 @@ func (e YamlEncoder) encodeQueue(ctx context.Context, p envoyx.EncodeParams, nod
 		"id", res.ID,
 		"meta", res.Meta,
 		"queue", res.Queue,
-		"updatedBy", auxUpdatedBy,
-	)
-	if err != nil {
-		return
-	}
-
-	// Handle nested resources
-	var aux *yaml.Node
-	_ = aux
-
-	return
-}
-
-// // // // // // // // // // // // // // // // // // // // // // // // //
-// Functions for resource report
-// // // // // // // // // // // // // // // // // // // // // // // // //
-
-func (e YamlEncoder) encodeReports(ctx context.Context, p envoyx.EncodeParams, nodes envoyx.NodeSet, tt envoyx.Traverser) (out *yaml.Node, err error) {
-	var aux *yaml.Node
-	for _, n := range nodes {
-		aux, err = e.encodeReport(ctx, p, n, tt)
-		if err != nil {
-			return
-		}
-
-		out, err = y7s.AddSeq(out, aux)
-		if err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-// encodeReport focuses on the specific resource invoked by the Encode method
-func (e YamlEncoder) encodeReport(ctx context.Context, p envoyx.EncodeParams, node *envoyx.Node, tt envoyx.Traverser) (out *yaml.Node, err error) {
-	res := node.Resource.(*types.Report)
-
-	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
-
-	auxCreatedBy, err := e.encodeBundleRef(p, res.CreatedBy, "CreatedBy", node, tt)
-	if err != nil {
-		return
-	}
-	auxDeletedBy, err := e.encodeBundleRef(p, res.DeletedBy, "DeletedBy", node, tt)
-	if err != nil {
-		return
-	}
-
-	auxOwnedBy, err := e.encodeBundleRef(p, res.OwnedBy, "OwnedBy", node, tt)
-	if err != nil {
-		return
-	}
-
-	auxUpdatedBy, err := e.encodeBundleRef(p, res.UpdatedBy, "UpdatedBy", node, tt)
-	if err != nil {
-		return
-	}
-
-	out, err = y7s.AddMap(out,
-		"blocks", res.Blocks,
-		"createdBy", auxCreatedBy,
-		"deletedBy", auxDeletedBy,
-		"handle", res.Handle,
-		"id", res.ID,
-		"meta", res.Meta,
-		"ownedBy", auxOwnedBy,
-		"scenarios", res.Scenarios,
-		"sources", res.Sources,
 		"updatedBy", auxUpdatedBy,
 	)
 	if err != nil {

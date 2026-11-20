@@ -346,16 +346,6 @@ func (n *rbacRule) makeRBACResource(pl *payload) (string, error) {
 		}
 		return systemTypes.TemplateRbacResource(p1ID), nil
 
-	case systemTypes.ReportResourceType:
-		if n.refRbacRes != nil {
-			p1 := resource.FindReport(pl.state.ParentResources, n.refRbacRes.Identifiers)
-			if p1 == nil {
-				return "", resource.ReportErrUnresolved(n.refRbacRes.Identifiers)
-			}
-			p1ID = p1.ID
-		}
-		return systemTypes.ReportRbacResource(p1ID), nil
-
 	case systemTypes.QueueResourceType:
 		// @todo add support for importing rbac rules for specific queue
 		return systemTypes.QueueRbacResource(p1ID), nil

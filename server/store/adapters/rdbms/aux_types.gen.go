@@ -1440,25 +1440,6 @@ type (
 		DeletedAt   *time.Time `db:"deleted_at"`
 	}
 
-	// auxReport is an auxiliary structure used for transporting to/from RDBMS store
-	auxReport struct {
-		ID        uint64                         `db:"id"`
-		TenantID  uint64                         `db:"tenant_id"`
-		ProjectID uint64                         `db:"project_id"`
-		Handle    string                         `db:"handle"`
-		Meta      *systemType.ReportMeta         `db:"meta"`
-		Scenarios systemType.ReportScenarioSet   `db:"scenarios"`
-		Sources   systemType.ReportDataSourceSet `db:"sources"`
-		Blocks    systemType.ReportBlockSet      `db:"blocks"`
-		OwnedBy   uint64                         `db:"owned_by"`
-		CreatedAt time.Time                      `db:"created_at"`
-		UpdatedAt *time.Time                     `db:"updated_at"`
-		DeletedAt *time.Time                     `db:"deleted_at"`
-		CreatedBy uint64                         `db:"created_by"`
-		UpdatedBy uint64                         `db:"updated_by"`
-		DeletedBy uint64                         `db:"deleted_by"`
-	}
-
 	// auxResourceActivity is an auxiliary structure used for transporting to/from RDBMS store
 	auxResourceActivity struct {
 		ID             uint64    `db:"id"`
@@ -6772,74 +6753,6 @@ func (aux *auxReminder) scan(row scanner) error {
 		&aux.CreatedAt,
 		&aux.UpdatedAt,
 		&aux.DeletedAt,
-	)
-}
-
-// encodes Report to auxReport
-//
-// This function is auto-generated
-func (aux *auxReport) encode(res *systemType.Report) (_ error) {
-	aux.ID = res.ID
-	aux.TenantID = res.TenantID
-	aux.ProjectID = res.ProjectID
-	aux.Handle = res.Handle
-	aux.Meta = res.Meta
-	aux.Scenarios = res.Scenarios
-	aux.Sources = res.Sources
-	aux.Blocks = res.Blocks
-	aux.OwnedBy = res.OwnedBy
-	aux.CreatedAt = res.CreatedAt
-	aux.UpdatedAt = res.UpdatedAt
-	aux.DeletedAt = res.DeletedAt
-	aux.CreatedBy = res.CreatedBy
-	aux.UpdatedBy = res.UpdatedBy
-	aux.DeletedBy = res.DeletedBy
-	return
-}
-
-// decodes Report from auxReport
-//
-// This function is auto-generated
-func (aux auxReport) decode() (res *systemType.Report, _ error) {
-	res = new(systemType.Report)
-	res.ID = aux.ID
-	res.TenantID = aux.TenantID
-	res.ProjectID = aux.ProjectID
-	res.Handle = aux.Handle
-	res.Meta = aux.Meta
-	res.Scenarios = aux.Scenarios
-	res.Sources = aux.Sources
-	res.Blocks = aux.Blocks
-	res.OwnedBy = aux.OwnedBy
-	res.CreatedAt = aux.CreatedAt
-	res.UpdatedAt = aux.UpdatedAt
-	res.DeletedAt = aux.DeletedAt
-	res.CreatedBy = aux.CreatedBy
-	res.UpdatedBy = aux.UpdatedBy
-	res.DeletedBy = aux.DeletedBy
-	return
-}
-
-// scans row and fills auxReport fields
-//
-// This function is auto-generated
-func (aux *auxReport) scan(row scanner) error {
-	return row.Scan(
-		&aux.ID,
-		&aux.TenantID,
-		&aux.ProjectID,
-		&aux.Handle,
-		&aux.Meta,
-		&aux.Scenarios,
-		&aux.Sources,
-		&aux.Blocks,
-		&aux.OwnedBy,
-		&aux.CreatedAt,
-		&aux.UpdatedAt,
-		&aux.DeletedAt,
-		&aux.CreatedBy,
-		&aux.UpdatedBy,
-		&aux.DeletedBy,
 	)
 }
 

@@ -154,15 +154,6 @@ queue:
     createdBy: test_user_1
     updatedBy: test_user_1
 
-report:
-  test_report_1:
-    meta:
-      name: Test Report 1
-      Description: Test Report 1 Description
-    ownedBy: test_user_1
-    createdBy: test_user_1
-    updatedBy: test_user_1
-
 role:
   test_role_1:
     name: Test Role 1

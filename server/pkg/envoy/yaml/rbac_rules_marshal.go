@@ -281,17 +281,6 @@ func (r *rbacRule) makeRBACResource(state *envoy.ResourceState) (string, error) 
 
 		return fmt.Sprintf(systemTypes.TemplateRbacResourceTpl(), systemTypes.TemplateResourceType, p1ID), nil
 
-	case systemTypes.ReportResourceType:
-		if res.RefRes != nil {
-			p1 := resource.FindReport(state.ParentResources, res.RefRes.Identifiers)
-			if p1 == nil {
-				return "", resource.ReportErrUnresolved(res.RefRes.Identifiers)
-			}
-			p1ID = p1.Handle
-		}
-
-		return fmt.Sprintf(systemTypes.ReportRbacResourceTpl(), systemTypes.ReportResourceType, p1ID), nil
-
 	case federationTypes.NodeResourceType:
 		return fmt.Sprintf(federationTypes.NodeRbacResourceTpl(), federationTypes.NodeResourceType, p1ID), nil
 

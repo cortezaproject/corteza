@@ -134,17 +134,6 @@ func (d StoreDecoder) decode(ctx context.Context, s store.Storer, dl dal.FullSer
 				}
 				out = append(out, aux...)
 
-			case types.ReportResourceType:
-				aux, err = d.decodeReport(ctx, s, dl, d.makeReportFilter(scopedNodes[i], refNodes[i], wf.f))
-				if err != nil {
-					return
-				}
-				for _, a := range aux {
-					a.Identifiers = a.Identifiers.Merge(wf.f.Identifiers)
-					a.References = envoyx.MergeRefs(a.References, refRefs[i])
-				}
-				out = append(out, aux...)
-
 			case types.RoleResourceType:
 				aux, err = d.decodeRole(ctx, s, dl, d.makeRoleFilter(scopedNodes[i], refNodes[i], wf.f))
 				if err != nil {
@@ -653,102 +642,6 @@ func (d StoreDecoder) makeQueueFilter(scope *envoyx.Node, refs map[string]*envoy
 	_ = hh
 
 	out.QueueID = id.Strings(ids...)
-
-	// Refs
-	var (
-		ar *envoyx.Node
-		ok bool
-	)
-	_ = ar
-	_ = ok
-
-	return
-}
-
-// // // // // // // // // // // // // // // // // // // // // // // // //
-// Functions for resource report
-// // // // // // // // // // // // // // // // // // // // // // // // //
-
-func (d StoreDecoder) decodeReport(ctx context.Context, s store.Storer, dl dal.FullService, f types.ReportFilter) (out envoyx.NodeSet, err error) {
-	// @todo this might need to be improved.
-	//       Currently, no resource is vast enough to pose a problem.
-	rr, _, err := store.SearchReports(ctx, s, f)
-	if err != nil {
-		return
-	}
-
-	for _, r := range rr {
-		var n *envoyx.Node
-		n, err = ReportToEnvoyNode(r)
-		if err != nil {
-			return
-		}
-		out = append(out, n)
-	}
-
-	return
-}
-
-func ReportToEnvoyNode(r *types.Report) (node *envoyx.Node, err error) {
-	// Identifiers
-	ii := envoyx.MakeIdentifiers(
-		r.Handle,
-		r.ID,
-	)
-
-	// Handle references
-	// Omit any non-defined values
-	refs := map[string]envoyx.Ref{}
-	if r.CreatedBy > 0 {
-		refs["CreatedBy"] = envoyx.Ref{
-			ResourceType: "corteza::system:user",
-			Identifiers:  envoyx.MakeIdentifiers(r.CreatedBy),
-		}
-	}
-	if r.DeletedBy > 0 {
-		refs["DeletedBy"] = envoyx.Ref{
-			ResourceType: "corteza::system:user",
-			Identifiers:  envoyx.MakeIdentifiers(r.DeletedBy),
-		}
-	}
-	if r.OwnedBy > 0 {
-		refs["OwnedBy"] = envoyx.Ref{
-			ResourceType: "corteza::system:user",
-			Identifiers:  envoyx.MakeIdentifiers(r.OwnedBy),
-		}
-	}
-	if r.UpdatedBy > 0 {
-		refs["UpdatedBy"] = envoyx.Ref{
-			ResourceType: "corteza::system:user",
-			Identifiers:  envoyx.MakeIdentifiers(r.UpdatedBy),
-		}
-	}
-
-	var scope envoyx.Scope
-
-	node = &envoyx.Node{
-		Resource: r,
-
-		ResourceType: types.ReportResourceType,
-		Identifiers:  ii,
-		References:   refs,
-		Scope:        scope,
-	}
-	return
-}
-
-func (d StoreDecoder) makeReportFilter(scope *envoyx.Node, refs map[string]*envoyx.Node, auxf envoyx.ResourceFilter) (out types.ReportFilter) {
-	out.Limit = auxf.Limit
-
-	ids, hh := auxf.Identifiers.Idents()
-	_ = ids
-	_ = hh
-
-	out.ReportID = id.Strings(ids...)
-
-	if len(hh) > 0 {
-		out.Handle = hh[0]
-	}
 
 	// Refs
 	var (

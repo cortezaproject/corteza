@@ -291,26 +291,6 @@
   "updatedAt": "time.Time",
   "deletedAt": "time.Time"
 } },
-  { "report": {
-  "reportID": "uint64",
-  "tenantID": "uint64",
-  "projectID": "uint64",
-  "handle": "string",
-  "meta": {
-  "name": "string",
-  "description": "string"
-},
-  "scenarios": "ReportScenarioSet",
-  "sources": "ReportDataSourceSet",
-  "blocks": "ReportBlockSet",
-  "ownedBy": "uint64",
-  "createdAt": "time.Time",
-  "updatedAt": "time.Time",
-  "deletedAt": "time.Time",
-  "createdBy": "uint64",
-  "updatedBy": "uint64",
-  "deletedBy": "uint64"
-} },
   { "resource-translation": {
   "translationID": "uint64",
   "tenantID": "uint64",

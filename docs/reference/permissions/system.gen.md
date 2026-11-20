@@ -38,8 +38,6 @@ Every operation is denied unless a role is granted it.
 | `application.flag.global` | Manage global flags for applications |
 | `template.create` | Create template |
 | `templates.search` | List, search or filter templates |
-| `report.create` | Create report |
-| `reports.search` | List, search or filter reports |
 | `reminder.assign` |  Assign reminders |
 | `queue.create` | Create messagebus queues |
 | `queues.search` | List, search or filter messagebus queues |
@@ -141,15 +139,6 @@ Every operation is denied unless a role is granted it.
 | `delete` | Delete queue |
 | `queue.read` | Read from queue |
 | `queue.write` | Write to queue |
-
-## Report
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read report |
-| `update` | Update report |
-| `delete` | Delete report |
-| `run` | Run report |
 
 ## Role
 

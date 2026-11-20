@@ -104,7 +104,6 @@ func TestImportExport(t *testing.T) {
 					systemTypes.ApigwRouteResourceType:    {},
 					systemTypes.AuthClientResourceType:    {},
 					systemTypes.QueueResourceType:         {},
-					systemTypes.ReportResourceType:        {},
 					systemTypes.RoleResourceType:          {},
 					systemTypes.TemplateResourceType:      {},
 					systemTypes.UserResourceType:          {},
@@ -333,17 +332,6 @@ func assertFullState(ctx context.Context, t *testing.T, s store.Storer, req *req
 			req.Equal("test_queue_1", q1.Queue)
 			req.Equal(u1.ID, q1.CreatedBy)
 			req.Equal(u1.ID, q1.UpdatedBy)
-
-			// Reports
-			reports, _, err := store.SearchReports(ctx, s, systemTypes.ReportFilter{})
-			req.NoError(err)
-			req.Len(reports, 1)
-
-			rp1 := reports[0]
-			req.Equal("test_report_1", rp1.Handle)
-			req.Equal(u1.ID, rp1.OwnedBy)
-			req.Equal(u1.ID, rp1.CreatedBy)
-			req.Equal(u1.ID, rp1.UpdatedBy)
 
 			// Roles
 			roles, _, err := store.SearchRoles(ctx, s, systemTypes.RoleFilter{})

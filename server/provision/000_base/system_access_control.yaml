@@ -236,8 +236,6 @@ allow:
       - resource-translations.manage
       - apigw-route.create
       - apigw-routes.search
-      - report.create
-      - reports.search
       - agent.create
       - agents.search
       - ai-conversation.create
@@ -376,12 +374,6 @@ allow:
       - read
       - update
       - delete
-
-    corteza::system:report/*:
-      - read
-      - update
-      - delete
-      - run
 
     corteza::system:agent/*:
       - read
@@ -551,8 +543,6 @@ allow:
       - resource-translations.manage
       - queue.create
       - queues.search
-      - report.create
-      - reports.search
       - agent.create
       - agents.search
       - ai-conversation.create
@@ -592,12 +582,6 @@ allow:
       - update
       - delete
       - members.manage
-
-    corteza::system:report/*:
-      - read
-      - update
-      - delete
-      - run
 
   # Compose rules of its own live in compose_access_control.yaml; opening the
   # webapp that carries them is a system operation, and without it the tile is

@@ -128,7 +128,6 @@ type (
 		QueueMessages
 		RbacRules
 		Reminders
-		Reports
 		ResourceActivitys
 		ResourceTranslations
 		Roles
@@ -1210,19 +1209,6 @@ type (
 		DeleteReminderByID(ctx context.Context, id uint64) error
 		TruncateReminders(ctx context.Context) error
 		LookupReminderByID(ctx context.Context, id uint64) (*systemType.Reminder, error)
-	}
-
-	Reports interface {
-		SearchReports(ctx context.Context, f systemType.ReportFilter) (systemType.ReportSet, systemType.ReportFilter, error)
-		CreateReport(ctx context.Context, rr ...*systemType.Report) error
-		UpdateReport(ctx context.Context, rr ...*systemType.Report) error
-		UpsertReport(ctx context.Context, rr ...*systemType.Report) error
-		DeleteReport(ctx context.Context, rr ...*systemType.Report) error
-
-		DeleteReportByID(ctx context.Context, id uint64) error
-		TruncateReports(ctx context.Context) error
-		LookupReportByID(ctx context.Context, id uint64) (*systemType.Report, error)
-		LookupReportByHandle(ctx context.Context, handle string) (*systemType.Report, error)
 	}
 
 	ResourceActivitys interface {
@@ -6630,73 +6616,6 @@ func TruncateReminders(ctx context.Context, s Reminders) error {
 // This function is auto-generated
 func LookupReminderByID(ctx context.Context, s Reminders, id uint64) (*systemType.Reminder, error) {
 	return s.LookupReminderByID(ctx, id)
-}
-
-// SearchReports returns all matching Reports from store
-//
-// This function is auto-generated
-func SearchReports(ctx context.Context, s Reports, f systemType.ReportFilter) (systemType.ReportSet, systemType.ReportFilter, error) {
-	return s.SearchReports(ctx, f)
-}
-
-// CreateReport creates one or more Reports in store
-//
-// This function is auto-generated
-func CreateReport(ctx context.Context, s Reports, rr ...*systemType.Report) error {
-	return s.CreateReport(ctx, rr...)
-}
-
-// UpdateReport updates one or more (existing) Reports in store
-//
-// This function is auto-generated
-func UpdateReport(ctx context.Context, s Reports, rr ...*systemType.Report) error {
-	return s.UpdateReport(ctx, rr...)
-}
-
-// UpsertReport creates new or updates existing one or more Reports in store
-//
-// This function is auto-generated
-func UpsertReport(ctx context.Context, s Reports, rr ...*systemType.Report) error {
-	return s.UpsertReport(ctx, rr...)
-}
-
-// DeleteReport deletes one or more Reports from store
-//
-// This function is auto-generated
-func DeleteReport(ctx context.Context, s Reports, rr ...*systemType.Report) error {
-	return s.DeleteReport(ctx, rr...)
-}
-
-// DeleteReportByID deletes one or more Reports from store
-//
-// This function is auto-generated
-func DeleteReportByID(ctx context.Context, s Reports, id uint64) error {
-	return s.DeleteReportByID(ctx, id)
-}
-
-// TruncateReports Deletes all Reports from store
-//
-// This function is auto-generated
-func TruncateReports(ctx context.Context, s Reports) error {
-	return s.TruncateReports(ctx)
-}
-
-// LookupReportByID searches for report by ID
-//
-// It returns report even if deleted
-//
-// This function is auto-generated
-func LookupReportByID(ctx context.Context, s Reports, id uint64) (*systemType.Report, error) {
-	return s.LookupReportByID(ctx, id)
-}
-
-// LookupReportByHandle searches for report by handle
-//
-// It returns report if deleted
-//
-// This function is auto-generated
-func LookupReportByHandle(ctx context.Context, s Reports, handle string) (*systemType.Report, error) {
-	return s.LookupReportByHandle(ctx, handle)
 }
 
 // SearchResourceActivitys returns all matching ResourceActivitys from store

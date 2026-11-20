@@ -841,19 +841,6 @@ func SplitResourceIdentifier(ref string) (out map[string]Ref) {
 			Scope:        scope,
 		}
 
-	case "corteza::system:report":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:report",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
 	case "corteza::system:resource-translation":
 		scope := Scope{}
 

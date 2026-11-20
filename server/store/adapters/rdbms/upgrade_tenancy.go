@@ -63,7 +63,6 @@ func scopedTables() []scopedTable {
 		{systemModel.Chatbot, true},
 		{systemModel.ChatbotSession, true},
 		{systemModel.KnowledgeBase, true},
-		{systemModel.Report, true},
 		{systemModel.Template, true},
 		{systemModel.Reminder, true},
 		{systemModel.Attachment, true},

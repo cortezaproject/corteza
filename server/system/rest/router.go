@@ -43,7 +43,6 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewApplication(Application{}.New()).MountRoutes(r)
 			handlers.NewAutomationAttachment(AutomationAttachment{}.New()).MountRoutes(r)
 			handlers.NewTemplate(Template{}.New()).MountRoutes(r)
-			handlers.NewReport(Report{}.New()).MountRoutes(r)
 			handlers.NewSettings(Settings{}.New()).MountRoutes(r)
 			handlers.NewStats(Stats{}.New()).MountRoutes(r)
 			r.Group(func(r chi.Router) {

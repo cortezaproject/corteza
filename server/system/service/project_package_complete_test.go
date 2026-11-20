@@ -80,7 +80,6 @@ var (
 		"auxFederationSharedModule":  "a pairing between two instances",
 		"auxApigwRoute":              "made by a connection for its webhooks",
 		"auxApigwFilter":             "made by a connection for its webhooks",
-		"auxReport":                  "nothing makes one inside a project",
 		"auxQueue":                   "nothing makes one inside a project",
 		"auxTemplate":                "nothing makes one inside a project",
 	}

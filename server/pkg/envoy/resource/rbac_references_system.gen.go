@@ -62,19 +62,6 @@ func SystemQueueRbacReferences(queue string) (res *Ref, pp []*Ref, err error) {
 	return
 }
 
-// SystemReportRbacReferences generates RBAC references
-//
-// Resources with "envoy: false" are skipped
-//
-// This function is auto-generated
-func SystemReportRbacReferences(report string) (res *Ref, pp []*Ref, err error) {
-	if report != "*" {
-		res = &Ref{ResourceType: types.ReportResourceType, Identifiers: MakeIdentifiers(report)}
-	}
-
-	return
-}
-
 // SystemRoleRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

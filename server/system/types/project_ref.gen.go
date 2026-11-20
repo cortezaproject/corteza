@@ -86,16 +86,6 @@ func (r Notification) ProjectRef() uint64 {
 	return r.ProjectID
 }
 
-// ProjectRef returns the ID of the project Report belongs to.
-//
-// It implements actionlog.ProjectResourcer, letting the action log attribute an
-// event to the project owning the affected resource.
-//
-// This function is auto-generated
-func (r Report) ProjectRef() uint64 {
-	return r.ProjectID
-}
-
 // ProjectRef returns the ID of the project ResourceTranslation belongs to.
 //
 // It implements actionlog.ProjectResourcer, letting the action log attribute an

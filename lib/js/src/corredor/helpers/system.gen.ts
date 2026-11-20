@@ -42,7 +42,6 @@ const refs: RefSpec = {
   notification: { idField: 'notificationID', list: 'notificationList', by: [], parents: [] },
   attachment: { idField: 'attachmentID', list: undefined, by: [], parents: [] },
   template: { idField: 'templateID', list: 'templateList', by: ['handle'], parents: [] },
-  report: { idField: 'reportID', list: 'reportList', by: ['handle'], parents: [] },
   mcpSession: { idField: 'sessionID', list: 'mcpSessionList', by: [], parents: [] },
   connection: { idField: 'connectionID', list: 'connectionList', by: ['handle'], parents: [] },
   configuredConnection: {
@@ -1102,65 +1101,6 @@ export default class GeneratedSystemHelper {
     const args = argsOf(a)
     args.templateID = await this.resolveRef('template', args.templateID, args)
     return this.SystemAPI.templateRender(args, extra)
-  }
-
-  // List reports
-  // Mirrors SystemAPI.reportList.
-  findReports(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.SystemAPI.reportList(args, extra)
-  }
-
-  // Create report
-  // Mirrors SystemAPI.reportCreate.
-  createReport(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.SystemAPI.reportCreate(args, extra)
-  }
-
-  // Update report
-  // Mirrors SystemAPI.reportUpdate.
-  async updateReport(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'reportID')
-    args.reportID = await this.resolveRef('report', args.reportID, args)
-    return this.SystemAPI.reportUpdate(args, extra)
-  }
-
-  // Read report details
-  // Mirrors SystemAPI.reportRead.
-  async findReportByID(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'reportID')
-    args.reportID = await this.resolveRef('report', args.reportID, args)
-    return this.SystemAPI.reportRead(args, extra)
-  }
-
-  // Remove report
-  // Mirrors SystemAPI.reportDelete.
-  async deleteReport(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'reportID')
-    args.reportID = await this.resolveRef('report', args.reportID, args)
-    return this.SystemAPI.reportDelete(args, extra)
-  }
-
-  // Undelete report
-  // Mirrors SystemAPI.reportUndelete.
-  async undeleteReport(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'reportID')
-    args.reportID = await this.resolveRef('report', args.reportID, args)
-    return this.SystemAPI.reportUndelete(args, extra)
-  }
-
-  // Describe report
-  reportDescribe(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.SystemAPI.reportDescribe(args, extra)
-  }
-
-  // Run report
-  async reportRun(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'reportID')
-    args.reportID = await this.resolveRef('report', args.reportID, args)
-    return this.SystemAPI.reportRun(args, extra)
   }
 
   // Named things the caller can read whose name matches, for the spotlight

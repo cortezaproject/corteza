@@ -178,7 +178,6 @@ var (
 	DefaultApigwRoute                *apigwRoute
 	DefaultApigwFilter               *apigwFilter
 	DefaultApigwProfiler             *apigwProfiler
-	DefaultReport                    *report
 	DefaultSMTPChecker               *smtpConfigurationChecker
 	DefaultExpression                *expression
 	DefaultConnection                *connection
@@ -331,7 +330,6 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	baseAutomation.SetAttachmentOpener(emailAttachmentOpener{svc: DefaultAttachment})
 	DefaultUser = User(UserOptions{LimitUsers: c.Limit.SystemUsers})
 	DefaultCredentials = Credentials()
-	DefaultReport = Report(DefaultStore, DefaultAccessControl, DefaultActionlog, eventbus.Service())
 	DefaultRole = Role(rbac.Global())
 	rbac.SetRuleGuard(projectRuleGuard(DefaultStore))
 	DefaultUserGroup = UserGroup(rbac.Global())
