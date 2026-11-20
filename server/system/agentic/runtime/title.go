@@ -20,6 +20,9 @@ const titlePrompt = "Name this conversation between a person and an assistant in
 // already ended.
 const titleTimeout = 60 * time.Second
 
+// titleOutputTokens bounds the title call's output, reasoning included.
+const titleOutputTokens = 2048
+
 // titleRunes is what the title column holds.
 const titleRunes = 200
 
@@ -69,7 +72,9 @@ func (r *runtime) nameConversation(ctx context.Context, conversation *types.AiCo
 		content += "\n\nReply:\n" + clipRunes(answer, 2000)
 	}
 
-	config.OutputTokens = 256
+	// Room for a model that reasons before it answers, whatever its effort
+	// setting; the title itself is a few words.
+	config.OutputTokens = titleOutputTokens
 	config.Effort = "quick"
 	resp, err := r.llm.Chat(ctx, ChatRequest{
 		System:  titlePrompt,
