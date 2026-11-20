@@ -2577,9 +2577,7 @@ console:
         channel: Channel
         namePlaceholder: Channel name, for example Microsoft Teams
         enabled: Enabled
-        enabledOf: 'Offer {name} on New request'
         live: Live contact
-        liveOf: '{name} counts as live contact'
         usedBy: Used by
         requests: 'No requests | 1 request | {count} requests'
         unsaved: Not saved yet

@@ -169,7 +169,7 @@
               />
               <span
                 v-else
-                class="text-sm text-color whitespace-normal break-words"
+                class="text-body whitespace-normal break-words"
                 data-test-id="request-requester-email"
               >
                 {{ endUserContact || $t(`${T}.intake.noEmail`) }}

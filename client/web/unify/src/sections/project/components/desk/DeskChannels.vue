@@ -8,8 +8,8 @@
       class="hidden md:flex items-center gap-4 px-4 py-2 border-y border-surface text-xs font-bold uppercase tracking-wide text-muted-color"
     >
       <span style="flex: 2 1 12rem">{{ $t(`${S}.channel`) }}</span>
-      <span style="flex: 0 0 6rem">{{ $t(`${S}.enabled`) }}</span>
-      <span style="flex: 0 0 7rem">{{ $t(`${S}.live`) }}</span>
+      <span style="flex: 0 0 7rem" />
+      <span style="flex: 0 0 9rem" />
       <span style="flex: 1 1 8rem">{{ $t(`${S}.usedBy`) }}</span>
       <span v-if="editable" style="flex: 0 0 2.5rem" />
     </div>
@@ -32,23 +32,23 @@
             data-test-id="desk-channel-name"
             @update:model-value="set(i, { name: $event })"
           />
-          <span v-else class="text-sm text-color whitespace-normal break-words">{{ c.name }}</span>
+          <span v-else class="text-body whitespace-normal break-words">{{ c.name }}</span>
         </span>
-        <span class="flex items-center" style="flex: 0 0 6rem">
-          <ToggleSwitch
+        <span class="flex items-center" style="flex: 0 0 7rem">
+          <CInputSwitchInline
             :model-value="c.enabled"
+            :label="$t(`${S}.enabled`)"
             :disabled="!editable || (c.enabled && enabledCount === 1)"
-            :aria-label="$t(`${S}.enabledOf`, { name: c.name })"
-            data-test-id="desk-channel-enabled"
+            test-id="desk-channel-enabled"
             @update:model-value="set(i, { enabled: $event })"
           />
         </span>
-        <span class="flex items-center" style="flex: 0 0 7rem">
-          <ToggleSwitch
+        <span class="flex items-center" style="flex: 0 0 9rem">
+          <CInputSwitchInline
             :model-value="c.liveContact"
+            :label="$t(`${S}.live`)"
             :disabled="!editable"
-            :aria-label="$t(`${S}.liveOf`, { name: c.name })"
-            data-test-id="desk-channel-live"
+            test-id="desk-channel-live"
             @update:model-value="set(i, { liveContact: $event })"
           />
         </span>
@@ -98,7 +98,7 @@ import { intakeChannels } from '../../config/sla'
 // came in, as a draft the Save bar writes. A live-contact channel is one
 // where the agent spoke to the requester. One stays enabled, and one a
 // request came in by can be switched off but not removed.
-const { CPanel } = components
+const { CInputSwitchInline, CPanel } = components
 
 const props = defineProps({
   // The draft: { channels: [{ id, name, enabled, liveContact }] }.
