@@ -238,3 +238,32 @@ func TestAiConversation_SetTitleFillsAnEmptyTitle(t *testing.T) {
 	require.Equal(t, "Greeting", got.Title, "a named conversation keeps its name")
 	require.Len(t, got.Messages, 1)
 }
+
+// adminAccess reads, updates and deletes every conversation: the admin role.
+type adminAccess struct{ searchAccess }
+
+func (adminAccess) CanReadAiConversation(context.Context, *types.AiConversation) bool   { return true }
+func (adminAccess) CanUpdateAiConversation(context.Context, *types.AiConversation) bool { return true }
+
+// TL;DR: only a conversation's starter adds turns to it, whatever anyone
+// else's roles allow; they may still read it.
+// Example: an administrator opened a colleague's conversation from the agent's
+// History and could ask in it, so the colleague's history held a question they
+// never wrote.
+func TestAiConversation_OnlyTheStarterContinues(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &aiConversation{store: s, ac: adminAccess{}}
+
+	as := func(id uint64) context.Context { return a.SetIdentityToContext(ctx, a.Authenticated(id)) }
+	colleague, admin := as(101), as(102)
+
+	conv, err := svc.Create(colleague, &types.AiConversation{AgentID: nextID()})
+	require.NoError(t, err)
+
+	require.NoError(t, svc.Continuable(colleague, conv.ID))
+	require.Error(t, svc.Continuable(admin, conv.ID), "the admin's roles do not make it theirs")
+	require.Error(t, svc.Continuable(admin, nextID()), "a missing conversation is refused alike")
+
+	_, err = svc.FindByID(admin, conv.ID)
+	require.NoError(t, err, "the admin still reads it")
+}

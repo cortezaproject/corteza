@@ -158,6 +158,20 @@ func (svc *aiConversation) Starters(ctx context.Context, agentID uint64) ([]uint
 	return []uint64{}, nil
 }
 
+// Continuable answers whether the person acting may add a turn to the
+// conversation: its starter alone may, whatever their roles say about
+// conversations in general. A missing one is refused alike.
+func (svc *aiConversation) Continuable(ctx context.Context, ID uint64) error {
+	conv, err := store.LookupAiConversationByID(ctx, svc.store, ID)
+	if err != nil && !errors.IsNotFound(err) {
+		return err
+	}
+	if !startedBy(ctx, conv) {
+		return AiConversationErrNotAllowedToUpdate()
+	}
+	return nil
+}
+
 // SetTitle names a conversation that has no title yet. It is the agent
 // runtime's, after a run it was already allowed to make, so it checks no
 // access of its own.

@@ -31,6 +31,7 @@ type (
 		UndeleteByID(ctx context.Context, ID uint64) error
 		Search(ctx context.Context, filter types.AiConversationFilter) (types.AiConversationSet, types.AiConversationFilter, error)
 		Starters(ctx context.Context, agentID uint64) ([]uint64, error)
+		Continuable(ctx context.Context, ID uint64) error
 	}
 
 	aiConversationAccessController interface {
@@ -106,6 +107,9 @@ func (ctrl *AiConversation) makePayload(_ context.Context, m *types.AiConversati
 func (ctrl *AiConversation) Continue(ctx context.Context, r *request.AiConversationContinue) (interface{}, error) {
 	conv, err := ctrl.svc.FindByID(ctx, r.AiConversationID)
 	if err != nil {
+		return nil, err
+	}
+	if err = ctrl.svc.Continuable(ctx, conv.ID); err != nil {
 		return nil, err
 	}
 

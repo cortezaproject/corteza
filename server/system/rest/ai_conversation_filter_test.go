@@ -2,12 +2,15 @@ package rest
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/system/agentic/runtime"
 	"github.com/crusttech/human/server/system/rest/request"
+	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -66,4 +69,42 @@ func TestAiConversation_ListNamesWebsiteStarter(t *testing.T) {
 	page, err := ctrl.makeFilterPayload(context.Background(), types.AiConversationSet{{ID: 1, CreatedBy: 9}}, types.AiConversationFilter{}, nil)
 	require.NoError(t, err)
 	require.Equal(t, "9", page.WebsiteUserID)
+}
+
+// continueSvc holds one conversation another person started.
+type continueSvc struct{ aiConversationService }
+
+func (continueSvc) FindByID(context.Context, uint64) (*types.AiConversation, error) {
+	return &types.AiConversation{ID: 9, AgentID: 7, CreatedBy: 101}, nil
+}
+
+func (continueSvc) Continuable(context.Context, uint64) error {
+	return errors.New("not allowed to update this AI conversation")
+}
+
+// countingRunner counts the runs it is asked for.
+type countingRunner struct {
+	service.AgenticRunner
+	runs int
+}
+
+func (r *countingRunner) Run(context.Context, *runtime.AgentRequest) (*runtime.AgentResponse, error) {
+	r.runs++
+	return &runtime.AgentResponse{}, nil
+}
+
+// TL;DR: continuing a conversation somebody else started is refused before
+// any run, so nothing is added to it.
+func TestAiConversation_ContinueRefusesBeforeTheRun(t *testing.T) {
+	runner := &countingRunner{}
+	was := service.DefaultAgenticRuntime
+	service.DefaultAgenticRuntime = runner
+	t.Cleanup(func() { service.DefaultAgenticRuntime = was })
+
+	ctrl := &AiConversation{svc: continueSvc{}}
+	ctx := auth.SetIdentityToContext(context.Background(), auth.Authenticated(102))
+
+	_, err := ctrl.Continue(ctx, &request.AiConversationContinue{AiConversationID: 9, Input: "and the deadline?"})
+	require.Error(t, err)
+	require.Zero(t, runner.runs)
 }

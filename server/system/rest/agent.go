@@ -155,6 +155,11 @@ func (ctrl *Agent) Exec(ctx context.Context, r *request.AgentExec) (interface{},
 	if _, err := ctrl.agent.FindByID(ctx, r.AgentID); err != nil {
 		return nil, err
 	}
+	if r.ConversationID != 0 {
+		if err := service.DefaultAiConversation.Continuable(ctx, r.ConversationID); err != nil {
+			return nil, err
+		}
+	}
 
 	return service.DefaultAgenticRuntime.Run(ctx, &runtime.AgentRequest{
 		AgentID:        r.AgentID,

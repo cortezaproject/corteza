@@ -64,6 +64,10 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "agent: invalid conversationID", http.StatusBadRequest)
 			return
 		}
+		if err = service.DefaultAiConversation.Continuable(ctx, conversationID); err != nil {
+			http.Error(w, err.Error(), http.StatusForbidden)
+			return
+		}
 	}
 	if _, ok := w.(http.Flusher); !ok {
 		http.Error(w, "agent: streaming unsupported", http.StatusInternalServerError)

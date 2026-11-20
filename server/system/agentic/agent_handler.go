@@ -372,6 +372,11 @@ func (h *agentHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	if err != nil {
 		return nil, err
 	}
+	if conversationID != 0 {
+		if err = sysService.DefaultAiConversation.Continuable(ctx, conversationID); err != nil {
+			return nil, err
+		}
+	}
 
 	execReq := &runtime.AgentRequest{
 		AgentID:        a.ID,
