@@ -131,6 +131,7 @@ var (
 		fix_2026_10_27_addStageAndKindOnProjectRuntimeEnforcements,
 		fix_2026_11_18_addAutoRetrieveOnKnowledgeBases,
 		fix_2026_11_19_addRelChatRoomOnLlmUsages,
+		fix_2026_11_20_removeReporter,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -595,6 +596,97 @@ func fix_2026_04_00_addChatbotColumnToAgents(ctx context.Context, s *Store) (err
 // menu. It acts only on a database
 // @Human has not booted on, one whose applications table still lacks the meta
 // column the next fix adds, so an entry an admin re-enables stays enabled.
+// fix_2026_11_20_removeReporter removes the Corteza Reporter from a database
+// that still has its reports table: the rules and translations on reports,
+// the report operations on the system, the Reporter application with its
+// rules and flags, and then the table itself
+func fix_2026_11_20_removeReporter(ctx context.Context, s *Store) error {
+	if _, err := s.DataDefiner.TableLookup(ctx, "reports"); err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	apps, err := reporterApplications(ctx, s)
+	if err != nil {
+		return err
+	}
+
+	stmts := []reporterDelete{
+		{"rbac_rules", "DELETE FROM rbac_rules WHERE resource LIKE ? OR (resource = ? AND operation IN (?, ?))",
+			[]any{"corteza::system:report/%", "corteza::system/", "report.create", "reports.search"}},
+		{"resource_translations", "DELETE FROM resource_translations WHERE resource LIKE ?",
+			[]any{"system:report/%"}},
+	}
+	for _, id := range apps {
+		stmts = append(stmts,
+			reporterDelete{"rbac_rules", "DELETE FROM rbac_rules WHERE resource = ?", []any{fmt.Sprintf("corteza::system:application/%d", id)}},
+			reporterDelete{"flags", "DELETE FROM flags WHERE kind = ? AND rel_resource = ?", []any{"system:application", id}},
+			reporterDelete{"applications", "DELETE FROM applications WHERE id = ?", []any{id}},
+		)
+	}
+
+	for _, st := range stmts {
+		if _, err = s.DataDefiner.TableLookup(ctx, st.table); err != nil {
+			if errors.IsNotFound(err) {
+				continue
+			}
+			return err
+		}
+		if _, err = s.DB.ExecContext(ctx, s.DB.Rebind(st.query), st.args...); err != nil {
+			return fmt.Errorf("removing the Reporter from %s: %w", st.table, err)
+		}
+	}
+
+	s.log(ctx).Info("removed the Corteza Reporter: reports, their rules and translations, and the Reporter application", zap.Int("applications", len(apps)))
+	return dropTable(ctx, s, "reports")
+}
+
+// reporterDelete is one statement of fix_2026_11_20_removeReporter, skipped
+// when its table does not exist
+type reporterDelete struct {
+	table string
+	query string
+	args  []any
+}
+
+// reporterApplications are the IDs of the applications whose URL is the
+// Corteza Reporter's
+func reporterApplications(ctx context.Context, s *Store) (out []uint64, err error) {
+	if _, err = s.DataDefiner.TableLookup(ctx, "applications"); err != nil {
+		if errors.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	rows, err := s.DB.QueryContext(ctx, "SELECT id, unify FROM applications")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var (
+			id    uint64
+			raw   []byte
+			unify map[string]any
+		)
+		if err = rows.Scan(&id, &raw); err != nil {
+			return nil, err
+		}
+		if len(raw) == 0 || json.Unmarshal(raw, &unify) != nil {
+			continue
+		}
+		if url, _ := unify["url"].(string); strings.Trim(url, "/") == "reporter" {
+			out = append(out, id)
+		}
+	}
+
+	return out, rows.Err()
+}
+
 func fix_2026_10_08_disableCortezaOnlyApplications(ctx context.Context, s *Store) error {
 	tbl, err := s.DataDefiner.TableLookup(ctx, systemModel.Application.Ident)
 	if err != nil {
