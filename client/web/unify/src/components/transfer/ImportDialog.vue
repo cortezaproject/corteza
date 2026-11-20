@@ -68,7 +68,7 @@
         :label="t(`${P}.onExisting.label`)"
         :options="onExistingOptions"
         input-id="import-on-existing"
-        buttons
+        cards
         layout="column"
         :disabled="applying"
         data-test-id="import-on-existing"

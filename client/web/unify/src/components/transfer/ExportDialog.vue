@@ -13,7 +13,7 @@
         :label="t(`${P}.depth.label`)"
         :options="depthOptions"
         input-id="export-depth"
-        buttons
+        cards
         layout="column"
         data-test-id="export-depth"
       />
