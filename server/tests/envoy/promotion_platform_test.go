@@ -18,16 +18,15 @@ import (
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
 
-// platformFixture is the staging compose fixture with a role, an application,
-// two templates and a report outside any project, each with a twin that
-// belongs to a project, and the built-in super-admin role
+// platformFixture is the staging compose fixture with a role, an application
+// and two templates outside any project, each with a twin that belongs to a
+// project, and the built-in super-admin role
 type platformFixture struct {
-	nsID, dealID uint64
-	role         *systemTypes.Role
-	app          *systemTypes.Application
-	header       *systemTypes.Template
-	invoice      *systemTypes.Template
-	report       *systemTypes.Report
+	nsID    uint64
+	role    *systemTypes.Role
+	app     *systemTypes.Application
+	header  *systemTypes.Template
+	invoice *systemTypes.Template
 }
 
 const platformSecret = "public-key-that-never-travels"
@@ -40,7 +39,7 @@ func platformStaging(ctx context.Context, t *testing.T) (f platformFixture) {
 
 	ns := promoNamespace(ctx, t, "crm")
 	deal := promoModule(ctx, t, ns.ID, "deal")
-	f.nsID, f.dealID = ns.ID, deal.ID
+	f.nsID = ns.ID
 
 	var (
 		now       = time.Now()
@@ -76,21 +75,9 @@ func platformStaging(ctx context.Context, t *testing.T) (f platformFixture) {
 		&systemTypes.Template{ID: id.Next(), Handle: "proj_tpl", ProjectID: projectID, Type: "text/html", CreatedAt: now},
 	))
 
-	f.report = &systemTypes.Report{
-		ID: id.Next(), Handle: "deals", OwnedBy: ownerID, CreatedBy: ownerID, CreatedAt: now,
-		Meta: &systemTypes.ReportMeta{Name: "Deals"},
-		Sources: systemTypes.ReportDataSourceSet{{Step: &systemTypes.ReportStep{Load: &systemTypes.ReportStepLoad{
-			Name: "deals", Source: "composeRecords",
-			Definition: map[string]any{"namespaceID": strconv.FormatUint(ns.ID, 10), "moduleID": strconv.FormatUint(deal.ID, 10)},
-		}}}},
-	}
-	req.NoError(store.CreateReport(ctx, defaultStore, f.report,
-		&systemTypes.Report{ID: id.Next(), Handle: "proj_report", ProjectID: projectID, CreatedAt: now},
-	))
-
-	// sales may read the report and the namespace; nobody else's rules come
+	// sales may read the invoice template and itself; nobody else's rules come
 	req.NoError(store.CreateRbacRule(ctx, defaultStore,
-		&rbac.Rule{RoleID: f.role.ID, Resource: f.report.RbacResource(), Operation: "read", Access: rbac.Allow},
+		&rbac.Rule{RoleID: f.role.ID, Resource: f.invoice.RbacResource(), Operation: "read", Access: rbac.Allow},
 		&rbac.Rule{RoleID: f.role.ID, Resource: f.role.RbacResource(), Operation: "read", Access: rbac.Allow},
 	))
 	return
@@ -114,22 +101,7 @@ func TestPlatformSelectionExport(t *testing.T) {
 			require.Equal(t, []string{"role sales"}, items(part.Holds), d)
 			require.Empty(t, part.Requires, d)
 			require.Contains(t, file, "corteza::system:role/sales", "a rule on the role itself comes with it")
-			require.NotContains(t, file, "corteza::system:report/", "a rule on a resource the file does not carry stays")
-		}
-	})
-
-	t.Run("a report alone needs what it reads, related takes it", func(t *testing.T) {
-		part, file := selectionExport(ctx, t, depth(sel("report", "deals"), commands.DepthAlone))
-		require.Equal(t, []string{"report deals"}, items(part.Holds))
-		require.Equal(t, []string{"module crm/deal", "namespace crm"}, items(part.Requires))
-		require.Contains(t, file, "module: deal", "the data source names its module by handle")
-		require.NotContains(t, file, strconv.FormatUint(f.dealID, 10), "and not by an ID another instance does not share")
-		require.NotContains(t, file, "ownedby: \""+strconv.FormatUint(f.report.OwnedBy, 10))
-
-		for _, d := range []string{commands.DepthRelated, commands.DepthEverything} {
-			part, _ = selectionExport(ctx, t, depth(sel("report", "deals"), d))
-			require.Equal(t, []string{"module crm/account", "module crm/deal", "namespace crm", "page crm/deal_record", "report deals"}, items(part.Holds), d)
-			require.Empty(t, part.Requires, d)
+			require.NotContains(t, file, "corteza::system:template/", "a rule on a resource the file does not carry stays")
 		}
 	})
 
@@ -159,7 +131,6 @@ func TestPlatformSelectionExport(t *testing.T) {
 
 	t.Run("what reads a module is listed among its users", func(t *testing.T) {
 		part, _ := selectionExport(ctx, t, depth(sel("module", "crm/deal"), commands.DepthAlone))
-		require.Contains(t, items(part.UsedBy), "report deals")
 		require.Contains(t, items(part.UsedBy), "application Contacts desk")
 	})
 
@@ -168,7 +139,6 @@ func TestPlatformSelectionExport(t *testing.T) {
 			{Select: []commands.ExportSelection{{Kind: "role", Handle: "proj_sales"}}}:         "no role proj_sales outside a project",
 			{Select: []commands.ExportSelection{{Kind: "application", Handle: "Project app"}}}: "no application Project app outside a project",
 			{Select: []commands.ExportSelection{{Kind: "template", Handle: "proj_tpl"}}}:       "no template proj_tpl outside a project",
-			{Select: []commands.ExportSelection{{Kind: "report", Handle: "proj_report"}}}:      "no report proj_report outside a project",
 			{Select: []commands.ExportSelection{{Kind: "role", Handle: "super-admin"}}}:        "role super-admin is built in",
 			{Select: []commands.ExportSelection{{Kind: "role", Handle: "Authenticated"}}}:      "is built in",
 			{Select: []commands.ExportSelection{{Kind: "application", Handle: ""}}}:            "chosen by its name",
@@ -191,9 +161,8 @@ func TestPlatformSelectionExport(t *testing.T) {
 			Role:        func(*systemTypes.Role) bool { return false },
 			Application: func(*systemTypes.Application) bool { return false },
 			Template:    func(*systemTypes.Template) bool { return false },
-			Report:      func(*systemTypes.Report) bool { return false },
 		}
-		for _, r := range []commands.ExportRequest{sel("role", "sales"), sel("application", "Contacts desk"), sel("template", "invoice"), sel("report", "deals")} {
+		for _, r := range []commands.ExportRequest{sel("role", "sales"), sel("application", "Contacts desk"), sel("template", "invoice")} {
 			_, err := commands.ExportSelectionFile(ctx, defaultStore, defaultDal, defaultEnvoy, depth(r, commands.DepthAlone), deny, &bytes.Buffer{})
 			require.ErrorContains(t, err, "not allowed to export", r.Select[0].String())
 		}
@@ -228,7 +197,6 @@ func TestPlatformInstanceRoundTrip(t *testing.T) {
 	req.Equal([]string{"sales"}, holds(part, "role"), "the built-in and the project's roles stay")
 	req.Equal([]string{"Contacts desk"}, holds(part, "application"))
 	req.ElementsMatch([]string{"header", "invoice"}, holds(part, "template"))
-	req.Equal([]string{"deals"}, holds(part, "report"))
 	req.NotContains(file.String(), platformSecret)
 	req.NotContains(file.String(), "proj_")
 
@@ -246,7 +214,6 @@ func TestPlatformInstanceRoundTrip(t *testing.T) {
 		"create page crm/accounts",
 		"create page crm/deal_record",
 		"create page crm/deals",
-		"create report deals",
 		"create role sales",
 		"create template header",
 		"create template invoice",
@@ -282,13 +249,6 @@ func TestPlatformInstanceRoundTrip(t *testing.T) {
 	req.NoError(err)
 	req.Equal(header.ID, invoice.Meta.HeaderTemplateID, "the header is the one that arrived with it")
 
-	report, err := store.LookupReportByHandle(ctx, defaultStore, "deals")
-	req.NoError(err)
-	def := report.Sources[0].Step.Load.Definition
-	req.Equal(strconv.FormatUint(ns.ID, 10), def["namespaceID"])
-	req.Equal(strconv.FormatUint(deal.ID, 10), def["moduleID"])
-	req.NotContains(def, "module")
-
 	rr, _, err := store.SearchRbacRules(ctx, defaultStore, rbac.RuleFilter{})
 	req.NoError(err)
 	var rules []string
@@ -296,7 +256,7 @@ func TestPlatformInstanceRoundTrip(t *testing.T) {
 		req.Equal(role.ID, r.RoleID)
 		rules = append(rules, r.Resource+" "+r.Operation)
 	}
-	req.ElementsMatch([]string{report.RbacResource() + " read", role.RbacResource() + " read"}, rules)
+	req.ElementsMatch([]string{invoice.RbacResource() + " read", role.RbacResource() + " read"}, rules)
 
 	got, err := store.LookupRoleByHandle(ctx, defaultStore, "super-admin")
 	req.NoError(err)
@@ -305,11 +265,11 @@ func TestPlatformInstanceRoundTrip(t *testing.T) {
 
 	t.Run("again it updates, skips or still updates when workflows are copied", func(t *testing.T) {
 		upd := []string{
-			"update application Contacts desk", "update report deals", "update role sales", "update template header", "update template invoice",
+			"update application Contacts desk", "update role sales", "update template header", "update template invoice",
 		}
 		filter := func(lines []string) (out []string) {
 			for _, l := range lines {
-				for _, k := range []string{" application ", " report ", " role ", " template "} {
+				for _, k := range []string{" application ", " role ", " template "} {
 					if bytes.Contains([]byte(l), []byte(k)) {
 						out = append(out, l)
 					}
@@ -320,7 +280,7 @@ func TestPlatformInstanceRoundTrip(t *testing.T) {
 		require.Equal(t, upd, filter(platformPlan(ctx, t, file.String(), commands.ImportOptions{})))
 		require.Equal(t, upd, filter(platformPlan(ctx, t, file.String(), commands.ImportOptions{CopyExistingWorkflows: true})))
 		require.Equal(t, []string{
-			"skip application Contacts desk", "skip report deals", "skip role sales", "skip template header", "skip template invoice",
+			"skip application Contacts desk", "skip role sales", "skip template header", "skip template invoice",
 		}, filter(platformPlan(ctx, t, file.String(), commands.ImportOptions{Envoy: envoyx.EnvoyConfig{MergeAlg: envoyx.OnConflictSkip}})))
 
 		require.NoError(t, promoCLIImport(ctx, t, file.String(), commands.ImportOptions{}))
@@ -369,11 +329,9 @@ func TestPlatformImportLeavesProjectResources(t *testing.T) {
 	theirs := &systemTypes.Role{ID: id.Next(), Handle: "sales", Name: "A project's", ProjectID: id.Next(), CreatedAt: now}
 	theirTpl := &systemTypes.Template{ID: id.Next(), Handle: "invoice", Type: "text/html", Template: "theirs", ProjectID: id.Next(), CreatedAt: now}
 	theirApp := &systemTypes.Application{ID: id.Next(), Name: "Desk", ProjectID: id.Next(), CreatedAt: now}
-	theirReport := &systemTypes.Report{ID: id.Next(), Handle: "deals", ProjectID: id.Next(), CreatedAt: now}
 	req.NoError(store.CreateRole(ctx, defaultStore, theirs))
 	req.NoError(store.CreateTemplate(ctx, defaultStore, theirTpl))
 	req.NoError(store.CreateApplication(ctx, defaultStore, theirApp))
-	req.NoError(store.CreateReport(ctx, defaultStore, theirReport))
 
 	src := "roles:\n  sales: { name: Ours }\n" +
 		"applications:\n  - { name: Desk, enabled: true }\n"
@@ -393,24 +351,19 @@ func TestPlatformImportLeavesProjectResources(t *testing.T) {
 	req.NoError(err)
 	req.False(gotApp.Enabled, "theirs is as it was")
 
-	// a template's and a report's handle is the instance's, so one a project
-	// holds is refused by name rather than taken over
-	taken := "templates:\n  invoice: { type: text/html, template: ours }\n" +
-		"reports:\n  deals: { meta: { name: Ours } }\n"
+	// a template's handle is the instance's, so one a project holds is
+	// refused by name rather than taken over
+	taken := "templates:\n  invoice: { type: text/html, template: ours }\n"
 	err = promoCLIImport(ctx, t, taken, commands.ImportOptions{})
 	req.ErrorContains(err, "template invoice")
-	req.ErrorContains(err, "report deals")
 	tpl, err := store.LookupTemplateByID(ctx, defaultStore, theirTpl.ID)
 	req.NoError(err)
 	req.Equal("theirs", tpl.Template)
-	rep, err := store.LookupReportByID(ctx, defaultStore, theirReport.ID)
-	req.NoError(err)
-	req.Equal(theirReport.ProjectID, rep.ProjectID)
 }
 
 func TestPlatformImportRefusesWhatIsNotHere(t *testing.T) {
 	ctx := context.Background()
-	for kind, handle := range map[string]string{"report": "deals", "application": "Contacts desk", "template": "invoice"} {
+	for kind, handle := range map[string]string{"application": "Contacts desk", "template": "invoice"} {
 		t.Run(kind, func(t *testing.T) {
 			platformStaging(ctx, t)
 			_, file := selectionExport(ctx, t, commands.ExportRequest{Select: []commands.ExportSelection{{Kind: kind, Handle: handle}}, Depth: commands.DepthAlone})

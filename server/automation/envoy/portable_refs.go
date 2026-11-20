@@ -330,14 +330,15 @@ func kindLabel(kind string) string {
 	return kind
 }
 
-// UnresolvedRef is a reference a workflow or a trigger holds that neither the
-// import nor this instance resolves
+// UnresolvedRef is a reference a workflow, a trigger or a TAQ holds that
+// neither the import nor this instance resolves
 type UnresolvedRef struct {
 	// Workflow is the handle, or the name, of the workflow holding it
 	Workflow string `json:"workflow"`
 
 	// In is where it sits: a step argument ("step"), a trigger constraint
-	// ("trigger") or the workflow's run-as user ("workflow")
+	// ("trigger"), the workflow's run-as user ("workflow") or a place in a
+	// TAQ ("taq"), which Argument names
 	In string `json:"in"`
 
 	// StepID is the step holding the argument, or the step the trigger starts
@@ -364,6 +365,8 @@ func (u UnresolvedRef) String() string {
 		return fmt.Sprintf("run as: user %q", u.Value)
 	case unresolvedInTrigger:
 		return fmt.Sprintf("constraint %s: %s %q", u.Argument, u.Kind, u.Value)
+	case unresolvedInTAQ:
+		return fmt.Sprintf("%s: %s %q", u.Argument, u.Kind, u.Value)
 	default:
 		return fmt.Sprintf("step %d argument %s: %s %q", u.StepID, u.Argument, u.Kind, u.Value)
 	}

@@ -204,6 +204,16 @@ func stepArgumentKinds(ref string) map[string]string {
 			"agentID": resourceref.KindAgent,
 		}
 
+	case "workflowExec":
+		return map[string]string{
+			"workflow": resourceref.KindAutomationWorkflow,
+		}
+
+	case "ngEmailSendFromTemplate":
+		return map[string]string{
+			"template": resourceref.KindTemplate,
+		}
+
 	case "notificationSendRecord":
 		return map[string]string{
 			"module":    resourceref.KindComposeModule,

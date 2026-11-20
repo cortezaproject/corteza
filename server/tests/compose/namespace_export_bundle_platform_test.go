@@ -16,7 +16,7 @@ import (
 	"github.com/crusttech/human/server/tests/helpers"
 )
 
-// A role, application, template or report exported over the API needs read
+// A role, application or template exported over the API needs read
 // on it
 func TestNamespaceExportBundlePlatformKinds(t *testing.T) {
 	var (
@@ -27,7 +27,6 @@ func TestNamespaceExportBundlePlatformKinds(t *testing.T) {
 	)
 	h.noError(store.TruncateApplications(ctx, s))
 	h.noError(store.TruncateTemplates(ctx, s))
-	h.noError(store.TruncateReports(ctx, s))
 
 	role := &systemTypes.Role{ID: id.Next(), Handle: "exported_role", Name: "Exported", CreatedAt: now}
 	h.noError(store.UpsertRole(ctx, s, role))
@@ -35,8 +34,6 @@ func TestNamespaceExportBundlePlatformKinds(t *testing.T) {
 	h.noError(store.CreateApplication(ctx, s, app))
 	tpl := &systemTypes.Template{ID: id.Next(), Handle: "exported_tpl", Type: "text/html", CreatedAt: now}
 	h.noError(store.CreateTemplate(ctx, s, tpl))
-	report := &systemTypes.Report{ID: id.Next(), Handle: "exported_report", Meta: &systemTypes.ReportMeta{Name: "Exported"}, CreatedAt: now}
-	h.noError(store.CreateReport(ctx, s, report))
 
 	for _, c := range []struct {
 		query, res, holds, file string
@@ -44,7 +41,6 @@ func TestNamespaceExportBundlePlatformKinds(t *testing.T) {
 		{"select=role:exported_role", role.RbacResource(), "role exported_role", "role-exported_role.zip"},
 		{"select=application:Exported app", app.RbacResource(), "application Exported app", "application-Exported-app.zip"},
 		{"select=template:exported_tpl", tpl.RbacResource(), "template exported_tpl", "template-exported_tpl.zip"},
-		{"select=report:exported_report", report.RbacResource(), "report exported_report", "report-exported_report.zip"},
 	} {
 		t.Run(c.holds, func(t *testing.T) {
 			_, body := h.exportBundle(c.query)

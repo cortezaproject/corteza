@@ -76,6 +76,16 @@ func (e YamlEncoder) Encode(ctx context.Context, p envoyx.EncodeParams, rt strin
 		if err != nil {
 			return
 		}
+	case types.NgAutomationResourceType:
+		aux, err = e.encodeNgAutomations(ctx, p, nodes, tt)
+		if err != nil {
+			return
+		}
+		// Root level resources are always encoded as a map
+		out, err = y7s.AddMap(out, "ngAutomation", aux)
+		if err != nil {
+			return
+		}
 
 	default:
 		out, err = e.encode(ctx, out, p, rt, nodes, tt)
@@ -245,6 +255,83 @@ func (e YamlEncoder) encodeTrigger(ctx context.Context, p envoyx.EncodeParams, n
 		"stepID", res.StepID,
 		"updatedBy", auxUpdatedBy,
 		"workflowID", auxWorkflowID,
+	)
+	if err != nil {
+		return
+	}
+
+	// Handle nested resources
+	var aux *yaml.Node
+	_ = aux
+
+	return
+}
+
+// // // // // // // // // // // // // // // // // // // // // // // // //
+// Functions for resource ngAutomation
+// // // // // // // // // // // // // // // // // // // // // // // // //
+
+func (e YamlEncoder) encodeNgAutomations(ctx context.Context, p envoyx.EncodeParams, nodes envoyx.NodeSet, tt envoyx.Traverser) (out *yaml.Node, err error) {
+	var aux *yaml.Node
+	for _, n := range nodes {
+		aux, err = e.encodeNgAutomation(ctx, p, n, tt)
+		if err != nil {
+			return
+		}
+
+		out, err = y7s.AddSeq(out, aux)
+		if err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// encodeNgAutomation focuses on the specific resource invoked by the Encode method
+func (e YamlEncoder) encodeNgAutomation(ctx context.Context, p envoyx.EncodeParams, node *envoyx.Node, tt envoyx.Traverser) (out *yaml.Node, err error) {
+	res := node.Resource.(*types.NgAutomation)
+
+	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
+	auxCreatedBy, err := e.encodeBundleRef(p, res.CreatedBy, "CreatedBy", node, tt)
+	if err != nil {
+		return
+	}
+	auxDeletedBy, err := e.encodeBundleRef(p, res.DeletedBy, "DeletedBy", node, tt)
+	if err != nil {
+		return
+	}
+
+	auxOwnedBy, err := e.encodeBundleRef(p, res.OwnedBy, "OwnedBy", node, tt)
+	if err != nil {
+		return
+	}
+
+	auxRunAs, err := e.encodeRef(p, res.RunAs, "RunAs", node, tt)
+	if err != nil {
+		return
+	}
+
+	auxUpdatedBy, err := e.encodeBundleRef(p, res.UpdatedBy, "UpdatedBy", node, tt)
+	if err != nil {
+		return
+	}
+
+	out, err = y7s.AddMap(out,
+		"createdBy", auxCreatedBy,
+		"deletedBy", auxDeletedBy,
+		"enabled", res.Enabled,
+		"handle", res.Handle,
+		"id", res.ID,
+		"keepSessions", res.KeepSessions,
+		"meta", res.Meta,
+		"ownedBy", auxOwnedBy,
+		"paths", res.Paths,
+		"runAs", auxRunAs,
+		"scope", res.Scope,
+		"steps", res.Steps,
+		"triggers", res.Triggers,
+		"updatedBy", auxUpdatedBy,
 	)
 	if err != nil {
 		return

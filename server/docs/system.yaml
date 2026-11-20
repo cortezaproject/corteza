@@ -5847,7 +5847,7 @@ paths:
                                     description: Import references neither the import nor this instance holds as they are
                                 onExisting:
                                     type: string
-                                    description: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow'
+                                    description: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ'
                                 prune:
                                     type: boolean
                                     description: Remove what the updated namespaces hold beyond the import
@@ -5885,7 +5885,7 @@ paths:
                                     description: Import references neither the import nor this instance holds as they are
                                 onExisting:
                                     type: string
-                                    description: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow'
+                                    description: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ'
                                 prune:
                                     type: boolean
                                     description: Remove what the updated namespaces hold beyond the import

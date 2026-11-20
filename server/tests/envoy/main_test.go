@@ -131,6 +131,7 @@ func cleanup(t *testing.T) {
 
 		store.TruncateAutomationWorkflows(ctx, defaultStore),
 		store.TruncateAutomationTriggers(ctx, defaultStore),
+		store.TruncateAutomationNgAutomations(ctx, defaultStore),
 
 		truncateRecords(ctx),
 	)

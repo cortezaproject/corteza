@@ -118,9 +118,9 @@ func UnresolvedRefs(ctx context.Context, s store.Storer, dl dal.FullService, svc
 			if ref.Optional || len(ref.Identifiers.Slice) == 0 {
 				continue
 			}
-			// step arguments and the run-as user are resolved when the
-			// workflow is saved
-			if strings.HasPrefix(field, "Steps.") || field == "RunAs" {
+			// step arguments, a TAQ's triggers and the run-as user are
+			// resolved when the workflow or TAQ is saved
+			if strings.HasPrefix(field, "Steps.") || strings.HasPrefix(field, "Triggers.") || field == "RunAs" {
 				continue
 			}
 			// agents and chatbots do not travel in an import; the ones page

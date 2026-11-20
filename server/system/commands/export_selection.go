@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	systemService "github.com/crusttech/human/server/system/service"
@@ -32,7 +33,7 @@ const (
 	// DepthRelated also follows what it refers to, until nothing new is found
 	DepthRelated = "related"
 	// DepthEverything takes the whole namespace of what was chosen; a kind
-	// outside any namespace (role, application, template, report) goes as
+	// outside any namespace (role, application, template, TAQ) goes as
 	// DepthRelated does
 	DepthEverything = "everything"
 
@@ -44,12 +45,13 @@ const (
 )
 
 // SelectionKinds are the kinds of resource an export can be asked for
-var SelectionKinds = []string{selectionNamespace, selectionModule, selectionPage, selectionChart, selectionWorkflow, selectionRole, selectionApplication, selectionTemplate, selectionReport}
+var SelectionKinds = []string{selectionNamespace, selectionModule, selectionPage, selectionChart, selectionWorkflow, selectionTAQ, selectionRole, selectionApplication, selectionTemplate}
 
 type (
 	// ExportSelection names one resource outside a project: a namespace, a
-	// workflow, a role, a template or a report by its handle, an application
-	// by its name, a module, page or chart by its handle and its namespace's
+	// workflow, a TAQ, a role or a template by its handle, an
+	// application by its name, a module, page or chart by its handle and its
+	// namespace's
 	ExportSelection struct {
 		Kind      string `json:"kind"`
 		Handle    string `json:"handle"`
@@ -70,14 +72,14 @@ type (
 	ExportAccess struct {
 		Namespace   func(*composeTypes.Namespace) bool
 		Workflow    func(*automationTypes.Workflow) bool
+		TAQ         func(*automationTypes.NgAutomation) bool
 		Role        func(*systemTypes.Role) bool
 		Application func(*systemTypes.Application) bool
 		Template    func(*systemTypes.Template) bool
-		Report      func(*systemTypes.Report) bool
 		// NoRules leaves permissions out, for a caller who may not read them
 		NoRules bool
-		// NoSystemRules leaves out the permissions on roles, applications,
-		// templates and reports
+		// NoSystemRules leaves out the permissions on roles, applications
+		// and templates
 		NoSystemRules bool
 	}
 
@@ -145,6 +147,13 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 	for _, sel := range req.Select {
 		n, err := x.find(sel)
 		if err != nil {
+			if sel.Kind == selectionTAQ {
+				if owned, perr := projectTAQ(ctx, s, sel.Handle); perr != nil {
+					return part, perr
+				} else if owned {
+					return part, fmt.Errorf("taq %s belongs to a project: it travels in the project's package", sel.Handle)
+				}
+			}
 			return part, err
 		}
 		part.Chosen = append(part.Chosen, x.item(n))
@@ -206,6 +215,7 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 	for _, it := range missing {
 		part.Requires = append(part.Requires, it)
 	}
+	part.Unportable = unportableRefs(included)
 	for _, u := range x.leftOutUsers() {
 		if access.allows(x, u) {
 			part.UsedBy = append(part.UsedBy, x.item(u))
@@ -262,7 +272,7 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 }
 
 // allows reports whether the caller may take n: by its namespace, or as the
-// workflow, role, application, template or report it is or belongs to
+// workflow, TAQ, role, application or template it is or belongs to
 func (a ExportAccess) allows(x *selection, n *envoyx.Node) bool {
 	if ns := x.namespaceOf(n); ns != nil {
 		r, ok := ns.Resource.(*composeTypes.Namespace)
@@ -271,14 +281,14 @@ func (a ExportAccess) allows(x *selection, n *envoyx.Node) bool {
 	switch r := x.owner(n).Resource.(type) {
 	case *automationTypes.Workflow:
 		return a.Workflow == nil || a.Workflow(r)
+	case *automationTypes.NgAutomation:
+		return a.TAQ == nil || a.TAQ(r)
 	case *systemTypes.Role:
 		return a.Role == nil || a.Role(r)
 	case *systemTypes.Application:
 		return a.Application == nil || a.Application(r)
 	case *systemTypes.Template:
 		return a.Template == nil || a.Template(r)
-	case *systemTypes.Report:
-		return a.Report == nil || a.Report(r)
 	}
 	return true
 }
@@ -508,7 +518,7 @@ func (x *selection) add(n *envoyx.Node, whole bool) {
 
 // follow takes what the chosen resources refer to, and what that refers to,
 // until nothing new is found. It also takes a module's record pages, and the
-// workflows that work on a namespace taken whole.
+// workflows and TAQs that work on a namespace taken whole.
 func (x *selection) follow() {
 	whole := map[*envoyx.Node]bool{}
 	for n := range x.in {
@@ -535,7 +545,7 @@ func (x *selection) follow() {
 					if ref, ok := u.References["ModuleID"]; ok && x.resolve(u, "ModuleID", ref) == n {
 						x.add(u, false)
 					}
-				case u.ResourceType == automationTypes.WorkflowResourceType && whole[x.namespaceOf(n)]:
+				case (u.ResourceType == automationTypes.WorkflowResourceType || u.ResourceType == automationTypes.NgAutomationResourceType) && whole[x.namespaceOf(n)]:
 					x.add(u, false)
 				}
 			}
@@ -577,14 +587,14 @@ func (x *selection) find(sel ExportSelection) (*envoyx.Node, error) {
 		rt = composeTypes.ChartResourceType
 	case selectionWorkflow:
 		rt = automationTypes.WorkflowResourceType
+	case selectionTAQ:
+		rt = automationTypes.NgAutomationResourceType
 	case selectionRole:
 		rt = systemTypes.RoleResourceType
 	case selectionApplication:
 		rt = systemTypes.ApplicationResourceType
 	case selectionTemplate:
 		rt = systemTypes.TemplateResourceType
-	case selectionReport:
-		rt = systemTypes.ReportResourceType
 	default:
 		return nil, fmt.Errorf("unknown kind %q: it is one of %s", sel.Kind, strings.Join(SelectionKinds, ", "))
 	}
@@ -643,6 +653,11 @@ func (x *selection) item(n *envoyx.Node) bundle.Item {
 		if r.Meta != nil {
 			it.Name = r.Meta.Name
 		}
+	case *automationTypes.NgAutomation:
+		it.Handle = r.Handle
+		if r.Meta != nil {
+			it.Name = r.Meta.Short
+		}
 	case *systemTypes.Role:
 		it.Handle, it.Name = r.Handle, r.Name
 	case *systemTypes.Application:
@@ -651,13 +666,6 @@ func (x *selection) item(n *envoyx.Node) bundle.Item {
 		it.Name = r.Meta.Short
 		if r.Handle != "" {
 			it.Handle = r.Handle
-		}
-	case *systemTypes.Report:
-		if r.Handle != "" {
-			it.Handle = r.Handle
-		}
-		if r.Meta != nil {
-			it.Name = r.Meta.Name
 		}
 	}
 	if ns := x.namespaceOf(n); ns != nil && ns != n {
@@ -679,17 +687,34 @@ func shortKind(rt string) string {
 		return selectionChart
 	case automationTypes.WorkflowResourceType:
 		return selectionWorkflow
+	case automationTypes.NgAutomationResourceType:
+		return selectionTAQ
 	case systemTypes.RoleResourceType:
 		return selectionRole
 	case systemTypes.ApplicationResourceType:
 		return selectionApplication
 	case systemTypes.TemplateResourceType:
 		return selectionTemplate
-	case systemTypes.ReportResourceType:
-		return selectionReport
 	}
 	if i := strings.LastIndex(rt, ":"); i >= 0 {
 		return rt[i+1:]
 	}
 	return rt
+}
+
+// projectTAQ tells a TAQ of that handle belongs to a project
+func projectTAQ(ctx context.Context, s store.Storer, handle string) (bool, error) {
+	aa, _, err := store.SearchAutomationNgAutomations(ctx, s, automationTypes.NgAutomationFilter{
+		Handle:   handle,
+		Disabled: filter.StateInclusive,
+	})
+	if err != nil {
+		return false, err
+	}
+	for _, a := range aa {
+		if a.ProjectID != 0 && strings.EqualFold(a.Handle, handle) {
+			return true, nil
+		}
+	}
+	return false, nil
 }

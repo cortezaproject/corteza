@@ -8000,7 +8000,7 @@ endpoints:
           path:
             - { type: uint64, name: sessionID, required: true, title: Import session ID }
           post:
-            - { type: string, name: onExisting, title: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow' }
+            - { type: string, name: onExisting, title: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ' }
             - { type: bool, name: prune, title: 'Remove what the updated namespaces hold beyond the import' }
             - { type: bool, name: allowUnresolved, title: 'Import references neither the import nor this instance holds as they are' }
       - name: apply
@@ -8011,7 +8011,7 @@ endpoints:
           path:
             - { type: uint64, name: sessionID, required: true, title: Import session ID }
           post:
-            - { type: string, name: onExisting, title: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow' }
+            - { type: string, name: onExisting, title: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ' }
             - { type: bool, name: prune, title: 'Remove what the updated namespaces hold beyond the import' }
             - { type: bool, name: allowUnresolved, title: 'Import references neither the import nor this instance holds as they are' }
       - name: discard

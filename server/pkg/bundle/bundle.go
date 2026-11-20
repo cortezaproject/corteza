@@ -77,6 +77,12 @@ type (
 		// left out, for a person to add
 		UsedBy []Item `json:"usedBy,omitempty"`
 
+		// Unportable lists the IDs the part's resources hold that could not
+		// be written as handles: Kind is what the ID names, Handle the ID
+		// and Name where it sits. They travel as they are, and an import
+		// that does not find them refuses
+		Unportable []Item `json:"unportable,omitempty"`
+
 		// Counts of what it carries by kind, where a list would be too long
 		Counts map[string]int `json:"counts,omitempty"`
 	}

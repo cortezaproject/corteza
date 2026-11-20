@@ -101,6 +101,17 @@ func (d StoreDecoder) decode(ctx context.Context, s store.Storer, dl dal.FullSer
 				}
 				out = append(out, aux...)
 
+			case types.NgAutomationResourceType:
+				aux, err = d.decodeNgAutomation(ctx, s, dl, d.makeNgAutomationFilter(scopedNodes[i], refNodes[i], wf.f))
+				if err != nil {
+					return
+				}
+				for _, a := range aux {
+					a.Identifiers = a.Identifiers.Merge(wf.f.Identifiers)
+					a.References = envoyx.MergeRefs(a.References, refRefs[i])
+				}
+				out = append(out, aux...)
+
 			default:
 				aux, err = d.extendDecoder(ctx, s, dl, p, wf.rt, refNodes[i], wf.f)
 				if err != nil {
@@ -279,6 +290,94 @@ func TriggerToEnvoyNode(r *types.Trigger) (node *envoyx.Node, err error) {
 		Resource: r,
 
 		ResourceType: types.TriggerResourceType,
+		Identifiers:  ii,
+		References:   refs,
+		Scope:        scope,
+	}
+	return
+}
+
+// Resource should define a custom filter builder
+
+// // // // // // // // // // // // // // // // // // // // // // // // //
+// Functions for resource ngAutomation
+// // // // // // // // // // // // // // // // // // // // // // // // //
+
+func (d StoreDecoder) decodeNgAutomation(ctx context.Context, s store.Storer, dl dal.FullService, f types.NgAutomationFilter) (out envoyx.NodeSet, err error) {
+	// @todo this might need to be improved.
+	//       Currently, no resource is vast enough to pose a problem.
+	rr, _, err := store.SearchAutomationNgAutomations(ctx, s, f)
+	if err != nil {
+		return
+	}
+
+	for _, r := range rr {
+		var n *envoyx.Node
+		n, err = NgAutomationToEnvoyNode(r)
+		if err != nil {
+			return
+		}
+		out = append(out, n)
+	}
+
+	aux, err := d.extendedNgAutomationDecoder(ctx, s, dl, f, out)
+	if err != nil {
+		return
+	}
+	out = append(out, aux...)
+
+	return
+}
+
+func NgAutomationToEnvoyNode(r *types.NgAutomation) (node *envoyx.Node, err error) {
+	// Identifiers
+	ii := envoyx.MakeIdentifiers(
+		r.Handle,
+		r.ID,
+	)
+
+	// Handle references
+	// Omit any non-defined values
+	refs := map[string]envoyx.Ref{}
+	if r.CreatedBy > 0 {
+		refs["CreatedBy"] = envoyx.Ref{
+			ResourceType: "corteza::system:user",
+			Identifiers:  envoyx.MakeIdentifiers(r.CreatedBy),
+		}
+	}
+	if r.DeletedBy > 0 {
+		refs["DeletedBy"] = envoyx.Ref{
+			ResourceType: "corteza::system:user",
+			Identifiers:  envoyx.MakeIdentifiers(r.DeletedBy),
+		}
+	}
+	if r.OwnedBy > 0 {
+		refs["OwnedBy"] = envoyx.Ref{
+			ResourceType: "corteza::system:user",
+			Identifiers:  envoyx.MakeIdentifiers(r.OwnedBy),
+		}
+	}
+	if r.RunAs > 0 {
+		refs["RunAs"] = envoyx.Ref{
+			ResourceType: "corteza::system:user",
+			Identifiers:  envoyx.MakeIdentifiers(r.RunAs),
+		}
+	}
+	if r.UpdatedBy > 0 {
+		refs["UpdatedBy"] = envoyx.Ref{
+			ResourceType: "corteza::system:user",
+			Identifiers:  envoyx.MakeIdentifiers(r.UpdatedBy),
+		}
+	}
+
+	refs = envoyx.MergeRefs(refs, decodeNgAutomationRefs(r))
+
+	var scope envoyx.Scope
+
+	node = &envoyx.Node{
+		Resource: r,
+
+		ResourceType: types.NgAutomationResourceType,
 		Identifiers:  ii,
 		References:   refs,
 		Scope:        scope,

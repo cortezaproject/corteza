@@ -17,20 +17,18 @@ var Kinds = map[string]bool{
 	types.RoleResourceType:        true,
 	types.ApplicationResourceType: true,
 	types.TemplateResourceType:    true,
-	types.ReportResourceType:      true,
 }
 
-// Index holds the roles, applications, templates and reports of no
-// project, which is where an imported one is matched
+// Index holds the roles, applications and templates of no project, which
+// is where an imported one is matched
 type Index struct {
 	roles     types.RoleSet
 	apps      types.ApplicationSet
 	templates types.TemplateSet
-	reports   types.ReportSet
 }
 
-// LoadIndex reads the roles (archived ones too), applications,
-// templates and reports that belong to no project
+// LoadIndex reads the roles (archived ones too), applications and
+// templates that belong to no project
 func LoadIndex(ctx context.Context, s store.Storer) (x *Index, err error) {
 	x = &Index{}
 
@@ -63,24 +61,13 @@ func LoadIndex(ctx context.Context, s store.Storer) (x *Index, err error) {
 			x.templates = append(x.templates, t)
 		}
 	}
-
-	pp, _, err := store.SearchReports(ctx, s, types.ReportFilter{})
-	if err != nil {
-		return
-	}
-	for _, p := range pp {
-		if p.ProjectID == 0 {
-			x.reports = append(x.reports, p)
-		}
-	}
 	return
 }
 
-// Roles, Applications, Templates and Reports are what the index holds
+// Roles, Applications and Templates are what the index holds
 func (x *Index) Roles() types.RoleSet               { return x.roles }
 func (x *Index) Applications() types.ApplicationSet { return x.apps }
 func (x *Index) Templates() types.TemplateSet       { return x.templates }
-func (x *Index) Reports() types.ReportSet           { return x.reports }
 
 // Match is the stored resource of no project an imported node stands for, nil
 // when there is none: by ID, then by handle whatever its case. A registry
@@ -144,22 +131,6 @@ func (x *Index) Match(n *envoyx.Node) rbac.Resource {
 			for _, t := range x.templates {
 				if strings.EqualFold(t.Handle, h) {
 					return t
-				}
-			}
-		}
-
-	case types.ReportResourceType:
-		for _, id := range ids {
-			for _, p := range x.reports {
-				if p.ID == id {
-					return p
-				}
-			}
-		}
-		for _, h := range names {
-			for _, p := range x.reports {
-				if strings.EqualFold(p.Handle, h) {
-					return p
 				}
 			}
 		}

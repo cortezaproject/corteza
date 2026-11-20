@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
 	"github.com/crusttech/human/server/pkg/bundle"
 	"io"
 	"os"
@@ -36,7 +37,7 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			"manifest.json), a project package document, a namespace export (.zip of\n" +
 			"YAML), or YAML files and folders; without a file, YAML from the standard\n" +
 			"input. --check prints the plan and writes nothing: for each namespace,\n" +
-			"module, page, chart, workflow, role, application, template, report and\n" +
+			"module, page, chart, workflow, TAQ, role, application, template and\n" +
 			"project whether it is created, updated, skipped, copied or refused, and\n" +
 			"why. An import checks everything first and writes nothing when anything\n" +
 			"refuses. Then the resources are written in one transaction and each\n" +
@@ -48,12 +49,13 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			"What a namespace the import updates holds beyond it is listed and kept;\n" +
 			"--prune removes it. Workflows are matched among the workflows of no\n" +
 			"project; an updated workflow keeps only the triggers the import carries\n" +
-			"for it, and keeps its own when the import carries none. Roles,\n" +
-			"applications (by name), templates and reports are matched among those of\n" +
-			"no project, and updated; a built-in role is skipped, as this instance\n" +
-			"keeps its own, and a role arrives without members.\n" +
-			"--copy-existing-workflows imports a workflow this instance holds as a\n" +
-			"copy next to it, under a free handle.",
+			"for it, and keeps its own when the import carries none. TAQs are\n" +
+			"matched among the TAQs of no project and arrive with the triggers they\n" +
+			"carry. Roles, applications (by name) and templates are matched among\n" +
+			"those of no project, and updated; a built-in role is skipped, as this\n" +
+			"instance keeps its own, and a role arrives without members.\n" +
+			"--copy-existing-workflows imports a workflow or TAQ this instance holds\n" +
+			"as a copy next to it, under a free handle.",
 
 		PreRunE: commandPreRunInitActivate(app),
 		Run: func(cmd *cobra.Command, args []string) {
@@ -182,11 +184,11 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 		&copyWorkflows,
 		"copy-existing-workflows",
 		false,
-		"import a workflow this instance holds as a copy next to it (<handle>_copy) instead of replacing it",
+		"import a workflow or TAQ this instance holds as a copy next to it (<handle>_copy) instead of replacing it",
 	)
 
 	cmd.Flags().BoolVar(&check, "check", false, "Report what the import would do and write nothing")
-	cmd.Flags().StringVar(&onExisting, "on-existing", "", "What happens to what this instance already holds: update (the default), skip, or copy for a workflow")
+	cmd.Flags().StringVar(&onExisting, "on-existing", "", "What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ")
 	cmd.Flags().StringVar(&owner, "owner", "", "User (ID, email or handle) who owns the projects that are new here")
 
 	cmd.AddCommand(importInstance(ctx, app, storeInit, dalInit, envoyInit))
@@ -328,15 +330,26 @@ func printFilesNotCarried(w io.Writer, r *systemService.ProjectPackageResult) {
 	}
 }
 
-// printWorkflowCopies lists the workflows imported as copies
+// printWorkflowCopies lists the workflows and TAQs imported as copies
 func printWorkflowCopies(w io.Writer, report ImportReport) {
-	if len(report.Workflows.Copied) == 0 {
-		return
+	if len(report.Workflows.Copied) > 0 {
+		fmt.Fprintln(w, "workflows imported as copies:")
+		for _, c := range report.Workflows.Copied {
+			fmt.Fprintf(w, "  %s -> %s\n", c.CopyOf, c.Handle)
+		}
 	}
 
-	fmt.Fprintln(w, "workflows imported as copies:")
-	for _, c := range report.Workflows.Copied {
-		fmt.Fprintf(w, "  %s -> %s\n", c.CopyOf, c.Handle)
+	var copies []automationEnvoy.TAQImportItem
+	for _, a := range report.TAQs {
+		if a.CopyOf != "" {
+			copies = append(copies, a)
+		}
+	}
+	if len(copies) > 0 {
+		fmt.Fprintln(w, "TAQs imported as copies:")
+		for _, c := range copies {
+			fmt.Fprintf(w, "  %s -> %s\n", c.CopyOf, c.Handle)
+		}
 	}
 }
 

@@ -22,8 +22,8 @@ import (
 )
 
 // ExportBundle serves the chosen resources as a .zip bundle. A namespace's
-// resources take the right to export it; a workflow, role, application,
-// template or report the right to read it. Permissions come along for a
+// resources take the right to export it; a workflow, TAQ, role, application
+// or template the right to read it. Permissions come along for a
 // caller who may grant them on their component.
 func (ctrl Namespace) ExportBundle(ctx context.Context, r *request.NamespaceExportBundle) (interface{}, error) {
 	if err := scope.RequireCapability(ctx, scope.CapRead); err != nil {
@@ -97,10 +97,12 @@ func (ctrl Namespace) exportSelection(ctx context.Context, sel []string, depth s
 		Workflow: func(wf *automationTypes.Workflow) bool {
 			return automationService.DefaultAccessControl.CanReadWorkflow(ctx, wf)
 		},
+		TAQ: func(a *automationTypes.NgAutomation) bool {
+			return automationService.DefaultAccessControl.CanReadNgAutomation(ctx, a)
+		},
 		Role:          func(r *systemTypes.Role) bool { return sys.CanReadRole(ctx, r) },
 		Application:   func(a *systemTypes.Application) bool { return sys.CanReadApplication(ctx, a) },
 		Template:      func(t *systemTypes.Template) bool { return sys.CanReadTemplate(ctx, t) },
-		Report:        func(r *systemTypes.Report) bool { return sys.CanReadReport(ctx, r) },
 		NoRules:       !ctrl.ac.CanGrant(ctx),
 		NoSystemRules: !sys.CanGrant(ctx),
 	}

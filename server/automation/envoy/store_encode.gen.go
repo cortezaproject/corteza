@@ -51,6 +51,8 @@ func (e StoreEncoder) Prepare(ctx context.Context, p envoyx.EncodeParams, rt str
 
 	case types.TriggerResourceType:
 		return e.prepareTrigger(ctx, p, s, nn)
+	case types.NgAutomationResourceType:
+		return e.prepareNgAutomation(ctx, p, s, nn)
 
 	default:
 		return e.prepare(ctx, p, s, rt, nn)
@@ -86,6 +88,9 @@ func (e StoreEncoder) Encode(ctx context.Context, p envoyx.EncodeParams, rt stri
 
 	case types.TriggerResourceType:
 		return e.encodeTriggers(ctx, p, s, nodes, tree)
+
+	case types.NgAutomationResourceType:
+		return e.encodeNgAutomations(ctx, p, s, nodes, tree)
 	default:
 		return e.encode(ctx, p, s, rt, nodes, tree)
 	}
@@ -532,6 +537,190 @@ func (e StoreEncoder) matchupTriggers(ctx context.Context, s store.Storer, uu ma
 	}
 
 	return
+}
+
+// // // // // // // // // // // // // // // // // // // // // // // // //
+// Functions for resource ngAutomation
+// // // // // // // // // // // // // // // // // // // // // // // // //
+
+// prepareNgAutomation prepares the resources of the given type for encoding
+func (e StoreEncoder) prepareNgAutomation(ctx context.Context, p envoyx.EncodeParams, s store.Storer, nn envoyx.NodeSet) (err error) {
+	// Grab an index of already existing resources of this type
+	// @note since these resources should be fairly low-volume and existing for
+	//       a short time (and because we batch by resource type); fetching them all
+	//       into memory shouldn't hurt too much.
+	// @todo do some benchmarks and potentially implement some smarter check such as
+	//       a bloom filter or something similar.
+
+	// Get node scopes
+	scopedNodes, err := e.getScopeNodes(ctx, s, nn)
+	if err != nil {
+		err = errors.Wrap(err, "failed to get scope nodes")
+		return
+	}
+
+	// Initializing the index here (and using a hashmap) so it's not escaped to the heap
+	existing := make(map[int]types.NgAutomation, len(nn))
+	err = e.matchupNgAutomations(ctx, s, existing, scopedNodes, nn)
+	if err != nil {
+		err = errors.Wrap(err, "failed to matchup existing NgAutomations")
+		return
+	}
+
+	for i, n := range nn {
+		if n.Resource == nil {
+			panic("unexpected state: cannot call prepareNgAutomation with nodes without a defined Resource")
+		}
+
+		res, ok := n.Resource.(*types.NgAutomation)
+		if !ok {
+			panic("unexpected resource type: node expecting type of ngAutomation")
+		}
+
+		existing, hasExisting := existing[i]
+
+		// Run expressions on the nodes
+		err = e.runEvals(ctx, hasExisting, n)
+		if err != nil {
+			return
+		}
+
+		if hasExisting {
+			// On existing, we don't need to re-do identifiers and references; simply
+			// changing up the internal resource is enough.
+			//
+			// In the future, we can pass down the tree and re-do the deps like that
+			switch n.Config.MergeAlg {
+			case envoyx.OnConflictPanic:
+				err = errors.Errorf("resource %v already exists", n.Identifiers.Slice)
+				return
+
+			case envoyx.OnConflictReplace:
+				// Replace; simple ID change should do the trick
+				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
+
+			case envoyx.OnConflictSkip:
+				// Replace the node's resource with the fetched one
+				res = &existing
+
+				// @todo merging
+			}
+		} else {
+			// @todo actually a bottleneck. As per sonyflake docs, it can at most
+			//       generate up to 2**8 (256) IDs per 10ms in a single thread.
+			//       How can we improve this?
+			res.ID = id.Next()
+		}
+
+		// We can skip validation/defaults when the resource is overwritten by
+		// the one already stored (the panic one errors out anyway) since it
+		// should already be ok.
+		if !hasExisting || n.Config.MergeAlg != envoyx.OnConflictSkip {
+			err = e.setNgAutomationDefaults(res)
+			if err != nil {
+				return err
+			}
+
+			err = e.validateNgAutomation(res)
+			if err != nil {
+				return err
+			}
+		}
+
+		n.Resource = res
+	}
+
+	return
+}
+
+// encodeNgAutomations encodes a set of resource into the database
+func (e StoreEncoder) encodeNgAutomations(ctx context.Context, p envoyx.EncodeParams, s store.Storer, nn envoyx.NodeSet, tree envoyx.Traverser) (err error) {
+	for _, n := range nn {
+		err = e.encodeNgAutomation(ctx, p, s, n, tree)
+		if err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// encodeNgAutomation encodes the resource into the database
+func (e StoreEncoder) encodeNgAutomation(ctx context.Context, p envoyx.EncodeParams, s store.Storer, n *envoyx.Node, tree envoyx.Traverser) (err error) {
+	// Grab dependency references
+	var auxID uint64
+	err = func() (err error) {
+		for fieldLabel, ref := range n.References {
+			auxID = safeParentID(tree, n, ref)
+			if auxID == 0 {
+				continue
+			}
+
+			err = n.Resource.SetValue(fieldLabel, 0, auxID)
+			if err != nil {
+				return
+			}
+		}
+		return
+	}()
+	if err != nil {
+		err = errors.Wrap(err, fmt.Sprintf("failed to set dependency references for %s %v", n.ResourceType, n.Identifiers.Slice))
+		return
+	}
+
+	err = e.resolveNgAutomationRefs(ctx, p, s, n, tree)
+	if err != nil {
+		err = errors.Wrap(err, fmt.Sprintf("failed to resolve references for %s %v", n.ResourceType, n.Identifiers.Slice))
+		return
+	}
+
+	// Flush to the DB
+	if !n.Evaluated.Skip {
+		err = store.UpsertAutomationNgAutomation(ctx, s, n.Resource.(*types.NgAutomation))
+		if err != nil {
+			err = errors.Wrap(err, "failed to upsert NgAutomation")
+			return
+		}
+	}
+
+	// Handle resources nested under it
+	//
+	// @todo how can we remove the OmitPlaceholderNodes call the same way we did for
+	//       the root function calls?
+
+	err = func() (err error) {
+		for rt, nn := range envoyx.NodesByResourceType(tree.Children(n)...) {
+			nn = envoyx.OmitPlaceholderNodes(nn...)
+
+			switch rt {
+
+			}
+		}
+
+		return
+	}()
+	if err != nil {
+		err = errors.Wrap(err, "failed to encode nested resources")
+		return
+	}
+
+	return
+}
+
+// matchupNgAutomations returns an index with indicates what resources already exist
+func (e StoreEncoder) matchupNgAutomations(ctx context.Context, s store.Storer, uu map[int]types.NgAutomation, scopes envoyx.NodeSet, nn envoyx.NodeSet) (err error) {
+	return e.matchupNgAutomationsCustom(ctx, s, uu, scopes, nn)
 }
 
 // // // // // // // // // // // // // // // // // // // // // // // // //

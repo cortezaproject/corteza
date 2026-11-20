@@ -30,8 +30,8 @@ type (
 		Owner uint64
 
 		// OnExisting is what happens to a resource this instance already
-		// holds: update it (the default), skip it, or, for a workflow, copy
-		// it under a free handle
+		// holds: update it (the default), skip it, or, for a workflow or TAQ,
+		// copy it under a free handle
 		OnExisting string
 
 		// Envoy overrides how envoy merges, for the older flags

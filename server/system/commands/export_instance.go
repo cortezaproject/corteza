@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
 	composeTypes "github.com/crusttech/human/server/compose/types"
@@ -45,9 +46,10 @@ type (
 
 // ExportInstanceFile writes what the instance holds outside its projects as
 // envoy YAML: every namespace with its modules, pages, layouts and charts,
-// every workflow with its triggers, every role but the built-in ones, every
-// application, template and report, their permissions and translations, and
-// the settings that may travel. The part that comes back describes the file.
+// every workflow with its triggers, every TAQ, every role but the built-in
+// ones, every application and template, their permissions and translations,
+// and the settings that may travel. The part that comes back
+// describes the file.
 func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, w io.Writer) (part bundle.Part, err error) {
 	part = bundle.Part{Path: InstanceResourcesPart, Kind: bundle.PartResources, Holds: []bundle.Item{}}
 
@@ -65,6 +67,7 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 		return
 	}
 	part.Holds = append(part.Holds, holds...)
+	part.Unportable = unportableRefs(nodes)
 
 	settings, err := decode(map[string]envoyx.ResourceFilter{systemTypes.SettingValueResourceType: {}})
 	if err != nil {
@@ -103,8 +106,9 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 
 // platformNodes decodes what the instance holds outside its projects, less
 // its settings: every namespace with what is in it, every workflow with its
-// triggers, and the roles, applications, templates and reports of
-// platformSystemNodes. holds names each of them, a namespace's content aside.
+// triggers, every TAQ, disabled ones too, and the roles, applications and
+// templates of platformSystemNodes. holds names each of them, a
+// namespace's content aside.
 func platformNodes(ctx context.Context, s store.Storer, decode func(map[string]envoyx.ResourceFilter) (envoyx.NodeSet, error)) (nodes envoyx.NodeSet, holds []bundle.Item, err error) {
 	nss, _, err := store.SearchComposeNamespaces(ctx, s, composeTypes.NamespaceFilter{})
 	if err != nil {
@@ -160,11 +164,54 @@ func platformNodes(ctx context.Context, s store.Storer, decode func(map[string]e
 		holds = append(holds, bundle.Item{Kind: instanceItemWorkflow, Handle: label})
 	}
 
+	// One decode per TAQ, for the same reason
+	taqs, _, err := store.SearchAutomationNgAutomations(ctx, s, automationTypes.NgAutomationFilter{
+		Disabled: filter.StateInclusive,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, a := range taqs {
+		if a.ProjectID != 0 {
+			continue
+		}
+
+		var nn envoyx.NodeSet
+		nn, err = decode(map[string]envoyx.ResourceFilter{
+			automationTypes.NgAutomationResourceType: {Identifiers: envoyx.MakeIdentifiers(a.ID)},
+		})
+		if err != nil {
+			return nil, nil, fmt.Errorf("TAQ %s: %w", a.Handle, err)
+		}
+		nodes = append(nodes, nn...)
+
+		it := bundle.Item{Kind: selectionTAQ, Handle: a.Handle}
+		if a.Meta != nil {
+			it.Name = a.Meta.Short
+		}
+		holds = append(holds, it)
+	}
+
 	sys, sysHolds, err := platformSystemNodes(ctx, s)
 	if err != nil {
 		return nil, nil, err
 	}
 	return append(nodes, sys...), append(holds, sysHolds...), nil
+}
+
+// unportableRefs lists the IDs the TAQs among the nodes hold that could not
+// be written as handles, each with the TAQ and the place that holds it
+func unportableRefs(nodes envoyx.NodeSet) (out []bundle.Item) {
+	for _, n := range nodes {
+		a, ok := n.Resource.(*automationTypes.NgAutomation)
+		if !ok || n.Placeholder {
+			continue
+		}
+		for _, u := range automationEnvoy.UnportableTAQRefs(a) {
+			out = append(out, bundle.Item{Kind: u.Kind, Handle: u.Value, Name: selectionTAQ + " " + a.Handle + ", " + u.Where})
+		}
+	}
+	return
 }
 
 // rolePlaceholders are the roles the nodes do not carry, to be found on the
@@ -239,7 +286,7 @@ func instanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *
 }
 
 // totalKinds are the kinds an instance export counts, in the order it names them
-var totalKinds = []string{instanceItemNamespace, instanceItemWorkflow, selectionRole, selectionApplication, selectionTemplate, selectionReport, instanceCountSettings}
+var totalKinds = []string{instanceItemNamespace, instanceItemWorkflow, selectionTAQ, selectionRole, selectionApplication, selectionTemplate, instanceCountSettings}
 
 // resourceTotals counts what the resources parts of a manifest hold whole, by
 // kind, settings included

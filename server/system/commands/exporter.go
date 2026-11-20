@@ -163,7 +163,7 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 	exportInstanceCommand := &cobra.Command{
 		Use:     "instance",
 		Short:   "Export everything a promotion to another instance carries",
-		Long:    "Writes a bundle, a folder or with a .zip name one zip file: resources/instance.yaml with every namespace, workflow, role (the built-in ones aside), application, template, report and travelling setting outside a project, one package per project (its live version) under projects/ with the files it reads under files/, and manifest.json listing them.",
+		Long:    "Writes a bundle, a folder or with a .zip name one zip file: resources/instance.yaml with every namespace, workflow, TAQ (disabled ones too), role (the built-in ones aside), application, template and travelling setting outside a project, one package per project (its live version) under projects/ with the files it reads under files/, and manifest.json listing them.",
 		Args:    cobra.NoArgs,
 		PreRunE: commandPreRunInitService(app),
 		Run: func(cmd *cobra.Command, args []string) {
@@ -196,6 +196,7 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			for _, sk := range m.Skipped {
 				cmd.PrintErrf("  project %q (%s) not exported: %s\n", sk.Handle, sk.Status, sk.Reason)
 			}
+			printUnportable(cmd.ErrOrStderr(), resources.Unportable)
 		},
 	}
 	exportInstanceCommand.Flags().StringVarP(&instanceOut, "output", "o", "", "Folder, or .zip file, to write the export to")
@@ -279,7 +280,11 @@ func exportSelection(ctx context.Context, app serviceInitializer, storeInit stor
 
 		use   = kind + " [handle]"
 		named = "its handle"
+		label = kind
 	)
+	if kind == selectionTAQ {
+		label = "TAQ"
+	}
 	switch {
 	case kind == selectionApplication:
 		use = kind + " [name]"
@@ -291,12 +296,12 @@ func exportSelection(ctx context.Context, app serviceInitializer, storeInit stor
 
 	cmd := &cobra.Command{
 		Use:   use,
-		Short: "Export one " + kind + " outside a project, with what it refers to",
-		Long: "Writes a bundle, a folder or with a .zip name one zip file, holding the " + kind + " named by " + named + ".\n" +
+		Short: "Export one " + label + " outside a project, with what it refers to",
+		Long: "Writes a bundle, a folder or with a .zip name one zip file, holding the " + label + " named by " + named + ".\n" +
 			"It comes with the parts that cannot exist without it and with everything it\n" +
 			"refers to, followed until nothing new is found. With --alone what it refers\n" +
 			"to stays behind and has to be on the target; with --everything its whole\n" +
-			"namespace comes (a role, application, template or report is in none, so\n" +
+			"namespace comes (a role, application, template or TAQ is in none, so\n" +
 			"there it takes what it refers to). manifest.json lists what the bundle\n" +
 			"holds, what the target has to hold, and what here uses these resources and\n" +
 			"was left out.\n" +
@@ -360,4 +365,16 @@ func printSelection(w io.Writer, part bundle.Part) {
 	list("holds:", part.Holds)
 	list("the target has to hold:", part.Requires)
 	list("also uses these, not exported:", part.UsedBy)
+	printUnportable(w, part.Unportable)
+}
+
+// printUnportable lists the IDs an export could not write as handles
+func printUnportable(w io.Writer, items []bundle.Item) {
+	if len(items) == 0 {
+		return
+	}
+	fmt.Fprintln(w, "named by an ID another instance does not share, kept as it is:")
+	for _, it := range items {
+		fmt.Fprintf(w, "  %s %s (%s)\n", it.Kind, it.Handle, it.Name)
+	}
 }

@@ -202,12 +202,12 @@ type (
 	NamespaceExportBundle struct {
 		// Select GET parameter
 		//
-		// What to export, each as kind:handle for a namespace, workflow, role, template or report, kind:name for an application, kind:namespace/handle for a module, page or chart
+		// What to export, each as kind:handle for a namespace, workflow, taq, role or template, kind:name for an application, kind:namespace/handle for a module, page or chart
 		Select []string
 
 		// Depth GET parameter
 		//
-		// How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything (the whole namespace; for a role, application, template or report as related)
+		// How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything (the whole namespace; for a role, application, template or TAQ as related)
 		Depth string
 
 		// Without GET parameter
@@ -219,12 +219,12 @@ type (
 	NamespaceExportPlan struct {
 		// Select GET parameter
 		//
-		// What to export, each as kind:handle for a namespace, workflow, role, template or report, kind:name for an application, kind:namespace/handle for a module, page or chart
+		// What to export, each as kind:handle for a namespace, workflow, taq, role or template, kind:name for an application, kind:namespace/handle for a module, page or chart
 		Select []string
 
 		// Depth GET parameter
 		//
-		// How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything (the whole namespace; for a role, application, template or report as related)
+		// How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything (the whole namespace; for a role, application, template or TAQ as related)
 		Depth string
 
 		// Without GET parameter

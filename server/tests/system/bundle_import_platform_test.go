@@ -13,7 +13,7 @@ import (
 	"github.com/crusttech/human/server/tests/helpers"
 )
 
-// A role, application, template or report an API import writes needs what
+// A role, application or template an API import writes needs what
 // writing it by hand needs: the create operation of its kind when it is new,
 // update on the one it is matched to when it is here
 func TestBundleImportPlatformRights(t *testing.T) {
@@ -21,7 +21,6 @@ func TestBundleImportPlatformRights(t *testing.T) {
 	h := newHelper(t)
 	h.noError(store.TruncateApplications(ctx, service.DefaultStore))
 	h.noError(store.TruncateTemplates(ctx, service.DefaultStore))
-	h.noError(store.TruncateReports(ctx, service.DefaultStore))
 
 	now := time.Now()
 	heldRole := &types.Role{ID: id.Next(), Handle: "held_role", Name: "Held", CreatedAt: now}
@@ -30,8 +29,6 @@ func TestBundleImportPlatformRights(t *testing.T) {
 	h.noError(store.CreateApplication(ctx, service.DefaultStore, heldApp))
 	heldTpl := &types.Template{ID: id.Next(), Handle: "held_tpl", Type: "text/html", CreatedAt: now}
 	h.noError(store.CreateTemplate(ctx, service.DefaultStore, heldTpl))
-	heldReport := &types.Report{ID: id.Next(), Handle: "held_report", Meta: &types.ReportMeta{Name: "Held"}, CreatedAt: now}
-	h.noError(store.CreateReport(ctx, service.DefaultStore, heldReport))
 
 	for _, c := range []struct {
 		kind, newFile, newLine, createOp string
@@ -51,11 +48,6 @@ func TestBundleImportPlatformRights(t *testing.T) {
 			kind:    "template",
 			newFile: "templates:\n  imp_tpl: { type: text/html, template: '<p>new</p>' }\n", newLine: "create template imp_tpl", createOp: "template.create",
 			heldFile: "templates:\n  held_tpl: { type: text/html, template: '<p>changed</p>' }\n", heldLine: "update template held_tpl", heldRes: heldTpl.RbacResource(),
-		},
-		{
-			kind:    "report",
-			newFile: "reports:\n  imp_report: { meta: { name: Imported } }\n", newLine: "create report imp_report", createOp: "report.create",
-			heldFile: "reports:\n  held_report: { meta: { name: Held, changed } }\n", heldLine: "update report held_report", heldRes: heldReport.RbacResource(),
 		},
 	} {
 		t.Run(c.kind, func(t *testing.T) {

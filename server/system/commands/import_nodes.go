@@ -41,8 +41,8 @@ type (
 		// Prune removes what the namespaces the import updates hold beyond it
 		Prune bool
 
-		// CopyExistingWorkflows imports a workflow this instance holds as a
-		// copy next to it instead of replacing it
+		// CopyExistingWorkflows imports a workflow or TAQ this instance holds
+		// as a copy next to it instead of replacing it
 		CopyExistingWorkflows bool
 
 		// CheckOnly writes nothing and reports the leftovers. On a store
@@ -63,8 +63,10 @@ type (
 		// Workflows lists what the import did with each workflow
 		Workflows automationEnvoy.WorkflowImportResult
 
-		// Items is the plan: what happens to each namespace, module, page,
-		// chart and workflow the import holds
+		// TAQs lists what the import did with each TAQ
+		TAQs []automationEnvoy.TAQImportItem
+
+		// Items is the plan: what happens to each resource the import holds
 		Items []ImportItem
 	}
 
@@ -87,7 +89,8 @@ type (
 // import unless AllowUnresolved. An import that would update a namespace of a
 // project is refused. A workflow is matched among the workflows of no project;
 // an updated one keeps only the triggers the import carries for it, unless the
-// import carries none.
+// import carries none. A TAQ is matched among the TAQs of no project and
+// arrives with the triggers the import carries in it.
 func ImportNodes(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, providers []envoyx.Provider, nodes envoyx.NodeSet, opt ImportOptions) error {
 	_, err := ImportNodesReport(ctx, s, dl, svc, providers, nodes, opt)
 	return err
@@ -111,6 +114,10 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		workflowMode = automationEnvoy.WorkflowModeSkip
 	}
 	workflows, nodes, err := automationEnvoy.PlanWorkflowImport(ctx, s, nodes, nil, workflowMode)
+	if err != nil {
+		return
+	}
+	taqs, nodes, err := automationEnvoy.PlanTAQImport(ctx, s, nodes, workflowMode)
 	if err != nil {
 		return
 	}
@@ -189,6 +196,9 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		if err = platform.settle(ctx, s, nodes, opt.AllowUnresolved); err != nil {
 			return
 		}
+		if err = taqs.Settle(ctx, s, nodes, 0, opt.AllowUnresolved); err != nil {
+			return unresolvedRefusal(err)
+		}
 		owned, err := composeEnvoy.ProjectNamespaces(ctx, s, nodes)
 		if err != nil {
 			return
@@ -199,7 +209,7 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		if report.Leftovers, err = composeEnvoy.Leftovers(ctx, s, gg, nodes); err != nil {
 			return
 		}
-		if report.Items, err = planItems(ctx, s, nodes, workflows.Result(), opt.Envoy.MergeAlg == envoyx.OnConflictSkip); err != nil {
+		if report.Items, err = planItems(ctx, s, nodes, workflows.Result(), taqs.Items(), opt.Envoy.MergeAlg == envoyx.OnConflictSkip); err != nil {
 			return
 		}
 		report.Items = sortItems(append(report.Items, platform.builtin...))
@@ -208,10 +218,7 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 			return errCheckOnly
 		}
 		if err = svc.Encode(ctx, ep, gg); err != nil {
-			if un := (automationEnvoy.UnresolvedRefsError{}); errors.As(err, &un) {
-				err = &importRefusal{fmt.Sprintf("references not found in the import or on this instance"+UnresolvedHint+":\n  %s: %s", un.Holder, un.List())}
-			}
-			return
+			return unresolvedRefusal(err)
 		}
 		if err = workflows.ReplaceTriggers(ctx, s, false); err != nil {
 			return
@@ -240,6 +247,7 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 	}
 	if err == nil {
 		report.Workflows = workflows.Result()
+		report.TAQs = taqs.Items()
 	}
 	return
 }
@@ -248,6 +256,15 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 type importRefusal struct{ msg string }
 
 func (r *importRefusal) Error() string { return r.msg }
+
+// unresolvedRefusal words the references a workflow or TAQ names and nothing
+// holds as a refusal; any other error is returned as it is
+func unresolvedRefusal(err error) error {
+	if un := (automationEnvoy.UnresolvedRefsError{}); errors.As(err, &un) {
+		return &importRefusal{fmt.Sprintf("references not found in the import or on this instance"+UnresolvedHint+":\n  %s: %s", un.Holder, un.List())}
+	}
+	return err
+}
 
 // transactional tells whether the store runs a transaction it can roll back
 func transactional(ctx context.Context, s store.Storer) (yes bool) {
@@ -285,8 +302,9 @@ func targetPlaceholders(ctx context.Context, s store.Storer, dl dal.FullService,
 			default:
 				continue
 			}
-			// step arguments are resolved when the workflow is saved
-			if strings.HasPrefix(field, "Steps.") || len(ref.Identifiers.Slice) == 0 {
+			// step arguments and a TAQ's triggers are resolved when the
+			// workflow or TAQ is saved
+			if strings.HasPrefix(field, "Steps.") || strings.HasPrefix(field, "Triggers.") || len(ref.Identifiers.Slice) == 0 {
 				continue
 			}
 
@@ -319,10 +337,10 @@ func targetPlaceholders(ctx context.Context, s store.Storer, dl dal.FullService,
 }
 
 // planItems says what a prepared import does with each namespace, module,
-// page, chart, role, application, template and report it holds, and with each
-// workflow. A prepared node carries the ID of the stored resource it was
-// matched to.
-func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf automationEnvoy.WorkflowImportResult, skipExisting bool) (out []ImportItem, err error) {
+// page, chart, role, application and template it holds, and with each
+// workflow and TAQ. A prepared node carries the ID of the stored resource it
+// was matched to.
+func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf automationEnvoy.WorkflowImportResult, taqs []automationEnvoy.TAQImportItem, skipExisting bool) (out []ImportItem, err error) {
 	slugs := make(map[uint64]string)
 	for _, n := range nodes {
 		if ns, ok := n.Resource.(*composeTypes.Namespace); ok {
@@ -366,12 +384,6 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf aut
 		case *types.Template:
 			it = ImportItem{Kind: selectionTemplate, Handle: res.Handle, Name: res.Meta.Short}
 			_, found = store.LookupTemplateByID(ctx, s, id)
-		case *types.Report:
-			it = ImportItem{Kind: selectionReport, Handle: res.Handle}
-			if res.Meta != nil {
-				it.Name = res.Meta.Name
-			}
-			_, found = store.LookupReportByID(ctx, s, id)
 		default:
 			continue
 		}
@@ -413,6 +425,17 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf aut
 			}
 			out = append(out, it)
 		}
+	}
+
+	for _, a := range taqs {
+		it := ImportItem{Kind: selectionTAQ, Handle: a.Handle, Name: a.Name, Action: a.Action}
+		if it.Handle == "" {
+			it.Handle = strconv.FormatUint(a.ID, 10)
+		}
+		if a.CopyOf != "" {
+			it.Reason = "next to " + a.CopyOf
+		}
+		out = append(out, it)
 	}
 
 	return sortItems(out), nil

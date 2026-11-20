@@ -17,12 +17,11 @@ import (
 	"github.com/crusttech/human/server/system/envoy/platform"
 	"github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
-	"github.com/spf13/cast"
 )
 
 type (
-	// platformImport puts each role, application, template and report an
-	// import carries under its match among the ones of no project, or under a
+	// platformImport puts each role, application and template an import
+	// carries under its match among the ones of no project, or under a
 	// new ID. A built-in role is not imported: the instance keeps its own.
 	platformImport struct {
 		index   *platform.Index
@@ -40,9 +39,9 @@ type (
 	}
 )
 
-// planPlatformImport matches the import's roles, applications, templates and
-// reports, and leaves out the built-in roles it carries, whether by handle or
-// by matching one
+// planPlatformImport matches the import's roles, applications and templates,
+// and leaves out the built-in roles it carries, whether by handle or by
+// matching one
 func planPlatformImport(ctx context.Context, s store.Storer, nodes envoyx.NodeSet) (pi *platformImport, out envoyx.NodeSet, err error) {
 	pi = &platformImport{}
 	if pi.index, err = platform.LoadIndex(ctx, s); err != nil {
@@ -68,8 +67,6 @@ func planPlatformImport(ctx context.Context, s store.Storer, nodes envoyx.NodeSe
 			e.res, e.oldID = r.Clone(), r.ID
 		case *systemTypes.Template:
 			e.res, e.oldID = r.Clone(), r.ID
-		case *systemTypes.Report:
-			e.res, e.oldID = r.Clone(), r.ID
 		default:
 			out = append(out, n)
 			continue
@@ -82,7 +79,7 @@ func planPlatformImport(ctx context.Context, s store.Storer, nodes envoyx.NodeSe
 
 // settle runs between Prepare and Encode: it gives each resource the ID of
 // its match, or a new one, keeps what the instance owns of a matched one, and
-// points what an application, template or report names at this instance's
+// points what an application or template names at this instance's
 // namespaces, modules and templates. A reference neither the import nor the
 // instance holds refuses the import unless allowUnresolved.
 func (pi *platformImport) settle(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, allowUnresolved bool) (err error) {
@@ -166,24 +163,6 @@ func (pi *platformImport) settle(ctx context.Context, s store.Storer, nodes envo
 			t.ProjectID, t.DeletedAt = 0, nil
 			templateIDs[e.oldID] = t.ID
 			e.node.Resource = t
-
-		case *systemTypes.Report:
-			p := res.Clone()
-			if m, ok := e.match.(*systemTypes.Report); ok {
-				p.ID, p.TenantID, p.CreatedAt, p.CreatedBy = m.ID, m.TenantID, m.CreatedAt, m.CreatedBy
-				if p.OwnedBy == 0 {
-					p.OwnedBy = m.OwnedBy
-				}
-				p.UpdatedAt, p.UpdatedBy = &now, userID
-			} else {
-				p.ID, p.TenantID, p.CreatedAt, p.CreatedBy = id.Next(), 0, now, userID
-				p.UpdatedAt, p.UpdatedBy = nil, 0
-				if p.OwnedBy == 0 {
-					p.OwnedBy = userID
-				}
-			}
-			p.ProjectID, p.DeletedAt, p.DeletedBy = 0, nil, 0
-			e.node.Resource = p
 		}
 
 		// what refers to it by the ID it has here finds it in the import
@@ -197,8 +176,7 @@ func (pi *platformImport) settle(ctx context.Context, s store.Storer, nodes envo
 			continue
 		}
 		if e.match == nil {
-			// a template's and a report's handle is the instance's, a
-			// project's included
+			// a template's handle is the instance's, a project's included
 			if t, err := handleOfProject(ctx, s, e.node.Resource); err != nil {
 				return err
 			} else if t != "" {
@@ -223,11 +201,6 @@ func (pi *platformImport) settle(ctx context.Context, s store.Storer, nodes envo
 			if err = refs.application(res); err != nil {
 				return
 			}
-
-		case *systemTypes.Report:
-			if err = refs.report(res); err != nil {
-				return
-			}
 		}
 	}
 
@@ -242,27 +215,16 @@ func (pi *platformImport) settle(ctx context.Context, s store.Storer, nodes envo
 	return nil
 }
 
-// handleOfProject names a new template or report whose handle a project's
-// one holds here; "" when the handle is free
+// handleOfProject names a new template whose handle a project's one holds
+// here; "" when the handle is free
 func handleOfProject(ctx context.Context, s store.Storer, res any) (string, error) {
-	var err error
-	switch r := res.(type) {
-	case *systemTypes.Template:
-		if r.Handle == "" {
-			return "", nil
-		}
-		if _, err = store.LookupTemplateByHandle(ctx, s, r.Handle); err == nil {
-			return "template " + r.Handle, nil
-		}
-	case *systemTypes.Report:
-		if r.Handle == "" {
-			return "", nil
-		}
-		if _, err = store.LookupReportByHandle(ctx, s, r.Handle); err == nil {
-			return "report " + r.Handle, nil
-		}
-	default:
+	r, ok := res.(*systemTypes.Template)
+	if !ok || r.Handle == "" {
 		return "", nil
+	}
+	_, err := store.LookupTemplateByHandle(ctx, s, r.Handle)
+	if err == nil {
+		return "template " + r.Handle, nil
 	}
 	if err == store.ErrNotFound {
 		return "", nil
@@ -279,8 +241,6 @@ func keepStored(n *envoyx.Node, r rbac.Resource) {
 	case *systemTypes.Application:
 		n.Resource = m.Clone()
 	case *systemTypes.Template:
-		n.Resource = m.Clone()
-	case *systemTypes.Report:
 		n.Resource = m.Clone()
 	}
 }
@@ -316,8 +276,7 @@ func keepAttachments(ctx context.Context, s store.Storer, a *systemTypes.Applica
 	return nil
 }
 
-// platformRefs finds the namespaces and modules an application or report
-// names, in the import first and then on this instance
+// platformRefs finds the namespace and modules an application names, in the import first and then on this instance
 type platformRefs struct {
 	ctx     context.Context
 	s       store.Storer
@@ -396,46 +355,5 @@ func (r *platformRefs) application(a *systemTypes.Application) error {
 		ids[handle] = strconv.FormatUint(mID, 10)
 	}
 	meta.NamespaceID, meta.ModuleIDs = nsID, ids
-	return nil
-}
-
-// report points each data source named by slug and handle at the namespace
-// and module as they are here, by ID
-func (r *platformRefs) report(p *systemTypes.Report) error {
-	label := "report " + p.Handle
-	for _, load := range reportLoadSteps(p) {
-		def := load.Definition
-		slug := cast.ToString(def["namespace"])
-		if slug == "" || def["namespaceID"] != nil {
-			continue
-		}
-		nsNode, nsID, err := r.namespace(slug)
-		if err != nil {
-			return err
-		}
-		if nsID == 0 {
-			r.missing = append(r.missing, fmt.Sprintf("%s: namespace %s", label, slug))
-			continue
-		}
-
-		handle := cast.ToString(def["module"])
-		var mID uint64
-		if handle != "" && def["moduleID"] == nil {
-			if mID, err = r.module(nsNode, nsID, handle); err != nil {
-				return err
-			}
-			if mID == 0 {
-				r.missing = append(r.missing, fmt.Sprintf("%s: module %s/%s", label, slug, handle))
-				continue
-			}
-		}
-
-		def["namespaceID"] = strconv.FormatUint(nsID, 10)
-		delete(def, "namespace")
-		if mID > 0 {
-			def["moduleID"] = strconv.FormatUint(mID, 10)
-			delete(def, "module")
-		}
-	}
 	return nil
 }

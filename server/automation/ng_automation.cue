@@ -232,6 +232,11 @@ ng_automation: {
 			keep_sessions: {
 				goType: "int"
 				dal: {type: "Number", default: 0, meta: {"rdbms:type": "integer"}}
+				envoy: {
+					yaml: {
+						identKeyAlias: ["keepSessions", "keep_sessions"]
+					}
+				}
 			}
 
 			scope: {
@@ -246,12 +251,14 @@ ng_automation: {
 				dal: {type: "JSON", defaultEmptyObject: true}
 				omitSetter: true
 				omitGetter: true
+				envoy: {yaml: {customDecoder: true}}
 			}
 			steps: {
 				type: _ng_automationDefs.NgAutomationStepSet
 				dal: {type: "JSON", defaultEmptyObject: true}
 				omitSetter: true
 				omitGetter: true
+				envoy: {yaml: {customDecoder: true}}
 			}
 			paths: {
 				type: _ng_automationDefs.NgAutomationPathSet
@@ -289,9 +296,19 @@ ng_automation: {
 		}
 	}
 
-	// @todo
 	envoy: {
-		omit: true
+		yaml: {
+			supportMappedInput: true
+			mappedField:        "Handle"
+			identKeyAlias: ["taqs", "ngAutomations"]
+		}
+		store: {
+			customFilterBuilder: true
+			customMatchup:       true
+			extendedDecoder:     true
+			extendedRefDecoder:  true
+			refResolver:         true
+		}
 	}
 
 	filter: {

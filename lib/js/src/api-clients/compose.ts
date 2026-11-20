@@ -471,7 +471,7 @@ export default class Compose {
     return `/namespace/${namespaceID}/export/${filename}.zip`
   }
 
-  // Export chosen namespaces, modules, pages, charts, workflows, roles, applications, templates and reports outside a project as a bundle, a .zip listing what it holds and what the target has to hold
+  // Export chosen namespaces, modules, pages, charts, workflows, TAQs, roles, applications and templates outside a project as a bundle, a .zip listing what it holds and what the target has to hold
   async namespaceExportBundle(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { select, depth, without } = (a as KV) || {}
     if (!select) {

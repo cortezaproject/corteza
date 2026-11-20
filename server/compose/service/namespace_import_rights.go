@@ -8,6 +8,7 @@ import (
 	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/id"
@@ -196,7 +197,10 @@ func importNotAllowed(refused string) error {
 // lands in. Settings need settings manage. A permission rule needs grant on
 // its component and has to be on a resource the import itself carries. A
 // workflow the instance has needs update, and triggers manage when triggers
-// come with it. A role, application, template or report is matched the way
+// come with it. A TAQ is matched among the TAQs of no project: one the
+// instance has needs update, which covers the triggers it carries, a new one
+// ng-automation create, and either impersonate on the user it runs as when
+// that is not the caller. A role, application or template is matched the way
 // the import matches it, among those of no project: one the instance has
 // needs update on it, a new one the create operation of its kind, and an
 // application's page source manage. A built-in role is not written, so it
@@ -347,6 +351,11 @@ func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, 
 				return importRefused(n, "workflow.create")
 			}
 
+		case n.ResourceType == automationTypes.NgAutomationResourceType:
+			if err := taqAllowed(ctx, s, n, can); err != nil {
+				return err
+			}
+
 		case n.ResourceType == automationTypes.TriggerResourceType:
 			// with its workflow in the import, a trigger replaces the ones
 			// of the workflow the instance has
@@ -393,8 +402,35 @@ func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, 
 	return svc.checkImportRights(ctx, s, rest)
 }
 
-// platformAllowed refuses a role, application, template or report the
-// caller could not write by hand: update on the one it is matched to, or the
+// taqAllowed refuses a TAQ the caller could not write by hand: update on the
+// TAQ of no project it is matched to, which covers its triggers, or
+// ng-automation create, and impersonate on a user it runs as other than the
+// caller
+func taqAllowed(ctx context.Context, s store.Storer, n *envoyx.Node, can func(string, rbac.Resource) bool) error {
+	existing, err := automationEnvoy.InstanceTAQ(ctx, s, n)
+	if err != nil {
+		return err
+	}
+	if existing != nil {
+		if !can("update", existing) {
+			return importRefused(n, "update")
+		}
+	} else if !can("ng-automation.create", rbac.NewResource(automationTypes.ComponentRbacResource())) {
+		return importRefused(n, "ng-automation.create")
+	}
+
+	u, err := automationEnvoy.RunAsUser(ctx, s, n)
+	if err != nil {
+		return err
+	}
+	if u != nil && u.ID != auth.GetIdentityFromContext(ctx).Identity() && !systemService.DefaultAccessControl.CanImpersonateUser(ctx, u) {
+		return importRefused(n, "impersonate on the user it runs as")
+	}
+	return nil
+}
+
+// platformAllowed refuses a role, application or template the caller could
+// not write by hand: update on the one it is matched to, or the
 // create operation of its kind, and for an application's page source manage
 func platformAllowed(ctx context.Context, n *envoyx.Node, existing rbac.Resource) error {
 	ac := systemService.DefaultAccessControl
@@ -435,15 +471,6 @@ func platformAllowed(ctx context.Context, n *envoyx.Node, existing rbac.Resource
 			return importRefused(n, "template.create")
 		}
 
-	case *systemTypes.Report:
-		if m, ok := existing.(*systemTypes.Report); ok {
-			if !ac.CanUpdateReport(ctx, m) {
-				return importRefused(n, "update")
-			}
-		} else if !ac.CanCreateReport(ctx) {
-			return importRefused(n, "report.create")
-		}
-
 	default:
 		return importRefused(n, "a kind it cannot read")
 	}
@@ -453,8 +480,8 @@ func platformAllowed(ctx context.Context, n *envoyx.Node, existing rbac.Resource
 // ruleAllowed refuses a permission rule the caller may not grant, and one on
 // anything but a resource the import carries: every segment of its path has
 // to name a resource, and the last one a resource of the import. A rule on a
-// system resource is held to the roles, applications, templates and reports
-// the import writes.
+// system resource is held to the roles, applications and templates the
+// import writes.
 func (svc namespace) ruleAllowed(ctx context.Context, n *envoyx.Node, nodes envoyx.NodeSet, notWritten map[*envoyx.Node]bool) error {
 	r, ok := n.Resource.(*rbac.Rule)
 	if !ok {

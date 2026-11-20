@@ -48,7 +48,7 @@ type (
 
 		// OnExisting POST parameter
 		//
-		// What happens to what this instance already holds: update (the default), skip, or copy for a workflow
+		// What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ
 		OnExisting string
 
 		// Prune POST parameter
@@ -70,7 +70,7 @@ type (
 
 		// OnExisting POST parameter
 		//
-		// What happens to what this instance already holds: update (the default), skip, or copy for a workflow
+		// What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ
 		OnExisting string
 
 		// Prune POST parameter
