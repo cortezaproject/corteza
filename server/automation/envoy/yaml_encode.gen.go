@@ -306,12 +306,23 @@ func (e YamlEncoder) encodeNgAutomation(ctx context.Context, p envoyx.EncodePara
 	if err != nil {
 		return
 	}
-
+	auxPaths, err := e.encodeNgAutomationPathsC(ctx, p, tt, node, res, res.Paths)
+	if err != nil {
+		return
+	}
 	auxRunAs, err := e.encodeRef(p, res.RunAs, "RunAs", node, tt)
 	if err != nil {
 		return
 	}
 
+	auxSteps, err := e.encodeNgAutomationStepsC(ctx, p, tt, node, res, res.Steps)
+	if err != nil {
+		return
+	}
+	auxTriggers, err := e.encodeNgAutomationTriggersC(ctx, p, tt, node, res, res.Triggers)
+	if err != nil {
+		return
+	}
 	auxUpdatedBy, err := e.encodeBundleRef(p, res.UpdatedBy, "UpdatedBy", node, tt)
 	if err != nil {
 		return
@@ -326,11 +337,11 @@ func (e YamlEncoder) encodeNgAutomation(ctx context.Context, p envoyx.EncodePara
 		"keepSessions", res.KeepSessions,
 		"meta", res.Meta,
 		"ownedBy", auxOwnedBy,
-		"paths", res.Paths,
+		"paths", auxPaths,
 		"runAs", auxRunAs,
 		"scope", res.Scope,
-		"steps", res.Steps,
-		"triggers", res.Triggers,
+		"steps", auxSteps,
+		"triggers", auxTriggers,
 		"updatedBy", auxUpdatedBy,
 	)
 	if err != nil {

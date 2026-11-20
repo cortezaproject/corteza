@@ -251,20 +251,21 @@ ng_automation: {
 				dal: {type: "JSON", defaultEmptyObject: true}
 				omitSetter: true
 				omitGetter: true
-				envoy: {yaml: {customDecoder: true}}
+				envoy: {yaml: {customDecoder: true, customEncoder: true}}
 			}
 			steps: {
 				type: _ng_automationDefs.NgAutomationStepSet
 				dal: {type: "JSON", defaultEmptyObject: true}
 				omitSetter: true
 				omitGetter: true
-				envoy: {yaml: {customDecoder: true}}
+				envoy: {yaml: {customDecoder: true, customEncoder: true}}
 			}
 			paths: {
 				type: _ng_automationDefs.NgAutomationPathSet
 				dal: {type: "JSON", defaultEmptyObject: true}
 				omitSetter: true
 				omitGetter: true
+				envoy: {yaml: {customDecoder: true, customEncoder: true}}
 			}
 			issues: {
 				type: _ng_automationDefs.NgAutomationIssueSet

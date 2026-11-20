@@ -261,11 +261,24 @@ func decodeNgAutomationRefs(a *types.NgAutomation) map[string]envoyx.Ref {
 }
 
 func (d *auxYamlDoc) unmarshalNgAutomationStepsNode(r *types.NgAutomation, n *yaml.Node) (refs map[string]envoyx.Ref, idents envoyx.Identifiers, err error) {
+	if err = decodeTAQPart(n, "stepID", &r.Steps); err != nil {
+		return nil, idents, fmt.Errorf("steps: %w", err)
+	}
 	return placeRefs(r, "Steps."), idents, nil
 }
 
 func (d *auxYamlDoc) unmarshalNgAutomationTriggersNode(r *types.NgAutomation, n *yaml.Node) (refs map[string]envoyx.Ref, idents envoyx.Identifiers, err error) {
+	if err = decodeTAQPart(n, "triggerID", &r.Triggers); err != nil {
+		return nil, idents, fmt.Errorf("triggers: %w", err)
+	}
 	return placeRefs(r, "Triggers."), idents, nil
+}
+
+func (d *auxYamlDoc) unmarshalNgAutomationPathsNode(r *types.NgAutomation, n *yaml.Node) (refs map[string]envoyx.Ref, idents envoyx.Identifiers, err error) {
+	if err = decodeTAQPart(n, "", &r.Paths); err != nil {
+		return nil, idents, fmt.Errorf("paths: %w", err)
+	}
+	return nil, idents, nil
 }
 
 func placeRefs(r *types.NgAutomation, prefix string) map[string]envoyx.Ref {

@@ -1040,6 +1040,25 @@ func (d *auxYamlDoc) unmarshalNgAutomationNode(dctx documentContext, n *yaml.Nod
 
 			break
 
+		case "paths":
+
+			// Handle custom node decoder
+			//
+			// The decoder may update the passed resource with arbitrary values
+			// as well as provide additional references and identifiers for the node.
+			var (
+				auxRefs   map[string]envoyx.Ref
+				auxIdents envoyx.Identifiers
+			)
+			auxRefs, auxIdents, err = d.unmarshalNgAutomationPathsNode(r, n)
+			if err != nil {
+				return err
+			}
+			refs = envoyx.MergeRefs(refs, auxRefs)
+			ii = ii.Merge(auxIdents)
+
+			break
+
 		case "runas":
 			// Handle references
 			err = y7s.DecodeScalar(n, "runAs", &auxNodeValue)
