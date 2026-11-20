@@ -80,7 +80,7 @@
     "sections/project/components/connections/ConnectorSetup.vue": 1,
     "sections/project/components/dataLayer/ModulePanel.vue": 2,
     "sections/project/components/dataLayer/RelationChip.vue": 1,
-    "sections/project/config/stages.js": 5
+    "sections/project/config/stages.js": 4
   },
   "concern-hue": {
     "sections/project/companion/flows/roles.js": 1,
