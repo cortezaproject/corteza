@@ -5907,12 +5907,12 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.test.ts": {
-      "h": "0382036f2882",
+      "h": "3e3a90b07752",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.vue": {
-      "h": "62ed9d0aabd7",
+      "h": "ae7ffb922852",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },

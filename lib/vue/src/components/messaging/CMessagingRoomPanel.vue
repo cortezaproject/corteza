@@ -5,8 +5,10 @@
     data-testid="messaging-room-panel"
     :data-page="page"
   >
-    <!-- Its header: the page shown, the way back, and the way out -->
-    <div class="flex shrink-0 items-center gap-1.5 border-b border-surface px-2 py-2">
+    <!-- Its header, drawn like the topbar's sidebars: the way back, ⓘ on
+         the tile the pressed ⓘ button is tinted with, the page shown, and
+         the way out -->
+    <div class="flex shrink-0 items-center gap-2 border-b border-surface px-3 py-2">
       <Button
         v-if="page !== 'summary' || swap"
         icon="pi pi-arrow-left"
@@ -23,8 +25,15 @@
         data-testid="messaging-room-back"
         @click="back"
       />
+      <CIconTile
+        icon="pi pi-info-circle"
+        :hue="RESOURCE_KINDS['system:chat-room'].hue"
+        tile="soft"
+        size="sm"
+        data-testid="messaging-room-panel-tile"
+      />
       <h2
-        class="m-0 min-w-0 flex-1 whitespace-normal break-words px-1 text-base font-semibold text-color"
+        class="m-0 min-w-0 flex-1 whitespace-normal break-words text-base font-semibold text-color"
       >
         {{ heading }}
       </h2>
@@ -305,12 +314,14 @@ import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
+import CIconTile from '../card/CIconTile.vue'
 import CInputSelect from '../input/CInputSelect.vue'
 import CInputToggleCard from '../input/CInputToggleCard.vue'
 import CPill from '../chip/CPill.vue'
 import CInputUser from '../input/CInputUser.vue'
 import CItemTileInput from '../input/CItemTileInput.vue'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
+import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import { isDirect } from './rooms'
 
 // A conversation's details as a panel: what it is and a row for each of its

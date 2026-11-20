@@ -65,6 +65,18 @@ describe('CMessagingRoomPanel', () => {
     expect(direct.find('[data-testid="messaging-leave"]').exists()).toBe(true)
   })
 
+  // TL;DR: its header is drawn like the topbar's sidebars, with the ⓘ that
+  // opens it.
+  // Example: an info icon on a soft tile comes before "Room details".
+  it("heads itself like the topbar's sidebars, with the ⓘ that opens it", async () => {
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
+    await settle()
+    const tile = w.find('[data-testid="messaging-room-panel-tile"]')
+    expect(tile.exists()).toBe(true)
+    expect(tile.element.nextElementSibling?.tagName).toBe('H2')
+    expect(tile.find('.pi-info-circle').exists()).toBe(true)
+  })
+
   // TL;DR: a row opens its page in the panel, and the arrow leads back.
   // Example: People lists the three members; back shows the summary again.
   it('opens a page in the panel and leads back to the summary', async () => {

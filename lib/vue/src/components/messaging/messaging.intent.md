@@ -134,7 +134,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   the avatars' look; a private conversation's other person, or its people
   stacked. Square for a room, round for people.
 - `CMessagingRoomPanel.vue` — a conversation's details as a panel, the way
-  Element shows a room's: a summary of its tile and name, then a row for
+  Element shows a room's, headed like the topbar's sidebars with ⓘ on a soft
+  tile in the hue the pressed ⓘ button wears: a summary of its tile and
+  name, then a row for
   each of its pages — People, adding and removing them as an owner; @Human
   in this room, the assistant that answers here among those the person may
   run, or the instance's default, and whether the room counts its own
