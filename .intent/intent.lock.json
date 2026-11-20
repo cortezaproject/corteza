@@ -5556,6 +5556,11 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-10"
     },
+    "lib/vue/src/components/input/CInputIconColor.vue": {
+      "h": "18d28422acfa",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-20"
+    },
     "lib/vue/src/components/input/CInputKnowledgeBase.vue": {
       "h": "26bed050b769",
       "doc": "lib/vue/src/components/input/input.intent.md",
