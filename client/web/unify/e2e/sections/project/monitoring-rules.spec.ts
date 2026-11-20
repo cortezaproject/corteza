@@ -124,7 +124,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await page.locator('#mr-window').fill('2')
     await page.locator('#mr-window').press('Tab')
     await expect(byTestId(page, 'mr-summary-text')).toHaveText(
-      `Reply Withheld by Runtime Enforcement on ${ENFORCEMENT} — once within 2 hours`,
+      `Runtime Enforcement Triggered on ${ENFORCEMENT} — once within 2 hours`,
     )
     await byTestId(page, 'mr-state-active').click()
 
@@ -170,7 +170,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'mr-step-field-0')).toHaveCount(0)
     await byTestId(page, 'mr-step-up-1').click()
     await expect(byTestId(page, 'mr-summary-text')).toHaveText(
-      `In order: Update Record → Reply Withheld by Runtime Enforcement on ${ENFORCEMENT} — within 2 hours`,
+      `In order: Update Record → Runtime Enforcement Triggered on ${ENFORCEMENT} — within 2 hours`,
     )
     await shot(page, 'monitoring-rules-panel')
     await byTestId(page, 'panel-save').click()
@@ -227,7 +227,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'mr-scenario')).toContainText(SCENARIO)
     await expect(byTestId(page, 'mr-pattern-single')).toHaveAttribute('aria-checked', 'true')
     await expect(byTestId(page, 'mr-summary-text')).toHaveText(
-      `Every time: Reply Withheld by Runtime Enforcement on ${ENFORCEMENT}`,
+      `Every time: Runtime Enforcement Triggered on ${ENFORCEMENT}`,
     )
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await byTestId(page, 'panel-delete').click()

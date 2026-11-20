@@ -26,9 +26,6 @@ type Sweep = {
   // The first user's own edit and Save on the screen.
   edit: (_p: Page, _name: string) => Promise<unknown>
   save: (_p: Page) => Promise<unknown>
-  // The screen's Save is known to fail before reaching the server (admin
-  // workflow editor, backlog b55239934): assert that failure instead of the dialog.
-  knownSaveFailure?: RegExp
 }
 
 async function sweep(s: Sweep) {
@@ -76,12 +73,6 @@ async function sweep(s: Sweep) {
     await expect(strip).toBeVisible({ timeout: 10000 })
     await s.edit(page, `Mine ${STAMP}`)
     await s.save(page)
-
-    if (s.knownSaveFailure) {
-      await expect(page.locator('[data-toast="error"]')).toContainText(s.knownSaveFailure)
-      await expect(dialog).toBeHidden()
-      return
-    }
 
     await expect(dialog).toBeVisible()
     await expect(byTestId(page, 'save-conflict-body')).toContainText(
@@ -194,9 +185,6 @@ test.describe.serial('collaboration on the builders and automation editors', () 
         shows: (p, name) => expect(p.locator('#name')).toHaveValue(name),
         edit: (p, name) => p.locator('#name').fill(name),
         save: saveButton,
-        // Backlog b55239934: the payload names no runAs/ownedBy, so the client
-        // refuses it before any request is made.
-        knownSaveFailure: /field runAs is empty/,
       })
     } finally {
       await api.automation('workflowDelete', { workflowID }).catch(() => {})

@@ -89,7 +89,7 @@ test.describe.serial('icons picked in an editor', () => {
     await page.goto(`/projects/${projectID}/build/roles`)
     await appReady(page)
     const card = byTestId(page, `eur-card-${endUserRoleID}`)
-    await expect(card.locator('[data-icon-tile]').first()).toHaveClass(/(^| )bg-purple-100( |$)/, {
+    await expect(card.locator('[data-icon-tile]').first()).toHaveClass(/(^| )bg-fuchsia-100( |$)/, {
       timeout: 30000,
     })
     await card.click()

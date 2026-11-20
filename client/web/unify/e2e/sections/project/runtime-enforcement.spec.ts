@@ -75,7 +75,7 @@ test.describe.serial('a blacklist written in Govern › Runtime Enforcement', ()
     await signIn(page.context(), OWNER, PASSWORD)
     await page.goto(`/projects/${projectID}/govern/runtimeEnforcement`)
     await expect(byTestId(page, 'rte-empty')).toContainText(
-      'Add an enforcement for each set of words',
+      'Add an enforcement for each thing an agent or chatbot must never take in',
     )
 
     await byTestId(page, 'rte-new').click()

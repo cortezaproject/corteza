@@ -88,8 +88,8 @@ test('dashboard tiles draw their icon as the drawer does, soft in the concern hu
   await expect(icon('users')).toBeVisible({ timeout: 30000 })
   await expect(icon('users')).toHaveClass(/bg-fuchsia-100/)
   await expect(icon('users').locator('i')).toHaveClass(/pi-user/)
-  await expect(icon('namespaces')).toHaveClass(/bg-indigo-100/)
-  await expect(icon('projects')).toHaveClass(/bg-gray-200/)
+  await expect(icon('namespaces')).toHaveClass(/bg-blue-100/)
+  await expect(icon('projects')).toHaveClass(/bg-emerald-100/)
 })
 
 test('an entry stays current on the routes under it', async ({ page }) => {
