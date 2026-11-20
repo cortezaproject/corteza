@@ -23,6 +23,20 @@
           @toggle-list="toggleList"
         >
           <template #actions>
+            <!-- The conversation on the Messaging page, the drawer closed -->
+            <Button
+              v-if="chat.activeRoomID && router"
+              icon="pi pi-external-link"
+              severity="secondary"
+              variant="text"
+              rounded
+              size="small"
+              class="!w-8 !h-8 shrink-0"
+              :aria-label="t('messaging.drawer.openPage')"
+              v-tooltip.bottom="{ value: t('messaging.drawer.openPage'), showDelay: 500 }"
+              data-testid="messaging-open-page"
+              @click="openPage"
+            />
             <Button
               icon="pi pi-times"
               severity="secondary"
@@ -64,8 +78,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { routerKey } from 'vue-router'
 import { useChatStore } from '../../stores/useChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { useRightSidebarResize } from '../../composables/useRightSidebarResize'
@@ -82,6 +97,14 @@ const { t } = useI18n()
 const chat = useChatStore()
 const rightSidebarStore = useRightSidebarStore()
 const { drawerWidth, startDrawerResize } = useRightSidebarResize()
+
+const router = inject(routerKey, null)
+
+function openPage() {
+  const roomID = chat.activeRoomID
+  isVisible.value = false
+  router?.push({ path: `/messaging/${roomID}` })
+}
 
 const isVisible = computed({
   get: () => rightSidebarStore.isOpen('messaging'),

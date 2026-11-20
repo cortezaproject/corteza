@@ -2,7 +2,8 @@ import { closeToastsInTheWay, expect, test } from '../../fixtures'
 
 // A room's details as a panel. On the Messaging page ⓘ opens it beside the
 // conversation, its rows open pages inside it, and ✕ or ⓘ closes it. In the
-// topbar drawer it takes the conversation's place and ← leads back.
+// topbar drawer it takes the conversation's place and ← leads back; ↗ opens
+// the conversation on the Messaging page and closes the drawer.
 const STAMP = Date.now().toString(36)
 const ROOM = `e2e-details-${STAMP}`
 const RENAMED = `${ROOM} renamed`
@@ -65,7 +66,9 @@ test.describe.serial('messaging room details', () => {
     await expect(info).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test("in the drawer the details take the conversation's place", async ({ page }) => {
+  test("in the drawer the details take the conversation's place, and ↗ opens the page", async ({
+    page,
+  }) => {
     await page.goto('/')
     await page.locator('[data-testid="messaging-button"]').click()
     const drawer = page.locator('[data-testid="messaging-sidebar"]')
@@ -83,5 +86,10 @@ test.describe.serial('messaging room details', () => {
     await panel.locator('[data-testid="messaging-room-back"]').click()
     await expect(panel).toHaveCount(0)
     await expect(messages).toBeVisible()
+
+    await drawer.locator('[data-testid="messaging-open-page"]').click()
+    await expect(page).toHaveURL(new RegExp(`/messaging/${roomID}$`))
+    await expect(page.locator('[data-testid="messaging-sidebar"]')).toHaveCount(0)
+    await expect(page.locator('[data-test-id="messaging"]')).toBeVisible()
   })
 })

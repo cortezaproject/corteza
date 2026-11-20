@@ -147,7 +147,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   has People only.
 - `CMessagingSidebar.vue` — the drawer (right-sidebar panel `messaging`): one
   thread, with the list in a panel beside it over the page. Its header holds
-  ⓘ and ✕; the details take the thread's place (`detailsSwap`).
+  ⓘ, ↗ Open in Messaging, which shows the conversation on the Messaging
+  page and closes the drawer, and ✕; the details take the thread's place
+  (`detailsSwap`).
 - `CMessagingSidebarButton.vue` — the topbar button, badged with the
   person's unread messages (99+ above 99); its name says the count, and the
   badge is hidden from a screen reader.
