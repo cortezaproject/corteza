@@ -164,7 +164,7 @@
             </TabList>
 
             <TabPanels class="flex-1 min-h-0 overflow-hidden" :pt="{ root: { class: 'h-full' } }">
-              <TabPanel value="fields" class="h-full flex flex-col min-h-0">
+              <TabPanel value="fields" class="h-full flex flex-col min-h-0 overflow-y-auto">
                 <div class="shrink-0">
                   <CFormSection :columns="2" class="mb-6">
                     <CFormGroup name="name" :label="$t('module.general.label.name')" required>
@@ -206,8 +206,9 @@
                 </div>
 
                 <!-- The list is the only part that scrolls, so the fields a
-                     module has do not push its tabs or its Save bar away. -->
-                <CFormGroup :label="$t('module.edit.fields.label')" class="flex-1 min-h-0">
+                     module has do not push its tabs or its Save bar away; on a
+                     screen too short to show it, the tab scrolls instead. -->
+                <CFormGroup :label="$t('module.edit.fields.label')" class="flex-1 min-h-[18rem]">
                   <template #actions>
                     <Button
                       :label="$t('general.label.add')"
