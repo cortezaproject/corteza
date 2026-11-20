@@ -326,8 +326,9 @@ steps folded behind how long it took. Everyone in the conversation sees it.
   right to impersonate them, and so does changing an agent that answers as
   them. Whoever asks must still be allowed to run the assistant themselves.
 - **Earlier messages it is given** is how much of the conversation the agent
-  reads before the question: 20 by default, 0 for the question alone. Files
-  are never sent.
+  reads before the question: 20 by default, 0 for the question alone. A
+  question that replies to a message is also given that message, however far
+  back it is, or told it was deleted. Files are never sent.
 
 Answers are given one at a time in each conversation. A conversation holds
 at most three questions waiting, and one person asks at most ten times in ten
