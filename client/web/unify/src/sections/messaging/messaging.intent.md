@@ -32,10 +32,11 @@ conversations and stands or falls with it.
   (`CMessagingThread`) across the whole page on the page's own background,
   not in a centred column and not in a panel. Its header (the conversation's
   name, without a count of its people) is the topbar's title (`headerTo`), and the
-  way to its details is a labelled button among the topbar's tools
+  way to its details, ⓘ, sits among the topbar's tools
   (`toolsTo: '#topbar-tools'`) while the topbar draws its tools
-  (`topbarToolsShown`); on a bar too narrow for them the thread's own ⓘ
-  shows in the title instead. The address names the
+  (`topbarToolsShown`); on a bar too narrow for them it shows in the title
+  instead. The details open in a panel at the conversation's end, flush with
+  the page's edge. The address names the
   conversation shown: opening one with an ID shows that conversation, and
   picking another replaces the address. An ID that is not one of the person's
   conversations shows nothing of it. The topbar's drawer button and the

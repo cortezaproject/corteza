@@ -19,6 +19,7 @@
         <CMessagingThread
           :roomID="chat.activeRoomID"
           :show-list-toggle="!listShown"
+          details-swap
           @toggle-list="toggleList"
         >
           <template #actions>

@@ -3,7 +3,7 @@
        header (the room and its people) is the topbar's title, and the way to
        its details sits among the topbar's tools, or in that header while the
        topbar leaves its tools out. -->
-  <div class="flex h-full min-h-0 flex-col px-2" data-test-id="messaging">
+  <div class="flex h-full min-h-0 flex-col ps-2" data-test-id="messaging">
     <CMessagingThread :roomID="chat.activeRoomID" header-to="#topbar-title" :tools-to="toolsTo" />
   </div>
 </template>

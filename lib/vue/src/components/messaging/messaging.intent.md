@@ -17,7 +17,6 @@ depends-on:
   - lib/vue/src/composables/useRBAC.ts
   - lib/vue/src/components/agent/CChatTrail.vue
   - lib/vue/src/components/agent/chatRun.ts
-  - lib/vue/src/components/editor/CEditorSection.vue
 touched-by:
   - client/web/unify/src/App.vue
   - client/web/unify/src/sections/messaging/index.js
@@ -35,6 +34,8 @@ tests:
   - client/web/unify/e2e/sections/messaging/configuration.spec.ts
   - lib/vue/src/components/messaging/CMessagingAssistantCard.test.ts
   - client/web/unify/e2e/sections/messaging/assistant.spec.ts
+  - lib/vue/src/components/messaging/CMessagingRoomPanel.test.ts
+  - client/web/unify/e2e/sections/messaging/details.spec.ts
 ---
 
 # messaging/
@@ -61,7 +62,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   start a room or a private conversation; `collapseIcon` adds the control
   that folds the list away. Reads the rooms when nobody has yet.
 - `CMessagingThread.vue` — one conversation: header (its name,
-  ⓘ for `CMessagingRoomDialog`, ☰ when the host's list is folded,
+  ⓘ for `CMessagingRoomPanel`, ☰ when the host's list is folded,
   `#actions`), messages oldest first as flat rows (picture, name or You,
   time, text) under day lines, and `CChatComposer` on one line (`inline`).
   Messages one person writes within five minutes of each other, on one day,
@@ -95,9 +96,15 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   kind, muted and dashed. It opens in the same tab through the router; a
   modified click, or a path the router does not host, is the browser's. A
   link to another site opens in a new tab. `headerTo` draws the
-  header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere as a
-  labelled button (Room details, Conversation details) and leaves it out of
-  the header; without `toolsTo` the header's own ⓘ is the way in.
+  header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere (the
+  topbar's tools) and leaves it out of the header. ⓘ is one round icon
+  button wherever it sits, named Room details or Conversation details,
+  pressed and tinted like an open drawer's topbar button while the details
+  show; pressing it again closes them. The details stand beside the
+  conversation, a 360 px column at its end, and stay open as the reader
+  moves to another conversation; with `detailsSwap` (the drawer) they take
+  the conversation's place instead, its scroll kept for the way back, and
+  another conversation closes them.
 - `CMessagingAssistantCard.vue` — an assistant's answer to a message that
   tagged @Human (`meta.assistant` on a message nobody wrote): named like any
   message, with the assistant, the time and who asked, over a violet tinted
@@ -125,17 +132,22 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   without one), else its name's initials (the avatars' rule) on a square in
   the avatars' look; a private conversation's other person, or its people
   stacked. Square for a room, round for people.
-- `CMessagingRoomDialog.vue` — a conversation's details in sections
-  (`CEditorSection`): Room, its name and tile (`CItemTileInput`, the owner's
-  to change, saved with the name); @Human in this room, the assistant that
-  answers here among those the person may run, or the instance's default,
-  and whether the room counts its own earlier messages (0 to 100), shown
-  only to an owner the server says may set it (`canSetAssistant`) while
-  @Human is on; the people in the conversation, adding and removing them;
-  and Leave room as a danger button at the end of its body (not the footer).
-  One Save writes what changed. A private conversation has the people only.
+- `CMessagingRoomPanel.vue` — a conversation's details as a panel, the way
+  Element shows a room's: a summary of its tile and name, then a row for
+  each of its pages — People, adding and removing them as an owner; @Human
+  in this room, the assistant that answers here among those the person may
+  run, or the instance's default, and whether the room counts its own
+  earlier messages (0 to 100), shown only to an owner the server says may
+  set it (`canSetAssistant`) while @Human is on; Name and icon, a room's
+  name and tile (`CItemTileInput`, the owner's to change) — and Leave room
+  in red, asked in a popover first. A page opens in the panel with ← back
+  to the summary; @Human and Name and icon save from the panel's header,
+  only once something changed. Beside a conversation the summary closes
+  with ✕; in its place (`swap`) ← leads back to it. A private conversation
+  has People only.
 - `CMessagingSidebar.vue` — the drawer (right-sidebar panel `messaging`): one
-  thread, with the list in a panel beside it over the page.
+  thread, with the list in a panel beside it over the page. Its header holds
+  ⓘ and ✕; the details take the thread's place (`detailsSwap`).
 - `CMessagingSidebarButton.vue` — the topbar button, badged with the
   person's unread messages (99+ above 99); its name says the count, and the
   badge is hidden from a screen reader.

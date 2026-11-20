@@ -6,7 +6,7 @@ import { createI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { applyPageDirection } from '../../plugins/page-direction'
-import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
+import CMessagingRoomPanel from './CMessagingRoomPanel.vue'
 import CMessagingRooms from './CMessagingRooms.vue'
 import CMessagingSidebar from './CMessagingSidebar.vue'
 import CMessagingSidebarButton from './CMessagingSidebarButton.vue'
@@ -353,10 +353,9 @@ describe('the thread', () => {
 
 describe('room details', () => {
   it('marks a person whose account is gone Deactivated, as a rounded status pill', async () => {
-    const w = within(() => h(CMessagingRoomDialog, { roomID: '10', visible: true }), {
-      stubs: { CDialog: { template: '<div><slot /><slot name="footer" /></div>' } },
-    })
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
     useChatStore().rooms[0].members[2].inactive = true
+    await w.find('[data-testid="messaging-room-row-people"]').trigger('click')
     await settle()
     const pills = w.findAll('[data-testid="messaging-room-member-inactive"]')
     expect(pills).toHaveLength(1)

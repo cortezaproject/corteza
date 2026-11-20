@@ -3,7 +3,7 @@
   <CUserAvatar
     v-if="direct && others.length <= 1"
     :userID="others[0] || me"
-    :size="size"
+    :size="size === 'sm' ? 'sm' : 'lg'"
     tooltip=""
     data-testid="messaging-room-tile"
     data-tile="person"
@@ -12,7 +12,7 @@
     v-else-if="direct"
     :people="people"
     :max="2"
-    size="sm"
+    :size="size === 'xl' ? 'lg' : 'sm'"
     data-testid="messaging-room-tile"
     data-tile="people"
   />
@@ -21,14 +21,18 @@
     v-else
     class="grid shrink-0 place-items-center font-semibold"
     :class="[
-      size === 'lg' ? 'h-10 w-10 rounded-lg text-sm' : 'h-7 w-7 rounded-md text-xs',
+      size === 'xl'
+        ? 'h-14 w-14 rounded-xl text-lg'
+        : size === 'lg'
+          ? 'h-10 w-10 rounded-lg text-sm'
+          : 'h-7 w-7 rounded-md text-xs',
       tileClass,
     ]"
     aria-hidden="true"
     data-testid="messaging-room-tile"
     :data-tile="icon ? 'icon' : 'initials'"
   >
-    <i v-if="icon" :class="icon" />
+    <i v-if="icon" :class="[icon, size === 'xl' ? 'text-2xl' : '']" />
     <template v-else>{{ initials }}</template>
   </span>
 </template>
@@ -47,7 +51,7 @@ import { isDirect, otherMemberIDs } from './rooms'
 // people. Square for a room, round for people.
 defineOptions({ name: 'CMessagingRoomTile' })
 
-const props = withDefaults(defineProps<{ room: any; size?: 'sm' | 'lg' }>(), { size: 'sm' })
+const props = withDefaults(defineProps<{ room: any; size?: 'sm' | 'lg' | 'xl' }>(), { size: 'sm' })
 
 const $Auth = inject<any>('$Auth', null)
 const $SystemAPI = inject<{ baseURL?: string } | null>('$SystemAPI', null)

@@ -33,6 +33,9 @@ to the specs to run.
 - Specs import `test` from `fixtures.ts`: the e2e administrator's API is one
   app booted per worker, and a member signs in on the auth form without
   loading the webapp. A spec never boots the app only to reach the API.
+- The shared data can hold a reminder falling due for the e2e user, whose
+  toast drops over the topbar; a spec that clicks there closes any toast in
+  the way with `closeToastsInTheWay`, which only hides it in that page.
 - Serial workers by design: the stack's data is shared, runs stay deterministic.
 - A spec asserts the CONTRACT of a screen (what its intent doc locks), not
   implementation details — prefer roles/labels over CSS internals.

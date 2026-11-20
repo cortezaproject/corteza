@@ -68,32 +68,24 @@
             {{ room ? title : t('messaging.title') }}
           </span>
         </div>
-        <Button
-          v-if="room && !toolsTo"
-          icon="pi pi-info-circle"
-          severity="secondary"
-          variant="text"
-          rounded
-          size="small"
-          class="!w-8 !h-8 shrink-0"
-          :aria-label="t('messaging.details.open')"
-          v-tooltip.bottom="{ value: t('messaging.details.open'), showDelay: 500 }"
-          data-testid="messaging-details"
-          @click="detailsOpen = true"
-        />
+        <!-- ⓘ, the way to the details: here, or among the host's tools -->
+        <Teleport v-if="room" :to="toolsTo || 'body'" :disabled="!toolsTo" defer>
+          <Button
+            icon="pi pi-info-circle"
+            severity="secondary"
+            variant="text"
+            rounded
+            :size="toolsTo ? undefined : 'small'"
+            :class="['shrink-0', toolsTo ? '' : '!w-8 !h-8', detailsOpen && detailsTint]"
+            :aria-label="detailsLabel"
+            :aria-pressed="detailsOpen"
+            v-tooltip.bottom="{ value: detailsLabel, showDelay: 500 }"
+            data-testid="messaging-details"
+            @click="detailsOpen = !detailsOpen"
+          />
+        </Teleport>
         <slot name="actions" />
       </div>
-    </Teleport>
-
-    <!-- The way to the conversation's details, among the host's tools -->
-    <Teleport v-if="toolsTo && room" :to="toolsTo" defer>
-      <Button
-        :label="t(direct ? 'messaging.details.directTitle' : 'messaging.details.roomTitle')"
-        icon="pi pi-info-circle"
-        size="small"
-        data-testid="messaging-details"
-        @click="detailsOpen = true"
-      />
     </Teleport>
 
     <!-- Nothing picked, or the pick is not one of the person's conversations -->
@@ -116,324 +108,342 @@
       </CEmptyState>
     </div>
 
-    <template v-else>
-      <div
-        ref="scroller"
-        class="flex-1 min-h-0 overflow-y-auto px-3 py-2"
-        data-testid="messaging-messages"
-        @scroll.passive="onScroll"
-      >
-        <CLoadingState v-if="!th?.loaded && !th?.failed" size="sm" />
-        <CErrorState v-else-if="!th?.loaded" bare retry @retry="load" />
-        <!-- A conversation nobody has written in yet -->
+    <!-- The conversation, and its details beside it or, in a drawer, in its place -->
+    <div v-else class="flex min-h-0 flex-1" data-testid="messaging-body">
+      <div v-show="!swapped" class="flex min-h-0 min-w-0 flex-1 flex-col">
         <div
-          v-else-if="!rows.length && !th.cursor"
-          class="flex h-full items-center justify-center p-6"
-          data-testid="messaging-thread-empty"
+          ref="scroller"
+          class="flex-1 min-h-0 overflow-y-auto px-3 py-2"
+          data-testid="messaging-messages"
+          @scroll.passive="onScroll"
         >
-          <CEmptyState bare>{{ t('messaging.thread.empty') }}</CEmptyState>
-        </div>
-        <template v-else>
-          <div v-if="th.cursor" class="flex h-6 items-center justify-center">
-            <i v-if="th.loading" class="pi pi-spin pi-spinner text-xs text-muted-color" />
+          <CLoadingState v-if="!th?.loaded && !th?.failed" size="sm" />
+          <CErrorState v-else-if="!th?.loaded" bare retry @retry="load" />
+          <!-- A conversation nobody has written in yet -->
+          <div
+            v-else-if="!rows.length && !th.cursor"
+            class="flex h-full items-center justify-center p-6"
+            data-testid="messaging-thread-empty"
+          >
+            <CEmptyState bare>{{ t('messaging.thread.empty') }}</CEmptyState>
           </div>
-          <div v-else class="py-2 text-center text-caption">
-            {{ t('messaging.thread.start') }}
-          </div>
-
-          <template v-for="row in rows" :key="row.key">
-            <div v-if="row.day" class="py-2 text-center text-caption">
-              {{ row.day }}
+          <template v-else>
+            <div v-if="th.cursor" class="flex h-6 items-center justify-center">
+              <i v-if="th.loading" class="pi pi-spin pi-spinner text-xs text-muted-color" />
             </div>
-            <!-- A run of one person's messages names them once; the ones
+            <div v-else class="py-2 text-center text-caption">
+              {{ t('messaging.thread.start') }}
+            </div>
+
+            <template v-for="row in rows" :key="row.key">
+              <div v-if="row.day" class="py-2 text-center text-caption">
+                {{ row.day }}
+              </div>
+              <!-- A run of one person's messages names them once; the ones
                  after it show their time at the end of the row on hover -->
-            <div
-              class="message-row group relative flex items-start gap-2.5 rounded-border px-1.5"
-              :class="[
-                row.grouped ? 'py-0.5' : 'pt-1.5 pb-0.5 mt-1.5',
-                row.pending ? 'opacity-60' : '',
-                row.mentionsMe ? 'mentions-me' : '',
-                editingID === row.key || deletingID === row.key || reactingID === row.key
-                  ? 'is-active'
-                  : '',
-              ]"
-              :data-grouped="row.grouped || undefined"
-              :data-mentions-me="row.mentionsMe || undefined"
-              :data-message-id="row.key"
-              data-testid="messaging-message"
-            >
-              <span v-if="row.grouped" class="message-face shrink-0" aria-hidden="true" />
-              <CIconTile
-                v-else-if="row.assistant"
-                :icon="agentKind.icon"
-                :hue="agentKind.hue"
-                tile="soft"
-                size="sm"
-                class="message-face message-tile shrink-0"
-              />
-              <CUserAvatar v-else :userID="row.createdBy" size="md" tooltip="" :lift="false" />
-              <div class="min-w-0 flex-1">
-                <!-- An assistant's answer: a tinted card with its steps -->
-                <CMessagingAssistantCard
-                  v-if="row.assistant"
-                  :reply="row.assistant"
-                  :body="row.body"
-                  :askedBy="row.askedBy"
-                  :createdAt="row.createdAt"
-                  :time="row.time"
-                  @link="openLink"
+              <div
+                class="message-row group relative flex items-start gap-2.5 rounded-border px-1.5"
+                :class="[
+                  row.grouped ? 'py-0.5' : 'pt-1.5 pb-0.5 mt-1.5',
+                  row.pending ? 'opacity-60' : '',
+                  row.mentionsMe ? 'mentions-me' : '',
+                  editingID === row.key || deletingID === row.key || reactingID === row.key
+                    ? 'is-active'
+                    : '',
+                ]"
+                :data-grouped="row.grouped || undefined"
+                :data-mentions-me="row.mentionsMe || undefined"
+                :data-message-id="row.key"
+                data-testid="messaging-message"
+              >
+                <span v-if="row.grouped" class="message-face shrink-0" aria-hidden="true" />
+                <CIconTile
+                  v-else-if="row.assistant"
+                  :icon="agentKind.icon"
+                  :hue="agentKind.hue"
+                  tile="soft"
+                  size="sm"
+                  class="message-face message-tile shrink-0"
                 />
-                <div
-                  v-if="!row.grouped && !row.assistant"
-                  class="flex flex-wrap items-baseline gap-x-2"
-                >
-                  <span class="text-sm font-semibold" :class="row.mine ? 'text-primary' : ''">
-                    {{ row.author }}
-                  </span>
-                  <time class="text-caption" :datetime="row.createdAt">
-                    {{ row.time }}
-                  </time>
-                </div>
-                <div
-                  v-if="row.deleted"
-                  class="flex items-center gap-1.5 text-sm text-muted-color"
-                  data-testid="messaging-message-deleted"
-                >
-                  <i class="pi pi-trash text-xs" aria-hidden="true" />
-                  {{ t('messaging.thread.deleted') }}
-                </div>
-                <!-- Editing one's own message, in its place -->
-                <div
-                  v-else-if="editingID === row.key"
-                  class="relative py-1"
-                  data-testid="messaging-edit"
-                >
-                  <CMentionList
-                    v-if="editMentions.open.value"
-                    :id="editListID"
-                    :items="editMentions.items.value"
-                    :active="editMentions.active.value"
-                    :label="t('messaging.mentions.list')"
-                    @pick="editMentions.pick"
-                    @hover="i => (editMentions.active.value = i)"
+                <CUserAvatar v-else :userID="row.createdBy" size="md" tooltip="" :lift="false" />
+                <div class="min-w-0 flex-1">
+                  <!-- An assistant's answer: a tinted card with its steps -->
+                  <CMessagingAssistantCard
+                    v-if="row.assistant"
+                    :reply="row.assistant"
+                    :body="row.body"
+                    :askedBy="row.askedBy"
+                    :createdAt="row.createdAt"
+                    :time="row.time"
+                    @link="openLink"
                   />
-                  <Textarea
-                    :ref="setEditBox"
-                    v-model="editText"
-                    rows="1"
-                    autoResize
-                    class="w-full resize-none text-sm"
-                    :disabled="editSaving"
-                    :aria-label="t('messaging.thread.edit')"
-                    aria-autocomplete="list"
-                    :aria-controls="editMentions.open.value ? editListID : undefined"
-                    :aria-activedescendant="
-                      editMentions.open.value
-                        ? `${editListID}-${editMentions.active.value}`
-                        : undefined
-                    "
-                    data-testid="messaging-edit-text"
-                    @keydown="onEditKeydown"
-                    @input="editMentions.update"
-                    @keyup="onEditCaret"
-                    @click="editMentions.update"
-                  />
-                  <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span class="text-caption">{{ t('messaging.thread.editHint') }}</span>
-                    <span v-if="editFailed" class="text-xs text-red-600" role="alert">
-                      {{ t('messaging.thread.changeFailed') }}
+                  <div
+                    v-if="!row.grouped && !row.assistant"
+                    class="flex flex-wrap items-baseline gap-x-2"
+                  >
+                    <span class="text-sm font-semibold" :class="row.mine ? 'text-primary' : ''">
+                      {{ row.author }}
                     </span>
-                    <div class="ms-auto flex items-center gap-1.5">
-                      <Button
-                        :label="t('general.label.cancel')"
-                        severity="secondary"
-                        variant="text"
-                        size="small"
-                        data-testid="messaging-edit-cancel"
-                        @click="cancelEdit"
-                      />
-                      <Button
-                        :label="t('general.label.save')"
-                        size="small"
-                        :loading="editSaving"
-                        data-testid="messaging-edit-save"
-                        @click="saveEdit"
-                      />
+                    <time class="text-caption" :datetime="row.createdAt">
+                      {{ row.time }}
+                    </time>
+                  </div>
+                  <div
+                    v-if="row.deleted"
+                    class="flex items-center gap-1.5 text-sm text-muted-color"
+                    data-testid="messaging-message-deleted"
+                  >
+                    <i class="pi pi-trash text-xs" aria-hidden="true" />
+                    {{ t('messaging.thread.deleted') }}
+                  </div>
+                  <!-- Editing one's own message, in its place -->
+                  <div
+                    v-else-if="editingID === row.key"
+                    class="relative py-1"
+                    data-testid="messaging-edit"
+                  >
+                    <CMentionList
+                      v-if="editMentions.open.value"
+                      :id="editListID"
+                      :items="editMentions.items.value"
+                      :active="editMentions.active.value"
+                      :label="t('messaging.mentions.list')"
+                      @pick="editMentions.pick"
+                      @hover="i => (editMentions.active.value = i)"
+                    />
+                    <Textarea
+                      :ref="setEditBox"
+                      v-model="editText"
+                      rows="1"
+                      autoResize
+                      class="w-full resize-none text-sm"
+                      :disabled="editSaving"
+                      :aria-label="t('messaging.thread.edit')"
+                      aria-autocomplete="list"
+                      :aria-controls="editMentions.open.value ? editListID : undefined"
+                      :aria-activedescendant="
+                        editMentions.open.value
+                          ? `${editListID}-${editMentions.active.value}`
+                          : undefined
+                      "
+                      data-testid="messaging-edit-text"
+                      @keydown="onEditKeydown"
+                      @input="editMentions.update"
+                      @keyup="onEditCaret"
+                      @click="editMentions.update"
+                    />
+                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span class="text-caption">{{ t('messaging.thread.editHint') }}</span>
+                      <span v-if="editFailed" class="text-xs text-red-600" role="alert">
+                        {{ t('messaging.thread.changeFailed') }}
+                      </span>
+                      <div class="ms-auto flex items-center gap-1.5">
+                        <Button
+                          :label="t('general.label.cancel')"
+                          severity="secondary"
+                          variant="text"
+                          size="small"
+                          data-testid="messaging-edit-cancel"
+                          @click="cancelEdit"
+                        />
+                        <Button
+                          :label="t('general.label.save')"
+                          size="small"
+                          :loading="editSaving"
+                          data-testid="messaging-edit-save"
+                          @click="saveEdit"
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div v-else-if="row.html && !row.assistant" class="text-sm break-words">
-                  <!-- Rich text the server has made safe; sanitised here again -->
-                  <div
-                    class="message-body rt-content"
-                    :class="{ 'is-edited': row.edited }"
-                    v-html="row.html"
-                    @click="openLink"
+                  <div v-else-if="row.html && !row.assistant" class="text-sm break-words">
+                    <!-- Rich text the server has made safe; sanitised here again -->
+                    <div
+                      class="message-body rt-content"
+                      :class="{ 'is-edited': row.edited }"
+                      v-html="row.html"
+                      @click="openLink"
+                    />
+                    <span
+                      v-if="row.edited"
+                      class="ms-1 text-caption"
+                      v-tooltip.top="{ value: row.editedAt, showDelay: 300 }"
+                      data-testid="messaging-message-edited"
+                    >
+                      {{ t('messaging.thread.edited') }}
+                    </span>
+                  </div>
+                  <CMessagingAttachments
+                    v-if="row.attachments.length"
+                    :roomID="roomID"
+                    :attachments="row.attachments"
+                    :pending="row.pending || row.failed"
                   />
-                  <span
-                    v-if="row.edited"
-                    class="ms-1 text-caption"
-                    v-tooltip.top="{ value: row.editedAt, showDelay: 300 }"
-                    data-testid="messaging-message-edited"
+                  <!-- Each emoji on the message, its count, the person's own tinted -->
+                  <div
+                    v-if="row.reactions.length && editingID !== row.key"
+                    class="mt-1 flex flex-wrap items-center gap-1"
+                    data-testid="messaging-reactions"
                   >
-                    {{ t('messaging.thread.edited') }}
-                  </span>
+                    <button
+                      v-for="r in row.reactions"
+                      :key="r.emoji"
+                      type="button"
+                      class="reaction-pill"
+                      :class="{ 'is-mine': r.mine }"
+                      :aria-pressed="r.mine"
+                      :aria-label="r.label"
+                      v-tooltip.top="{ value: r.label, showDelay: 200 }"
+                      data-testid="messaging-reaction"
+                      :data-emoji="r.emoji"
+                      @click="toggleReaction(row.key, r.emoji, r.mine)"
+                    >
+                      <span class="reaction-emoji" aria-hidden="true">{{ r.emoji }}</span>
+                      <span class="reaction-count" aria-hidden="true">{{ r.count }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="reaction-pill is-add opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                      :aria-label="t('messaging.thread.react')"
+                      v-tooltip.top="{ value: t('messaging.thread.react'), showDelay: 500 }"
+                      data-testid="messaging-reaction-add"
+                      @click="askReact($event, row)"
+                    >
+                      <i class="pi pi-face-smile" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div
+                    v-if="row.failed"
+                    class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-red-600"
+                    role="alert"
+                    data-testid="messaging-message-failed"
+                  >
+                    <span>{{ t('messaging.thread.notSent') }}</span>
+                    <Button
+                      :label="t('general.tryAgain')"
+                      severity="secondary"
+                      variant="text"
+                      size="small"
+                      @click="retry(row)"
+                    />
+                    <Button
+                      :label="t('messaging.thread.discard')"
+                      severity="secondary"
+                      variant="text"
+                      size="small"
+                      @click="chat.discard(roomID, row.key)"
+                    />
+                  </div>
                 </div>
-                <CMessagingAttachments
-                  v-if="row.attachments.length"
-                  :roomID="roomID"
-                  :attachments="row.attachments"
-                  :pending="row.pending || row.failed"
-                />
-                <!-- Each emoji on the message, its count, the person's own tinted -->
-                <div
-                  v-if="row.reactions.length && editingID !== row.key"
-                  class="mt-1 flex flex-wrap items-center gap-1"
-                  data-testid="messaging-reactions"
+                <time
+                  v-if="row.grouped"
+                  class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
+                  :class="row.canChange ? 'me-24' : row.canReact ? 'me-10' : ''"
+                  :datetime="row.createdAt"
                 >
-                  <button
-                    v-for="r in row.reactions"
-                    :key="r.emoji"
-                    type="button"
-                    class="reaction-pill"
-                    :class="{ 'is-mine': r.mine }"
-                    :aria-pressed="r.mine"
-                    :aria-label="r.label"
-                    v-tooltip.top="{ value: r.label, showDelay: 200 }"
-                    data-testid="messaging-reaction"
-                    :data-emoji="r.emoji"
-                    @click="toggleReaction(row.key, r.emoji, r.mine)"
-                  >
-                    <span class="reaction-emoji" aria-hidden="true">{{ r.emoji }}</span>
-                    <span class="reaction-count" aria-hidden="true">{{ r.count }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="reaction-pill is-add opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                  {{ row.time }}
+                </time>
+                <!-- React on every sent message, Edit and Delete on one's own, on
+                   hover or keyboard focus -->
+                <div
+                  v-if="row.canReact && editingID !== row.key"
+                  class="message-actions absolute -top-3 end-2 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
+                  :class="
+                    deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0'
+                  "
+                  data-testid="messaging-message-actions"
+                >
+                  <Button
+                    icon="pi pi-face-smile"
+                    severity="secondary"
+                    variant="text"
+                    size="small"
+                    class="!h-7 !w-7"
                     :aria-label="t('messaging.thread.react')"
                     v-tooltip.top="{ value: t('messaging.thread.react'), showDelay: 500 }"
-                    data-testid="messaging-reaction-add"
+                    data-testid="messaging-message-react"
                     @click="askReact($event, row)"
-                  >
-                    <i class="pi pi-face-smile" aria-hidden="true" />
-                  </button>
-                </div>
-                <div
-                  v-if="row.failed"
-                  class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-red-600"
-                  role="alert"
-                  data-testid="messaging-message-failed"
-                >
-                  <span>{{ t('messaging.thread.notSent') }}</span>
+                  />
                   <Button
-                    :label="t('general.tryAgain')"
+                    v-if="row.canChange"
+                    icon="pi pi-pencil"
                     severity="secondary"
                     variant="text"
                     size="small"
-                    @click="retry(row)"
+                    class="!h-7 !w-7"
+                    :aria-label="t('messaging.thread.edit')"
+                    v-tooltip.top="{ value: t('messaging.thread.edit'), showDelay: 500 }"
+                    data-testid="messaging-message-edit"
+                    @click="startEdit(row)"
                   />
                   <Button
-                    :label="t('messaging.thread.discard')"
+                    v-if="row.canChange"
+                    icon="pi pi-trash"
                     severity="secondary"
                     variant="text"
                     size="small"
-                    @click="chat.discard(roomID, row.key)"
+                    class="!h-7 !w-7"
+                    :aria-label="t('messaging.thread.delete')"
+                    v-tooltip.top="{ value: t('messaging.thread.delete'), showDelay: 500 }"
+                    data-testid="messaging-message-delete"
+                    @click="askDelete($event, row)"
                   />
                 </div>
               </div>
-              <time
-                v-if="row.grouped"
-                class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
-                :class="row.canChange ? 'me-24' : row.canReact ? 'me-10' : ''"
-                :datetime="row.createdAt"
-              >
-                {{ row.time }}
-              </time>
-              <!-- React on every sent message, Edit and Delete on one's own, on
-                   hover or keyboard focus -->
-              <div
-                v-if="row.canReact && editingID !== row.key"
-                class="message-actions absolute -top-3 end-2 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
-                :class="
-                  deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0'
-                "
-                data-testid="messaging-message-actions"
-              >
-                <Button
-                  icon="pi pi-face-smile"
-                  severity="secondary"
-                  variant="text"
-                  size="small"
-                  class="!h-7 !w-7"
-                  :aria-label="t('messaging.thread.react')"
-                  v-tooltip.top="{ value: t('messaging.thread.react'), showDelay: 500 }"
-                  data-testid="messaging-message-react"
-                  @click="askReact($event, row)"
-                />
-                <Button
-                  v-if="row.canChange"
-                  icon="pi pi-pencil"
-                  severity="secondary"
-                  variant="text"
-                  size="small"
-                  class="!h-7 !w-7"
-                  :aria-label="t('messaging.thread.edit')"
-                  v-tooltip.top="{ value: t('messaging.thread.edit'), showDelay: 500 }"
-                  data-testid="messaging-message-edit"
-                  @click="startEdit(row)"
-                />
-                <Button
-                  v-if="row.canChange"
-                  icon="pi pi-trash"
-                  severity="secondary"
-                  variant="text"
-                  size="small"
-                  class="!h-7 !w-7"
-                  :aria-label="t('messaging.thread.delete')"
-                  v-tooltip.top="{ value: t('messaging.thread.delete'), showDelay: 500 }"
-                  data-testid="messaging-message-delete"
-                  @click="askDelete($event, row)"
-                />
-              </div>
-            </div>
+            </template>
           </template>
-        </template>
-      </div>
+        </div>
 
-      <!-- A private conversation with someone whose account is gone -->
-      <CNotice
-        v-if="inactiveNotice"
-        tone="neutral"
-        class="mx-3 mb-1"
-        data-testid="messaging-inactive"
+        <!-- A private conversation with someone whose account is gone -->
+        <CNotice
+          v-if="inactiveNotice"
+          tone="neutral"
+          class="mx-3 mb-1"
+          data-testid="messaging-inactive"
+        >
+          {{ inactiveNotice }}
+        </CNotice>
+        <p
+          v-if="uploadsNotice"
+          class="m-0 px-4 text-xs text-red-600"
+          role="alert"
+          data-testid="messaging-files-notice"
+        >
+          {{ uploadsNotice }}
+        </p>
+        <CChatComposer
+          inline
+          attachable
+          :files="uploads"
+          :filesReady="uploadsReady"
+          :attachLabel="t('messaging.files.attach')"
+          :removeLabel="t('messaging.files.remove')"
+          :placeholder="t('messaging.thread.placeholder')"
+          :disabled="!th?.loaded"
+          :mentionable="mentionable"
+          :mentionLabel="t('messaging.mentions.list')"
+          @send="send"
+          @up="editLast"
+          @attach="attach"
+          @remove="removeUpload"
+        />
+      </div>
+      <div
+        v-if="detailsOpen"
+        :class="
+          detailsSwap
+            ? 'flex min-h-0 min-w-0 flex-1 flex-col'
+            : 'flex min-h-0 w-[360px] max-w-[50%] shrink-0 flex-col border-s border-surface'
+        "
       >
-        {{ inactiveNotice }}
-      </CNotice>
-      <p
-        v-if="uploadsNotice"
-        class="m-0 px-4 text-xs text-red-600"
-        role="alert"
-        data-testid="messaging-files-notice"
-      >
-        {{ uploadsNotice }}
-      </p>
-      <CChatComposer
-        inline
-        attachable
-        :files="uploads"
-        :filesReady="uploadsReady"
-        :attachLabel="t('messaging.files.attach')"
-        :removeLabel="t('messaging.files.remove')"
-        :placeholder="t('messaging.thread.placeholder')"
-        :disabled="!th?.loaded"
-        :mentionable="mentionable"
-        :mentionLabel="t('messaging.mentions.list')"
-        @send="send"
-        @up="editLast"
-        @attach="attach"
-        @remove="removeUpload"
-      />
-    </template>
+        <CMessagingRoomPanel
+          :roomID="roomID"
+          :title="title"
+          :swap="detailsSwap"
+          @close="detailsOpen = false"
+        />
+      </div>
+    </div>
 
     <!-- Asks before a message's text is taken away for good -->
     <Popover ref="deletePop" @hide="onDeleteHide">
@@ -480,7 +490,6 @@
       </div>
     </Popover>
 
-    <CMessagingRoomDialog v-model:visible="detailsOpen" :roomID="roomID" />
     <CMessagingNewDialog v-if="newOpen" v-model:visible="newOpen" />
   </div>
 </template>
@@ -493,7 +502,7 @@ import { sanitizeHtml } from '@planetcrust/human-js'
 import { useChatStore } from '../../stores/useChatStore'
 import { useUserStore } from '../../stores/useUserStore'
 import { userDisplayName } from '../../utils/avatars'
-import { RESOURCE_KINDS } from '../../utils/resourceKinds'
+import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
 import {
@@ -519,7 +528,7 @@ import CLoadingState from '../CLoadingState.vue'
 import CMessagingAssistantCard from './CMessagingAssistantCard.vue'
 import CMessagingAttachments from './CMessagingAttachments.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
-import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
+import CMessagingRoomPanel from './CMessagingRoomPanel.vue'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
 import { emojis as emojiData } from '@tiptap/extension-emoji'
 import {
@@ -558,6 +567,12 @@ const props = defineProps({
   },
   // Offers ☰ in the header, for a host whose list is folded away.
   showListToggle: {
+    type: Boolean,
+    default: false,
+  },
+  // The details take the conversation's place rather than standing beside
+  // it, for a host too narrow for both (the drawer).
+  detailsSwap: {
     type: Boolean,
     default: false,
   },
@@ -601,6 +616,13 @@ const agentKind = RESOURCE_KINDS['system:agent']
 
 const detailsOpen = ref(false)
 const newOpen = ref(false)
+const detailsLabel = computed(() =>
+  t(direct.value ? 'messaging.details.directTitle' : 'messaging.details.roomTitle'),
+)
+// Pressed, ⓘ wears the tint the topbar's drawer buttons wear while open.
+const detailsTint = openTint('system:chat-room')
+// In a drawer the details stand in for the conversation.
+const swapped = computed(() => detailsOpen.value && props.detailsSwap)
 
 // --- Rows ---
 
@@ -849,6 +871,21 @@ function onScroll() {
   if (el.scrollTop < NEAR_START) older()
 }
 
+// Back from the details a drawer showed in its place, the reader is where
+// they left off: at the end if they were there, else as far from it.
+let fromEndBeforeSwap = 0
+watch(swapped, on => {
+  const el = scroller.value
+  if (on) {
+    if (el) fromEndBeforeSwap = el.scrollHeight - el.scrollTop
+    return
+  }
+  if (atEnd) return toEnd()
+  nextTick(() => {
+    if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight - fromEndBeforeSwap
+  })
+})
+
 // A message landing at the end is followed when the reader is already there,
 // or wrote it.
 watch(
@@ -933,7 +970,7 @@ watch(
   roomID => {
     release?.()
     release = null
-    detailsOpen.value = false
+    if (props.detailsSwap) detailsOpen.value = false
     if (!roomID) return
     const state = chat.thread(roomID)
     release = chat.watch(roomID)

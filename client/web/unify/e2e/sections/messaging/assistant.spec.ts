@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Page } from '@playwright/test'
-import { BASE_URL, appReady, contextAs, expect, test } from '../../fixtures'
+import { BASE_URL, appReady, closeToastsInTheWay, contextAs, expect, test } from '../../fixtures'
 
 // Two people in a room whose own assistant runs on a stub model. One picks
 // @Human from the @ list and asks; the other, watching the room, sees the
@@ -149,8 +149,10 @@ test.describe.serial('messaging @Human', () => {
   })
 
   test('an owner gives the room its own assistant in Room details', async ({ page }) => {
+    await closeToastsInTheWay(page)
     await page.goto(`/messaging/${roomID}`)
     await page.getByRole('button', { name: 'Room details' }).click()
+    await page.locator('[data-testid="messaging-room-row-assistant"]').click()
     const section = page.locator('[data-testid="messaging-room-assistant"]')
     await expect(section).toBeVisible()
 

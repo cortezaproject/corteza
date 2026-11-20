@@ -190,7 +190,7 @@ export {
 export type { AgentChatTranslations } from './components/agent/translations'
 export {
   CMessagingNewDialog,
-  CMessagingRoomDialog,
+  CMessagingRoomPanel,
   CMessagingRooms,
   CMessagingSidebar,
   CMessagingSidebarButton,

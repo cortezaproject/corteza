@@ -136,6 +136,14 @@ export function watchForCrashes(page: Page): string[] {
   return errors
 }
 
+// A toast dropped over the page (a reminder falling due for the e2e user, from
+// whatever data the instance holds) is closed whenever it stands in the way of
+// an action; closing one only hides it in this page.
+export const closeToastsInTheWay = (page: Page) =>
+  page.addLocatorHandler(page.locator('[data-toast-stack] [data-toast]').first(), async toast => {
+    await toast.locator('[data-toast-close]').click()
+  })
+
 // A screenshot of the page once the start-up splash over it has gone.
 export const shot = async (page: Page, name: string) => {
   if (!process.env.SHOT_DIR) return

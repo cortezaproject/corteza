@@ -24,6 +24,10 @@ details:
     other: An assistant you may not run
     ownContext: This room sets how much it reads
     ownContextHelp: Off, it is given as many earlier messages as the instance sets.
+  backToConversation: Back to the conversation
+  backToDirect: Back to the conversation's details
+  backToRoom: Back to the room's details
+  close: Close the details
   deactivated: Deactivated
   directTitle: Conversation details
   failed: That could not be saved. Try again.
@@ -31,12 +35,13 @@ details:
   leaveAction: Leave
   leaveAsk: Leave this room? You stop receiving its messages, and only its owner can add you back.
   name: Room name
-  open: Conversation details
   owner: Owner
-  people: People in this conversation · {count}
   readOnly: Your access to this room is as a member, so its name and its people are read-only.
   remove: Remove from the conversation
   roomTitle: Room details
+  rows:
+    people: People
+    room: Name and icon
   sections:
     assistant:
       description: What tagging {'@'}Human does in this room.
@@ -46,7 +51,6 @@ details:
       directDescription: The people in a private conversation cannot be changed.
     room:
       description: Its name and the tile that stands for it.
-      title: Room
   unknown: Unknown person
 files:
   attach: Attach files
