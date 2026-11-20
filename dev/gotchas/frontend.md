@@ -4,6 +4,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 
 ## Vue
 
+- **A watch whose source reads what its callback writes freezes the page.** A getter that returns a fresh array (`ids.filter(id => !(id in counts.value))`) never compares equal, so every write to `counts` re-runs it and the callback, forever: the tab paints, then every click hangs at "performing click action" and every `toContainText` reads `""`. Watch a primitive (`ids.join(' ')`) and filter inside the callback.
 - **An immediate watcher runs before later consts exist.** In `<script setup>`, `watch(…, { immediate: true })` fires at its line, so a `const` declared below is in its temporal dead zone and throws; a surrounding `try/catch` (say, for localStorage) swallows it and tests stay green. Helpers reached from it are `function` declarations or sit above it.
 - **Kebab attributes camelize to lowerCamel.** `:role-id` becomes `roleId`, never `roleID`, so it misses a `roleID` prop and falls through as an attribute. Bind acronym-tailed props in camelCase.
 - **Fallthrough attrs override the root component's bound prop.** An undeclared attribute falls through to a root component as a prop and beats what the template binds. Vue 2 only set such attrs on the DOM, so a Corteza port can turn a dead attr live.
