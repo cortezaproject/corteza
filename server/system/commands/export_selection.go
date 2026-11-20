@@ -13,7 +13,9 @@ import (
 	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
+	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
 
@@ -29,7 +31,9 @@ const (
 	DepthAlone = "alone"
 	// DepthRelated also follows what it refers to, until nothing new is found
 	DepthRelated = "related"
-	// DepthEverything takes the whole namespace of what was chosen
+	// DepthEverything takes the whole namespace of what was chosen; a kind
+	// outside any namespace (role, application, template, report) goes as
+	// DepthRelated does
 	DepthEverything = "everything"
 
 	selectionNamespace = "namespace"
@@ -40,12 +44,12 @@ const (
 )
 
 // SelectionKinds are the kinds of resource an export can be asked for
-var SelectionKinds = []string{selectionNamespace, selectionModule, selectionPage, selectionChart, selectionWorkflow}
+var SelectionKinds = []string{selectionNamespace, selectionModule, selectionPage, selectionChart, selectionWorkflow, selectionRole, selectionApplication, selectionTemplate, selectionReport}
 
 type (
-	// ExportSelection names one resource outside a project: a namespace or a
-	// workflow by its handle, a module, page or chart by its handle and its
-	// namespace's
+	// ExportSelection names one resource outside a project: a namespace, a
+	// workflow, a role, a template or a report by its handle, an application
+	// by its name, a module, page or chart by its handle and its namespace's
 	ExportSelection struct {
 		Kind      string `json:"kind"`
 		Handle    string `json:"handle"`
@@ -64,10 +68,17 @@ type (
 	// ExportAccess is what the caller of an export may take; a nil check
 	// allows everything
 	ExportAccess struct {
-		Namespace func(*composeTypes.Namespace) bool
-		Workflow  func(*automationTypes.Workflow) bool
+		Namespace   func(*composeTypes.Namespace) bool
+		Workflow    func(*automationTypes.Workflow) bool
+		Role        func(*systemTypes.Role) bool
+		Application func(*systemTypes.Application) bool
+		Template    func(*systemTypes.Template) bool
+		Report      func(*systemTypes.Report) bool
 		// NoRules leaves permissions out, for a caller who may not read them
 		NoRules bool
+		// NoSystemRules leaves out the permissions on roles, applications,
+		// templates and reports
+		NoSystemRules bool
 	}
 
 	selection struct {
@@ -214,6 +225,9 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 		if rules, err = encodeRbacRules(ctx, s, included); err != nil {
 			return
 		}
+		if access.NoSystemRules {
+			rules = withoutSystemRules(rules)
+		}
 	}
 	translations, err := encodeLocale(ctx, s, included)
 	if err != nil {
@@ -235,10 +249,7 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 		if err != nil {
 			return part, err
 		}
-		for _, r := range roles {
-			r.Placeholder = true
-		}
-		out = append(out, roles...)
+		out = append(out, rolePlaceholders(roles, out)...)
 	}
 
 	p := envoyx.EncodeParams{Type: envoyx.EncodeTypeIo, Params: map[string]any{}}
@@ -251,23 +262,43 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 }
 
 // allows reports whether the caller may take n: by its namespace, or as the
-// workflow it is or belongs to
+// workflow, role, application, template or report it is or belongs to
 func (a ExportAccess) allows(x *selection, n *envoyx.Node) bool {
 	if ns := x.namespaceOf(n); ns != nil {
 		r, ok := ns.Resource.(*composeTypes.Namespace)
 		return a.Namespace == nil || (ok && a.Namespace(r))
 	}
-	if wf, ok := x.owner(n).Resource.(*automationTypes.Workflow); ok {
-		return a.Workflow == nil || a.Workflow(wf)
+	switch r := x.owner(n).Resource.(type) {
+	case *automationTypes.Workflow:
+		return a.Workflow == nil || a.Workflow(r)
+	case *systemTypes.Role:
+		return a.Role == nil || a.Role(r)
+	case *systemTypes.Application:
+		return a.Application == nil || a.Application(r)
+	case *systemTypes.Template:
+		return a.Template == nil || a.Template(r)
+	case *systemTypes.Report:
+		return a.Report == nil || a.Report(r)
 	}
 	return true
+}
+
+// withoutSystemRules leaves out the rules on system resources
+func withoutSystemRules(rules envoyx.NodeSet) (out envoyx.NodeSet) {
+	for _, n := range rules {
+		if r, ok := n.Resource.(*rbac.Rule); ok && strings.HasPrefix(r.Resource, "corteza::system") {
+			continue
+		}
+		out = append(out, n)
+	}
+	return
 }
 
 // ParseExportSelection reads a selection written as a kind and a handle, a
 // module, page or chart as its namespace's handle, a slash and its own
 func ParseExportSelection(kind, ref string) (sel ExportSelection) {
 	sel = ExportSelection{Kind: kind, Handle: ref}
-	if kind != selectionNamespace && kind != selectionWorkflow {
+	if !unscopedKind(kind) {
 		if i := strings.Index(ref, "/"); i >= 0 {
 			sel.Namespace, sel.Handle = ref[:i], ref[i+1:]
 		}
@@ -546,14 +577,28 @@ func (x *selection) find(sel ExportSelection) (*envoyx.Node, error) {
 		rt = composeTypes.ChartResourceType
 	case selectionWorkflow:
 		rt = automationTypes.WorkflowResourceType
+	case selectionRole:
+		rt = systemTypes.RoleResourceType
+	case selectionApplication:
+		rt = systemTypes.ApplicationResourceType
+	case selectionTemplate:
+		rt = systemTypes.TemplateResourceType
+	case selectionReport:
+		rt = systemTypes.ReportResourceType
 	default:
 		return nil, fmt.Errorf("unknown kind %q: it is one of %s", sel.Kind, strings.Join(SelectionKinds, ", "))
 	}
 	if sel.Handle == "" {
+		if sel.Kind == selectionApplication {
+			return nil, fmt.Errorf("an application is chosen by its name")
+		}
 		return nil, fmt.Errorf("a %s is chosen by its handle", sel.Kind)
 	}
+	if sel.Kind == selectionRole && systemService.BuiltinRole(&systemTypes.Role{Handle: sel.Handle}) {
+		return nil, fmt.Errorf("role %s is built in: every instance has its own, and it does not travel", sel.Handle)
+	}
 
-	scoped := rt != composeTypes.NamespaceResourceType && rt != automationTypes.WorkflowResourceType
+	scoped := !unscopedKind(sel.Kind)
 	var within *envoyx.Node
 	if scoped {
 		if sel.Namespace == "" {
@@ -598,6 +643,22 @@ func (x *selection) item(n *envoyx.Node) bundle.Item {
 		if r.Meta != nil {
 			it.Name = r.Meta.Name
 		}
+	case *systemTypes.Role:
+		it.Handle, it.Name = r.Handle, r.Name
+	case *systemTypes.Application:
+		it.Handle = r.Name
+	case *systemTypes.Template:
+		it.Name = r.Meta.Short
+		if r.Handle != "" {
+			it.Handle = r.Handle
+		}
+	case *systemTypes.Report:
+		if r.Handle != "" {
+			it.Handle = r.Handle
+		}
+		if r.Meta != nil {
+			it.Name = r.Meta.Name
+		}
 	}
 	if ns := x.namespaceOf(n); ns != nil && ns != n {
 		it.Handle = x.item(ns).Handle + "/" + it.Handle
@@ -618,6 +679,14 @@ func shortKind(rt string) string {
 		return selectionChart
 	case automationTypes.WorkflowResourceType:
 		return selectionWorkflow
+	case systemTypes.RoleResourceType:
+		return selectionRole
+	case systemTypes.ApplicationResourceType:
+		return selectionApplication
+	case systemTypes.TemplateResourceType:
+		return selectionTemplate
+	case systemTypes.ReportResourceType:
+		return selectionReport
 	}
 	if i := strings.LastIndex(rt, ":"); i >= 0 {
 		return rt[i+1:]

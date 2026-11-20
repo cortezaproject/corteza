@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 	"time"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
@@ -44,7 +45,8 @@ type (
 
 // ExportInstanceFile writes what the instance holds outside its projects as
 // envoy YAML: every namespace with its modules, pages, layouts and charts,
-// their permissions and translations, every workflow with its triggers, and
+// every workflow with its triggers, every role but the built-in ones, every
+// application, template and report, their permissions and translations, and
 // the settings that may travel. The part that comes back describes the file.
 func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, w io.Writer) (part bundle.Part, err error) {
 	part = bundle.Part{Path: InstanceResourcesPart, Kind: bundle.PartResources, Holds: []bundle.Item{}}
@@ -82,15 +84,13 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 	nodes = append(nodes, translations...)
 	nodes = append(nodes, settings...)
 
-	// roles the permissions name are found on the target, not carried
+	// the roles the permissions name that the file does not carry are found
+	// on the target
 	roles, err := decode(map[string]envoyx.ResourceFilter{systemTypes.RoleResourceType: {}})
 	if err != nil {
 		return
 	}
-	for _, r := range roles {
-		r.Placeholder = true
-	}
-	nodes = append(nodes, roles...)
+	nodes = append(nodes, rolePlaceholders(roles, nodes)...)
 
 	p := envoyx.EncodeParams{Type: envoyx.EncodeTypeIo, Params: map[string]any{}}
 	gg, err := svc.Bake(ctx, p, nil, nodes...)
@@ -102,8 +102,9 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 }
 
 // platformNodes decodes what the instance holds outside its projects, less
-// its settings: every namespace with what is in it and every workflow with
-// its triggers. holds names each namespace and workflow.
+// its settings: every namespace with what is in it, every workflow with its
+// triggers, and the roles, applications, templates and reports of
+// platformSystemNodes. holds names each of them, a namespace's content aside.
 func platformNodes(ctx context.Context, s store.Storer, decode func(map[string]envoyx.ResourceFilter) (envoyx.NodeSet, error)) (nodes envoyx.NodeSet, holds []bundle.Item, err error) {
 	nss, _, err := store.SearchComposeNamespaces(ctx, s, composeTypes.NamespaceFilter{})
 	if err != nil {
@@ -158,7 +159,25 @@ func platformNodes(ctx context.Context, s store.Storer, decode func(map[string]e
 		}
 		holds = append(holds, bundle.Item{Kind: instanceItemWorkflow, Handle: label})
 	}
-	return nodes, holds, nil
+
+	sys, sysHolds, err := platformSystemNodes(ctx, s)
+	if err != nil {
+		return nil, nil, err
+	}
+	return append(nodes, sys...), append(holds, sysHolds...), nil
+}
+
+// rolePlaceholders are the roles the nodes do not carry, to be found on the
+// target rather than written
+func rolePlaceholders(roles, nodes envoyx.NodeSet) (out envoyx.NodeSet) {
+	for _, r := range roles {
+		if carried(nodes, r) {
+			continue
+		}
+		r.Placeholder = true
+		out = append(out, r)
+	}
+	return
 }
 
 // WriteInstanceExport writes an instance export as a bundle at path, one zip
@@ -219,21 +238,41 @@ func instanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *
 	return buf.Bytes(), part, err
 }
 
-// resourceTotals counts what the resources parts of a manifest hold whole
-func resourceTotals(m bundle.Manifest) (namespaces, workflows, settings int) {
+// totalKinds are the kinds an instance export counts, in the order it names them
+var totalKinds = []string{instanceItemNamespace, instanceItemWorkflow, selectionRole, selectionApplication, selectionTemplate, selectionReport, instanceCountSettings}
+
+// resourceTotals counts what the resources parts of a manifest hold whole, by
+// kind, settings included
+func resourceTotals(m bundle.Manifest) map[string]int {
+	out := make(map[string]int, len(totalKinds))
 	for _, p := range m.PartsOf(bundle.PartResources) {
 		if p.Partial {
 			continue
 		}
 		for _, it := range p.Holds {
-			switch it.Kind {
-			case instanceItemNamespace:
-				namespaces++
-			case instanceItemWorkflow:
-				workflows++
-			}
+			out[it.Kind]++
 		}
-		settings += p.Counts[instanceCountSettings]
+		out[instanceCountSettings] += p.Counts[instanceCountSettings]
 	}
-	return
+	return out
+}
+
+// describeTotals names the counts of resourceTotals, "" when all are zero
+func describeTotals(counts map[string]int) string {
+	var (
+		pp   []string
+		some bool
+	)
+	for _, k := range totalKinds {
+		some = some || counts[k] > 0
+		if k == instanceCountSettings {
+			pp = append(pp, fmt.Sprintf("%d setting(s)", counts[k]))
+			continue
+		}
+		pp = append(pp, fmt.Sprintf("%d %s(s)", counts[k], k))
+	}
+	if !some {
+		return ""
+	}
+	return strings.Join(pp, ", ")
 }

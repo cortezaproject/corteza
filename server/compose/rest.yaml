@@ -181,11 +181,11 @@ endpoints:
       - name: exportBundle
         path: '/export/bundle.zip'
         method: GET
-        title: Export chosen namespaces, modules, pages, charts and workflows outside a project as a bundle, a .zip listing what it holds and what the target has to hold
+        title: Export chosen namespaces, modules, pages, charts, workflows, roles, applications, templates and reports outside a project as a bundle, a .zip listing what it holds and what the target has to hold
         parameters:
           get:
-            - { type: '[]string', name: select, required: true, title: 'What to export, each as kind:handle for a namespace or workflow, kind:namespace/handle for a module, page or chart' }
-            - { type: string, name: depth, title: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything' }
+            - { type: '[]string', name: select, required: true, title: 'What to export, each as kind:handle for a namespace, workflow, role, template or report, kind:name for an application, kind:namespace/handle for a module, page or chart' }
+            - { type: string, name: depth, title: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything (the whole namespace; for a role, application, template or report as related)' }
             - { type: '[]string', name: without, title: 'What to leave out even when referred to, written as select is' }
       - name: exportPlan
         path: '/export/bundle'
@@ -193,8 +193,8 @@ endpoints:
         title: List what an export of the chosen resources would hold, what the target has to hold and what else uses them, without writing a file
         parameters:
           get:
-            - { type: '[]string', name: select, required: true, title: 'What to export, each as kind:handle for a namespace or workflow, kind:namespace/handle for a module, page or chart' }
-            - { type: string, name: depth, title: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything' }
+            - { type: '[]string', name: select, required: true, title: 'What to export, each as kind:handle for a namespace, workflow, role, template or report, kind:name for an application, kind:namespace/handle for a module, page or chart' }
+            - { type: string, name: depth, title: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything (the whole namespace; for a role, application, template or report as related)' }
             - { type: '[]string', name: without, title: 'What to leave out even when referred to, written as select is' }
       - name: importInit
         path: '/import'

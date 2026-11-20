@@ -135,6 +135,20 @@ func (svc role) IsSystem(r *types.Role) bool {
 	return len(r.Handle) > 0 && svc.services.system[r.Handle]
 }
 
+// BuiltinRole tells a role the platform defines and protects on every
+// instance: a bypass, authenticated or anonymous role, by its handle whatever
+// its case. The default handles count before the role service is set up.
+func BuiltinRole(r *types.Role) bool {
+	h := strings.ToLower(r.Handle)
+	switch h {
+	case "":
+		return false
+	case intAuth.BypassRoleHandle, intAuth.AuthenticatedRoleHandle, intAuth.AnonymousRoleHandle:
+		return true
+	}
+	return DefaultRole != nil && (DefaultRole.services.system[r.Handle] || DefaultRole.services.system[h])
+}
+
 // SetClosed sets list of handles for all closed roles
 //
 // Closed roles can not have members

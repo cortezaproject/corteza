@@ -10,8 +10,10 @@ import (
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/envoy/platform"
 	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
@@ -194,7 +196,12 @@ func importNotAllowed(refused string) error {
 // lands in. Settings need settings manage. A permission rule needs grant on
 // its component and has to be on a resource the import itself carries. A
 // workflow the instance has needs update, and triggers manage when triggers
-// come with it. Everything else is held to checkImportRights.
+// come with it. A role, application, template or report is matched the way
+// the import matches it, among those of no project: one the instance has
+// needs update on it, a new one the create operation of its kind, and an
+// application's page source manage. A built-in role is not written, so it
+// needs nothing and a rule on it is outside the import. Everything else is
+// held to checkImportRights.
 func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, prune bool) error {
 	var (
 		s   = svc.store
@@ -204,7 +211,26 @@ func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, 
 		rest    envoyx.NodeSet
 		carried = make(map[string]bool)
 		checked = make(map[uint64]bool)
+
+		held    *platform.Index
+		builtin = make(map[*envoyx.Node]bool)
 	)
+
+	for _, n := range nodes {
+		if n.Placeholder || n.Resource == nil || !platform.Kinds[n.ResourceType] {
+			continue
+		}
+		if held == nil {
+			var err error
+			if held, err = platform.LoadIndex(ctx, s); err != nil {
+				return err
+			}
+		}
+		if r, ok := n.Resource.(*systemTypes.Role); ok {
+			m, _ := held.Match(n).(*systemTypes.Role)
+			builtin[n] = systemService.BuiltinRole(r) || (m != nil && systemService.BuiltinRole(m))
+		}
+	}
 
 	// update, and delete to prune, on a namespace the instance has
 	target := func(ns *types.Namespace) error {
@@ -295,7 +321,15 @@ func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, 
 			}
 
 		case n.ResourceType == rbac.RuleResourceType:
-			if err := svc.ruleAllowed(ctx, n, nodes); err != nil {
+			if err := svc.ruleAllowed(ctx, n, nodes, builtin); err != nil {
+				return err
+			}
+
+		case platform.Kinds[n.ResourceType]:
+			if builtin[n] {
+				continue
+			}
+			if err := platformAllowed(ctx, n, held.Match(n)); err != nil {
 				return err
 			}
 
@@ -359,10 +393,69 @@ func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, 
 	return svc.checkImportRights(ctx, s, rest)
 }
 
+// platformAllowed refuses a role, application, template or report the
+// caller could not write by hand: update on the one it is matched to, or the
+// create operation of its kind, and for an application's page source manage
+func platformAllowed(ctx context.Context, n *envoyx.Node, existing rbac.Resource) error {
+	ac := systemService.DefaultAccessControl
+	switch res := n.Resource.(type) {
+	case *systemTypes.Role:
+		if m, ok := existing.(*systemTypes.Role); ok {
+			if !ac.CanUpdateRole(ctx, m) {
+				return importRefused(n, "update")
+			}
+		} else if !ac.CanCreateRole(ctx) {
+			return importRefused(n, "role.create")
+		}
+
+	case *systemTypes.Application:
+		target, ok := existing.(*systemTypes.Application)
+		if ok {
+			if !ac.CanUpdateApplication(ctx, target) {
+				return importRefused(n, "update")
+			}
+		} else {
+			if !ac.CanCreateApplication(ctx) {
+				return importRefused(n, "application.create")
+			}
+			// a new application is held to the rules on every application,
+			// under an ID no rule names
+			target = &systemTypes.Application{ID: id.Next()}
+		}
+		if res.Source != "" && !ac.CanManageSourceOnApplication(ctx, target) {
+			return importRefused(n, "source.manage")
+		}
+
+	case *systemTypes.Template:
+		if m, ok := existing.(*systemTypes.Template); ok {
+			if !ac.CanUpdateTemplate(ctx, m) {
+				return importRefused(n, "update")
+			}
+		} else if !ac.CanCreateTemplate(ctx) {
+			return importRefused(n, "template.create")
+		}
+
+	case *systemTypes.Report:
+		if m, ok := existing.(*systemTypes.Report); ok {
+			if !ac.CanUpdateReport(ctx, m) {
+				return importRefused(n, "update")
+			}
+		} else if !ac.CanCreateReport(ctx) {
+			return importRefused(n, "report.create")
+		}
+
+	default:
+		return importRefused(n, "a kind it cannot read")
+	}
+	return nil
+}
+
 // ruleAllowed refuses a permission rule the caller may not grant, and one on
 // anything but a resource the import carries: every segment of its path has
-// to name a resource, and the last one a resource of the import.
-func (svc namespace) ruleAllowed(ctx context.Context, n *envoyx.Node, nodes envoyx.NodeSet) error {
+// to name a resource, and the last one a resource of the import. A rule on a
+// system resource is held to the roles, applications, templates and reports
+// the import writes.
+func (svc namespace) ruleAllowed(ctx context.Context, n *envoyx.Node, nodes envoyx.NodeSet, notWritten map[*envoyx.Node]bool) error {
 	r, ok := n.Resource.(*rbac.Rule)
 	if !ok {
 		return importNotAllowed("a permission rule it cannot read")
@@ -375,6 +468,8 @@ func (svc namespace) ruleAllowed(ctx context.Context, n *envoyx.Node, nodes envo
 		component = rbac.NewResource(types.ComponentRbacResource())
 	case strings.HasPrefix(path[0], "corteza::automation:"):
 		component = rbac.NewResource(automationTypes.ComponentRbacResource())
+	case platform.Kinds[path[0]]:
+		component = rbac.NewResource(systemTypes.ComponentRbacResource())
 	default:
 		return importNotAllowed("a permission rule on " + r.Resource)
 	}
@@ -391,7 +486,7 @@ func (svc namespace) ruleAllowed(ctx context.Context, n *envoyx.Node, nodes envo
 		}
 		if i == len(path)-1 {
 			last := envoyx.NodeForRef(ref, nodes...)
-			inside = last != nil && !last.Placeholder
+			inside = last != nil && !last.Placeholder && !notWritten[last]
 		}
 	}
 	if !inside {

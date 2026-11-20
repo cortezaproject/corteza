@@ -3768,7 +3768,7 @@ paths:
                 - name: select
                   in: query
                   required: true
-                  description: What to export, each as kind:handle for a namespace or workflow, kind:namespace/handle for a module, page or chart
+                  description: What to export, each as kind:handle for a namespace, workflow, role, template or report, kind:name for an application, kind:namespace/handle for a module, page or chart
                   schema:
                     type: array
                     items:
@@ -3776,7 +3776,7 @@ paths:
                 - name: depth
                   in: query
                   required: false
-                  description: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything'
+                  description: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything (the whole namespace; for a role, application, template or report as related)'
                   schema:
                     type: string
                 - name: without
@@ -3797,14 +3797,14 @@ paths:
     /compose/namespace/export/bundle.zip:
         get:
             operationId: namespace.exportBundle
-            summary: Export chosen namespaces, modules, pages, charts and workflows outside a project as a bundle, a .zip listing what it holds and what the target has to hold
+            summary: Export chosen namespaces, modules, pages, charts, workflows, roles, applications, templates and reports outside a project as a bundle, a .zip listing what it holds and what the target has to hold
             tags:
                 - Namespaces
             parameters:
                 - name: select
                   in: query
                   required: true
-                  description: What to export, each as kind:handle for a namespace or workflow, kind:namespace/handle for a module, page or chart
+                  description: What to export, each as kind:handle for a namespace, workflow, role, template or report, kind:name for an application, kind:namespace/handle for a module, page or chart
                   schema:
                     type: array
                     items:
@@ -3812,7 +3812,7 @@ paths:
                 - name: depth
                   in: query
                   required: false
-                  description: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything'
+                  description: 'How much goes in: bare (a namespace without what it holds), alone, related (the default, with what the chosen resources refer to) or everything (the whole namespace; for a role, application, template or report as related)'
                   schema:
                     type: string
                 - name: without

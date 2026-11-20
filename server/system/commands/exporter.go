@@ -163,7 +163,7 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 	exportInstanceCommand := &cobra.Command{
 		Use:     "instance",
 		Short:   "Export everything a promotion to another instance carries",
-		Long:    "Writes a bundle, a folder or with a .zip name one zip file: resources/instance.yaml with every namespace, workflow and travelling setting outside a project, one package per project (its live version) under projects/ with the files it reads under files/, and manifest.json listing them.",
+		Long:    "Writes a bundle, a folder or with a .zip name one zip file: resources/instance.yaml with every namespace, workflow, role (the built-in ones aside), application, template, report and travelling setting outside a project, one package per project (its live version) under projects/ with the files it reads under files/, and manifest.json listing them.",
 		Args:    cobra.NoArgs,
 		PreRunE: commandPreRunInitService(app),
 		Run: func(cmd *cobra.Command, args []string) {
@@ -187,9 +187,12 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			m, err := WriteInstanceExport(ctx, instanceOut, file, resources, systemService.DefaultProject, pkgs, skipped)
 			cli.HandleError(err)
 
-			namespaces, workflows, settings := resourceTotals(m)
-			cmd.PrintErrf("Exported to %s: %d namespace(s), %d workflow(s), %d setting(s), %d project(s), %d file(s)\n",
-				instanceOut, namespaces, workflows, settings, len(m.PartsOf(bundle.PartProject)), len(m.Files))
+			totals := describeTotals(resourceTotals(m))
+			if totals == "" {
+				totals = "nothing outside projects"
+			}
+			cmd.PrintErrf("Exported to %s: %s, %d project(s), %d file(s)\n",
+				instanceOut, totals, len(m.PartsOf(bundle.PartProject)), len(m.Files))
 			for _, sk := range m.Skipped {
 				cmd.PrintErrf("  project %q (%s) not exported: %s\n", sk.Handle, sk.Status, sk.Reason)
 			}
@@ -277,7 +280,11 @@ func exportSelection(ctx context.Context, app serviceInitializer, storeInit stor
 		use   = kind + " [handle]"
 		named = "its handle"
 	)
-	if kind != selectionNamespace && kind != selectionWorkflow {
+	switch {
+	case kind == selectionApplication:
+		use = kind + " [name]"
+		named = "its name"
+	case !unscopedKind(kind):
 		use = kind + " [namespace/handle]"
 		named = "its namespace's handle, a slash and its own handle or ID"
 	}
@@ -289,8 +296,10 @@ func exportSelection(ctx context.Context, app serviceInitializer, storeInit stor
 			"It comes with the parts that cannot exist without it and with everything it\n" +
 			"refers to, followed until nothing new is found. With --alone what it refers\n" +
 			"to stays behind and has to be on the target; with --everything its whole\n" +
-			"namespace comes. manifest.json lists what the bundle holds, what the target\n" +
-			"has to hold, and what here uses these resources and was left out.\n" +
+			"namespace comes (a role, application, template or report is in none, so\n" +
+			"there it takes what it refers to). manifest.json lists what the bundle\n" +
+			"holds, what the target has to hold, and what here uses these resources and\n" +
+			"was left out.\n" +
 			"human import instance loads it.",
 		Args:    cobra.ExactArgs(1),
 		PreRunE: commandPreRunInitService(app),

@@ -114,6 +114,10 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 	if err != nil {
 		return
 	}
+	platform, nodes, err := planPlatformImport(ctx, s, nodes)
+	if err != nil {
+		return
+	}
 
 	roles, _, err := svc.Decode(ctx, envoyx.DecodeParams{
 		Type:   envoyx.DecodeTypeStore,
@@ -182,6 +186,9 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		if err = workflows.Settle(ctx, s, 0); err != nil {
 			return
 		}
+		if err = platform.settle(ctx, s, nodes, opt.AllowUnresolved); err != nil {
+			return
+		}
 		owned, err := composeEnvoy.ProjectNamespaces(ctx, s, nodes)
 		if err != nil {
 			return
@@ -195,6 +202,7 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		if report.Items, err = planItems(ctx, s, nodes, workflows.Result(), opt.Envoy.MergeAlg == envoyx.OnConflictSkip); err != nil {
 			return
 		}
+		report.Items = sortItems(append(report.Items, platform.builtin...))
 		if opt.CheckOnly && !rollsBack {
 			checked = true
 			return errCheckOnly
@@ -311,8 +319,9 @@ func targetPlaceholders(ctx context.Context, s store.Storer, dl dal.FullService,
 }
 
 // planItems says what a prepared import does with each namespace, module,
-// page and chart it holds, and with each workflow. A prepared node carries
-// the ID of the stored resource it was matched to.
+// page, chart, role, application, template and report it holds, and with each
+// workflow. A prepared node carries the ID of the stored resource it was
+// matched to.
 func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf automationEnvoy.WorkflowImportResult, skipExisting bool) (out []ImportItem, err error) {
 	slugs := make(map[uint64]string)
 	for _, n := range nodes {
@@ -348,6 +357,21 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf aut
 			it = ImportItem{Kind: selectionChart, Handle: res.Handle, Name: res.Name}
 			within = res.NamespaceID
 			_, found = store.LookupComposeChartByID(ctx, s, id)
+		case *types.Role:
+			it = ImportItem{Kind: selectionRole, Handle: res.Handle, Name: res.Name}
+			_, found = store.LookupRoleByID(ctx, s, id)
+		case *types.Application:
+			it = ImportItem{Kind: selectionApplication, Handle: res.Name}
+			_, found = store.LookupApplicationByID(ctx, s, id)
+		case *types.Template:
+			it = ImportItem{Kind: selectionTemplate, Handle: res.Handle, Name: res.Meta.Short}
+			_, found = store.LookupTemplateByID(ctx, s, id)
+		case *types.Report:
+			it = ImportItem{Kind: selectionReport, Handle: res.Handle}
+			if res.Meta != nil {
+				it.Name = res.Meta.Name
+			}
+			_, found = store.LookupReportByID(ctx, s, id)
 		default:
 			continue
 		}
@@ -391,11 +415,16 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf aut
 		}
 	}
 
+	return sortItems(out), nil
+}
+
+// sortItems orders plan lines by kind, then handle
+func sortItems(out []ImportItem) []ImportItem {
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Kind != out[j].Kind {
 			return out[i].Kind < out[j].Kind
 		}
 		return out[i].Handle < out[j].Handle
 	})
-	return
+	return out
 }

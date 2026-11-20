@@ -36,10 +36,11 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			"manifest.json), a project package document, a namespace export (.zip of\n" +
 			"YAML), or YAML files and folders; without a file, YAML from the standard\n" +
 			"input. --check prints the plan and writes nothing: for each namespace,\n" +
-			"module, page, chart, workflow and project whether it is created, updated,\n" +
-			"skipped, copied or refused, and why. An import checks everything first and\n" +
-			"writes nothing when anything refuses. Then the resources are written in one\n" +
-			"transaction and each project package installed as a draft, in its own.\n" +
+			"module, page, chart, workflow, role, application, template, report and\n" +
+			"project whether it is created, updated, skipped, copied or refused, and\n" +
+			"why. An import checks everything first and writes nothing when anything\n" +
+			"refuses. Then the resources are written in one transaction and each\n" +
+			"project package installed as a draft, in its own.\n" +
 			"\n" +
 			"Resources the import\n" +
 			"holds are matched to this instance's by handle or ID; references to\n" +
@@ -47,7 +48,10 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			"What a namespace the import updates holds beyond it is listed and kept;\n" +
 			"--prune removes it. Workflows are matched among the workflows of no\n" +
 			"project; an updated workflow keeps only the triggers the import carries\n" +
-			"for it, and keeps its own when the import carries none.\n" +
+			"for it, and keeps its own when the import carries none. Roles,\n" +
+			"applications (by name), templates and reports are matched among those of\n" +
+			"no project, and updated; a built-in role is skipped, as this instance\n" +
+			"keeps its own, and a role arrives without members.\n" +
 			"--copy-existing-workflows imports a workflow this instance holds as a\n" +
 			"copy next to it, under a free handle.",
 
@@ -259,8 +263,8 @@ func printInstancePlan(w io.Writer, plan InstanceImportPlan) {
 	case plan.FileRefusal != "":
 		fmt.Fprintf(w, "%s: REFUSED: %s\n", plan.Label, plan.FileRefusal)
 	default:
-		if namespaces, workflows, settings := resourceTotals(m); namespaces+workflows+settings > 0 {
-			fmt.Fprintf(w, "%s: %d namespace(s), %d workflow(s), %d setting(s)\n", plan.Label, namespaces, workflows, settings)
+		if totals := describeTotals(resourceTotals(m)); totals != "" {
+			fmt.Fprintf(w, "%s: %s\n", plan.Label, totals)
 		} else {
 			fmt.Fprintf(w, "%s\n", plan.Label)
 		}
