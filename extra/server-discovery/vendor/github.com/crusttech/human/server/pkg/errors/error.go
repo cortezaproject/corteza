@@ -98,6 +98,12 @@ func (e *Error) Apply(ffn ...mfn) *Error {
 }
 
 // Is provided Is() method for equality checking with errors.Is
+// MetaValue returns what Meta stored under key, and whether anything was.
+func (e *Error) MetaValue(key interface{}) (interface{}, bool) {
+	v, ok := e.meta[key]
+	return v, ok
+}
+
 func (e *Error) Is(target error) bool {
 	t, ok := target.(*Error)
 	if !ok {
@@ -126,4 +132,20 @@ func Is(err, target error) bool {
 // As is alias for errors.As so users can avoid importing both errors packages
 func As(err error, target interface{}) bool {
 	return errors.As(err, target)
+}
+
+// Restate returns err under a new message, keeping the kind and type of the
+// first *Error in its chain and wrapping it
+func Restate(err error, m string, a ...interface{}) *Error {
+	out := Plain(KindInternal, m, a...).Wrap(err)
+
+	var e *Error
+	if As(err, &e) {
+		out.kind = e.kind
+		if t := e.meta.AsString("type"); t != "" {
+			out = out.Apply(Meta("type", t))
+		}
+	}
+
+	return out
 }

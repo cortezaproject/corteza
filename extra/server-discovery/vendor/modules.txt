@@ -23,7 +23,6 @@ github.com/crusttech/human/server/pkg/dal
 github.com/crusttech/human/server/pkg/errors
 github.com/crusttech/human/server/pkg/expr
 github.com/crusttech/human/server/pkg/filter
-github.com/crusttech/human/server/pkg/geolocation
 github.com/crusttech/human/server/pkg/gvalfnc
 github.com/crusttech/human/server/pkg/handle
 github.com/crusttech/human/server/pkg/http
@@ -34,6 +33,7 @@ github.com/crusttech/human/server/pkg/locale
 github.com/crusttech/human/server/pkg/logger
 github.com/crusttech/human/server/pkg/options
 github.com/crusttech/human/server/pkg/payload
+github.com/crusttech/human/server/pkg/projectaccess
 github.com/crusttech/human/server/pkg/ql
 github.com/crusttech/human/server/pkg/rand
 github.com/crusttech/human/server/pkg/resourceref
@@ -43,7 +43,6 @@ github.com/crusttech/human/server/pkg/sql
 github.com/crusttech/human/server/pkg/str
 github.com/crusttech/human/server/pkg/version
 github.com/crusttech/human/server/pkg/xss
-github.com/crusttech/human/server/system/types
 # github.com/davecgh/go-spew v1.1.1
 ## explicit
 github.com/davecgh/go-spew/spew
@@ -148,7 +147,6 @@ github.com/lestrrat-go/strftime
 github.com/lestrrat-go/strftime/internal/errors
 # github.com/markbates/goth v1.71.1
 ## explicit; go 1.15
-github.com/markbates/goth
 # github.com/microcosm-cc/bluemonday v1.0.26
 ## explicit; go 1.21
 github.com/microcosm-cc/bluemonday
@@ -211,8 +209,6 @@ golang.org/x/net/html
 golang.org/x/net/html/atom
 # golang.org/x/oauth2 v0.36.0
 ## explicit; go 1.25.0
-golang.org/x/oauth2
-golang.org/x/oauth2/internal
 # golang.org/x/text v0.41.0
 ## explicit; go 1.25.0
 golang.org/x/text/internal/format

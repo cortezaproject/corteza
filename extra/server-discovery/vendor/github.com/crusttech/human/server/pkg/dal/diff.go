@@ -15,10 +15,9 @@ type (
 )
 
 const (
-	AttributeMissing             modelDiffType = "attributeMissing"
-	AttributeTypeMissmatch       modelDiffType = "typeMissmatch"
-	AttributeSensitivityMismatch modelDiffType = "sensitivityMismatch"
-	AttributeCodecMismatch       modelDiffType = "codecMismatch"
+	AttributeMissing       modelDiffType = "attributeMissing"
+	AttributeTypeMissmatch modelDiffType = "typeMissmatch"
+	AttributeCodecMismatch modelDiffType = "codecMismatch"
 )
 
 // Diff calculates the diff between models a and b where a is used as base
@@ -59,13 +58,10 @@ func (a *Model) Diff(b *Model) (out ModelDiffSet) {
 	}
 
 	// Deleted and update ones
-	for _, _attrA := range a.Attributes {
-		attrA := _attrA
-		// store is an interface to something that could be a pointer.
-		// we need to copy it to make sure we don't get a nil pointer
-		// make sure not to modify this since it would modify the original
-		attrA.Store = _attrA.Store
-
+	// Attributes are read only here: a is the model in use, so writing to
+	// its attributes (even assigning a field to itself) races with every
+	// request that reads the model while it is being replaced
+	for _, attrA := range a.Attributes {
 		// Missmatches
 		attrBAux, ok := bIndex[attrA.Ident]
 		if !ok {
@@ -87,13 +83,6 @@ func (a *Model) Diff(b *Model) (out ModelDiffSet) {
 
 		// Other stuff
 		// @todo improve; for now it'll do
-		if attrA.SensitivityLevelID != attrBAux.attr.SensitivityLevelID {
-			out = append(out, &ModelDiff{
-				Type:     AttributeSensitivityMismatch,
-				Original: attrA,
-				Asserted: attrBAux.attr,
-			})
-		}
 		if attrA.Store.Type() != attrBAux.attr.Store.Type() {
 			out = append(out, &ModelDiff{
 				Type:     AttributeCodecMismatch,
@@ -145,9 +134,12 @@ func (dd ModelDiffSet) Alterations() (out []*Alteration) {
 				if d.Asserted.Store.Type() == AttributeCodecRecordValueSetJSON {
 					add(&Alteration{
 						AttributeAdd: &AttributeAdd{
+							// the document column is left behind once every
+							// attribute moves to its own column, so it must
+							// not reject rows that no longer write to it
 							Attr: &Attribute{
 								Ident: d.Asserted.StoreIdent(),
-								Type:  &TypeJSON{Nullable: false},
+								Type:  &TypeJSON{Nullable: true},
 								Store: &CodecPlain{},
 							},
 						},

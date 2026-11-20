@@ -3,6 +3,7 @@ package types
 import (
 	"github.com/crusttech/human/server/pkg/filter"
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 )
 
 type (
@@ -22,6 +23,11 @@ type (
 
 		Deleted filter.State `json:"deleted"`
 
+		// Disabled narrows by the enabled flag the usual way (excluded,
+		// inclusive, exclusive). Nil keeps every namespace, so a caller that
+		// never asks sees disabled ones as before.
+		Disabled *filter.State `json:"disabled,omitempty"`
+
 		// Check fn is called by store backend for each resource found function can
 		// modify the resource and return false if store should not return it
 		//
@@ -33,11 +39,14 @@ type (
 		filter.Paging
 	}
 
+	// NamespaceCloneIDs maps a cloned namespace's source resource IDs to their
+	// copies' IDs, keyed by resource type.
+	NamespaceCloneIDs map[string]map[uint64]uint64
 )
 
 // Dict exposes namespace attributes for RBAC contextual role evaluation.
 func (n Namespace) Dict() map[string]interface{} {
-	return map[string]interface{}{
+	return projectaccess.Dict(n.ProjectID, map[string]interface{}{
 		"ID":             n.ID,
 		"namespaceID":    n.ID,
 		"slug":           n.Slug,
@@ -47,7 +56,7 @@ func (n Namespace) Dict() map[string]interface{} {
 		"createdByAgent": n.CreatedByAgent,
 		"updatedAt":      n.UpdatedAt,
 		"deletedAt":      n.DeletedAt,
-	}
+	})
 }
 
 // FindByHandle finds namespace by it's handle/slug

@@ -3,6 +3,7 @@ package types
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"slices"
 	"sort"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/pkg/locale"
+	"github.com/crusttech/human/server/pkg/ql"
 	"github.com/spf13/cast"
 )
 
@@ -58,8 +60,7 @@ type (
 	}
 
 	ModuleFieldConfig struct {
-		DAL     ModuleFieldConfigDAL         `json:"dal"`
-		Privacy ModuleFieldConfigDataPrivacy `json:"privacy"`
+		DAL ModuleFieldConfigDAL `json:"dal"`
 
 		RecordRevisions ModuleFieldConfigRecordRevisions `json:"recordRevisions"`
 	}
@@ -70,14 +71,6 @@ type (
 	// then a default strategy is used
 	ModuleFieldConfigDAL struct {
 		EncodingStrategy *EncodingStrategy `json:"encodingStrategy"`
-	}
-
-	ModuleFieldConfigDataPrivacy struct {
-		// Define the highest sensitivity level which
-		// can be configured on the module fields
-		SensitivityLevelID uint64 `json:"sensitivityLevelID,string,omitempty"`
-
-		UsageDisclosure string `json:"usageDisclosure"`
 	}
 
 	ModuleFieldConfigRecordRevisions struct {
@@ -173,14 +166,79 @@ var ModuleFieldKinds = []string{
 	"Geometry",
 }
 
+// ModuleReservedFieldNames are the names a module field may not take: the
+// record's system fields as the API names them, the idents of the system
+// attributes in the record's storage model, which a same-named field displaces,
+// the whole-record names a value expression sees, its nil constant, and the
+// name a record's values object answers JSON serialisation with.
+var ModuleReservedFieldNames = []string{
+	"new",
+	"old",
+	"nil",
+	"toJSON",
+	"id",
+	"ID",
+	"recordID",
+	"tenantID",
+	"projectID",
+	"namespaceID",
+	"moduleID",
+	"revision",
+	"meta",
+	"ownedBy",
+	"createdAt",
+	"createdBy",
+	"createdByAgent",
+	"updatedAt",
+	"updatedBy",
+	"deletedAt",
+	"deletedBy",
+}
+
+// ModuleReservedFieldNamesAnyCase are reserved in any casing: count is the
+// record count a chart or report reads, which a field so named would shadow.
+var ModuleReservedFieldNamesAnyCase = []string{
+	"count",
+}
+
+// IsReservedModuleFieldName reports whether a module field may not take the
+// name: a reserved name, or one reserved or a query keyword in any casing,
+// which record filters and reports could never refer to.
+func IsReservedModuleFieldName(name string) bool {
+	if slices.Contains(ModuleReservedFieldNames, name) || slices.Contains(ql.Keywords, strings.ToUpper(name)) {
+		return true
+	}
+
+	return slices.ContainsFunc(ModuleReservedFieldNamesAnyCase, func(r string) bool { return strings.EqualFold(r, name) })
+}
+
+// IsValidModuleFieldNameChars reports whether a field name keeps to what a
+// record filter can name: no dash or dot, which the query language reads as
+// an operator or a path.
+func IsValidModuleFieldNameChars(name string) bool {
+	return !strings.ContainsAny(name, "-.")
+}
+
 // IsValidModuleFieldKind reports whether kind is one the platform implements.
 func IsValidModuleFieldKind(kind string) bool {
 	return slices.Contains(ModuleFieldKinds, kind)
 }
 
+// CanonicalModuleFieldKind is the field kind kind names, written as the
+// platform writes it: "string" is String. ok is false for a kind the platform
+// does not have.
+func CanonicalModuleFieldKind(kind string) (canonical string, ok bool) {
+	for _, k := range ModuleFieldKinds {
+		if strings.EqualFold(k, kind) {
+			return k, true
+		}
+	}
+	return "", false
+}
+
 // Dict exposes module field attributes for RBAC contextual role evaluation.
 func (f ModuleField) Dict() map[string]interface{} {
-	return map[string]interface{}{
+	return projectaccess.DictOfData(projectaccess.InNamespace(f.ProjectID, f.NamespaceID), map[string]interface{}{
 		"ID":             f.ID,
 		"fieldID":        f.ID,
 		"moduleID":       f.ModuleID,
@@ -191,7 +249,7 @@ func (f ModuleField) Dict() map[string]interface{} {
 		"createdByAgent": f.CreatedByAgent,
 		"updatedAt":      f.UpdatedAt,
 		"deletedAt":      f.DeletedAt,
-	}
+	})
 }
 
 func (f *ModuleField) SelectOptions() (out []string) {
@@ -610,6 +668,16 @@ func (set ModuleFieldSet) Swap(i, j int) {
 	set[i], set[j] = set[j], set[i]
 }
 
+// IsKnowledgeText reports whether a knowledge base matches this field's values
+// as text.
+func (f ModuleField) IsKnowledgeText() bool {
+	switch f.Kind {
+	case "String", "Email", "Url", "Select":
+		return true
+	}
+	return false
+}
+
 func (f ModuleField) IsBoolean() bool {
 	return f.Kind == "Bool"
 }
@@ -634,10 +702,6 @@ func (f ModuleField) IsTimeOnly() bool {
 // (another record, file , user)?
 func (f ModuleField) IsRef() bool {
 	return f.Kind == "Record" || f.Kind == "User" || f.Kind == "File"
-}
-
-func (f ModuleField) IsSensitive() bool {
-	return f.Config.Privacy.SensitivityLevelID > 0
 }
 
 func (f *ModuleField) setValue(name string, pos uint, value any) (err error) {

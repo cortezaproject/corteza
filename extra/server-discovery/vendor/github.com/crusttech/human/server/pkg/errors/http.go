@@ -141,7 +141,7 @@ func writeHttpJSON(ctx context.Context, w io.Writer, err error, mask bool) {
 
 	if se, is := err.(interface{ Safe() bool }); !is || !se.Safe() || mask {
 		// trim error details when not debugging or error is not safe or maske
-		err = errors.New(err.Error())
+		err = maskError(err)
 	}
 
 	// if error is translatable, pass in the lambda that returns
@@ -164,4 +164,33 @@ func writeHttpJSON(ctx context.Context, w io.Writer, err error, mask bool) {
 	if err = json.NewEncoder(w).Encode(wrap); err != nil {
 		panic(fmt.Errorf("failed to encode error: %w", err))
 	}
+}
+
+// Mask is an error as a client sees it outside debugging: its message, its
+// type and an error step's title
+func Mask(err error) error { return maskError(err) }
+
+// maskError strips everything but the message and the error's type
+//
+// The type ("staleData", "notFound", …) is the stable name a client branches
+// on; the message is translated and may be reworded. An error raised by a
+// workflow error step also keeps its title; the workflow author set it to be
+// shown to the user
+func maskError(err error) error {
+	var e *Error
+	if !errors.As(err, &e) {
+		return errors.New(err.Error())
+	}
+
+	out := Plain(e.kind, "%s", err.Error())
+	if t := e.meta.AsString("type"); t != "" {
+		out = out.Apply(Meta("type", t))
+	}
+	if e.kind == KindAutomation {
+		if title := e.meta.AsString("title"); title != "" {
+			out = out.Apply(Meta("title", title))
+		}
+	}
+
+	return out
 }

@@ -94,6 +94,19 @@ func (nn parserNodeSet) ToAST() *ast.ASTNode {
 	}
 }
 
+func (nn valueList) ToAST() *ast.ASTNode {
+	auxArgs := make(ast.ASTNodeSet, 0, len(nn))
+
+	for _, n := range nn {
+		auxArgs = append(auxArgs, n.ToAST())
+	}
+
+	return &ast.ASTNode{
+		Ref:  "list",
+		Args: auxArgs,
+	}
+}
+
 func (nn parserNodes) ToAST() *ast.ASTNode {
 	auxArgs := make(ast.ASTNodeSet, 0, len(nn))
 
@@ -155,6 +168,17 @@ func (nn parserNodes) ToAST() *ast.ASTNode {
 				}
 			}
 
+			// x BETWEEN a AND b: the AND belongs to the range, not to the expression
+			if skip == 2 && isRangeOp(arg.Ref) && len(auxArgs) > bestOpIx+3 {
+				and, upper := auxArgs[bestOpIx+2], auxArgs[bestOpIx+3]
+				_, andIsOp := opDefFromMeta(and)
+				_, upperIsOp := opDefFromMeta(upper)
+				if and.Ref == "and" && andIsOp && !upperIsOp {
+					skip = 4
+					arg.Args = append(arg.Args, upper)
+				}
+			}
+
 			arg.Meta = nil
 
 			aux := auxArgs[0 : bestOpIx-1]
@@ -194,4 +218,8 @@ func opDefFromMeta(n *ast.ASTNode) (*opDef, bool) {
 // qlTypeRegistry delegates to ast.TypeRegistry.
 func qlTypeRegistry(ref string) expr.Type {
 	return ast.TypeRegistry(ref)
+}
+
+func isRangeOp(ref string) bool {
+	return ref == "between" || ref == "nbetween"
 }

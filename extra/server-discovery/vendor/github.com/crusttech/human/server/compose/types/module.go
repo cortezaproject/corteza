@@ -3,6 +3,7 @@ package types
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/sql"
@@ -49,14 +50,16 @@ type (
 		//          struct field is kept for the convenience for now since it allows us
 		//          easy encoding/decoding of the outgoing/incoming values
 		Name string `json:"name"`
+
+		// FixUses asks an update to take the fields it drops out of the lists
+		// naming them, where the person may update what holds the list. It is
+		// part of a request, never stored.
+		FixUses bool `json:"-"`
 	}
 
 	ModuleConfig struct {
 		// How and where the records of this module are stored in the database
 		DAL ModuleConfigDAL `json:"dal"`
-
-		// Record data privacy settings
-		Privacy ModuleConfigDataPrivacy `json:"privacy"`
 
 		Discovery ModuleConfigDiscovery `json:"discovery"`
 
@@ -84,14 +87,6 @@ type (
 
 		// where are record revisions stored
 		Ident string `json:"ident"`
-	}
-
-	ModuleConfigDataPrivacy struct {
-		// Define the highest sensitivity level which
-		// can be configured on the module fields
-		SensitivityLevelID uint64 `json:"sensitivityLevelID,string,omitempty"`
-
-		UsageDisclosure string `json:"usageDisclosure"`
 	}
 
 	ModuleConfigRecordDeDup struct {
@@ -148,9 +143,23 @@ func (m Module) Clone() *Module {
 	return c
 }
 
+// DiffState is the module as the action log diffs it: its fields keyed by
+// name, so a removed or renamed field does not shift the ones after it.
+func (m Module) DiffState() any {
+	type plain Module
+	fields := make(map[string]*ModuleField, len(m.Fields))
+	for _, f := range m.Fields {
+		fields[f.Name] = f
+	}
+	return struct {
+		*plain
+		Fields map[string]*ModuleField `json:"fields"`
+	}{(*plain)(&m), fields}
+}
+
 // Dict exposes module attributes for RBAC contextual role evaluation.
 func (m Module) Dict() map[string]interface{} {
-	return map[string]interface{}{
+	return projectaccess.DictOfData(projectaccess.InNamespace(m.ProjectID, m.NamespaceID), map[string]interface{}{
 		"ID":             m.ID,
 		"moduleID":       m.ID,
 		"namespaceID":    m.NamespaceID,
@@ -160,7 +169,7 @@ func (m Module) Dict() map[string]interface{} {
 		"createdByAgent": m.CreatedByAgent,
 		"updatedAt":      m.UpdatedAt,
 		"deletedAt":      m.DeletedAt,
-	}
+	})
 }
 
 func (m Module) HasIssues() bool {

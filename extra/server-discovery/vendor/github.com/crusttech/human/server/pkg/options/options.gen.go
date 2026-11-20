@@ -138,6 +138,8 @@ type (
 		DefaultExecTimeout    time.Duration `env:"CORREDOR_DEFAULT_EXEC_TIMEOUT"`
 		ListTimeout           time.Duration `env:"CORREDOR_LIST_TIMEOUT"`
 		ListRefresh           time.Duration `env:"CORREDOR_LIST_REFRESH"`
+		RunKeepFailed         time.Duration `env:"CORREDOR_RUN_KEEP_FAILED"`
+		RunKeepCompleted      time.Duration `env:"CORREDOR_RUN_KEEP_COMPLETED"`
 		RunAsEnabled          bool          `env:"CORREDOR_RUN_AS_ENABLED"`
 		TlsCertEnabled        bool          `env:"CORREDOR_CLIENT_CERTIFICATES_ENABLED"`
 		TlsCertPath           string        `env:"CORREDOR_CLIENT_CERTIFICATES_PATH"`
@@ -274,10 +276,7 @@ type (
 	}
 
 	AttachmentOpt struct {
-		AvatarMaxFileSize             int64  `env:"ATTACHMENT_AVATAR_MAX_FILE_SIZE"`
-		AvatarInitialsFontPath        string `env:"AVATAR_INITIALS_FONT_PATH"`
-		AvatarInitialsBackgroundColor string `env:"AVATAR_INITIALS_BACKGROUND_COLOR"`
-		AvatarInitialsColor           string `env:"AVATAR_INITIALS_COLOR"`
+		AvatarMaxFileSize int64 `env:"ATTACHMENT_AVATAR_MAX_FILE_SIZE"`
 	}
 
 	WebappOpt struct {
@@ -292,9 +291,16 @@ type (
 	}
 
 	AgenticOpt struct {
-		McpServerName       string `env:"AGENTIC_MCP_SERVER_NAME"`
-		McpServerVersion    string `env:"AGENTIC_MCP_SERVER_VERSION"`
-		AnthropicApiVersion string `env:"AGENTIC_ANTHROPIC_API_VERSION"`
+		McpServerName           string `env:"AGENTIC_MCP_SERVER_NAME"`
+		McpServerVersion        string `env:"AGENTIC_MCP_SERVER_VERSION"`
+		McpRequestsPerMinute    int    `env:"AGENTIC_MCP_REQUESTS_PER_MINUTE"`
+		WidgetSessionsPerMinute int    `env:"AGENTIC_WIDGET_SESSIONS_PER_MINUTE"`
+		AnthropicApiVersion     string `env:"AGENTIC_ANTHROPIC_API_VERSION"`
+	}
+
+	CredentialsOpt struct {
+		EncryptionKey         string `env:"CREDENTIALS_ENCRYPTION_KEY"`
+		EncryptionKeyPrevious string `env:"CREDENTIALS_ENCRYPTION_KEY_PREVIOUS"`
 	}
 )
 
@@ -599,6 +605,8 @@ func Corredor() (o *CorredorOpt) {
 		DefaultExecTimeout:    time.Minute,
 		ListTimeout:           time.Second * 2,
 		ListRefresh:           time.Second * 5,
+		RunKeepFailed:         time.Hour * 24 * 90,
+		RunKeepCompleted:      time.Hour * 24 * 14,
 		RunAsEnabled:          true,
 		TlsCertPath:           "/certs/corredor/client",
 		TlsCertCA:             "ca.crt",
@@ -1112,10 +1120,7 @@ func Discovery() (o *DiscoveryOpt) {
 // This function is auto-generated
 func Attachment() (o *AttachmentOpt) {
 	o = &AttachmentOpt{
-		AvatarMaxFileSize:             1000000,
-		AvatarInitialsFontPath:        "fonts/Poppins-Regular.ttf",
-		AvatarInitialsBackgroundColor: "#F3F3F3",
-		AvatarInitialsColor:           "#0B344E",
+		AvatarMaxFileSize: 1000000,
 	}
 
 	// Custom defaults
@@ -1192,10 +1197,37 @@ func Observability() (o *ObservabilityOpt) {
 // This function is auto-generated
 func Agentic() (o *AgenticOpt) {
 	o = &AgenticOpt{
-		McpServerName:       "Human MCP",
-		McpServerVersion:    "v1",
-		AnthropicApiVersion: "2023-06-01",
+		McpServerName:           "@Human MCP",
+		McpServerVersion:        "v1",
+		McpRequestsPerMinute:    300,
+		WidgetSessionsPerMinute: 10,
+		AnthropicApiVersion:     "2023-06-01",
 	}
+
+	// Custom defaults
+	func(o interface{}) {
+		if def, ok := o.(interface{ Defaults() }); ok {
+			def.Defaults()
+		}
+	}(o)
+
+	fill(o)
+
+	// Custom cleanup
+	func(o interface{}) {
+		if def, ok := o.(interface{ Cleanup() }); ok {
+			def.Cleanup()
+		}
+	}(o)
+
+	return
+}
+
+// Credentials initializes and returns a CredentialsOpt with default values
+//
+// This function is auto-generated
+func Credentials() (o *CredentialsOpt) {
+	o = &CredentialsOpt{}
 
 	// Custom defaults
 	func(o interface{}) {

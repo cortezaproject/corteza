@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"sync"
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
@@ -13,6 +14,10 @@ import (
 
 type (
 	service struct {
+		// Guards connections, models, defConnID and the
+		// issue indexes; model and connection changes race record operations
+		mux sync.RWMutex
+
 		connections map[uint64]*ConnectionWrap
 
 		// Default connection ID
@@ -25,17 +30,12 @@ type (
 		logger *zap.Logger
 		inDev  bool
 
-		sensitivityLevels *sensitivityLevelIndex
-
 		connectionIssues dalIssueIndex
 		modelIssues      dalIssueIndex
 	}
 
 	FullService interface {
 		Drivers() (drivers []Driver)
-
-		ReplaceSensitivityLevel(levels ...SensitivityLevel) (err error)
-		RemoveSensitivityLevel(levelIDs ...uint64) (err error)
 
 		GetConnectionByID(connectionID uint64) *ConnectionWrap
 
@@ -46,6 +46,7 @@ type (
 		SearchExternalModels(ctx context.Context, connectionID uint64) (out ModelSet, err error)
 		SearchExternalData(ctx context.Context, connectionID uint64, model *Model, f filter.Filter) (Iterator, error)
 		ReplaceModel(ctx context.Context, currentAlts []*Alteration, model *Model) (newAlts []*Alteration, err error)
+		DefaultSchemaAlterations(ctx context.Context, model *Model) ([]*Alteration, error)
 		RemoveModel(ctx context.Context, connectionID, ID uint64) (err error)
 		FindModelByResourceID(connectionID uint64, resourceID uint64) *Model
 		FindModelByResourceIdent(connectionID uint64, resourceType, resourceIdent string) *Model
@@ -60,7 +61,6 @@ type (
 		Truncate(ctx context.Context, mf ModelRef, operations OperationSet) (err error)
 
 		Run(ctx context.Context, pp Pipeline) (iter Iterator, err error)
-		Dryrun(ctx context.Context, pp Pipeline) (err error)
 
 		ApplyAlteration(ctx context.Context, alts ...*Alteration) (errs []error, err error)
 		ReloadModel(ctx context.Context, currentAlts []*Alteration, model *Model) (newAlts []*Alteration, err error)
@@ -85,9 +85,8 @@ var (
 // It needs an established and working connection to the primary store
 func New(log *zap.Logger, inDev bool) (*service, error) {
 	svc := &service{
-		connections:       make(map[uint64]*ConnectionWrap),
-		models:            make(map[uint64]ModelSet),
-		sensitivityLevels: SensitivityLevelIndex(),
+		connections: make(map[uint64]*ConnectionWrap),
+		models:      make(map[uint64]ModelSet),
 
 		logger: log,
 		inDev:  inDev,
@@ -127,12 +126,14 @@ func SetGlobal(svc *service, err error) {
 //
 // Primarily used for testing reasons
 func (svc *service) Purge(ctx context.Context) {
+	svc.mux.Lock()
+	defer svc.mux.Unlock()
+
 	nc := map[uint64]*ConnectionWrap{}
 	nc[svc.defConnID] = svc.connections[svc.defConnID]
 
 	svc.connections = nc
 	svc.models = make(map[uint64]ModelSet)
-	svc.sensitivityLevels = SensitivityLevelIndex()
 	svc.connectionIssues = make(dalIssueIndex)
 	svc.modelIssues = make(dalIssueIndex)
 }
@@ -147,131 +148,6 @@ func (svc *service) Purge(ctx context.Context) {
 func (svc *service) Drivers() (drivers []Driver) {
 	for _, d := range registeredDrivers {
 		drivers = append(drivers, d)
-	}
-
-	return
-}
-
-// MakeSensitivityLevel prepares a new sensitivity level
-func MakeSensitivityLevel(ID uint64, level int, handle string) SensitivityLevel {
-	return SensitivityLevel{
-		ID:     ID,
-		Level:  level,
-		Handle: handle,
-	}
-}
-
-// ReplaceSensitivityLevel creates or updates the provided sensitivity levels
-func (svc *service) ReplaceSensitivityLevel(levels ...SensitivityLevel) (err error) {
-	var (
-		log = svc.logger.Named("sensitivity level")
-	)
-
-	log.Debug("replacing levels", zap.Any("levels", levels))
-
-	if svc.sensitivityLevels == nil {
-		svc.sensitivityLevels = SensitivityLevelIndex()
-	}
-	nx := svc.sensitivityLevels
-
-	for _, l := range levels {
-		log := log.With(logger.Uint64("ID", l.ID), zap.Int("level", l.Level), zap.String("handle", l.Handle))
-		if nx.includes(l.ID) {
-			log.Debug("found existing")
-		} else {
-			log.Debug("adding new")
-		}
-	}
-
-	nx = svc.sensitivityLevels.with(levels...)
-
-	// Validate state after sensitivity level change
-	log.Debug("validating new levels")
-	if err = svc.validateNewSensitivityLevels(nx); err != nil {
-		return
-	}
-
-	// Replace the old one
-	svc.sensitivityLevels = nx
-
-	svc.logger.Debug("reloaded sensitivity levels")
-	return
-}
-
-// RemoveSensitivityLevel removes the provided sensitivity levels
-func (svc *service) RemoveSensitivityLevel(levelIDs ...uint64) (err error) {
-	var (
-		log = svc.logger.Named("sensitivity level")
-	)
-
-	log.Debug("removing levels", zap.Any("levels", levelIDs))
-
-	levels := make(SensitivityLevelSet, len(levelIDs))
-	for i, lID := range levelIDs {
-		levels[i] = MakeSensitivityLevel(lID, i, strconv.FormatUint(lID, 10))
-	}
-
-	if svc.sensitivityLevels == nil {
-		svc.sensitivityLevels = SensitivityLevelIndex()
-	}
-	nx := svc.sensitivityLevels
-
-	for _, l := range levels {
-		log := log.With(logger.Uint64("ID", l.ID))
-		if !nx.includes(l.ID) {
-			log.Debug("sensitivity level not found")
-			continue
-		}
-	}
-
-	nx = svc.sensitivityLevels.without(levels...)
-
-	// Validate state after sensitivity level change
-	log.Debug("validating new levels")
-	if err = svc.validateNewSensitivityLevels(nx); err != nil {
-		return
-	}
-
-	// Replace the old one
-	svc.sensitivityLevels = nx
-
-	svc.logger.Debug("removed sensitivity levels")
-	return
-}
-
-// InUseSensitivityLevel checks if and where the sensitivity level is being used
-func (svc *service) InUseSensitivityLevel(levelID uint64) (usage SensitivityLevelUsage) {
-	usage = SensitivityLevelUsage{}
-
-	// - connections
-	for _, c := range svc.connections {
-		if levelID == c.Config.SensitivityLevelID {
-			usage.connections = append(usage.connections, map[string]any{
-				// @todo add when needed
-				"ident": c.Config.Label,
-			})
-		}
-	}
-
-	// - models
-	for _, mm := range svc.models {
-		for _, m := range mm {
-			if levelID == m.SensitivityLevelID {
-				usage.modules = append(usage.modules, map[string]any{
-					// @todo add when needed
-					"ident": m.Ident,
-				})
-			}
-
-			for _, attr := range m.Attributes {
-				if levelID == attr.SensitivityLevelID {
-					usage.fields = append(usage.fields, map[string]any{
-						// @todo add when needed
-						"ident": attr.Ident,
-					})
-				}
-			}
-		}
 	}
 
 	return
@@ -301,7 +177,6 @@ func MakeConnection(ID uint64, conn Connection, p ConnectionParams, c Connection
 // Is isDefault when adding a default connection. Service will then
 // compensate and use proper IDs when models refer to connection with ID=0
 func (svc *service) ReplaceConnection(ctx context.Context, conn *ConnectionWrap, isDefault bool) (err error) {
-	// @todo lock/unlock
 	var (
 		ID      = conn.ID
 		issues  = newIssueHelper().addConnection(ID)
@@ -309,13 +184,15 @@ func (svc *service) ReplaceConnection(ctx context.Context, conn *ConnectionWrap,
 
 		log = svc.logger.Named("connection").With(
 			logger.Uint64("ID", ID),
-			zap.Any("params", conn.params),
+			zap.String("type", conn.params.Type),
 			zap.Any("config", conn.Config),
 		)
 	)
 
 	if isDefault {
+		svc.mux.Lock()
 		svc.defConnID = ID
+		svc.mux.Unlock()
 
 		// @note disabling this cause it removes some test-related boilerplate issues.
 		// 			 Optimally we'd have it so please figure something out.
@@ -332,38 +209,9 @@ func (svc *service) ReplaceConnection(ctx context.Context, conn *ConnectionWrap,
 
 	defer svc.updateIssues(issues)
 
-	// Sensitivity level validations
-	if !svc.sensitivityLevels.includes(conn.Config.SensitivityLevelID) {
-		issues.addConnectionIssue(ID, Issue{
-			err: errConnectionCreateMissingSensitivityLevel(ID, conn.Config.SensitivityLevelID),
-		})
-	}
-
 	if oldConn = svc.GetConnectionByID(ID); oldConn != nil {
-		// Connection exists, validate models and sensitivity levels and close and remove connection at the end
+		// Connection exists, close and remove it at the end
 		log.Debug("found existing")
-
-		// Check already registered models and their operations
-		//
-		// Defer the return till the end so we can get a nicer report of what all is wrong
-		errored := false
-		for _, model := range svc.models[ID] {
-			log.Debug("validating model before connection is updated", zap.String("ident", model.Ident))
-
-			// - sensitivity levels
-			if !svc.sensitivityLevels.isSubset(model.SensitivityLevelID, conn.Config.SensitivityLevelID) {
-				issues.addConnectionIssue(ID, Issue{
-					err: fmt.Errorf("cannot update connection %d: new connection sensitivity level does not support model %d", ID, model.ResourceID),
-				})
-				errored = true
-			}
-		}
-
-		// Don't update if meta bits are not ok
-		if errored {
-			log.Warn("update failed")
-			return
-		}
 
 		// close old connection
 		if cc, ok := oldConn.connection.(ConnectionCloser); ok {
@@ -524,80 +372,53 @@ func (svc *service) Run(ctx context.Context, pp Pipeline) (iter Iterator, err er
 		return
 	}
 
-	return svc.run(ctx, pp.root(), false)
-}
-
-// Dryrun processes the Pipeline but doesn't return the iterator
-// @todo consider reworking this; I'm not the biggest fan of this one
-//
-// The method is primarily used by system reports to obtain some metadata
-func (svc *service) Dryrun(ctx context.Context, pp Pipeline) (err error) {
-	// @note we don't need to do any optimization or analisis here
-	pp, err = svc.pipelinePrerun(ctx, pp)
-	if err != nil {
-		return
-	}
-
-	_, err = svc.run(ctx, pp.root(), true)
-	return
+	return svc.run(ctx, pp.root())
 }
 
 // run is the recursive counterpart to run
-func (svc *service) run(ctx context.Context, s PipelineStep, dry bool) (it Iterator, err error) {
+func (svc *service) run(ctx context.Context, s PipelineStep) (it Iterator, err error) {
 	switch s := s.(type) {
 	case *Datasource:
 		err = s.init(ctx)
 		if err != nil {
 			return
 		}
-		if dry {
-			return nil, nil
-		}
 		return s.exec(ctx)
 
 	case *Aggregate:
-		it, err = svc.run(ctx, s.rel, dry)
+		it, err = svc.run(ctx, s.rel)
 		if err != nil {
 			return
 		}
 
-		if dry {
-			return nil, s.dryrun(ctx)
-		}
 		return s.iterator(ctx, it)
 
 	case *Join:
 		var left Iterator
 		var right Iterator
-		left, err = svc.run(ctx, s.relLeft, dry)
+		left, err = svc.run(ctx, s.relLeft)
 		if err != nil {
 			return
 		}
-		right, err = svc.run(ctx, s.relRight, dry)
+		right, err = svc.run(ctx, s.relRight)
 		if err != nil {
 			return
 		}
 
-		if dry {
-			return nil, s.dryrun(ctx)
-		}
 		return s.iterator(ctx, left, right)
 
 	case *Link:
 		var left Iterator
 		var right Iterator
-		left, err = svc.run(ctx, s.relLeft, dry)
+		left, err = svc.run(ctx, s.relLeft)
 		if err != nil {
 			return
 		}
-		right, err = svc.run(ctx, s.relRight, dry)
+		right, err = svc.run(ctx, s.relRight)
 		if err != nil {
 			return
 		}
 
-		if dry {
-			return nil, s.dryrun(ctx)
-		}
 		return s.iterator(ctx, left, right)
 	}
 
@@ -696,6 +517,9 @@ func (svc *service) storeOpPrep(ctx context.Context, mf ModelRef, operations Ope
 //
 // Primarily used for testing (for data truncate).
 func (svc *service) SearchModels(ctx context.Context) (out ModelSet, err error) {
+	svc.mux.RLock()
+	defer svc.mux.RUnlock()
+
 	out = make(ModelSet, 0, 100)
 	for _, models := range svc.models {
 		out = append(out, models...)
@@ -709,6 +533,10 @@ func (svc *service) SearchExternalModels(ctx context.Context, connectionID uint6
 	cw := svc.GetConnectionByID(connectionID)
 	if cw == nil {
 		return nil, fmt.Errorf("dal: connection %d not found", connectionID)
+	}
+	// A connection that could not connect is registered without a client.
+	if cw.connection == nil {
+		return nil, fmt.Errorf("dal: connection %d is not connected", connectionID)
 	}
 
 	out, err = cw.connection.Models(ctx)
@@ -775,7 +603,7 @@ func (svc *service) ReplaceModel(ctx context.Context, currentAlts []*Alteration,
 	defer svc.updateIssues(issues)
 
 	if model.ConnectionID == 0 {
-		model.ConnectionID = svc.defConnID
+		model.ConnectionID = svc.defaultConnectionID()
 	}
 
 	// Check if we're creating or updating the model
@@ -791,7 +619,6 @@ func (svc *service) ReplaceModel(ctx context.Context, currentAlts []*Alteration,
 
 	// @todo consider adding some logging to validators
 	svc.validateModel(issues, connection, model, oldModel)
-	svc.validateAttributes(issues, model, model.Attributes...)
 
 	connectionIssues = issues.hasConnectionIssues()
 	if connectionIssues {
@@ -809,18 +636,9 @@ func (svc *service) ReplaceModel(ctx context.Context, currentAlts []*Alteration,
 		)
 	}
 
-	// Remove the old model from the registry
-	if oldModel != nil {
-		svc.removeModelFromRegistry(oldModel)
-		log.Debug(
-			"removed old model from registry",
-			logger.Uint64("connectionID", model.ConnectionID),
-		)
-	}
-
-	// Add to registry
+	// Swap the old model for the new one in the registry
 	// Models should be added to the registry regardless of issues
-	svc.addModelToRegistry(model, upd)
+	svc.addModelToRegistry(oldModel, model, upd)
 	log.Debug(
 		"added to registry",
 		logger.Uint64("connectionID", model.ConnectionID),
@@ -831,7 +649,14 @@ func (svc *service) ReplaceModel(ctx context.Context, currentAlts []*Alteration,
 		return
 	}
 
-	newAlts, batchID, err := svc.getSchemaAlterations(ctx, connection, currentAlts, oldModel, model)
+	// The default schema is never altered, so its model is checked against the
+	// table as it stands, not against the model and pending alterations it replaces.
+	diffFrom, pending := oldModel, currentAlts
+	if svc.isDefaultSchema(model) {
+		diffFrom, pending = nil, nil
+	}
+
+	newAlts, batchID, err := svc.getSchemaAlterations(ctx, connection, pending, diffFrom, model)
 	if err != nil {
 		return
 	}
@@ -853,6 +678,28 @@ func (svc *service) ReplaceModel(ctx context.Context, currentAlts []*Alteration,
 	}
 
 	return
+}
+
+// DefaultSchemaAlterations returns the schema alterations the model would need
+// on the default connection's shared record table, which are never applied.
+func (svc *service) DefaultSchemaAlterations(ctx context.Context, model *Model) (alts []*Alteration, err error) {
+	if !svc.isDefaultSchema(model) {
+		return
+	}
+
+	alts, _, err = svc.getSchemaAlterations(ctx, svc.GetConnectionByID(svc.defConnID), nil, nil, model)
+	return
+}
+
+// isDefaultSchema reports whether the model is stored in the default
+// connection's shared record table.
+func (svc *service) isDefaultSchema(model *Model) bool {
+	connectionID := model.ConnectionID
+	if connectionID == 0 {
+		connectionID = svc.defConnID
+	}
+
+	return connectionID == svc.defConnID && svc.GetConnectionByID(connectionID) != nil && model.Ident == "compose_record"
 }
 
 // ApplyAlteration updates the underlying schema with the requested changes
@@ -941,7 +788,6 @@ func (svc *service) applyAlteration(ctx context.Context, alts ...*Alteration) (e
 
 	// @todo consider adding some logging to validators
 	svc.validateModel(issues, connection, model, model)
-	svc.validateAttributes(issues, model, model.Attributes...)
 
 	return connection.connection.ApplyAlteration(ctx, model, alts...), nil
 }
@@ -968,7 +814,6 @@ func (svc *service) ReloadModel(ctx context.Context, currentAlts []*Alteration, 
 
 	// @todo consider adding some logging to validators
 	svc.validateModel(issues, connection, model, model)
-	svc.validateAttributes(issues, model, model.Attributes...)
 
 	// If there are any issues at this stage, there is nothing for us to do
 	if issues.hasConnectionIssues() || issues.hasModelIssues() {
@@ -1018,7 +863,7 @@ func (svc *service) RemoveModel(ctx context.Context, connectionID, ID uint64) (e
 	log.Debug("deleting")
 
 	if connectionID == 0 {
-		connectionID = svc.defConnID
+		connectionID = svc.defaultConnectionID()
 	}
 
 	defer svc.updateIssues(issues)
@@ -1070,20 +915,6 @@ func (svc *service) validateModel(issues *issueHelper, c *ConnectionWrap, model,
 		}
 	}
 
-	// Sensitivity level ok and valid?
-	if !svc.sensitivityLevels.includes(model.SensitivityLevelID) {
-		issues.addModelIssue(model.ResourceID, Issue{
-			err: errModelCreateMissingSensitivityLevel(model.ConnectionID, model.ResourceID, model.SensitivityLevelID),
-		})
-	} else {
-		// Only check if it is present
-		if !svc.sensitivityLevels.isSubset(model.SensitivityLevelID, c.Config.SensitivityLevelID) {
-			issues.addModelIssue(model.ResourceID, Issue{
-				err: errModelCreateGreaterSensitivityLevel(model.ConnectionID, model.ResourceID, model.SensitivityLevelID, c.Config.SensitivityLevelID),
-			})
-		}
-	}
-
 	if c != nil && !checkIdent(model.Ident, c.Config.ModelIdentCheck...) {
 		issues.addModelIssue(model.ResourceID, Issue{
 			err: errModelCreateInvalidIdent(model.ConnectionID, model.ResourceID, model.Ident),
@@ -1091,23 +922,16 @@ func (svc *service) validateModel(issues *issueHelper, c *ConnectionWrap, model,
 	}
 }
 
-func (svc *service) validateAttributes(issues *issueHelper, model *Model, attr ...*Attribute) {
-	for _, a := range attr {
-		if !svc.sensitivityLevels.includes(a.SensitivityLevelID) {
-			issues.addModelIssue(model.ResourceID, Issue{
-				err: errModelCreateMissingAttributeSensitivityLevel(model.ConnectionID, model.ResourceID, a.SensitivityLevelID),
-			})
-		} else {
-			if !svc.sensitivityLevels.isSubset(a.SensitivityLevelID, model.SensitivityLevelID) {
-				issues.addModelIssue(model.ResourceID, Issue{
-					err: errModelCreateGreaterAttributeSensitivityLevel(model.ConnectionID, model.ResourceID, a.SensitivityLevelID, model.SensitivityLevelID),
-				})
-			}
-		}
-	}
-}
+// addModelToRegistry registers the model, dropping oldModel in the same step
+// so a lookup in between can not miss both
+func (svc *service) addModelToRegistry(oldModel, model *Model, upd bool) {
+	svc.mux.Lock()
+	defer svc.mux.Unlock()
 
-func (svc *service) addModelToRegistry(model *Model, upd bool) {
+	if oldModel != nil {
+		svc.dropModel(oldModel)
+	}
+
 	if !upd {
 		svc.models[model.ConnectionID] = append(svc.models[model.ConnectionID], model)
 		return
@@ -1127,6 +951,14 @@ func (svc *service) addModelToRegistry(model *Model, upd bool) {
 }
 
 func (svc *service) removeModelFromRegistry(model *Model) {
+	svc.mux.Lock()
+	defer svc.mux.Unlock()
+
+	svc.dropModel(model)
+}
+
+// dropModel removes the model from the registry; the caller holds the lock
+func (svc *service) dropModel(model *Model) {
 	oldModels := svc.models[model.ConnectionID]
 	svc.models[model.ConnectionID] = make(ModelSet, 0, len(oldModels))
 	for _, o := range oldModels {
@@ -1144,6 +976,9 @@ func (svc *service) removeModelFromRegistry(model *Model) {
 //
 //	by handles and slugs such as module and namespace.
 func (svc *service) FindModelByRefs(connectionID uint64, refs map[string]any) *Model {
+	svc.mux.RLock()
+	defer svc.mux.RUnlock()
+
 	if connectionID == 0 {
 		connectionID = svc.defConnID
 	}
@@ -1151,6 +986,9 @@ func (svc *service) FindModelByRefs(connectionID uint64, refs map[string]any) *M
 }
 
 func (svc *service) FindModelByResourceID(connectionID uint64, resourceID uint64) *Model {
+	svc.mux.RLock()
+	defer svc.mux.RUnlock()
+
 	if connectionID == 0 {
 		connectionID = svc.defConnID
 	}
@@ -1159,6 +997,9 @@ func (svc *service) FindModelByResourceID(connectionID uint64, resourceID uint64
 }
 
 func (svc *service) FindModelByResourceIdent(connectionID uint64, resourceType, resourceIdent string) *Model {
+	svc.mux.RLock()
+	defer svc.mux.RUnlock()
+
 	if connectionID == 0 {
 		connectionID = svc.defConnID
 	}
@@ -1167,23 +1008,21 @@ func (svc *service) FindModelByResourceIdent(connectionID uint64, resourceType, 
 }
 
 func (svc *service) FindModelByRef(ref ModelRef) *Model {
-	connectionID := ref.ConnectionID
-	if connectionID == 0 {
-		connectionID = svc.defConnID
-	}
-
 	if ref.Refs != nil {
-		return svc.FindModelByRefs(connectionID, ref.Refs)
+		return svc.FindModelByRefs(ref.ConnectionID, ref.Refs)
 	}
 
 	if ref.ResourceID > 0 {
-		return svc.models[connectionID].FindByResourceID(ref.ResourceID)
+		return svc.FindModelByResourceID(ref.ConnectionID, ref.ResourceID)
 	}
 
-	return svc.models[connectionID].FindByResourceIdent(ref.ResourceType, ref.Resource)
+	return svc.FindModelByResourceIdent(ref.ConnectionID, ref.ResourceType, ref.Resource)
 }
 
 func (svc *service) FindModelByIdent(connectionID uint64, ident string) *Model {
+	svc.mux.RLock()
+	defer svc.mux.RUnlock()
+
 	if connectionID == 0 {
 		connectionID = svc.defConnID
 	}
@@ -1191,23 +1030,47 @@ func (svc *service) FindModelByIdent(connectionID uint64, ident string) *Model {
 	return svc.models[connectionID].FindByIdent(ident)
 }
 
+// connectionModels returns a copy of the models registered on the connection
+func (svc *service) connectionModels(connectionID uint64) ModelSet {
+	svc.mux.RLock()
+	defer svc.mux.RUnlock()
+
+	return append(ModelSet(nil), svc.models[connectionID]...)
+}
+
 // // // // // // // // // // // // // // // // // // // // // // // // //
 // Utilities
 
 func (svc *service) removeConnection(connectionID uint64) {
+	svc.mux.Lock()
+	defer svc.mux.Unlock()
+
 	delete(svc.connections, connectionID)
 }
 
 func (svc *service) addConnection(cw *ConnectionWrap) {
+	svc.mux.Lock()
+	defer svc.mux.Unlock()
+
 	svc.connections[cw.ID] = cw
 }
 
 func (svc *service) GetConnectionByID(connectionID uint64) (cw *ConnectionWrap) {
+	svc.mux.RLock()
+	defer svc.mux.RUnlock()
+
 	if connectionID == 0 {
 		connectionID = svc.defConnID
 	}
 
 	return svc.connections[connectionID]
+}
+
+func (svc *service) defaultConnectionID() uint64 {
+	svc.mux.RLock()
+	defer svc.mux.RUnlock()
+
+	return svc.defConnID
 }
 
 func (svc *service) getConnection(connectionID uint64, oo ...Operation) (cw *ConnectionWrap, can OperationSet, err error) {
@@ -1240,10 +1103,6 @@ func (svc *service) getConnection(connectionID uint64, oo ...Operation) (cw *Con
 }
 
 func (svc *service) getModelByRef(mr ModelRef) *Model {
-	if mr.ConnectionID == 0 {
-		mr.ConnectionID = svc.defConnID
-	}
-
 	if mr.Refs != nil {
 		return svc.FindModelByRefs(mr.ConnectionID, mr.Refs)
 	} else if mr.ResourceID > 0 {
@@ -1252,50 +1111,7 @@ func (svc *service) getModelByRef(mr ModelRef) *Model {
 	return svc.FindModelByResourceIdent(mr.ConnectionID, mr.ResourceType, mr.Resource)
 }
 
-func (svc *service) validateNewSensitivityLevels(levels *sensitivityLevelIndex) (err error) {
-	err = func() (err error) {
-		cIndex := make(map[uint64]*ConnectionWrap)
-
-		// - connections
-		for _, _c := range svc.connections {
-			c := _c
-			cIndex[c.ID] = c
-
-			if !levels.includes(c.Config.SensitivityLevelID) {
-				return fmt.Errorf("connection sensitivity level missing %d", c.Config.SensitivityLevelID)
-			}
-		}
-
-		// - models
-		for _, mm := range svc.models {
-			for _, m := range mm {
-				if !levels.includes(m.SensitivityLevelID) {
-					return fmt.Errorf("model sensitivity level missing %d", m.SensitivityLevelID)
-				}
-				if !levels.isSubset(m.SensitivityLevelID, cIndex[m.ConnectionID].Config.SensitivityLevelID) {
-					return fmt.Errorf("model sensitivity level missing %d", m.SensitivityLevelID)
-				}
-
-				for _, attr := range m.Attributes {
-					if !levels.includes(attr.SensitivityLevelID) {
-						return fmt.Errorf("attribute sensitivity level missing %d", attr.SensitivityLevelID)
-					}
-					if !levels.isSubset(attr.SensitivityLevelID, m.SensitivityLevelID) {
-						return fmt.Errorf("attribute sensitivity level %d greater then model sensitivity level %d", attr.SensitivityLevelID, m.SensitivityLevelID)
-					}
-				}
-			}
-		}
-		return
-	}()
-
-	if err != nil {
-		return fmt.Errorf("cannot reload sensitivity levels: %v", err)
-	}
-	return
-}
-
-// pipelinePrerun performs the common operations for both the Run and Dryrun
+// pipelinePrerun performs the common operations before Run
 func (svc *service) pipelinePrerun(ctx context.Context, pp Pipeline) (_ Pipeline, err error) {
 	err = pp.LinkSteps()
 	if err != nil {

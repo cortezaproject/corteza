@@ -76,6 +76,7 @@ type (
 
 var (
 	ErrIncompatibleSort = fmt.Errorf("sort incompatible with cursor; send empty sort")
+	ErrInvalidCursor    = fmt.Errorf("invalid page cursor; send the nextPageCursor or prevPageCursor exactly as a previous page returned it")
 )
 
 func NewPaging(limit uint, cursor string) (p Paging, err error) {
@@ -272,10 +273,14 @@ func (p *PagingCursor) UnmarshalJSON(in []byte) error {
 		err error
 	)
 
+	if len(in) == 0 {
+		return ErrInvalidCursor
+	}
+
 	// Decode the the string if it's not a JSON
 	if in[0] != byte('{') {
 		s := string(in)
-		if s[0] == '"' {
+		if len(s) >= 2 && s[0] == '"' {
 			s = s[1 : len(s)-1]
 		}
 		in, err = base64.StdEncoding.DecodeString(s)
@@ -286,6 +291,15 @@ func (p *PagingCursor) UnmarshalJSON(in []byte) error {
 
 	if err = json.Unmarshal(in, &aux); err != nil {
 		return err
+	}
+
+	// Every key carries a direction and a value, and its columns and modifier
+	// when the cursor has them at all; a cursor whose lists disagree was not
+	// made here, and reading it past the shortest list would panic.
+	n := len(aux.K)
+	if len(aux.D) != n || len(aux.V) != n ||
+		(len(aux.KK) != 0 && len(aux.KK) != n) || (len(aux.M) != 0 && len(aux.M) != n) {
+		return ErrInvalidCursor
 	}
 
 	p.keys = aux.K
@@ -350,12 +364,14 @@ func (p *PagingCursor) Sort(sort SortExprSet) (SortExprSet, error) {
 	if len(sort) == 0 {
 		// sort empty, create it from cursor
 		for k := range p.keys {
-			sort = append(sort, &SortExpr{
-				Column:     p.keys[k],
-				columns:    p.kk[k],
-				modifier:   p.modifier[k],
-				Descending: p.desc[k],
-			})
+			e := &SortExpr{Column: p.keys[k], Descending: p.desc[k]}
+			if k < len(p.kk) {
+				e.columns = p.kk[k]
+			}
+			if k < len(p.modifier) {
+				e.modifier = p.modifier[k]
+			}
+			sort = append(sort, e)
 		}
 		return sort, nil
 	}
@@ -388,7 +404,6 @@ func (cur *PagingCursor) ToAST(identLookup func(i string) (string, error), castF
 		vv = cur.Values()
 
 		value expr.TypedValue
-
 		ident string
 
 		ltOp = map[bool]string{
@@ -396,36 +411,51 @@ func (cur *PagingCursor) ToAST(identLookup func(i string) (string, error), castF
 			false: "gt",
 		}
 
-		// Modifying this function to use expressions instead of constant boolean
-		// values because MSSQL doesn't have those.
-		//
-		// @todo rethink and redo the whole/all of the filtering logic surrounding paging
-		// cursors to make them consistent/reusable
-		isValueNull = func(i int, neg bool) *ast.ASTNode {
-			out := &ast.ASTNode{
-				Ref: "eq",
-				Args: ast.ASTNodeSet{{
-					Value: ast.MakeValueOf("Integer", 1),
-				}},
+		// constant truth, spelled as a comparison; the expression runners
+		// have no boolean literal in common
+		boolNode = func(b bool) *ast.ASTNode {
+			one := func() *ast.ASTNode { return &ast.ASTNode{Value: ast.MakeValueOf("Integer", 1)} }
+			other := one()
+			if !b {
+				other = &ast.ASTNode{Value: ast.MakeValueOf("Integer", 0)}
 			}
-			if (reflect2.IsNil(vv[i]) && !neg) || (!reflect2.IsNil(vv[i]) && neg) {
-				// Makes the expr. true
-				out.Args = append(out.Args, &ast.ASTNode{Value: ast.MakeValueOf("Integer", 1)})
-			}
-			// Makes the expr false
-			out.Args = append(out.Args, &ast.ASTNode{Value: ast.MakeValueOf("Integer", 0)})
+			return &ast.ASTNode{Ref: "eq", Args: ast.ASTNodeSet{one(), other}}
+		}
 
-			return out
+		// nullNode tests the field for NULL (or NOT NULL)
+		nullNode = func(ident string, isNull bool) *ast.ASTNode {
+			ref := "nnull"
+			if isNull {
+				ref = "null"
+			}
+			return &ast.ASTNode{Ref: ref, Args: ast.ASTNodeSet{{Symbol: ident}}}
+		}
+
+		// cmpNode compares a field that is not NULL to a value that is not
+		// NULL; with a NULL value no row compares
+		cmpNode = func(op, ident string, v any, value expr.TypedValue) *ast.ASTNode {
+			if reflect2.IsNil(v) {
+				return boolNode(false)
+			}
+			return &ast.ASTNode{Ref: "and", Args: ast.ASTNodeSet{
+				nullNode(ident, false),
+				{Ref: op, Args: ast.ASTNodeSet{{Symbol: ident}, {Value: ast.WrapValue(value)}}},
+			}}
+		}
+
+		group = func(n *ast.ASTNode) *ast.ASTNode {
+			return &ast.ASTNode{Ref: "group", Args: ast.ASTNodeSet{n}}
 		}
 	)
-
-	_ = value
 
 	if len(cc) == 0 {
 		return
 	}
 
-	// going from the last key/column to the 1st one
+	// going from the last key/column to the 1st one, the same shape the SQL
+	// cursor condition has:
+	//   ((field IS [NOT] NULL AND value is [not] null) OR field < value)
+	//   OR (((field IS NULL AND value is null) OR field = value) AND <next key>)
 	for i := len(cc) - 1; i >= 0; i-- {
 		if identLookup != nil {
 			// Get the key context so we know how to format fields and format typecasts
@@ -453,109 +483,35 @@ func (cur *PagingCursor) ToAST(identLookup func(i string) (string, error), castF
 			lt = !lt
 		}
 
-		op := ltOp[lt]
+		valueNull := reflect2.IsNil(vv[i])
 
-		// // Typecast the value so comparison can work properly
-
-		// Either BOTH (field and value) are NULL or field is grater-then value
-		base := &ast.ASTNode{
-			Ref: "group",
-			Args: ast.ASTNodeSet{
-				&ast.ASTNode{
-					Ref: "or",
-					Args: ast.ASTNodeSet{
-						&ast.ASTNode{
-							Ref: "group",
-							Args: ast.ASTNodeSet{
-								&ast.ASTNode{
-									Ref: "and",
-									Args: ast.ASTNodeSet{
-										&ast.ASTNode{
-											Ref: "nnull",
-											Args: ast.ASTNodeSet{
-												&ast.ASTNode{
-													Symbol: ident,
-												},
-											},
-										},
-										isValueNull(i, false),
-									},
-								},
-							},
-						},
-						&ast.ASTNode{
-							Ref: op,
-							Args: ast.ASTNodeSet{{
-								Symbol: ident,
-							}, {
-								Value: ast.WrapValue(value),
-							}},
-						},
-					},
-				},
-			},
-		}
+		// NULL sorts first: before the cursor a NULL field passes a value,
+		// after it a set field passes a NULL value
+		base := group(&ast.ASTNode{Ref: "or", Args: ast.ASTNodeSet{
+			group(&ast.ASTNode{Ref: "and", Args: ast.ASTNodeSet{
+				nullNode(ident, lt),
+				boolNode(valueNull != lt),
+			}}),
+			group(cmpNode(ltOp[lt], ident, vv[i], value)),
+		}})
 
 		if out == nil {
 			out = base
-		} else {
-			out = &ast.ASTNode{
-				Ref: "group",
-				Args: ast.ASTNodeSet{
-					&ast.ASTNode{
-						Ref: "or",
-						Args: ast.ASTNodeSet{
-							base,
-							&ast.ASTNode{
-								Ref: "group",
-								Args: ast.ASTNodeSet{
-									&ast.ASTNode{
-										Ref: "and",
-										Args: ast.ASTNodeSet{
-											&ast.ASTNode{
-												Ref: "group",
-												Args: ast.ASTNodeSet{
-													&ast.ASTNode{
-														Ref: "or",
-														Args: ast.ASTNodeSet{
-															&ast.ASTNode{
-																Ref: "and",
-																Args: ast.ASTNodeSet{
-																	&ast.ASTNode{
-																		Ref: "null",
-																		Args: ast.ASTNodeSet{
-																			&ast.ASTNode{
-																				Symbol: ident,
-																			},
-																		},
-																	},
-																	isValueNull(i, false),
-																},
-															},
-
-															&ast.ASTNode{
-																Ref: "eq",
-																Args: ast.ASTNodeSet{{
-																	Symbol: ident,
-																}, {
-																	Value: ast.WrapValue(value),
-																}},
-															},
-														},
-													},
-												},
-											},
-											out,
-										},
-									},
-								},
-							},
-						},
-					},
-				},
-			}
-
+			continue
 		}
+
+		equal := group(&ast.ASTNode{Ref: "or", Args: ast.ASTNodeSet{
+			group(&ast.ASTNode{Ref: "and", Args: ast.ASTNodeSet{
+				nullNode(ident, true),
+				boolNode(valueNull),
+			}}),
+			group(cmpNode("eq", ident, vv[i], value)),
+		}})
+
+		out = group(&ast.ASTNode{Ref: "or", Args: ast.ASTNodeSet{
+			base,
+			group(&ast.ASTNode{Ref: "and", Args: ast.ASTNodeSet{equal, out}}),
+		}})
 	}
 
 	return

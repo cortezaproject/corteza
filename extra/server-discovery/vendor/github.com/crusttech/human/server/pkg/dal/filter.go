@@ -39,6 +39,12 @@ func (f internalFilter) Cursor() *filter.PagingCursor              { return f.cu
 //
 // nil filters are returned as zeroed-out internalFilters.
 func toInternalFilter(f filter.Filter) (out internalFilter, err error) {
+	return toInternalFilterFor(f, nil)
+}
+
+// toInternalFilterFor is toInternalFilter for a source whose attributes has
+// reports, which keep their names over an alias's.
+func toInternalFilterFor(f filter.Filter, has func(string) bool) (out internalFilter, err error) {
 	if f == nil {
 		return
 	}
@@ -71,7 +77,7 @@ func toInternalFilter(f filter.Filter) (out internalFilter, err error) {
 
 	// Parse expression for later use
 	if out.expression != "" {
-		out.expParsed, err = newQlParser().Parse(out.expression)
+		out.expParsed, err = newQlParserFor(has).Parse(out.expression)
 		if err != nil {
 			return
 		}

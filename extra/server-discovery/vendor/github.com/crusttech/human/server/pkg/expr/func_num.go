@@ -25,6 +25,7 @@ func NumericFunctions() []gval.Language {
 		gval.Function("sum", sum),
 		gval.Function("average", average),
 		gval.Function("random", random),
+		gval.Function("randomToken", randomToken),
 		gval.Function("int", toInt64),
 		gval.Function("float", gvalfnc.CastFloat),
 	}

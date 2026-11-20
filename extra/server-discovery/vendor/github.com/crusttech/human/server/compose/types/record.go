@@ -3,6 +3,7 @@ package types
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"strconv"
 	"time"
 
@@ -115,20 +116,6 @@ type (
 		// Standard helpers for paging and sorting
 		filter.Sorting
 		filter.Paging
-	}
-
-	SensitiveRecord struct {
-		RecordID uint64
-		Values   []map[string]any
-	}
-
-	SensitiveRecordSet struct {
-		// Contextual metadata
-		ConnectionID uint64
-		Module       *Module
-		Namespace    *Namespace
-
-		Records []SensitiveRecord
 	}
 )
 
@@ -389,7 +376,7 @@ func (r Record) Dict() map[string]interface{} {
 		dict["values"] = r.Values.Dict(r.module.Fields)
 	}
 
-	return dict
+	return projectaccess.DictOfData(projectaccess.InNamespace(r.ProjectID, r.NamespaceID), dict)
 }
 
 // UnmarshalJSON for custom record deserialization

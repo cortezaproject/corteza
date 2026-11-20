@@ -1,6 +1,11 @@
 package types
 
 import (
+	"database/sql/driver"
+	"encoding/json"
+
+	"github.com/crusttech/human/server/pkg/projectaccess"
+	"github.com/crusttech/human/server/pkg/sql"
 	"strconv"
 	"strings"
 
@@ -14,6 +19,7 @@ import (
 type (
 	ChartConfigReport struct {
 		ReportID   uint64                   `json:"reportID,string,omitempty"`
+		Name       string                   `json:"name,omitempty"`
 		Filter     string                   `json:"filter"`
 		ModuleID   uint64                   `json:"moduleID,string,omitempty"`
 		Metrics    []map[string]interface{} `json:"metrics,omitempty"`
@@ -283,4 +289,26 @@ func (c *ChartConfig) GenerateIDs(nextID func() uint64) {
 		}
 	}
 
+}
+
+// Dict exposes chart attributes for RBAC contextual role evaluation.
+func (c Chart) Dict() map[string]interface{} {
+	return projectaccess.Dict(projectaccess.InNamespace(c.ProjectID, c.NamespaceID), map[string]interface{}{
+		"ID":          c.ID,
+		"chartID":     c.ID,
+		"namespaceID": c.NamespaceID,
+		"handle":      c.Handle,
+		"createdAt":   c.CreatedAt,
+		"updatedAt":   c.UpdatedAt,
+		"deletedAt":   c.DeletedAt,
+	})
+}
+
+func (r *ChartConfig) Scan(src any) error { return sql.ParseJSON(src, r) }
+
+// Value encodes the config as JSON text: the column is a text one, and on
+// SQL Server (NVARCHAR) bytes would be read as UTF-16
+func (r ChartConfig) Value() (driver.Value, error) {
+	bb, err := json.Marshal(r)
+	return string(bb), err
 }

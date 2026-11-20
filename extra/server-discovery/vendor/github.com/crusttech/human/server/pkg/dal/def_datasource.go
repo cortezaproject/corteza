@@ -96,7 +96,9 @@ func (def *Datasource) init(ctx context.Context) (err error) {
 	}
 
 	if def.Filter != nil {
-		def.filter, err = toInternalFilter(def.Filter)
+		def.filter, err = toInternalFilterFor(def.Filter, func(ident string) bool {
+			return def.model.Attributes.FindByIdent(ident) != nil
+		})
 		if err != nil {
 			return
 		}

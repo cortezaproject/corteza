@@ -2,6 +2,7 @@ package types
 
 import (
 	"encoding/json"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"strconv"
 	"strings"
 
@@ -21,7 +22,7 @@ type (
 	PageFilter struct {
 		TenantID    uint64   `json:"tenantID,string,omitempty"`
 		ProjectID   uint64   `json:"projectID,string,omitempty"`
-		NamespaceID uint64   `json:"namespaceID"`
+		NamespaceID uint64   `json:"namespaceID,string"`
 		PageID      []string `json:"pageID,string"`
 		ParentID    uint64   `json:"parentID,string,omitempty"`
 		ModuleID    uint64   `json:"moduleID,string,omitempty"`
@@ -45,7 +46,6 @@ type (
 		filter.Sorting
 		filter.Paging
 	}
-
 )
 
 const (
@@ -57,7 +57,7 @@ const (
 
 // Dict exposes page attributes for RBAC contextual role evaluation.
 func (p Page) Dict() map[string]interface{} {
-	return map[string]interface{}{
+	return projectaccess.Dict(projectaccess.InNamespace(p.ProjectID, p.NamespaceID), map[string]interface{}{
 		"ID":             p.ID,
 		"pageID":         p.ID,
 		"selfID":         p.SelfID,
@@ -68,7 +68,7 @@ func (p Page) Dict() map[string]interface{} {
 		"createdByAgent": p.CreatedByAgent,
 		"updatedAt":      p.UpdatedAt,
 		"deletedAt":      p.DeletedAt,
-	}
+	})
 }
 
 func (p *Page) decodeTranslations(tt locale.ResourceTranslationIndex) {
@@ -296,12 +296,44 @@ func (b *PageBlock) setOptionValue(path []string, pos uint, value any) (err erro
 	case "chartID", "ChartID":
 		b.Options["chartID"] = cast.ToString(value)
 
-	case "buttons":
+	case "applicationID", "ApplicationID":
+		b.Options["applicationID"] = cast.ToString(value)
+		delete(b.Options, "application")
+
+	case "referenceModuleID", "ReferenceModuleID":
+		b.Options["referenceModuleID"] = cast.ToString(value)
+
+	case "buttons", "selectionButtons":
 		switch path[2] {
 		case "workflowID", "WorkflowID":
-			button := (b.Options["buttons"].([]any))[cast.ToInt(path[1])].(map[string]interface{})
+			button := (b.Options[path[0]].([]any))[cast.ToInt(path[1])].(map[string]interface{})
 			button["workflowID"] = cast.ToString(value)
 			delete(button, "workflow")
+		}
+
+	case "navigationItems":
+		items, _ := b.Options["navigationItems"].([]any)
+		if len(path) < 3 {
+			return
+		}
+		i := cast.ToInt(path[1])
+		if i >= len(items) {
+			return
+		}
+		it, _ := items[i].(map[string]any)
+		opt, _ := it["options"].(map[string]any)
+		item, _ := opt["item"].(map[string]any)
+		if item == nil {
+			return
+		}
+
+		switch path[2] {
+		case "PageID":
+			item["pageID"] = cast.ToString(value)
+		case "PageLayoutID":
+			item["pageLayoutID"] = cast.ToString(value)
+		case "ModuleID":
+			item["moduleID"] = cast.ToString(value)
 		}
 	}
 

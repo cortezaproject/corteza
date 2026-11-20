@@ -42,6 +42,7 @@ type (
 		HideSidebar bool   `json:"hideSidebar"`
 		Subtitle    string `json:"subtitle,omitempty"`
 		Description string `json:"description,omitempty"`
+		Color       string `json:"color,omitempty"`
 	}
 )
 
@@ -168,6 +169,10 @@ func (r NamespaceMeta) Diff(cmp *NamespaceMeta) []*revisions.Change {
 
 	if r.Description != cmp.Description {
 		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

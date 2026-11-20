@@ -22,6 +22,11 @@ type Ref struct {
 	// (e.g. "corteza::compose:module/*/*"). Resolved by fanning out to all
 	// in-scope nodes of the kind, not a single target.
 	Wildcard bool
+
+	// Path locates the reference inside the resource that holds it, in the
+	// dotted form that resource's SetValue takes (Blocks.0.Options.ModuleID);
+	// empty when it cannot be written back in place.
+	Path string `json:"-"`
 }
 
 // Kind constants mirror *ResourceType constants in {compose,system,automation}/types/resources.gen.go.
@@ -42,6 +47,7 @@ const (
 	KindKnowledgeBase        = "corteza::system:knowledge-base"
 	KindAgent                = "corteza::system:agent"
 	KindChatbot              = "corteza::system:chatbot"
+	KindApplication          = "corteza::system:application"
 	KindRole                 = "corteza::system:role"
 	KindTemplate             = "corteza::system:template"
 )
@@ -55,6 +61,7 @@ const (
 	ReasonPageAutomation      = "page-automation"
 	ReasonPageAgent           = "page-agent"
 	ReasonPageChatbot         = "page-chatbot"
+	ReasonPageApplication     = "page-application"
 	ReasonPageNavigation      = "page-navigation"
 	ReasonChartModule         = "chart-module"
 	ReasonTriggerModule       = "trigger-module"
@@ -63,6 +70,7 @@ const (
 	ReasonAgentLlmProvider    = "agent-llm-provider"
 	ReasonAgentAutomation     = "agent-automation"
 	ReasonAgentModule         = "agent-module"
+	ReasonAgentNamespace      = "agent-namespace"
 	ReasonChatbotAgent        = "chatbot-agent"
 	ReasonChatbotAutomation   = "chatbot-automation"
 	ReasonKnowledgeBaseModule = "knowledge-base-module"
@@ -70,6 +78,7 @@ const (
 	ReasonStepConnection      = "step-connection"
 	ReasonRoleRbac            = "role-rbac"
 	ReasonUserRole            = "user-role"
+	ReasonApplicationModule   = "application-module"
 )
 
 func Make(kind string, id uint64, reason string) Ref {
@@ -106,6 +115,15 @@ func Append(out []Ref, rr ...Ref) []Ref {
 		out = append(out, r)
 	}
 	return out
+}
+
+// At returns the reference located at path; see Ref.Path.
+func (r Ref) At(path string) Ref {
+	if r.IsEmpty() {
+		return r
+	}
+	r.Path = path
+	return r
 }
 
 func (r Ref) Kind() string {

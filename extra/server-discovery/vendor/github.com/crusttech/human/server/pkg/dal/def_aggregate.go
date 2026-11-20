@@ -138,7 +138,7 @@ func (def *Aggregate) init(ctx context.Context, src Iterator) (exec *aggregate, 
 
 	// Index source attributes for group/aggregate definition validation
 	srcAttrs := indexAttrs(def.SourceAttributes...)
-	pp := newQlParser(func(ident ql.Ident) (_ ql.Ident, err error) {
+	pp := newQlParserFor(func(ident string) bool { return srcAttrs[ident] }, func(ident ql.Ident) (_ ql.Ident, err error) {
 		if _, ok := srcAttrs[ident.Value]; !ok {
 			return ident, fmt.Errorf("unknown attribute %s", ident.Value)
 		}

@@ -15,7 +15,7 @@ type (
 	//  1) underlying store (and dialect)
 	//  2) value codec (raw, json ...)
 	//
-	// It is always Human ID
+	// It is always @Human ID
 	TypeID struct {
 		GeneratedByStore bool
 		Nullable         bool

@@ -37,7 +37,6 @@ type (
 		PerPage   int          `json:"perPage"`
 
 		Selectable       bool              `json:"selectable"`
-		SelectMode       string            `json:"selectMode"`
 		SelectionButtons []SelectionButton `json:"selectionButtons"`
 
 		Editable                      bool         `json:"editable"`
@@ -51,7 +50,6 @@ type (
 		BulkRecordEditEnabled         bool         `json:"bulkRecordEditEnabled"`
 		OpenRecordInEditMode          bool         `json:"openRecordInEditMode"`
 
-		HideHeader                  bool `json:"hideHeader"`
 		HideAddButton               bool `json:"hideAddButton"`
 		HideImportButton            bool `json:"hideImportButton"`
 		HideConfigureFieldsButton   bool `json:"hideConfigureFieldsButton"`
@@ -124,9 +122,11 @@ type (
 		RecordSelectorShowAddRecordButton    bool             `json:"recordSelectorShowAddRecordButton"`
 		RecordSelectorDisplayOption          string           `json:"recordSelectorDisplayOption"`
 		RecordSelectorAddRecordDisplayOption string           `json:"recordSelectorAddRecordDisplayOption"`
+		OpenRecordInEditMode                 bool             `json:"openRecordInEditMode"`
 		ReferenceField                       string           `json:"referenceField"`
 		ReferenceModuleID                    string           `json:"referenceModuleID"`
 		InlineRecordEditEnabled              bool             `json:"inlineRecordEditEnabled"`
+		InlineRecordEditAllowAddField        bool             `json:"inlineRecordEditAllowAddField"`
 		InlineRecordCopyEnabled              bool             `json:"inlineRecordCopyEnabled"`
 		HorizontalFieldLayoutEnabled         bool             `json:"horizontalFieldLayoutEnabled"`
 		RecordFieldLayoutOption              string           `json:"recordFieldLayoutOption"`
@@ -149,21 +149,22 @@ type (
 
 	AutomationBlockOptions struct {
 		Buttons       []AutomationButton `json:"buttons"`
-		Sealed        bool               `json:"sealed"`
 		MagnifyOption string             `json:"magnifyOption"`
 	}
 
 	// A button runs one of three things: AutomationID for a TAQ, WorkflowID for
 	// a workflow with an onManual trigger, or Script for a Corredor script.
 	AutomationButton struct {
-		Label        string `json:"label"`
-		Enabled      bool   `json:"enabled"`
-		ResourceType string `json:"resourceType"`
-		Script       string `json:"script"`
-		WorkflowID   string `json:"workflowID"`
-		AutomationID string `json:"automationID"`
-		StepID       string `json:"stepID"`
-		Variant      string `json:"variant"`
+		Label         string `json:"label"`
+		Enabled       bool   `json:"enabled"`
+		ResourceType  string `json:"resourceType"`
+		Script        string `json:"script"`
+		WorkflowID    string `json:"workflowID"`
+		AutomationID  string `json:"automationID"`
+		StepID        string `json:"stepID"`
+		TriggerHandle string `json:"triggerHandle"`
+		ScriptType    string `json:"scriptType"`
+		Variant       string `json:"variant"`
 	}
 
 	ContentBlockOptions struct {
@@ -176,6 +177,44 @@ type (
 		Src string `json:"src"`
 		// A record field holding the URL, for an iframe on a record page.
 		SrcField string `json:"srcField"`
+	}
+
+	// A custom HTML block: a custom application's page, named by
+	// ApplicationID, or one of its own in Source, which reads the page's own
+	// namespace: Modules by handle, and Writes, those of them it may change.
+	CustomBlockOptions struct {
+		ApplicationID string   `json:"applicationID"`
+		Source        string   `json:"source"`
+		Modules       []string `json:"modules"`
+		// Each module handle beside its ID in the page's namespace. The server
+		// sets it when the page is stored; what is sent is replaced.
+		ModuleIDs map[string]string `json:"moduleIDs"`
+		Writes    []string          `json:"writes"`
+		// The modules of Modules it may also delete records from.
+		Deletes []string `json:"deletes"`
+		// Exact https origins the page may load scripts, styles, fonts and
+		// images from, besides cdnjs. On a page of a project, only hosts of the
+		// version's approved content delivery networks.
+		Origins []string `json:"origins"`
+		// Handles of the workflows and TAQs the page may run.
+		Automations []string `json:"automations"`
+		// Handles of the chatbots the page may open.
+		Chatbots []string `json:"chatbots"`
+		// When the viewer is asked before the page changes records, deletes
+		// them or runs automations: "once" per open page (the default),
+		// "always" before every call, or "never".
+		AskWrites      string `json:"askWrites"`
+		AskDeletes     string `json:"askDeletes"`
+		AskAutomations string `json:"askAutomations"`
+		// Whether the viewer is warned before a link opens another site:
+		// "always" (the default) or "never".
+		AskLinks string `json:"askLinks"`
+		// Whether a link in the page opens when clicked; off, links do nothing.
+		Links bool `json:"links"`
+		// Settings of the author's own, handed to the page as
+		// human.context().params, so one page serves several blocks.
+		Params        map[string]any `json:"params"`
+		MagnifyOption string         `json:"magnifyOption"`
 	}
 
 	FileBlockOptions struct {
@@ -238,6 +277,7 @@ type (
 	}
 
 	NavigationDropdown struct {
+		Label string                   `json:"label"`
 		Items []NavigationDropdownItem `json:"items"`
 	}
 
@@ -280,16 +320,18 @@ type (
 
 	GeometryBlockOptions struct {
 		RefreshOptions
-		DefaultView   string         `json:"defaultView"`
-		Center        []float64      `json:"center"`
-		Feeds         []GeometryFeed `json:"feeds"`
-		ZoomStarting  int            `json:"zoomStarting"`
-		ZoomMin       int            `json:"zoomMin"`
-		ZoomMax       int            `json:"zoomMax"`
-		Bounds        [][]float64    `json:"bounds"`
-		LockBounds    bool           `json:"lockBounds"`
-		DisplayOption string         `json:"displayOption"`
-		HideGeoSearch bool           `json:"hideGeoSearch"`
+		Center               []float64      `json:"center"`
+		Feeds                []GeometryFeed `json:"feeds"`
+		ZoomStarting         int            `json:"zoomStarting"`
+		ZoomMin              int            `json:"zoomMin"`
+		ZoomMax              int            `json:"zoomMax"`
+		Bounds               [][]float64    `json:"bounds"`
+		LockBounds           bool           `json:"lockBounds"`
+		DisplayOption        string         `json:"displayOption"`
+		OpenRecordInEditMode bool           `json:"openRecordInEditMode"`
+		// Unset reads as on, as for a record list.
+		EnableRecordPageNavigation bool `json:"enableRecordPageNavigation"`
+		HideGeoSearch              bool `json:"hideGeoSearch"`
 	}
 
 	GeometryFeed struct {
@@ -312,6 +354,7 @@ type (
 		AllowedAgentIDs []string `json:"allowedAgentIDs"`
 		DefaultAgentID  string   `json:"defaultAgentID"`
 		AutoResume      bool     `json:"autoResume"`
+		RefreshOptions
 	}
 
 	SocialFeedBlockOptions struct {
@@ -347,6 +390,7 @@ type (
 	MetricValueStyle struct {
 		Color           string `json:"color"`
 		BackgroundColor string `json:"backgroundColor"`
+		FontSize        string `json:"fontSize"`
 	}
 
 	// Shows the change against the same metric one period ago.
@@ -376,6 +420,8 @@ type (
 		ShowProgress bool                `json:"showProgress"`
 		Variant      string              `json:"variant"`
 		Thresholds   []ProgressThreshold `json:"thresholds"`
+		Striped      bool                `json:"striped"`
+		Animated     bool                `json:"animated"`
 	}
 
 	ProgressBlockOptions struct {
@@ -397,15 +443,20 @@ type (
 		AttachmentField string `json:"attachmentField"`
 		ReactionsField  string `json:"reactionsField"`
 		SortDirection   string `json:"sortDirection"`
+		Mentions        bool   `json:"mentions"`
+		MentionEmails   bool   `json:"mentionEmails"`
 	}
 
 	CalendarBlockOptions struct {
 		RefreshOptions
-		DefaultView        string         `json:"defaultView"`
-		Feeds              []CalendarFeed `json:"feeds"`
-		Header             CalendarHeader `json:"header"`
-		Locale             string         `json:"locale"`
-		EventDisplayOption string         `json:"eventDisplayOption"`
+		DefaultView          string         `json:"defaultView"`
+		Feeds                []CalendarFeed `json:"feeds"`
+		Header               CalendarHeader `json:"header"`
+		Locale               string         `json:"locale"`
+		EventDisplayOption   string         `json:"eventDisplayOption"`
+		OpenRecordInEditMode bool           `json:"openRecordInEditMode"`
+		// Unset reads as on, as for a record list.
+		EnableRecordPageNavigation bool `json:"enableRecordPageNavigation"`
 	}
 
 	CalendarHeader struct {
@@ -445,15 +496,18 @@ type (
 		Filter                 string `json:"filter"`
 		DisplayOption          string `json:"displayOption"`
 		AddRecordDisplayOption string `json:"addRecordDisplayOption"`
+		HideAddButton          bool   `json:"hideAddButton"`
+		OpenRecordInEditMode   bool   `json:"openRecordInEditMode"`
+		// Unset reads as on, as for a record list.
+		EnableRecordPageNavigation bool `json:"enableRecordPageNavigation"`
 	}
 
 	ChatbotInboxBlockOptions struct {
-		ChatbotIDs    []string `json:"chatbotIDs"`
-		StatusFilter  []string `json:"statusFilter"`
-		RefreshRate   int      `json:"refreshRate"`
-		ShowRefresh   bool     `json:"showRefresh"`
-		AutoOpenFirst bool     `json:"autoOpenFirst"`
-		ShowFilter    bool     `json:"showFilter"`
+		ChatbotIDs   []string `json:"chatbotIDs"`
+		StatusFilter []string `json:"statusFilter"`
+		RefreshOptions
+		AutoOpenFirst bool `json:"autoOpenFirst"`
+		ShowFilter    bool `json:"showFilter"`
 	}
 )
 
@@ -492,6 +546,7 @@ var PageBlockOptionSchemas = map[string]any{
 	"RecordOrganizer": RecordOrganizerBlockOptions{},
 	"ChatbotInbox":    ChatbotInboxBlockOptions{ChatbotIDs: []string{}, StatusFilter: []string{}},
 	"IFrame":          IFrameBlockOptions{},
+	"Custom":          CustomBlockOptions{Modules: []string{}, ModuleIDs: map[string]string{}, Writes: []string{}, Deletes: []string{}, Origins: []string{}, Automations: []string{}, Chatbots: []string{}, Params: map[string]any{}},
 	"File":            FileBlockOptions{Attachments: []string{}},
 	"Navigation": NavigationBlockOptions{NavigationItems: []NavigationItem{{
 		Options: NavigationItemOptions{

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"github.com/PaesslerAG/gval"
@@ -279,6 +280,13 @@ var (
 			},
 			OutTypeUnknown: true,
 		},
+
+		"list": {
+			Handler: func(args ...string) string {
+				return fmt.Sprintf("[%s]", strings.Join(args, ", "))
+			},
+			OutTypeUnknown: true,
+		},
 	}
 )
 
@@ -364,9 +372,15 @@ func newGval(e string) (gval.Evaluable, error) {
 }
 
 func newQlParser(onIdent ...ql.IdentHandler) *ql.Parser {
+	return newQlParserFor(nil, onIdent...)
+}
+
+// newQlParserFor is newQlParser for a source whose attributes has reports:
+// an ident naming one of them keeps its name instead of an alias's.
+func newQlParserFor(has func(string) bool, onIdent ...ql.IdentHandler) *ql.Parser {
 	pp := ql.NewParser()
 	pp.OnIdent = func(ident ql.Ident) (_ ql.Ident, err error) {
-		ident.Value = NormalizeAttrNames(ident.Value)
+		ident.Value = NormalizeAttrNamesFor(ident.Value, has)
 
 		for _, oi := range onIdent {
 			ident, err = oi(ident)
@@ -418,7 +432,7 @@ func (c converterGval) convert(n *ast.ASTNode) (_ string, err error) {
 	case n.Value != nil:
 		// @todo I don't think this is quite ok, but it works for now so it'll do for now
 		if n.Value.V.Type() == "String" {
-			return fmt.Sprintf("\"%v\"", n.Value.V.Get()), nil
+			return strconv.Quote(fmt.Sprintf("%v", n.Value.V.Get())), nil
 		}
 		return fmt.Sprintf("%v", n.Value.V.Get()), nil
 	}
