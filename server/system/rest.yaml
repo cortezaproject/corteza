@@ -4569,6 +4569,7 @@ endpoints:
           post:
             - { type: string, name: body, title: 'Message text; may be empty when files are sent' }
             - { type: '[]string', name: attachmentID, title: 'IDs of the caller''s files uploaded to this room, at most 10' }
+            - { type: uint64, name: replyTo, title: 'The message in this room this one replies to' }
       - name: messageUpdate
         method: PUT
         title: Edit a message the caller wrote

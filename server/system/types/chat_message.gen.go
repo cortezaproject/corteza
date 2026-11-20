@@ -33,6 +33,7 @@ type (
 		Mentioned   []string            `json:"mentioned,omitempty"`
 		Attachments []ChatAttachment    `json:"attachments,omitempty"`
 		Assistant   *ChatAssistantReply `json:"assistant,omitempty"`
+		ReplyTo     string              `json:"replyTo,omitempty"`
 	}
 
 	ChatAssistantReply struct {
@@ -170,6 +171,10 @@ func (r ChatMessageMeta) Diff(cmp *ChatMessageMeta) []*revisions.Change {
 			c.Key = "assistant." + c.Key
 			out = append(out, c)
 		}
+	}
+
+	if r.ReplyTo != cmp.ReplyTo {
+		out = append(out, &revisions.Change{Key: "replyTo", Old: []any{cmp.ReplyTo}, New: []any{r.ReplyTo}})
 	}
 
 	return out

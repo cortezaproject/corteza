@@ -11403,7 +11403,7 @@ export default class System {
 
   // Post a message to a room
   async chatMessageCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { roomID, body, attachmentID } = (a as KV) || {}
+    const { roomID, body, attachmentID, replyTo } = (a as KV) || {}
     if (!roomID) {
       throw Error('field roomID is empty')
     }
@@ -11417,6 +11417,7 @@ export default class System {
     cfg.data = {
       body,
       attachmentID,
+      replyTo,
     }
     return this.api()
       .request(cfg)

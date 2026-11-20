@@ -120,6 +120,7 @@ new:
   tooMany: A private conversation holds at most {max} other people. Start a room for a larger group.
 thread:
   announce: 'New message from {name}: {text}'
+  cancelReply: Cancel the reply
   changeFailed: That could not be saved. Try again.
   delete: Delete message
   deleteConfirm: Delete this message for everyone? Its text is gone for good.
@@ -143,6 +144,9 @@ thread:
   reactedBy: '{names} reacted with {emoji}'
   reactSearch: Search emoji
   readBy: 'Read by {names}'
+  reply: Reply
+  replyGo: 'Show the message from {name} this replies to'
+  replyingTo: Replying to
   start: This is the start of the conversation.
   today: Today
   yesterday: Yesterday

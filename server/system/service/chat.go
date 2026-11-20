@@ -645,14 +645,58 @@ func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) ([]*ty
 	for _, v := range out {
 		v.Reactions = byMessage[v.ID].Groups()
 	}
+	if err = svc.quote(ctx, f.RoomID, out); err != nil {
+		return nil, f, err
+	}
 	return out, f, nil
+}
+
+// quote gives each reply among views the message it answers, as it is now.
+func (svc *chat) quote(ctx context.Context, roomID uint64, views []*types.ChatMessageView) error {
+	var ids []uint64
+	for _, v := range views {
+		if id, _ := strconv.ParseUint(v.Meta.ReplyTo, 10, 64); id != 0 {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	set, _, err := store.SearchChatMessages(ctx, svc.store, types.ChatMessageFilter{RoomID: roomID, ChatMessageID: ids, Deleted: filter.StateInclusive})
+	if err != nil {
+		return err
+	}
+	byID := map[uint64]*types.ChatMessage{}
+	for _, m := range set {
+		byID[m.ID] = m
+	}
+	for _, v := range views {
+		if id, _ := strconv.ParseUint(v.Meta.ReplyTo, 10, 64); id != 0 {
+			v.Quote = chatQuoteOf(byID[id])
+		}
+	}
+	return nil
 }
 
 // Post adds a message to a room; anyone in it may. The message takes the
 // room's next seq, and its author has read up to it. It carries the files
 // named, which the author uploaded to this room and has not sent; text or
 // files, it needs one of them.
-func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmentIDs ...uint64) (res *types.ChatMessage, err error) {
+func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmentIDs ...uint64) (*types.ChatMessage, error) {
+	return svc.post(ctx, roomID, 0, body, attachmentIDs...)
+}
+
+// Reply is Post for a message that answers replyTo, a message in the same
+// room that is not deleted. Whoever wrote that one is told as a mention is,
+// unless it is the replier, someone no longer in the room, or the assistant.
+func (svc *chat) Reply(ctx context.Context, roomID, replyTo uint64, body string, attachmentIDs ...uint64) (*types.ChatMessage, error) {
+	if replyTo == 0 {
+		return nil, ChatErrReplyNotFound()
+	}
+	return svc.post(ctx, roomID, replyTo, body, attachmentIDs...)
+}
+
+func (svc *chat) post(ctx context.Context, roomID, replyTo uint64, body string, attachmentIDs ...uint64) (res *types.ChatMessage, err error) {
 	var (
 		aProps   = (&chatActionProps{}).setRoom(chatAskedFor(roomID))
 		r        *types.ChatRoom
@@ -660,6 +704,8 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 		fresh    []uint64
 		everyone bool
 		asks     bool
+		original *types.ChatMessage
+		replied  uint64
 	)
 
 	err = func() error {
@@ -691,6 +737,11 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 		if len(attachmentIDs) > types.ChatMaxAttachments {
 			return ChatErrTooManyFiles()
 		}
+		if replyTo != 0 {
+			if original, err = svc.replyOf(ctx, r.ID, replyTo); err != nil {
+				return err
+			}
+		}
 
 		res = &types.ChatMessage{
 			ID:        nextID(),
@@ -701,6 +752,9 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 			CreatedBy: me,
 		}
 		aProps.setMessageID(res.ID)
+		if original != nil {
+			res.Meta.ReplyTo = strconv.FormatUint(original.ID, 10)
+		}
 
 		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
 			// the room's row is locked from here to the commit, so two posts
@@ -718,6 +772,9 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 				return ChatErrNotFound()
 			}
 			fresh, everyone = svc.chatMentions(res, people)
+			if replied = chatRepliedTo(original, me, people, fresh, everyone); replied != 0 {
+				fresh = append(fresh, replied)
+			}
 			noteMentioned(res, fresh, everyone)
 			asks = svc.asksAssistant(res, false)
 			if err = store.CreateChatMessage(ctx, s, res); err != nil {
@@ -734,15 +791,67 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 		return nil, err
 	}
 
-	svc.send(ctx, chatEventMessage, map[string]any{
+	event := map[string]any{
 		"roomID":  strconv.FormatUint(r.ID, 10),
 		"message": res,
-	}, chatUserIDs(people)...)
-	svc.tellMentioned(ctx, r, res, fresh, everyone)
+	}
+	if q := chatQuoteOf(original); q != nil {
+		event["quote"] = q
+	}
+	svc.send(ctx, chatEventMessage, event, chatUserIDs(people)...)
+	svc.tellMentioned(ctx, r, res, fresh, everyone, replied)
 	if asks {
 		svc.askAssistant(ctx, r, res)
 	}
 	return res, nil
+}
+
+// replyOf is the message in room roomID a reply answers; one deleted, or in
+// another room, cannot be replied to.
+func (svc *chat) replyOf(ctx context.Context, roomID, messageID uint64) (*types.ChatMessage, error) {
+	m, err := store.LookupChatMessageByID(ctx, svc.store, messageID)
+	if errors.IsNotFound(err) {
+		return nil, ChatErrReplyNotFound()
+	} else if err != nil {
+		return nil, err
+	}
+	if m.RoomID != roomID || m.DeletedAt != nil {
+		return nil, ChatErrReplyNotFound()
+	}
+	return m, nil
+}
+
+// chatRepliedTo is who a reply to original tells, beside those it mentions:
+// the person who wrote it, while in the room, unless that is the replier,
+// the message is the assistant's answer, or everyone is called on anyway.
+func chatRepliedTo(original *types.ChatMessage, me uint64, people types.ChatMemberSet, fresh []uint64, everyone bool) uint64 {
+	if original == nil || everyone || original.Meta.Assistant != nil {
+		return 0
+	}
+	who := original.CreatedBy
+	if who == 0 || who == me || people.FindByUserID(who) == nil || slices.Contains(fresh, who) {
+		return 0
+	}
+	return who
+}
+
+// chatQuoteOf is message m as a reply shows it: its text as it is now, none
+// once it was deleted.
+func chatQuoteOf(m *types.ChatMessage) *types.ChatQuote {
+	if m == nil {
+		return nil
+	}
+	q := &types.ChatQuote{MessageID: m.ID, CreatedBy: m.CreatedBy}
+	if m.Meta.Assistant != nil {
+		q.Assistant = m.Meta.Assistant.Name
+	}
+	if m.DeletedAt != nil {
+		q.Deleted = true
+		return q
+	}
+	q.Body = m.Body
+	q.Attachments = len(m.Meta.Attachments)
+	return q
 }
 
 // Edit replaces what a message says; only the person who wrote it may, while
@@ -794,7 +903,7 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 			svc.logMentionNotice(res, err)
 			return res, nil
 		}
-		svc.tellMentioned(ctx, r, res, fresh, everyone)
+		svc.tellMentioned(ctx, r, res, fresh, everyone, 0)
 		if asks {
 			svc.askAssistant(ctx, r, res)
 		}

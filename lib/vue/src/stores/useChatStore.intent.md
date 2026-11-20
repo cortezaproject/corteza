@@ -67,6 +67,12 @@ section.
   opened while the tab is hidden is read when the tab shows.
   `markRead` is a no-op when nothing is unread, and a failed one is put right
   by the next room list.
+- `post` takes the message it replies to (`replyTo`); the message shown at
+  once quotes it from the thread, and keeps that quote once sent. A
+  realtime message carries its `quote` beside it. A message edited or
+  deleted changes the quote of every reply to it held (`quoteOf`), and an
+  edit of a reply keeps its quote. `loadUntil` reads older pages, ten at
+  most, until a message is held.
 - While a room shows read receipts (`readReceipts`), its members carry how
   far each has read (`lastReadSeq`), moved forward only: by a `chatRead`
   naming someone else (`userID`), and by a message they write. A `chatRead`

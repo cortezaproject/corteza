@@ -7,6 +7,8 @@ import {
   listNames,
   messagePreview,
   otherMemberIDs,
+  mentionsReader,
+  quoteExcerpt,
   readReceipts,
   roomTitle,
   textToHTML,
@@ -170,5 +172,48 @@ describe('readReceipts', () => {
   it('shows nothing in a room that hides receipts', () => {
     const room = { readReceipts: false, members: [reader('2', 6)] }
     expect(readReceipts(room, messages, '1')).toEqual({})
+  })
+})
+
+describe('quoteExcerpt', () => {
+  it("says the original's text, its files, or nothing once deleted", () => {
+    expect(quoteExcerpt({ body: '<p>Draft is <b>up</b></p><p>Look</p>' })).toBe('Draft is up Look')
+    expect(quoteExcerpt({ body: '', attachments: 2 }, n => `${n} files`)).toBe('📎 2 files')
+    expect(quoteExcerpt({ body: '<p>gone</p>', deleted: true })).toBe('')
+  })
+
+  it("reads an assistant's Markdown as text", () => {
+    expect(quoteExcerpt({ assistant: '@Human', body: '**Plan**: see [the doc](/x) `now`' })).toBe(
+      'Plan: see the doc now',
+    )
+    expect(quoteExcerpt({ assistant: '@Human', body: '<p>Hey! I am <b>here</b></p>' })).toBe(
+      'Hey! I am here',
+    )
+  })
+
+  it('cuts a long text at a word', () => {
+    const long = '<p>' + 'word '.repeat(60) + '</p>'
+    const out = quoteExcerpt({ body: long }, undefined, 22)
+    expect(out).toBe('word word word word…')
+  })
+})
+
+describe('mentionsReader and replies', () => {
+  it("calls on the reader in a reply to their message, not to an assistant's answer", () => {
+    expect(
+      mentionsReader({ createdBy: '2', body: '<p>ok</p>', quote: { createdBy: '1' } }, '1'),
+    ).toBe(true)
+    expect(
+      mentionsReader(
+        { createdBy: '2', body: '<p>ok</p>', quote: { createdBy: '1', assistant: '@Human' } },
+        '1',
+      ),
+    ).toBe(false)
+    expect(
+      mentionsReader({ createdBy: '2', body: '<p>ok</p>', quote: { createdBy: '3' } }, '1'),
+    ).toBe(false)
+    expect(
+      mentionsReader({ createdBy: '1', body: '<p>ok</p>', quote: { createdBy: '1' } }, '1'),
+    ).toBe(false)
   })
 })

@@ -281,6 +281,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-20"
     },
+    "client/web/unify/e2e/sections/messaging/replies.spec.ts": {
+      "h": "e03f77300fa7",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-20"
+    },
     "client/web/unify/e2e/sections/messaging/roles.spec.ts": {
       "h": "0fd6a7e8ee81",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -4737,9 +4742,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/avatar/CUserAvatar.vue": {
-      "h": "9588a0ca3cf4",
+      "h": "69a966bb2820",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-20"
     },
     "lib/vue/src/components/avatar/index.ts": {
       "h": "88b07eba4c4a",
@@ -5987,7 +5992,7 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "36dab24c8486",
+      "h": "add7d58b88ec",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
@@ -6007,12 +6012,12 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/rooms.test.ts": {
-      "h": "fe28c9249bb0",
+      "h": "44dbe41faed1",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/rooms.ts": {
-      "h": "67704cfd9b3f",
+      "h": "1cddd70bccca",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
@@ -6892,12 +6897,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/useChatStore.test.ts": {
-      "h": "62091d064dff",
+      "h": "028b0a2e8445",
       "doc": "lib/vue/src/stores/stores.intent.md",
       "t": "2026-11-20"
     },
     "lib/vue/src/stores/useChatStore.ts": {
-      "h": "cdcd3d056e9e",
+      "h": "46ea30fc700f",
       "doc": "lib/vue/src/stores/useChatStore.intent.md",
       "t": "2026-11-20"
     },

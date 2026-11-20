@@ -1728,7 +1728,8 @@
   "status": "string"
 },
   "durationMs": "int"
-}
+},
+  "replyTo": "string"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

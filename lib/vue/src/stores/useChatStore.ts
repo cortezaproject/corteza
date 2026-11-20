@@ -69,6 +69,20 @@ const errorType = (e: any): string =>
 
 // A message's emoji with userID's emoji put on (on) or taken off. An emoji
 // keeps its place; a new one goes last, and one nobody holds any more goes.
+// A message as a reply quotes it: who wrote it and what it says now, nothing
+// once it was deleted.
+export function quoteOf(m: any) {
+  const deleted = !!m?.deletedAt
+  return {
+    messageID: String(m?.messageID || ''),
+    createdBy: String(m?.createdBy || ''),
+    body: deleted ? '' : String(m?.body || ''),
+    deleted,
+    attachments: deleted ? 0 : m?.meta?.attachments?.length || 0,
+    assistant: m?.meta?.assistant?.name || '',
+  }
+}
+
 export function withReaction(groups: any[], emoji: string, userID: string, on: boolean): any[] {
   const out = (groups || []).map(g => ({ ...g, userIDs: [...(g.userIDs || [])] }))
   const i = out.findIndex(g => g.emoji === emoji)
@@ -224,6 +238,16 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
+  // Reads older pages until messageID is held, at most pages of them; whether
+  // it is held.
+  async function loadUntil(roomID: string, messageID: string, pages = 10): Promise<boolean> {
+    const held = () => thread(roomID).messages.some(m => String(m.messageID) === String(messageID))
+    for (let i = 0; !held() && i < pages; i++) {
+      if (!(await loadOlder(roomID))) break
+    }
+    return held()
+  }
+
   // Reads a room's latest page again: now, or once the load under way ends.
   function reread(roomID: string) {
     if (threads.value[roomID]?.loading) {
@@ -249,20 +273,28 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   // Posts a message, shown at once and settled when the server answers. It
-  // carries the files named, uploaded to the room beforehand (upload).
-  async function post(roomID: string, body: string, attachments: any[] = []) {
+  // carries the files named, uploaded to the room beforehand (upload), and
+  // replies to replyTo, a message held, when given.
+  async function post(roomID: string, body: string, attachments: any[] = [], replyTo = '') {
     const text = body.trim()
     if (!text && !attachments.length) return
     attachments.forEach(a => a?.localURL && localURLs.add(String(a.localURL)))
     const th = thread(roomID)
     const pendingID = `pending-${++pendingSeq}`
+    const answered = replyTo
+      ? th.messages.find(m => String(m.messageID) === String(replyTo))
+      : undefined
+    const quote = answered ? quoteOf(answered) : undefined
+    const meta: any = attachments.length ? { attachments } : {}
+    if (replyTo) meta.replyTo = String(replyTo)
     th.messages = [
       ...th.messages,
       {
         messageID: pendingID,
         roomID,
         body: text,
-        meta: attachments.length ? { attachments } : {},
+        meta,
+        quote,
         createdBy: me(),
         createdAt: new Date().toISOString(),
         pending: true,
@@ -273,10 +305,11 @@ export const useChatStore = defineStore('chat', () => {
         roomID,
         body: text,
         attachmentID: attachments.map(a => String(a.attachmentID)),
+        ...(replyTo ? { replyTo: String(replyTo) } : {}),
       })
       th.messages = mergeMessages(
         th.messages.filter(m => m.messageID !== pendingID),
-        [sent],
+        [quote ? { ...sent, quote } : sent],
       )
       noteMessage(roomID, sent)
     } catch (e) {
@@ -311,7 +344,14 @@ export const useChatStore = defineStore('chat', () => {
         const reactions = message.deletedAt
           ? []
           : (message.reactions ?? th.messages[i].reactions ?? [])
-        th.messages.splice(i, 1, { ...message, reactions })
+        const quote = message.quote ?? th.messages[i].quote
+        th.messages.splice(i, 1, { ...message, reactions, quote })
+      }
+      // the replies to it quote it as it now is
+      if (th.messages.some(m => m.quote && String(m.quote.messageID) === id)) {
+        th.messages = th.messages.map(m =>
+          m.quote && String(m.quote.messageID) === id ? { ...m, quote: quoteOf(message) } : m,
+        )
       }
     }
     const room = findRoom(roomID)
@@ -642,7 +682,7 @@ export const useChatStore = defineStore('chat', () => {
 
     // A message the thread does not hold is taken whatever its seq; only the
     // room's markers keep from moving back (noteMessage).
-    const message = v.message
+    const message = v.quote ? { ...v.message, quote: v.quote } : v.message
     if (!message?.messageID) return true
 
     const th = threads.value[roomID]
@@ -732,6 +772,7 @@ export const useChatStore = defineStore('chat', () => {
     thread,
     loadLatest,
     loadOlder,
+    loadUntil,
     post,
     discard,
     upload,

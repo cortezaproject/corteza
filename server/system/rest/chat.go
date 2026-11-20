@@ -39,6 +39,7 @@ type (
 		React(ctx context.Context, roomID, messageID uint64, emoji string) ([]*types.ChatReactionGroup, error)
 		Unreact(ctx context.Context, roomID, messageID uint64, emoji string) ([]*types.ChatReactionGroup, error)
 		Post(ctx context.Context, roomID uint64, body string, attachmentIDs ...uint64) (*types.ChatMessage, error)
+		Reply(ctx context.Context, roomID, replyTo uint64, body string, attachmentIDs ...uint64) (*types.ChatMessage, error)
 		Upload(ctx context.Context, roomID uint64, name string, size int64, fh io.ReadSeeker) (*types.ChatAttachment, error)
 		Discard(ctx context.Context, roomID, attachmentID uint64) error
 		OpenFile(ctx context.Context, roomID, attachmentID uint64, preview bool) (*types.ChatAttachment, io.ReadSeekCloser, error)
@@ -129,6 +130,9 @@ func (ctrl *Chat) MessageList(ctx context.Context, r *request.ChatMessageList) (
 }
 
 func (ctrl *Chat) MessageCreate(ctx context.Context, r *request.ChatMessageCreate) (interface{}, error) {
+	if r.ReplyTo != 0 {
+		return ctrl.svc.Reply(ctx, r.RoomID, r.ReplyTo, r.Body, payload.ParseUint64s(r.AttachmentID)...)
+	}
 	return ctrl.svc.Post(ctx, r.RoomID, r.Body, payload.ParseUint64s(r.AttachmentID)...)
 }
 

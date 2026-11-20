@@ -113,12 +113,15 @@ export function textToHTML(text: string, mentions: MentionPick[] = []): string {
     .join('')
 }
 
-// Whether a message calls on the reader: it names them, or everyone, and
-// someone else wrote it.
+// Whether a message calls on the reader: it names them, or everyone, or
+// replies to their message, and someone else wrote it.
 export function mentionsReader(message: any, me: string): boolean {
   if (!me || String(message?.createdBy) === me || message?.deletedAt) return false
   const ids = mentionIDs(String(message?.body || ''))
-  return ids.includes(me) || ids.includes(EVERYONE)
+  if (ids.includes(me) || ids.includes(EVERYONE)) return true
+  // a reply to the reader's own message, not to an assistant's answer
+  const q = message?.quote
+  return !!q && !q.assistant && String(q.createdBy) === me
 }
 
 // A message's rich text back as the plain text typed for it: a blank line
@@ -169,4 +172,26 @@ export function readReceipts(room: any, messages: any[], me: string): Record<str
     ;(out[String(at.messageID)] ||= []).push(userID)
   }
   return out
+}
+
+// What a reply's quote says of the message it answers: its text, an
+// assistant's Markdown as plain text, or its files when it has no text,
+// cut at a word to about max characters. Nothing for a deleted one.
+export function quoteExcerpt(
+  quote: any,
+  filesLabel?: (_count: number) => string,
+  max = 140,
+): string {
+  if (!quote || quote.deleted) return ''
+  const plain = messageText({ body: quote.body })
+  const raw = quote.assistant
+    ? plain.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>~|]/g, '')
+    : plain
+  const text = raw.replace(/\s+/g, ' ').trim()
+  const files = Number(quote.attachments) || 0
+  if (!text) return files ? `📎 ${filesLabel ? filesLabel(files) : files}` : ''
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`
 }

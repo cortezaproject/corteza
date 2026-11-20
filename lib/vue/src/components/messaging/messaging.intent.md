@@ -38,6 +38,7 @@ tests:
   - client/web/unify/e2e/sections/messaging/details.spec.ts
   - client/web/unify/e2e/sections/messaging/roles.spec.ts
   - client/web/unify/e2e/sections/messaging/emoji.spec.ts
+  - client/web/unify/e2e/sections/messaging/replies.spec.ts
   - client/web/unify/e2e/sections/messaging/receipts.spec.ts
 ---
 
@@ -72,7 +73,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   read as a run: the first names them, the rest are text only, with their
   time at the end of the row on hover. A row lights up under the pointer,
   on the drawer's surface and the page's ground alike. Every sent message
-  offers React, and the person's own also Edit and Delete, in a small bar at
+  offers React and Reply, and the person's own also Edit and Delete, in a small bar at
   the row's top end, on hover or keyboard focus. React opens `CEmojiPicker`
   in a popover, its emoji drawn larger (40 px squares). Under the text, each emoji on the message is a rounded pill
   with its count, the person's own tinted primary; clicking a pill adds or
@@ -80,7 +81,14 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   the row of pills on hover. Edit turns the text into a box in place (Enter saves, Esc
   cancels), ↑ in an empty message box edits their last message, and Delete
   asks in a popover first. An edited message ends with "(edited)", its time
-  on hover; a deleted one keeps its row as "Message deleted". While the room
+  on hover; a deleted one keeps its row as "Message deleted". Reply puts
+  "Replying to <name>" and the start of their message above the message box,
+  with ✕, until the message is sent (Esc lets it go too), and focuses the box.
+  A reply shows what it answers above its text, as that message is now: a
+  thin rule in the colour of its writer's face, their face and name, and the
+  start of what they wrote, or "Message deleted"; clicking it reads older
+  pages until the original is held, scrolls to it and lights it up for a
+  moment. While the room
   shows read receipts, every row ends in a lane holding the faces of who has
   read up to that message (`CAvatarStack`, `xs`, three and a count), named
   "Read by …" for a screen reader, and the hover actions sit left of that
@@ -179,7 +187,11 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   one as "📎 name" or "📎 n files"), typed text as the rich text a message is
   stored as (its web addresses as links, its picked mentions as chips) and
   back (for editing), whether a
-  message calls on the reader, day grouping, a file's type tag and size, and
+  message calls on the reader (it names them or everyone, or replies to
+  their message that is not an assistant's answer), a reply's quote as text
+  (`quoteExcerpt`: the original's text, an assistant's Markdown as plain
+  text, or its files, cut at a word near 140 characters), day grouping, a
+  file's type tag and size, and
   where each read receipt sits (`readReceipts`: the newest sent message at
   or before how far a person has read, never the reader's own, a person no
   longer active, or a place older than the first message held).

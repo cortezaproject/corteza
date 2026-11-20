@@ -187,6 +187,11 @@ type (
 		//
 		// IDs of the caller's files uploaded to this room, at most 10
 		AttachmentID []string
+
+		// ReplyTo POST parameter
+		//
+		// The message in this room this one replies to
+		ReplyTo uint64 `json:",string"`
 	}
 
 	ChatMessageUpdate struct {
@@ -1064,6 +1069,7 @@ func (r ChatMessageCreate) Auditable() map[string]interface{} {
 		"roomID":       r.RoomID,
 		"body":         r.Body,
 		"attachmentID": r.AttachmentID,
+		"replyTo":      r.ReplyTo,
 	}
 }
 
@@ -1080,6 +1086,11 @@ func (r ChatMessageCreate) GetBody() string {
 // Auditable returns all auditable/loggable parameters
 func (r ChatMessageCreate) GetAttachmentID() []string {
 	return r.AttachmentID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageCreate) GetReplyTo() uint64 {
+	return r.ReplyTo
 }
 
 // Fill processes request and fills internal variables
@@ -1110,6 +1121,12 @@ func (r *ChatMessageCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["replyTo"]; ok && len(val) > 0 {
+				r.ReplyTo, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -1133,6 +1150,13 @@ func (r *ChatMessageCreate) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		if val, ok := req.Form["replyTo"]; ok && len(val) > 0 {
+			r.ReplyTo, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{

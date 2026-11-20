@@ -3663,6 +3663,10 @@ paths:
                                 body:
                                     type: string
                                     description: Message text; may be empty when files are sent
+                                replyTo:
+                                    type: string
+                                    format: uint64
+                                    description: The message in this room this one replies to
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

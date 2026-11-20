@@ -183,6 +183,10 @@ errors:
     message: "the people in a private conversation cannot be changed; start a new one instead"
     severity: warning
 
+  - error: replyNotFound
+    message: "the message replied to is not in this room"
+    severity: warning
+
   - error: messageEmpty
     message: "a message needs some text or a file"
     severity: warning

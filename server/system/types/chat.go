@@ -46,11 +46,25 @@ type (
 		UserIDs []string `json:"userIDs"`
 	}
 
-	// ChatMessageView is a message with the emoji on it.
+	// ChatMessageView is a message with the emoji on it, and the message it
+	// replies to as that message is now.
 	ChatMessageView struct {
 		*ChatMessage
 
 		Reactions []*ChatReactionGroup `json:"reactions"`
+		Quote     *ChatQuote           `json:"quote,omitempty"`
+	}
+
+	// ChatQuote is the message a reply answers: who wrote it and its text as
+	// it is now, none once it was deleted.
+	ChatQuote struct {
+		MessageID   uint64 `json:"messageID,string"`
+		CreatedBy   uint64 `json:"createdBy,string"`
+		Body        string `json:"body"`
+		Deleted     bool   `json:"deleted,omitempty"`
+		Attachments int    `json:"attachments,omitempty"`
+		// The assistant's name, when the message is its answer.
+		Assistant string `json:"assistant,omitempty"`
 	}
 
 	// ChatRoomView is a room as one of its members sees it.

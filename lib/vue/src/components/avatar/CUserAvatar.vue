@@ -69,7 +69,7 @@ const props = withDefaults(
     withName?: boolean
     fallback?: string
     tooltip?: string
-    size?: 'sm' | 'lg'
+    size?: 'xs' | 'sm' | 'md' | 'lg'
     lift?: boolean
   }>(),
   {

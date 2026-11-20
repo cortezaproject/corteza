@@ -13,6 +13,8 @@ _chat_messageDefs: {
 		{name: "Attachments", slice: true, type: _chat_messageDefs.ChatAttachment, json: "attachments,omitempty"},
 		// Set on an assistant's answer, which no person wrote.
 		{name: "Assistant", ptr: true, type: _chat_messageDefs.ChatAssistantReply, json: "assistant,omitempty"},
+		// The message this one replies to, as a decimal ID.
+		{name: "ReplyTo", type: "string", json: "replyTo,omitempty"},
 	]}
 	// An assistant's answer to a message that tagged @Human: who answers, who
 	// asked, how far the run is and what it did on the way.

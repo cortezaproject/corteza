@@ -151,6 +151,7 @@
                   editingID === row.key || deletingID === row.key || reactingID === row.key
                     ? 'is-active'
                     : '',
+                  flashed === row.key ? 'is-flashed' : '',
                 ]"
                 :data-grouped="row.grouped || undefined"
                 :data-mentions-me="row.mentionsMe || undefined"
@@ -189,6 +190,42 @@
                       {{ row.time }}
                     </time>
                   </div>
+                  <!-- The message this one replies to, as it is now -->
+                  <button
+                    v-if="row.quote && !row.deleted"
+                    type="button"
+                    class="reply-quote"
+                    :style="row.quote.tone ? { '--reply-tone': row.quote.tone } : undefined"
+                    :aria-label="t('messaging.thread.replyGo', { name: row.quote.who })"
+                    data-testid="messaging-reply-quote"
+                    :data-reply-to="row.quote.messageID"
+                    @click="jumpTo(row.quote.messageID)"
+                  >
+                    <span class="flex items-center gap-1.5 text-xs font-semibold">
+                      <CIconTile
+                        v-if="row.quote.assistant"
+                        :icon="agentKind.icon"
+                        :hue="agentKind.hue"
+                        tile="soft"
+                        size="xs"
+                        class="!h-4 !w-4"
+                      />
+                      <CUserAvatar
+                        v-else
+                        :userID="row.quote.createdBy"
+                        size="xs"
+                        tooltip=""
+                        :lift="false"
+                      />
+                      {{ row.quote.who }}
+                    </span>
+                    <span
+                      class="reply-quote-text text-xs text-muted-color"
+                      :class="{ italic: row.quote.deleted }"
+                    >
+                      {{ row.quote.text }}
+                    </span>
+                  </button>
                   <div
                     v-if="row.deleted"
                     class="flex items-center gap-1.5 text-sm text-muted-color"
@@ -339,7 +376,7 @@
                 <time
                   v-if="row.grouped"
                   class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
-                  :class="row.canChange ? 'me-24' : row.canReact ? 'me-10' : ''"
+                  :class="row.canChange ? 'me-32' : row.canReact ? 'me-16' : ''"
                   :datetime="row.createdAt"
                 >
                   {{ row.time }}
@@ -378,6 +415,17 @@
                     v-tooltip.top="{ value: t('messaging.thread.react'), showDelay: 500 }"
                     data-testid="messaging-message-react"
                     @click="askReact($event, row)"
+                  />
+                  <Button
+                    icon="pi pi-reply"
+                    severity="secondary"
+                    variant="text"
+                    size="small"
+                    class="!h-7 !w-7"
+                    :aria-label="t('messaging.thread.reply')"
+                    v-tooltip.top="{ value: t('messaging.thread.reply'), showDelay: 500 }"
+                    data-testid="messaging-message-reply"
+                    @click="startReply(row)"
                   />
                   <Button
                     v-if="row.canChange"
@@ -426,7 +474,35 @@
         >
           {{ uploadsNotice }}
         </p>
+        <!-- What the next message replies to, until it is sent or let go -->
+        <div
+          v-if="replying"
+          class="flex items-baseline gap-2 px-4 text-xs"
+          data-testid="messaging-replying"
+          :data-reply-to="replying.messageID"
+        >
+          <span class="shrink-0 text-muted-color">
+            <i class="pi pi-reply me-1 text-[0.7rem]" aria-hidden="true" />
+            {{ t('messaging.thread.replyingTo') }}
+            <b class="font-semibold text-color">{{ replying.who }}</b>
+          </span>
+          <span class="min-w-0 flex-1 whitespace-normal break-words text-muted-color">
+            {{ replying.text }}
+          </span>
+          <Button
+            icon="pi pi-times"
+            severity="secondary"
+            variant="text"
+            size="small"
+            class="!h-6 !w-6 shrink-0"
+            :aria-label="t('messaging.thread.cancelReply')"
+            v-tooltip.top="{ value: t('messaging.thread.cancelReply'), showDelay: 500 }"
+            data-testid="messaging-replying-cancel"
+            @click="replying = null"
+          />
+        </div>
         <CChatComposer
+          ref="composer"
           inline
           attachable
           :files="uploads"
@@ -443,6 +519,7 @@
           :emojiSearchLabel="t('messaging.thread.reactSearch')"
           :emojiListLabel="t('messaging.thread.emojiList')"
           @send="send"
+          @keydown.esc="replying = null"
           @up="editLast"
           @attach="attach"
           @remove="removeUpload"
@@ -519,9 +596,14 @@ import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } fro
 import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
 import { sanitizeHtml } from '@planetcrust/human-js'
-import { useChatStore } from '../../stores/useChatStore'
+import { quoteOf, useChatStore } from '../../stores/useChatStore'
 import { useUserStore } from '../../stores/useUserStore'
-import { userAvatarPerson, userDisplayName, type AvatarPerson } from '../../utils/avatars'
+import {
+  userAvatarColors,
+  userAvatarPerson,
+  userDisplayName,
+  type AvatarPerson,
+} from '../../utils/avatars'
 import CAvatarStack from '../avatar/CAvatarStack.vue'
 import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
@@ -561,6 +643,7 @@ import {
   listNames,
   mentionsReader,
   messagePreview,
+  quoteExcerpt,
   readReceipts,
   roomTitle,
   textToHTML,
@@ -727,6 +810,8 @@ const rows = computed(() => {
       canReact: !deleted && !m.pending && !m.failed,
       reactions: deleted ? [] : reactionPills(m.reactions),
       attachments: deleted ? [] : m.meta?.attachments || [],
+      replyTo: String(m.meta?.replyTo || ''),
+      quote: m.quote ? quoteRow(m.quote) : null,
     }
   })
 })
@@ -1022,9 +1107,9 @@ onBeforeUnmount(() => {
 
 // --- Writing ---
 
-function post(body: string, attachments: any[] = []) {
+function post(body: string, attachments: any[] = [], replyTo = '') {
   // A message that fails stays on screen, marked, with Try again.
-  chat.post(props.roomID, body, attachments).catch(() => {})
+  chat.post(props.roomID, body, attachments, replyTo).catch(() => {})
   toEnd()
 }
 
@@ -1032,12 +1117,67 @@ function send(text: string, mentions: MentionPick[] = []) {
   const files = uploads.value.map(u => ({ ...u.attachment, localURL: u.previewURL }))
   uploads.value = []
   uploadsNotice.value = ''
-  post(text.trim() ? textToHTML(text, mentions) : '', files)
+  const replyTo = replying.value?.messageID || ''
+  replying.value = null
+  post(text.trim() ? textToHTML(text, mentions) : '', files, replyTo)
 }
 
-function retry(row: { key: string; body: string; attachments: any[] }) {
+function retry(row: { key: string; body: string; attachments: any[]; replyTo: string }) {
   chat.discard(props.roomID, row.key)
-  post(row.body, row.attachments)
+  post(row.body, row.attachments, row.replyTo)
+}
+
+// --- Replies ---
+
+// The message the next one replies to: who wrote it and what it says.
+const replying = ref<{ messageID: string; who: string; text: string } | null>(null)
+const composer = ref<any>(null)
+watch(
+  () => props.roomID,
+  () => (replying.value = null),
+)
+
+const filesCount = (count: number) => t('messaging.files.count', { count }, count)
+
+// A quote as a row shows it: who wrote the original, what it says now, and
+// the colour of their face for the rule beside it.
+function quoteRow(q: any) {
+  const createdBy = String(q.createdBy || '')
+  const user = q.assistant ? null : users.findByID(createdBy)
+  return {
+    messageID: String(q.messageID),
+    createdBy,
+    assistant: q.assistant || '',
+    who: q.assistant || (createdBy === me.value ? t('messaging.you') : personName(createdBy)),
+    text: q.deleted ? t('messaging.thread.deleted') : quoteExcerpt(q, filesCount),
+    deleted: !!q.deleted,
+    tone: user ? userAvatarColors(user).bgColor || '' : '',
+  }
+}
+
+function startReply(row: any) {
+  const held = th.value?.messages.find((m: any) => String(m.messageID) === row.key)
+  if (!held) return
+  const q = quoteRow(quoteOf(held))
+  // the line above the box takes room from the thread; its end stays in view
+  const stay = atEnd
+  replying.value = { messageID: q.messageID, who: row.assistant ? q.who : row.author, text: q.text }
+  if (stay) toEnd()
+  nextTick(() => composer.value?.$el?.querySelector('textarea')?.focus())
+}
+
+// Scrolls to a message, reading older pages to reach it, and lights it up.
+const flashed = ref('')
+async function jumpTo(messageID: string) {
+  if (!(await chat.loadUntil(props.roomID, messageID).catch(() => false))) return
+  await nextTick()
+  const el = scroller.value?.querySelector(`[data-message-id="${CSS.escape(messageID)}"]`)
+  if (!el) return
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  flashed.value = messageID
+  setTimeout(() => {
+    if (flashed.value === messageID) flashed.value = ''
+  }, 1600)
 }
 
 // --- Files for the next message ---
@@ -1306,6 +1446,39 @@ watch(
 </script>
 
 <style scoped>
+/* What a reply answers: a thin rule in the colour of its writer's face, their
+   name, and the start of what they wrote. */
+.reply-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: 0.1875rem 0.25rem;
+  padding-block: 0.125rem;
+  padding-inline: 0.625rem 0;
+  border: 0;
+  border-inline-start: 2px solid var(--reply-tone, var(--p-content-border-color));
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.reply-quote:hover .reply-quote-text {
+  color: var(--p-text-color);
+}
+.reply-quote:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+.reply-quote-text {
+  overflow-wrap: anywhere;
+}
+/* The message a quote was clicked for, lit for a moment. */
+.message-row.is-flashed {
+  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+  transition: background-color 0.6s;
+}
 /* Room for three read receipts and a count, so every row's text ends alike. */
 .receipts-lane {
   width: 3.5rem;

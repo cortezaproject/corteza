@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { createApp } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { mergeMessages, safeFileType, useChatStore, withReaction } from './useChatStore'
+import { mergeMessages, quoteOf, safeFileType, useChatStore, withReaction } from './useChatStore'
 
 const ME = '1'
 const OTHER = '2'
@@ -509,6 +509,80 @@ describe('useChatStore', () => {
     const store = storeWith({ chatRoomList })
     await store.resync()
     expect(chatRoomList).not.toHaveBeenCalled()
+  })
+
+  describe('replies', () => {
+    it('posts a reply with what it answers quoted at once and after', async () => {
+      const chatMessageCreate = vi.fn(async () => message(3, ME, { meta: { replyTo: '101' } }))
+      const store = await loaded({ chatMessageCreate })
+      const sending = store.post('10', ' <p>Read it</p> ', [], '101')
+      const pending = store.thread('10').messages.at(-1)
+      expect(pending.quote).toMatchObject({
+        messageID: '101',
+        createdBy: OTHER,
+        body: '<p>message 1</p>',
+      })
+      await sending
+      expect(chatMessageCreate).toHaveBeenCalledWith({
+        roomID: '10',
+        body: '<p>Read it</p>',
+        attachmentID: [],
+        replyTo: '101',
+      })
+      expect(store.thread('10').messages.at(-1)).toMatchObject({
+        messageID: '103',
+        quote: { messageID: '101' },
+      })
+    })
+
+    it('takes a quote that arrives with a message', async () => {
+      const store = await loaded()
+      store.handleRealtime({
+        '@type': 'chatMessage',
+        '@value': { roomID: '10', message: message(3), quote: { messageID: '101', body: 'x' } },
+      })
+      expect(store.thread('10').messages.at(-1).quote).toEqual({ messageID: '101', body: 'x' })
+    })
+
+    it('quotes the original as it is now, edited or deleted', async () => {
+      const store = await loaded()
+      store.handleRealtime({
+        '@type': 'chatMessage',
+        '@value': { roomID: '10', message: message(3), quote: quoteOf(message(1)) },
+      })
+      const change = (m: any) =>
+        store.handleRealtime({
+          '@type': 'chatMessageChanged',
+          '@value': { roomID: '10', message: m },
+        })
+      change(message(1, OTHER, { body: '<p>v2</p>', updatedAt: '2026-11-16T10:05:00Z' }))
+      expect(store.thread('10').messages.at(-1).quote.body).toBe('<p>v2</p>')
+      change(message(1, OTHER, { body: '', deletedAt: '2026-11-16T10:06:00Z' }))
+      expect(store.thread('10').messages.at(-1).quote).toMatchObject({ deleted: true, body: '' })
+
+      // an edit of the reply itself keeps its quote
+      change(message(3, OTHER, { body: '<p>edited</p>', updatedAt: '2026-11-16T10:07:00Z' }))
+      expect(store.thread('10').messages.at(-1).quote.deleted).toBe(true)
+    })
+
+    it('pages back until the original is held, and no further', async () => {
+      const chatMessageList = vi
+        .fn()
+        .mockResolvedValueOnce({ set: [message(1), message(2)], filter: { nextPage: 'older' } })
+        .mockResolvedValueOnce({
+          set: [message(0, OTHER, { messageID: '90' })],
+          filter: { nextPage: 'older2' },
+        })
+        .mockResolvedValueOnce({
+          set: [message(0, OTHER, { messageID: '80' })],
+          filter: { nextPage: 'older3' },
+        })
+      const store = await loaded({ chatMessageList })
+      expect(await store.loadUntil('10', '90')).toBe(true)
+      expect(chatMessageList).toHaveBeenCalledTimes(2)
+      expect(await store.loadUntil('10', '90')).toBe(true)
+      expect(chatMessageList).toHaveBeenCalledTimes(2)
+    })
   })
 
   describe('editing and deleting', () => {

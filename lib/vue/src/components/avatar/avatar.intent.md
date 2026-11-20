@@ -38,6 +38,7 @@ pills, comments, the topbar — draws it from here, never its own initials.
   `xs` and `sm` avatars overlap by 4px, larger ones by 8px.
 - `CUserAvatar` — a system user: given a `user`, or looked up by `userID` in
   `useUserStore` and fetched when not cached; `name` stands in meanwhile.
+  `size` is `CAvatar`'s.
   `CUserAvatar.gallery.ts` is its block gallery entry (`components/gallery.ts`).
   `with-name` writes the name beside the picture and shows `fallback` when
   there is no user. It puts no white-space rule on the name: the cell around

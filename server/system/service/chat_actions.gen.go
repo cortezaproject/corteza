@@ -1364,6 +1364,39 @@ func ChatErrPrivateIsFixed(mm ...*chatActionProps) *errors.Error {
 	return e
 }
 
+// ChatErrReplyNotFound returns "system:chat-room.replyNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrReplyNotFound(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the message replied to is not in this room", nil),
+
+		errors.Meta("type", "replyNotFound"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.replyNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatErrMessageEmpty returns "system:chat-room.messageEmpty" as *errors.Error
 //
 // This function is auto-generated.

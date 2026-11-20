@@ -83,8 +83,9 @@ func noteMentioned(m *types.ChatMessage, fresh []uint64, everyone bool) {
 // in, and queues
 // the mention email while mention emails are on. The bell is the room's to
 // give, so it is written here rather than through the notification service,
-// which lets people notify only those they may assign.
-func (svc *chat) tellMentioned(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage, to []uint64, everyone bool) {
+// which lets people notify only those they may assign. The person replied
+// to, replied, is told it was a reply.
+func (svc *chat) tellMentioned(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage, to []uint64, everyone bool, replied uint64) {
 	if len(to) == 0 || r == nil || m == nil {
 		return
 	}
@@ -120,6 +121,10 @@ func (svc *chat) tellMentioned(ctx context.Context, r *types.ChatRoom, m *types.
 	emailed := svc.settings == nil || !svc.settings.Notification.MentionEmailsDisabled
 
 	for _, id := range to {
+		title := title
+		if id == replied {
+			title = fmt.Sprintf("%s replied to you in %s", author, place)
+		}
 		n := &types.Notification{
 			ID:        nextID(),
 			TenantID:  r.TenantID,
