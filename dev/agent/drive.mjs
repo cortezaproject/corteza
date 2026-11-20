@@ -566,6 +566,20 @@ export async function run({
 
     const page = await context.newPage()
 
+    // A due reminder of the user the database was cloned with, and the boot
+    // splash, sit over the page and take its clicks: the reminder is closed
+    // (closing only hides it) and the splash waited out, whenever one is in
+    // the way of an action.
+    await page.addLocatorHandler(
+      page.locator('[data-toast-stack] [data-toast="reminder"]').first(),
+      async toast => {
+        await toast.locator('[data-toast-close]').click()
+      },
+    )
+    await page.addLocatorHandler(page.locator('[data-test-id="boot-splash"]'), async splash => {
+      await splash.waitFor({ state: 'detached', timeout: 15000 })
+    })
+
     const state = {
       dialog: null,
       problems: [],

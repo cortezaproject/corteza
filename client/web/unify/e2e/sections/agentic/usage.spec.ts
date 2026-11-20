@@ -1,4 +1,4 @@
-import { BASE_URL, contextAs, expect, test } from '../../fixtures'
+import { BASE_URL, closeToastsInTheWay, contextAs, expect, splashGone, test } from '../../fixtures'
 
 type Page = import('@playwright/test').Page
 const testId = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`)
@@ -63,9 +63,11 @@ test.describe.serial('agent usage', () => {
   })
 
   test('an editor sees the totals, the chart and the tables', async ({ page }) => {
+    await closeToastsInTheWay(page)
     await page.goto(`${BASE_URL}/agentic/${agentID}/edit`)
     const view = page.locator('[data-editor-sections-view="usage"]')
     await expect(view).toBeVisible({ timeout: 30000 })
+    await splashGone(page)
     await view.click()
 
     await expect(testId(page, 'token-usage-totals')).toBeVisible()

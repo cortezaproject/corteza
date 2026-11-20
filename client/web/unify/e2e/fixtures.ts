@@ -144,10 +144,14 @@ export const closeToastsInTheWay = (page: Page) =>
     await toast.locator('[data-toast-close]').click()
   })
 
+// The start-up splash over a page that has booted, gone.
+export const splashGone = (page: Page) =>
+  page.locator('[data-test-id="boot-splash"]').waitFor({ state: 'detached', timeout: 15000 })
+
 // A screenshot of the page once the start-up splash over it has gone.
 export const shot = async (page: Page, name: string) => {
   if (!process.env.SHOT_DIR) return
-  await page.locator('[data-test-id="boot-splash"]').waitFor({ state: 'detached', timeout: 15000 })
+  await splashGone(page)
   await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png`, fullPage: true })
 }
 
