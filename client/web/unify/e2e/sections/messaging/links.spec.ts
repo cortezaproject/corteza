@@ -5,12 +5,14 @@ import { BASE_URL, appReady, contextAs, expect, test } from '../../fixtures'
 // writer, who may read the record, it shows as a chip with the record's name
 // and module, and opens the record in the same tab. To the other, who may not
 // read it, the chip says only "Record": nothing of the record reaches them.
+// A link to a TAQ's builder shows as a chip with the TAQ's name.
 const STAMP = Date.now().toString(36)
 const PASSWORD = 'E2e-Strong-Passw0rd!'
 const BO = { name: `Bo ${STAMP}`, email: `e2e-links-${STAMP}@local.dev` }
 const ROOM = `e2e-links-${STAMP}`
 const SLUG = `e2e-links-${STAMP}`
 const TITLE = `Broken invoice export ${STAMP}`
+const TAQ_NAME = `Nightly export ${STAMP}`
 
 const message = (page: Page) =>
   page.locator('[data-testid="messaging-message"]', { hasText: STAMP })
@@ -22,6 +24,7 @@ test.describe.serial('messaging link chips', () => {
   let roleID: string
   let namespaceID: string
   let link: string
+  let automationID: string
 
   test.beforeAll(async ({ api }) => {
     const ns = await api.compose('namespaceCreate', {
@@ -74,6 +77,13 @@ test.describe.serial('messaging link chips', () => {
       ],
     })
 
+    const taq = await api.automation('ngAutomationCreate', {
+      handle: `e2e_links_${STAMP}`,
+      enabled: true,
+      meta: { short: TAQ_NAME },
+    })
+    automationID = taq.automationID
+
     const room = await api.system('chatRoomCreate', { kind: 'room', name: ROOM })
     roomID = room.roomID
     await api.system('chatMemberAdd', { roomID, userID: boID })
@@ -88,6 +98,7 @@ test.describe.serial('messaging link chips', () => {
     if (roleID) await api.system('roleDelete', { roleID }).catch(() => {})
     if (boID) await api.system('userDelete', { userID: boID }).catch(() => {})
     if (namespaceID) await api.compose('namespaceDelete', { namespaceID }).catch(() => {})
+    if (automationID) await api.automation('ngAutomationDelete', { automationID }).catch(() => {})
   })
 
   test('a record link names the record only to who may read it', async ({ page, browser }) => {
@@ -117,5 +128,20 @@ test.describe.serial('messaging link chips', () => {
     // The chip opens the record in the same tab.
     await chip(page).click()
     await expect(page).toHaveURL(new RegExp(`/compose/namespace/${SLUG}/pages/\\d+/records/\\d+$`))
+  })
+
+  test('a TAQ link names the TAQ', async ({ page }) => {
+    await page.goto(`/messaging/${roomID}`)
+    const box = page.locator('[data-testid="chat-composer-box"] textarea')
+    await expect(box).toBeEnabled()
+    await box.fill(`the taq ${STAMP}: ${BASE_URL}/taq/builder/${automationID}`)
+    await box.press('Enter')
+
+    const taqChip = message(page)
+      .filter({ hasText: 'the taq' })
+      .locator('[data-testid="messaging-link-chip"]')
+    await expect(taqChip).toHaveClass('link-chip', { timeout: 15000 })
+    await expect(taqChip).toHaveAttribute('data-kind', 'automation:ng-automation')
+    await expect(taqChip).toContainText(TAQ_NAME)
   })
 })

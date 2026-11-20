@@ -18,9 +18,11 @@ type Ref struct {
 	// PageID and ModuleID locate a record; PageID alone is a page's.
 	PageID   uint64
 	ModuleID uint64
-	// Stage and Section are a project console's place.
+	// Stage and Section are a project console's place; Panel is the item
+	// open in its side pane.
 	Stage   string
 	Section string
+	Panel   string
 }
 
 type linkPattern struct {
@@ -75,8 +77,21 @@ var patterns = []linkPattern{
 			return Ref{}, false
 		}},
 	{re: regexp.MustCompile(`^/projects/` + idPart + `(?:/([A-Za-z]+)(?:/([A-Za-z]+))?)?$`), kind: "system:project",
-		ref: func(m []string, _ url.Values) (Ref, bool) {
-			return Ref{ID: parseID(m[1]), Stage: m[2], Section: m[3]}, true
+		ref: func(m []string, q url.Values) (Ref, bool) {
+			ref := Ref{ID: parseID(m[1]), Stage: m[2], Section: m[3]}
+			if p := parseID(q.Get("panel")); p > 0 && m[3] != "" {
+				ref.Panel = strconv.FormatUint(p, 10)
+			}
+			return ref, true
+		}},
+	// An approval's panel is its project version and its request, "12-a1".
+	{re: regexp.MustCompile(`^/desk/approvals$`), kind: "system:project-approval",
+		ref: func(_ []string, q url.Values) (Ref, bool) {
+			version, request, ok := strings.Cut(q.Get("panel"), "-")
+			if v := parseID(version); ok && v > 0 && request != "" {
+				return Ref{ID: v, Panel: request}, true
+			}
+			return Ref{}, false
 		}},
 	{re: regexp.MustCompile(`^/desk/([A-Za-z]+)$`), kind: "system:project-request",
 		ref: func(m []string, q url.Values) (Ref, bool) {
@@ -95,6 +110,8 @@ var patterns = []linkPattern{
 	{re: regexp.MustCompile(`^/agentic/` + idPart + `/edit$`), kind: "system:agent", ref: onlyID},
 	{re: regexp.MustCompile(`^/chatbot/` + idPart + `/edit$`), kind: "system:chatbot", ref: onlyID},
 	{re: regexp.MustCompile(`^/workflow/` + idPart + `/edit$`), kind: "automation:workflow", ref: onlyID},
+	{re: regexp.MustCompile(`^/taq/builder/` + idPart + `$`), kind: "automation:ng-automation", ref: onlyID},
+	{re: regexp.MustCompile(`^/admin/system/auth-clients/` + idPart + `$`), kind: "system:auth-client", ref: onlyID},
 }
 
 // Parse reads what a webapp link points at, from its path and query alone;

@@ -12,8 +12,9 @@ import (
 )
 
 // registerWeblinks teaches weblink to name links to projects and their
-// requests, people, roles, groups, applications, agents, chatbots and
-// Messaging rooms, each through its service and so under the asker's access.
+// requests, people, roles, groups, applications, auth clients, agents,
+// chatbots and Messaging rooms, each through its service and so under the
+// asker's access.
 func registerWeblinks() {
 	weblink.Register("system:project", func(ctx context.Context, ref weburl.Ref) (string, string, error) {
 		p, err := DefaultProject.FindByID(ctx, ref.ID)
@@ -69,6 +70,18 @@ func registerWeblinks() {
 			return "", "", err
 		}
 		return a.Name, "", nil
+	})
+
+	weblink.Register("system:auth-client", func(ctx context.Context, ref weburl.Ref) (string, string, error) {
+		c, err := DefaultAuthClient.FindByID(ctx, ref.ID)
+		if err != nil {
+			return "", "", err
+		}
+		name := ""
+		if c.Meta != nil {
+			name = c.Meta.Name
+		}
+		return firstNonEmpty(name, c.Handle), "", nil
 	})
 
 	weblink.Register("system:agent", func(ctx context.Context, ref weburl.Ref) (string, string, error) {

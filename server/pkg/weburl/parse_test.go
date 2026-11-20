@@ -36,6 +36,11 @@ func TestParse(t *testing.T) {
 		{Agent(12), Ref{Kind: "system:agent", ID: 12}},
 		{Chatbot(12), Ref{Kind: "system:chatbot", ID: 12}},
 		{Workflow(12), Ref{Kind: "automation:workflow", ID: 12}},
+		{TAQ(12), Ref{Kind: "automation:ng-automation", ID: 12}},
+		{AuthClient(12), Ref{Kind: "system:auth-client", ID: 12}},
+		{ProjectPolicy(12, 34), Ref{Kind: "system:project", ID: 12, Stage: "context", Section: "policies", Panel: "34"}},
+		{ProjectAiSystem(12, 34), Ref{Kind: "system:project", ID: 12, Stage: "govern", Section: "aiSystems", Panel: "34"}},
+		{DeskApproval(12, "a1"), Ref{Kind: "system:project-approval", ID: 12, Panel: "a1"}},
 		{"/compose/namespace/crm/pages/12/", Ref{Kind: "compose:page", Slug: "crm", ID: 12}},
 	} {
 		got, ok := Parse(c.link)
@@ -48,7 +53,8 @@ func TestParse(t *testing.T) {
 		"https://human.example/",
 		"/projects",
 		"/messaging",
-		DeskApproval(12, "a1"),
+		"/desk/approvals",
+		"/desk/approvals?panel=12",
 		AdminSettings(),
 		"/desk/incidents",
 		"/compose/namespace/crm/pages/0",

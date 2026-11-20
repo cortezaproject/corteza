@@ -74,6 +74,7 @@ files:
   uploadFailed: The upload failed. Remove it and try again.
 links:
   kinds:
+    automationNgAutomation: TAQ
     automationWorkflow: Workflow
     composeChart: Chart
     composeModule: Module
@@ -83,6 +84,7 @@ links:
     other: Link
     systemAgent: Agent
     systemApplication: Application
+    systemAuthClient: Auth client
     systemChatRoom: Conversation
     systemChatbot: Chatbot
     systemProject: Project
