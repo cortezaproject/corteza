@@ -30,14 +30,15 @@ func (h *userHandler) register() {
 			mcp.WithDescription(
 				"Look up one user by ID, handle or email address, or list and filter the user accounts on "+
 					"this @Human instance. Provide 'user' to fetch one, which returns the full record including "+
-					"meta and labels; omit it to list, which returns a compact form (userID, email, handle, "+
+					"meta and labels, the roles the person holds ('roles', each with 'via': direct, group — through "+
+					"their user group — or both) and their user group by name ('userGroup'); omit it to list, which returns a compact form (userID, email, handle, "+
 					"name, kind, suspendedAt, deletedAt, labels) — fetch by ref when you need more than that. "+
 					"Listing hides deleted and suspended accounts unless you ask for them, and returns only "+
 					"ordinary users unless you set 'kind' or 'allKinds'. This is also the only way to obtain "+
 					"the numeric userID that system_user_undelete requires.",
 			),
 			mcp.WithString("user", mcp.Description("User reference: numeric ID as a string, a handle, or an email address — anything containing '@' is read as an email. Usernames are not resolved. ${userID} is the user asking, who may always read themselves. Omit to list instead.")),
-			mcp.WithString("query", mcp.Description("Free-text search, matched as a substring against email, username, handle and name.")),
+			mcp.WithString("query", mcp.Description("Free-text search, matched as a substring against email, username, handle and name. A user ID on its own fetches that user, as 'user' does.")),
 			mcp.WithString("email", mcp.Description("Exact email address. Unlike 'query' this must match in full.")),
 			mcp.WithString("handle", mcp.Description("Exact handle. Unlike 'query' this must match in full.")),
 			mcp.WithString("username", mcp.Description("Exact username. A legacy field that is empty on most accounts; prefer 'handle' or 'email'.")),

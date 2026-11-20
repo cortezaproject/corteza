@@ -5115,7 +5115,7 @@ Update a user group's handle, labels or parent links. Omit a field to leave it u
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
 
-Look up one user by ID, handle or email address, or list and filter the user accounts on this @Human instance. Provide 'user' to fetch one, which returns the full record including meta and labels; omit it to list, which returns a compact form (userID, email, handle, name, kind, suspendedAt, deletedAt, labels) — fetch by ref when you need more than that. Listing hides deleted and suspended accounts unless you ask for them, and returns only ordinary users unless you set 'kind' or 'allKinds'. This is also the only way to obtain the numeric userID that system_user_undelete requires.
+Look up one user by ID, handle or email address, or list and filter the user accounts on this @Human instance. Provide 'user' to fetch one, which returns the full record including meta and labels, the roles the person holds ('roles', each with 'via': direct, group — through their user group — or both) and their user group by name ('userGroup'); omit it to list, which returns a compact form (userID, email, handle, name, kind, suspendedAt, deletedAt, labels) — fetch by ref when you need more than that. Listing hides deleted and suspended accounts unless you ask for them, and returns only ordinary users unless you set 'kind' or 'allKinds'. This is also the only way to obtain the numeric userID that system_user_undelete requires.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5128,7 +5128,7 @@ Look up one user by ID, handle or email address, or list and filter the user acc
 | `labels` | string |  | JSON array of label keys, e.g. ["gdpr"]: list only what carries every one of them. system_label_lookup lists the keys. |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
-| `query` | string |  | Free-text search, matched as a substring against email, username, handle and name. |
+| `query` | string |  | Free-text search, matched as a substring against email, username, handle and name. A user ID on its own fetches that user, as 'user' does. |
 | `role` | string |  | Only users who are members of this role. Accepts a role ID as a string, a handle, or a role name. |
 | `user` | string |  | User reference: numeric ID as a string, a handle, or an email address — anything containing '@' is read as an email. Usernames are not resolved. ${userID} is the user asking, who may always read themselves. Omit to list instead. |
 | `userGroup` | string |  | Only users belonging to this user group. Accepts a group ID as a string, a handle, or a group name. |

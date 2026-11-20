@@ -57,7 +57,14 @@ func (h *userHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		if err != nil {
 			return nil, toolkit.Errf("user lookup", err)
 		}
-		return toolkit.JSONResultWith(u, userLinks(u))
+		return h.one(ctx, u)
+	}
+
+	// an ID passed as the search text fetches that person, as 'user' would
+	if id, ok := queryUserID(toolkit.Str(args, "query")); ok {
+		if u, err := sysService.DefaultUser.FindByID(ctx, id); err == nil {
+			return h.one(ctx, u)
+		}
 	}
 
 	kind := sysTypes.UserKind(toolkit.Str(args, "kind"))
@@ -138,6 +145,89 @@ func (h *userHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		"users":          items,
 		"nextPageCursor": out.NextPage,
 	})
+}
+
+// one is a user as a lookup by reference returns it: the stored record, its
+// link, the roles the person holds and the user group they are in.
+func (h *userHandler) one(ctx context.Context, u *sysTypes.User) (*mcp.CallToolResult, error) {
+	direct, _, err := sysService.DefaultRole.Search(ctx, sysTypes.RoleFilter{MemberID: u.ID})
+	if err != nil {
+		return nil, toolkit.Errf("role lookup", err)
+	}
+
+	var (
+		viaGroup sysTypes.RoleSet
+		group    *userGroupRef
+	)
+	if u.UserGroupID > 0 {
+		if viaGroup, _, err = sysService.DefaultRole.Search(ctx, sysTypes.RoleFilter{UserGroupID: u.UserGroupID}); err != nil {
+			return nil, toolkit.Errf("role lookup", err)
+		}
+		group = &userGroupRef{UserGroupID: strconv.FormatUint(u.UserGroupID, 10)}
+		if g, err := sysService.DefaultUserGroup.FindByID(ctx, u.UserGroupID); err == nil {
+			group.Name = g.Handle
+			if g.Meta != nil && g.Meta.Short != "" {
+				group.Name = g.Meta.Short
+			}
+		}
+	}
+
+	extra := map[string]any{"roles": userRoles(direct, viaGroup)}
+	if group != nil {
+		extra["userGroup"] = group
+	}
+	for k, v := range userLinks(u) {
+		extra[k] = v
+	}
+	return toolkit.JSONResultWithAny(u, extra)
+}
+
+type (
+	// userRole is a role a person holds, and how: "direct", "group" (through
+	// their user group) or "direct and group".
+	userRole struct {
+		RoleID string `json:"roleID"`
+		Name   string `json:"name"`
+		Handle string `json:"handle"`
+		Via    string `json:"via"`
+	}
+
+	// userGroupRef is the user group a person is in; its name only when the
+	// caller may read the group.
+	userGroupRef struct {
+		UserGroupID string `json:"userGroupID"`
+		Name        string `json:"name,omitempty"`
+	}
+)
+
+// queryUserID is the user ID a search text is, when it is nothing but one.
+func queryUserID(q string) (uint64, bool) {
+	id, err := strconv.ParseUint(strings.TrimSpace(q), 10, 64)
+	return id, err == nil && id > 0
+}
+
+// userRoles is each role of direct and of viaGroup once, in that order, with
+// how the person holds it.
+func userRoles(direct, viaGroup sysTypes.RoleSet) []userRole {
+	var (
+		out = []userRole{}
+		at  = map[uint64]int{}
+	)
+	add := func(rr sysTypes.RoleSet, via string) {
+		for _, r := range rr {
+			if i, ok := at[r.ID]; ok {
+				if out[i].Via != via {
+					out[i].Via = "direct and group"
+				}
+				continue
+			}
+			at[r.ID] = len(out)
+			out = append(out, userRole{RoleID: strconv.FormatUint(r.ID, 10), Name: r.Name, Handle: r.Handle, Via: via})
+		}
+	}
+	add(direct, "direct")
+	add(viaGroup, "group")
+	return out
 }
 
 func (h *userHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
