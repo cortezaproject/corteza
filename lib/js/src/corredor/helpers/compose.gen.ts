@@ -102,6 +102,12 @@ export default class GeneratedComposeHelper {
     return this.ComposeAPI.namespaceExportBundle(args, extra)
   }
 
+  // List what an export of the chosen resources would hold, what the target has to hold and what else uses them, without writing a file
+  namespaceExportPlan(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.ComposeAPI.namespaceExportPlan(args, extra)
+  }
+
   // Initiate namespace import session
   namespaceImportInit(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

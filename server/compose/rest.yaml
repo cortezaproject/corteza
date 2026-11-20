@@ -187,6 +187,15 @@ endpoints:
             - { type: '[]string', name: select, required: true, title: 'What to export, each as kind:handle for a namespace or workflow, kind:namespace/handle for a module, page or chart' }
             - { type: string, name: depth, title: 'How far to follow what the chosen resources refer to: alone, related (the default) or everything' }
             - { type: '[]string', name: without, title: 'What to leave out even when referred to, written as select is' }
+      - name: exportPlan
+        path: '/export/bundle'
+        method: GET
+        title: List what an export of the chosen resources would hold, what the target has to hold and what else uses them, without writing a file
+        parameters:
+          get:
+            - { type: '[]string', name: select, required: true, title: 'What to export, each as kind:handle for a namespace or workflow, kind:namespace/handle for a module, page or chart' }
+            - { type: string, name: depth, title: 'How far to follow what the chosen resources refer to: alone, related (the default) or everything' }
+            - { type: '[]string', name: without, title: 'What to leave out even when referred to, written as select is' }
       - name: importInit
         path: '/import'
         method: POST

@@ -2,6 +2,7 @@ package compose
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -80,5 +81,31 @@ func TestNamespaceExportBundle(t *testing.T) {
 		h.a.Contains(string(body), "no module bundled/nope")
 		_, body = h.exportBundle("select=deal")
 		h.a.Contains(string(body), "is not a kind, a colon and a handle")
+	})
+
+	t.Run("the plan lists the same choice without writing a file", func(t *testing.T) {
+		plan := func(query string) (out struct {
+			Response struct {
+				Holds, Requires, UsedBy []bundle.Item
+			}
+		}) {
+			q, err := url.ParseQuery(query)
+			h.noError(err)
+			res := h.apiInit().Get("/namespace/export/bundle").QueryCollection(q).Expect(h.t).Status(200).End()
+			defer res.Response.Body.Close()
+			h.noError(json.NewDecoder(res.Response.Body).Decode(&out))
+			return
+		}
+
+		related := plan("select=module:bundled/deal").Response
+		h.a.Contains(names(related.Holds), "module bundled/deal")
+		h.a.Contains(names(related.Holds), "module bundled/account")
+
+		dropped := plan("select=module:bundled/deal&without=module:bundled/account").Response
+		h.a.NotContains(names(dropped.Holds), "module bundled/account")
+		h.a.Contains(names(dropped.Requires), "module bundled/account")
+
+		used := plan("select=module:bundled/account&depth=alone").Response
+		h.a.Contains(names(used.UsedBy), "module bundled/deal")
 	})
 }

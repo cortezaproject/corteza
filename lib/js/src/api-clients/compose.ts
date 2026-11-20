@@ -512,6 +512,47 @@ export default class Compose {
     return '/namespace/export/bundle.zip'
   }
 
+  // List what an export of the chosen resources would hold, what the target has to hold and what else uses them, without writing a file
+  async namespaceExportPlan(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { select, depth, without } = (a as KV) || {}
+    if (!select) {
+      throw Error('field select is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.namespaceExportPlanEndpoint(),
+    }
+    cfg.params = {
+      select,
+      depth,
+      without,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  namespaceExportPlanCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.namespaceExportPlan(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  namespaceExportPlanEndpoint(): string {
+    return '/namespace/export/bundle'
+  }
+
   // Initiate namespace import session
   async namespaceImportInit(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { upload } = (a as KV) || {}

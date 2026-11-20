@@ -582,7 +582,8 @@
       "record testScript": "recordTestScript",
       "module consequences": "moduleConsequences",
       "namespace importCheck": "namespaceImportCheck",
-      "namespace exportBundle": "namespaceExportBundle"
+      "namespace exportBundle": "namespaceExportBundle",
+      "namespace exportPlan": "namespaceExportPlan"
     },
     "automation": {
       "workflow list": "findWorkflows",

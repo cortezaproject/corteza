@@ -216,6 +216,23 @@ type (
 		Without []string
 	}
 
+	NamespaceExportPlan struct {
+		// Select GET parameter
+		//
+		// What to export, each as kind:handle for a namespace or workflow, kind:namespace/handle for a module, page or chart
+		Select []string
+
+		// Depth GET parameter
+		//
+		// How far to follow what the chosen resources refer to: alone, related (the default) or everything
+		Depth string
+
+		// Without GET parameter
+		//
+		// What to leave out even when referred to, written as select is
+		Without []string
+	}
+
 	NamespaceImportInit struct {
 		// Upload POST parameter
 		//
@@ -1102,6 +1119,75 @@ func (r NamespaceExportBundle) GetWithout() []string {
 
 // Fill processes request and fills internal variables
 func (r *NamespaceExportBundle) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["select[]"]; ok {
+			r.Select, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["select"]; ok {
+			r.Select, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["depth"]; ok && len(val) > 0 {
+			r.Depth, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["without[]"]; ok {
+			r.Without, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["without"]; ok {
+			r.Without, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return err
+}
+
+// NewNamespaceExportPlan request
+func NewNamespaceExportPlan() *NamespaceExportPlan {
+	return &NamespaceExportPlan{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceExportPlan) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"select":  r.Select,
+		"depth":   r.Depth,
+		"without": r.Without,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceExportPlan) GetSelect() []string {
+	return r.Select
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceExportPlan) GetDepth() string {
+	return r.Depth
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceExportPlan) GetWithout() []string {
+	return r.Without
+}
+
+// Fill processes request and fills internal variables
+func (r *NamespaceExportPlan) Fill(req *http.Request) (err error) {
 
 	{
 		// GET params

@@ -3,6 +3,7 @@ package rest
 import (
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -10,6 +11,7 @@ import (
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/compose/rest/request"
 	"github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/errors"
@@ -26,27 +28,10 @@ func (ctrl Namespace) ExportBundle(ctx context.Context, r *request.NamespaceExpo
 		return nil, err
 	}
 
-	req := commands.ExportRequest{Depth: r.Depth}
-	var err error
-	if req.Select, err = commands.ParseExportSelections(r.Select); err != nil {
-		return nil, errors.InvalidData("%s", err.Error())
-	}
-	if req.Without, err = commands.ParseExportSelections(r.Without); err != nil {
-		return nil, errors.InvalidData("%s", err.Error())
-	}
-
-	access := commands.ExportAccess{
-		Namespace: func(ns *types.Namespace) bool { return ctrl.ac.CanExportNamespace(ctx, ns) },
-		Workflow: func(wf *automationTypes.Workflow) bool {
-			return automationService.DefaultAccessControl.CanReadWorkflow(ctx, wf)
-		},
-		NoRules: !ctrl.ac.CanGrant(ctx),
-	}
-
 	var file bytes.Buffer
-	part, err := commands.ExportSelectionFile(ctx, systemService.DefaultStore, dal.Service(), envoyx.Global(), req, access, &file)
+	part, err := ctrl.exportSelection(ctx, r.Select, r.Depth, r.Without, &file)
 	if err != nil {
-		return nil, errors.InvalidData("%s", err.Error())
+		return nil, err
 	}
 
 	tmp, err := os.MkdirTemp("", "human-export-bundle-")
@@ -61,4 +46,59 @@ func (ctrl Namespace) ExportBundle(ctx context.Context, r *request.NamespaceExpo
 	}
 	archive, err := os.ReadFile(path)
 	return ctrl.serveExport(ctx, "bundle.zip", bytes.NewReader(archive), err)
+}
+
+// ExportPlan lists what ExportBundle would write for the same choice
+func (ctrl Namespace) ExportPlan(ctx context.Context, r *request.NamespaceExportPlan) (interface{}, error) {
+	if err := scope.RequireCapability(ctx, scope.CapRead); err != nil {
+		return nil, err
+	}
+
+	part, err := ctrl.exportSelection(ctx, r.Select, r.Depth, r.Without, io.Discard)
+	if err != nil {
+		return nil, err
+	}
+
+	return exportPlanPayload{
+		Holds:    orEmpty(part.Holds),
+		Requires: orEmpty(part.Requires),
+		UsedBy:   orEmpty(part.UsedBy),
+	}, nil
+}
+
+type exportPlanPayload struct {
+	Holds    []bundle.Item `json:"holds"`
+	Requires []bundle.Item `json:"requires"`
+	UsedBy   []bundle.Item `json:"usedBy"`
+}
+
+func orEmpty(items []bundle.Item) []bundle.Item {
+	if items == nil {
+		return []bundle.Item{}
+	}
+	return items
+}
+
+// exportSelection writes the chosen resources the caller may export
+func (ctrl Namespace) exportSelection(ctx context.Context, sel []string, depth string, without []string, w io.Writer) (part bundle.Part, err error) {
+	req := commands.ExportRequest{Depth: depth}
+	if req.Select, err = commands.ParseExportSelections(sel); err != nil {
+		return part, errors.InvalidData("%s", err.Error())
+	}
+	if req.Without, err = commands.ParseExportSelections(without); err != nil {
+		return part, errors.InvalidData("%s", err.Error())
+	}
+
+	access := commands.ExportAccess{
+		Namespace: func(ns *types.Namespace) bool { return ctrl.ac.CanExportNamespace(ctx, ns) },
+		Workflow: func(wf *automationTypes.Workflow) bool {
+			return automationService.DefaultAccessControl.CanReadWorkflow(ctx, wf)
+		},
+		NoRules: !ctrl.ac.CanGrant(ctx),
+	}
+
+	if part, err = commands.ExportSelectionFile(ctx, systemService.DefaultStore, dal.Service(), envoyx.Global(), req, access, w); err != nil {
+		return part, errors.InvalidData("%s", err.Error())
+	}
+	return part, nil
 }
