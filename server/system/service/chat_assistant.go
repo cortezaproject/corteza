@@ -485,7 +485,22 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 		slices.Reverse(earlier)
 	}
 
+	// the message the question replies to, as it is now
+	var answers *types.ChatMessage
+	if id, _ := strconv.ParseUint(ask.Meta.ReplyTo, 10, 64); id != 0 {
+		set, _, err := store.SearchChatMessages(ctx, svc.store, types.ChatMessageFilter{RoomID: r.ID, ChatMessageID: []uint64{id}, Deleted: filter.StateInclusive})
+		if err != nil {
+			return "", err
+		}
+		if len(set) > 0 {
+			answers = set[0]
+		}
+	}
+
 	who := map[uint64]bool{ask.CreatedBy: true}
+	if answers != nil && answers.CreatedBy != 0 {
+		who[answers.CreatedBy] = true
+	}
 	for _, m := range earlier {
 		if m.CreatedBy != 0 {
 			who[m.CreatedBy] = true
@@ -519,7 +534,26 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 		}
 	}
 	fmt.Fprintf(&b, "\nThe message from %s:\n%s\n", nameOf(ask), chatAssistantLine(ask))
+	if line := chatRepliesTo(answers, nameOf); line != "" {
+		b.WriteString(line + "\n")
+	}
 	return b.String(), nil
+}
+
+// chatRepliesTo is what the assistant reads of the message a question
+// replies to: who wrote it and what it says, that it has only files, or that
+// it was deleted; nothing when the question is no reply.
+func chatRepliesTo(m *types.ChatMessage, nameOf func(*types.ChatMessage) string) string {
+	switch {
+	case m == nil:
+		return ""
+	case m.DeletedAt != nil:
+		return "It replies to a message since deleted."
+	}
+	if line := chatAssistantLine(m); line != "" {
+		return fmt.Sprintf("It replies to this message from %s: %s", nameOf(m), line)
+	}
+	return fmt.Sprintf("It replies to a message from %s that has only files.", nameOf(m))
 }
 
 // chatAssistantLine is a message as the assistant reads it: its text on one

@@ -769,3 +769,32 @@ func TestChatAssistant_AnAnswerThatNoLongerStandsIsNotGiven(t *testing.T) {
 		})
 	}
 }
+
+// TL;DR: an @Human question that replies to a message is read with that
+// message: who wrote it and what it says now, even when no earlier messages
+// are given.
+// Example: Bor writes "Banner copy needs a pass"; Ana replies to it with
+// "@Human what does this need?"; the agent reads Bor's line with the question.
+func TestChatAssistant_AReplyIsReadWithWhatItAnswers(t *testing.T) {
+	svc, run, _, _, as, room, _, ana, bor, _ := newChatAssistantTest(t)
+	r := require.New(t)
+	none := 0
+	svc.settings.Messaging.Assistant.ContextMessages = &none
+
+	original, err := svc.Post(as(bor), room.ID, "<p>Banner copy needs a pass</p>")
+	r.NoError(err)
+	_, err = svc.Reply(as(ana), room.ID, original.ID, "<p>"+chatHumanChip+" what does this need?</p>")
+	r.NoError(err)
+	chatAnswers(t, svc, as(ana), room.ID)
+	r.Len(run.runs, 1)
+	r.Regexp(`what does this need\?\nIt replies to this message from bor\d+: Banner copy needs a pass\n$`, run.runs[0].input)
+}
+
+func TestChatRepliesTo(t *testing.T) {
+	name := func(*types.ChatMessage) string { return "Bor" }
+	r := require.New(t)
+	r.Equal("", chatRepliesTo(nil, name))
+	r.Equal("It replies to this message from Bor: draft", chatRepliesTo(&types.ChatMessage{Body: "<p>draft</p>"}, name))
+	r.Equal("It replies to a message since deleted.", chatRepliesTo(&types.ChatMessage{Body: "<p>draft</p>", DeletedAt: now()}, name))
+	r.Equal("It replies to a message from Bor that has only files.", chatRepliesTo(&types.ChatMessage{}, name))
+}
