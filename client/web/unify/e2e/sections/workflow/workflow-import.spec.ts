@@ -134,7 +134,7 @@ test.describe.serial('workflow export and import', () => {
     // the dialog opens the bundle's address, and the download lands on the page
     const download = page.waitForEvent('download')
     await page.locator(tid('export-submit')).click()
-    expect((await download).suggestedFilename()).toBe('bundle.zip')
+    expect((await download).suggestedFilename()).toMatch(/^workflow-.+\.zip$/)
   })
 
   test('the whole file updates what is here, then comes in again as copies', async ({

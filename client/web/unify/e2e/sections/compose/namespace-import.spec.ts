@@ -176,7 +176,7 @@ test.describe.serial('namespace import into a namespace that is already here', (
     // the dialog opens the bundle's address, and the download lands on the page
     const download = page.waitForEvent('download')
     await page.locator(tid('export-submit')).click()
-    expect((await download).suggestedFilename()).toBe('bundle.zip')
+    expect((await download).suggestedFilename()).toMatch(/^namespace-.+\.zip$/)
     await expect(dialog).toBeHidden()
   })
 

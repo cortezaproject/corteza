@@ -2,7 +2,7 @@
   <CDialog
     :visible="visible"
     :title="t(`${P}.title`)"
-    size="md"
+    size="lg"
     :closable="!applying"
     data-test-id="import-dialog"
     @update:visible="onVisible"
@@ -69,6 +69,8 @@
         :options="onExistingOptions"
         input-id="import-on-existing"
         buttons
+        layout="grid"
+        :columns="3"
         :disabled="applying"
         data-test-id="import-on-existing"
       />
@@ -262,7 +264,7 @@ import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, filters, useFileUpload } from '@planetcrust/human-vue'
 import TransferItemRow from './TransferItemRow.vue'
-import { transferKind } from './transferKinds'
+import { sortTransferItems, transferKind } from './transferKinds'
 
 // The one import: a file an export wrote (a bundle, a project package, YAML)
 // is uploaded into an import session, the plan of what it would do here is
@@ -322,10 +324,10 @@ const onExistingOptions = computed(() =>
   })),
 )
 
-const items = computed(() => plan.value?.items || [])
+const items = computed(() => sortTransferItems(plan.value?.items))
 const refusals = computed(() => plan.value?.refusals || [])
 const leftovers = computed(() => plan.value?.leftovers || [])
-const requires = computed(() => plan.value?.requires || [])
+const requires = computed(() => sortTransferItems(plan.value?.requires))
 const unresolvedShown = computed(() => unresolvedSeen.value || allowUnresolved.value)
 
 // What the import writes: everything it neither leaves nor refuses
@@ -381,7 +383,7 @@ const fileCounts = computed(() => {
   })
 })
 
-const resultItems = computed(() => result.value?.items || [])
+const resultItems = computed(() => sortTransferItems(result.value?.items))
 const resultCounts = computed(() =>
   ['create', 'update', 'copy', 'skip'].reduce((out, action) => {
     const count = resultItems.value.filter(i => i.action === action).length

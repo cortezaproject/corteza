@@ -107,3 +107,27 @@ describe('what may be exported', () => {
     expect(mayExportWorkflow(null)).toBe(false)
   })
 })
+
+describe('sortTransferItems', () => {
+  it('lists a namespace first, then modules, pages, charts and workflows, each by name', async () => {
+    const { sortTransferItems } = await import('./transferKinds')
+    const sorted = sortTransferItems([
+      { kind: 'workflow', name: 'Escalate' },
+      { kind: 'chart', name: 'By status' },
+      { kind: 'mystery', name: 'Unknown' },
+      { kind: 'page', name: 'Detail' },
+      { kind: 'module', name: 'Client' },
+      { kind: 'module', name: 'Case' },
+      { kind: 'namespace', name: 'Case Management' },
+    ])
+    expect(sorted.map(i => `${i.kind} ${i.name}`)).toEqual([
+      'namespace Case Management',
+      'module Case',
+      'module Client',
+      'page Detail',
+      'chart By status',
+      'workflow Escalate',
+      'mystery Unknown',
+    ])
+  })
+})

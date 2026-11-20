@@ -89,9 +89,9 @@ describe('ExportDialog', () => {
     })
     expect(w.get('[data-part="title"]').text()).toContain('"name":"Lead"')
     expect(w.findAll('[data-part="hold"]').map(r => r.attributes('data-handle'))).toEqual([
+      'crm',
       'crm/deal',
       'crm/lead',
-      'crm',
     ])
     expect(w.get('[data-test-id="export-holds"]').text()).toContain('{"n":3,"m":3}')
 
@@ -104,7 +104,7 @@ describe('ExportDialog', () => {
     expect(w.get('[data-test-id="export-submit"]').text()).toContain('"count":3')
   })
 
-  it('offers the three depths for a module, two for a namespace or a workflow', async () => {
+  it('offers each kind its own depths, a namespace one without what it holds', async () => {
     const w = mountDialog()
     await open(w)
     const depths = () => w.findAll('[data-test-id="export-depth"] [data-choice]')
@@ -114,14 +114,18 @@ describe('ExportDialog', () => {
       'everything',
     ])
 
-    for (const kind of ['namespace', 'workflow']) {
+    const offered = {
+      namespace: ['bare', 'alone', 'related'],
+      workflow: ['alone', 'related'],
+    }
+    for (const [kind, depths] of Object.entries(offered)) {
       const other = mountDialog({ kind, select: [`${kind}:x`] })
       await open(other)
       expect(
         other
           .findAll('[data-test-id="export-depth"] [data-choice]')
           .map(b => b.attributes('data-choice')),
-      ).toEqual(['alone', 'related'])
+      ).toEqual(depths)
     }
   })
 

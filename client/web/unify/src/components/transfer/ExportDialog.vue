@@ -2,7 +2,7 @@
   <CDialog
     :visible="visible"
     :title="t(`${P}.title`, { name })"
-    size="md"
+    size="lg"
     data-test-id="export-dialog"
     @update:visible="onVisible"
   >
@@ -14,6 +14,8 @@
         :options="depthOptions"
         input-id="export-depth"
         buttons
+        layout="grid"
+        :columns="depthOptions.length"
         data-test-id="export-depth"
       />
 
@@ -118,7 +120,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import TransferItemRow from './TransferItemRow.vue'
-import { itemSelector } from './transferKinds'
+import { compareTransferItems, itemSelector, sortTransferItems } from './transferKinds'
 
 // The one export: what goes into the file is asked of the server for the
 // chosen resources (`select`, selectors such as "module:crm/lead") at the
@@ -139,10 +141,10 @@ const emit = defineEmits(['update:visible'])
 
 const P = 'general.transfer.export'
 
-// The whole namespace adds nothing for a namespace or a workflow, which has
-// none: there it is what "with what it needs" already takes
+// The depths each kind is offered. A namespace has one of its own, itself
+// with nothing in it; a workflow has no namespace to take whole.
 const DEPTHS = {
-  namespace: ['alone', 'related'],
+  namespace: ['bare', 'alone', 'related'],
   workflow: ['alone', 'related'],
   module: ['alone', 'related', 'everything'],
   page: ['alone', 'related', 'everything'],
@@ -150,7 +152,7 @@ const DEPTHS = {
 }
 
 const $ComposeAPI = inject('$ComposeAPI')
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 const depth = ref('related')
 const chosen = ref([])
@@ -161,22 +163,27 @@ const plan = ref(null)
 const loading = ref(false)
 const error = ref('')
 
+// A depth is worded for the kind it is offered to, and falls back to the
+// wording every kind shares
+const depthText = (value, part) => {
+  const own = `${P}.depth.${value}.${props.kind}.${part}`
+  return te(own) ? t(own, props.select.length) : t(`${P}.depth.${value}.any.${part}`)
+}
+
 const depthOptions = computed(() =>
   (DEPTHS[props.kind] || ['alone', 'related']).map(value => ({
     value,
-    label:
-      value === 'alone'
-        ? t(`${P}.depth.alone.${props.kind}`, props.select.length)
-        : t(`${P}.depth.${value}`),
+    label: depthText(value, 'label'),
+    hint: depthText(value, 'hint'),
     testId: `export-depth-${value}`,
   })),
 )
 
-const holds = computed(() => plan.value?.holds || [])
-const requires = computed(() => plan.value?.requires || [])
-const usedBy = computed(() => plan.value?.usedBy || [])
+const holds = computed(() => sortTransferItems(plan.value?.holds))
+const requires = computed(() => sortTransferItems(plan.value?.requires))
+const usedBy = computed(() => sortTransferItems(plan.value?.usedBy))
 
-// What the file holds, with what was left out beside it, in the server's order
+// What the file holds, with what was left out beside it, in the order of kinds
 const rows = computed(() => {
   const roots = new Set(chosen.value)
   const out = holds.value.map(item => ({
@@ -188,9 +195,7 @@ const rows = computed(() => {
   for (const [selector, item] of Object.entries(dropped.value)) {
     if (!listed.has(selector)) out.push({ item, selector, included: false })
   }
-  out.sort(
-    (a, b) => a.item.kind.localeCompare(b.item.kind) || a.item.handle.localeCompare(b.item.handle),
-  )
+  out.sort((a, b) => compareTransferItems(a.item, b.item))
   return out.map(r => ({ ...r, root: roots.has(r.selector) }))
 })
 

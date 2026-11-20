@@ -68,3 +68,18 @@ export const mayExportNamespace = namespace =>
 
 // Whether a workflow may go into an export: not a project's, for the same reason
 export const mayExportWorkflow = workflow => !!workflow && !inProject(workflow.projectID)
+
+// The order rows are listed in: a namespace, then what it holds, then
+// automation, then the rest in the order TRANSFER_KINDS names them; an
+// unknown kind comes last. Rows of one kind go by name.
+const KIND_ORDER = Object.keys(TRANSFER_KINDS)
+const rank = kind => {
+  const at = KIND_ORDER.indexOf(kind)
+  return at < 0 ? KIND_ORDER.length : at
+}
+
+export const compareTransferItems = (a, b) =>
+  rank(a.kind) - rank(b.kind) ||
+  String(a.name || a.handle || '').localeCompare(String(b.name || b.handle || ''))
+
+export const sortTransferItems = (items = []) => [...(items || [])].sort(compareTransferItems)

@@ -163,13 +163,13 @@ describe('ImportDialog', () => {
     expect(w.get('[data-test-id="import-file-count-module"]').text()).toContain('2')
 
     const rows = w.findAll('[data-part="item"]')
-    expect(rows.map(r => r.attributes('data-handle'))).toEqual(['crm', 'crm/lead', 'crm/deal'])
-    expect(rows[1].get('[data-part="name"]').text()).toBe('Lead')
-    expect(rows[1].get('[data-part="handle"]').text()).toBe('crm/lead')
+    expect(rows.map(r => r.attributes('data-handle'))).toEqual(['crm', 'crm/deal', 'crm/lead'])
+    expect(rows[2].get('[data-part="name"]').text()).toBe('Lead')
+    expect(rows[2].get('[data-part="handle"]').text()).toBe('crm/lead')
     expect(rows.map(r => r.get('[data-tone]').attributes('data-tone'))).toEqual([
       'info',
-      'positive',
       'neutral',
+      'positive',
     ])
 
     // each row's kind is drawn in that kind's own glyph and hue
@@ -200,8 +200,9 @@ describe('ImportDialog', () => {
       'project "desk": not allowed to create projects',
       'a second reason',
     ])
-    expect(w.get('[data-part="item"] [data-part="note"]').text()).toBe('not yours')
-    expect(w.get('[data-part="item"] [data-tone]').attributes('data-tone')).toBe('negative')
+    const refused = w.get('[data-part="item"][data-kind="project"]')
+    expect(refused.get('[data-part="note"]').text()).toBe('not yours')
+    expect(refused.get('[data-tone]').attributes('data-tone')).toBe('negative')
     expect(applyButton(w).attributes('disabled')).toBeDefined()
   })
 
