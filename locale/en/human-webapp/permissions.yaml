@@ -701,12 +701,6 @@ resources:
         reminder:
           assign:
             title: Allow reminder assignment
-        report:
-          create:
-            title: Create new report
-        reports:
-          search:
-            title: List and search reports
         resource-translations:
           manage:
             title: Manage resource translations

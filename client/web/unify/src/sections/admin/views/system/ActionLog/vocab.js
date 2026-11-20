@@ -54,7 +54,6 @@ const RESOURCE_LABELS = {
   'corteza::system:queue': 'Queue',
   'corteza::system:queue-message': 'Queue message',
   'corteza::system:reminder': 'Reminder',
-  'corteza::system:report': 'Report',
   'corteza::system:resource-translation': 'Resource translation',
   'corteza::system:role': 'Role',
   'corteza::system:role-member': 'Role member',

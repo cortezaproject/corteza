@@ -29,7 +29,6 @@ export const TRANSFER_KINDS = {
   chatbot: 'system:chatbot',
   'knowledge-base': 'system:knowledge-base',
   'auth-client': 'system:auth-client',
-  report: 'system:report',
   queue: 'system:queue',
 }
 

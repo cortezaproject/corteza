@@ -69,7 +69,7 @@ describe('resourceKind', () => {
   })
 
   it('draws a kind in the hue of its concern unless it names its own', () => {
-    const own = ['compose:chart', 'system:report']
+    const own = ['compose:chart']
     for (const [type, k] of Object.entries(RESOURCE_KINDS)) {
       expect(Object.keys(CONCERN_HUES), type).toContain(k.concern)
       if (own.includes(type)) expect(k.hue, type).toBe('teal')

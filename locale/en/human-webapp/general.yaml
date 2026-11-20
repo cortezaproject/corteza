@@ -580,7 +580,6 @@ transfer:
     page-layout: Page layout | Page layouts
     project: Project | Projects
     queue: Queue | Queues
-    report: Report | Reports
     role: Role | Roles
     settings: Setting | Settings
     taq: TAQ | TAQs

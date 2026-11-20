@@ -30,7 +30,6 @@ export const RESOURCE_KINDS = {
   'compose:page': kind('pi-th-large', 'interface'),
   'compose:page-layout': kind('pi-objects-column', 'interface'),
   'compose:chart': kind('pi-chart-bar', 'interface', 'teal'),
-  'system:report': kind('pi-chart-line', 'interface', 'teal'),
 
   'automation:ng-automation': kind('pi-bolt', 'automation'),
   'automation:workflow': kind('pi-sitemap', 'automation'),
