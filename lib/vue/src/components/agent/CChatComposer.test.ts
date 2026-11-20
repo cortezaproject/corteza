@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import CChatComposer from './CChatComposer.vue'
 
 const TextareaStub = {
@@ -14,11 +14,26 @@ const ButtonStub = {
   template: '<button :disabled="disabled" @click="$emit(\'click\')" />',
 }
 
+const PopoverStub = {
+  template: '<div><slot /></div>',
+  methods: { toggle() {}, hide() {} },
+}
+const PickerStub = {
+  emits: ['select'],
+  template: '<button data-testid="pick-party" @click="$emit(\'select\', { emoji: \'🎉\' })" />',
+}
+
 const render = (props = {}) =>
   mount(CChatComposer, {
     props,
     global: {
-      stubs: { Textarea: TextareaStub, Button: ButtonStub, CUserAvatar: true },
+      stubs: {
+        Textarea: TextareaStub,
+        Button: ButtonStub,
+        CUserAvatar: true,
+        Popover: PopoverStub,
+        CEmojiPicker: PickerStub,
+      },
       directives: { tooltip: {} },
     },
   })
@@ -182,6 +197,63 @@ describe('CChatComposer', () => {
       expect(w.find('[data-testid="chat-mention-list"]').exists()).toBe(false)
       await w.find('textarea').trigger('keydown', { key: 'Enter' })
       expect(w.emitted('send')?.[0]).toEqual(['hi @a'])
+    })
+  })
+
+  describe('with emoji', () => {
+    const type = async (w: ReturnType<typeof render>, value: string, caret = value.length) => {
+      const ta = w.find('textarea')
+      await ta.setValue(value)
+      ;(ta.element as HTMLTextAreaElement).setSelectionRange(caret, caret)
+      await ta.trigger('input')
+    }
+    const value = (w: ReturnType<typeof render>) =>
+      (w.find('textarea').element as HTMLTextAreaElement).value
+    // the emoji list arrives by a dynamic import
+    const loaded = () => import('@tiptap/extension-emoji').then(() => flushPromises())
+    const list = (w: ReturnType<typeof render>) =>
+      w.findAll('[data-testid="chat-emoji-option"]').map(o => o.attributes('data-emoji'))
+
+    it('puts a picked emoji in at the caret, over a selection', async () => {
+      const w = render({ emojiPicker: true })
+      await type(w, 'see you soon', 7)
+      ;(w.find('textarea').element as HTMLTextAreaElement).setSelectionRange(4, 8)
+      await w.find('[data-testid="chat-composer-emoji"]').trigger('click')
+      await w.find('[data-testid="pick-party"]').trigger('click')
+      expect(value(w)).toBe('see 🎉soon')
+    })
+
+    it('has no emoji button unless asked', () => {
+      expect(render().find('[data-testid="chat-composer-emoji"]').exists()).toBe(false)
+    })
+
+    it('suggests emoji for a :word of two letters or more and picks with Enter', async () => {
+      const w = render({ emojiShortcodes: true })
+      await loaded()
+      await type(w, 'great :t')
+      expect(list(w)).toEqual([])
+      await type(w, 'great :thumbsu')
+      expect(list(w)[0]).toBe('👍')
+      await w.find('textarea').trigger('keydown', { key: 'Enter' })
+      expect(w.emitted('send')).toBeUndefined()
+      expect(value(w)).toBe('great 👍 ')
+    })
+
+    it('leaves a colon inside a word alone, and closes on Esc', async () => {
+      const w = render({ emojiShortcodes: true })
+      await loaded()
+      await type(w, 'at 10:30 or a:thumbs')
+      expect(list(w)).toEqual([])
+      await type(w, ':smile')
+      expect(list(w).length).toBeGreaterThan(0)
+      await w.find('textarea').trigger('keydown', { key: 'Escape' })
+      expect(list(w)).toEqual([])
+    })
+
+    it('offers no list unless asked', async () => {
+      const w = render()
+      await type(w, ':smile')
+      expect(w.find('[data-testid="chat-emoji-list"]').exists()).toBe(false)
     })
   })
 })

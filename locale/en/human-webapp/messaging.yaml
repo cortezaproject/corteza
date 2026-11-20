@@ -3,16 +3,16 @@ assistant:
   hint: Ask the assistant
   loadingTools: Getting its tools ready
   reasons:
-    busy: "This could not be answered right now: too many questions are waiting here, or you have asked many in a short time. Ask again in a few minutes."
+    busy: 'This could not be answered right now: too many questions are waiting here, or you have asked many in a short time. Ask again in a few minutes.'
     denied: This could not be answered, because the access it was asked with does not include running this assistant. An administrator grants Run on the assistant.
     failed: This could not be answered. Ask again in a moment.
     interrupted: The answer was cut off when the server restarted. Ask again.
     unavailable: No assistant is set up to answer here. An administrator chooses one in Admin, under Messaging.
   stepFailed: did not work
-  steps: "{count} step | {count} steps"
+  steps: '{count} step | {count} steps'
   workedFor: Worked for {time}
   working: Working… {time}
-button: "Messaging | Messaging, {count} unread message | Messaging, {count} unread messages"
+button: 'Messaging | Messaging, {count} unread message | Messaging, {count} unread messages'
 details:
   add: Add a person
   assistant:
@@ -60,7 +60,7 @@ drawer:
   openPage: Open in Messaging
 files:
   attach: Attach files
-  count: "{count} file | {count} files"
+  count: '{count} file | {count} files'
   download: Download {name}
   downloadFailed: The file could not be downloaded. Try again.
   drop: Drop files to attach them to your message in {room}
@@ -117,7 +117,7 @@ new:
   title: New conversation
   tooMany: A private conversation holds at most {max} other people. Start a room for a larger group.
 thread:
-  announce: "New message from {name}: {text}"
+  announce: 'New message from {name}: {text}'
   changeFailed: That could not be saved. Try again.
   delete: Delete message
   deleteConfirm: Delete this message for everyone? Its text is gone for good.
@@ -127,16 +127,18 @@ thread:
   edited: (edited)
   editedAt: Edited {time}
   editHint: Enter to save · Esc to cancel
+  emoji: Add an emoji
+  emojiList: Emoji matching what you type
   empty: No messages yet. Write the first one below.
   inactive: "{name}'s account is no longer active. You can still write here, but they will not see new messages."
-  inactivePeople: "{names} no longer have an active account. You can still write here, but they will not see new messages."
+  inactivePeople: '{names} no longer have an active account. You can still write here, but they will not see new messages.'
   none: Pick a conversation from the list, or start a new one.
   noneNoStart: Pick a conversation from the list.
   notSent: This message was not sent.
   placeholder: Your message here…
   quickReactions: Quick reactions
   react: Add a reaction
-  reactedBy: "{names} reacted with {emoji}"
+  reactedBy: '{names} reacted with {emoji}'
   reactSearch: Search emoji
   start: This is the start of the conversation.
   today: Today

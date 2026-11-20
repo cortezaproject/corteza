@@ -261,7 +261,7 @@
                     <!-- Rich text the server has made safe; sanitised here again -->
                     <div
                       class="message-body rt-content"
-                      :class="{ 'is-edited': row.edited }"
+                      :class="{ 'is-edited': row.edited, 'is-emoji-only': row.emojiOnly }"
                       v-html="row.html"
                       @click="openLink"
                     />
@@ -423,6 +423,11 @@
           :disabled="!th?.loaded"
           :mentionable="mentionable"
           :mentionLabel="t('messaging.mentions.list')"
+          emojiPicker
+          emojiShortcodes
+          :emojiLabel="t('messaging.thread.emoji')"
+          :emojiSearchLabel="t('messaging.thread.reactSearch')"
+          :emojiListLabel="t('messaging.thread.emojiList')"
           @send="send"
           @up="editLast"
           @attach="attach"
@@ -506,6 +511,7 @@ import { userDisplayName } from '../../utils/avatars'
 import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
+import { isEmojiOnly } from '../../utils/emoji'
 import {
   ASSISTANT,
   ASSISTANT_PICK,
@@ -675,6 +681,7 @@ const rows = computed(() => {
       time: m.createdAt ? timeFormat.value.format(new Date(m.createdAt)) : '',
       body: m.body,
       html: assistant ? '' : withLinks(withFaces(sanitizeHtml(String(m.body || '')))),
+      emojiOnly: !assistant && !deleted && isEmojiOnly(htmlToText(String(m.body || ''))),
       mentionsMe: mentionsReader(m, me.value),
       pending: !!m.pending,
       failed: !!m.failed,
@@ -1266,6 +1273,11 @@ watch(
 </script>
 
 <style scoped>
+/* A message of one to three emoji and nothing else, drawn large. */
+.message-body.is-emoji-only {
+  font-size: 2.25rem;
+  line-height: 1.2;
+}
 /* The details beside the conversation: a card like the shell's drawers. */
 .details-card {
   margin: 0.75rem 0.75rem 0.75rem 0.5rem;

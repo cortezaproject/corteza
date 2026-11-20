@@ -6,7 +6,8 @@ owner: fe
 depends-on:
   - lib/vue/src/stores/useAgentChatStore.ts
 touched-by: []
-tests: []
+tests:
+  - lib/vue/src/components/agent/CChatComposer.test.ts
 ---
 
 # agent/
@@ -54,6 +55,13 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   Enter or Tab picks instead of sending, Esc closes. A pick puts "@Name " in
   the plain text, and `send` then also carries the picks, for the host to
   turn into mentions; without `mentionable`, `send` carries the text alone.
+  `emojiPicker` (messaging) adds a smiley left of the paperclip that opens
+  `CEmojiPicker` in a popover and puts the pick in at the caret, over any
+  selection, the caret after it. `emojiShortcodes` (messaging) opens
+  `CEmojiShortcodeList` when ":" and two letters or more are typed at a
+  word's start (`useEmojiShortcodes`), picked as the @ list is, the pick put
+  in place of the ":word" with a space; the @ list wins when both would
+  open. The emoji data is loaded only by a composer offering either.
   Links to this app's screens open
   in place. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.

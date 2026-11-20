@@ -37,6 +37,7 @@ tests:
   - lib/vue/src/components/messaging/CMessagingRoomPanel.test.ts
   - client/web/unify/e2e/sections/messaging/details.spec.ts
   - client/web/unify/e2e/sections/messaging/roles.spec.ts
+  - client/web/unify/e2e/sections/messaging/emoji.spec.ts
 ---
 
 # messaging/
@@ -78,7 +79,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   the row of pills on hover. Edit turns the text into a box in place (Enter saves, Esc
   cancels), ↑ in an empty message box edits their last message, and Delete
   asks in a popover first. An edited message ends with "(edited)", its time
-  on hover; a deleted one keeps its row as "Message deleted". The message box
+  on hover; a deleted one keeps its row as "Message deleted". A message whose
+  text is one to three emoji and nothing else (`isEmojiOnly`) draws them at
+  2.25rem. The message box offers emoji (`CChatComposer`'s `emojiPicker`
+  and `emojiShortcodes`): the smiley's picker, or ":" and two letters. The message box
   takes files (`CChatComposer`'s `attachable`): picked with the paperclip,
   pasted, or dropped anywhere on the conversation, up to 10 of at most 25 MB,
   each uploaded at once and taken back when removed, when the conversation

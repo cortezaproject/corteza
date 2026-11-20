@@ -256,6 +256,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-20"
     },
+    "client/web/unify/e2e/sections/messaging/emoji.spec.ts": {
+      "h": "5b55b6183775",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-20"
+    },
     "client/web/unify/e2e/sections/messaging/links.spec.ts": {
       "h": "b28b1c45a626",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -4612,14 +4617,14 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CChatComposer.test.ts": {
-      "h": "68785e016b3e",
+      "h": "18f24b5ffa49",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-20"
     },
     "lib/vue/src/components/agent/CChatComposer.vue": {
-      "h": "47dfe0f58a4e",
+      "h": "778eb50cc219",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-19"
+      "t": "2026-11-20"
     },
     "lib/vue/src/components/agent/CChatMessages.test.ts": {
       "h": "760d684378e2",
@@ -5401,6 +5406,11 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-14"
     },
+    "lib/vue/src/components/input/CEmojiShortcodeList.vue": {
+      "h": "8c6a0b1ae5e5",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-20"
+    },
     "lib/vue/src/components/input/CFieldMessage.gallery.ts": {
       "h": "ab41786a0cac",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -5972,7 +5982,7 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "f6ff0cdfcc21",
+      "h": "1db392dff069",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-20"
     },
@@ -6516,6 +6526,11 @@
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-08-17"
     },
+    "lib/vue/src/composables/useEmojiShortcodes.ts": {
+      "h": "5589db2ec67c",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-11-20"
+    },
     "lib/vue/src/composables/useFileUpload.test.ts": {
       "h": "aa8b8ec09a83",
       "doc": "lib/vue/src/composables/composables.intent.md",
@@ -7010,6 +7025,16 @@
       "h": "e3d64f536235",
       "doc": "lib/vue/src/utils/utils.intent.md",
       "t": "2026-10-26"
+    },
+    "lib/vue/src/utils/emoji.test.ts": {
+      "h": "6e39ffa22221",
+      "doc": "lib/vue/src/utils/utils.intent.md",
+      "t": "2026-11-20"
+    },
+    "lib/vue/src/utils/emoji.ts": {
+      "h": "a23ac8ae4051",
+      "doc": "lib/vue/src/utils/utils.intent.md",
+      "t": "2026-11-20"
     },
     "lib/vue/src/utils/hues.test.ts": {
       "h": "eaffc80db5d6",

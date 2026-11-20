@@ -69,6 +69,15 @@
       :data-inline="inline || undefined"
       data-testid="chat-composer-box"
     >
+      <CEmojiShortcodeList
+        v-if="shortcodes.open.value && !mentions.open.value"
+        :id="emojiListID"
+        :items="shortcodes.items.value"
+        :active="shortcodes.active.value"
+        :label="emojiListLabel"
+        @pick="shortcodes.pick"
+        @hover="i => (shortcodes.active.value = i)"
+      />
       <CMentionList
         v-if="mentions.open.value"
         :id="listID"
@@ -83,11 +92,9 @@
         v-model="text"
         :placeholder="placeholder"
         :disabled="disabled"
-        :aria-autocomplete="mentionable.length ? 'list' : undefined"
-        :aria-controls="mentions.open.value ? listID : undefined"
-        :aria-activedescendant="
-          mentions.open.value ? `${listID}-${mentions.active.value}` : undefined
-        "
+        :aria-autocomplete="mentionable.length || emojiShortcodes ? 'list' : undefined"
+        :aria-controls="openList?.id"
+        :aria-activedescendant="openList ? `${openList.id}-${openList.active}` : undefined"
         class="w-full resize-none !border-0 !bg-transparent !p-0 !shadow-none"
         :class="[
           scrollable ? '!overflow-y-auto' : '!overflow-y-hidden',
@@ -104,6 +111,38 @@
         @paste="onPaste"
       />
       <div class="flex items-center justify-end gap-0.5">
+        <!-- An emoji, put in at the caret -->
+        <template v-if="emojiPicker">
+          <Button
+            icon="pi pi-face-smile"
+            severity="secondary"
+            variant="text"
+            rounded
+            size="small"
+            :class="inline ? '!h-8 !w-8' : ''"
+            :disabled="disabled"
+            :aria-label="emojiLabel"
+            aria-haspopup="dialog"
+            v-tooltip.top="{ value: emojiLabel, showDelay: 500 }"
+            data-testid="chat-composer-emoji"
+            @mousedown.prevent
+            @click="openEmoji"
+          />
+          <Popover ref="emojiPop" @show="onEmojiShow">
+            <div data-testid="chat-composer-emoji-picker">
+              <CEmojiPicker
+                ref="emojiPickerRef"
+                :emojis="emojiData"
+                :item-size="36"
+                :viewport-width="304"
+                :viewport-height="300"
+                :show-quick-reactions="false"
+                :labels="{ search: emojiSearchLabel }"
+                @select="putEmoji"
+              />
+            </div>
+          </Popover>
+        </template>
         <!-- The device's own picker: files, and on a phone the camera and
              photos as well -->
         <template v-if="attachable">
@@ -159,10 +198,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, nextTick, watch, type PropType } from 'vue'
+import { computed, ref, shallowRef, nextTick, watch, type PropType } from 'vue'
 import CMentionList from '../input/CMentionList.vue'
+import CEmojiShortcodeList from '../input/CEmojiShortcodeList.vue'
+import CEmojiPicker from '../CEmojiPicker.vue'
 import { useMentionPicker, type Mentionable } from '../../composables/useMentionPicker'
+import { useEmojiShortcodes } from '../../composables/useEmojiShortcodes'
 import { type MentionPick } from '../../utils/mentions'
+import { insertEmoji, type EmojiEntry } from '../../utils/emoji'
 
 // A file picked for the message: its upload's progress (0 to 1) and, for a
 // picture, a preview from the device.
@@ -179,7 +222,8 @@ export interface ComposerFile {
 // `maxRows`, then scrolls internally. Enter sends, Shift+Enter inserts a newline. `attachable` adds
 // files: the host uploads what `attach` hands it and shows them back through `files`.
 // `mentionable` opens an @ list over those people; `send` then also carries the picks still
-// named in the text, for the host to turn into mentions.
+// named in the text, for the host to turn into mentions. `emojiPicker` offers an emoji button
+// that puts the pick in at the caret; `emojiShortcodes` opens a ":" list as ":word" is typed.
 const props = defineProps({
   placeholder: {
     type: String,
@@ -246,6 +290,26 @@ const props = defineProps({
     type: String,
     default: 'Mention someone',
   },
+  emojiPicker: {
+    type: Boolean,
+    default: false,
+  },
+  emojiLabel: {
+    type: String,
+    default: 'Add an emoji',
+  },
+  emojiSearchLabel: {
+    type: String,
+    default: 'Search',
+  },
+  emojiShortcodes: {
+    type: Boolean,
+    default: false,
+  },
+  emojiListLabel: {
+    type: String,
+    default: 'Emoji',
+  },
 })
 
 const emit = defineEmits<{
@@ -267,24 +331,92 @@ const mentions = useMentionPicker({
   candidates: () => props.mentionable,
 })
 
+// The emoji list, loaded only by a composer that offers emoji.
+const emojiData = shallowRef<EmojiEntry[]>([])
+watch(
+  () => props.emojiPicker || props.emojiShortcodes,
+  on => {
+    if (!on || emojiData.value.length) return
+    import('@tiptap/extension-emoji').then(m => {
+      emojiData.value = m.emojis as unknown as EmojiEntry[]
+    })
+  },
+  { immediate: true },
+)
+
+const emojiListID = `chat-emoji-${Math.random().toString(36).slice(2, 9)}`
+const shortcodes = useEmojiShortcodes({
+  text,
+  textarea: () => taRef.value?.$el as HTMLTextAreaElement | undefined,
+  emojis: emojiData,
+  enabled: () => props.emojiShortcodes,
+})
+
+// The list open over the box, for its aria wiring: the @ list wins.
+const openList = computed(() => {
+  if (mentions.open.value) return { id: listID, active: mentions.active.value }
+  if (shortcodes.open.value) return { id: emojiListID, active: shortcodes.active.value }
+  return null
+})
+
 function onInput() {
   updateScrollable()
   mentions.update()
+  shortcodes.update()
 }
 
 // Caret moves that do not type: the list follows the word under the caret.
 function onCaret(e: KeyboardEvent) {
-  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) mentions.update()
+  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+    mentions.update()
+    shortcodes.update()
+  }
 }
 
 function onBlur() {
   mentions.reset(mentions.picks.value)
+  shortcodes.reset()
+}
+
+const emojiPop = ref<any>(null)
+const emojiPickerRef = ref<any>(null)
+// Where the emoji goes: the selection when the button was pressed.
+const emojiAt = ref({ start: 0, end: 0 })
+
+function openEmoji(e: Event) {
+  const el = taRef.value?.$el as HTMLTextAreaElement | undefined
+  emojiAt.value = {
+    start: el?.selectionStart ?? text.value.length,
+    end: el?.selectionEnd ?? text.value.length,
+  }
+  emojiPop.value?.toggle(e)
+}
+
+function onEmojiShow() {
+  nextTick(() => emojiPickerRef.value?.reset?.())
+}
+
+// Puts the picked emoji in place of the selection and puts the caret after it.
+function putEmoji(picked: { emoji?: string }) {
+  if (!picked?.emoji) return
+  const { start, end } = emojiAt.value
+  const done = insertEmoji(text.value, start, end, picked.emoji, false)
+  text.value = done.text
+  emojiAt.value = { start: done.caret, end: done.caret }
+  emojiPop.value?.hide()
+  nextTick(() => {
+    const box = taRef.value?.$el as HTMLTextAreaElement | undefined
+    if (!box) return
+    box.focus()
+    box.setSelectionRange(done.caret, done.caret)
+  })
 }
 
 const plain = (e: KeyboardEvent) => !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
 
 function onKeydown(e: KeyboardEvent) {
   if (mentions.onKeydown(e)) return
+  if (!mentions.open.value && shortcodes.onKeydown(e)) return
   if (e.key === 'Enter' && plain(e)) {
     e.preventDefault()
     submit()
@@ -346,5 +478,6 @@ function submit() {
   }
   text.value = ''
   mentions.reset()
+  shortcodes.reset()
 }
 </script>
