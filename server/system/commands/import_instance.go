@@ -1,10 +1,15 @@
 package commands
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/bundle"
@@ -23,11 +28,22 @@ type (
 
 		// Owner owns the projects that are new here; whoever imports when zero
 		Owner uint64
+
+		// OnExisting is what happens to a resource this instance already
+		// holds: update it (the default), skip it, or, for a workflow, copy
+		// it under a free handle
+		OnExisting string
+
+		// Envoy overrides how envoy merges, for the older flags
+		Envoy envoyx.EnvoyConfig
 	}
 
 	// InstanceImportPlan is what loading an instance export would do
 	InstanceImportPlan struct {
 		Manifest bundle.Manifest
+
+		// Label names the resources that are imported, for a person
+		Label string
 
 		// File reports on the resources parts; FileRefusal is why they
 		// cannot be imported, when they cannot
@@ -40,6 +56,7 @@ type (
 	// InstanceImportResult is what an instance import wrote
 	InstanceImportResult struct {
 		Manifest     bundle.Manifest
+		Label        string
 		FileImported bool
 		File         ImportReport
 		Installed    []*service.ProjectPackageResult
@@ -52,9 +69,15 @@ type (
 	}
 
 	instanceExport struct {
+		// r is nil for an import that is not a bundle
 		r        *bundle.Reader
 		manifest bundle.Manifest
 		projects []instanceProject
+
+		// loose are YAML files and folders imported as they are
+		loose []string
+
+		cleanup func()
 	}
 
 	instanceProject struct {
@@ -122,8 +145,115 @@ func readInstanceExport(path string) (*instanceExport, error) {
 }
 
 func (ex *instanceExport) close() {
-	ex.r.Close()
+	if ex.r != nil {
+		ex.r.Close()
+	}
+	if ex.cleanup != nil {
+		ex.cleanup()
+	}
 }
+
+// What an import does with what the instance already holds
+const (
+	OnExistingUpdate = "update"
+	OnExistingSkip   = "skip"
+	OnExistingCopy   = "copy"
+)
+
+// OpenImport reads what is to be imported: a bundle, as a folder or .zip; a
+// project package document; a namespace export, a .zip of YAML; or YAML files
+// and folders. Anything but a bundle is read as a bundle of one part.
+func OpenImport(paths ...string) (*instanceExport, error) {
+	if len(paths) == 0 {
+		return nil, fmt.Errorf("nothing to import")
+	}
+
+	if len(paths) == 1 {
+		path := paths[0]
+		st, err := os.Stat(path)
+		if err != nil {
+			return nil, err
+		}
+
+		if st.IsDir() {
+			if _, err := os.Stat(filepath.Join(path, bundle.ManifestName)); err == nil {
+				return readInstanceExport(path)
+			}
+		} else if bundle.IsZip(path) {
+			ex, err := readInstanceExport(path)
+			if err == nil || !errors.Is(err, bundle.ErrNotABundle) {
+				return ex, err
+			}
+			return openYAMLZip(path)
+		} else if strings.EqualFold(filepath.Ext(path), ".json") {
+			doc, err := os.ReadFile(path)
+			if err != nil {
+				return nil, err
+			}
+			pkg := &service.ProjectPackage{}
+			if err = json.Unmarshal(doc, pkg); err != nil {
+				return nil, fmt.Errorf("%s: not a project package: %w", path, err)
+			}
+			part := bundle.Part{Path: filepath.Base(path), Kind: bundle.PartProject, Handle: pkg.Source.Handle}
+			return &instanceExport{projects: []instanceProject{{part: part, pkg: pkg}}}, nil
+		}
+	}
+
+	for _, path := range paths {
+		if _, err := os.Stat(path); err != nil {
+			return nil, err
+		}
+	}
+	return &instanceExport{loose: paths}, nil
+}
+
+// openYAMLZip unpacks a .zip of YAML files, as a namespace export is, to be
+// imported as a folder
+func openYAMLZip(path string) (*instanceExport, error) {
+	zr, err := zip.OpenReader(path)
+	if err != nil {
+		return nil, err
+	}
+	defer zr.Close()
+
+	tmp, err := os.MkdirTemp("", "human-import-")
+	if err != nil {
+		return nil, err
+	}
+	ex := &instanceExport{loose: []string{tmp}, cleanup: func() { _ = os.RemoveAll(tmp) }}
+
+	found := false
+	for i, f := range zr.File {
+		ext := strings.ToLower(filepath.Ext(f.Name))
+		if f.FileInfo().IsDir() || (ext != ".yaml" && ext != ".yml") {
+			continue
+		}
+		src, err := f.Open()
+		if err != nil {
+			ex.close()
+			return nil, err
+		}
+		doc, err := io.ReadAll(io.LimitReader(src, maxLooseYAML))
+		src.Close()
+		if err != nil {
+			ex.close()
+			return nil, err
+		}
+		if err = os.WriteFile(filepath.Join(tmp, fmt.Sprintf("%03d-%s", i, filepath.Base(f.Name))), doc, 0o600); err != nil {
+			ex.close()
+			return nil, err
+		}
+		found = true
+	}
+	if !found {
+		ex.close()
+		return nil, fmt.Errorf("%s holds neither a manifest.json nor a YAML file", path)
+	}
+	return ex, nil
+}
+
+// maxLooseYAML bounds one YAML file read out of a .zip
+const maxLooseYAML = 64 << 20
 
 func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, opt InstanceImportOptions, checkOnly bool) (ImportReport, error) {
 	// decoded for each use: an import changes the nodes it is given
@@ -131,6 +261,17 @@ func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal
 		nodes     envoyx.NodeSet
 		providers []envoyx.Provider
 	)
+	for _, path := range ex.loose {
+		nn, pp, err := svc.Decode(ctx, envoyx.DecodeParams{
+			Type:   envoyx.DecodeTypeURI,
+			Params: map[string]any{"uri": "file://" + path},
+		})
+		if err != nil {
+			return ImportReport{}, fmt.Errorf("%s: %w", path, err)
+		}
+		nodes = append(nodes, nn...)
+		providers = append(providers, pp...)
+	}
 	for _, part := range ex.manifest.PartsOf(bundle.PartResources) {
 		data, err := ex.r.Read(part.Path)
 		if err != nil {
@@ -152,16 +293,61 @@ func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal
 		return ImportReport{}, fmt.Errorf("a bundle of chosen resources leaves everything else as it is; import it without --prune")
 	}
 
-	report, err := ImportNodesReport(ctx, s, dl, svc, providers, nodes, ImportOptions{
+	in := ImportOptions{
 		AllowUnresolved: opt.AllowUnresolved,
 		Prune:           opt.Prune,
 		CheckOnly:       checkOnly,
-	})
+	}
+	in.Envoy = opt.Envoy
+	switch opt.OnExisting {
+	case "", OnExistingUpdate:
+	case OnExistingSkip:
+		in.Envoy.MergeAlg = envoyx.OnConflictSkip
+	case OnExistingCopy:
+		in.CopyExistingWorkflows = true
+	default:
+		return ImportReport{}, fmt.Errorf("unknown choice %q for what is already here: it is %s, %s or %s", opt.OnExisting, OnExistingUpdate, OnExistingSkip, OnExistingCopy)
+	}
+
+	report, err := ImportNodesReport(ctx, s, dl, svc, providers, nodes, in)
 	if partial {
 		// what a namespace holds beyond chosen resources is not left over
 		report.Leftovers = nil
 	}
 	return report, err
+}
+
+// label names the resources the import holds
+func (ex *instanceExport) label() string {
+	if len(ex.loose) > 0 && ex.cleanup == nil {
+		return strings.Join(ex.loose, ", ")
+	}
+	if l := resourcesLabel(ex.manifest); l != "" {
+		return l
+	}
+	if ex.hasResources() {
+		return "resources"
+	}
+	return ""
+}
+
+// Items is the plan as one list: what happens to each resource and each
+// project the import holds
+func (p InstanceImportPlan) Items() (out []ImportItem) {
+	out = append(out, p.File.Items...)
+	for _, pr := range p.Projects {
+		it := ImportItem{Kind: instanceItemProject, Handle: pr.Handle, Name: pr.Name}
+		switch {
+		case pr.Refusal != "":
+			it.Action, it.Reason = ImportActionRefuse, pr.Refusal
+		case pr.Target != nil:
+			it.Action, it.Reason = ImportActionUpdate, fmt.Sprintf("next draft version; revision %d is live", pr.Target.Revision)
+		default:
+			it.Action, it.Reason = ImportActionCreate, "new project, as a draft"
+		}
+		out = append(out, it)
+	}
+	return
 }
 
 // partial reports whether a resources part holds chosen resources only
@@ -175,7 +361,7 @@ func (ex *instanceExport) partial() bool {
 }
 
 func (ex *instanceExport) hasResources() bool {
-	return len(ex.manifest.PartsOf(bundle.PartResources)) > 0
+	return len(ex.loose) > 0 || len(ex.manifest.PartsOf(bundle.PartResources)) > 0
 }
 
 func (p instanceProject) install(opt InstanceImportOptions) service.ProjectPackageInstall {
@@ -204,6 +390,7 @@ func PlanInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService,
 
 func planInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, pp ProjectPromoter, ex *instanceExport, opt InstanceImportOptions) (plan InstanceImportPlan, err error) {
 	plan.Manifest = ex.manifest
+	plan.Label = ex.label()
 
 	if ex.hasResources() {
 		if plan.File, err = ex.importFile(ctx, s, dl, svc, opt, true); err != nil {
@@ -221,6 +408,19 @@ func planInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService,
 	return
 }
 
+// Plan checks an opened import against this instance and writes nothing
+func (ex *instanceExport) Plan(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, pp ProjectPromoter, opt InstanceImportOptions) (InstanceImportPlan, error) {
+	return planInstanceImport(ctx, s, dl, svc, pp, ex, opt)
+}
+
+// Run imports an opened import, as RunInstanceImport does a bundle
+func (ex *instanceExport) Run(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, pp ProjectPromoter, opt InstanceImportOptions) (InstanceImportResult, error) {
+	return runInstanceImport(ctx, s, dl, svc, pp, ex, opt)
+}
+
+// Close releases what the import holds open
+func (ex *instanceExport) Close() { ex.close() }
+
 // RunInstanceImport loads an instance export: everything is checked first and
 // nothing is written when anything refuses. Then the resources are imported in
 // one transaction and each package installed as a draft, in its own. An error
@@ -231,8 +431,12 @@ func RunInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		return
 	}
 	defer ex.close()
+	return runInstanceImport(ctx, s, dl, svc, pp, ex, opt)
+}
 
+func runInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, pp ProjectPromoter, ex *instanceExport, opt InstanceImportOptions) (res InstanceImportResult, err error) {
 	res.Manifest = ex.manifest
+	res.Label = ex.label()
 
 	plan, err := planInstanceImport(ctx, s, dl, svc, pp, ex, opt)
 	if err != nil {
@@ -244,7 +448,7 @@ func RunInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService, 
 
 	if ex.hasResources() {
 		if res.File, err = ex.importFile(ctx, s, dl, svc, opt, false); err != nil {
-			return res, fmt.Errorf("%s: %w", resourcesLabel(ex.manifest), err)
+			return res, fmt.Errorf("%s: %w", ex.label(), err)
 		}
 		res.FileImported = true
 	}

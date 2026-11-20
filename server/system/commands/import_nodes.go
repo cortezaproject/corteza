@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"sort"
+	"strconv"
 	"strings"
 
 	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
@@ -13,6 +15,15 @@ import (
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
+)
+
+// What an import does with a resource it holds
+const (
+	ImportActionCreate = "create"
+	ImportActionUpdate = "update"
+	ImportActionSkip   = "skip"
+	ImportActionCopy   = "copy"
+	ImportActionRefuse = "refuse"
 )
 
 type (
@@ -47,6 +58,22 @@ type (
 
 		// Workflows lists what the import did with each workflow
 		Workflows automationEnvoy.WorkflowImportResult
+
+		// Items is the plan: what happens to each namespace, module, page,
+		// chart and workflow the import holds
+		Items []ImportItem
+	}
+
+	// ImportItem is one line of an import's plan
+	ImportItem struct {
+		Kind   string `json:"kind"`
+		Handle string `json:"handle"`
+		Name   string `json:"name,omitempty"`
+
+		// Action is one of the ImportAction values; Reason says why, for a
+		// refusal
+		Action string `json:"action"`
+		Reason string `json:"reason,omitempty"`
 	}
 )
 
@@ -159,6 +186,9 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 			return fmt.Errorf("namespaces that belong to a project change through a project package, not an import: %s", strings.Join(owned, ", "))
 		}
 		if report.Leftovers, err = composeEnvoy.Leftovers(ctx, s, gg, nodes); err != nil {
+			return
+		}
+		if report.Items, err = planItems(ctx, s, nodes, workflows.Result(), opt.Envoy.MergeAlg == envoyx.OnConflictSkip); err != nil {
 			return
 		}
 		if opt.CheckOnly && !rollsBack {
@@ -277,5 +307,95 @@ func targetPlaceholders(ctx context.Context, s store.Storer, dl dal.FullService,
 			}
 		}
 	}
+	return
+}
+
+// planItems says what a prepared import does with each namespace, module,
+// page and chart it holds, and with each workflow. A prepared node carries
+// the ID of the stored resource it was matched to.
+func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf automationEnvoy.WorkflowImportResult, skipExisting bool) (out []ImportItem, err error) {
+	slugs := make(map[uint64]string)
+	for _, n := range nodes {
+		if ns, ok := n.Resource.(*composeTypes.Namespace); ok {
+			slugs[ns.ID] = ns.Slug
+		}
+	}
+
+	for _, n := range nodes {
+		if n.Placeholder || n.Resource == nil {
+			continue
+		}
+
+		var (
+			it     ImportItem
+			id     = n.Resource.GetID()
+			within uint64
+			found  error
+		)
+		switch res := n.Resource.(type) {
+		case *composeTypes.Namespace:
+			it = ImportItem{Kind: selectionNamespace, Handle: res.Slug, Name: res.Name}
+			_, found = store.LookupComposeNamespaceByID(ctx, s, id)
+		case *composeTypes.Module:
+			it = ImportItem{Kind: selectionModule, Handle: res.Handle, Name: res.Name}
+			within = res.NamespaceID
+			_, found = store.LookupComposeModuleByID(ctx, s, id)
+		case *composeTypes.Page:
+			it = ImportItem{Kind: selectionPage, Handle: res.Handle, Name: res.Title}
+			within = res.NamespaceID
+			_, found = store.LookupComposePageByID(ctx, s, id)
+		case *composeTypes.Chart:
+			it = ImportItem{Kind: selectionChart, Handle: res.Handle, Name: res.Name}
+			within = res.NamespaceID
+			_, found = store.LookupComposeChartByID(ctx, s, id)
+		default:
+			continue
+		}
+
+		switch {
+		case found == store.ErrNotFound:
+			it.Action = ImportActionCreate
+		case found != nil:
+			return nil, found
+		case skipExisting:
+			it.Action = ImportActionSkip
+		default:
+			it.Action = ImportActionUpdate
+		}
+
+		if it.Handle == "" {
+			it.Handle = strconv.FormatUint(id, 10)
+		}
+		slug := slugs[within]
+		if _, names := n.Scope.Identifiers.Idents(); slug == "" && len(names) > 0 && it.Kind != selectionNamespace {
+			slug = names[0]
+		}
+		if slug != "" {
+			it.Handle = slug + "/" + it.Handle
+		}
+		out = append(out, it)
+	}
+
+	for action, set := range map[string][]automationEnvoy.WorkflowImportItem{
+		ImportActionCreate: wf.Created,
+		ImportActionUpdate: wf.Updated,
+		ImportActionCopy:   wf.Copied,
+		ImportActionSkip:   wf.Skipped,
+	} {
+		for _, w := range set {
+			it := ImportItem{Kind: selectionWorkflow, Handle: w.Handle, Name: w.Name, Action: action}
+			if w.CopyOf != "" {
+				it.Reason = "next to " + w.CopyOf
+			}
+			out = append(out, it)
+		}
+	}
+
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Kind != out[j].Kind {
+			return out[i].Kind < out[j].Kind
+		}
+		return out[i].Handle < out[j].Handle
+	})
 	return
 }

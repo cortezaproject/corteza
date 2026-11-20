@@ -25,12 +25,23 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 		allowUnresolved   bool
 		prune             bool
 		copyWorkflows     bool
+		check             bool
+		owner, onExisting string
 	)
 
 	cmd := &cobra.Command{
-		Use:   "import",
-		Short: "Import data from yaml sources.",
-		Long: "Import data from yaml sources in one transaction. Resources the import\n" +
+		Use:   "import [bundle | package.json | namespace.zip | yaml...]",
+		Short: "Import a bundle, a project package, a namespace export or YAML files",
+		Long: "Imports what any export wrote: a bundle (a folder or .zip with a\n" +
+			"manifest.json), a project package document, a namespace export (.zip of\n" +
+			"YAML), or YAML files and folders; without a file, YAML from the standard\n" +
+			"input. --check prints the plan and writes nothing: for each namespace,\n" +
+			"module, page, chart, workflow and project whether it is created, updated,\n" +
+			"skipped, copied or refused, and why. An import checks everything first and\n" +
+			"writes nothing when anything refuses. Then the resources are written in one\n" +
+			"transaction and each project package installed as a draft, in its own.\n" +
+			"\n" +
+			"Resources the import\n" +
 			"holds are matched to this instance's by handle or ID; references to\n" +
 			"resources neither the import nor this instance holds refuse the import.\n" +
 			"What a namespace the import updates holds beyond it is listed and kept;\n" +
@@ -40,6 +51,7 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			"--copy-existing-workflows imports a workflow this instance holds as a\n" +
 			"copy next to it, under a free handle.",
 
+		PreRunE: commandPreRunInitActivate(app),
 		Run: func(cmd *cobra.Command, args []string) {
 			// Init all of the sub services
 			s, err := storeInit(ctx)
@@ -51,44 +63,62 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			envoySvc, err := envoyInit(ctx)
 			cli.HandleError(err)
 
-			var (
-				nodes     envoyx.NodeSet
-				providers []envoyx.Provider
-
-				auxNodes     envoyx.NodeSet
-				auxProviders []envoyx.Provider
-			)
+			w := cmd.OutOrStdout()
 
 			if len(args) > 0 {
-				for _, a := range args {
-					auxNodes, auxProviders, err = envoySvc.Decode(ctx, envoyx.DecodeParams{
-						Type: envoyx.DecodeTypeURI,
-						Params: map[string]any{
-							"uri": "file://" + a,
-						},
-					})
+				ctx = auth.SetIdentityToContext(ctx, auth.ServiceUser())
+
+				opt := InstanceImportOptions{AllowUnresolved: allowUnresolved, Prune: prune, OnExisting: onExisting}
+				switch {
+				case copyWorkflows:
+					opt.OnExisting = OnExistingCopy
+				case skipOnConflict:
+					opt.OnExisting = OnExistingSkip
+				case replaceOnConflict:
+					opt.Envoy.MergeAlg = envoyx.OnConflictReplace
+				case panicOnConflict:
+					opt.Envoy.MergeAlg = envoyx.OnConflictPanic
+				}
+				if owner != "" {
+					u, err := systemService.DefaultUser.FindByAny(ctx, owner)
 					cli.HandleError(err)
-
-					nodes = append(nodes, auxNodes...)
-					providers = append(providers, auxProviders...)
+					opt.Owner = u.ID
 				}
-			} else {
-				auxNodes, auxProviders, err = envoySvc.Decode(ctx, envoyx.DecodeParams{
-					Type: envoyx.DecodeTypeIO,
-					Params: map[string]any{
-						"reader": os.Stdin,
-						"mime":   "text/yaml",
-					},
-				})
+
+				ex, err := OpenImport(args...)
 				cli.HandleError(err)
+				defer ex.Close()
 
-				// @todo consider changing this up
-				if len(auxProviders) > 0 {
-					cli.HandleError(errors.New("cannot define providers when importing from stdin"))
+				if check {
+					plan, err := ex.Plan(ctx, s, dalSvc, envoySvc, systemService.DefaultProject, opt)
+					cli.HandleError(err)
+					printInstancePlan(w, plan)
+					if rr := plan.Refusals(); len(rr) > 0 {
+						cli.HandleError(fmt.Errorf("%d refusal(s); nothing would be imported", len(rr)))
+					}
+					return
 				}
 
-				nodes = append(nodes, auxNodes...)
-				// providers = append(providers, auxProviders...)
+				res, err := ex.Run(ctx, s, dalSvc, envoySvc, systemService.DefaultProject, opt)
+				printInstanceResult(w, res)
+				cli.HandleError(err)
+				return
+			}
+
+			if check {
+				cli.HandleError(errors.New("--check reads a file, not the standard input"))
+			}
+
+			nodes, providers, err := envoySvc.Decode(ctx, envoyx.DecodeParams{
+				Type: envoyx.DecodeTypeIO,
+				Params: map[string]any{
+					"reader": os.Stdin,
+					"mime":   "text/yaml",
+				},
+			})
+			cli.HandleError(err)
+			if len(providers) > 0 {
+				cli.HandleError(errors.New("cannot define providers when importing from stdin"))
 			}
 
 			opt := ImportOptions{AllowUnresolved: allowUnresolved, Prune: prune, CopyExistingWorkflows: copyWorkflows}
@@ -102,10 +132,10 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 				opt.Envoy.MergeAlg = envoyx.OnConflictPanic
 			}
 
-			report, err := ImportNodesReport(ctx, s, dalSvc, envoySvc, providers, nodes, opt)
+			report, err := ImportNodesReport(ctx, s, dalSvc, envoySvc, nil, nodes, opt)
 			cli.HandleError(err)
-			printLeftovers(cmd.OutOrStdout(), report)
-			printWorkflowCopies(cmd.OutOrStdout(), report)
+			printLeftovers(w, report)
+			printWorkflowCopies(w, report)
 		},
 	}
 
@@ -150,6 +180,10 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 		false,
 		"import a workflow this instance holds as a copy next to it (<handle>_copy) instead of replacing it",
 	)
+
+	cmd.Flags().BoolVar(&check, "check", false, "Report what the import would do and write nothing")
+	cmd.Flags().StringVar(&onExisting, "on-existing", "", "What happens to what this instance already holds: update (the default), skip, or copy for a workflow")
+	cmd.Flags().StringVar(&owner, "owner", "", "User (ID, email or handle) who owns the projects that are new here")
 
 	cmd.AddCommand(importInstance(ctx, app, storeInit, dalInit, envoyInit))
 
@@ -217,34 +251,42 @@ func importInstance(ctx context.Context, app serviceInitializer, storeInit store
 	return cmd
 }
 
-// printInstancePlan lists what an instance import would do
+// printInstancePlan lists what an import would do
 func printInstancePlan(w io.Writer, plan InstanceImportPlan) {
 	m := plan.Manifest
-	label := resourcesLabel(m)
 	switch {
-	case label == "":
+	case plan.Label == "":
 	case plan.FileRefusal != "":
-		fmt.Fprintf(w, "%s: REFUSED: %s\n", label, plan.FileRefusal)
+		fmt.Fprintf(w, "%s: REFUSED: %s\n", plan.Label, plan.FileRefusal)
 	default:
 		if namespaces, workflows, settings := resourceTotals(m); namespaces+workflows+settings > 0 {
-			fmt.Fprintf(w, "%s: %d namespace(s), %d workflow(s), %d setting(s)\n", label, namespaces, workflows, settings)
+			fmt.Fprintf(w, "%s: %d namespace(s), %d workflow(s), %d setting(s)\n", plan.Label, namespaces, workflows, settings)
 		} else {
-			fmt.Fprintf(w, "%s\n", label)
+			fmt.Fprintf(w, "%s\n", plan.Label)
 		}
-		printChosen(w, m)
+		// the plan below names what the parts hold
+		for _, p := range m.PartsOf(bundle.PartResources) {
+			if p.Partial {
+				p.Holds = nil
+				printSelection(w, p)
+			}
+		}
+	}
+
+	for _, it := range plan.Items() {
+		line := fmt.Sprintf("  %-6s %s %s", it.Action, it.Kind, it.Handle)
+		if it.Action == ImportActionRefuse {
+			line = fmt.Sprintf("  REFUSED %s %s", it.Kind, it.Handle)
+		}
+		if it.Reason != "" {
+			line += ": " + it.Reason
+		}
+		fmt.Fprintln(w, line)
+	}
+	if plan.FileRefusal == "" {
 		printLeftovers(w, plan.File)
 	}
 
-	for _, p := range plan.Projects {
-		switch {
-		case p.Refusal != "":
-			fmt.Fprintf(w, "project %q: REFUSED: %s\n", p.Handle, p.Refusal)
-		case p.Target != nil:
-			fmt.Fprintf(w, "project %q: next draft version of [%d] (revision %d is live)\n", p.Handle, p.Target.ID, p.Target.Revision)
-		default:
-			fmt.Fprintf(w, "project %q: new project, as a draft\n", p.Handle)
-		}
-	}
 	for _, sk := range m.Skipped {
 		if sk.Kind == instanceItemProject {
 			fmt.Fprintf(w, "project %q: not in the export (%s)\n", sk.Handle, sk.Reason)
@@ -255,7 +297,7 @@ func printInstancePlan(w io.Writer, plan InstanceImportPlan) {
 // printInstanceResult lists what an instance import wrote
 func printInstanceResult(w io.Writer, res InstanceImportResult) {
 	if res.FileImported {
-		fmt.Fprintf(w, "imported %s\n", resourcesLabel(res.Manifest))
+		fmt.Fprintf(w, "imported %s\n", res.Label)
 		printChosen(w, res.Manifest)
 		printLeftovers(w, res.File)
 		printWorkflowCopies(w, res.File)
