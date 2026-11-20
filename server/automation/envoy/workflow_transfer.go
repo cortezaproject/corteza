@@ -440,6 +440,13 @@ func UnresolvedWorkflowRefs(ctx context.Context, s store.Storer, nodes envoyx.No
 	return
 }
 
+// InstanceWorkflow is the workflow of this instance an imported one updates:
+// among the workflows of no project, by ID and then by handle; nil when the
+// import creates it
+func InstanceWorkflow(ctx context.Context, s store.Storer, n *envoyx.Node) (*types.Workflow, error) {
+	return instanceWorkflow(ctx, s, n)
+}
+
 // PlanWorkflowImport matches the file's workflows to this instance and
 // applies the modes to the nodes before they are baked: a copy takes a free
 // handle and leaves its IDs behind so it matches nothing, and a skipped

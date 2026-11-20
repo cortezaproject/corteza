@@ -17,6 +17,10 @@ import (
 	"github.com/crusttech/human/server/system/types"
 )
 
+// UnresolvedHint tells the command line how to import references nothing
+// holds; a refusal carries it
+const UnresolvedHint = " (import with --allow-unresolved to keep them as they are)"
+
 // What an import does with a resource it holds
 const (
 	ImportActionCreate = "create"
@@ -159,7 +163,7 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		}
 		missing = append(missing, missingBlockRefs...)
 		if len(missing) > 0 {
-			return report, fmt.Errorf("references not found in the import or on this instance (import with --allow-unresolved to keep them as they are):\n  %s", strings.Join(missing, "\n  "))
+			return report, fmt.Errorf("references not found in the import or on this instance"+UnresolvedHint+":\n  %s", strings.Join(missing, "\n  "))
 		}
 	}
 
@@ -197,7 +201,7 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		}
 		if err = svc.Encode(ctx, ep, gg); err != nil {
 			if un := (automationEnvoy.UnresolvedRefsError{}); errors.As(err, &un) {
-				err = &importRefusal{fmt.Sprintf("references not found in the import or on this instance (import with --allow-unresolved to keep them as they are):\n  %s: %s", un.Holder, un.List())}
+				err = &importRefusal{fmt.Sprintf("references not found in the import or on this instance"+UnresolvedHint+":\n  %s: %s", un.Holder, un.List())}
 			}
 			return
 		}

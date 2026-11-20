@@ -193,7 +193,7 @@ func (ctrl *BundleImport) Plan(ctx context.Context, r *request.BundleImportPlan)
 		UsedBy:    []bundle.Item{},
 	}
 	for i := range out.Refusals {
-		out.Refusals[i] = strings.ReplaceAll(out.Refusals[i], ses.path, ses.name)
+		out.Refusals[i] = ses.worded(out.Refusals[i])
 	}
 	if out.Items == nil {
 		out.Items = []commands.ImportItem{}
@@ -229,7 +229,7 @@ func (ctrl *BundleImport) Apply(ctx context.Context, r *request.BundleImportAppl
 
 	res, err := ex.Run(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerPromoter{}, bundleImportOptions(r.OnExisting, r.Prune, r.AllowUnresolved))
 	if err != nil {
-		return nil, errors.InvalidData("%s", strings.ReplaceAll(err.Error(), ses.path, ses.name))
+		return nil, errors.InvalidData("%s", ses.worded(err.Error()))
 	}
 
 	bundleImportLock.Lock()
@@ -290,6 +290,13 @@ func bundleImportSessionOf(ctx context.Context, sessionID uint64) (*bundleImport
 		return nil, errors.NotFound("import session not found; upload the file again")
 	}
 	return ses, nil
+}
+
+// worded is a refusal as the API gives it: the upload by its own name, and
+// without the hint meant for the command line
+func (ses *bundleImportSession) worded(msg string) string {
+	msg = strings.ReplaceAll(msg, ses.path, ses.name)
+	return strings.ReplaceAll(msg, commands.UnresolvedHint, "")
 }
 
 func (ses *bundleImportSession) discard() {

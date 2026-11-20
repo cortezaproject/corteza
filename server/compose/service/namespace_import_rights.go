@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/dal"
@@ -298,21 +299,36 @@ func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, 
 				return err
 			}
 
+		case n.ResourceType == automationTypes.WorkflowResourceType:
+			// matched the way the import matches it
+			existing, err := automationEnvoy.InstanceWorkflow(ctx, s, n)
+			if err != nil {
+				return err
+			}
+			if existing != nil {
+				if !can("update", existing) {
+					return importRefused(n, "update")
+				}
+			} else if !can("workflow.create", rbac.NewResource(automationTypes.ComponentRbacResource())) {
+				return importRefused(n, "workflow.create")
+			}
+
 		case n.ResourceType == automationTypes.TriggerResourceType:
 			// with its workflow in the import, a trigger replaces the ones
-			// a workflow the instance has
+			// of the workflow the instance has
 			ref, has := n.References["WorkflowID"]
 			parent := envoyx.NodeForRef(ref, nodes...)
-			if has && parent != nil && !parent.Placeholder {
-				existing, err := svc.importExisting(ctx, s, parent.ResourceType, parent.Identifiers)
-				if err != nil {
-					return err
-				}
-				if existing != nil && !can("triggers.manage", existing) {
-					return importRefused(parent, "triggers.manage")
-				}
+			if !has || parent == nil || parent.Placeholder {
+				rest = append(rest, n)
+				continue
 			}
-			rest = append(rest, n)
+			existing, err := automationEnvoy.InstanceWorkflow(ctx, s, parent)
+			if err != nil {
+				return err
+			}
+			if existing != nil && !can("triggers.manage", existing) {
+				return importRefused(parent, "triggers.manage")
+			}
 
 		case strings.HasPrefix(n.ResourceType, "corteza::compose:") && n.ResourceType != types.NamespaceResourceType:
 			// a resource arriving without its namespace lands in one the

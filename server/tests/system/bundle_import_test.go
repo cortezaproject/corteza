@@ -12,6 +12,7 @@ import (
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
@@ -181,6 +182,59 @@ func TestBundleImport(t *testing.T) {
 		plan = h.bundleImportPlan(sessionID, nil)
 		h.a.Empty(plan.Refusals)
 		h.a.Equal([]string{"create workflow imp_wf"}, plan.lines())
+	})
+
+	t.Run("a workflow that is here needs update, and triggers manage for its triggers", func(t *testing.T) {
+		wf := &automationTypes.Workflow{ID: id.Next(), Handle: "held_wf", Meta: &automationTypes.WorkflowMeta{Name: "Held"}, CreatedAt: time.Now()}
+		h.noError(store.CreateAutomationWorkflow(ctx, service.DefaultStore, wf))
+
+		plain := h.bundleImportUpload("workflow:\n  - handle: held_wf\n    enabled: true\n    meta: { name: Held, changed }\n", "held.yaml")
+		plan := h.bundleImportPlan(plain, nil)
+		h.a.NotEmpty(plan.Refusals, "creating workflows is not updating this one")
+
+		helpers.AllowMe(h, wf.RbacResource(), "update")
+		plan = h.bundleImportPlan(plain, nil)
+		h.a.Empty(plan.Refusals)
+		h.a.Equal([]string{"update workflow held_wf"}, plan.lines())
+
+		withTrigger := h.bundleImportUpload("workflow:\n  - handle: held_wf\n    enabled: true\n    meta: { name: Held }\n    steps:\n      - { id: 1, kind: termination }\ntrigger:\n  - workflowID: held_wf\n    enabled: true\n    stepID: 1\n    resourceType: corteza::system\n    eventType: onManual\n", "held_trigger.yaml")
+		plan = h.bundleImportPlan(withTrigger, nil)
+		h.a.NotEmpty(plan.Refusals, "its triggers need triggers manage")
+		h.a.Contains(plan.Refusals[0], "triggers.manage")
+
+		helpers.AllowMe(h, wf.RbacResource(), "triggers.manage")
+		plan = h.bundleImportPlan(withTrigger, nil)
+		h.a.Empty(plan.Refusals)
+	})
+
+	t.Run("a project's workflow of the same handle is not the one updated", func(t *testing.T) {
+		theirs := &automationTypes.Workflow{ID: id.Next(), Handle: "shared_handle", ProjectID: id.Next(), Meta: &automationTypes.WorkflowMeta{Name: "Theirs"}, CreatedAt: time.Now()}
+		h.noError(store.CreateAutomationWorkflow(ctx, service.DefaultStore, theirs))
+		helpers.DenyMe(h, theirs.RbacResource(), "update")
+
+		sessionID := h.bundleImportUpload("workflow:\n  - handle: shared_handle\n    enabled: true\n    meta: { name: Ours }\n", "shared.yaml")
+		plan := h.bundleImportPlan(sessionID, nil)
+		h.a.Empty(plan.Refusals, "it is created, which the caller may do")
+		h.a.Equal([]string{"create workflow shared_handle"}, plan.lines())
+	})
+
+	t.Run("settings need the right to manage settings", func(t *testing.T) {
+		sessionID := h.bundleImportUpload("settings:\n  ui.topbar.hide-app-selector: true\n", "settings.yaml")
+		plan := h.bundleImportPlan(sessionID, nil)
+		h.a.NotEmpty(plan.Refusals)
+		h.a.Contains(plan.Refusals[0], "settings")
+
+		helpers.AllowMe(h, types.ComponentRbacResource(), "settings.manage")
+		plan = h.bundleImportPlan(sessionID, nil)
+		h.a.Empty(plan.Refusals)
+	})
+
+	t.Run("a refusal over the API does not name a command line flag", func(t *testing.T) {
+		sessionID := h.bundleImportUpload("namespace:\n  dangling_ns:\n    name: Dangling\n    modules:\n      holder:\n        name: Holder\n        fields:\n          other: { label: Other, kind: Record, options: { module: missing } }\n", "dangling.yaml")
+		plan := h.bundleImportPlan(sessionID, nil)
+		h.a.NotEmpty(plan.Refusals)
+		h.a.Contains(plan.Refusals[0], "references not found")
+		h.a.NotContains(plan.Refusals[0], "--allow-unresolved")
 	})
 
 	t.Run("permission rules need grant and stay on what the import carries", func(t *testing.T) {
