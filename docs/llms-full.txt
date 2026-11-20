@@ -12641,13 +12641,17 @@ Then start it with `docker compose up -d server`.
   A user whose roles allow reading a module but not its fields sees its
   records without values.
 
-* Corteza's Reporter, Privacy and Jitsi applications are disabled and
-  unlisted, because @Human does not serve them. Reports saved in Reporter stay
-  in the database.
-  If you serve Reporter or Jitsi elsewhere, enable it again under **Admin Area
-  → System → Applications**; it stays enabled. A report runs only for someone
-  who may search the records of every module it loads and read each of their
-  fields. Denies on single records do not apply to reports. The Privacy
+* **Corteza's Reporter is removed.** @Human has no reports and no API for
+  them, so the upgrade deletes them: the reports table and every report in
+  it, the permissions on reports and the **Create report** and **List
+  reports** permissions, report translations, and the Reporter application.
+  Before you upgrade, rebuild any report you still need as charts on a page.
+  A YAML file or bundle that still holds
+  `reports` is refused on import, with a message naming the key to remove.
+
+* Corteza's Privacy and Jitsi applications are disabled and unlisted, because
+  @Human does not serve them. If you serve Jitsi elsewhere, enable it again
+  under **Admin Area → System → Applications**; it stays enabled. The Privacy
   application cannot be used with @Human, which has no API for it.
 
 * **Data sensitivity levels and data privacy requests are no longer
