@@ -152,7 +152,6 @@ github.com/evanw/esbuild/internal/xxhash
 github.com/evanw/esbuild/pkg/api
 # github.com/fogleman/gg v1.3.0
 ## explicit
-github.com/fogleman/gg
 # github.com/fsnotify/fsnotify v1.5.3
 ## explicit; go 1.13
 github.com/fsnotify/fsnotify
@@ -233,8 +232,6 @@ github.com/golang-sql/civil
 github.com/golang-sql/sqlexp
 # github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0
 ## explicit
-github.com/golang/freetype/raster
-github.com/golang/freetype/truetype
 # github.com/golang/mock v1.6.0
 ## explicit; go 1.11
 github.com/golang/mock/gomock
@@ -602,12 +599,7 @@ golang.org/x/crypto/ssh/terminal
 ## explicit; go 1.25.0
 golang.org/x/image/bmp
 golang.org/x/image/ccitt
-golang.org/x/image/draw
-golang.org/x/image/font
-golang.org/x/image/font/basicfont
 golang.org/x/image/internal/safemath
-golang.org/x/image/math/f64
-golang.org/x/image/math/fixed
 golang.org/x/image/tiff
 golang.org/x/image/tiff/lzw
 # golang.org/x/net v0.58.0
