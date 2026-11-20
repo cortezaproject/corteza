@@ -3,6 +3,7 @@ package errors
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"syscall"
@@ -16,6 +17,13 @@ func Example_writeHttpPlain() {
 
 	// Output:
 	// Error: dummy error
+}
+
+func Example_writeHttpPlain_percentInMessage() {
+	writeHttpPlain(os.Stdout, errors.New("quota is 100% used"), true)
+
+	// Output:
+	// Error: quota is 100% used
 }
 
 func Example_writeHttpJSON() {
