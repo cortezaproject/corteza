@@ -10657,7 +10657,18 @@ export default class System {
 
   // List AI conversations
   async aiConversationList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { agentID, mine, deleted, limit, incTotal, pageCursor, sort } = (a as KV) || {}
+    const {
+      agentID,
+      mine,
+      startedBy,
+      createdFrom,
+      query,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -10666,6 +10677,9 @@ export default class System {
     cfg.params = {
       agentID,
       mine,
+      startedBy,
+      createdFrom,
+      query,
       deleted,
       limit,
       incTotal,
@@ -10695,6 +10709,45 @@ export default class System {
 
   aiConversationListEndpoint(): string {
     return '/ai-conversations/'
+  }
+
+  // List who started an agent&#x27;s conversations, for its History filter
+  async aiConversationStarters(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { agentID } = (a as KV) || {}
+    if (!agentID) {
+      throw Error('field agentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.aiConversationStartersEndpoint(),
+    }
+    cfg.params = {
+      agentID,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  aiConversationStartersCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.aiConversationStarters(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  aiConversationStartersEndpoint(): string {
+    return '/ai-conversations/starters'
   }
 
   // Read AI conversation details

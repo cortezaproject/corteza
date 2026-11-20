@@ -473,14 +473,15 @@
       "chat attachmentPreview": "chatAttachmentPreview",
       "chat links": "chatLinks",
       "chat roomAssistant": "chatRoomAssistant",
+      "chat memberRole": "chatMemberRole",
+      "aiConversation starters": "aiConversationStarters",
       "project exportPackageBundle": "projectExportPackageBundle",
       "project checkPackageBundle": "projectCheckPackageBundle",
       "project installPackageBundle": "projectInstallPackageBundle",
       "bundleImport upload": "bundleImportUpload",
       "bundleImport plan": "bundleImportPlan",
       "bundleImport apply": "bundleImportApply",
-      "bundleImport discard": "bundleImportDiscard",
-      "chat memberRole": "chatMemberRole"
+      "bundleImport discard": "bundleImportDiscard"
     },
     "compose": {
       "namespace list": "findNamespaces",

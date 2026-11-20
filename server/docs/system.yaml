@@ -727,6 +727,25 @@ paths:
                   description: Only the conversations the person asking started
                   schema:
                     type: boolean
+                - name: startedBy
+                  in: query
+                  required: false
+                  description: Only the conversations this person started, by user ID; website for the public chat's visitors
+                  schema:
+                    type: string
+                - name: createdFrom
+                  in: query
+                  required: false
+                  description: Only conversations started at or after this time
+                  schema:
+                    type: string
+                    format: date-time
+                - name: query
+                  in: query
+                  required: false
+                  description: Only conversations whose title holds this
+                  schema:
+                    type: string
                 - name: deleted
                   in: query
                   required: false
@@ -913,6 +932,28 @@ paths:
             summary: List the caller's agent runs that are still going
             tags:
                 - AI Conversations
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/ai-conversations/starters:
+        get:
+            operationId: aiConversation.starters
+            summary: List who started an agent's conversations, for its History filter
+            tags:
+                - AI Conversations
+            parameters:
+                - name: agentID
+                  in: query
+                  required: true
+                  description: Agent ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

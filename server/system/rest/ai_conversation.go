@@ -30,6 +30,7 @@ type (
 		DeleteByID(ctx context.Context, ID uint64) error
 		UndeleteByID(ctx context.Context, ID uint64) error
 		Search(ctx context.Context, filter types.AiConversationFilter) (types.AiConversationSet, types.AiConversationFilter, error)
+		Starters(ctx context.Context, agentID uint64) ([]uint64, error)
 	}
 
 	aiConversationAccessController interface {
@@ -63,6 +64,18 @@ func (ctrl *AiConversation) makeFilter(ctx context.Context, r *request.AiConvers
 			return f, errors.Unauthorized("listing your own conversations needs a signed-in user")
 		}
 	}
+
+	if r.StartedBy != "" {
+		if r.Mine {
+			return f, errors.InvalidData("ask for your own conversations or for one person's, not both")
+		}
+		if f.CreatedBy, err = starterID(r.StartedBy); err != nil {
+			return f, err
+		}
+	}
+
+	f.CreatedFrom = r.CreatedFrom
+	f.Query = r.Query
 
 	if f.Paging, err = filter.NewPaging(r.Limit, r.PageCursor); err != nil {
 		return f, err
@@ -155,4 +168,46 @@ func (ctrl *AiConversation) Stop(ctx context.Context, r *request.AiConversationS
 		return nil, errors.NotFound("no run is going on in this conversation")
 	}
 	return api.OK(), nil
+}
+
+// websiteStarter names the public chat's visitors, whose conversations the
+// service user starts.
+const websiteStarter = "website"
+
+// starterID is the user a startedBy filter names.
+func starterID(v string) (uint64, error) {
+	if v == websiteStarter {
+		return auth.ServiceUser().ID, nil
+	}
+	id, err := strconv.ParseUint(v, 10, 64)
+	if err != nil || id == 0 {
+		return 0, errors.InvalidData("startedBy is a user ID or %q", websiteStarter)
+	}
+	return id, nil
+}
+
+// aiConversationStarters is who started an agent's conversations: user IDs,
+// and "website" for the public chat's visitors, whose conversations carry
+// WebsiteUserID as their starter.
+type aiConversationStarters struct {
+	Starters      []string `json:"starters"`
+	WebsiteUserID string   `json:"websiteUserID"`
+}
+
+// Starters lists who started the agent's conversations.
+func (ctrl *AiConversation) Starters(ctx context.Context, r *request.AiConversationStarters) (interface{}, error) {
+	ids, err := ctrl.svc.Starters(ctx, r.AgentID)
+	if err != nil {
+		return nil, err
+	}
+	website := auth.ServiceUser().ID
+	out := &aiConversationStarters{Starters: []string{}, WebsiteUserID: strconv.FormatUint(website, 10)}
+	for _, id := range ids {
+		if id == website {
+			out.Starters = append(out.Starters, websiteStarter)
+			continue
+		}
+		out.Starters = append(out.Starters, strconv.FormatUint(id, 10))
+	}
+	return out, nil
 }

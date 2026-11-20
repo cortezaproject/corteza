@@ -446,6 +446,12 @@ func AiConversationFilter(d drivers.Dialect, f systemType.AiConversationFilter) 
 		ee = append(ee, goqu.C("created_by").Eq(f.CreatedBy))
 	}
 
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 1)
+		qq = append(qq, queryLike(goqu.C("title"), f.Query))
+		ee = append(ee, goqu.Or(qq...))
+	}
+
 	return ee, f, err
 }
 

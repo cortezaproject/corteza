@@ -434,6 +434,18 @@ func DefaultFilters() (f *extendedFilters) {
 		return ee, f, nil
 	}
 
+	f.AiConversation = func(s *Store, f systemType.AiConversationFilter) (ee []goqu.Expression, _ systemType.AiConversationFilter, err error) {
+		if ee, f, err = AiConversationFilter(s.Dialect, f); err != nil {
+			return
+		}
+
+		if f.CreatedFrom != nil {
+			ee = append(ee, goqu.C("created_at").Gte(*f.CreatedFrom))
+		}
+
+		return ee, f, nil
+	}
+
 	f.Reminder = func(s *Store, f systemType.ReminderFilter) (ee []goqu.Expression, _ systemType.ReminderFilter, err error) {
 		if ee, f, err = ReminderFilter(s.Dialect, f); err != nil {
 			return

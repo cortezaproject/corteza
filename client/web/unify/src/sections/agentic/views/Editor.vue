@@ -813,9 +813,11 @@
                 :pagination="pagingConversations"
                 :sorting="sortingConversations"
                 :filter="filterConversations"
-                hide-search
+                :filter-defaults="HISTORY_FILTER_DEFAULTS"
+                :filter-labels="historyFilterLabels"
                 clickable
                 :translations="{
+                  searchPlaceholder: $t('agent.editor.history.filters.search'),
                   showingPagination: 'general.resourceList.pagination.showing',
                   singlePluralPagination: 'general.resourceList.pagination.single',
                   prevPagination: $t('general.resourceList.pagination.prev'),
@@ -825,22 +827,92 @@
                   resourcePlural: $t('general.label.conversation.plural'),
                 }"
                 embedded
+                data-test-id="agent-history"
+                @update:filter="setConversationFilter"
                 @row-click="openHistoryChat($event)"
                 @page-change="onConversationsPageChange"
                 @sort="onConversationsSort"
               >
-                <template #empty>
-                  {{ $t('agent.editor.history.empty') }}
+                <template #header>
+                  <CSegmented
+                    :model-value="filterConversations.range"
+                    :options="historyRangeOptions"
+                    option-label="label"
+                    option-value="value"
+                    test-id="agent-history-range"
+                    :aria-label="$t('agent.editor.history.filters.range')"
+                    @update:model-value="setConversationFilter({ range: $event })"
+                  >
+                    <template #option="{ option }">
+                      <span v-tooltip.bottom="{ value: option.title, showDelay: 300 }">
+                        {{ option.label }}
+                      </span>
+                    </template>
+                  </CSegmented>
                 </template>
-                <template #body-snippet="{ data }">
-                  <span class="text-color truncate block max-w-[250px] xl:max-w-[400px]">
-                    {{ getWarningSnippet(data.messages) }}
+
+                <template #filter>
+                  <Button
+                    :label="$t('general.filter.label')"
+                    icon="pi pi-filter"
+                    severity="secondary"
+                    size="small"
+                    outlined
+                    data-test-id="agent-history-filter-open"
+                    @click="historyFilterMenu.toggle($event)"
+                  />
+                </template>
+
+                <template #empty>
+                  {{
+                    historyFiltered
+                      ? $t('agent.editor.history.noMatch')
+                      : $t('agent.editor.history.empty')
+                  }}
+                </template>
+                <template #body-name="{ data }">
+                  <span class="text-color whitespace-normal break-words">
+                    {{ conversationLabel(data) }}
                   </span>
+                </template>
+                <template #body-startedBy="{ data }">
+                  <span
+                    v-if="isWebsiteStarter(data.createdBy)"
+                    class="text-muted-color whitespace-nowrap"
+                    data-test-id="agent-history-website"
+                  >
+                    {{ $t('agent.editor.history.filters.website') }}
+                  </span>
+                  <CUserAvatar
+                    v-else-if="data.createdBy && data.createdBy !== '0'"
+                    :userID="String(data.createdBy)"
+                    with-name
+                  />
+                  <span v-else class="text-muted-color">–</span>
                 </template>
                 <template #body-createdAt="{ data }">
                   {{ data.createdAt ? new Date(data.createdAt).toLocaleString() : '' }}
                 </template>
               </CResourceList>
+
+              <Popover ref="historyFilterMenu">
+                <div class="flex flex-col gap-4 p-2 w-72" data-test-id="agent-history-filter-menu">
+                  <CFormGroup :label="$t('agent.editor.history.filters.startedBy')">
+                    <CInputSelect
+                      :model-value="filterConversations.startedBy"
+                      :options="starterOptions"
+                      option-label="label"
+                      option-value="value"
+                      :placeholder="$t('agent.editor.history.filters.anyone')"
+                      :hide-search="starterOptions.length < 8"
+                      show-clear
+                      size="small"
+                      data-test-id="agent-history-started-by"
+                      @update:model-value="setConversationFilter({ startedBy: $event || '' })"
+                    />
+                  </CFormGroup>
+                </div>
+              </Popover>
             </div>
           </template>
         </CEditorSections>
@@ -926,6 +998,8 @@ import {
   useAgentStore,
   useAgentScreen,
   useRBACStore,
+  useUserStore,
+  userDisplayName,
 } from '@planetcrust/human-vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -944,6 +1018,7 @@ import TokenUsage from '@/components/tokenUsage/TokenUsage.vue'
 import AgentToolDialog from '../components/AgentToolDialog.vue'
 import TokenLimitInput from '../components/TokenLimitInput.vue'
 import { BUDGET_PRESETS, OUTPUT_TOKEN_PRESETS } from '../tokenLimits'
+import { RANGES, rangeStart } from '@/sections/project/config/eventLog'
 import AgentSafety from '../components/AgentSafety.vue'
 import { useEditorSplit } from '../composables/useEditorSplit'
 import {
@@ -982,6 +1057,8 @@ const {
   CPanel,
   CResourceList,
   CSaveConflictDialog,
+  CSegmented,
+  CUserAvatar,
   CTypeChip,
   CViewContainer,
 } = components
@@ -1167,20 +1244,10 @@ const temperatureEnabled = computed(
 )
 
 const historyTableFields = computed(() => [
-  {
-    key: 'snippet',
-    header: t('agent.editor.history.columns.snippet') || 'First Message',
-    style: 'width: 60%',
-  },
+  { key: 'name', header: t('agent.editor.history.columns.name'), wrap: true },
+  { key: 'startedBy', header: t('agent.editor.history.columns.startedBy'), sortable: false },
   { key: 'createdAt', header: t('agent.editor.history.columns.createdAt') },
 ])
-
-function getWarningSnippet(messages) {
-  if (!messages || messages.length === 0) return '—'
-  const firstUserMsg = messages.find(m => m.role === 'user')
-  const content = firstUserMsg ? firstUserMsg.content : messages[0].content || '—'
-  return content.replace(/\n/g, ' ').substring(0, 80) + (content.length > 80 ? '...' : '')
-}
 
 function loadTokenUsage(params) {
   return $SystemAPI.agentTokenUsage({ agentID: route.params.agentID, ...params })
@@ -1534,7 +1601,55 @@ function addRule() {
 const agentConversations = ref([])
 const loadingConversations = ref(false)
 
-const filterConversations = ref({})
+// History's filters: the period the conversations started in, who started
+// them, and words in their title.
+const HISTORY_FILTER_DEFAULTS = { range: 'any', startedBy: '', query: '' }
+const filterConversations = ref({ ...HISTORY_FILTER_DEFAULTS })
+const historyFilterMenu = ref(null)
+const starters = ref([])
+const historyFiltered = computed(() =>
+  Object.keys(HISTORY_FILTER_DEFAULTS).some(
+    k => filterConversations.value[k] !== HISTORY_FILTER_DEFAULTS[k],
+  ),
+)
+
+// The period presets by their short names, as the panel is narrow; the full
+// name is each one's tooltip.
+const historyRangeOptions = computed(() => [
+  ...RANGES.map(([value]) => ({
+    value,
+    label: value,
+    title: t(`project.console.eventLog.ranges.${value}`),
+  })),
+  {
+    value: 'any',
+    label: t('agent.editor.history.filters.all'),
+    title: t('project.console.mcpHistory.filters.allTime'),
+  },
+])
+
+// "website" is the public chat's visitors; anyone else is a user ID.
+const WEBSITE_STARTER = 'website'
+const userStore = useUserStore()
+const starterName = id =>
+  id === WEBSITE_STARTER
+    ? t('agent.editor.history.filters.website')
+    : userDisplayName(userStore.findByID(id)) || id
+const starterOptions = computed(() =>
+  starters.value.map(value => ({ value, label: starterName(value) })),
+)
+const historyFilterLabels = computed(() => ({
+  startedBy: { label: t('agent.editor.history.filters.startedBy'), value: starterName },
+}))
+const websiteUserID = ref('')
+const isWebsiteStarter = createdBy => !!websiteUserID.value && createdBy === websiteUserID.value
+
+// A conversation's name: its title, else its first question.
+function conversationLabel(conv) {
+  if (conv.title) return conv.title
+  const first = (conv.messages || []).find(m => m.role === 'user' && m.content)
+  return first ? String(first.content).replace(/\s+/g, ' ').trim() : '—'
+}
 const sortingConversations = ref({
   sortBy: 'createdAt',
   sortDesc: true,
@@ -1627,7 +1742,8 @@ watch(
     traces.value = {}
     activeView.value = null
     agentConversations.value = []
-    filterConversations.value = {}
+    filterConversations.value = { ...HISTORY_FILTER_DEFAULTS }
+    starters.value = []
     sortingConversations.value = { sortBy: 'createdAt', sortDesc: true }
 
     loadAgent()
@@ -1646,6 +1762,7 @@ async function loadConversations() {
       limit: pagingConversations.value.limit,
       pageCursor: pagingConversations.value.pageCursor,
       incTotal: true,
+      ...historyQuery(filterConversations.value),
     })
     agentConversations.value = res.set || []
 
@@ -1662,6 +1779,40 @@ async function loadConversations() {
     }
   } finally {
     loadingConversations.value = false
+  }
+}
+
+// The list parameters History's filters ask with.
+function historyQuery({ range, startedBy, query }) {
+  const from = rangeStart(range)
+  return {
+    ...(from ? { createdFrom: from.toISOString() } : {}),
+    ...(startedBy ? { startedBy } : {}),
+    ...(query?.trim() ? { query: query.trim() } : {}),
+  }
+}
+
+let historySearchTimer = null
+function setConversationFilter(changes) {
+  const typed = 'query' in changes && changes.query !== filterConversations.value.query
+  filterConversations.value = { ...filterConversations.value, ...changes }
+  pagingConversations.value = { ...pagingConversations.value, pageCursor: '', page: 1 }
+  clearTimeout(historySearchTimer)
+  if (typed) historySearchTimer = setTimeout(loadConversations, 300)
+  else loadConversations()
+}
+
+// Who has started the agent's conversations, for the Started by filter.
+async function loadStarters() {
+  if (!agent.value?.agentID) return
+  try {
+    const res = await $SystemAPI.aiConversationStarters({ agentID: agent.value.agentID })
+    starters.value = res?.starters || []
+    websiteUserID.value = res?.websiteUserID || ''
+    const people = starters.value.filter(id => id !== WEBSITE_STARTER)
+    if (people.length) await userStore.resolveUsers(people).catch(() => {})
+  } catch {
+    starters.value = []
   }
 }
 
@@ -1684,6 +1835,7 @@ function onConversationsSort(event) {
 watch(activeView, val => {
   if (val === 'history') {
     loadConversations()
+    loadStarters()
   }
 })
 

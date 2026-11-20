@@ -20,6 +20,7 @@ type (
 	// Internal API interface
 	AiConversationAPI interface {
 		List(context.Context, *request.AiConversationList) (interface{}, error)
+		Starters(context.Context, *request.AiConversationStarters) (interface{}, error)
 		Read(context.Context, *request.AiConversationRead) (interface{}, error)
 		Delete(context.Context, *request.AiConversationDelete) (interface{}, error)
 		Undelete(context.Context, *request.AiConversationUndelete) (interface{}, error)
@@ -32,6 +33,7 @@ type (
 	// HTTP API interface
 	AiConversation struct {
 		List     func(http.ResponseWriter, *http.Request)
+		Starters func(http.ResponseWriter, *http.Request)
 		Read     func(http.ResponseWriter, *http.Request)
 		Delete   func(http.ResponseWriter, *http.Request)
 		Undelete func(http.ResponseWriter, *http.Request)
@@ -53,6 +55,22 @@ func NewAiConversation(h AiConversationAPI) *AiConversation {
 			}
 
 			value, err := h.List(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Starters: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAiConversationStarters()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Starters(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -164,6 +182,7 @@ func (h AiConversation) MountRoutes(r chi.Router, middlewares ...func(http.Handl
 	r.Group(func(r chi.Router) {
 		r.Use(middlewares...)
 		r.Get("/ai-conversations/", h.List)
+		r.Get("/ai-conversations/starters", h.Starters)
 		r.Get("/ai-conversations/{aiConversationID}", h.Read)
 		r.Delete("/ai-conversations/{aiConversationID}", h.Delete)
 		r.Post("/ai-conversations/{aiConversationID}/undelete", h.Undelete)

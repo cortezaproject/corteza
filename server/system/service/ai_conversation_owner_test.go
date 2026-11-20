@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -163,4 +164,56 @@ func TestAiConversation_OwnHistoryForASearcher(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, own, 1)
 	require.Equal(t, mine.ID, own[0].ID)
+}
+
+// TL;DR: an agent's History narrows by who started a conversation, when, and
+// its title, and lists who has started one.
+func TestAiConversation_HistoryFilters(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &aiConversation{store: s, ac: searchAccess{}}
+
+	as := func(id uint64) context.Context { return a.SetIdentityToContext(ctx, a.Authenticated(id)) }
+	admin, visitor := as(101), as(102)
+	agentID := nextID()
+
+	_, err := svc.Create(admin, &types.AiConversation{AgentID: agentID, Title: "Black Lotus price check"})
+	require.NoError(t, err)
+	_, err = svc.Create(visitor, &types.AiConversation{AgentID: agentID, Title: "Summarise a card"})
+	require.NoError(t, err)
+
+	count := func(f types.AiConversationFilter) int {
+		f.AgentID = agentID
+		set, _, err := svc.Search(admin, f)
+		require.NoError(t, err)
+		return len(set)
+	}
+
+	t.Run("by who started it", func(t *testing.T) {
+		require.Equal(t, 1, count(types.AiConversationFilter{CreatedBy: 102}))
+	})
+
+	t.Run("by when it started", func(t *testing.T) {
+		hourAgo, inAnHour := time.Now().Add(-time.Hour), time.Now().Add(time.Hour)
+		require.Equal(t, 2, count(types.AiConversationFilter{CreatedFrom: &hourAgo}))
+		require.Equal(t, 0, count(types.AiConversationFilter{CreatedFrom: &inAnHour}))
+	})
+
+	t.Run("by its title", func(t *testing.T) {
+		require.Equal(t, 1, count(types.AiConversationFilter{Query: "lotus"}))
+		require.Equal(t, 0, count(types.AiConversationFilter{Query: "nowhere"}))
+	})
+
+	t.Run("who started one", func(t *testing.T) {
+		_, err := svc.Create(as(103), &types.AiConversation{AgentID: nextID()})
+		require.NoError(t, err, "another agent's starter")
+
+		ids, err := svc.Starters(admin, agentID)
+		require.NoError(t, err)
+		require.Equal(t, []uint64{101, 102}, ids)
+
+		own := &aiConversation{store: s, ac: startOnlyAccess{}}
+		ids, err = own.Starters(visitor, agentID)
+		require.NoError(t, err)
+		require.Equal(t, []uint64{102}, ids, "without search, only yourself")
+	})
 }

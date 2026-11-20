@@ -177,6 +177,7 @@ type (
 		DeleteAiConversationByID(ctx context.Context, id uint64) error
 		TruncateAiConversations(ctx context.Context) error
 		LookupAiConversationByID(ctx context.Context, id uint64) (*systemType.AiConversation, error)
+		AiConversationStarters(ctx context.Context, agentID uint64) ([]uint64, error)
 	}
 
 	ApigwFilters interface {
@@ -1543,6 +1544,13 @@ func TruncateAiConversations(ctx context.Context, s AiConversations) error {
 // This function is auto-generated
 func LookupAiConversationByID(ctx context.Context, s AiConversations, id uint64) (*systemType.AiConversation, error) {
 	return s.LookupAiConversationByID(ctx, id)
+}
+
+// AiConversationStarters
+//
+// This function is auto-generated
+func AiConversationStarters(ctx context.Context, s AiConversations, agentID uint64) ([]uint64, error) {
+	return s.AiConversationStarters(ctx, agentID)
 }
 
 // SearchApigwFilters returns all matching ApigwFilters from store

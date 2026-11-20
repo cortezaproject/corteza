@@ -22,10 +22,19 @@ editor:
     columns:
       createdAt: Started
       messages: Messages
-      snippet: First Message
+      name: Conversation
+      startedBy: Started by
       tokens: Tokens
     empty: No conversations recorded yet
+    filters:
+      all: All
+      anyone: Anyone
+      range: When the conversations started
+      search: Search conversation titles
+      startedBy: Started by
+      website: Website visitor
     loadError: Failed to load conversations
+    noMatch: No conversation matches these filters
   inspect:
     agentResponse: Agent Response
     args: Arguments

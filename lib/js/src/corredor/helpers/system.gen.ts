@@ -1854,6 +1854,12 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.aiConversationList(args, extra)
   }
 
+  // List who started an agent's conversations, for its History filter
+  aiConversationStarters(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.aiConversationStarters(args, extra)
+  }
+
   // Read AI conversation details
   // Mirrors SystemAPI.aiConversationRead.
   async findAiConversationByID(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

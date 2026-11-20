@@ -4393,6 +4393,8 @@ endpoints:
     genController: true
     serviceField: svc
     authentication: []
+    imports:
+      - time
     apis:
       - name: list
         method: GET
@@ -4402,6 +4404,9 @@ endpoints:
           get:
             - { type: uint64, name: agentID, title: Filter by agent ID }
             - { type: bool, name: mine, title: 'Only the conversations the person asking started' }
+            - { type: string, name: startedBy, title: 'Only the conversations this person started, by user ID; website for the public chat''s visitors' }
+            - { type: '*time.Time', name: createdFrom, title: Only conversations started at or after this time }
+            - { type: string, name: query, title: Only conversations whose title holds this }
             - {
                 type: uint,
                 name: deleted,
@@ -4411,6 +4416,13 @@ endpoints:
             - { type: bool, name: incTotal, title: Include total counter }
             - { type: string, name: pageCursor, title: Page cursor }
             - { type: string, name: sort, title: Sort items }
+      - name: starters
+        method: GET
+        title: List who started an agent's conversations, for its History filter
+        path: '/starters'
+        parameters:
+          get:
+            - { type: uint64, name: agentID, required: true, title: Agent ID }
       - name: read
         method: GET
         title: Read AI conversation details

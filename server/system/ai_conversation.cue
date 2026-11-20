@@ -128,11 +128,13 @@ ai_conversation: {
 			project_id: schema.ProjectFilterField
 			agent_id: {goType: "uint64", ident: "agentID", storeIdent: "rel_agent"}
 			created_by: {goType: "uint64", ident: "createdBy", storeIdent: "created_by"}
+			query: {goType: "string"}
 			deleted: {goType: "filter.State", storeIdent: "deleted_at"}
 		}
 
 		byValue: ["ai_conversation_id", "agent_id", "created_by"]
 		byNilState: ["deleted"]
+		query: ["title"]
 	}
 
 	service: {
@@ -172,6 +174,15 @@ ai_conversation: {
 
 						It also returns deleted conversations.
 						"""
+				},
+			]
+
+			functions: [
+				{
+					// the people who started an agent's conversations
+					expIdent: "AiConversationStarters"
+					args: [ {ident: "agentID", goType: "uint64"}]
+					return: [ "[]uint64"]
 				},
 			]
 		}

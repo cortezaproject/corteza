@@ -138,3 +138,22 @@ func (svc *aiConversation) onSearch(ctx context.Context, filter types.AiConversa
 	set, f, err = store.SearchAiConversations(ctx, svc.store, filter)
 	return set, f, err
 }
+
+// Starters are the people who started the agent's conversations; without the
+// permission to search conversations, the person asking alone, if they did.
+func (svc *aiConversation) Starters(ctx context.Context, agentID uint64) ([]uint64, error) {
+	ids, err := store.AiConversationStarters(ctx, svc.store, agentID)
+	if err != nil {
+		return nil, err
+	}
+	if svc.ac.CanSearchAiConversations(ctx) {
+		return ids, nil
+	}
+	me := a.GetIdentityFromContext(ctx).Identity()
+	for _, id := range ids {
+		if id == me {
+			return []uint64{me}, nil
+		}
+	}
+	return []uint64{}, nil
+}

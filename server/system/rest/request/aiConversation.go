@@ -17,6 +17,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // dummy vars to prevent
@@ -44,6 +45,21 @@ type (
 		// Only the conversations the person asking started
 		Mine bool
 
+		// StartedBy GET parameter
+		//
+		// Only the conversations this person started, by user ID; website for the public chat's visitors
+		StartedBy string
+
+		// CreatedFrom GET parameter
+		//
+		// Only conversations started at or after this time
+		CreatedFrom *time.Time
+
+		// Query GET parameter
+		//
+		// Only conversations whose title holds this
+		Query string
+
 		// Deleted GET parameter
 		//
 		// Exclude (0, default), include (1) or return only (2) deleted conversations
@@ -68,6 +84,13 @@ type (
 		//
 		// Sort items
 		Sort string
+	}
+
+	AiConversationStarters struct {
+		// AgentID GET parameter
+		//
+		// Agent ID
+		AgentID uint64 `json:",string"`
 	}
 
 	AiConversationRead struct {
@@ -129,13 +152,16 @@ func NewAiConversationList() *AiConversationList {
 // Auditable returns all auditable/loggable parameters
 func (r AiConversationList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"agentID":    r.AgentID,
-		"mine":       r.Mine,
-		"deleted":    r.Deleted,
-		"limit":      r.Limit,
-		"incTotal":   r.IncTotal,
-		"pageCursor": r.PageCursor,
-		"sort":       r.Sort,
+		"agentID":     r.AgentID,
+		"mine":        r.Mine,
+		"startedBy":   r.StartedBy,
+		"createdFrom": r.CreatedFrom,
+		"query":       r.Query,
+		"deleted":     r.Deleted,
+		"limit":       r.Limit,
+		"incTotal":    r.IncTotal,
+		"pageCursor":  r.PageCursor,
+		"sort":        r.Sort,
 	}
 }
 
@@ -147,6 +173,21 @@ func (r AiConversationList) GetAgentID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r AiConversationList) GetMine() bool {
 	return r.Mine
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationList) GetStartedBy() string {
+	return r.StartedBy
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationList) GetCreatedFrom() *time.Time {
+	return r.CreatedFrom
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationList) GetQuery() string {
+	return r.Query
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -193,6 +234,24 @@ func (r *AiConversationList) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+		if val, ok := tmp["startedBy"]; ok && len(val) > 0 {
+			r.StartedBy, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["createdFrom"]; ok && len(val) > 0 {
+			r.CreatedFrom, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["query"]; ok && len(val) > 0 {
+			r.Query, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 		if val, ok := tmp["deleted"]; ok && len(val) > 0 {
 			r.Deleted, err = payload.ParseUint(val[0]), nil
 			if err != nil {
@@ -219,6 +278,41 @@ func (r *AiConversationList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["sort"]; ok && len(val) > 0 {
 			r.Sort, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return err
+}
+
+// NewAiConversationStarters request
+func NewAiConversationStarters() *AiConversationStarters {
+	return &AiConversationStarters{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationStarters) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"agentID": r.AgentID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationStarters) GetAgentID() uint64 {
+	return r.AgentID
+}
+
+// Fill processes request and fills internal variables
+func (r *AiConversationStarters) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["agentID"]; ok && len(val) > 0 {
+			r.AgentID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

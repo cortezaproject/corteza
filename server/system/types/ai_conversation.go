@@ -1,6 +1,8 @@
 package types
 
 import (
+	"time"
+
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
 )
@@ -12,6 +14,8 @@ type (
 		AiConversationID id.Uint64s   `json:"aiConversationID"`
 		AgentID          uint64       `json:"agentID,string"`
 		CreatedBy        uint64       `json:"createdBy,string"`
+		CreatedFrom      *time.Time   `json:"createdFrom,omitempty"`
+		Query            string       `json:"query"`
 		Deleted          filter.State `json:"deleted"`
 
 		// Check fn is called by store backend for each resource found function can

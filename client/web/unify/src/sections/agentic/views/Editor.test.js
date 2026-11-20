@@ -277,6 +277,61 @@ describe('Agent editor rail', () => {
     expect(list.vm.$attrs.pagination.total).toBe(3)
   })
 
+  // History's toolbar is the list's own: the period in its header slot, the
+  // Filter button in its filter slot and its search, so the console's order
+  // holds (period, then Filter, then search).
+  it("filters History by period, starter and title in the list's own toolbar", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    vi.setSystemTime(new Date('2026-11-20T12:00:00Z'))
+    try {
+      const w = await mountEditor()
+      api.aiConversationStarters = vi.fn(async () => ({
+        starters: ['website', '42'],
+        websiteUserID: '9',
+      }))
+      await w.find('[data-editor-sections-view="history"]').trigger('click')
+      await flushPromises()
+
+      const list = w.findAllComponents({ name: 'CResourceList' }).at(-1)
+      expect(Object.keys(list.vm.$slots)).toEqual(expect.arrayContaining(['header', 'filter']))
+      expect(list.vm.$attrs['hide-search']).toBeUndefined()
+      expect(list.vm.$attrs.hideSearch).toBeUndefined()
+      expect(api.aiConversationStarters).toHaveBeenCalledWith({ agentID: '7' })
+
+      list.vm.$emit('update:filter', { ...list.vm.$attrs.filter, range: '5D' })
+      await flushPromises()
+      expect(api.aiConversationList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ agentID: '7', createdFrom: '2026-11-16T00:00:00.000Z' }),
+      )
+
+      list.vm.$emit('update:filter', { ...list.vm.$attrs.filter, startedBy: 'website' })
+      await flushPromises()
+      expect(api.aiConversationList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ startedBy: 'website', createdFrom: '2026-11-16T00:00:00.000Z' }),
+      )
+
+      const calls = api.aiConversationList.mock.calls.length
+      list.vm.$emit('update:filter', { ...list.vm.$attrs.filter, query: 'lotus' })
+      await flushPromises()
+      expect(api.aiConversationList.mock.calls.length).toBe(calls)
+      vi.advanceTimersByTime(300)
+      await flushPromises()
+      expect(api.aiConversationList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ query: 'lotus', startedBy: 'website' }),
+      )
+
+      list.vm.$emit('update:filter', { range: 'any', startedBy: '', query: '' })
+      vi.advanceTimersByTime(300)
+      await flushPromises()
+      const last = api.aiConversationList.mock.calls.at(-1)[0]
+      expect(last).not.toHaveProperty('createdFrom')
+      expect(last).not.toHaveProperty('startedBy')
+      expect(last).not.toHaveProperty('query')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('puts the built-in notice above the editor, not under it', async () => {
     const w = await mountEditor({
       agent: agentRecord({ meta: { short: 'Helper', system: true } }),
