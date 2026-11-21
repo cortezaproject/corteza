@@ -15,22 +15,45 @@
       class="assistant-box mt-1 flex flex-col gap-1.5 rounded-border px-3 py-2 text-sm"
       data-testid="messaging-assistant-box"
     >
-      <!-- Working: each step as it happens -->
+      <!-- Working: the step it is on, in one line that opens them all -->
       <template v-if="working">
-        <div
+        <button
           v-if="entries.length"
-          class="assistant-steps rounded-border border border-surface px-2.5 py-2 text-xs"
-          data-testid="messaging-assistant-steps"
+          type="button"
+          class="assistant-summary flex items-center gap-1.5 self-start rounded-border border border-surface px-2 py-0.5 text-start text-xs text-muted-color"
+          :aria-expanded="open"
+          data-testid="messaging-assistant-working"
+          @click="open = !open"
         >
-          <CChatTrail :entries="entries" live :describe="stepText" />
-        </div>
+          <i class="pi pi-spin pi-spinner shrink-0 text-xs" aria-hidden="true" />
+          <span class="whitespace-normal break-words" role="status">
+            <span class="font-medium text-color" data-testid="messaging-assistant-current">
+              {{ current }}
+            </span>
+            · {{ t('messaging.assistant.steps', { count: entries.length }, entries.length) }} ·
+            {{ elapsed }}
+          </span>
+          <i
+            :class="['pi shrink-0 text-[10px]', open ? 'pi-chevron-down' : 'pi-chevron-right']"
+            aria-hidden="true"
+          />
+        </button>
         <div
+          v-else
           class="flex items-center gap-1.5 text-caption"
           role="status"
           data-testid="messaging-assistant-working"
         >
           <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true" />
           {{ t('messaging.assistant.working', { time: elapsed }) }}
+        </div>
+        <div
+          v-if="open && entries.length"
+          ref="list"
+          class="assistant-steps rounded-border border border-surface px-2.5 py-2 text-xs"
+          data-testid="messaging-assistant-steps"
+        >
+          <CChatTrail :entries="entries" live :describe="stepText" />
         </div>
       </template>
 
@@ -39,16 +62,16 @@
         <button
           v-if="entries.length"
           type="button"
-          class="assistant-summary self-start rounded-border border border-surface px-2 py-0.5 text-xs text-muted-color"
+          class="assistant-summary flex items-center gap-1.5 self-start rounded-border border border-surface px-2 py-0.5 text-start text-xs text-muted-color"
           :aria-expanded="open"
           data-testid="messaging-assistant-summary"
           @click="open = !open"
         >
+          {{ summary }}
           <i
-            :class="['pi text-xs me-1', open ? 'pi-chevron-down' : 'pi-chevron-right']"
+            :class="['pi shrink-0 text-[10px]', open ? 'pi-chevron-down' : 'pi-chevron-right']"
             aria-hidden="true"
           />
-          {{ summary }}
         </button>
         <span v-else-if="!failed && reply.durationMs" class="text-caption">{{ summary }}</span>
         <div
@@ -82,16 +105,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { renderMarkdown } from '@planetcrust/human-js'
 import CChatTrail from '../agent/CChatTrail.vue'
 import { formatDuration, stepLabel, type ChatStep, type ChatTrailEntry } from '../agent/chatRun'
 import { htmlToText } from './rooms'
 
-// An assistant's answer in a conversation: who answered and who asked, its
-// steps as they happen while it works, then the answer, with the steps
-// folded behind how long it took. A run that failed says why instead.
+// An assistant's answer in a conversation: who answered and who asked, the
+// step it is on while it works, then the answer; either way its steps are
+// folded behind one line that opens them all. A run that failed says why instead.
 defineOptions({ name: 'CMessagingAssistantCard' })
 
 const props = defineProps<{
@@ -130,6 +153,20 @@ function stepText(step: ChatStep): string {
   const name = stepLabel(step, t('messaging.assistant.loadingTools'))
   return step.status === 'failed' ? `${name} — ${t('messaging.assistant.stepFailed')}` : name
 }
+
+// The step it is on: the one running, else the last it took.
+const current = computed(() => {
+  const steps = entries.value.map(e => e.step as ChatStep)
+  const step = steps.findLast(s => s.status === 'running') || steps[steps.length - 1]
+  return step ? stepText(step) : ''
+})
+
+// The open list keeps its newest step in view while it grows.
+const list = ref<HTMLElement | null>(null)
+watch(
+  () => [entries.value.length, open.value],
+  () => nextTick(() => list.value?.scrollTo?.({ top: list.value.scrollHeight })),
+)
 
 const summary = computed(() => {
   const parts = [
@@ -202,6 +239,12 @@ const elapsed = computed(() =>
 .assistant-steps,
 .assistant-summary {
   background: var(--p-content-background);
+}
+/* A long run's steps scroll inside the card. */
+.assistant-steps {
+  align-self: stretch;
+  max-height: 13rem;
+  overflow-y: auto;
 }
 .assistant-summary:hover {
   color: var(--p-text-color);

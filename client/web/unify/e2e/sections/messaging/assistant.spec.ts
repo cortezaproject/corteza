@@ -212,10 +212,11 @@ test.describe.serial('messaging @Human', () => {
     await box.press('Enter')
     await expect(page.locator('span.mention[data-id="human"]').last()).toHaveText('@Human')
 
-    // Bo sees the card at once, working, with the step it is on.
+    // Bo sees the card at once, working, with the step it is on in one line.
     await expect(card(boPage)).toHaveAttribute('data-status', 'working')
     await expect(card(boPage)).toContainText(AGENT)
-    await expect(card(boPage).locator('[data-test-id="chat-trail-step"]')).toHaveCount(1)
+    await expect(card(boPage).locator('[data-testid="messaging-assistant-current"]')).toBeVisible()
+    await expect(card(boPage).locator('[data-test-id="chat-trail-step"]')).toHaveCount(0)
     await expect(card(boPage).locator('[data-testid="messaging-assistant-answer"]')).toHaveCount(0)
 
     // Then the answer, in the same card, as formatted text; the steps fold.
@@ -260,6 +261,6 @@ test.describe.serial('messaging @Human', () => {
     await expect(cards).toHaveCount(2)
     await expect(card(page)).toHaveAttribute('data-status', 'done', { timeout: 30000 })
     expect(stub.asked.join('\n')).toContain(FOLLOW_UP)
-    expect(stub.asked.join('\n')).toContain("replied to the assistant's answer")
+    expect(stub.asked.join('\n')).toContain('replied to your earlier answer')
   })
 })

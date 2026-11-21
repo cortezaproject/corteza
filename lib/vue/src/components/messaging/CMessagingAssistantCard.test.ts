@@ -21,19 +21,49 @@ const steps = [
 ]
 
 describe('CMessagingAssistantCard', () => {
-  // TL;DR: while the assistant works, the room sees each step and no answer.
-  // Example: two tool calls in, the card lists both and says it is working.
-  it('lists the steps as they happen while it works', () => {
+  // TL;DR: while the assistant works, the card shows the step it is on in
+  // one line; a click opens every step, each call its own row.
+  // Example: two tool calls in, the line reads "Read a record" with the count;
+  // opened, both steps are listed, and a click folds them again.
+  it('shows the current step in one line that opens them all', async () => {
     const w = render({ status: 'working', steps })
     expect(w.find('[data-testid="messaging-assistant-card"]').attributes('data-status')).toBe(
       'working',
     )
-    expect(w.findAll('[data-test-id="chat-trail-step"]')).toHaveLength(2)
+    const line = w.find('[data-testid="messaging-assistant-working"]')
+    expect(line.attributes('aria-expanded')).toBe('false')
+    expect(w.find('[data-testid="messaging-assistant-current"]').text()).toBe('Read a record')
+    expect(line.text()).toContain('messaging.assistant.steps')
+    expect(line.element.lastElementChild?.className).toContain('pi-chevron-right')
+    expect(w.findAll('[data-test-id="chat-trail-step"]')).toHaveLength(0)
     expect(w.find('.pi-spinner').exists()).toBe(true)
-    expect(w.find('[data-testid="messaging-assistant-working"]').exists()).toBe(true)
     expect(w.find('[data-testid="messaging-assistant-answer"]').exists()).toBe(false)
     expect(w.text()).toContain('@Human Assistant')
     expect(w.text()).toContain('messaging.assistant.askedBy')
+
+    await line.trigger('click')
+    expect(line.attributes('aria-expanded')).toBe('true')
+    expect(w.findAll('[data-test-id="chat-trail-step"]')).toHaveLength(2)
+    await line.trigger('click')
+    expect(w.findAll('[data-test-id="chat-trail-step"]')).toHaveLength(0)
+  })
+
+  // TL;DR: the same tool called twice is two rows, never one with a count.
+  // Example: three loads of tools in a row open as three rows.
+  it('lists repeated steps one by one', async () => {
+    const same = [1, 2, 3].map(() => ({ tool: 'load_tools', status: 'done' }))
+    const w = render({ status: 'working', steps: same })
+    await w.find('[data-testid="messaging-assistant-working"]').trigger('click')
+    expect(w.findAll('[data-test-id="chat-trail-step"]')).toHaveLength(3)
+  })
+
+  // TL;DR: before the first step there is nothing to open.
+  // Example: two seconds in, the card only says it is working.
+  it('says it is working before any step', () => {
+    const w = render({ status: 'working' })
+    const line = w.find('[data-testid="messaging-assistant-working"]')
+    expect(line.element.tagName).toBe('DIV')
+    expect(line.text()).toContain('messaging.assistant.working')
   })
 
   // TL;DR: the answer is named like any message; only what it says is tinted.
@@ -63,6 +93,7 @@ describe('CMessagingAssistantCard', () => {
     expect(summary.text()).toContain('messaging.assistant.workedFor')
     expect(summary.text()).toContain('messaging.assistant.steps')
     expect(summary.attributes('aria-expanded')).toBe('false')
+    expect(summary.element.lastElementChild?.className).toContain('pi-chevron-right')
 
     await summary.trigger('click')
     expect(w.findAll('[data-test-id="chat-trail-step"]')).toHaveLength(2)

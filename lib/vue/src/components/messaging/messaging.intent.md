@@ -132,9 +132,12 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   message, with the assistant, the time and who asked, over a violet tinted
   box that holds the rest, as wide as what it holds, between 16rem and
   48rem and never wider than the row. While it works,
-  each tool step as it happens (`CChatTrail`) over "Working…" and the time
-  so far; once done, the answer, drawn from Markdown, under "Worked for 9s ·
-  4 steps", which opens the steps; a failed run says why instead (it broke,
+  one line with the step it is on, how many so far and the time so far
+  ("Working…" and the time before the first step); once done, the answer,
+  drawn from Markdown, under "Worked for 9s · 4 steps". Either line ends in
+  a chevron and opens every step (`CChatTrail`), each call its own row,
+  scrolling inside the card past 13rem with the newest in view; open stays
+  open when the answer arrives; a failed run says why instead (it broke,
   whoever it ran as may not run the assistant, none is set up, or the server
   restarted under it). The thread draws it in a row of its own, never in a
   run, with a sparkle tile for a face; it takes reactions and no Edit or
