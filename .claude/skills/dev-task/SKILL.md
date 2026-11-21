@@ -136,10 +136,9 @@ Read-only subagents may fan out here, each with a specific question.
 ## 6. Clarify round two — how, and how we will know
 
 Questions that change **how**: approach, trade-offs, anything surprising from
-step 5. A UX choice still open here is laid out, not described: with a yes to
-visuals, publish the options artifact (AGENTS.md § Conventions, CLAUDE.md) and
-ask for the pick against it; without one, ask with a text mockup per option.
-The yes or no is asked once per session, the first time it is due. End by agreeing **done-criteria**: which test, which live check, what
+step 5. A UX change still open here is drawn, not described: publish the
+Artifact page (AGENTS.md § Conventions, CLAUDE.md) and take the pick on it;
+the plan waits for the pick. End by agreeing **done-criteria**: which test, which live check, what
 the failure would look like if it were still broken. Write them in the reply —
 they are step 9's contract.
 
