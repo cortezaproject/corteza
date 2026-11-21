@@ -140,7 +140,7 @@ Opening `/workflow/:id/edit` needs the application's `read` and `access`, `appli
 - `*Undelete` handlers return `{success:{message:"OK"}}`, not the resource.
 - `PUT /system/users/{id}` is optimistically locked: GET, patch and PUT in one go.
 - `api.sh` always sends JSON, so multipart uploads take curl with the `/api` prefix and `-F upload=@file`; a tiny synthetic PNG fails `failedToProcessImage` as plain text. Settings attachments are not tracked and stay on disk after delete.
-- An error reaches `api.sh` and the webapp translated from `locale/en/human-server/` (`Accept-Language: en` with JSON), and a missing string shows as the raw key. A new error needs its string there too — `api.sh` shows `project.errors.<key>` until it has one. The strings are read when the server starts: after an edit, `make -C server/pkg/locale` and rewrite a `.go` file (a `touch` is not a write) so the watcher restarts it. A value holding `: ` must be quoted, or the server refuses to start with `could not process human-server/…yaml` until the next `.go` write; `go test ./pkg/locale/` catches it first.
+- An error reaches a REST caller (`api.sh`, the webapp) translated from `locale/en/human-server/` (`Accept-Language: en` with JSON), and a missing string shows as the raw key; an MCP tool caller reads the actions file instead. A new error needs its string there too — `api.sh` shows `project.errors.<key>` until it has one. The strings are read when the server starts: after an edit, `make -C server/pkg/locale` and rewrite a `.go` file (a `touch` is not a write) so the watcher restarts it. A value holding `: ` must be quoted, or the server refuses to start with `could not process human-server/…yaml` until the next `.go` write; `go test ./pkg/locale/` catches it first.
 - A file-returning endpoint (template render) answers a failure with status 200 and a JSON `{error}` body, so a client asking for `responseType: 'blob'` gets the error as a blob: check `blob.type` for `application/json` before treating it as the document.
 - The OpenAPI documents and Swagger UI are at `/api/docs/`; `/docs/` answers the SPA with 200.
 - The server CLI prints to stderr.
@@ -334,9 +334,9 @@ In the `tests/system` apitest assertions, `$.response.set[?(@.id=="1")].list` yi
 
 `system/envoy/provision_baseline_test.go` (`TestProvisionBaseAccessControl`) decodes `system_access_control.yaml` and fails on any rule granted to `authenticated` it does not list. A new project kind's `project-<kind>s.search` grant goes into its list of project searches in the same change.
 
-### An API error says what `*_actions.yaml` says, not the server locale file
+### An API error's words depend on the caller
 
-A service error reaches REST and MCP callers with the `message:` of its entry in `system/service/<x>_actions.yaml`; `locale/en/human-server/system/<x>.yaml` words the same key differently and is not what the caller reads. A check or test matching on an error's text takes its words from the actions file.
+A service error reaches a REST caller with its string from `locale/en/human-server/system/<x>.yaml`, and an MCP tool caller with the `message:` of its entry in `system/service/<x>_actions.yaml` behind the operation (`agent lookup failed: agent not found`). The two files word the same key differently. A check or test matching on an error's text takes its words from the file its caller reads.
 
 ### A label write only happens when the stored side was loaded
 

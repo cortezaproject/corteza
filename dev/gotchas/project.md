@@ -11,10 +11,6 @@ is `server/devdocs/projects.md`.
 
 Publish's record migration reports value-level rejections in `ValueError`, not `Error`; a run that checks only `Error` counts rejected rows as processed. Record IDs change on migration, and record revisions and attachments are not carried.
 
-## A record saved without `ownedBy` changes owner
-
-`CalcRecordOwner` gives a record saved without `ownedBy` to whoever saves it. The webapp sends the owner and a bulk `PATCH` keeps it; any other writer must carry the stored owner, or an edit takes the record from an end-user who may see only their own.
-
 ## `can*` flags do not know the status lock
 
 The flags are RBAC-only, so they advertise deletes and edits that `project.errors.locked` then refuses on a non-draft project.

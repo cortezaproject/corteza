@@ -60,7 +60,7 @@ The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit
 
 ### `dev_ui_verify` is for one-shot checks
 
-Its `steps` grammar is `click` and `fill` only and it returns no DOM state. For anything longer drive playwright directly, resolving `@playwright/test` through `client/web/unify/package.json` and reusing `dev/mcp/.state/ui-session-<origin>-<email>.json` as `storageState`. A page opened with that session renders, bounces through `/auth/callback` and renders again: wait for `networkidle` and await the selector again before acting.
+Its `steps` grammar is `wait`, `click` and `fill` only and it returns no DOM state. For anything longer drive playwright directly, resolving `@playwright/test` through `client/web/unify/package.json` and reusing `dev/mcp/.state/ui-session-<origin>-<email>.json` as `storageState`. A page opened with that session renders, bounces through `/auth/callback` and renders again: wait for `networkidle` and await the selector again before acting.
 
 A drag driven with `page.mouse` needs both rows inside the viewport: Chromium delivers no pointer event at a coordinate past the viewport's edge, so a `boundingBox()` below the fold gives a `mouse.down` that grabs nothing and a drop that saves nothing, with no error. Open the page with a viewport tall enough for the whole tree, or scroll the row into view before reading its box.
 
@@ -302,9 +302,9 @@ Two files with one basename (`calendar/page-block.ts` and `geometry/page-block.t
 
 Chromium under Playwright (`uiverify.mjs`, e2e, any `chromium.launch()`) runs with `--hide-scrollbars`: a scroller's `offsetWidth - clientWidth` is 0, and a column inside a scrolling area measures as wide as one outside it. A browser with classic scrollbars takes 15–17 px off the inner one, so edges that line up in every check sit a scrollbar apart on screen. To measure with them, launch with `chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })`.
 
-## `uiverify.mjs` steps only fill or click
+## `uiverify.mjs` steps only wait, fill or click
 
-Any `action` but `fill` is a click: a `waitFor` or `press` step clicks its selector, so a step meant to wait on a toggle opens it before the screenshot. Each step also waits for `networkidle` (up to 15 s), which a live stream holds open. The browser context has no clipboard permission, so `navigator.clipboard.writeText` rejects and a "Copied" confirmation never shows; check copy in a unit test, or run a copy of the script with `permissions: ['clipboard-read', 'clipboard-write']` on `newContext`.
+A step's `action` is `wait`, `fill` or a click, and any other name is a click: a `waitFor` or `press` step clicks its selector, so a step meant to wait on a toggle opens it before the screenshot. Each step also waits for `networkidle` (up to 15 s), which a live stream holds open. The browser context has no clipboard permission, so `navigator.clipboard.writeText` rejects and a "Copied" confirmation never shows; check copy in a unit test, or run a copy of the script with `permissions: ['clipboard-read', 'clipboard-write']` on `newContext`.
 
 ## `dev_e2e_run` saves no `shot()` screenshots
 
@@ -328,7 +328,7 @@ The webapp draws toasts with `CToastStack` (`lib/vue`), one `role="alert"` eleme
 
 ### `dev_server_status` can say "not answering" while the primary's server serves
 
-On the primary, `dev_server_status` reported `up: false` for minutes after a rebuild (even with `wait`) while `dev/agent/smoke.sh` and `api.sh` calls against `localhost:1043` succeeded. Its `binaryBuiltAt` against `newestSourceAt` still tells whether the server runs your code. When it says down, run `smoke.sh` before concluding the server is down.
+On the primary, `dev_server_status` reported `up: false` for minutes after a rebuild (even with `wait`) while `dev/agent/smoke.sh` and `api.sh` calls against `localhost:1043` succeeded. With no process found it has only `binaryBuiltAt` to hold against `newestSourceAt`, the fallback and not the rule: a process it does find is judged by `processStartedAt`. When it says down, run `smoke.sh` before concluding the server is down.
 
 ### A rebased worktree keeps the dependencies of its first `up`
 
