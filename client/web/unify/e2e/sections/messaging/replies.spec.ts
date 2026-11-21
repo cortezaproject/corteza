@@ -69,6 +69,11 @@ test.describe.serial('messaging replies', () => {
     const replying = page.locator('[data-testid="messaging-replying"]')
     await expect(replying).toContainText(`Bo ${STAMP}`)
     await expect(replying).toContainText(ORIGINAL)
+    // the box shows the quote a sent reply will carry: Bo's face, name and text
+    const above = replying.locator('[data-testid="messaging-replying-quote"]')
+    await expect(above).toContainText(`Bo ${STAMP}`)
+    await expect(above).toContainText(ORIGINAL)
+    await expect(above.locator('[data-user-avatar]')).toBeVisible()
     await expect(box(page)).toBeFocused()
     await box(page).fill(REPLY)
     await box(page).press('Enter')

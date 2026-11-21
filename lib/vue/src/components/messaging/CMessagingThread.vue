@@ -137,7 +137,11 @@
             </div>
 
             <template v-for="row in rows" :key="row.key">
-              <div v-if="row.day" class="py-2 text-center text-caption">
+              <div
+                v-if="row.day"
+                class="day-line flex items-center gap-3 py-2 text-caption"
+                data-testid="messaging-day"
+              >
                 {{ row.day }}
               </div>
               <!-- A run of one person's messages names them once; the ones
@@ -477,29 +481,51 @@
         <!-- What the next message replies to, until it is sent or let go -->
         <div
           v-if="replying"
-          class="flex items-baseline gap-2 px-4 text-xs"
+          class="flex flex-col px-4"
           data-testid="messaging-replying"
           :data-reply-to="replying.messageID"
         >
-          <span class="shrink-0 text-muted-color">
-            <i class="pi pi-reply me-1 text-[0.7rem]" aria-hidden="true" />
-            {{ t('messaging.thread.replyingTo') }}
-            <b class="font-semibold text-color">{{ replying.who }}</b>
-          </span>
-          <span class="min-w-0 flex-1 whitespace-normal break-words text-muted-color">
-            {{ replying.text }}
-          </span>
-          <Button
-            icon="pi pi-times"
-            severity="secondary"
-            variant="text"
-            size="small"
-            class="!h-6 !w-6 shrink-0"
-            :aria-label="t('messaging.thread.cancelReply')"
-            v-tooltip.top="{ value: t('messaging.thread.cancelReply'), showDelay: 500 }"
-            data-testid="messaging-replying-cancel"
-            @click="replying = null"
-          />
+          <div class="flex items-center justify-between gap-2 text-xs text-muted-color">
+            <span>
+              <i class="pi pi-reply me-1 text-[0.7rem]" aria-hidden="true" />
+              {{ t('messaging.thread.replyingTo') }}
+            </span>
+            <Button
+              icon="pi pi-times"
+              severity="secondary"
+              variant="text"
+              size="small"
+              class="!h-6 !w-6 shrink-0"
+              :aria-label="t('messaging.thread.cancelReply')"
+              v-tooltip.top="{ value: t('messaging.thread.cancelReply'), showDelay: 500 }"
+              data-testid="messaging-replying-cancel"
+              @click="replying = null"
+            />
+          </div>
+          <button
+            type="button"
+            class="reply-quote"
+            :style="replying.tone ? { '--reply-tone': replying.tone } : undefined"
+            :aria-label="t('messaging.thread.replyGo', { name: replying.who })"
+            data-testid="messaging-replying-quote"
+            @click="jumpTo(replying.messageID)"
+          >
+            <span class="flex items-center gap-1.5 text-xs font-semibold">
+              <CIconTile
+                v-if="replying.assistant"
+                :icon="agentKind.icon"
+                :hue="agentKind.hue"
+                tile="soft"
+                size="xs"
+                class="!h-4 !w-4"
+              />
+              <CUserAvatar v-else :userID="replying.createdBy" size="xs" tooltip="" :lift="false" />
+              {{ replying.who }}
+            </span>
+            <span class="reply-quote-text text-xs text-muted-color">
+              {{ replying.text }}
+            </span>
+          </button>
         </div>
         <CChatComposer
           ref="composer"
@@ -1129,8 +1155,8 @@ function retry(row: { key: string; body: string; attachments: any[]; replyTo: st
 
 // --- Replies ---
 
-// The message the next one replies to: who wrote it and what it says.
-const replying = ref<{ messageID: string; who: string; text: string } | null>(null)
+// The message the next one replies to, as a reply to it will quote it.
+const replying = ref<ReturnType<typeof quoteRow> | null>(null)
 const composer = ref<any>(null)
 watch(
   () => props.roomID,
@@ -1161,7 +1187,7 @@ function startReply(row: any) {
   const q = quoteRow(quoteOf(held))
   // the line above the box takes room from the thread; its end stays in view
   const stay = atEnd
-  replying.value = { messageID: q.messageID, who: row.assistant ? q.who : row.author, text: q.text }
+  replying.value = q
   if (stay) toEnd()
   nextTick(() => composer.value?.$el?.querySelector('textarea')?.focus())
 }
@@ -1446,6 +1472,14 @@ watch(
 </script>
 
 <style scoped>
+/* A day's label, ruled on both sides across the thread. */
+.day-line::before,
+.day-line::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--p-content-border-color);
+}
 /* What a reply answers: a thin rule in the colour of its writer's face, their
    name, and the start of what they wrote. */
 .reply-quote {

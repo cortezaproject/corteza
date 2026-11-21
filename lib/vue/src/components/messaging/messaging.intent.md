@@ -68,7 +68,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 - `CMessagingThread.vue` — one conversation: header (its name,
   ⓘ for `CMessagingRoomPanel`, ☰ when the host's list is folded,
   `#actions`), messages oldest first as flat rows (picture, name or You,
-  time, text) under day lines, and `CChatComposer` on one line (`inline`).
+  time, text) under day lines (the day, a hairline on both sides), and `CChatComposer` on one line (`inline`).
   Messages one person writes within five minutes of each other, on one day,
   read as a run: the first names them, the rest are text only, with their
   time at the end of the row on hover. A row lights up under the pointer,
@@ -82,8 +82,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   cancels), ↑ in an empty message box edits their last message, and Delete
   asks in a popover first. An edited message ends with "(edited)", its time
   on hover; a deleted one keeps its row as "Message deleted". Reply puts
-  "Replying to <name>" and the start of their message above the message box,
-  with ✕, until the message is sent (Esc lets it go too), and focuses the box.
+  "Replying to" with ✕ above the message box and, under it, the quote the
+  reply will show (clicking it leads to the original the same way), until
+  the message is sent (Esc lets it go too), and focuses the box.
   A reply shows what it answers above its text, as that message is now: a
   thin rule in the colour of its writer's face, their face and name, and the
   start of what they wrote, or "Message deleted"; clicking it reads older
@@ -125,7 +126,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   place instead, its scroll kept for the way back, and another conversation
   closes them.
 - `CMessagingAssistantCard.vue` — an assistant's answer to a message that
-  tagged @Human (`meta.assistant` on a message nobody wrote): named like any
+  tagged @Human or replied to an answer (`meta.assistant` on a message nobody wrote): named like any
   message, with the assistant, the time and who asked, over a violet tinted
   box that holds the rest, as wide as what it holds, between 16rem and
   48rem and never wider than the row. While it works,
@@ -248,7 +249,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 - @Human is offered first in the @ list of every room and private
   conversation while `messaging.assistant.disabled` is off, and is sent as
   the chip `data-id="human"`, drawn violet. The server answers it once per
-  message; typed without picking, it is text. The card's answer is the
+  message; typed without picking, it is text. A reply to an assistant's
+  answer is answered the same way, with no chip. The card's answer is the
   message's body read back as text and rendered as Markdown with raw HTML
   off, no pictures and no classes, its links opening in a new tab; the
   card shows only the steps the server put in the message, and never the
