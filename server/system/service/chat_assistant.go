@@ -544,9 +544,9 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 	}
 	called := "called on you with @Human"
 	if chatAnswer(answers) && !mention.Assistant(ask.Body) {
-		called = "replied to the assistant's answer"
+		called = "replied to your earlier answer"
 	}
-	write(fmt.Sprintf("%s %s in %s in Messaging. Answer their message for everyone in the conversation, briefly. Nobody can approve anything here, so anything that would ask first is refused. No screen is open here: nothing is open or \"this\" unless the messages name it, and the people and links they name carry their IDs.\n", nameOf(ask), called, place), false)
+	write(fmt.Sprintf("%s %s in %s in Messaging. Answer their message for everyone in the conversation, briefly: what you write is posted there as your answer. Nobody can approve anything here, so anything that would ask first is refused. No screen is open here: nothing is open or \"this\" unless the messages name it, and the people and links they name carry their IDs. When the messages do not say which thing is meant, ask which one in a line instead of searching for it.\n", nameOf(ask), called, place), false)
 	if len(earlier) > 0 {
 		write("\nThe conversation before it, oldest first:\n", false)
 		for _, m := range earlier {

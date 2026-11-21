@@ -254,7 +254,7 @@ func TestChatAssistant_AReplyToAnAnswerCallsOnIt(t *testing.T) {
 	r.NoError(err)
 	r.Len(chatAnswers(t, svc, as(ana), room.ID), 2)
 	r.Len(run.runs, 2)
-	r.Regexp(`^ana\d+ replied to the assistant's answer in the room `, run.runs[1].input)
+	r.Regexp(`^ana\d+ replied to your earlier answer in the room `, run.runs[1].input)
 	r.Regexp(`and the banner\?\nIt replies to this message from @Human Assistant: `, run.runs[1].input)
 
 	_, err = svc.Edit(as(ana), room.ID, reply.ID, "<p>and the banner copy?</p>")
@@ -266,6 +266,21 @@ func TestChatAssistant_AReplyToAnAnswerCallsOnIt(t *testing.T) {
 	r.NoError(err)
 	r.Len(chatAnswers(t, svc, as(ana), room.ID), 2)
 	r.Len(run.runs, 2)
+}
+
+// TL;DR: in Messaging the assistant is told to ask which thing is meant
+// rather than search for it, since no screen is open.
+// Example: Ana asks to shorten "the banner copy" in a room that names no
+// banner; what the agent reads tells it to ask which one.
+func TestChatAssistant_IsToldToAskNotSearch(t *testing.T) {
+	svc, run, _, _, as, room, _, ana, _, _ := newChatAssistantTest(t)
+	r := require.New(t)
+
+	_, err := svc.Post(as(ana), room.ID, "<p>"+chatHumanChip+" shorten the banner copy</p>")
+	r.NoError(err)
+	chatAnswers(t, svc, as(ana), room.ID)
+	r.Len(run.runs, 1)
+	r.Contains(run.runs[0].input, "ask which one in a line instead of searching for it")
 }
 
 // TL;DR: a run names the Messaging conversation it answers in, so its model
