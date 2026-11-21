@@ -10,6 +10,7 @@ import {
   mentionsReader,
   quoteExcerpt,
   readReceipts,
+  readTimes,
   roomTitle,
   textToHTML,
 } from './rooms'
@@ -131,6 +132,19 @@ describe('files in the list and the thread', () => {
     expect(fileSize(40)).toBe('40 B')
     expect(fileSize(840_000)).toBe('840 kB')
     expect(fileSize(1_234_567)).toBe('1.2 MB')
+  })
+})
+
+describe('readTimes', () => {
+  it('gives when each person last read, and nothing for one with no time', () => {
+    const room = {
+      members: [
+        { userID: '2', lastReadAt: '2026-11-21T10:52:00Z' },
+        { userID: '3', lastReadSeq: 4 },
+      ],
+    }
+    expect(readTimes(room)).toEqual({ '2': '2026-11-21T10:52:00Z' })
+    expect(readTimes(null)).toEqual({})
   })
 })
 

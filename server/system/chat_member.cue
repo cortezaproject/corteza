@@ -52,6 +52,13 @@ chat_member: {
 				dal: {type: "Number", default: 0, meta: {"rdbms:type": "integer"}}
 				json: "lastReadSeq"
 			}
+			// When that place last moved; none for one who has read nothing since joining.
+			last_read_at: schema.SortableTimestampNilField & {
+				ident:      "lastReadAt"
+				expIdent:   "LastReadAt"
+				storeIdent: "last_read_at"
+				json: {field: "lastReadAt", omitEmpty: true}
+			}
 			created_at: schema.SortableTimestampNowField
 		}
 

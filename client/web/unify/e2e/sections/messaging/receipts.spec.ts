@@ -63,7 +63,7 @@ test.describe.serial('messaging read receipts', () => {
 
     const mark = message(page).locator('[data-testid="messaging-read-receipts"]')
     await expect(mark).toHaveAttribute('data-readers', boID)
-    await expect(mark).toHaveAttribute('aria-label', new RegExp(`Read by Bo ${STAMP}`))
+    await expect(mark).toHaveAttribute('aria-label', new RegExp(`Read by Bo ${STAMP} at \\d`))
     // Bo sees the author's, never his own
     await expect(
       message(boPage).locator('[data-testid="messaging-read-receipts"]'),

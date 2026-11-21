@@ -668,6 +668,7 @@ import {
   messagePreview,
   quoteExcerpt,
   readReceipts,
+  readTimes,
   roomTitle,
   textToHTML,
 } from './rooms'
@@ -773,11 +774,30 @@ const RUN_MS = 5 * 60000
 const receiptsOn = computed(() => !!room.value?.readReceipts)
 const receipts = computed(() => readReceipts(room.value, th.value?.messages || [], me.value))
 
+const readAt = computed(() => readTimes(room.value))
+
+// "Read by Maja at 11:52", with the day once it is not today's; the name alone
+// for a receipt with no time.
+function readLine(userID: string): string {
+  const name = personName(userID)
+  const at = readAt.value[userID]
+  if (!at) return t('messaging.thread.readBy', { names: name })
+  const day = dayOf(at)
+  if (day === 'earlier') {
+    return t('messaging.thread.readByOn', { name, date: editedFormat.value.format(new Date(at)) })
+  }
+  const time = timeFormat.value.format(new Date(at))
+  return day === 'today'
+    ? t('messaging.thread.readByAt', { name, time })
+    : t('messaging.thread.readByYesterday', { name, time })
+}
+
 function readerPerson(userID: string): AvatarPerson {
   const user = users.findByID(userID)
-  return user
+  const person = user
     ? userAvatarPerson($SystemAPI?.baseURL || '', user)
     : { id: userID, name: personName(userID) }
+  return { ...person, tooltip: readLine(userID) }
 }
 
 const rows = computed(() => {
@@ -818,9 +838,7 @@ const rows = computed(() => {
       emojiOnly: !assistant && !deleted && isEmojiOnly(htmlToText(String(m.body || ''))),
       readers,
       readPeople: readers.map(readerPerson),
-      readLabel: readers.length
-        ? t('messaging.thread.readBy', { names: listNames(readers.map(personName), locale.value) })
-        : '',
+      readLabel: readers.map(readLine).join(', '),
       mentionsMe: mentionsReader(m, me.value),
       pending: !!m.pending,
       failed: !!m.failed,

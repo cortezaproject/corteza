@@ -11187,12 +11187,14 @@ func (s *Store) QueryChatMembers(
 // This function is auto-generated
 func (Store) sortableChatMemberFields() map[string]string {
 	return map[string]string{
-		"created_at": "created_at",
-		"createdat":  "created_at",
-		"room_id":    "rel_room",
-		"roomid":     "rel_room",
-		"user_id":    "rel_user",
-		"userid":     "rel_user",
+		"created_at":   "created_at",
+		"createdat":    "created_at",
+		"last_read_at": "last_read_at",
+		"lastreadat":   "last_read_at",
+		"room_id":      "rel_room",
+		"roomid":       "rel_room",
+		"user_id":      "rel_user",
+		"userid":       "rel_user",
 	}
 }
 
@@ -11227,6 +11229,8 @@ func (s *Store) collectChatMemberCursorValues(res *systemType.ChatMember, cc ...
 				case "userid", "user_id":
 					pkUserID = true
 					return res.UserID
+				case "lastreadat", "last_read_at":
+					return res.LastReadAt
 				case "createdat", "created_at":
 					return res.CreatedAt
 				}

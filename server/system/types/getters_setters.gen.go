@@ -3859,6 +3859,8 @@ func (r *ChatMember) GetValue(name string, pos uint) (any, error) {
 	switch name {
 	case "createdAt", "CreatedAt":
 		return r.CreatedAt, nil
+	case "lastReadAt", "LastReadAt":
+		return r.LastReadAt, nil
 	case "lastReadSeq", "LastReadSeq":
 		return r.LastReadSeq, nil
 	case "role", "Role":
@@ -3880,6 +3882,8 @@ func (r *ChatMember) SetValue(name string, pos uint, value any) (err error) {
 	switch name {
 	case "createdAt", "CreatedAt":
 		return cast2.Time(value, &r.CreatedAt)
+	case "lastReadAt", "LastReadAt":
+		return cast2.TimePtr(value, &r.LastReadAt)
 	case "lastReadSeq", "LastReadSeq":
 		return cast2.Int(value, &r.LastReadSeq)
 	case "role", "Role":

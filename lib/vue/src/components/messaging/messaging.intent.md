@@ -93,8 +93,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   pages until the original is held, scrolls to it and lights it up for a
   moment. While the room
   shows read receipts, every row ends in a lane holding the faces of who has
-  read up to that message (`CAvatarStack`, `xs`, 24px, three and a count), named
-  "Read by …" for a screen reader, and the hover actions sit left of that
+  read up to that message (`CAvatarStack`, `xs`, 24px, three and a count). Each
+  face's tooltip, and the lane's name for a screen reader, says "Read by
+  person at time" (`readTimes`): the hour today, "yesterday at", else the date
+  and hour, and the name alone for a receipt the room carries no time for. The hover actions sit left of that
   lane. A message whose
   text is one to three emoji and nothing else (`isEmojiOnly`) draws them at
   2.25rem. The message box offers emoji (`CChatComposer`'s `emojiPicker`

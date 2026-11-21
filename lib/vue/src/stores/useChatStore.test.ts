@@ -356,21 +356,25 @@ describe('useChatStore', () => {
 
     store.handleRealtime({
       '@type': 'chatRead',
-      '@value': { roomID: '10', userID: OTHER, lastReadSeq: 2 },
+      '@value': { roomID: '10', userID: OTHER, lastReadSeq: 2, lastReadAt: '2026-11-21T10:52:00Z' },
     })
     expect(theirs().lastReadSeq).toBe(2)
+    expect(theirs().lastReadAt).toBe('2026-11-21T10:52:00Z')
     expect(store.findRoom('10')).toMatchObject({ lastReadSeq: 2, unread: 0 })
 
     // never back
     store.handleRealtime({
       '@type': 'chatRead',
-      '@value': { roomID: '10', userID: OTHER, lastReadSeq: 1 },
+      '@value': { roomID: '10', userID: OTHER, lastReadSeq: 1, lastReadAt: '2026-11-21T11:00:00Z' },
     })
     expect(theirs().lastReadSeq).toBe(2)
+    expect(theirs().lastReadAt).toBe('2026-11-21T10:52:00Z')
 
     // whoever writes a message has read up to it
-    store.handleRealtime(arrived(message(3)))
+    const written = message(3)
+    store.handleRealtime(arrived(written))
     expect(theirs().lastReadSeq).toBe(3)
+    expect(theirs().lastReadAt).toBe(written.createdAt || expect.any(String))
   })
 
   it('moves nobody while the room hides read receipts', async () => {

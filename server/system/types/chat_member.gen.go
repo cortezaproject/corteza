@@ -14,16 +14,22 @@ import (
 
 type (
 	ChatMember struct {
-		RoomID      uint64    `json:"roomID,string"`
-		UserID      uint64    `json:"userID,string"`
-		Role        string    `json:"role"`
-		LastReadSeq int       `json:"lastReadSeq"`
-		CreatedAt   time.Time `json:"createdAt,omitempty"`
+		RoomID      uint64     `json:"roomID,string"`
+		UserID      uint64     `json:"userID,string"`
+		Role        string     `json:"role"`
+		LastReadSeq int        `json:"lastReadSeq"`
+		LastReadAt  *time.Time `json:"lastReadAt,omitempty"`
+		CreatedAt   time.Time  `json:"createdAt,omitempty"`
 	}
 )
 
 func (r ChatMember) Clone() *ChatMember {
 	dup := r
+	if r.LastReadAt != nil {
+		v := *r.LastReadAt
+		dup.LastReadAt = &v
+	}
+
 	return &dup
 }
 
@@ -46,6 +52,10 @@ func (r ChatMember) Diff(cmp *ChatMember) []*revisions.Change {
 
 	if r.LastReadSeq != cmp.LastReadSeq {
 		out = append(out, &revisions.Change{Key: "lastReadSeq", Old: []any{cmp.LastReadSeq}, New: []any{r.LastReadSeq}})
+	}
+
+	if !reflect.DeepEqual(r.LastReadAt, cmp.LastReadAt) {
+		out = append(out, &revisions.Change{Key: "lastReadAt", Old: []any{cmp.LastReadAt}, New: []any{r.LastReadAt}})
 	}
 
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {

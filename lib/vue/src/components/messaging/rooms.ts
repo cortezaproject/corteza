@@ -174,6 +174,14 @@ export function readReceipts(room: any, messages: any[], me: string): Record<str
   return out
 }
 
+// When each person in a room last moved their read receipt, by userID; none
+// for a person whose time the room does not carry.
+export function readTimes(room: any): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const m of room?.members || []) if (m.lastReadAt) out[String(m.userID)] = m.lastReadAt
+  return out
+}
+
 // What a reply's quote says of the message it answers: its text, an
 // assistant's Markdown as plain text, or its files when it has no text,
 // cut at a word to about max characters. Nothing for a deleted one.

@@ -123,6 +123,7 @@ var (
 		// Before any fix that reads requests through the model.
 		fix_2026_11_06_addUntriagedOnProjectRequests,
 		fix_2026_11_20_addRequesterOnProjectRequests,
+		fix_2026_11_21_addLastReadAtOnChatMembers,
 		fix_2026_11_03_addSlaWarnAtOnProjectRequests,
 		fix_2026_11_05_addIconAndColorOnChatbots,
 		fix_2026_11_06_addTitleOnAiConversations,
@@ -987,6 +988,12 @@ func fix_2026_11_09_restateStatutoryClocksOnProjectRequests(ctx context.Context,
 // filed it; every request there before is left out of Triage.
 func fix_2026_11_06_addUntriagedOnProjectRequests(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent("Untriaged"))
+}
+
+// A room's member keeps when they last read; the members already stored have
+// no time.
+func fix_2026_11_21_addLastReadAtOnChatMembers(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.ChatMember.Ident, systemModel.ChatMember.Attributes.FindByIdent("LastReadAt"))
 }
 
 // A request logged at the desk keeps the channel it came in by and who asked;

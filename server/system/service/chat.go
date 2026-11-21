@@ -781,7 +781,7 @@ func (svc *chat) post(ctx context.Context, roomID, replyTo uint64, body string, 
 				return err
 			}
 			if mine.LastReadSeq < res.Seq {
-				mine.LastReadSeq = res.Seq
+				mine.LastReadSeq, mine.LastReadAt = res.Seq, now()
 				return store.UpdateChatMember(ctx, s, mine)
 			}
 			return nil
@@ -1126,8 +1126,8 @@ func (svc *chat) tellReactions(ctx context.Context, roomID, messageID uint64, gr
 	}, chatUserIDs(people)...)
 }
 
-// MarkRead records that the caller has read a room up to seq. It never moves
-// back, and never past the room's last message. The room's people are told,
+// MarkRead records that the caller has read a room up to seq, and when. It
+// never moves back, and never past the room's last message. The room's people are told,
 // so their screens move the reader's receipt; only the caller's own screens
 // are while read receipts are hidden.
 func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.ChatRoomView, error) {
@@ -1141,7 +1141,7 @@ func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.C
 	}
 
 	if seq = min(seq, r.LastSeq); seq > mine.LastReadSeq {
-		mine.LastReadSeq = seq
+		mine.LastReadSeq, mine.LastReadAt = seq, now()
 		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
 			return nil, err
 		}
@@ -1157,6 +1157,7 @@ func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.C
 			"roomID":      strconv.FormatUint(r.ID, 10),
 			"userID":      strconv.FormatUint(me, 10),
 			"lastReadSeq": seq,
+			"lastReadAt":  mine.LastReadAt,
 		}, to...)
 	}
 	// a mention edited into a message already read is cleared by the next read
@@ -1343,7 +1344,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 	for _, m := range people {
 		if fixed.ReadReceiptsHidden && m.UserID != me {
 			m = m.Clone()
-			m.LastReadSeq = 0
+			m.LastReadSeq, m.LastReadAt = 0, nil
 		}
 		rm := &types.ChatRoomMember{ChatMember: m, Inactive: !active[m.UserID]}
 		if rm.Inactive {

@@ -1696,6 +1696,7 @@
   "userID": "uint64",
   "role": "string",
   "lastReadSeq": "int",
+  "lastReadAt": "time.Time",
   "createdAt": "time.Time"
 } },
   { "chat-message": {

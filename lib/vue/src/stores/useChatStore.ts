@@ -497,12 +497,14 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  // Moves how far someone else in a room has read, forward only, while the
-  // room shows read receipts.
-  function moveReader(room: any, userID: string, seq: number) {
+  // Moves how far someone else in a room has read, and when, forward only,
+  // while the room shows read receipts.
+  function moveReader(room: any, userID: string, seq: number, at?: string) {
     if (!room.readReceipts || !seq) return
     const member = (room.members || []).find((m: any) => String(m.userID) === userID)
-    if (member && seq > (member.lastReadSeq || 0)) member.lastReadSeq = seq
+    if (!member || seq <= (member.lastReadSeq || 0)) return
+    member.lastReadSeq = seq
+    member.lastReadAt = at || new Date().toISOString()
   }
 
   // Records that the person has read a room to its end.
@@ -670,7 +672,7 @@ export const useChatStore = defineStore('chat', () => {
       const seq = Number(v.lastReadSeq) || 0
       const reader = v.userID ? String(v.userID) : me()
       if (reader !== me()) {
-        moveReader(room, reader, seq)
+        moveReader(room, reader, seq, v.lastReadAt)
         return true
       }
       if (seq > (room.lastReadSeq || 0)) {
@@ -701,7 +703,7 @@ export const useChatStore = defineStore('chat', () => {
     }
 
     noteMessage(roomID, message)
-    if (!mine) moveReader(room, String(message.createdBy), message.seq)
+    if (!mine) moveReader(room, String(message.createdBy), message.seq, message.createdAt)
     if (!mine) {
       if (watching(roomID)) markRead(roomID)
       else room.unread = Math.max(0, room.lastSeq - (room.lastReadSeq || 0))

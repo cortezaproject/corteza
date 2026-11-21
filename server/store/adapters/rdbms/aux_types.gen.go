@@ -354,11 +354,12 @@ type (
 
 	// auxChatMember is an auxiliary structure used for transporting to/from RDBMS store
 	auxChatMember struct {
-		RoomID      uint64    `db:"room_id"`
-		UserID      uint64    `db:"user_id"`
-		Role        string    `db:"role"`
-		LastReadSeq int       `db:"last_read_seq"`
-		CreatedAt   time.Time `db:"created_at"`
+		RoomID      uint64     `db:"room_id"`
+		UserID      uint64     `db:"user_id"`
+		Role        string     `db:"role"`
+		LastReadSeq int        `db:"last_read_seq"`
+		LastReadAt  *time.Time `db:"last_read_at"`
+		CreatedAt   time.Time  `db:"created_at"`
 	}
 
 	// auxChatMessage is an auxiliary structure used for transporting to/from RDBMS store
@@ -2767,6 +2768,7 @@ func (aux *auxChatMember) encode(res *systemType.ChatMember) (_ error) {
 	aux.UserID = res.UserID
 	aux.Role = res.Role
 	aux.LastReadSeq = res.LastReadSeq
+	aux.LastReadAt = res.LastReadAt
 	aux.CreatedAt = res.CreatedAt
 	return
 }
@@ -2780,6 +2782,7 @@ func (aux auxChatMember) decode() (res *systemType.ChatMember, _ error) {
 	res.UserID = aux.UserID
 	res.Role = aux.Role
 	res.LastReadSeq = aux.LastReadSeq
+	res.LastReadAt = aux.LastReadAt
 	res.CreatedAt = aux.CreatedAt
 	return
 }
@@ -2793,6 +2796,7 @@ func (aux *auxChatMember) scan(row scanner) error {
 		&aux.UserID,
 		&aux.Role,
 		&aux.LastReadSeq,
+		&aux.LastReadAt,
 		&aux.CreatedAt,
 	)
 }

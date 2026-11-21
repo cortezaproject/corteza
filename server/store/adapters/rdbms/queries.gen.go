@@ -2237,6 +2237,7 @@ var (
 			"rel_user",
 			"role",
 			"last_read_seq",
+			"last_read_at",
 			"created_at",
 		).From(chatMemberTable)
 	}
@@ -2251,6 +2252,7 @@ var (
 				"rel_user":      res.UserID,
 				"role":          res.Role,
 				"last_read_seq": res.LastReadSeq,
+				"last_read_at":  res.LastReadAt,
 				"created_at":    res.CreatedAt,
 			})
 	}
@@ -2267,6 +2269,7 @@ var (
 					goqu.Record{
 						"role":          res.Role,
 						"last_read_seq": res.LastReadSeq,
+						"last_read_at":  res.LastReadAt,
 						"created_at":    res.CreatedAt,
 					},
 				),
@@ -2281,6 +2284,7 @@ var (
 			Set(goqu.Record{
 				"role":          res.Role,
 				"last_read_seq": res.LastReadSeq,
+				"last_read_at":  res.LastReadAt,
 				"created_at":    res.CreatedAt,
 			}).
 			Where(chatMemberPrimaryKeys(res))
