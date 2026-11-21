@@ -1,4 +1,5 @@
 import { expect, test as setup } from '@playwright/test'
+import { appReady } from './fixtures'
 
 // Logs in once through the real auth server form (fields: email/password —
 // server/auth/assets/templates/login.html.tpl) and saves the session for every
@@ -19,6 +20,16 @@ setup('authenticate', async ({ page }) => {
   // Back in the app: the topbar renders for authenticated users
   await page.waitForURL(url => !url.pathname.includes('/auth/'))
   await expect(page.getByRole('banner')).toBeVisible()
+
+  // The e2e user's own Home back to none: a run stopped inside home-app.spec
+  // leaves one set, and every page of the next run would open on it.
+  await appReady(page)
+  await page.evaluate(async () => {
+    const app = (document.querySelector('#app') as any).__vue_app__.config.globalProperties
+    const user = await app.$SystemAPI.userRead({ userID: app.$Auth.user.userID })
+    if (!Number(user.meta?.homeApplicationID || 0)) return
+    await app.$SystemAPI.userUpdate({ ...user, meta: { ...user.meta, homeApplicationID: '0' } })
+  })
 
   await page.context().storageState({ path: 'e2e/.auth/state.json' })
 })

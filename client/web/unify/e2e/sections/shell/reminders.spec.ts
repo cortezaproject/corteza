@@ -7,6 +7,9 @@ import { appReady, expect, test } from '../../fixtures'
 // is written with a quick time; Snooze on the card and in the panel's menu
 // says when the reminder comes back (client/web/unify/src/reminders/).
 
+// The reminder popups are what this spec checks.
+test.use({ closeReminders: false })
+
 const MINUTE = 6e4
 const iso = (ms: number) => new Date(Date.now() + ms).toISOString()
 

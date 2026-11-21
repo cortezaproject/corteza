@@ -156,8 +156,22 @@ export const shot = async (page: Page, name: string) => {
 }
 
 // `api` is the e2e administrator's, booted once per worker and shared by every
-// spec that worker runs.
-export const test = base.extend<object, { api: Api }>({
+// spec that worker runs. `closeReminders`: a due reminder of the e2e user drops
+// its popup over the top bar, so every page closes one in its way; closing only
+// hides it in that page. The reminders spec turns it off.
+export const test = base.extend<{ closeReminders: boolean }, { api: Api }>({
+  closeReminders: [true, { option: true }],
+  page: async ({ page, closeReminders }, use) => {
+    if (closeReminders)
+      await page.addLocatorHandler(
+        page.locator('[data-toast="reminder"]').first(),
+        async reminder => {
+          await reminder.locator('[data-toast-close]').click()
+        },
+        { noWaitAfter: true },
+      )
+    await use(page)
+  },
   api: [
     async ({ browser }, use) => {
       const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })

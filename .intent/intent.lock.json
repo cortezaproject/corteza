@@ -47,14 +47,14 @@
       "t": "2026-07-23"
     },
     "client/web/unify/e2e/auth.setup.ts": {
-      "h": "e3cc84c3432a",
+      "h": "d0bdaedee6db",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-07-24"
+      "t": "2026-11-21"
     },
     "client/web/unify/e2e/fixtures.ts": {
-      "h": "fecf2190f406",
+      "h": "b26ef909b780",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-11-21"
     },
     "client/web/unify/e2e/sections/admin/application-custom.spec.ts": {
       "h": "8f1144022baa",
@@ -342,9 +342,9 @@
       "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/shell/reminders.spec.ts": {
-      "h": "564895996d94",
+      "h": "4558a700d075",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-11"
+      "t": "2026-11-21"
     },
     "client/web/unify/e2e/sections/shell/spotlight.spec.ts": {
       "h": "1b39c90d6330",
