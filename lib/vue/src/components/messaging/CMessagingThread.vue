@@ -481,36 +481,22 @@
         <!-- What the next message replies to, until it is sent or let go -->
         <div
           v-if="replying"
-          class="flex flex-col px-4"
+          class="reply-card mx-3"
+          :style="{ '--reply-tone': replying.tone || undefined }"
+          :class="{ 'is-assistant': replying.assistant }"
           data-testid="messaging-replying"
           :data-reply-to="replying.messageID"
         >
-          <div class="flex items-center justify-between gap-2 text-xs text-muted-color">
-            <span>
-              <i class="pi pi-reply me-1 text-[0.7rem]" aria-hidden="true" />
-              {{ t('messaging.thread.replyingTo') }}
-            </span>
-            <Button
-              icon="pi pi-times"
-              severity="secondary"
-              variant="text"
-              size="small"
-              class="!h-6 !w-6 shrink-0"
-              :aria-label="t('messaging.thread.cancelReply')"
-              v-tooltip.top="{ value: t('messaging.thread.cancelReply'), showDelay: 500 }"
-              data-testid="messaging-replying-cancel"
-              @click="replying = null"
-            />
-          </div>
           <button
             type="button"
-            class="reply-quote"
-            :style="replying.tone ? { '--reply-tone': replying.tone } : undefined"
+            class="reply-card-main"
             :aria-label="t('messaging.thread.replyGo', { name: replying.who })"
             data-testid="messaging-replying-quote"
             @click="jumpTo(replying.messageID)"
           >
-            <span class="flex items-center gap-1.5 text-xs font-semibold">
+            <span class="flex flex-wrap items-center gap-1.5 text-xs text-muted-color">
+              <i class="pi pi-reply text-[0.7rem]" aria-hidden="true" />
+              {{ t('messaging.thread.replyingTo') }}
               <CIconTile
                 v-if="replying.assistant"
                 :icon="agentKind.icon"
@@ -520,12 +506,23 @@
                 class="!h-4 !w-4"
               />
               <CUserAvatar v-else :userID="replying.createdBy" size="xs" tooltip="" :lift="false" />
-              {{ replying.who }}
+              <b class="font-semibold text-color">{{ replying.who }}</b>
             </span>
             <span class="reply-quote-text text-xs text-muted-color">
               {{ replying.text }}
             </span>
           </button>
+          <Button
+            icon="pi pi-times"
+            severity="secondary"
+            variant="text"
+            size="small"
+            class="!h-6 !w-6 shrink-0"
+            :aria-label="t('messaging.thread.cancelReply')"
+            v-tooltip.top="{ value: t('messaging.thread.cancelReply'), showDelay: 500 }"
+            data-testid="messaging-replying-cancel"
+            @click="replying = null"
+          />
         </div>
         <CChatComposer
           ref="composer"
@@ -1507,6 +1504,43 @@ watch(
 }
 .reply-quote-text {
   overflow-wrap: anywhere;
+}
+/* The message the next one replies to, above the box: a card edged in the
+   colour of its writer's face, violet for an assistant. */
+.reply-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-block-end: 0.375rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem 0.375rem;
+  border: 1px solid var(--p-content-border-color);
+  border-inline-start: 3px solid var(--reply-tone, var(--p-content-border-color));
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-content-background);
+}
+.reply-card.is-assistant {
+  --reply-tone: var(--p-violet-500, #8b5cf6);
+}
+.reply-card:hover {
+  background: var(--p-content-hover-background);
+}
+.reply-card-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.reply-card-main:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
 }
 /* The message a quote was clicked for, lit for a moment. */
 .message-row.is-flashed {

@@ -82,9 +82,11 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   cancels), ↑ in an empty message box edits their last message, and Delete
   asks in a popover first. An edited message ends with "(edited)", its time
   on hover; a deleted one keeps its row as "Message deleted". Reply puts
-  "Replying to" with ✕ above the message box and, under it, the quote the
-  reply will show (clicking it leads to the original the same way), until
-  the message is sent (Esc lets it go too), and focuses the box.
+  a card above the message box, edged in the colour of the writer's face
+  (violet for an assistant): "Replying to", their face and name, the start
+  of what they wrote, and ✕; clicking the card leads to the original the
+  way a reply's quote does. It stays until the message is sent (Esc lets
+  it go too), and Reply focuses the box.
   A reply shows what it answers above its text, as that message is now: a
   thin rule in the colour of its writer's face, their face and name, and the
   start of what they wrote, or "Message deleted"; clicking it reads older
