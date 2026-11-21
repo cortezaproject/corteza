@@ -137,6 +137,31 @@ in CI; `check --changed` is the scoped form.
   an item edited outside the console (agents, chatbots, automations), one
   generated from choices (Comply submissions), and labels, which match
   Admin › Labels.
+- **Register filters live in the Filter popover**: `RegisterToolbar`'s
+  popover, with chips and Reset beneath; never an inline row of selects, even
+  where a design draws one. A filter arriving through a link is a toolbar spec
+  with its chip in that row. A register may show its most useful filter
+  outside as a quick switch, picked per register; a quick switch shows labels
+  without counts, the popover's options keep theirs. A scope for a whole shell
+  (the Service Desk's project and version) is picked in the top bar only.
+- **A list toolbar keeps `CResourceList`'s order**: the `#header` slot on the
+  left; on the right the Filter button, then search last; active filters as
+  chips above the table. Mockups too.
+- **A project editor saves from its header**: a manual Save top right in the
+  header card, the saved status beside it (`PanelHeader`; `projectPaneActions`
+  with `SaveStatus` for a whole section). Never a bottom save bar, an
+  unsaved-changes band or a Discard button. Leaving with edits goes through
+  `useUnsavedGuard`; section tabs are `PanelTabs`.
+- **One icon system**: every resource's icon comes from `ITEM_ICONS`, is set
+  through `ItemTileInput` and stored as `icon` + `color`. No section-local
+  list, picker or meta key, no guessing from a name; a default is written at
+  creation.
+- **The built-in app icon is the same on both themes**: only the wordmark
+  ships a dark twin; `IconLogoDark` has no default.
+- **A read-only line says why**: the person's access ("Your access to this
+  project lets you read …, but not change …"), never the right or role it
+  would take. On a live or archived project version the shell's lock band is
+  the only message.
 - **Tests**: run the touched package's suite (e.g. `cd client/web/unify && npx
 vitest run`) before committing behavior changes. Baseline every suite you will
   verify with, e2e included, **before** editing — a failure first seen
