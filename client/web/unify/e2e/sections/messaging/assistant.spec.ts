@@ -165,9 +165,12 @@ test.describe.serial('messaging @Human', () => {
     await closeToastsInTheWay(page)
     await page.goto(`/messaging/${roomID}`)
     await page.getByRole('button', { name: 'Room details' }).click()
+    // The picker ignores a click while it loads the agents.
+    const agentsLoaded = page.waitForResponse(r => /\/api\/system\/agents\/\?/.test(r.url()))
     await page.locator('[data-testid="messaging-room-row-assistant"]').click()
     const section = page.locator('[data-testid="messaging-room-assistant"]')
     await expect(section).toBeVisible()
+    await agentsLoaded
 
     await section.locator('[data-testid="messaging-room-agent"]').click()
     await page.getByRole('option', { name: AGENT }).click()
