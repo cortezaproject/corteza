@@ -57,11 +57,11 @@ follow it verbatim. Count steps out of 10 and name what is running:
 
 State the lane in one line and proceed; the human can override in one word.
 
-| Lane            | When                                                                                      | Flow                                                                                      |
-| --------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **trivial**     | Typo, rename, a one-liner whose cause is already known and whose blast radius is one file | Contracts + baseline → implement → verify → commit, no questions, no plan gate            |
-| **ordinary**    | A bug with a clear cause, or a small addition to an existing pattern                      | Scout → reproduce → **one** question round → **plan gate** → implement → verify → present |
-| **substantial** | New surface, unclear cause, several files, or anything touching a contract                | The full flow below                                                                       |
+| Lane            | When                                                                                      | Flow                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **trivial**     | Typo, rename, a one-liner whose cause is already known and whose blast radius is one file | Contracts + baseline → implement → verify → commit, no plan gate, no questions unless the ask has two readings |
+| **ordinary**    | A bug with a clear cause, or a small addition to an existing pattern                      | Scout → reproduce → **one** question round → **plan gate** → implement → verify → present                      |
+| **substantial** | New surface, unclear cause, several files, or anything touching a contract                | The full flow below                                                                                            |
 
 Under-triaging is the dangerous direction: if scouting turns up a locked
 contract or a second cause, re-triage upward and say so.
@@ -158,6 +158,9 @@ picture in front of the human before the first edit:
   comes back as a new step-7 turn; one that is approved is set in stone until
   step 9 breaks it.
 
+Findings from an audit are planned one group at a time: a plan gate per
+group, and new findings asked at each boundary.
+
 The turn ends there. Nothing is edited, formatted or committed until the
 answer arrives. Discovery that ran ahead (a subagent's survey, a helper
 written while scouting) is listed in `🔧 CHANGED` and counts as part of the
@@ -204,6 +207,10 @@ step down until you re-run their claims. After a fan-out, read the diffs togethe
   that spec alone, restore. A spec that still fails and cannot be reached from
   the change is its own task, named in `⚠️ NOT DONE`.
 - For substantial work, consider a cold adversarial pass by a fresh agent.
+- **While a design is still being iterated with the human**, a tweak is
+  checked by screenshot only; nothing is committed, and the suites run once,
+  after the human confirms. Show the screenshot and wait; never ask whether it
+  looks good.
 
 Anything that fails goes back to step 8 or further.
 
@@ -225,10 +232,9 @@ Anything that fails goes back to step 8 or further.
 - **Write down what surprised you**, in the repo (`dev/gotchas/`), where the
   next session finds it — and correct an entry that turned out wrong.
 
-**In a worktree, the grade decides whether landing is a question.** High with
-every step-6 criterion checked → `worktree.sh land <name>` and say so in
-`🔧 CHANGED`. Medium or Low → offer it in the interview. `land` refuses → report
-its reason verbatim and stop.
+**In a worktree, landing is the agent's call.** Once the work is verified and
+committed → `worktree.sh land <name>` and say so in `🔧 CHANGED`. `land`
+refuses → report its reason verbatim and stop.
 
 **Once the task is fully finished**, read `backlog.sh list` and offer its items
 as options in `➡️ NEXT`; never pick one for the human or reach into the global

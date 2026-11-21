@@ -158,9 +158,8 @@ Rules on the grade:
   never broken to prove it asserts.
 - **A subagent's grade is not yours.** Take it one step down until you have
   re-run the claim yourself.
-- **The grade decides whether work lands unasked**, so grade the evidence and
-  not the mood. High in a worktree merges to main without a question; every
-  reason to round a Medium up is a reason to look harder at what is missing.
+- **Landing is the agent's call, not the grade's**: verified and committed
+  work lands when the agent judges it ready, and the report says so.
 
 ## The interview
 
@@ -176,7 +175,19 @@ should be able to answer the turn without reading it.
   names the next move in one line and the turn ends there.
 - **Every ❓ OPEN entry becomes a question.** If there are more than four, ask
   the four that block the most and say in `➡️ NEXT` what is being held back.
-- **Recommendation first**, marked as such, with the reason and the cost.
+- **Picks before approval**: a round never asks for plan approval beside a
+  question whose answer shapes the plan. Picks, then the revised plan, then
+  approval alone.
+- **Recommendation first**, marked as such, saying whether it wins on
+  correctness (security, a contract, evidence) or only on cost; cost and
+  effort come after.
+- **A backlog item is described in plain words**: what goes wrong, for whom,
+  where. Its ID follows, if at all.
+- **Asked item by item, each question names one item**; never a group screen
+  or "which of these".
+- **Two plausible readings is a question, whatever the lane and however small
+  the ask**; a fact you can look up is not. A request naming a thing on
+  screen means that thing.
 - **An option is a sentence**, saying what it means and what it costs. A bare
   label is not an option.
 - **Put the evidence in the question** — what was measured, what failed, what
