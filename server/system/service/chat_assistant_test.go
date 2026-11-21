@@ -235,6 +235,39 @@ func TestChatAssistant_WhatCallsOnIt(t *testing.T) {
 	r.Len(run.runs, 1)
 }
 
+// TL;DR: a reply to an assistant's answer calls on @Human without a chip,
+// once, and only while it is switched on.
+// Example: Ana asks with the chip and replies to the answer with "and the
+// banner?": a second answer follows, read as a reply to the first; editing
+// that reply answers nothing more, and with the setting off neither does a
+// reply.
+func TestChatAssistant_AReplyToAnAnswerCallsOnIt(t *testing.T) {
+	svc, run, _, _, as, room, _, ana, _, _ := newChatAssistantTest(t)
+	r := require.New(t)
+
+	_, err := svc.Post(as(ana), room.ID, "<p>"+chatHumanChip+" what is open?</p>")
+	r.NoError(err)
+	answers := chatAnswers(t, svc, as(ana), room.ID)
+	r.Len(answers, 1)
+
+	reply, err := svc.Reply(as(ana), room.ID, answers[0].ID, "<p>and the banner?</p>")
+	r.NoError(err)
+	r.Len(chatAnswers(t, svc, as(ana), room.ID), 2)
+	r.Len(run.runs, 2)
+	r.Regexp(`^ana\d+ replied to the assistant's answer in the room `, run.runs[1].input)
+	r.Regexp(`and the banner\?\nIt replies to this message from @Human Assistant: `, run.runs[1].input)
+
+	_, err = svc.Edit(as(ana), room.ID, reply.ID, "<p>and the banner copy?</p>")
+	r.NoError(err)
+	r.Len(chatAnswers(t, svc, as(ana), room.ID), 2)
+
+	svc.settings.Messaging.Assistant.Disabled = true
+	_, err = svc.Reply(as(ana), room.ID, answers[0].ID, "<p>anything else?</p>")
+	r.NoError(err)
+	r.Len(chatAnswers(t, svc, as(ana), room.ID), 2)
+	r.Len(run.runs, 2)
+}
+
 // TL;DR: a run names the Messaging conversation it answers in, so its model
 // calls are recorded against it.
 // Example: Bor asks in Launch; the run is for Launch.

@@ -237,9 +237,9 @@
       "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/messaging/assistant.spec.ts": {
-      "h": "7a51592d1551",
+      "h": "68089da91039",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-11-21"
     },
     "client/web/unify/e2e/sections/messaging/attachments.spec.ts": {
       "h": "7372e5607caf",
@@ -282,9 +282,9 @@
       "t": "2026-11-20"
     },
     "client/web/unify/e2e/sections/messaging/replies.spec.ts": {
-      "h": "e03f77300fa7",
+      "h": "70a754f99f81",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-11-21"
     },
     "client/web/unify/e2e/sections/messaging/roles.spec.ts": {
       "h": "0fd6a7e8ee81",
@@ -1739,11 +1739,6 @@
     "client/web/unify/src/sections/compose/components/Modules/ModuleImporter.vue": {
       "h": "6a8ffdb9abc0",
       "doc": "client/web/unify/src/sections/compose/components/Modules/Modules.intent.md",
-      "t": "2026-10-27"
-    },
-    "client/web/unify/src/sections/compose/components/Namespaces/NamespaceImporter.vue": {
-      "h": "43beca18a5bd",
-      "doc": "client/web/unify/src/sections/compose/components/Namespaces/Namespaces.intent.md",
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/components/Namespaces/NamespaceTranslator.vue": {
@@ -3446,11 +3441,6 @@
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
       "t": "2026-08-13"
     },
-    "client/web/unify/src/sections/workflow/components/Import.vue": {
-      "h": "28e07034d9bd",
-      "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
-      "t": "2026-11-18"
-    },
     "client/web/unify/src/sections/workflow/components/NamespaceModuleSelector.vue": {
       "h": "2601a865dc30",
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
@@ -3535,11 +3525,6 @@
       "h": "8e2f27821bc2",
       "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
       "t": "2026-07-23"
-    },
-    "client/web/unify/src/sections/workflow/lib/exportWorkflows.js": {
-      "h": "8ff5d5ff4354",
-      "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
-      "t": "2026-11-18"
     },
     "client/web/unify/src/sections/workflow/lib/icon.js": {
       "h": "7afe0f4eb68b",
@@ -5992,9 +5977,9 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "add7d58b88ec",
+      "h": "b7b9f99baa66",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-11-21"
     },
     "lib/vue/src/components/messaging/galleryFixture.ts": {
       "h": "714c7d15cd63",

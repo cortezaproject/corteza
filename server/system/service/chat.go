@@ -776,7 +776,7 @@ func (svc *chat) post(ctx context.Context, roomID, replyTo uint64, body string, 
 				fresh = append(fresh, replied)
 			}
 			noteMentioned(res, fresh, everyone)
-			asks = svc.asksAssistant(res, false)
+			asks = svc.asksAssistant(res, false, original)
 			if err = store.CreateChatMessage(ctx, s, res); err != nil {
 				return err
 			}
@@ -889,7 +889,7 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 		asked := chatAsked(res)
 		fresh, everyone = svc.chatMentions(res, people)
 		noteMentioned(res, fresh, everyone)
-		asks = svc.asksAssistant(res, asked)
+		asks = svc.asksAssistant(res, asked, nil)
 		return store.UpdateChatMessage(ctx, svc.store, res)
 	}()
 	if err = svc.record(ctx, aProps, ChatActionEditMessage, err); err != nil {

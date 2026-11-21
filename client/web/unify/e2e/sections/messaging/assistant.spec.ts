@@ -13,6 +13,7 @@ const BO = { name: `Bo ${STAMP}`, email: `e2e-assistant-${STAMP}@local.dev` }
 const ROOM = `e2e-assistant-${STAMP}`
 const AGENT = `E2E room assistant ${STAMP}`
 const ASK = `what is open ${STAMP}?`
+const FOLLOW_UP = `and which is first ${STAMP}?`
 const ANSWER = `Two things are **open** ${STAMP}:\n\n- the banner\n- the release notes`
 
 // An OpenAI-compatible model that calls one tool, waits, then answers; held
@@ -241,5 +242,24 @@ test.describe.serial('messaging @Human', () => {
     expect((conversations || []).filter((c: any) => c.agentID === agentID)).toHaveLength(0)
 
     await boContext.close()
+  })
+
+  test('a reply to an answer asks @Human again, with no tag', async ({ page }) => {
+    await page.goto(`/messaging/${roomID}`)
+    const cards = page.locator('[data-testid="messaging-assistant-card"]')
+    await expect(cards).toHaveCount(1)
+    const answered = page.locator('[data-testid="messaging-message"]', { has: cards.first() })
+    await answered.hover()
+    await answered.locator('[data-testid="messaging-message-reply"]').click()
+    await expect(page.locator('[data-testid="messaging-replying-quote"]')).toContainText(AGENT)
+
+    const box = page.locator('[data-testid="chat-composer-box"] textarea')
+    await box.fill(FOLLOW_UP)
+    await box.press('Enter')
+
+    await expect(cards).toHaveCount(2)
+    await expect(card(page)).toHaveAttribute('data-status', 'done', { timeout: 30000 })
+    expect(stub.asked.join('\n')).toContain(FOLLOW_UP)
+    expect(stub.asked.join('\n')).toContain("replied to the assistant's answer")
   })
 })

@@ -155,14 +155,20 @@ func (svc *chat) assistantOn() bool {
 	return svc.runtime != nil && svc.assist != nil && (svc.settings == nil || !svc.settings.Messaging.Assistant.Disabled)
 }
 
-// asksAssistant is whether m newly calls on @Human, and notes that it did.
+// asksAssistant is whether m newly calls on @Human, by its chip or by
+// replying to answered, an assistant's answer, and notes that it did.
 // Call it after noteMentioned, which rewrites who was told.
-func (svc *chat) asksAssistant(m *types.ChatMessage, asked bool) bool {
-	fresh := !asked && svc.assistantOn() && mention.Assistant(m.Body)
+func (svc *chat) asksAssistant(m *types.ChatMessage, asked bool, answered *types.ChatMessage) bool {
+	fresh := !asked && svc.assistantOn() && (mention.Assistant(m.Body) || chatAnswer(answered))
 	if (asked || fresh) && !slices.Contains(m.Meta.Mentioned, chatAssistantTold) {
 		m.Meta.Mentioned = append(m.Meta.Mentioned, chatAssistantTold)
 	}
 	return fresh
+}
+
+// chatAnswer is whether m is an assistant's answer.
+func chatAnswer(m *types.ChatMessage) bool {
+	return m != nil && m.Meta.Assistant != nil
 }
 
 // chatAsked is whether m's @Human has been answered already.
@@ -536,7 +542,11 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 			sc.WriteString(text)
 		}
 	}
-	write(fmt.Sprintf("%s called on you with @Human in %s in Messaging. Answer their message for everyone in the conversation, briefly. Nobody can approve anything here, so anything that would ask first is refused. No screen is open here: nothing is open or \"this\" unless the messages name it, and the people and links they name carry their IDs.\n", nameOf(ask), place), false)
+	called := "called on you with @Human"
+	if chatAnswer(answers) && !mention.Assistant(ask.Body) {
+		called = "replied to the assistant's answer"
+	}
+	write(fmt.Sprintf("%s %s in %s in Messaging. Answer their message for everyone in the conversation, briefly. Nobody can approve anything here, so anything that would ask first is refused. No screen is open here: nothing is open or \"this\" unless the messages name it, and the people and links they name carry their IDs.\n", nameOf(ask), called, place), false)
 	if len(earlier) > 0 {
 		write("\nThe conversation before it, oldest first:\n", false)
 		for _, m := range earlier {
