@@ -47,9 +47,9 @@ test.describe.serial('messaging emoji', () => {
         .locator(sel)
         .first()
         .evaluate(el => parseFloat(getComputedStyle(el).fontSize))
-    expect(await size('.message-body.is-emoji-only')).toBeGreaterThanOrEqual(
-      2 * (await size('[data-testid="chat-composer-box"] textarea')),
-    )
+    // Polled: the sent message is redrawn once the server stores it.
+    const text = await size('[data-testid="chat-composer-box"] textarea')
+    await expect.poll(() => size('.message-body.is-emoji-only')).toBeGreaterThanOrEqual(2 * text)
   })
 
   test('the smiley button puts an emoji in at the caret', async ({ page }) => {
