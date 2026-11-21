@@ -86,7 +86,7 @@ describe('CAvatar', () => {
 
     const small = mountAvatar({}).classes()
     expect(small).toContain('w-7')
-    expect(mountAvatar({ size: 'xs' }).classes()).toContain('w-5')
+    expect(mountAvatar({ size: 'xs' }).classes()).toContain('w-[24px]')
     expect(small).toContain('hover:-translate-y-0.5')
 
     const still = mountAvatar({ size: 'lg', lift: false }).classes()

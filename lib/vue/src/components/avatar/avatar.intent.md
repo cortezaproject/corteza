@@ -29,7 +29,7 @@ pills, comments, the topbar — draws it from here, never its own initials.
 
 - `CAvatar` — one person: `name` (for initials and screen readers), `src`
   (picture; initials when empty or failing to load), `color`/`bgColor`,
-  `size` `xs` (20px with a thin border, a read receipt or the face in a quote), `sm` (in a stack, pill or option), `md` (34px, the height of a topbar
+  `size` `xs` (24px with a thin border, a read receipt or the face in a quote), `sm` (in a stack, pill or option), `md` (34px, the height of a topbar
   control, which `CAvatarStack` forwards) or `lg` (beside a name in a list
   row), `tooltip` (the name unless given, shown after the 500 ms hover delay the
   console's hover-only labels share) and `lift` (rises among neighbours).
