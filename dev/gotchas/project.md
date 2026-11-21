@@ -98,7 +98,3 @@ The shell draws `project.console.leads.<section>` (or `subLeads`) under the pane
 ## A gate lapses only on what its fingerprint hashes
 
 `gatePrints` (`server/system/service/project_approval.go`) hashes the graph's resources by their `GraphSource.Content`, modules, fields and page layouts by content, and the per-version kinds listed in `governanceLines`. A new kind that `project_revision_clone.go` copies into each version needs a line there too (with its areas in `governanceAreas`), or a signed gate stays signed while it changes. A field the system writes on its own, such as a poller's state, a save counter or a per-user flag, goes in `contentDrop` or is left out of the content value, or every gate lapses without anyone touching the draft. `TestSignOffLapsesWhenContentChanges` covers both directions.
-
-## A due reminder of the e2e user covers the project top bar
-
-The dev database can hold a due reminder assigned to the e2e user (e.g. "Call the auditor"). Its toast sits over the version picker, and the click in `start-version.spec.ts:70` and `packages.spec.ts:96` times out with "toast-stack subtree intercepts pointer events". The specs are serial, so the publish tests after it skip. In a worktree's own database, list them with `api.sh GET '/system/reminder/?excludeDismissed=true'` and dismiss with `PATCH /system/reminder/<id>/dismiss`; the specs themselves are backlog bd044b1ca.

@@ -19,17 +19,15 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 
 ## PrimeVue
 
-- **Toasts are not PrimeVue's `<Toast>`**: `$toast.*` and `useToast()` still emit on PrimeVue's `ToastEventBus`, but `CToastStack` (lib/vue `components/toast`) renders them, together with workflow prompts, arriving notifications and due compose reminders. A message with a `group` is skipped, since it belongs to a `<Toast group>` of its own. e2e finds a card by `[data-toast="success|error|warn|info|notification|reminder"]` and `[data-toast-title]`, a workflow prompt's card also by `[data-toast-prompt]` (its severity comes from the step's variant), never `.p-toast-*`; a repeat is one card with `[data-toast-count]`, and an error stays until it is closed.
+- **Toasts are not PrimeVue's `<Toast>`**: `$toast.*` and `useToast()` still emit on PrimeVue's `ToastEventBus`, but `CToastStack` (lib/vue `components/toast`) renders them, together with workflow prompts, arriving notifications and due compose reminders. A message with a `group` is skipped, since it belongs to a `<Toast group>` of its own. e2e finds a card by `[data-toast="success|error|warn|info|notification|reminder"]` and `[data-toast-title]`, a workflow prompt's card also by `[data-toast-prompt]` (its severity comes from the step's variant), never `.p-toast-*`, which matches nothing: a "no toast" assertion on `.p-toast-message` passes whatever happens and a "toast shown" one always fails. Each card is also a `[role="alert"]`; a repeat is one card with `[data-toast-count]`, and an error stays until it is closed.
 - **Tooltip look is preset tokens, not CSS**: `components.tooltip` in `useTheme.ts` reaches all ~290 `v-tooltip` sites; `maxWidth` takes a CSS `min()`. Aura has no line-height token (use the preset's `css`). 4.5 stops a top/bottom tooltip at the viewport edge and never shifts left/right ones; `directives/tooltip.ts` adds the gutter by wrapping `align` on the instance PrimeVue exposes as `el.$tooltip`, since no post-align hook exists.
 - **An icon-only `Button` stretched in a row grows tall**: its `::after` (`content: "\0A0"`, width 0) is mis-escaped in `@primeuix/styles` 2.0 and renders as the text `�A0`, wrapping to three lines (a ~77px button beside a 34px one). `rounded` hides it with a fixed height; otherwise add `after:!hidden`.
 - **A shared popup `TieredMenu` never re-anchors** (4.5 keeps its first `target`), and anchors to (0,0) once that element detaches. Use `Menu` with `show(event, event.currentTarget)`; `Menu` cannot do tiers (a third level is dropped).
-- **Overlays close on any scroll of the trigger's ancestors**, so a trigger scrolled into view on click closes its own menu and looks dead (`CFormList` overflows below ~1600 px). Fix the container.
 - **`Select`/`MultiSelect` overlays size to their widest option** (`li` is `nowrap`). Cap with `:pt="{ overlay: { class: 'max-w-lg' } }"` and wrap options with `w-full min-w-0 whitespace-normal break-words`; `CInputPickers.descriptions.test.ts` asserts it.
 - **`CInputUser` with `clear-on-select` reports the pick through `@select`** (the whole user), and emits `update:modelValue` only with `null` afterwards; a handler on `update:modelValue` runs with nothing and adds nobody, without an error.
 - **A `#value` slot taller than the text grows the `Select`**, and an `inline-flex` row (`CUserAvatar with-name`) does even at text height, since it sits on its own baseline. Give the row `align-top h-[1lh]` and let the picture overflow into the padding (`CInputUser`).
 - **A `Select` is named by its placeholder, not by a `<label for>`**: it puts `inputId` on a `<span role=combobox>` and sets `aria-label` to the placeholder unless `ariaLabelledby` or `ariaLabel` is given, and that outranks the label. Point it at the label: `CFormGroup` gives its label the id `<inputId>-label`. A wrapper with `inheritAttrs: false` must bind `$attrs` for the attribute to arrive.
 - **A filtered `Select` shows the placeholder** while the filter hides the current option (4.5 labels from `visibleOptions`); render through a `#value` slot. `CInputSelect` already does, from its full option list, so only a raw `Select` needs it. Enter right after typing closes without selecting. Tests mount PrimeVue `unstyled: true`, so select by `[data-pc-section]`, not `p-*` classes.
-- **An empty-string option is never selected inside a `<Form>`**: `$formDefaultValue` treats `''` as empty. Map a non-empty stand-in through a computed.
 - **A manual `:invalid` inside a resolver `<Form>` is a second rule** nothing checks at submit. Put the rule in the resolver (`admin/views/system/UserGroup/Editor.vue`).
 - **A `Dialog` with a flex-column `content-class` squeezes its `overflow-hidden` children**: an item that is not `overflow: visible` may shrink to nothing, so a long list of rounded cards collapses to border lines while a short, filtered one looks fine. Give each card `shrink-0` (`EventLogReference.vue`).
 - **DataTable row hover also greys an expanded row's panel**: PrimeVue's `.p-datatable-hoverable` rule matches the `p-datatable-row-expansion` row too, darkening its text. `CResourceList` pins that row to the table's row colours through `pt.rowExpansion`; a raw DataTable with `row-hover` and expansions needs the same.
@@ -57,7 +55,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 - **A completion source is told apart by identity**: a provider returning a new function per transaction has its results thrown away. Make it once. Tooltips placed on `document.body` sit under a PrimeVue dialog (z-index 500), and an `EditorView.theme` rule on `&` styles that container too — size the editor with `&.cm-editor`.
 - **A mounted expression editor lints 750 ms later.** `@codemirror/lint` dispatches from a `setTimeout`, so a test that leaves `CInputExpression` mounted can fire into a closed jsdom window (`this.win.requestAnimationFrame is not a function`, an unhandled error that fails CI with every test green). Both lib/vue's and unify's test setup auto-unmount after each test.
 - **Dates come from `Intl`** (`lib/vue/src/plugins/primevue-locale.ts`). PrimeVue tokens are jQuery-UI's (`yy` is the four-digit year), its `firstDayOfWeek` is 0..6 from Sunday while Intl is 1..7 from Monday, Node 22 has `weekInfo` but not `getWeekInfo()`, and week start must use the raw locale tag.
-- **The system locale is the `Intl` default, not `navigator.language`** (`systemLocale()`): the two differ whenever the browser's UI language and the top of its preferred-languages list differ, and CDP `Emulation.setLocaleOverride` moves only `Intl`. Page direction comes from it through `applyPageDirection()`; FullCalendar must be handed `direction` itself (`usePageDirection()`).
+- **The system locale is the `Intl` default, not `navigator.language`** (`systemLocale()`): the two differ whenever the browser's UI language and the top of its preferred-languages list differ. A browser check sets one with `drive.mjs --locale` (dev-toolkit.md). Page direction comes from it through `applyPageDirection()`; FullCalendar must be handed `direction` itself (`usePageDirection()`).
 - **`:dir()` and `[dir]` follow the attribute, not computed `direction`.** VueFlow's CSS already computes `ltr` on its canvas, yet `:dir(rtl)` (PrimeVue's RTL rules) and the icon mirroring in `styles.css` still match inside it until an ancestor carries `dir="ltr"`. Assert `el.matches(':dir(ltr)')`, not `getComputedStyle(el).direction`.
 - **The UI ratchet lives at `src/ui-ratchet.test.js`, outside every section.** A run scoped to the section you changed (`npx vitest run src/sections/project`) never reaches it, so a raw `ToggleSwitch` or a hand-spelled `text-sm text-color` lands green and fails on main. Run it with the section: `npx vitest run src/ui-ratchet.test.js src/sections/<area>`.
 - **The physical-direction ratchet reads `.vue` files only.** A class string in a `.ts` file (a column's `class:`, a gallery's `h()`) and a plain `.css` file are not counted, so they need a hand pass; `dev/agent/rtl-codemod.py` rewrites the `.vue` side. A component class named like a utility (`right-sidebar`) is neither a hit nor rewritten: `left-`/`right-` count only before a value (`0`, `[6px]`, `auto`, `full`, `px`).
@@ -87,15 +85,14 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 ## Webapp structure
 
 - **Two RBAC mechanisms**: `useRBACStore.can('system/', 'x.create')` answers component ops only; rows and editors gate on `can*` flags in the payload. A hand-written lib/js model that omits a flag the server ships hides the control from everyone.
-- **lib/js API clients require fields REST does not**: `namespaceCreate`/`moduleCreate` need `meta` (`{}` passes), `userCreate` `userGroupID` (`'0'` passes), `workflowCreate` `runAs` and `ownedBy`. Read the generated method's guard block.
+- **lib/js API clients require fields REST does not**: `namespaceCreate`/`moduleCreate` need `meta` (`{}` passes), `userCreate` `userGroupID` (`'0'` passes); `workflowCreate` has an entry of its own below. Read the generated method's guard block.
 - **A guard's redirect is still the first navigation.** Until a navigation settles, `from` stays `START_LOCATION` through every redirect, the catch-all's to `/` included, so a guard keyed on "first load of `/`" that redirects to a path landing back on `/` loops forever and freezes the tab. Exercise such a guard on a real `createRouter` with the catch-all, not a mocked call.
-- **Section sidebars mount lazily** (a `Drawer` renders its body only when open), so data a view needs loads in the view.
 - **`#topbar-title`** is the page heading hook views `<Teleport>` into; its first text node is an empty Teleport anchor.
 - **Create, save, permissions and restore controls are swept by tests** (`sections/permission-controls.test.js`, `restore-controls.test.js`): a new control needs its gate, and restore is `general.label.restore` with `pi pi-replay`.
 - **OS notifications** cannot show in headless Chromium; replace `window.Notification` via `addInitScript`. The human's browser runs as their own account, so look that account up before sending them a test notification.
 - **A custom app's link opens from the shell, on the click's activation, and only with `links` on.** The inner frame has no `allow-popups`, so `INERT_NAVIGATION` (`sections/app/host.js`) cancels the click and posts `human:link` up; the shell's new tab still passes the popup blocker because a click in a nested frame activates its ancestors too, but only for a few seconds — a link opened after a slow call is blocked silently. A page cancelling with an inline `onclick="…; return false"` is not seen (it never calls `preventDefault`), so that link still opens.
 - **`CustomAppDeclaration` bound to a namespace emits no `namespace`.** With the `namespace` prop the value it emits leaves the slug out, so comparing it to the stored `sourceMeta` always differs and saving it stores no namespace. `useCustomAppSource({ namespace })` (`sections/app/customAppSource.js`) leaves a bound namespace out of the comparison and adds it on save.
-- **Playwright's `getByTestId` reads `data-testid`; the webapp writes `data-test-id`.** No `testIdAttribute` is configured, so locate with `[data-test-id="…"]`.
+- **Playwright's `getByTestId` reads `data-testid`; the webapp writes most hooks as `data-test-id`.** No `testIdAttribute` is configured, so locate those with `[data-test-id="…"]`. A minority are `data-testid` and do answer `getByTestId`: the shell landmarks (`app-sidebar`, `app-topbar`), messaging, the agent components and the agentic section.
 - **`toHaveText` matches `textContent`, never `innerText`.** A table row's `innerText` carries the tabs and newlines between its cells, so `expect(row).toHaveText(await row.innerText())` fails on the very same row; read the expected text with `textContent()`.
 - **A user an e2e spec grants `read` on one resource still lands on home.** Every section but home is entered through its registry application (`app:` in the section's `index.js`), which takes `read` and `access` on `corteza::system:application/<id>`. Without them the router sends the user to `/?denied=<section>`. Find the application by `unify.url` (e.g. `agentic/`) and grant both. The agentic section and its components mark hooks `data-testid`, not `data-test-id`, so `byTestId` misses them.
 - **Editor cards are `CEditorSection`, not `Panel`.** e2e finds one by `getByRole('region', { name: <title> })`, which works because the section is `aria-labelledby` its title. The rail measures against the nearest scroller of the first section, and a jump lands under sticky headers only with a `scroll-mt-*` on the section. The current section is the first whose header is in view, so in a jsdom test (every rect 0) the first is current before any mocked layout: assert on a middle one, and mock the scroller's height, since a header below its bottom edge does not count.
@@ -112,14 +109,6 @@ A tab opened with `window.open` loads the target route, detours through `/auth/c
 
 **How to apply:** record every main-frame navigation and take the first that matches, as `checks/console/_shared.mjs` `newInTab` does.
 
-### `<component :is="'button'">` renders PrimeVue's Button
-
-With PrimeVue registered globally, `is="button"` resolves to the `Button` component before the native element, so a clickable table row drawn that way comes out as a coral filled button. Use a `div` with `role="button"`, `tabindex="0"` and Enter/Space handlers, or a render function with `h('button')` (as `CCard` does).
-
-### PrimeVue `Select` shows `''` as nothing chosen
-
-An option whose value is `''` ("None", "Not unique") renders an empty box when selected. Give "none" a value of its own and map it back to `''` on the way out.
-
 ### A shared popup `Menu` will not reopen from another trigger's click
 
 One `<Menu popup>` serving several buttons (a row's Add menu) closes itself on a click elsewhere, and that click is the next trigger's: calling `show()` in the handler, even after `nextTick`, is undone by the menu's own outside-click handler. Call `show(event, target)` in a `setTimeout` so it runs after the click has finished.
@@ -130,7 +119,7 @@ One `<Menu popup>` serving several buttons (a row's Add menu) closes itself on a
 
 ### A PrimeVue `Select` shows nothing for an option valued `''`
 
-`Select` reads `''` as nothing chosen, so an option like "Any role" with value `''` never shows as selected and the field renders empty. Give that option a stand-in value and map it back on change, the way the companion's `FieldsKind.vue` does (`NONE`).
+`Select` reads `''` as nothing chosen, so an option like "Any role", "None" or "Not unique" with value `''` never shows as selected and the field renders empty; inside a `<Form>` it is never selected at all, since `$formDefaultValue` treats `''` as empty. Give that option a stand-in value and map it back on change (through a computed in a form), the way the companion's `FieldsKind.vue` does (`NONE`).
 
 ### A PrimeVue `Select` bound to whole objects needs a `data-key`
 
@@ -172,10 +161,6 @@ Vitest compiles only the SFCs some test imports, so a template syntax error in a
 
 PrimeVue's theme layer sets `.pi { font-size: var(--p-icon-size) }` (1rem, 15px at the 15px root), so a text class on a tile or button never reaches the glyph: `CIconTile`'s `md` tile carries `text-lg` and its glyph still measures 15px. Size a glyph with a class on the `<i>` itself, as `CIconTile`'s `xs` size does. `primeicons.css` has no font size, so searching the source finds nothing; in the browser, walk `document.styleSheets` into grouped rules (`@layer primevue`) to see it.
 
-### Vite can miss an edit
-
-After an editor-tool write to a `lib/vue/src` file, or a second write to an app file within the same second (a merge rewriting it, then a patch reapplied on top), the running vite kept serving the old transform while the file on disk held the new one; an e2e spec then fails as if the change were missing. Ask vite before trusting a screenshot: `curl -s 'http://localhost:5173/@fs/<abs path to the .vue>' | grep <new class>`. A plain in-place rewrite (`cp f f.tmp && cat f.tmp > f`) fires the change event and the next request serves the edit; no restart needed.
-
 ### Tailwind sizes are 15px rems
 
 The root font is 15px (`styles.css`), so every rem-based utility is 15/16 of its Tailwind-docs size: `w-48` is 180px, `min-w-[12.5rem]` 187.5px. Size a box against measured content in rem at 15px, not px at 16.
@@ -202,7 +187,7 @@ Opening a stored plain text in `MarkdownTextarea` writes nothing, but the first 
 
 ### A lib block missing from `components` renders nothing when destructured
 
-Some lib/vue blocks (`CFormSection`, `CFormGroup`) are registered globally in `plugins/primevue-components.ts` and are not in the `components` export. Adding one to `const { … } = components` in a `<script setup>` binds it to `undefined`, which shadows the global component and renders nothing, with no error; unit tests that stub or globally register it still pass. Use a global block by its tag alone. `client/web/unify/src/lib-components.test.js` fails on a destructured name `components` does not export.
+Some lib/vue blocks (`CFormSection`, `CFormGroup`) are registered globally in `plugins/primevue-components.ts` and are not in the `components` export. Adding one to `const { … } = components` in a `<script setup>` binds it to `undefined`, which shadows the global component and renders nothing, with no error; unit tests that stub or globally register it still pass. A whole form group vanished from Desk settings › Intake this way. Use a global block by its tag alone, and destructure only what another file already destructures from `components`. `client/web/unify/src/lib-components.test.js` fails on a destructured name `components` does not export.
 
 ### usePanelSave copies back only the keys named in `meta`
 
@@ -222,11 +207,11 @@ A local-midnight range spans 30 calendar days but not 30 × 864e5 ms: a day acro
 
 ### `<component :is="'button'">` renders PrimeVue's Button
 
-A dynamic component given a string resolves it against registered components first, with the name capitalised, and `lib/vue/src/plugins/primevue-components.ts` registers PrimeVue's `Button` globally. So `:is="cond ? 'button' : 'span'"` draws a filled primary button, not a native `<button>`. A literal `<button>` in a template is compiled as the native element and is safe. Pick between native elements with `v-if`/`v-else`. A test that only checks text misses this; assert there is no `[data-pc-name="button"]`, as `ChainTree.test.js` and `CInputExpression.test.ts` do. `CCard` builds its root with `h(tag)`, which is also safe.
+A dynamic component given a string resolves it against registered components first, with the name capitalised, and `lib/vue/src/plugins/primevue-components.ts` registers PrimeVue's `Button` globally. So `:is="cond ? 'button' : 'span'"` draws a filled primary button, not a native `<button>`, and a clickable table row drawn that way comes out as a coral filled button. A literal `<button>` in a template is compiled as the native element and is safe. Pick between native elements with `v-if`/`v-else`, or use a `div` with `role="button"`, `tabindex="0"` and Enter/Space handlers. A test that only checks text misses this; assert there is no `[data-pc-name="button"]`, as `ChainTree.test.js` and `CInputExpression.test.ts` do. `CCard` builds its root with `h(tag)`, which is also safe.
 
-### A Playwright click below the fold closes the popover it opens
+### An overlay closes when its trigger's ancestors scroll, a Playwright click included
 
-PrimeVue's `Popover` hides on any scroll of an ancestor of its target. Playwright scrolls an off-screen element into view and clicks it in the same frame, and the scroll event arrives a frame later, so the popover opens and closes about 20 ms after. Its options are then "not stable" or never found. Scroll first and let two frames pass: `await el.scrollIntoViewIfNeeded()`, then `page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))`, then click (`e2e/sections/admin/labels.spec.ts`). Focus a field inside a popover with `focus({ preventScroll: true })` for the same reason.
+PrimeVue overlays (`Popover`, menus) hide on any scroll of an ancestor of their target, so a trigger scrolled into view by its own click closes what it opened and looks dead (`CFormList` overflows below ~1600 px); fix the container. Playwright scrolls an off-screen element into view and clicks it in the same frame, and the scroll event arrives a frame later, so the popover opens and closes about 20 ms after. Its options are then "not stable" or never found. Scroll first and let two frames pass: `await el.scrollIntoViewIfNeeded()`, then `page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))`, then click (`e2e/sections/admin/labels.spec.ts`). Focus a field inside a popover with `focus({ preventScroll: true })` for the same reason.
 
 ### The agent editor's Save does nothing for an agent without a model
 
@@ -248,10 +233,6 @@ The unify test helper (`@planetcrust/human-test-utils`) provides the APIs, i18n 
 
 At the e2e viewport (1280×720) the Admin › Event log table is already at its narrowest, so anything that widens a column's minimum, such as an icon or an unbreakable word in a description, makes the table scroll sideways. `event-log-chain.spec.ts` fails with `scrollWidth - clientWidth` above 1, while a 1440px screenshot looks fine. Text in the Event cell wraps anywhere (`whitespace-normal [overflow-wrap:anywhere]`); keep it that way when adding to the cell. `CEntityTag` sets `break-words`, which does not lower a column's minimum, so the Project column's tag gets `[&_span]:[overflow-wrap:anywhere]` from outside; a long e2e project name overflowed the table by 50px without it.
 
-### A component missing from `components` renders as nothing
-
-`const { CFormGroup } = components` gives `undefined` when `@planetcrust/human-vue`'s `components` export does not carry that name; `CFormGroup` is registered globally instead. The template then binds the local `undefined`, and Vue renders nothing in its place, with no warning in the console. A whole form group vanished from Desk settings › Intake this way, while unit tests passed. Destructure only what another file already destructures from `components`, and leave globally registered ones (`CFormGroup`) to the template.
-
 ### Full-page e2e shots of the desk can come back blank
 
 `shot()` in `e2e/fixtures.ts` takes a `fullPage` screenshot. In `service-desk.spec.ts` several shots of desk lists (`service-desk-triage`, `-major`, `-overview`, `-approvals-every`) are the boot splash, 13 KB, even right after an assertion on the page passed, while ticket shots come out whole. For a demo picture of a desk list use `dev/agent/verify-ui.mjs` on the path instead.
@@ -262,7 +243,7 @@ The API sends `config: { simple: { title, link } }` (keyed by `kind`), and `syst
 
 ### A section sidebar's content is unmounted while it is folded
 
-`CSidebar` is a PrimeVue `Drawer`, which renders its content only while visible. A `<Teleport>` aimed at an element inside a section's sidebar therefore loses its target whenever the sidebar folds, or on a first visit to a section whose sidebar starts folded. The page then throws `Cannot read properties of null (reading 'emitsOptions')` and stops rendering half-way. Put the content in the sidebar component itself, sharing state through a store or a composable (the Assistant's conversation list is `CAgentConversations` over `useConversationList`), never a teleport from the page.
+`CSidebar` is a PrimeVue `Drawer`, which renders its content only while visible. A `<Teleport>` aimed at an element inside a section's sidebar therefore loses its target whenever the sidebar folds, or on a first visit to a section whose sidebar starts folded. The page then throws `Cannot read properties of null (reading 'emitsOptions')` and stops rendering half-way. Put the content in the sidebar component itself, sharing state through a store or a composable (the Assistant's conversation list is `CAgentConversations` over `useConversationList`), never a teleport from the page. For the same reason, data a view needs loads in the view, not in its sidebar.
 
 ### A DataTable's `row-class` is a function, never a string
 
@@ -271,10 +252,6 @@ PrimeVue's `DataTable` calls `rowClass(row)` for every row, so `row-class="curso
 ### A `width: 100%` column under `useGrowOnlyColumns` grows on every refetch
 
 The composable measures natural widths with the table at `max-content`, where a percentage column reads wider than its content, and holds that as the column's min-width — RecordListBlock's stretched last column gained 60px per sort. Any column given a percentage width must be passed as `flexible`, so it is never held.
-
-### A due reminder for the e2e user is a card on every screen
-
-Reminders are the shell's, so any reminder of `agent@local.dev` whose time has come drops into the toast deck on whatever screen a spec opens, as a `role="alert"` card at the top centre. Specs that count alerts or toasts, or click near the top of the page, then fail for no reason of their own (`corredor-admin-slots`, `user-password`, `corredor-step` all did). A spec that counts deck cards serves an empty reminder list (`toast-stack.spec.ts`); data seeded by hand for the agent user is deleted before e2e runs, in every database cloned from it.
 
 ## An open custom app keeps the declaration it opened with
 
@@ -310,7 +287,7 @@ The REST list of a resource refuses a `sort` naming anything its model does not 
 
 ### A file fetched as a blob comes back as one even when refused
 
-The API answers a refusal with HTTP 200 and an `{"error":…}` body, so `api().get(url, { responseType: 'blob' })` resolves with a Blob holding that JSON, and an `<img>` given its object URL just shows nothing. Check the Blob's `type` for `json` before using it, as `useChatStore`'s `fetchFile` does. Give the Blob a type of your own choosing as well (`safeFileType`): an object URL of an HTML or SVG file opened in a tab runs in the webapp's origin.
+The API answers a refusal with HTTP 200 and an `{"error":…}` body, a file-returning endpoint such as a template render included, so `api().get(url, { responseType: 'blob' })` resolves with a Blob holding that JSON, and an `<img>` given its object URL just shows nothing. Check the Blob's `type` for `json` before using it, as `useChatStore`'s `fetchFile` does. Give the Blob a type of your own choosing as well (`safeFileType`): an object URL of an HTML or SVG file opened in a tab runs in the webapp's origin.
 
 ### A bell's link in a worktree points at the API's port
 

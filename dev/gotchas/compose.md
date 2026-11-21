@@ -36,6 +36,14 @@ An update is the whole record: a value it leaves out is cleared, unless the call
 
 Values are JSON arrays even for single fields, so `isMulti: true` reads old rows without migration. A field's name and kind are locked by field ID while the module has records (`renamedOrRetypedField`); to retype, back up values, save the module without the field, add a new one with the same name (ID 0), rewrite every record. `isUniqueMultiValue` with Select `multiple` makes selected options vanish and impossible to untick. `ModuleField` in lib/js keeps only option keys its kind class names, so an unknown server option is dropped on the next webapp save; `Record.cleanValues` is never filled.
 
+### Creating a record needs update on each field written
+
+Creating a record needs `record.value.update` on each field written (`corteza::compose:module-field/<ns>/<mod>/*`), not just `record.create` on the module. Without it the service says only `invalid record value input`; the per-field `updateDenied` set is wrapped in the error (`errors.As(err, &*RecordValueErrorSet)`, see `withValueIssues` in `compose/agentic/record_handler.go`).
+
+### A field's name is a handle
+
+A module field's `name` is a handle (`pkg/handle`: a letter first, two characters at least), so a field named `f` fails the module create with a bare `invalid handle` that names neither the field nor the module.
+
 ### Organize writes a position, not an index
 
 `record.Organize` writes the moved record's position and renumbers siblings from `position + 1`; read siblings back after a move rather than trusting an optimistic list.
@@ -87,8 +95,6 @@ The record report puts records with no dimension value in their own row with `di
 - A canvas font with family `inherit` falls back to `10px sans-serif`, and echarts 6 hard-codes `fontSize: 12`; size explicitly (`chartFontSize`). Measure drawn text by hooking `fillText`, not `getOption()`.
 - A `"type": "custom"` series without axes needs `"coordinateSystem": "none"`, or echarts throws `xAxis "0" not found`. Text a custom series draws itself takes no theme: give its colour in `itemPayload` (`withThemeText`).
 - The `@echarts-x` custom series are demo code: read the source before offering one. Their `barRange` printed every label with `℃` in `#333`, their `violin` drew density only for values 0 to 10, and `segmentedDoughnut` prints `{c}` raw. `barRange` and `violin` are ours (`lib/vue/.../chart/customSeries.ts`); a word cloud lays out on a canvas, so jsdom tests cannot draw it.
-- Creating a record needs `record.value.update` on each field written (`corteza::compose:module-field/<ns>/<mod>/*`), not just `record.create` on the module. Without it the service says only `invalid record value input`; the per-field `updateDenied` set is wrapped in the error (`errors.As(err, &*RecordValueErrorSet)`, see `withValueIssues` in `compose/agentic/record_handler.go`).
-- A module field's `name` is a handle (`pkg/handle`: a letter first, two characters at least), so a field named `f` fails the module create with a bare `invalid handle` that names neither the field nor the module.
 
 ### A page block's ID is only unique within its page
 
@@ -104,7 +110,7 @@ The generated module, page, chart and page-layout `Update` (`compose/service/*.g
 
 ### Envoy YAML reads a module's config in lowercase keys
 
-A module's `config:` in an envoy YAML fixture is decoded by yaml.v3 straight into `types.Module`, whose config structs carry only `json` tags, so a key matches the lowercased Go field name: `recordrevisions:`, not `recordRevisions:`. A camel-case key is dropped without an error and the module imports with the default.
+A module's `config:` in an envoy YAML fixture is decoded by yaml.v3 straight into `types.Module`, whose config structs carry only `json` tags, so a key matches the lowercased Go field name: `recordrevisions:`, not `recordRevisions:`. A camel-case key is dropped without an error and the module imports with the default. The rule for every other envoy key is in server.md (a camelCase key is read only through an alias).
 
 **How to apply:** write config keys lowercase in fixtures under `server/tests/envoy/testdata/`, and assert the setting landed before testing what it drives.
 

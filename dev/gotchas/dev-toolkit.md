@@ -6,7 +6,7 @@ Traps in the `dev/agent` scripts, the dev MCP tools, worktrees and git, tests an
 
 ### The dev watcher is devwatch
 
-`make watch` runs `server/cmd/devwatch` (binary `server/build/dev-bin`, no proxy, no port 3001). It rebuilds on `.go` writes only — `touch` is not a write, and a `go:embed`ded file (skills in `server/system/agentic/skills/library/*.md`) serves its old text until some `.go` file is written; rewrite one (`cat f.go > f.go` through a copy). A build takes ~15 s while the old server keeps answering; a failed build keeps it up for good, with compiler output in `server/build/dev.log`. `dev_server_status` with `wait` blocks until the process start beats your newest Go source: judge by `processStartedAt`, never `binaryBuiltAt`, and let the log win a disagreement (`dev_server_logs`, `dev/agent/logs.sh`). Any Go edit in a worktree restarts its server, so an e2e run against it fails midway with "human server initializing". A locale YAML the server cannot parse stops it at boot (`could not process human-webapp/project.yaml`, in `.run/server.log` for a worktree) and the watcher waits for the next Go write, so after fixing the YAML rewrite a `.go` file the same way, or `worktree.sh down`/`up` your own worktree.
+`make watch` runs `server/cmd/devwatch` (binary `server/build/dev-bin`, no proxy, no port 3001). It rebuilds on `.go` writes only — `touch` is not a write; rewrite one in place (`cat f.go > f.go` through a copy). A build takes ~15 s while the old server keeps answering; a failed build keeps it up for good, with compiler output in `server/build/dev.log`. `dev_server_status` with `wait` blocks until the process start beats your newest Go source: judge by `processStartedAt`, never `binaryBuiltAt`, and let the log win a disagreement (`dev_server_logs`, `dev/agent/logs.sh`). A locale YAML the server cannot parse (a value holding `: ` left unquoted) stops it at boot (`could not process human-webapp/project.yaml`, in `.run/server.log` for a worktree; `go test ./pkg/locale/` catches it first) and the watcher waits for the next Go write, so after fixing the YAML rewrite a `.go` file the same way, or `worktree.sh down`/`up` your own worktree.
 
 ### `stack.sh` resolves which server a checkout talks to
 
@@ -20,17 +20,17 @@ Traps in the `dev/agent` scripts, the dev MCP tools, worktrees and git, tests an
 
 `.state/created.jsonl` records namespace creates from `api.sh` and `mcp.py`, nothing else; `seed.sh` writes nothing to it. A workflow, role, user, agent or auth client you create is yours to delete by hand. When `cleanup.sh` finds nothing for the current session it names the sessions that do hold entries; re-run with `--session <id>` if one is yours, never `--all`. A worktree's `.state` is the primary's, so one session's ledger holds both servers' namespaces, and `cleanup.sh` run in either checkout sends every entry to its own server: run it in the primary for what you made there, and check that a namespace made on the other server is gone.
 
-### Acting as another user from the shell
+### Acting as another user
 
-`token.sh` mints only the agent's token. `POST /api/system/auth/impersonate {"userID":"<id>"}` with it returns `response.jwt` for any user under that person's RBAC; end with `POST /api/system/auth/impersonate/end`. `source dev/agent/common.sh; server_cli auth jwt <email> --scope profile --scope api` prints a token on stderr. Set a password with `POST /system/users/{id}/password` (needs a digit and a symbol). Created users are not ledgered.
+`token.sh` mints only the agent's token. `POST /api/system/auth/impersonate {"userID":"<id>"}` with it returns `response.jwt` for any user under that person's RBAC; end with `POST /api/system/auth/impersonate/end`. `source dev/agent/common.sh; server_cli auth jwt <email> --scope profile --scope api` mints a token for any user and prints it on stderr, which is how a second person grants a publish approval from the toolkit; the token carries the user's roles at minting time. `mcp.py` always speaks as `agent@local.dev`: hand it a minted token in place of `token.sh`'s to call as a member or end-user. Set a password with `POST /system/users/{id}/password` (needs a digit and a symbol). Created users are not ledgered.
 
 ### Vite and edits under `lib/`
 
 The unify vite server resolves `human-js`/`human-vue` to their TypeScript sources; the `human:watch-lib-sources` plugin in `client/web/unify/vite.config.js` keeps file edits live. What can still freeze is a barrel `index.ts` already transformed: a new export missing from it blanks the app with `does not provide an export named …`. A `/@fs` curl shows the served file; a `.vue` that will not compile answers HTTP 500 there. Restart vite only in your own task's worktree (`worktree.sh down/up <name>`); verify lib behaviour with the package's own suite meanwhile.
 
-### A teeth mutation vite has not picked up passes
+### Vite can serve the old version of a file just written
 
-Under WSL the primary's vite can keep serving the previous version of a file a script rewrote in place, so an e2e teeth run passes against code without the mutation. Before trusting the run, curl the module (`curl -s localhost:5173/src/<path>.vue | grep <mutated text>`); `touch` the file if it is not there yet. The same holds the other way: a fix put back with `mv <file>.bak <file>` (in a worktree too) can leave the mutation served, so a screenshot after the teeth check shows the bug; `touch` the restored file.
+The running vite can keep serving the previous transform of a file while the disk holds the new one: under WSL after a script rewrote it in place, after an editor-tool write to a `lib/vue/src` file, or after a second write within the same second (a merge rewriting it, then a patch reapplied on top). An e2e teeth run then passes against code without the mutation, and a spec fails as if a change were missing. Ask vite before trusting a run or a screenshot: `curl -s localhost:5173/src/<path>.vue | grep <new text>` (`/@fs/<abs path>` for a lib file). If it is not there, nudge the file — `touch` it, or rewrite it in place (`cp f f.tmp && cat f.tmp > f`) — and curl again; no restart is needed. The same holds the other way: a fix put back with `mv <file>.bak <file>` (in a worktree too) can leave the mutation served, so a screenshot after the teeth check shows the bug.
 
 ### One API token per server
 
@@ -44,11 +44,11 @@ Under WSL the primary's vite can keep serving the previous version of a file a s
 
 ### Which checkout a tool acts on
 
-The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit_create`, `dev_branch_status`, the intent tools) take `worktree`; omitted, they act on the launch checkout and report success against files you never edited. `dev_ui_verify`, `dev_server_status`, `dev_server_logs` and `dev_fixture_cleanup` always answer for the launch checkout. For the UI of a worktree run `node dev/mcp/uiverify.mjs '{"root":"<worktree abs path>","baseURL":"http://localhost:<vite>","path":…}'` (`root` is required). Its `steps` is a JSON array, where the MCP tool takes a string; a string there is read character by character and fails as `locator('undefined')`.
+The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit_create`, `dev_branch_status`, the intent tools) take `worktree`; omitted, they act on the launch checkout and report success against files you never edited. `dev_ui_verify`, `dev_server_status`, `dev_server_logs` and `dev_fixture_cleanup` always answer for the launch checkout: `dev_ui_verify` prefixes the primary's URL to `path`, so a full URL comes out as `5173http://…`. For the UI of a worktree run `node dev/mcp/uiverify.mjs '{"root":"<worktree abs path>","baseURL":"http://localhost:<vite>","path":…}'` (`root` is required; playwright resolves through it), or `node dev/agent/verify-ui.mjs --out <dir> '<path>'` from the worktree checkout, which targets that checkout's own webapp. Run by hand, `steps` is a JSON array, where the MCP tool takes a JSON string; a string there fails its first click with "a click step needs a selector".
 
-### Deletions and unformatted docs through the commit tools
+### `dev_commit_create` fails on a deletion already staged
 
-`dev_commit_create` stages its `files` with `git add -A -- <path>`, which fails with "pathspec did not match" on a deletion already staged by `git rm`: the path is in neither the index nor the tree. `git reset -- <paths>` first, then name them; the tool stages the deletion itself. `dev_format_run` with no arguments hands every modified file to prettier, markdown included, so a doc that was never prettier-formatted (`.intent/SPEC.md`) comes back re-flowed end to end; restore it from HEAD and re-apply the edit, or pass `skipFormat` on the commit and format the code files by name.
+The tool stages its `files` with `git add -A -- <path>`, which refuses a path `git rm` already removed (`pathspec … did not match any files`): it is in neither the index nor the tree. Unstage the deletions first (`git reset -- <paths>`, or all of them with `git diff --cached --name-only --diff-filter=D | xargs git reset -q HEAD --`) and name them in `files`; the tool stages them again.
 
 ### Committing part of a file
 
@@ -98,7 +98,7 @@ An interrupted `land` or `rm` can leave the database, slot file, registry JSON o
 
 ### Committed JSON and YAML are prettier-formatted
 
-`pnpm add` rewrites `pnpm-lock.yaml` compact, a 7,000-line diff; run prettier on it and the diff is the packages alone. A fixture's `ui.json` is `json.dumps(…, indent=2)` (ASCII escapes, `\u2014`) then prettier; `JSON.stringify` or prettier alone rewrites every line. Check `git diff | grep '^-'` before committing either.
+`pnpm-lock.yaml` is committed prettier-formatted and pnpm writes its own compact layout, so `pnpm add` turns a three-line change into a 7,000-line diff. Add the dependency to `package.json` by hand (pnpm also re-sorts its keys), run `pnpm install`, then `npx prettier --write pnpm-lock.yaml`: the diff is the packages alone. A fixture's `ui.json` is `json.dumps(…, indent=2)` (ASCII escapes, `\u2014`) then prettier; `JSON.stringify` or prettier alone rewrites every line. Check `git diff | grep '^-'` before committing either.
 
 ### Shell scripts must run on macOS
 
@@ -152,15 +152,15 @@ Playwright deletes a download's file when the context that produced it closes, w
 
 A context's first `page.goto(deepLink)` detours through `/auth/callback` and sometimes lands on `/` instead of the link, the default `page` fixture included; anything the home page also has (the assistant's ProseMirror composer, the topbar) still matches. Wait for something only the target screen has, and go again until it is there (`open()` in `e2e/sections/compose/comment-typing.spec.ts`).
 
-### A due reminder's toast covers the topbar
+### A due reminder's toast covers the top of every screen
 
-The dev database is shared data, and a reminder of the e2e user's that has fallen due drops a toast over the middle of the topbar and stays there. A click on a topbar tool, or a hover near the top of the page, then times out with "`[data-toast="reminder"]` … intercepts pointer events", after a few tries blamed on `boot-splash`, which reads like a boot that never finished. Call `closeToastsInTheWay(page)` from `e2e/fixtures.ts` before the click; it closes the toast only in that page. `dev_ui_verify` meets the same toast and has no handler: click its `[data-toast-close]` as a step.
+The dev database is shared data, and reminders are the shell's: a reminder of the e2e user (`agent@local.dev`) that has fallen due drops a `role="alert"` card into the toast deck at the top centre of whatever screen a spec opens, and stays there. A click on a topbar tool or the project version picker, or a hover near the top of the page, then times out with "`[data-toast="reminder"]` … intercepts pointer events" (or "toast-stack subtree intercepts pointer events"), after a few tries blamed on `boot-splash`, which reads like a boot that never finished. Specs that count alerts or toasts fail too (`corredor-admin-slots`, `user-password`, `corredor-step`), and a serial block skips the tests after the click (`start-version.spec.ts:70`, `packages.spec.ts:96`; backlog bd044b1ca). Call `closeToastsInTheWay(page)` from `e2e/fixtures.ts` before the click; it closes the toast only in that page. A spec that counts deck cards serves an empty reminder list (`toast-stack.spec.ts`). `dev_ui_verify` meets the same toast and has no handler: click its `[data-toast-close]` as a step. Data seeded by hand for the agent user is deleted before e2e runs, in every database cloned from it; in a worktree's own database list reminders with `api.sh GET '/system/reminder/?excludeDismissed=true'` and dismiss one with `PATCH /system/reminder/<id>/dismiss`.
 
 ## Browser checks
 
 ### `drive.mjs` checks
 
-Import the worktree's own `dev/agent/drive.mjs` by absolute path from a suite in the scratchpad (`.state` is the primary's, so `../drive.mjs` loads the wrong copy). Playwright's own methods (`locator`, `getByRole`, `waitForTimeout`) are on `page.raw`. A `hasText` regex sees concatenated `textContent`; filter with `{ has: p.getByText(title, { exact: true }) }`. Never hard-code a user, provider or other row the suite did not make: the database a check runs on is a clone of whatever the primary holds. `suiteUser(n)` in `checks/console/_shared.mjs` makes a uniquely named person per run (a unique email, since users have no hard delete and a soft-deleted email stays taken) and deletes it after. Check `page.path()` after `page.open`: an unknown path settles on `/` with a healthy page. Stub failures through `page.stub`, since the runner retries what looks like a dev-server restart (`Network Error`, HTTP 5xx); API errors travel as HTTP 200 with `{"error":…}`. A same-origin `fetch('/api/…')` hits the SPA fallback and returns `index.html` with 200. The splash (`CLoaderLogo` in `App.vue`) stays over a page already rendered until the shell's preloads settle, several seconds on a database with many users, so an element found in the DOM is no sign a screenshot will show it; wait for the splash to go. The app marks its test hooks `data-test-id`, which Playwright's `getByTestId` (`data-testid`) does not read.
+Import the worktree's own `dev/agent/drive.mjs` by absolute path from a suite in the scratchpad (`.state` is the primary's, so `../drive.mjs` loads the wrong copy). The `page` a check gets is a wrapper (`open`, `click`, `fill`, `back`, `text` and the like); Playwright's own methods (`locator`, `getByRole`, `keyboard`, `waitForTimeout`, `screenshot`) are on `page.raw`, and calling one on the wrapper throws `is not a function` and fails the check. A `hasText` regex sees concatenated `textContent`; filter with `{ has: p.getByText(title, { exact: true }) }`. Never hard-code a user, provider or other row the suite did not make: the database a check runs on is a clone of whatever the primary holds. `suiteUser(n)` in `checks/console/_shared.mjs` makes a uniquely named person per run (a unique email, since users have no hard delete and a soft-deleted email stays taken) and deletes it after. Check `page.path()` after `page.open`: an unknown path settles on `/` with a healthy page. Stub failures through `page.stub`, since the runner retries what looks like a dev-server restart (`Network Error`, HTTP 5xx); API errors travel as HTTP 200 with `{"error":…}`. A same-origin `fetch('/api/…')` hits the SPA fallback and returns `index.html` with 200. The splash (`CLoaderLogo` in `App.vue`) stays over a page already rendered until the shell's preloads settle, several seconds on a database with many users, so an element found in the DOM is no sign a screenshot will show it; wait for the splash to go.
 
 ### Console suite state is per session
 
@@ -198,10 +198,6 @@ A loop exercising one control against one resource hits domain rules after the f
 
 **How to apply:** after changing a tool description or an expression function, run `make docs-llms` and the llms test, and commit `docs/llms-full.txt` with the change it reflects.
 
-### A second person's token comes from `server_cli`
-
-`server_cli auth jwt <email> --scope profile --scope api` mints a token for any user, which is how a second person grants a publish approval from the toolkit.
-
 ### `worktree.sh land` rebases onto code you never checked
 
 `land` rebases onto whatever main holds at that moment, and peers land in between. A change that removes or renames an export passes every check in its worktree and still breaks a file a peer landed minutes earlier (a removed `CARD_WIDTH` took Setup › Connections down with "does not provide an export named"). Vite reports it only in the browser.
@@ -214,25 +210,19 @@ A loop exercising one control against one resource hits domain rules after the f
 
 **How to apply:** set meta through the page builder (a `drive.mjs` check ticking the General tab works), or `api.sh` the page after building it.
 
+### A rebase can leave vite on an intermediate `vite.config.js`
+
 A rebase rewrites `vite.config.js` once per replayed commit, and vite restarts on the first write: it can come back with an intermediate version and not restart again for the final one. A plugin added on the branch (a dev rewrite, a middleware) is then silently missing — `/p/<key>` answered with the SPA's `index.html` after a rebase. After any rebase or checkout that touched `vite.config.js`, `touch` it once and re-check before believing an e2e result.
 
+### Headless Chromium shows a PDF iframe as an empty box
+
 Headless Chromium (`drive.mjs`, `verify-ui.mjs`) has no PDF viewer: an `<iframe>` pointed at a PDF blob screenshots as an empty white box even when the PDF is fine. Assert the bytes instead — `fetch(iframe.src)` in `page.evaluate` and check the text starts with `%PDF-`.
+
+### `drive.mjs` checks do not share `localStorage`, `dev_ui_verify` calls do
 
 Every `drive.mjs` check runs in its own browser context, so `localStorage` written in one check is gone in the next. Test anything remembered in the browser (a per-template setting, a dismissed hint) by reloading inside one check: `page.open()` another route, then back.
 
 `dev_ui_verify` is the opposite: its browser profile outlives the call, so `localStorage` a run writes (a record list's saved filter or record state) is still there on the next call. That makes a reload check two calls — one that sets, one with no steps that looks — and it means a stale run can colour a later screenshot; undo what a run stored before calling the next one a pass.
-
-`api.sh` shortens long arrays in its output to 20 items and a `"… N more (--all)"` string; a script iterating `set` then meets a string. Pass `--all` when the whole list matters.
-
-### human-dev tools take a list as one string, not a JSON array
-
-A JSON array passed to a list parameter arrives as its own text. `dev_intent_governing` then looks up one path named `["a.vue"]` and answers "no intent doc governs this path" for a file a doc does govern; `dev_e2e_run` fails with an invalid regular expression.
-
-**How to apply:** pass a single path as a plain string and several as one space-separated string (`specs: "e2e/a.spec.ts e2e/b.spec.ts"`). An answer that echoes the brackets back means it read nothing.
-
-### `drive.mjs` hands a check a wrapper, not the Playwright page
-
-The `page` a check gets has `open`, `click`, `fill`, `back`, `text` and the like, but no `locator`, `keyboard`, `waitForTimeout` or `screenshot`; calling one throws `is not a function` and fails the check. `page.raw` is the Playwright page.
 
 ### `drive.mjs --only` skips the suite's setup step
 
@@ -242,17 +232,13 @@ The `page` a check gets has `open`, `click`, `fill`, `back`, `text` and the like
 
 `console-shell` runs about 12 minutes, and the runner runs a failing suite a second time, so a failing run takes about 25 minutes. Run it in the background, never under a `timeout`: when the timeout kills the runner, the suites queued after it never start. Compare a run against a baseline by its `PASS`/`FAIL` lines, since a suite can already fail on main.
 
-## A worktree server does not rebuild for an embedded file
+## The server does not rebuild for an embedded file
 
-The worktree server rebuilds on a `.go` write only. An edit to a file the binary embeds — a skill in `server/system/agentic/skills/library/`, `systemagents/assistant.md`, `runtime/human.md` — is not picked up, and `touch` on a `.go` file does not trigger the rebuild either. `worktree.sh down <name>` then `up <name>` does; a shipped agent's stored prompt is rewritten on that boot. Read the change back (`mcp.py call system_skill_lookup '{"skill":"<name>"}'`, or the agent's prompt) before testing against it: a restart run with its output silenced once left the old process serving.
+The dev server rebuilds on a `.go` write only. An edit to a file the binary embeds — a skill in `server/system/agentic/skills/library/`, `systemagents/assistant.md`, `runtime/human.md`, a sign-in template under `server/auth/assets/templates` — is not picked up and the old text is served, so a teeth check that removes template code passes against the old page; `touch` on a `.go` file does not trigger the rebuild either. Rewrite a `.go` file in place with it (`cat f.go > f.go` through a copy), or in a worktree `worktree.sh down <name>` then `up <name>`; a shipped agent's stored prompt is rewritten on that boot. Read the change back (`mcp.py call system_skill_lookup '{"skill":"<name>"}'`, the agent's prompt, or `curl` for a template) before testing against it: a restart run with its output silenced once left the old process serving.
 
 ## External sign-in can be tested against a mock OIDC provider
 
 No docker here, so `github.com/oauth2-proxy/mockoidc` in a throwaway Go module stands in: it serves discovery at `http://127.0.0.1:<port>/oidc` and approves every authorize without a login screen. Register it in settings as `auth.external.enabled` plus `auth.external.providers.openid-connect.<name>.{enabled,key,secret,issuer,scope}`; the login page then links `/auth/external/openid-connect.<name>`. Three traps: its userinfo carries no `sub`, which the OIDC client refuses, so wrap `/userinfo` in a middleware that adds one matching the queued user's `Subject`; each authorize pops one queued user and falls back to `jane.doe` (`sub` 1234567890) when the queue is empty, so push the user many times; and every user shares the username `jane.doe`, so the second sign-in fails with "username not unique" unless `PreferredUsername` differs. The signed-in user's token is the `Bearer` header on the webapp's API calls; the first `authorization` header seen is the client's Basic auth for the token exchange.
-
-## `pnpm add` rewrites the whole lockfile
-
-`pnpm-lock.yaml` is committed prettier-formatted, and pnpm writes its own layout, so `pnpm add` turns a three-line change into thousands. Add the dependency to `package.json` by hand (pnpm also re-sorts its keys), run `pnpm install`, then `npx prettier --write pnpm-lock.yaml`.
 
 ## `make codegen` leaves three generated sets behind
 
@@ -260,27 +246,15 @@ No docker here, so `github.com/oauth2-proxy/mockoidc` in a throwaway Go module s
 
 ## List arguments to the dev MCP tools go as one space-separated string
 
-`dev_commit_create` `files`, `dev_intent_governing` `files` and `dev_e2e_run` `specs` take one string. A JSON array reaches them stringified: the commit fails with `pathspec '["…"' did not match`, and the intent tool reports "no intent doc governs" for mangled paths, which looks like a real answer, and an e2e run either fails on `Invalid regular expression` with nothing run or ignores the filter and runs the whole suite (205 tests, 22 minutes). `dev_commit_create` takes `a.go b.go`; for the intent tool, read the paths it echoes back before trusting a "none".
+`dev_commit_create` `files`, `dev_intent_governing` `files` and `dev_e2e_run` `specs` take one string. A JSON array reaches them stringified: the commit fails with `pathspec '["…"' did not match`, and the intent tool reports "no intent doc governs" for mangled paths, which looks like a real answer, and an e2e run either fails on `Invalid regular expression` with nothing run or ignores the filter and runs the whole suite (205 tests, 22 minutes). `dev_commit_create` takes `a.go b.go` and `dev_e2e_run` `specs: "e2e/a.spec.ts e2e/b.spec.ts"`; for the intent tool, read the paths it echoes back before trusting a "none": brackets in the echo mean it read nothing.
 
 ## Claude Code settings `env` reaches the running session's shell
 
 An `env` edit in `.claude/settings.json` is applied live: the session's Bash children inherit the new values at once. A check that removes a setting to prove it bites must also `env -u` the vars, or the "off" run inherits them and passes for the wrong reason. At spawn depth 1 a subagent has no Agent tool at all rather than a refusal.
 
-## A worktree brought up to a main that changed the lockfile needs `pnpm install` and a restart
-
-Resetting or fast-forwarding a worktree onto a main whose `pnpm-lock.yaml` gained a package leaves `node_modules` behind: vite fails on `Failed to resolve import "<package>"` for every page that pulls it in, and the e2e `auth.setup` times out on the blank webapp, which reads like a server problem. Run `pnpm install --frozen-lockfile` in the worktree, then `worktree.sh down <name>` and `up <name>`; a running vite does not pick up the new package.
-
-## `dev_ui_verify` only drives the primary's webapp
-
-It prefixes the primary's URL (`http://localhost:5173`) to `path`, so a worktree's page can't be reached through it, and a full URL comes out as `5173http://…`. In a worktree, run `node dev/agent/verify-ui.mjs --out <dir> '<path>'` from the worktree checkout, which targets that checkout's own webapp. `board.sh set` and `done` act on the worktree a session owns before its primary row, so run board commands from the checkout they are about, or pass `--wt primary`.
-
-## Acting as another user over MCP
-
-`mcp.py` always speaks as `agent@local.dev`. To call as a member or end-user, mint that user's token with `server_cli auth jwt <email> --scope profile --scope api` (from `common.sh`) and hand it to `mcp.py` in place of `token.sh`'s; the token carries the user's roles at minting time.
-
 ## `dev_commit_create` with named files drops a `git mv`'s old path
 
-A file moved with `git mv` is staged as a rename, but `dev_commit_create` stages and commits only the paths it is given: name the new path alone and the commit adds the copy while the old path stays staged as `D` and in HEAD, so the commit holds the file twice. Naming the old path fails with `pathspec … did not match any files`, since it is gone from disk. Check `git status --short` after the commit; a leftover `D` goes in with `git commit --amend --no-edit` while the commit is local.
+A file moved with `git mv` is staged as a rename, but `dev_commit_create` stages and commits only the paths it is given: name the new path alone and the commit adds the copy while the old path stays staged as `D` and in HEAD, so the commit holds the file twice. Naming the old path fails with `pathspec … did not match any files`, since it is gone from disk. Unstage the old path first (`git reset -q -- <old path>`) and name both paths: the tool then stages the deletion itself, as for a staged `git rm`, and git records the rename. Check `git status --short` after the commit; a leftover `D` goes in with `git commit --amend --no-edit` while the commit is local.
 
 ## `dev_test_run` calls run side by side fail on load, not on the code
 
@@ -290,9 +264,9 @@ Four `dev_test_run` calls sent at once (lib/js, two unify folders, a Go package)
 
 Two files with one basename (`calendar/page-block.ts` and `geometry/page-block.ts`) copied to `$SCRATCH/$(basename f).bak` share one backup: the second copy overwrites the first, and the restore writes the geometry class into the calendar file, which then fails tests that have nothing to do with the mutation. Name a backup after its path (`${f//\//_}.bak`), or check `git diff --stat` after a restore before reading the re-run.
 
-## `dev_format_run` with no arguments formats a peer's files in the primary
+## `dev_format_run` with no arguments formats every modified file, a peer's included
 
-"What you changed" is every modified file in the checkout, not this session's: in the shared primary it ran prettier over another live session's in-flight desk files. Check `git status` / `board.sh` first and pass `files` by name whenever a peer is busy in the same checkout.
+"What you changed" is every modified file in the checkout, not this session's: in the shared primary it ran prettier over another live session's in-flight desk files. Check `git status` / `board.sh` first and pass `files` by name whenever a peer is busy in the same checkout. Markdown is included, so a doc that was never prettier-formatted (`.intent/SPEC.md`) comes back re-flowed end to end; restore it from HEAD and re-apply the edit, or pass `skipFormat` on the commit and format the code files by name.
 
 ## Playwright hides scrollbars, so layout checks miss what they take up
 
@@ -300,7 +274,7 @@ Chromium under Playwright (`uiverify.mjs`, e2e, any `chromium.launch()`) runs wi
 
 ## `uiverify.mjs` steps only wait, fill or click
 
-A step's `action` is `wait`, `fill` or a click, and any other name is a click: a `waitFor` or `press` step clicks its selector, so a step meant to wait on a toggle opens it before the screenshot. Each step also waits for `networkidle` (up to 15 s), which a live stream holds open. The browser context has no clipboard permission, so `navigator.clipboard.writeText` rejects and a "Copied" confirmation never shows; check copy in a unit test, or run a copy of the script with `permissions: ['clipboard-read', 'clipboard-write']` on `newContext`.
+A step's `action` is `wait`, `fill` or a click, and any other name is a click: a `waitFor`, `type` or `press` step clicks its selector, so a step meant to wait on a toggle opens it before the screenshot. Each step also waits for `networkidle` (up to 15 s), which a live stream holds open. The browser context has no clipboard permission, so `navigator.clipboard.writeText` rejects and a "Copied" confirmation never shows; check copy in a unit test, or run a copy of the script with `permissions: ['clipboard-read', 'clipboard-write']` on `newContext`.
 
 ## `dev_e2e_run` saves no `shot()` screenshots
 
@@ -308,15 +282,7 @@ A spec's `shot(page, name)` writes only when `SHOT_DIR` is set, and `dev_e2e_run
 
 ### A `.go` write restarts a worktree's server mid-e2e
 
-The worktree server rebuilds and restarts on any `.go` write (about 15 s), whatever the edit is for, including a teeth check's temporary mutation. An e2e run in flight against that worktree then sees requests fail or an auth bounce. Do Go teeth checks before or after an e2e run, never during one, and re-run a spec that failed in that window before believing it.
-
-### `board.sh done` acts on the session's task, not the checkout it runs in
-
-A session that declared a task on the primary and then again in a worktree has one board task. `board.sh done` run from the primary to clear the primary's line takes the worktree's task off the board too. Run `set` from the worktree once the work moves there and leave `done` until the task is finished.
-
-### Toasts are `[role="alert"]`, not `.p-toast-message`
-
-The webapp draws toasts with `CToastStack` (`lib/vue`), one `role="alert"` element each; PrimeVue's `.p-toast-message` never appears. A check that counts `.p-toast-message` sees zero every time: a "no toast" assertion passes whatever happens, and a "toast shown" one always fails. Find a toast by `[role="alert"]` and its text.
+The worktree server rebuilds and restarts on any `.go` write (about 15 s), whatever the edit is for, including a teeth check's temporary mutation. An e2e run in flight against that worktree then sees requests fail ("human server initializing") or an auth bounce. Do Go teeth checks before or after an e2e run, never during one, and re-run a spec that failed in that window before believing it.
 
 ### A browser locale for a check is `--locale`, not a CDP override
 
@@ -328,35 +294,27 @@ On the primary, `dev_server_status` reported `up: false` for minutes after a reb
 
 ### A rebased worktree keeps the dependencies of its first `up`
 
-`worktree.sh up` runs `pnpm install` only when the worktree has no `node_modules`. After a rebase onto a main that changed dependencies, vitest fails to import whole files (`Missing "./themes/forma" specifier in "@fullcalendar/vue3"`, 158 files) and vite answers `504` for optimized deps. Run `pnpm install` in the worktree, then `worktree.sh down`/`up` so vite rebuilds its dep cache.
+`worktree.sh up` runs `pnpm install` only when the worktree has no `node_modules`. After a rebase, reset or fast-forward onto a main that changed dependencies, vitest fails to import whole files (`Missing "./themes/forma" specifier in "@fullcalendar/vue3"`, 158 files), vite answers `504` for optimized deps or fails on `Failed to resolve import "<package>"` for every page that pulls a new one in, and the e2e `auth.setup` times out on the blank webapp, which reads like a server problem. Run `pnpm install --frozen-lockfile` in the worktree, then `worktree.sh down <name>` and `up <name>`: a running vite does not pick up the new package and has to rebuild its dep cache.
 
 ### `api.sh` cuts lists at 20, so a count off its output reads 21
 
-`api.sh` prints every list longer than 20 items as the first 20 plus a "… N more (--all)" marker, so a script that counts `response.set` gets 21 whatever the page size was. A 50-message page looks like a paging bug. Count with `api.sh --json`, which never truncates, or pass `--all`.
-
-### `uiverify.mjs` run by hand takes `steps` as an array
-
-`dev/agent/README.md` says to run `dev/mcp/uiverify.mjs` directly against a worktree. Called that way, `steps` is a JSON array, not the JSON string the `dev_ui_verify` tool takes; a string fails its first click with "a click step needs a selector". Run it from the worktree's `client/web/unify`, since playwright resolves from there.
+`api.sh` prints every list longer than 20 items as the first 20 plus a "… N more (--all)" marker, so a script that counts `response.set` gets 21 whatever the page size was, and one iterating it meets a string. A 50-message page looks like a paging bug. Count with `api.sh --json`, which never truncates, or pass `--all`.
 
 ### A cloned worktree database can hold `agent-ro` with no password at all
 
 When the primary's password policy refuses `.state/ro-password`, `bootstrap.sh` still prints `read-only login ready`, and the worktree's clone has no `password` row in `credentials` for `agent-ro`; `POST /system/users/{id}/password` is refused as `passwordNotSecure`. Insert a bcrypt hash of `.state/ro-password` (`golang.org/x/crypto/bcrypt` via `go run` from `server/`) as a `kind = 'password'` row for that user, in that worktree's database only.
 
-### `board.sh done` takes off the session's entry, wherever it was set
+### `board.sh set` and `done` act on the worktree a session owns, wherever they run
 
-The board keys an entry by session, not by checkout: `board.sh set` from a new worktree moves the session's task there, and a `board.sh done` run afterwards from the primary removes the worktree's entry. Declare once, from the checkout the work lives in, and run `done` only when nothing is open.
+Run from the primary, `board.sh set` and `done` pick the worktree the session owns before the session's own row on the primary, so a `done` meant to clear the primary's line takes the worktree's task off the board. Run board commands from the checkout they are about, or pass `--wt <name>` (`--wt primary` for the primary's row); a session that owns several worktrees has to pass it. Declare once, from the checkout the work lives in, and run `done` only when nothing is open.
 
 ### A project made through `mcp.py` is not in the cleanup ledger
 
 `mcp.py` records only `compose_namespace_create`; `system_project_create` makes a namespace too, but `cleanup.sh` reports 0 for it. Delete a scratch project by hand (`api.sh DELETE /system/projects/{id}`), with the users and auth clients it made.
 
-### `uiverify.mjs` draws colour emoji as empty boxes, and knows only wait, fill and click
+### `uiverify.mjs` draws colour emoji as empty boxes
 
-The headless browser has no colour emoji font, so a screenshot shows emoji as tofu. Point it at one for that run only: a `fonts.conf` in the scratchpad that includes `/etc/fonts/fonts.conf` and adds a `<dir>` holding a copy of `/mnt/c/Windows/Fonts/seguiemj.ttf`, then `FONTCONFIG_FILE=<that file> node dev/mcp/uiverify.mjs …`. A step's `action` is `wait`, `fill` or a click; any other name, `type` or `press` included, runs as a click on its selector.
-
-### `dev_commit_create` fails on a deletion already staged
-
-The tool runs `git add -A -- <files>`, which refuses a path `git rm` already removed from the index (`pathspec … did not match any files`). Unstage the deletions first (`git diff --cached --name-only --diff-filter=D | xargs git reset -q HEAD --`) and name them in `files`; the tool stages them again.
+The headless browser has no colour emoji font, so a screenshot shows emoji as tofu. Point it at one for that run only: a `fonts.conf` in the scratchpad that includes `/etc/fonts/fonts.conf` and adds a `<dir>` holding a copy of `/mnt/c/Windows/Fonts/seguiemj.ttf`, then `FONTCONFIG_FILE=<that file> node dev/mcp/uiverify.mjs …`.
 
 ## `pnpm update` is not a targeted security bump
 
