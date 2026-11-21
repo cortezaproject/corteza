@@ -3,6 +3,7 @@ import {
   approvalRoute,
   dueReminders,
   itemRoute,
+  messageLine,
   isUrgent,
   requestRoute,
   waitingApprovals,
@@ -135,5 +136,21 @@ describe('itemRoute', () => {
         reminder: { payload: { link: { params: { recordID: '1' } } } },
       }).name,
     ).toBe('page.record')
+  })
+})
+
+describe('messageLine', () => {
+  it('reads a discussion message, mention included, as the words it shows', () => {
+    const body =
+      '<p><span class="mention" data-type="mention" data-id="5" data-label="tina">@tina</span> the export fails nightly</p><p>retry it</p>'
+    expect(messageLine(body)).toBe('@tina the export fails nightly')
+  })
+
+  it('keeps a plain note as it was typed', () => {
+    expect(messageLine('Check the import log first.')).toBe('Check the import log first.')
+  })
+
+  it('is empty for an empty message', () => {
+    expect(messageLine('')).toBe('')
   })
 })

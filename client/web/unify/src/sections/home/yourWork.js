@@ -1,4 +1,5 @@
 import { rolesHeldBy, waitsOn } from '../project/config/approvals'
+import { messageText } from '../project/config/discussion'
 import { PRIORITIES, isOpen, typeSection } from '../project/config/requests'
 import { activeClock, slaFromApi } from '../project/config/sla'
 
@@ -82,3 +83,11 @@ export const itemRoute = item => {
   if (item.kind === 'reminder') return reminderRoute(item.reminder)
   return null
 }
+
+// A request message's first line as the words it shows: the discussion's rich
+// text, mentions included, or a plain note posted from Home.
+export const messageLine = body =>
+  messageText(body)
+    .split('\n')
+    .map(line => line.trim())
+    .find(Boolean) || ''

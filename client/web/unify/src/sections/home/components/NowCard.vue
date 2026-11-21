@@ -75,7 +75,7 @@ import { useRoleText } from '../../project/composables/useRoleText'
 import RequestSlaClock from '../../project/components/requests/RequestSlaClock.vue'
 import { useItemTile } from '../composables/useItemTile'
 import { firstName } from '../greeting'
-import { itemRoute } from '../yourWork'
+import { itemRoute, messageLine } from '../yourWork'
 import NowActions from './NowActions.vue'
 
 const { CIconTile } = components
@@ -190,7 +190,7 @@ const latest = computed(() => {
   const newest = [...messages.value].sort(
     (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
   )[0]
-  if (newest?.body) return { text: markdownLine(newest.body), when: day(newest.createdAt) }
+  if (newest?.body) return { text: messageLine(newest.body), when: day(newest.createdAt) }
   const d = markdownLine(request.value.description || '')
   return d ? { text: d, when: '' } : null
 })
