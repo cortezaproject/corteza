@@ -212,7 +212,7 @@
                         :hue="agentKind.hue"
                         tile="soft"
                         size="xs"
-                        class="!h-4 !w-4"
+                        class="!h-5 !w-5"
                       />
                       <CUserAvatar
                         v-else
@@ -405,7 +405,7 @@
                   class="message-actions absolute -top-3 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
                   :class="[
                     deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0',
-                    receiptsOn ? 'end-[4.5rem]' : 'end-2',
+                    receiptsOn ? 'end-[5rem]' : 'end-2',
                   ]"
                   data-testid="messaging-message-actions"
                 >
@@ -503,7 +503,7 @@
                 :hue="agentKind.hue"
                 tile="soft"
                 size="xs"
-                class="!h-4 !w-4"
+                class="!h-5 !w-5"
               />
               <CUserAvatar v-else :userID="replying.createdBy" size="xs" tooltip="" :lift="false" />
               <b class="font-semibold text-color">{{ replying.who }}</b>
@@ -1549,8 +1549,8 @@ watch(
 }
 /* Room for three read receipts and a count, so every row's text ends alike. */
 .receipts-lane {
-  width: 3.5rem;
-  min-height: 1rem;
+  width: 4rem;
+  min-height: 1.25rem;
 }
 /* A message of one to three emoji and nothing else, drawn large. */
 .message-body.is-emoji-only {

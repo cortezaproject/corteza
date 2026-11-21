@@ -93,7 +93,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   pages until the original is held, scrolls to it and lights it up for a
   moment. While the room
   shows read receipts, every row ends in a lane holding the faces of who has
-  read up to that message (`CAvatarStack`, `xs`, three and a count), named
+  read up to that message (`CAvatarStack`, `xs`, 20px, three and a count), named
   "Read by …" for a screen reader, and the hover actions sit left of that
   lane. A message whose
   text is one to three emoji and nothing else (`isEmojiOnly`) draws them at

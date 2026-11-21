@@ -4692,14 +4692,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/avatar/CAvatar.vue": {
-      "h": "e71bd18c2dc5",
+      "h": "02c8a9f4d92b",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-11-21"
     },
     "lib/vue/src/components/avatar/CAvatarStack.test.ts": {
-      "h": "5fcc6c378600",
+      "h": "657dc3021a47",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-21"
     },
     "lib/vue/src/components/avatar/CAvatarStack.vue": {
       "h": "e9316a03f431",
@@ -5977,7 +5977,7 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "39907f3979a6",
+      "h": "a49dbf436bc8",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-21"
     },
