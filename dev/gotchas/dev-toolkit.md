@@ -6,7 +6,7 @@ Traps in the `dev/agent` scripts, the dev MCP tools, worktrees and git, tests an
 
 ### The dev watcher is devwatch
 
-`make watch` runs `server/cmd/devwatch` (binary `server/build/dev-bin`, no proxy, no port 3001). It rebuilds on `.go` writes only — `touch` is not a write, and a `go:embed`ded file (skills in `server/system/agentic/skills/library/*.md`) serves its old text until some `.go` file is written; rewrite one (`cat f.go > f.go` through a copy). A build takes ~15 s while the old server keeps answering; a failed build keeps it up for good, with compiler output in `server/build/dev.log`. `dev_server_status` with `wait` blocks until the process start beats your newest Go source: judge by `processStartedAt`, never `binaryBuiltAt`, and let the log win a disagreement (`dev_server_logs`, `dev/agent/logs.sh`). Any Go edit in a worktree restarts its server, so a model eval or e2e run against it fails midway with "human server initializing". A locale YAML the server cannot parse stops it at boot (`could not process human-webapp/project.yaml`, in `.run/server.log` for a worktree) and the watcher waits for the next Go write, so after fixing the YAML rewrite a `.go` file the same way, or `worktree.sh down`/`up` your own worktree.
+`make watch` runs `server/cmd/devwatch` (binary `server/build/dev-bin`, no proxy, no port 3001). It rebuilds on `.go` writes only — `touch` is not a write, and a `go:embed`ded file (skills in `server/system/agentic/skills/library/*.md`) serves its old text until some `.go` file is written; rewrite one (`cat f.go > f.go` through a copy). A build takes ~15 s while the old server keeps answering; a failed build keeps it up for good, with compiler output in `server/build/dev.log`. `dev_server_status` with `wait` blocks until the process start beats your newest Go source: judge by `processStartedAt`, never `binaryBuiltAt`, and let the log win a disagreement (`dev_server_logs`, `dev/agent/logs.sh`). Any Go edit in a worktree restarts its server, so an e2e run against it fails midway with "human server initializing". A locale YAML the server cannot parse stops it at boot (`could not process human-webapp/project.yaml`, in `.run/server.log` for a worktree) and the watcher waits for the next Go write, so after fixing the YAML rewrite a `.go` file the same way, or `worktree.sh down`/`up` your own worktree.
 
 ### `stack.sh` resolves which server a checkout talks to
 
@@ -31,10 +31,6 @@ The unify vite server resolves `human-js`/`human-vue` to their TypeScript source
 ### A teeth mutation vite has not picked up passes
 
 Under WSL the primary's vite can keep serving the previous version of a file a script rewrote in place, so an e2e teeth run passes against code without the mutation. Before trusting the run, curl the module (`curl -s localhost:5173/src/<path>.vue | grep <mutated text>`); `touch` the file if it is not there yet. The same holds the other way: a fix put back with `mv <file>.bak <file>` (in a worktree too) can leave the mutation served, so a screenshot after the teeth check shows the bug; `touch` the restored file.
-
-### A `claude -p` user run reads its working directory
-
-A Claude-as-user eval started beside the other test users' tokens noticed `tok_manager` there; a less careful model could have used it, and the run is meant to hold one user's rights. Start every `claude -p` eval from an empty directory, with the `--mcp-config` file and any tokens outside it.
 
 ### One API token per server
 
@@ -268,7 +264,7 @@ No docker here, so `github.com/oauth2-proxy/mockoidc` in a throwaway Go module s
 
 ## Claude Code settings `env` reaches the running session's shell
 
-An `env` edit in `.claude/settings.json` is applied live: the session's Bash children, and any `claude -p` they start, inherit the new values at once. A check that removes a setting to prove it bites must also `env -u` the vars, or the "off" run inherits them and passes for the wrong reason. The subagent caps there are checked headless: two parallel Agent calls with `--output-format stream-json --verbose`, then grep for `Concurrent subagent limit reached`; at spawn depth 1 a subagent has no Agent tool at all rather than a refusal.
+An `env` edit in `.claude/settings.json` is applied live: the session's Bash children inherit the new values at once. A check that removes a setting to prove it bites must also `env -u` the vars, or the "off" run inherits them and passes for the wrong reason. At spawn depth 1 a subagent has no Agent tool at all rather than a refusal.
 
 ## A worktree brought up to a main that changed the lockfile needs `pnpm install` and a restart
 
