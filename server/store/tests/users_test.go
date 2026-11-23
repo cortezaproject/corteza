@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/rand"
@@ -95,13 +96,14 @@ func testUsers(t *testing.T, s store.Users) {
 
 	// Unlike the duplicate email above, this re-creates the same record: the
 	// store's own uniqueness check skips a match on the same ID, so the
-	// database raises its own constraint and the error is the generic one.
+	// database raises its own constraint. What it says differs by database;
+	// that it is a duplicate does not.
 	t.Run("create with duplicate ID", func(t *testing.T) {
 		req := require.New(t)
 		req.NoError(s.TruncateUsers(ctx))
 		user := makeNew("a")
 		req.NoError(s.CreateUser(ctx, user))
-		req.EqualError(s.CreateUser(ctx, user), store.ErrNotUnique.Error())
+		req.True(errors.IsKind(s.CreateUser(ctx, user), errors.KindDuplicateData))
 	})
 
 	t.Run("lookup by ID", func(t *testing.T) {
