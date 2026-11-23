@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/crusttech/human/server/system/agentic/skills"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 )
@@ -90,7 +91,7 @@ func TestBuildSystemPrompt(t *testing.T) {
 	)
 
 	prompt := func(a *types.Agent, unattended bool) string {
-		out, _ := (&runtime{}).buildSystemPrompt(context.Background(), a, nil, unattended, false, "CT-test")
+		out, _ := (&runtime{}).buildSystemPrompt(context.Background(), a, nil, nil, unattended, false, "CT-test")
 		return out
 	}
 
@@ -128,7 +129,7 @@ func TestBuildSystemPrompt_ReadOnlyAgent(t *testing.T) {
 		"usage/read": {"compose_record_lookup"},
 	}}}
 	prompt := func(a *types.Agent) string {
-		out, _ := rt.buildSystemPrompt(context.Background(), a, nil, false, false, "CT-test")
+		out, _ := rt.buildSystemPrompt(context.Background(), a, nil, nil, false, false, "CT-test")
 		return out
 	}
 
@@ -138,4 +139,33 @@ func TestBuildSystemPrompt_ReadOnlyAgent(t *testing.T) {
 	withTAQ := agentWith("compose_record_lookup", "taq_1")
 	require.NotContains(t, prompt(withTAQ), line)
 	require.NotContains(t, prompt(&types.Agent{}), line)
+}
+
+type fixedSkills []*skills.Skill
+
+func (f fixedSkills) ForTool(string) []*skills.Skill { return nil }
+func (f fixedSkills) All() []*skills.Skill           { return f }
+
+// An agent is told which skill to read before the work that skill governs,
+// when it holds one of the skill's tools and can look the skill up.
+func TestBuildSystemPrompt_AnnouncesSkillsToReadFirst(t *testing.T) {
+	rt := &runtime{skills: fixedSkills{
+		{Name: "custom_app", Announce: "Asked to build a page, read custom_app.", Triggers: []string{"system_application_source_set"}},
+		{Name: "quiet", Triggers: []string{"system_application_source_set"}},
+	}}
+	prompt := func(held ...string) string {
+		set := map[string]bool{}
+		for _, h := range held {
+			set[h] = true
+		}
+		out, _ := rt.buildSystemPrompt(context.Background(), &types.Agent{}, nil, set, false, false, "CT-test")
+		return out
+	}
+
+	const line = `- Asked to build a page, read custom_app. Read it first with system_skill_lookup {"skill": "custom_app"}.`
+
+	require.Contains(t, prompt("system_application_source_set", "system_skill_lookup"), line)
+	require.NotContains(t, prompt("system_application_source_set", "system_skill_lookup"), "quiet")
+	require.NotContains(t, prompt("compose_record_lookup", "system_skill_lookup"), "Skills to read first")
+	require.NotContains(t, prompt("system_application_source_set"), "Skills to read first")
 }

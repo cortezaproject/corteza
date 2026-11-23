@@ -20,6 +20,7 @@ import (
 	"github.com/crusttech/human/server/system/agentic/observability"
 	"github.com/crusttech/human/server/system/agentic/policy"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
+	"github.com/crusttech/human/server/system/agentic/skills"
 	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
 )
@@ -205,7 +206,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 
 	// 4. prompt.build span — system prompt preparation
 	promptBuildStart := time.Now()
-	systemPrompt, canaryToken := r.buildSystemPrompt(ctx, agent, mintedTitles(tools), req.Unattended, citing, canaryFor(conversation))
+	systemPrompt, canaryToken := r.buildSystemPrompt(ctx, agent, mintedTitles(tools), heldTools(tools), req.Unattended, citing, canaryFor(conversation))
 	// The prompt as a reader may see it: everything but the canary.
 	compiledPrompt := strings.TrimSuffix(systemPrompt, canarySection(canaryToken))
 	r.emitSpan(observability.AgentSpan{
@@ -425,8 +426,9 @@ func toolUses(tools []types.AgentAccessTool, titles map[string]string) string {
 	return "\n\n## What your tools are for\n\n" + strings.Join(lines, "\n")
 }
 
-// titles names the agent's TAQ and workflow tools.
-func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, titles map[string]string, unattended, citing bool, canaryToken string) (string, string) {
+// titles names the agent's TAQ and workflow tools. held is every tool the
+// agent may call, by name.
+func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, titles map[string]string, held map[string]bool, unattended, citing bool, canaryToken string) (string, string) {
 	systemPrompt := agent.Behavior.SystemPrompt
 	if len(agent.Access.Tools) > 0 {
 		systemPrompt = systemContextFor(agent) + "\n\n" + systemPrompt
@@ -451,6 +453,7 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, tit
 	}
 
 	systemPrompt += platformRuleBlocks(agent.Behavior.PlatformRules, unattended)
+	systemPrompt += skillAnnouncements(r.skills, held)
 
 	if r.nsModResolver != nil {
 		systemPrompt += buildProjectContext(ctx, agent, r.nsModResolver)
@@ -467,6 +470,46 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, tit
 	systemPrompt += canarySection(canaryToken)
 
 	return strings.TrimLeft(systemPrompt, "\n"), canaryToken
+}
+
+// heldTools is the set of tool names an agent may call.
+func heldTools(tools []Tool) map[string]bool {
+	out := make(map[string]bool, len(tools))
+	for _, t := range tools {
+		out[t.Name] = true
+	}
+	return out
+}
+
+// skillAnnouncements names each skill that has to be read before its tools
+// are called, for an agent that holds one of those tools and can look the
+// skill up. Without this an agent meets such a skill only in the result of
+// the call the skill was meant to guide.
+func skillAnnouncements(reg skills.Registry, held map[string]bool) string {
+	if reg == nil || !held[skillLookupName] {
+		return ""
+	}
+
+	var lines []string
+	for _, s := range reg.All() {
+		if s.Announce == "" || !holdsAny(held, s.Triggers) {
+			continue
+		}
+		lines = append(lines, fmt.Sprintf("- %s Read it first with %s {\"skill\": %q}.", s.Announce, skillLookupName, s.Name))
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	return "\n\n## Skills to read first\n\n" + strings.Join(lines, "\n")
+}
+
+func holdsAny(held map[string]bool, names []string) bool {
+	for _, n := range names {
+		if held[n] {
+			return true
+		}
+	}
+	return false
 }
 
 // platformRuleBlocks is the runtime's own guidance, each block switched by
