@@ -51,7 +51,7 @@ function changeNamespace(value) {
 }
 
 describe('a change to an input others depend on', () => {
-  it('clears the dependent function argument in the one emit it makes', async () => {
+  it('drops the dependent function argument in the one emit it makes', async () => {
     wrapper = mount(FunctionForm, {
       props: {
         functionDef: {
@@ -74,12 +74,11 @@ describe('a change to an input others depend on', () => {
 
     changeNamespace('101')
 
+    // The cleared module is optional, so it leaves the step rather than staying
+    // behind with a null value.
     const emitted = wrapper.emitted('update:arguments').slice(before)
     expect(emitted).toHaveLength(1)
-    expect(emitted[0][0].map(a => [a.argumentName, a.value])).toEqual([
-      ['namespace', '101'],
-      ['module', null],
-    ])
+    expect(emitted[0][0].map(a => [a.argumentName, a.value])).toEqual([['namespace', '101']])
   })
 
   it('drops the dependent trigger constraint in the one emit it makes', async () => {

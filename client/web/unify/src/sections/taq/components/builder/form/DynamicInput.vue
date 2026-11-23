@@ -96,6 +96,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Narrows the results the reference panel offers; empty offers what the parameter accepts
+  referenceTypes: {
+    type: Array,
+    default: () => [],
+  },
   showReferenceToggle: {
     type: Boolean,
     default: false,
@@ -183,15 +188,22 @@ const effectivePlaceholder = computed(() => {
   return props.placeholder
 })
 
+// The argument whose reference panel to open, with its narrowed types when it has any
+function referencePayload() {
+  return props.referenceTypes.length
+    ? { argument: props.argument, types: props.referenceTypes }
+    : props.argument
+}
+
 function onInputClick() {
-  emit('toggleReference', props.argument)
+  emit('toggleReference', referencePayload())
 }
 
 // Bound on the wrapper, so a picker whose Select keeps its own listeners opens
 // the reference panel the way a text box does.
 function onInputFocusOrClick() {
   if (props.showReferenceToggle && !isAggregate.value) {
-    emit('toggleReference', props.argument)
+    emit('toggleReference', referencePayload())
   }
 }
 

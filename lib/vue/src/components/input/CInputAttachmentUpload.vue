@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-2">
+  <div class="flex flex-1 flex-col gap-2">
     <div
       class="flex flex-col items-center justify-center gap-2 p-4 border-2 border-dashed rounded-border transition-colors"
       :class="
@@ -82,9 +82,37 @@ function syncFromModel() {
     .split(',')
     .map(s => s.trim())
     .filter(Boolean)
-  // Keep any names we already know; fall back to the bare id.
+  // Keep any names we already know; the rest are read from the server.
   const known = Object.fromEntries(items.value.map(i => [i.id, i.name]))
   items.value = ids.map(id => ({ id, name: known[id] || '' }))
+  resolveNames()
+}
+
+// Ids whose name is being read right now.
+const reading = new Set()
+
+// Reads, all at once, the file name of every listed attachment that has none
+// yet and is not already being read. One that cannot be read (deleted, not
+// visible) keeps showing its id.
+async function resolveNames() {
+  if (!$SystemAPI) return
+
+  const ids = items.value.filter(i => !i.name && !reading.has(i.id)).map(i => i.id)
+
+  await Promise.all(
+    ids.map(async id => {
+      reading.add(id)
+      try {
+        const att = await $SystemAPI.attachmentRead({ kind: 'automation', attachmentID: id })
+        const item = items.value.find(i => i.id === id)
+        if (item && att?.name) item.name = att.name
+      } catch {
+        // Unreadable: the id stays as the label.
+      } finally {
+        reading.delete(id)
+      }
+    }),
+  )
 }
 
 watch(

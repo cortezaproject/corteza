@@ -9,6 +9,7 @@ import CViewFieldValueMap from './CViewFieldValueMap.vue'
 import CViewCorredorScript from './CViewCorredorScript.vue'
 import CViewTemplate from './CViewTemplate.vue'
 import CViewScript from './CViewScript.vue'
+import CViewDocumentReference from './CViewDocumentReference.vue'
 
 /**
  * Maps input.type (from API function definition segments) to a read-only viewer component.
@@ -41,6 +42,9 @@ export const VIEWER_REGISTRY: Record<string, Component> = {
 
   // Script source — its first line
   Script: CViewScript,
+
+  // Document attachment — typed content as its length, never its raw text
+  DocumentReference: CViewDocumentReference,
 
   // File field picker — shows the stored field name
   FileFieldSelector: CViewText,

@@ -34,6 +34,7 @@ import CInputTimezone from './CInputTimezone.vue'
 import CInputCalendarLocation from './CInputCalendarLocation.vue'
 import CInputCalendarDateTime from './CInputCalendarDateTime.vue'
 import CInputScript from './CInputScript.vue'
+import CInputDocumentReference from './CInputDocumentReference.vue'
 
 /**
  * Maps input.type (from API function definition segments) to Vue component.
@@ -86,6 +87,10 @@ export const INPUT_REGISTRY: Record<string, Component> = {
 
   // Single-file variant — e.g. Create Attachment, which outputs one attachment
   AttachmentUploadSingle: CInputAttachmentUploadSingle,
+
+  // A document made by an earlier step, picked from the reference panel — e.g. a
+  // Send Email attachment
+  DocumentReference: CInputDocumentReference,
 
   // Pick one of a module's file fields by name
   FileFieldSelector: CInputFileField,

@@ -179,7 +179,7 @@ Send and configure an email message. Combines functionality of Message, Setting 
 | Custom Headers (KVV) | `KVV` | |
 | Body | `String` | |
 | Attach Files | `String`, `Attachment` | |
-| Attachment Content | `Reader`, `String` | |
+| Attach a document from an earlier step | `RenderedDocument`, `Reader`, `String` | |
 | Attachment Name | `String` | |
 
 ### Send Email from Template {#ngEmailSendFromTemplate}
@@ -204,7 +204,7 @@ Send an email whose body is a rendered template — pick a template to render he
 | Reply-To | `String` | | |
 | From | `String` | | |
 | Subject | `String` | | |
-| Attachment Content | `Reader`, `String` | | |
+| Attach a document from an earlier step | `RenderedDocument`, `Reader`, `String` | | |
 | Attachment Name | `String` | | |
 | Attach Files | `String`, `Attachment` | | |
 

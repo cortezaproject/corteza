@@ -13,6 +13,7 @@
       :is-reference="input.isReference"
       :reference-label="input.referenceLabel"
       :reference-readonly="input.referenceReadonly"
+      :reference-types="input.referenceTypes || []"
       :show-reference-toggle="showReferenceToggle"
       v-bind="input.contextProps"
       :model-value="input.value"

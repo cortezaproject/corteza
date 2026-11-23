@@ -90,6 +90,11 @@ confirmDelete:
   confirm: Delete
   header: Delete Node
   message: Are you sure you want to delete this node?
+documentReference:
+  pick: Pick a document made by an earlier step, such as a rendered PDF
+  remove: Remove this attachment
+  typed: 'Typed content · {count} characters'
+  typedNamed: 'Typed content · {name} · {count} characters'
 documentType:
   html: HTML
   pdf: PDF
