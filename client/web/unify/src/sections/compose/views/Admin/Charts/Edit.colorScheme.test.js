@@ -211,12 +211,15 @@ function mountEditor(namespace = { namespaceID: 'N1', slug: 'ns' }) {
 async function open(namespace) {
   const wrapper = mountEditor(namespace)
   await flushPromises()
-  await new Promise(r => setTimeout(r, 350))
+  await vi.waitFor(
+    () => {
+      if (!wrapper.findComponent(SelectStub).exists()) {
+        throw new Error('the editor never rendered its form')
+      }
+    },
+    { timeout: 2000 },
+  )
   await flushPromises()
-
-  if (!wrapper.findComponent(SelectStub).exists()) {
-    throw new Error('the editor never rendered its form')
-  }
 
   return wrapper
 }

@@ -28,7 +28,18 @@ test.beforeAll(async ({ api }) => {
 })
 
 test.afterAll(async ({ api }) => {
-  if (original.length) await api.system('settingsUpdate', { values: original })
+  // The server keeps a key a written value leaves out, so the keys the
+  // Appearance test sets are written back explicitly.
+  const cleared: Record<string, object> = {
+    'ui.topbar': { hideProfile: false },
+    'ui.location': { geoSearchProvider: 'openstreetmap' },
+  }
+  const values = original.map(({ name, value }) =>
+    cleared[name]
+      ? { name, value: { ...cleared[name], ...((value as object) || {}) } }
+      : { name, value },
+  )
+  if (values.length) await api.system('settingsUpdate', { values })
   if (roleID) await api.system('roleDelete', { roleID }).catch(() => {})
 })
 

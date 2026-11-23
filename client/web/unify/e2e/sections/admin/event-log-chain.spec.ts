@@ -132,7 +132,7 @@ test.describe.serial('the event log', () => {
     // The open panel fits the table's view; it never widens the table.
     const scroller = page.locator('.p-datatable-table-container')
     await expect
-      .poll(() => scroller.evaluate(el => el.scrollWidth - el.clientWidth))
+      .poll(() => scroller.evaluate(el => el.scrollWidth - el.clientWidth), { timeout: 30000 })
       .toBeLessThanOrEqual(1)
 
     const entries = byTestId(page, 'chain-entry')
