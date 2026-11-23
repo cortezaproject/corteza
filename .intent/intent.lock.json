@@ -387,9 +387,9 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/workflow/workflow-import.spec.ts": {
-      "h": "5e7752684305",
+      "h": "611b327c0b02",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-23"
     },
     "client/web/unify/eslint.config.js": {
       "h": "bb961567d66b",
@@ -3397,14 +3397,29 @@
       "t": "2026-11-03"
     },
     "client/web/unify/src/sections/workflow/components/Configurator/Workflow.vue": {
-      "h": "e9eb0b0318af",
+      "h": "cc36f4bf4e37",
       "doc": "client/web/unify/src/sections/workflow/components/Configurator/Configurator.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/workflow/components/DryRunField.vue": {
       "h": "150d1ee91f7c",
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
       "t": "2026-10-27"
+    },
+    "client/web/unify/src/sections/workflow/components/editorMenu.js": {
+      "h": "5f111e5e2459",
+      "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
+      "t": "2026-11-23"
+    },
+    "client/web/unify/src/sections/workflow/components/editorMenu.test.js": {
+      "h": "0c5afb78e98e",
+      "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
+      "t": "2026-11-23"
+    },
+    "client/web/unify/src/sections/workflow/components/EditorMenu.vue": {
+      "h": "b7429b348129",
+      "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/workflow/components/Export.vue": {
       "h": "cc74322886aa",
@@ -3467,9 +3482,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/workflow/components/WorkflowEditor.vue": {
-      "h": "deda2e38b84b",
+      "h": "cb3576e8d1f3",
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/workflow/composables/useNodePreview.js": {
       "h": "a9196c22aec0",

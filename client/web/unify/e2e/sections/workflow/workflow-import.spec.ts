@@ -181,8 +181,12 @@ test.describe.serial('workflow export and import', () => {
   test('the editor exports and has no import of its own', async ({ page }) => {
     await page.goto(`/workflow/${updatedID}/edit`)
     await appReady(page)
+    await page.locator(tid('button-workflow-menu')).click()
+    await page.getByRole('menuitem', { name: 'Export' }).click()
+    await expect(page.locator(tid('export-dialog'))).toBeVisible()
+    await expect(page.locator(tid('export-submit'))).toBeEnabled()
+    await page.locator(tid('export-cancel')).click()
     await page.locator(tid('button-configure-workflow')).click()
-    await expect(page.locator(tid('button-export-workflow'))).toBeVisible()
     await expect(page.locator(tid('button-import-workflow'))).toHaveCount(0)
   })
 })

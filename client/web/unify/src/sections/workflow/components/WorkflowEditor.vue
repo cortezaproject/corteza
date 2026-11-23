@@ -6,13 +6,16 @@
     </Teleport>
 
     <Teleport to="#topbar-tools">
-      <Button
-        data-test-id="button-configure-workflow"
-        :label="$t('configurator.configuration')"
-        icon="pi pi-cog"
-        size="small"
-        @click="configuratorVisible = true"
-      />
+      <div class="flex items-center gap-2">
+        <EditorMenu :workflow="workflow" :unsaved="changeDetected" />
+        <Button
+          data-test-id="button-configure-workflow"
+          :label="$t('configurator.configuration')"
+          icon="pi pi-cog"
+          size="small"
+          @click="configuratorVisible = true"
+        />
+      </div>
     </Teleport>
 
     <!-- Toolbar strip -->
@@ -521,6 +524,7 @@ import MarkdownText from '@/components/MarkdownText.vue'
 import Configurator from './Configurator/index.vue'
 import WorkflowConfigurator from './Configurator/Workflow.vue'
 import Help from './Help.vue'
+import EditorMenu from './EditorMenu.vue'
 import WorkflowNode from './FlowNodes/WorkflowNode.vue'
 import TriggerNode from './FlowNodes/TriggerNode.vue'
 import TerminationNode from './FlowNodes/TerminationNode.vue'
