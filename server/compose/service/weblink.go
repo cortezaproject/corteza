@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/crusttech/human/server/compose/types"
 	mentiontext "github.com/crusttech/human/server/pkg/mention"
@@ -18,7 +19,7 @@ var weblinkLabelKinds = map[string]bool{"String": true, "Email": true, "Url": tr
 // asker's access.
 func registerWeblinks() {
 	weblink.Register("compose:namespace", func(ctx context.Context, ref weburl.Ref) (string, string, error) {
-		ns, err := DefaultNamespace.FindByHandle(ctx, ref.Slug)
+		ns, err := weblinkNamespace(ctx, ref.Slug)
 		if err != nil {
 			return "", "", err
 		}
@@ -26,7 +27,7 @@ func registerWeblinks() {
 	})
 
 	weblink.Register("compose:page", func(ctx context.Context, ref weburl.Ref) (string, string, error) {
-		ns, err := DefaultNamespace.FindByHandle(ctx, ref.Slug)
+		ns, err := weblinkNamespace(ctx, ref.Slug)
 		if err != nil {
 			return "", "", err
 		}
@@ -38,7 +39,7 @@ func registerWeblinks() {
 	})
 
 	weblink.Register("compose:module", func(ctx context.Context, ref weburl.Ref) (string, string, error) {
-		ns, err := DefaultNamespace.FindByHandle(ctx, ref.Slug)
+		ns, err := weblinkNamespace(ctx, ref.Slug)
 		if err != nil {
 			return "", "", err
 		}
@@ -50,7 +51,7 @@ func registerWeblinks() {
 	})
 
 	weblink.Register("compose:chart", func(ctx context.Context, ref weburl.Ref) (string, string, error) {
-		ns, err := DefaultNamespace.FindByHandle(ctx, ref.Slug)
+		ns, err := weblinkNamespace(ctx, ref.Slug)
 		if err != nil {
 			return "", "", err
 		}
@@ -64,12 +65,39 @@ func registerWeblinks() {
 	weblink.Register("compose:record", weblinkRecord)
 }
 
+// namespaceIDPart reads the namespace part of a link as an ID, which is how a
+// namespace without a slug is linked. Only a number as long as an ID counts.
+func namespaceIDPart(part string) (uint64, bool) {
+	if len(part) < 10 {
+		return 0, false
+	}
+	id, err := strconv.ParseUint(part, 10, 64)
+	return id, err == nil && id > 0
+}
+
+// weblinkNamespace is the namespace a link names, by slug or, for one
+// without a slug, by ID.
+func weblinkNamespace(ctx context.Context, part string) (*types.Namespace, error) {
+	if id, ok := namespaceIDPart(part); ok {
+		return DefaultNamespace.FindByID(ctx, id)
+	}
+	return DefaultNamespace.FindByHandle(ctx, part)
+}
+
 // weblinkRecord names a record by its first field, in the module's order,
 // holding a short value the asker may read, and gives its module as where it
 // lives. Reading the record is the one check: the namespace and page only
 // locate it.
 func weblinkRecord(ctx context.Context, ref weburl.Ref) (string, string, error) {
-	ns, err := store.LookupComposeNamespaceBySlug(ctx, DefaultStore, ref.Slug)
+	var (
+		ns  *types.Namespace
+		err error
+	)
+	if id, ok := namespaceIDPart(ref.Slug); ok {
+		ns, err = store.LookupComposeNamespaceByID(ctx, DefaultStore, id)
+	} else {
+		ns, err = store.LookupComposeNamespaceBySlug(ctx, DefaultStore, ref.Slug)
+	}
 	if err != nil {
 		return "", "", err
 	}
