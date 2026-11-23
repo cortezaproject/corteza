@@ -744,7 +744,7 @@ func (h *recordHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	if err = cmpService.DefaultRecord.DeleteByID(ctx, nsID, modID, recID); err != nil {
 		return nil, toolkit.Errf("record delete", err)
 	}
-	return toolkit.TextResult("record %d deleted", recID), nil
+	return toolkit.Done("record %d deleted", recID), nil
 }
 
 func (h *recordHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -769,7 +769,7 @@ func (h *recordHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (
 	if err = cmpService.DefaultRecord.UndeleteByID(ctx, nsID, modID, recID); err != nil {
 		return nil, toolkit.Errf("record undelete", err)
 	}
-	return toolkit.TextResult("record %d restored", recID), nil
+	return toolkit.Done("record %d restored", recID), nil
 }
 
 // parseValues turns the `values` argument into the record values the store

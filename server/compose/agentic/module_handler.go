@@ -399,7 +399,7 @@ func (h *moduleHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		h.pruneModuleFromAgents(ctx, mod.ID)
 	}
 
-	return toolkit.TextResult("module %d deleted", mod.ID), nil
+	return toolkit.Done("module %d deleted", mod.ID), nil
 }
 
 // refuseConsequences refuses saving mod's fields, or deleting it, when that
@@ -481,7 +481,7 @@ func (h *moduleHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (
 		return nil, toolkit.Errf("module undelete", err)
 	}
 
-	return toolkit.TextResult("module %d restored", modID), nil
+	return toolkit.Done("module %d restored", modID), nil
 }
 
 func (h *moduleHandler) pruneModuleFromAgents(ctx context.Context, moduleID uint64) {

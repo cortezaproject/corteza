@@ -227,5 +227,5 @@ func (h *labelHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.C
 		return nil, toolkit.Errf("label delete", err)
 	}
 
-	return toolkit.TextResult("Label %q (%s) deleted. Resources that carried it keep the key, which is no longer shown.", d.Name, d.Key), nil
+	return toolkit.Done("Label %q (%s) deleted. Resources that carried it keep the key, which is no longer shown.", d.Name, d.Key), nil
 }

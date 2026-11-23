@@ -268,7 +268,7 @@ func (h *projectHandler) knowledgeBaseDelete(ctx context.Context, req mcp.CallTo
 	if err = projectKnowledgeBases.delete(ctx, id); err != nil {
 		return nil, toolkit.Errf("knowledge base delete", err)
 	}
-	return toolkit.TextResult("knowledge base %d deleted; system_project_knowledge_base_undelete restores it", id), nil
+	return toolkit.Done("knowledge base %d deleted; system_project_knowledge_base_undelete restores it", id), nil
 }
 
 func (h *projectHandler) knowledgeBaseUndelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

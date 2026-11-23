@@ -196,7 +196,7 @@ func (h *projectHandler) pwaDelete(ctx context.Context, req mcp.CallToolRequest)
 	if err = pwaService().DeleteByID(ctx, f.ID); err != nil {
 		return nil, toolkit.Errf("progressive web app delete", err)
 	}
-	return toolkit.TextResult("progressive web app %d (%q) deleted from project %d", f.ID, f.Name, projectID), nil
+	return toolkit.Done("progressive web app %d (%q) deleted from project %d", f.ID, f.Name, projectID), nil
 }
 
 func pwaInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectPwa, error) {

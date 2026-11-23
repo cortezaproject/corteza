@@ -188,7 +188,7 @@ func (h *reminderHandler) delete(ctx context.Context, req mcp.CallToolRequest) (
 	if err := sysService.DefaultReminder.DeleteByID(ctx, id); err != nil {
 		return nil, toolkit.Errf("reminder deletion", err)
 	}
-	return toolkit.TextResult("reminder %d deleted", id), nil
+	return toolkit.Done("reminder %d deleted", id), nil
 }
 
 func (h *reminderHandler) dismiss(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -199,7 +199,7 @@ func (h *reminderHandler) dismiss(ctx context.Context, req mcp.CallToolRequest) 
 	if err := sysService.DefaultReminder.Dismiss(ctx, id); err != nil {
 		return nil, toolkit.Errf("reminder dismissal", err)
 	}
-	return toolkit.TextResult("reminder %d dismissed", id), nil
+	return toolkit.Done("reminder %d dismissed", id), nil
 }
 
 func (h *reminderHandler) undismiss(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -210,7 +210,7 @@ func (h *reminderHandler) undismiss(ctx context.Context, req mcp.CallToolRequest
 	if err := sysService.DefaultReminder.Undismiss(ctx, id); err != nil {
 		return nil, toolkit.Errf("reminder undismissal", err)
 	}
-	return toolkit.TextResult("reminder %d undismissed", id), nil
+	return toolkit.Done("reminder %d undismissed", id), nil
 }
 
 func (h *reminderHandler) snooze(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -235,7 +235,7 @@ func (h *reminderHandler) snooze(ctx context.Context, req mcp.CallToolRequest) (
 	if err := sysService.DefaultReminder.Snooze(ctx, id, remindAt); err != nil {
 		return nil, toolkit.Errf("reminder snooze", err)
 	}
-	return toolkit.TextResult("reminder %d snoozed until %s", id, remindAt.Format(time.RFC3339)), nil
+	return toolkit.Done("reminder %d snoozed until %s", id, remindAt.Format(time.RFC3339)), nil
 }
 
 // reminderID unwraps the single required argument the domain ops share.

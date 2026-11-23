@@ -263,7 +263,7 @@ func (h *namespaceHandler) del(ctx context.Context, req mcp.CallToolRequest) (*m
 		h.pruneNamespaceFromAgents(ctx, ns.ID)
 	}
 
-	return toolkit.TextResult("namespace %d deleted", ns.ID), nil
+	return toolkit.Done("namespace %d deleted", ns.ID), nil
 }
 
 // pruneNamespaceFromAgents removes all allow-list entries referencing the deleted

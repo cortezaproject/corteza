@@ -281,7 +281,7 @@ func (h *authClientHandler) delete(ctx context.Context, req mcp.CallToolRequest)
 	if err = sysService.DefaultAuthClient.DeleteByID(ctx, client.ID); err != nil {
 		return nil, toolkit.Errf("auth client deletion", err)
 	}
-	return toolkit.TextResult("auth client %d deleted", client.ID), nil
+	return toolkit.Done("auth client %d deleted", client.ID), nil
 }
 
 // undelete resolves with deleted clients included, unlike every other tool
@@ -297,7 +297,7 @@ func (h *authClientHandler) undelete(ctx context.Context, req mcp.CallToolReques
 	if err = sysService.DefaultAuthClient.UndeleteByID(ctx, client.ID); err != nil {
 		return nil, toolkit.Errf("auth client undelete", err)
 	}
-	return toolkit.TextResult("auth client %d restored", client.ID), nil
+	return toolkit.Done("auth client %d restored", client.ID), nil
 }
 
 // resolveArg unwraps the required reference the single-target tools share.

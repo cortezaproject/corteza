@@ -272,7 +272,7 @@ func (h *agentHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.C
 
 	// The ID is in the acknowledgement because it is the only way back: a
 	// deleted agent is excluded from the listing, so its handle stops resolving.
-	return toolkit.TextResult("agent %d deleted — restore it with system_agent_undelete agent=%d", a.ID, a.ID), nil
+	return toolkit.Done("agent %d deleted — restore it with system_agent_undelete agent=%d", a.ID, a.ID), nil
 }
 
 func (h *agentHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -290,7 +290,7 @@ func (h *agentHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, toolkit.Errf("agent undelete", err)
 	}
 
-	return toolkit.TextResult("agent %d restored", id), nil
+	return toolkit.Done("agent %d restored", id), nil
 }
 
 // applyAgentSections replaces each configuration section the caller sent and

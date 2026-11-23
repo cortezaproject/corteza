@@ -275,7 +275,7 @@ func (h *roleHandler) delete(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	if err := sysService.DefaultRole.DeleteByID(ctx, id); err != nil {
 		return nil, toolkit.Errf("role deletion", err)
 	}
-	return toolkit.TextResult("role %d deleted; its members no longer hold what it granted", id), nil
+	return toolkit.Done("role %d deleted; its members no longer hold what it granted", id), nil
 }
 
 func (h *roleHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -294,7 +294,7 @@ func (h *roleHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*m
 	if err := sysService.DefaultRole.UndeleteByID(ctx, id); err != nil {
 		return nil, toolkit.Errf("role undeletion", err)
 	}
-	return toolkit.TextResult("role %d restored; its members hold what it grants again", id), nil
+	return toolkit.Done("role %d restored; its members hold what it grants again", id), nil
 }
 
 func (h *roleHandler) archive(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -305,7 +305,7 @@ func (h *roleHandler) archive(ctx context.Context, req mcp.CallToolRequest) (*mc
 	if err := sysService.DefaultRole.Archive(ctx, id); err != nil {
 		return nil, toolkit.Errf("role archiving", err)
 	}
-	return toolkit.TextResult("role %d archived; it stops applying until unarchived", id), nil
+	return toolkit.Done("role %d archived; it stops applying until unarchived", id), nil
 }
 
 func (h *roleHandler) unarchive(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -316,7 +316,7 @@ func (h *roleHandler) unarchive(ctx context.Context, req mcp.CallToolRequest) (*
 	if err := sysService.DefaultRole.Unarchive(ctx, id); err != nil {
 		return nil, toolkit.Errf("role unarchiving", err)
 	}
-	return toolkit.TextResult("role %d unarchived; it applies to its members again", id), nil
+	return toolkit.Done("role %d unarchived; it applies to its members again", id), nil
 }
 
 func (h *roleHandler) memberList(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -358,13 +358,13 @@ func (h *roleHandler) memberAdd(ctx context.Context, req mcp.CallToolRequest) (*
 		if err := sysService.DefaultRole.MemberAdd(ctx, roleID, userID); err != nil {
 			return nil, toolkit.Errf("role member add", err)
 		}
-		return toolkit.TextResult("user %d added to role %d and now holds everything it grants", userID, roleID), nil
+		return toolkit.Done("user %d added to role %d and now holds everything it grants", userID, roleID), nil
 	}
 
 	if err := sysService.DefaultRole.MemberAddGroup(ctx, roleID, groupID); err != nil {
 		return nil, toolkit.Errf("role member group add", err)
 	}
-	return toolkit.TextResult("user group %d added to role %d; every member of the group now holds what it grants", groupID, roleID), nil
+	return toolkit.Done("user group %d added to role %d; every member of the group now holds what it grants", groupID, roleID), nil
 }
 
 func (h *roleHandler) memberRemove(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -377,13 +377,13 @@ func (h *roleHandler) memberRemove(ctx context.Context, req mcp.CallToolRequest)
 		if err := sysService.DefaultRole.MemberRemove(ctx, roleID, userID); err != nil {
 			return nil, toolkit.Errf("role member remove", err)
 		}
-		return toolkit.TextResult("user %d removed from role %d", userID, roleID), nil
+		return toolkit.Done("user %d removed from role %d", userID, roleID), nil
 	}
 
 	if err := sysService.DefaultRole.MemberRemoveGroup(ctx, roleID, groupID); err != nil {
 		return nil, toolkit.Errf("role member group remove", err)
 	}
-	return toolkit.TextResult("user group %d removed from role %d", groupID, roleID), nil
+	return toolkit.Done("user group %d removed from role %d", groupID, roleID), nil
 }
 
 func (h *roleHandler) cloneRules(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -404,7 +404,7 @@ func (h *roleHandler) cloneRules(ctx context.Context, req mcp.CallToolRequest) (
 	if err := sysService.DefaultRole.CloneRules(ctx, from, to); err != nil {
 		return nil, toolkit.Errf("role rule cloning", err)
 	}
-	return toolkit.TextResult(
+	return toolkit.Done(
 		"permission rules copied from role %d onto role %d; role %d's previous rules were discarded and its members now hold role %d's access",
 		from, to, to, from,
 	), nil

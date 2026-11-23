@@ -442,7 +442,7 @@ func (h *pageHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.Ca
 		return nil, toolkit.Errf("page delete", err)
 	}
 
-	return toolkit.TextResult("page %d deleted", pg.ID), nil
+	return toolkit.Done("page %d deleted", pg.ID), nil
 }
 
 func (h *pageHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -469,7 +469,7 @@ func (h *pageHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*m
 		return nil, toolkit.Errf("page undelete", err)
 	}
 
-	return toolkit.TextResult("page %d restored", pageID), nil
+	return toolkit.Done("page %d restored", pageID), nil
 }
 
 func (h *pageHandler) removeBlocks(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -591,7 +591,7 @@ func (h *pageHandler) reorder(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, toolkit.Errf("page reorder", err)
 	}
 
-	return toolkit.TextResult("%d pages reordered", len(pageIDs)), nil
+	return toolkit.Done("%d pages reordered", len(pageIDs)), nil
 }
 
 func (h *pageHandler) blockSchema(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

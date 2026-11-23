@@ -338,7 +338,7 @@ func (h *triggerHandler) delete(ctx context.Context, req mcp.CallToolRequest) (*
 	if err = autoService.DefaultTrigger.DeleteByID(ctx, triggerID); err != nil {
 		return nil, toolkit.Errf("trigger delete", err)
 	}
-	return toolkit.TextResult("trigger %d deleted", triggerID), nil
+	return toolkit.Done("trigger %d deleted", triggerID), nil
 }
 
 func (h *triggerHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -355,7 +355,7 @@ func (h *triggerHandler) undelete(ctx context.Context, req mcp.CallToolRequest) 
 	if err = autoService.DefaultTrigger.UndeleteByID(ctx, triggerID); err != nil {
 		return nil, toolkit.Errf("trigger undelete", err)
 	}
-	return toolkit.TextResult("trigger %d restored", triggerID), nil
+	return toolkit.Done("trigger %d restored", triggerID), nil
 }
 
 // resolveWorkflow turns an ID-or-handle reference into a workflow.

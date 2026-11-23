@@ -223,7 +223,7 @@ func (h *userGroupHandler) delete(ctx context.Context, req mcp.CallToolRequest) 
 	if err := sysService.DefaultUserGroup.DeleteByID(ctx, g.ID); err != nil {
 		return nil, toolkit.Errf("user group deletion", err)
 	}
-	return toolkit.TextResult("user group %s (%d) deleted", g.Handle, g.ID), nil
+	return toolkit.Done("user group %s (%d) deleted", g.Handle, g.ID), nil
 }
 
 func (h *userGroupHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -234,7 +234,7 @@ func (h *userGroupHandler) undelete(ctx context.Context, req mcp.CallToolRequest
 	if err := sysService.DefaultUserGroup.UndeleteByID(ctx, g.ID); err != nil {
 		return nil, toolkit.Errf("user group undeletion", err)
 	}
-	return toolkit.TextResult("user group %s (%d) restored", g.Handle, g.ID), nil
+	return toolkit.Done("user group %s (%d) restored", g.Handle, g.ID), nil
 }
 
 func (h *userGroupHandler) memberList(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -300,7 +300,7 @@ func (h *userGroupHandler) memberAdd(ctx context.Context, req mcp.CallToolReques
 	// A user carries a single UserGroupID, so this was a move rather than an
 	// addition. Saying so keeps the caller from assuming the previous membership
 	// survived.
-	return toolkit.TextResult(
+	return toolkit.Done(
 		"user %s (%d) is now a member of user group %s (%d), and of no other group",
 		u.Handle, u.ID, g.Handle, g.ID,
 	), nil

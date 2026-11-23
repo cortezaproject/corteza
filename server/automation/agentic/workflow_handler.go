@@ -327,7 +327,7 @@ func (h *workflowHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mc
 	if err := autoService.DefaultWorkflow.DeleteByID(ctx, wf.ID); err != nil {
 		return nil, toolkit.Errf("workflow delete", err)
 	}
-	return toolkit.TextResult("workflow %d deleted", wf.ID), nil
+	return toolkit.Done("workflow %d deleted", wf.ID), nil
 }
 
 func (h *workflowHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -344,7 +344,7 @@ func (h *workflowHandler) undelete(ctx context.Context, req mcp.CallToolRequest)
 	if err = autoService.DefaultWorkflow.UndeleteByID(ctx, wfID); err != nil {
 		return nil, toolkit.Errf("workflow undelete", err)
 	}
-	return toolkit.TextResult("workflow %d restored", wfID), nil
+	return toolkit.Done("workflow %d restored", wfID), nil
 }
 
 func (h *workflowHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

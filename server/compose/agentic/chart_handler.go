@@ -259,7 +259,7 @@ func (h *chartHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.C
 		return nil, toolkit.Errf("chart delete", err)
 	}
 
-	return toolkit.TextResult("chart %d deleted", c.ID), nil
+	return toolkit.Done("chart %d deleted", c.ID), nil
 }
 
 func (h *chartHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -285,7 +285,7 @@ func (h *chartHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, toolkit.Errf("chart undelete", err)
 	}
 
-	return toolkit.TextResult("chart %d restored", chartID), nil
+	return toolkit.Done("chart %d restored", chartID), nil
 }
 
 // chartResult is the chart with its webapp link and, for a custom chart, the

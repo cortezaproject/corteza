@@ -201,7 +201,7 @@ func (h *projectHandler) cdnDelete(ctx context.Context, req mcp.CallToolRequest)
 	if err = cdnService().DeleteByID(ctx, c.ID); err != nil {
 		return nil, toolkit.Errf("content delivery network delete", err)
 	}
-	return toolkit.TextResult("content delivery network %d (%q) deleted from project %d", c.ID, c.Name, projectID), nil
+	return toolkit.Done("content delivery network %d (%q) deleted from project %d", c.ID, c.Name, projectID), nil
 }
 
 func (h *projectHandler) cdnjsSet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

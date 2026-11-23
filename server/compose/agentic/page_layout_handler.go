@@ -240,7 +240,7 @@ func (h *pageLayoutHandler) delete(ctx context.Context, req mcp.CallToolRequest)
 		return nil, toolkit.Errf("page layout deletion", err)
 	}
 
-	return toolkit.TextResult("page layout %d deleted", layout.ID), nil
+	return toolkit.Done("page layout %d deleted", layout.ID), nil
 }
 
 // applyLayoutArgs reads the parameters shared by create and update. Each is

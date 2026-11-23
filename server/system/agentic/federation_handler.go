@@ -219,7 +219,7 @@ func (h *federationHandler) nodeDelete(ctx context.Context, req mcp.CallToolRequ
 	if err = fedService.DefaultNode.DeleteByID(ctx, nodeID); err != nil {
 		return nil, toolkit.Errf("federation node deletion", err)
 	}
-	return toolkit.TextResult("federation node %d deleted", nodeID), nil
+	return toolkit.Done("federation node %d deleted", nodeID), nil
 }
 
 func (h *federationHandler) nodeUndelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -231,7 +231,7 @@ func (h *federationHandler) nodeUndelete(ctx context.Context, req mcp.CallToolRe
 	if err = fedService.DefaultNode.UndeleteByID(ctx, nodeID); err != nil {
 		return nil, toolkit.Errf("federation node undelete", err)
 	}
-	return toolkit.TextResult("federation node %d restored", nodeID), nil
+	return toolkit.Done("federation node %d restored", nodeID), nil
 }
 
 func (h *federationHandler) nodePairURI(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -485,7 +485,7 @@ func (h *federationHandler) exposedDelete(ctx context.Context, req mcp.CallToolR
 	if err = fedService.DefaultExposedModule.DeleteByID(ctx, nodeID, emID); err != nil {
 		return nil, toolkit.Errf("exposed module deletion", err)
 	}
-	return toolkit.TextResult("exposed module %d no longer exposed to node %d", emID, nodeID), nil
+	return toolkit.Done("exposed module %d no longer exposed to node %d", emID, nodeID), nil
 }
 
 func (h *federationHandler) sharedLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

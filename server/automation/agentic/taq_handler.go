@@ -359,7 +359,7 @@ func (h *taqHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.Cal
 	if err := autoService.DefaultNgAutomation.DeleteByID(ctx, taq.ID); err != nil {
 		return nil, toolkit.Errf("TAQ delete", err)
 	}
-	return toolkit.TextResult("TAQ %d deleted", taq.ID), nil
+	return toolkit.Done("TAQ %d deleted", taq.ID), nil
 }
 
 func (h *taqHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -376,7 +376,7 @@ func (h *taqHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mc
 	if err = autoService.DefaultNgAutomation.UndeleteByID(ctx, taqID); err != nil {
 		return nil, toolkit.Errf("TAQ undelete", err)
 	}
-	return toolkit.TextResult("TAQ %d restored", taqID), nil
+	return toolkit.Done("TAQ %d restored", taqID), nil
 }
 
 func (h *taqHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

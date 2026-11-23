@@ -195,7 +195,7 @@ func (h *projectHandler) externalFormDelete(ctx context.Context, req mcp.CallToo
 	if err = externalFormService().DeleteByID(ctx, f.ID); err != nil {
 		return nil, toolkit.Errf("external form delete", err)
 	}
-	return toolkit.TextResult("external form %d (%q) deleted from project %d", f.ID, f.Name, projectID), nil
+	return toolkit.Done("external form %d (%q) deleted from project %d", f.ID, f.Name, projectID), nil
 }
 
 func externalFormInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectExternalForm, error) {

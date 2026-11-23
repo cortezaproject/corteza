@@ -651,7 +651,7 @@ func (h *applicationHandler) delete(ctx context.Context, req mcp.CallToolRequest
 	if err = sysService.DefaultApplication.DeleteByID(ctx, app.ID); err != nil {
 		return nil, toolkit.Errf("application deletion", err)
 	}
-	return toolkit.TextResult("application %d deleted", app.ID), nil
+	return toolkit.Done("application %d deleted", app.ID), nil
 }
 
 func (h *applicationHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -671,7 +671,7 @@ func (h *applicationHandler) undelete(ctx context.Context, req mcp.CallToolReque
 	if err = sysService.DefaultApplication.UndeleteByID(ctx, id); err != nil {
 		return nil, toolkit.Errf("application undeletion", err)
 	}
-	return toolkit.TextResult("application %d restored", id), nil
+	return toolkit.Done("application %d restored", id), nil
 }
 
 func (h *applicationHandler) reorder(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -705,7 +705,7 @@ func (h *applicationHandler) reorder(ctx context.Context, req mcp.CallToolReques
 	if err = sysService.DefaultApplication.Reorder(ctx, order); err != nil {
 		return nil, toolkit.Errf("application reorder", err)
 	}
-	return toolkit.TextResult("%d applications reordered", len(order)), nil
+	return toolkit.Done("%d applications reordered", len(order)), nil
 }
 
 func (h *applicationHandler) flag(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -717,7 +717,7 @@ func (h *applicationHandler) flag(ctx context.Context, req mcp.CallToolRequest) 
 	if err = sysService.DefaultApplication.Flag(ctx, app, ownedBy, name); err != nil {
 		return nil, toolkit.Errf("application flagging", err)
 	}
-	return toolkit.TextResult("application %d flagged %q", app.ID, name), nil
+	return toolkit.Done("application %d flagged %q", app.ID, name), nil
 }
 
 func (h *applicationHandler) unflag(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -729,7 +729,7 @@ func (h *applicationHandler) unflag(ctx context.Context, req mcp.CallToolRequest
 	if err = sysService.DefaultApplication.Unflag(ctx, app, ownedBy, name); err != nil {
 		return nil, toolkit.Errf("application unflagging", err)
 	}
-	return toolkit.TextResult("flag %q removed from application %d", name, app.ID), nil
+	return toolkit.Done("flag %q removed from application %d", name, app.ID), nil
 }
 
 // resolveApplication turns a name-or-ID reference into an application.

@@ -284,7 +284,7 @@ func (h *projectHandler) authClientDelete(ctx context.Context, req mcp.CallToolR
 	if err = projectAuthClients.delete(ctx, client.ID); err != nil {
 		return nil, toolkit.Errf("auth client deletion", err)
 	}
-	return toolkit.TextResult("auth client %d of project %s deleted", client.ID, projectName(p)), nil
+	return toolkit.Done("auth client %d of project %s deleted", client.ID, projectName(p)), nil
 }
 
 // authClientProjectArgs unwraps the arguments and loads the project named.

@@ -429,7 +429,7 @@ and, more importantly, creates single choke points.
 | `ID` / `ReqID`       | Parse a string ID to `uint64`; **rejects** a numeric argument rather than coercing it |
 | `Page(args)`         | `limit` (default 50, capped 200) and `pageCursor`                                     |
 | `JSONResult(v)`      | Marshal, enforce the 256 KiB ceiling, wrap                                            |
-| `TextResult(...)`    | Non-JSON results — delete handlers acknowledge in plain text                          |
+| `Done(...)`          | A change with nothing to return: `{"ok": true, "message": "…"}`                       |
 | `Errf(subject, err)` | Uniform error wrapping                                                                |
 
 `JSONResult` is the only sanctioned path from a Go value to a tool result. The

@@ -327,7 +327,7 @@ func (h *userHandler) delete(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	if err = sysService.DefaultUser.DeleteByID(ctx, u.ID); err != nil {
 		return nil, toolkit.Errf("user deletion", err)
 	}
-	return toolkit.TextResult("user %d deleted; restore it with system_user_undelete using that ID", u.ID), nil
+	return toolkit.Done("user %d deleted; restore it with system_user_undelete using that ID", u.ID), nil
 }
 
 func (h *userHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -347,7 +347,7 @@ func (h *userHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*m
 	if err = sysService.DefaultUser.UndeleteByID(ctx, id); err != nil {
 		return nil, toolkit.Errf("user undeletion", err)
 	}
-	return toolkit.TextResult("user %d restored", id), nil
+	return toolkit.Done("user %d restored", id), nil
 }
 
 func (h *userHandler) suspend(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -364,7 +364,7 @@ func (h *userHandler) suspend(ctx context.Context, req mcp.CallToolRequest) (*mc
 	if err = sysService.DefaultUser.Suspend(ctx, u.ID); err != nil {
 		return nil, toolkit.Errf("user suspension", err)
 	}
-	return toolkit.TextResult("user %d suspended; access tokens revoked", u.ID), nil
+	return toolkit.Done("user %d suspended; access tokens revoked", u.ID), nil
 }
 
 func (h *userHandler) unsuspend(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -381,7 +381,7 @@ func (h *userHandler) unsuspend(ctx context.Context, req mcp.CallToolRequest) (*
 	if err = sysService.DefaultUser.Unsuspend(ctx, u.ID); err != nil {
 		return nil, toolkit.Errf("user unsuspension", err)
 	}
-	return toolkit.TextResult("user %d unsuspended", u.ID), nil
+	return toolkit.Done("user %d unsuspended", u.ID), nil
 }
 
 func (h *userHandler) setEmailConfirmed(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -406,9 +406,9 @@ func (h *userHandler) setEmailConfirmed(ctx context.Context, req mcp.CallToolReq
 		return nil, toolkit.Errf("user email confirmation change", err)
 	}
 	if confirmed {
-		return toolkit.TextResult("user %d email marked confirmed", u.ID), nil
+		return toolkit.Done("user %d email marked confirmed", u.ID), nil
 	}
-	return toolkit.TextResult("user %d email marked unconfirmed", u.ID), nil
+	return toolkit.Done("user %d email marked unconfirmed", u.ID), nil
 }
 
 // userListError points a caller refused the user list at the one account they

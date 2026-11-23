@@ -161,7 +161,7 @@ func (h *projectHandler) knowledgeSourceDelete(ctx context.Context, req mcp.Call
 	if err = projectKnowledgeSources.remove(ctx, kb.ID, sourceID); err != nil {
 		return nil, toolkit.Errf("knowledge source delete", err)
 	}
-	return toolkit.TextResult("source %d removed from knowledge base %d", sourceID, kb.ID), nil
+	return toolkit.Done("source %d removed from knowledge base %d", sourceID, kb.ID), nil
 }
 
 func (h *projectHandler) knowledgeBaseSearch(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

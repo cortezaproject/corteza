@@ -229,7 +229,7 @@ func (h *projectHandler) aiSystemDelete(ctx context.Context, req mcp.CallToolReq
 	if err = aiSystemService().DeleteByID(ctx, a.ID); err != nil {
 		return nil, toolkit.Errf("AI system delete", err)
 	}
-	return toolkit.TextResult("AI system %d (%q) deleted from project %d", a.ID, a.Meta.Short, projectID), nil
+	return toolkit.Done("AI system %d (%q) deleted from project %d", a.ID, a.Meta.Short, projectID), nil
 }
 
 func aiSystemInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectAiSystem, error) {

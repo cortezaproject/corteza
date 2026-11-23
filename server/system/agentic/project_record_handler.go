@@ -310,7 +310,7 @@ func (h *projectHandler) policyDelete(ctx context.Context, req mcp.CallToolReque
 	if err = policyService().DeleteByID(ctx, p.ID); err != nil {
 		return nil, toolkit.Errf("policy delete", err)
 	}
-	return toolkit.TextResult("policy %d (%q) deleted from project %d", p.ID, p.Title, projectID), nil
+	return toolkit.Done("policy %d (%q) deleted from project %d", p.ID, p.Title, projectID), nil
 }
 
 // recordPolicyRevision puts the policy's current version at the head of its
@@ -650,7 +650,7 @@ func (h *projectHandler) sensitiveDataDelete(ctx context.Context, req mcp.CallTo
 	if err = sensitiveDataService().DeleteByID(ctx, d.ID); err != nil {
 		return nil, toolkit.Errf("sensitive data delete", err)
 	}
-	return toolkit.TextResult("sensitive data entry %d (%q) deleted from project %d", d.ID, d.Name, projectID), nil
+	return toolkit.Done("sensitive data entry %d (%q) deleted from project %d", d.ID, d.Name, projectID), nil
 }
 
 func sensitiveDataInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectSensitiveData, error) {
@@ -879,7 +879,7 @@ func (h *projectHandler) dpiaDelete(ctx context.Context, req mcp.CallToolRequest
 	if err = dpiaService().DeleteByID(ctx, d.ID); err != nil {
 		return nil, toolkit.Errf("DPIA process delete", err)
 	}
-	return toolkit.TextResult("DPIA process %d (%q) deleted from project %d", d.ID, d.Name, projectID), nil
+	return toolkit.Done("DPIA process %d (%q) deleted from project %d", d.ID, d.Name, projectID), nil
 }
 
 func dpiaInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectDpia, error) {
@@ -1158,7 +1158,7 @@ func (h *projectHandler) knowledgeRegisterDelete(ctx context.Context, req mcp.Ca
 	if err = knowledgeRegisterService().DeleteByID(ctx, k.ID); err != nil {
 		return nil, toolkit.Errf("knowledge register delete", err)
 	}
-	return toolkit.TextResult("knowledge register entry %d (%q) deleted from project %d", k.ID, k.Name, projectID), nil
+	return toolkit.Done("knowledge register entry %d (%q) deleted from project %d", k.ID, k.Name, projectID), nil
 }
 
 func knowledgeRegisterInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectKnowledgeRegister, error) {
@@ -1517,7 +1517,7 @@ func (h *projectHandler) runtimeEnforcementDelete(ctx context.Context, req mcp.C
 	if err = runtimeEnforcementService().DeleteByID(ctx, r.ID); err != nil {
 		return nil, toolkit.Errf("runtime enforcement delete", err)
 	}
-	return toolkit.TextResult("runtime enforcement %d (%q) deleted from project %d", r.ID, r.Title, projectID), nil
+	return toolkit.Done("runtime enforcement %d (%q) deleted from project %d", r.ID, r.Title, projectID), nil
 }
 
 func runtimeEnforcementInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectRuntimeEnforcement, error) {
@@ -1817,7 +1817,7 @@ func (h *projectHandler) riskScenarioDelete(ctx context.Context, req mcp.CallToo
 	if err = riskScenarioService().DeleteByID(ctx, s.ID); err != nil {
 		return nil, toolkit.Errf("risk scenario delete", err)
 	}
-	return toolkit.TextResult("risk scenario %d (%q) deleted from project %d", s.ID, s.Title, projectID), nil
+	return toolkit.Done("risk scenario %d (%q) deleted from project %d", s.ID, s.Title, projectID), nil
 }
 
 func riskScenarioInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectFriaScenario, error) {
@@ -2348,7 +2348,7 @@ func (h *projectHandler) riskFrameworkDelete(ctx context.Context, req mcp.CallTo
 		}
 		return nil, toolkit.Errf("risk framework delete", err)
 	}
-	return toolkit.TextResult("risk framework %d (%q) deleted from project %d", fw.ID, fw.Handle, projectID), nil
+	return toolkit.Done("risk framework %d (%q) deleted from project %d", fw.ID, fw.Handle, projectID), nil
 }
 
 // frameworkOptionsInUse refuses a framework update that takes away an option a
@@ -3195,7 +3195,7 @@ func (h *projectHandler) monitoringRuleDelete(ctx context.Context, req mcp.CallT
 	if err = monitoringRuleService().DeleteByID(ctx, r.ID); err != nil {
 		return nil, toolkit.Errf("monitoring rule delete", err)
 	}
-	return toolkit.TextResult("monitoring rule %d (%q) deleted from project %d", r.ID, r.Name, projectID), nil
+	return toolkit.Done("monitoring rule %d (%q) deleted from project %d", r.ID, r.Name, projectID), nil
 }
 
 func monitoringRuleInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectMonitoringRule, error) {

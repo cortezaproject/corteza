@@ -328,10 +328,15 @@ func JSONResultWithAny(v any, extra map[string]any) (*mcp.CallToolResult, error)
 	return JSONResult(obj)
 }
 
-// TextResult returns a plain-text tool result. Used where JSON would be noise —
-// delete handlers acknowledging an action, for instance.
-func TextResult(format string, a ...any) *mcp.CallToolResult {
-	return mcp.NewToolResultText(fmt.Sprintf(format, a...))
+// Done is the result of a call that changed something and has nothing to
+// return: {"ok": true, "message": "..."}. The message says what happened and,
+// where there is one, how to undo it; ok is what a caller checks.
+func Done(format string, a ...any) *mcp.CallToolResult {
+	out, _ := json.Marshal(struct {
+		OK      bool   `json:"ok"`
+		Message string `json:"message"`
+	}{true, fmt.Sprintf(format, a...)})
+	return mcp.NewToolResultText(string(out))
 }
 
 // Errf wraps a service error in the house style: lowercase subject and verb,
