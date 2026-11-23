@@ -17,7 +17,7 @@ export function useApprovalLines(holders) {
   const { t, locale } = useI18n()
   const store = useConsoleStore()
 
-  const userName = id => store.userById(id)?.name || String(id)
+  const userName = id => store.userById(id)?.name || t(`${INBOX}.anotherMember`)
   const name = id => (String(id) === String(store.currentUserID) ? t(`${INBOX}.you`) : userName(id))
 
   const text = (item, line) => {

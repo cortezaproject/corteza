@@ -430,7 +430,7 @@ const shown = computed(() =>
   ),
 )
 
-const userName = id => store.userById(id)?.name || String(id)
+const userName = id => store.userById(id)?.name || t(`${INBOX}.anotherMember`)
 const when = iso => formatDate(iso, locale.value)
 const gateTitle = key => gateName(key)
 

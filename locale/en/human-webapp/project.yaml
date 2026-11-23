@@ -364,6 +364,7 @@ console:
         back: Send back with this reason
       cancel: Cancel
     you: you
+    anotherMember: another member
     or: ' or '
     decisionNeeded: Your decision needed
     emergency: Emergency change

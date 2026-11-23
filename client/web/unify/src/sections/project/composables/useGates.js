@@ -24,7 +24,7 @@ export function useGates(project, editable) {
   const me = computed(() => store.currentUserID)
   const busy = ref(false)
 
-  const userName = id => store.userById(id)?.name || String(id)
+  const userName = id => store.userById(id)?.name || t('project.console.approvals.anotherMember')
   const when = iso => formatDate(iso, locale.value)
 
   const gateTitle = key => gateName(key)
