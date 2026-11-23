@@ -53,13 +53,13 @@
               data-testid="admin-messaging-mention-emails"
               @update:model-value="draft.mentionEmails = $event"
             />
+            <CInputToggleCard
+              v-model="draft.roomMentions"
+              :label="$t('system.messaging.editor.mentions.room.label')"
+              :description="$t('system.messaging.editor.mentions.room.description')"
+              data-testid="admin-messaging-room-mentions"
+            />
           </div>
-          <CInputToggleCard
-            v-model="draft.roomMentions"
-            :label="$t('system.messaging.editor.mentions.room.label')"
-            :description="$t('system.messaging.editor.mentions.room.description')"
-            data-testid="admin-messaging-room-mentions"
-          />
         </CEditorSection>
 
         <CEditorSection
