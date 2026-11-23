@@ -155,8 +155,9 @@ claude-yolo:
 	@HUMAN_MCP=$(MCP) dev/claude.sh --dangerously-skip-permissions $(ARGS)
 
 # E2E (Playwright) — needs the dev stack running and client/web/unify/.env.e2e filled.
+# The whole suite builds the webapp and runs several workers against the build.
 e2e:
-	@(cd $(CURDIR)/client/web/unify && npx playwright test) || (echo "e2e failed (is the dev stack running and .env.e2e filled?)"; exit 1)
+	@(cd $(CURDIR)/client/web/unify && E2E_BUILD=1 npx playwright test) || (echo "e2e failed (is the dev stack running and .env.e2e filled?)"; exit 1)
 
 e2e-ui:
 	@cd $(CURDIR)/client/web/unify && npx playwright test --ui

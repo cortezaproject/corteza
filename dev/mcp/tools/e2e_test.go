@@ -139,6 +139,17 @@ func TestE2EArgv(t *testing.T) {
 	}
 }
 
+func TestE2EEnvBuildsOnlyForTheWholeSuite(t *testing.T) {
+	if got := e2eEnv(" all "); !reflect.DeepEqual(got, []string{"E2E_BUILD=1"}) {
+		t.Errorf("e2eEnv(all) = %q", got)
+	}
+	for _, specs := range []string{"users.spec.ts", "all.spec.ts", "e2e/sections/admin"} {
+		if got := e2eEnv(specs); len(got) != 0 {
+			t.Errorf("e2eEnv(%q) = %q, want the dev server", specs, got)
+		}
+	}
+}
+
 func TestPruneE2ERunsKeepsTheNewest(t *testing.T) {
 	base := t.TempDir()
 	for _, name := range []string{"100-1", "300-1", "200-1"} {

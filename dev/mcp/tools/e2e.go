@@ -110,7 +110,9 @@ func registerE2ERun(reg *mcpkit.Registry, root string) {
 				"Run unify e2e specs (playwright, client/web/unify/e2e) against this checkout's own running "+
 					"webapp and get back only what failed: each failing test with its spec line, the first "+
 					"lines of its error, and the paths of its trace and screenshot, copied out of e2e/.results "+
-					"so the next run does not delete them. Nothing runs if the webapp is not answering. Tests "+
+					"so the next run does not delete them. Named specs run on the dev server with one worker, and "+
+					"nothing runs if it is not answering; 'all' builds the webapp and runs four workers against "+
+					"the build. Tests "+
 					"that never ran because auth.setup failed are counted apart, since that is the stack, not "+
 					"the specs. Use it rather than npx playwright test, whose output has to be scrolled and "+
 					"whose artifacts vanish on the next run.",
@@ -118,7 +120,7 @@ func registerE2ERun(reg *mcpkit.Registry, root string) {
 			mcp.WithString("specs", mcp.Required(), mcp.Description(
 				"Whitespace-separated specs: file names ('users.spec.ts'), paths under e2e/ or repo-relative "+
 					"paths. Each is a playwright file filter, so a bare name matches every spec path containing "+
-					"it. 'all' runs the whole suite, which takes several minutes.")),
+					"it. 'all' runs the whole suite, which takes about ten minutes.")),
 			mcp.WithString("grep", mcp.Description(
 				"Only run tests whose title matches this regular expression (playwright -g).")),
 			checkoutOption(),
@@ -142,10 +144,13 @@ func registerE2ERun(reg *mcpkit.Registry, root string) {
 				return nil, err
 			}
 
-			webapp := webappURL(at)
-			if err := reachable(ctx, webapp); err != nil {
-				return nil, fmt.Errorf("the webapp is not answering at %s (%v); nothing ran. Start this "+
-					"checkout's stack (worktree.sh up, or make watch in the primary) and run again", webapp, err)
+			// The whole suite is served its own build; named specs need vite.
+			if !e2eWholeSuite(specs) {
+				webapp := webappURL(at)
+				if err := reachable(ctx, webapp); err != nil {
+					return nil, fmt.Errorf("the webapp is not answering at %s (%v); nothing ran. Start this "+
+						"checkout's stack (worktree.sh up, or make watch in the primary) and run again", webapp, err)
+				}
 			}
 
 			report, err := runE2E(ctx, at, specs, toolkit.Str(args, "grep"))
@@ -174,10 +179,25 @@ func reachable(ctx context.Context, url string) error {
 	return nil
 }
 
+// e2eWholeSuite reports whether the specs argument asks for every spec.
+func e2eWholeSuite(specs string) bool {
+	return strings.TrimSpace(specs) == "all"
+}
+
+// e2eEnv is what a run adds to the environment: the whole suite runs against
+// a production build with several workers (playwright.config.ts, E2E_BUILD),
+// named specs against the dev server with one.
+func e2eEnv(specs string) []string {
+	if e2eWholeSuite(specs) {
+		return []string{"E2E_BUILD=1"}
+	}
+	return nil
+}
+
 // e2eArgv turns the specs argument into playwright file filters.
 func e2eArgv(specs, grep string) []string {
 	argv := []string{"playwright", "test", "--reporter=json"}
-	if strings.TrimSpace(specs) != "all" {
+	if !e2eWholeSuite(specs) {
 		for _, s := range splitPaths(specs) {
 			argv = append(argv, strings.TrimPrefix(s, "client/web/unify/"))
 		}
@@ -201,6 +221,7 @@ func runE2E(ctx context.Context, root, specs, grep string) (e2eReport, error) {
 	cmd := exec.CommandContext(ctx, "npx", e2eArgv(specs, grep)...)
 	cmd.Dir = unify
 	cmd.Env = append(os.Environ(), "PLAYWRIGHT_JSON_OUTPUT_NAME="+out.Name())
+	cmd.Env = append(cmd.Env, e2eEnv(specs)...)
 
 	var console strings.Builder
 	cmd.Stdout = &console
