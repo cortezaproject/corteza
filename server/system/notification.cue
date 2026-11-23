@@ -16,6 +16,8 @@ _notificationDefs: {
 				{ name: "MessageID", type: "uint64", json: "messageID,string,omitempty" },
 				// The message's place in its room; reading up to it clears the bell.
 				{ name: "Seq", type: "int", json: "seq,omitempty" },
+				// Rung for an ordinary message, for someone who asked for all of a room's.
+				{ name: "Message", type: "bool", json: "message,omitempty" },
 			]}
 			SimpleNotificationConfig: { name: "SimpleNotificationConfig", fields: [
 				{ name: "Title", type: "string", json: "title" },

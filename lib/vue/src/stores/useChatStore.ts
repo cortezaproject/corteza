@@ -144,7 +144,10 @@ export const useChatStore = defineStore('chat', () => {
     ),
   )
 
-  const unread = computed(() => rooms.value.reduce((n, r) => n + (r.unread || 0), 0))
+  // What is unread over every conversation but the muted ones.
+  const unread = computed(() =>
+    rooms.value.reduce((n, r) => n + (r.notify === 'muted' ? 0 : r.unread || 0), 0),
+  )
 
   const findRoom = (roomID: string) => rooms.value.find(r => String(r.roomID) === String(roomID))
 
@@ -585,6 +588,12 @@ export const useChatStore = defineStore('chat', () => {
     )
   }
 
+  // The person's own choice for a room: how loudly it reaches them ('all',
+  // 'mentions' or 'muted') and whether its unread bells are also emailed.
+  async function setNotifications(roomID: string, level: string, email: boolean) {
+    putRoom(await $SystemAPI.chatNotifications({ roomID, level, email }))
+  }
+
   async function addMember(roomID: string, userID: string) {
     putRoom(await $SystemAPI.chatMemberAdd({ roomID, userID }))
   }
@@ -790,6 +799,7 @@ export const useChatStore = defineStore('chat', () => {
     createRoom,
     updateRoom,
     setRoomAssistant,
+    setNotifications,
     addMember,
     removeMember,
     setMemberRole,

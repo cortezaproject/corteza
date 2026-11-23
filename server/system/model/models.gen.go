@@ -1375,6 +1375,20 @@ var ChatMember = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Notify",
+			Type:  &dal.TypeText{Length: 16},
+			Store: &dal.CodecAlias{Ident: "notify"},
+		},
+
+		&dal.Attribute{
+			Ident: "EmailOff",
+			Type: &dal.TypeBoolean{HasDefault: true,
+				DefaultValue: false,
+			},
+			Store: &dal.CodecAlias{Ident: "email_off"},
+		},
+
+		&dal.Attribute{
 			Ident: "CreatedAt", Sortable: true,
 			Type: &dal.TypeTimestamp{
 				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,

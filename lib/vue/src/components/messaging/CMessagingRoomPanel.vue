@@ -88,6 +88,22 @@
             />
           </button>
           <button
+            type="button"
+            class="panel-row text-color"
+            data-testid="messaging-room-row-notifications"
+            @click="page = 'notifications'"
+          >
+            <i :class="muted ? 'pi pi-bell-slash' : 'pi pi-bell'" aria-hidden="true" />
+            <span class="flex-1">{{ t('messaging.details.rows.notifications') }}</span>
+            <span class="text-caption" data-testid="messaging-room-notify-level">
+              {{ t(`messaging.details.notifications.${level}`) }}
+            </span>
+            <i
+              class="pi pi-chevron-right text-xs text-muted-color rtl:rotate-180"
+              aria-hidden="true"
+            />
+          </button>
+          <button
             v-if="mayAssistant"
             type="button"
             class="panel-row text-color"
@@ -197,6 +213,40 @@
           :model="memberMenuItems"
           :popup="true"
           data-testid="messaging-room-member-actions"
+        />
+      </div>
+
+      <!-- How loudly the conversation reaches the reader, theirs alone; each
+           choice saves as it is made -->
+      <div
+        v-else-if="page === 'notifications'"
+        class="flex flex-col gap-4 p-3"
+        data-testid="messaging-room-notifications"
+      >
+        <p class="m-0 text-caption whitespace-normal break-words">
+          {{ t('messaging.details.notifications.onlyYou') }}
+        </p>
+        <CInputChoices
+          :model-value="level"
+          :options="levelOptions"
+          cards
+          :disabled="busy"
+          input-id="messaging-room-notify"
+          @update:model-value="setLevel"
+        />
+        <CInputToggleCard
+          :model-value="emailed"
+          :label="t('messaging.details.notifications.email')"
+          :description="
+            t(
+              room.emailsOn
+                ? 'messaging.details.notifications.emailHelp'
+                : 'messaging.details.notifications.emailOff',
+            )
+          "
+          :disabled="busy || !room.emailsOn || muted"
+          data-testid="messaging-room-notify-email"
+          @update:model-value="setEmail"
         />
       </div>
 
@@ -340,6 +390,7 @@ import { useChatStore } from '../../stores/useChatStore'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CDialog from '../dialog/CDialog.vue'
 import CIconTile from '../card/CIconTile.vue'
+import CInputChoices from '../input/CInputChoices.vue'
 import CInputSelect from '../input/CInputSelect.vue'
 import CInputToggleCard from '../input/CInputToggleCard.vue'
 import CPill from '../chip/CPill.vue'
@@ -438,11 +489,12 @@ function openMemberMenu(event: Event, m: any) {
   memberMenu.value?.toggle(event)
 }
 
-type Page = 'summary' | 'people' | 'assistant' | 'room'
+type Page = 'summary' | 'people' | 'notifications' | 'assistant' | 'room'
 const page = ref<Page>('summary')
 
 const heading = computed(() => {
   if (page.value === 'people') return t('messaging.details.rows.people')
+  if (page.value === 'notifications') return t('messaging.details.rows.notifications')
   if (page.value === 'assistant') return t('messaging.details.sections.assistant.title')
   if (page.value === 'room') return t('messaging.details.rows.room')
   return direct.value ? t('messaging.details.directTitle') : t('messaging.details.roomTitle')
@@ -455,6 +507,32 @@ function back() {
   if (page.value === 'summary') emit('close')
   else page.value = 'summary'
 }
+
+// Opens the panel's page for how the conversation reaches the reader.
+defineExpose({ showNotifications: () => (page.value = 'notifications') })
+
+// --- How loudly it reaches the reader ---
+
+const LEVELS = ['all', 'mentions', 'muted']
+const level = computed(() =>
+  LEVELS.includes(room.value?.notify) ? String(room.value?.notify) : 'mentions',
+)
+const muted = computed(() => level.value === 'muted')
+// The instance's switch wins: with emails off for everyone, none is on here.
+const emailed = computed(() => !!room.value?.emailsOn && room.value?.email !== false)
+const levelOptions = computed(() =>
+  LEVELS.map(value => ({
+    value,
+    label: t(`messaging.details.notifications.${value}`),
+    hint: t(`messaging.details.notifications.${value}Help`),
+    testId: `messaging-room-notify-${value}`,
+  })),
+)
+const setLevel = (value: unknown) =>
+  run(() =>
+    chat.setNotifications(props.roomID, String(value || 'mentions'), room.value?.email !== false),
+  )
+const setEmail = (on: unknown) => run(() => chat.setNotifications(props.roomID, level.value, !!on))
 
 // Owners first, then in the order people joined.
 const members = computed(() =>

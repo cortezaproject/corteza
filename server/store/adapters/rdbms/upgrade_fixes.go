@@ -124,6 +124,7 @@ var (
 		fix_2026_11_06_addUntriagedOnProjectRequests,
 		fix_2026_11_20_addRequesterOnProjectRequests,
 		fix_2026_11_21_addLastReadAtOnChatMembers,
+		fix_2026_11_23_addNotifyOnChatMembers,
 		fix_2026_11_03_addSlaWarnAtOnProjectRequests,
 		fix_2026_11_05_addIconAndColorOnChatbots,
 		fix_2026_11_06_addTitleOnAiConversations,
@@ -994,6 +995,21 @@ func fix_2026_11_06_addUntriagedOnProjectRequests(ctx context.Context, s *Store)
 // no time.
 func fix_2026_11_21_addLastReadAtOnChatMembers(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.ChatMember.Ident, systemModel.ChatMember.Attributes.FindByIdent("LastReadAt"))
+}
+
+// A room's member keeps how loudly it reaches them and whether it emails
+// them; the members already stored take mentions only, emailed.
+func fix_2026_11_23_addNotifyOnChatMembers(ctx context.Context, s *Store) error {
+	notify := *systemModel.ChatMember.Attributes.FindByIdent("Notify")
+	if t, ok := notify.Type.(*dal.TypeText); ok {
+		empty := *t
+		empty.HasDefault, empty.DefaultValue = true, ""
+		notify.Type = &empty
+	}
+	if err := addColumn(ctx, s, systemModel.ChatMember.Ident, &notify); err != nil {
+		return err
+	}
+	return addColumn(ctx, s, systemModel.ChatMember.Ident, systemModel.ChatMember.Attributes.FindByIdent("EmailOff"))
 }
 
 // A request logged at the desk keeps the channel it came in by and who asked;

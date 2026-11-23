@@ -41,6 +41,7 @@ type (
 		RoomID    uint64 `json:"roomID,string,omitempty"`
 		MessageID uint64 `json:"messageID,string,omitempty"`
 		Seq       int    `json:"seq,omitempty"`
+		Message   bool   `json:"message,omitempty"`
 	}
 
 	SimpleNotificationConfig struct {
@@ -204,6 +205,10 @@ func (r ChatNotificationConfig) Diff(cmp *ChatNotificationConfig) []*revisions.C
 
 	if r.Seq != cmp.Seq {
 		out = append(out, &revisions.Change{Key: "seq", Old: []any{cmp.Seq}, New: []any{r.Seq}})
+	}
+
+	if r.Message != cmp.Message {
+		out = append(out, &revisions.Change{Key: "message", Old: []any{cmp.Message}, New: []any{r.Message}})
 	}
 
 	return out

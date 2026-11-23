@@ -127,7 +127,7 @@ func (svc *chat) Room(ctx context.Context, roomID uint64) (*types.ChatRoomView, 
 }
 
 // Unread is how many messages the caller has not read, over all their
-// conversations.
+// conversations but the muted ones.
 func (svc *chat) Unread(ctx context.Context) (int, error) {
 	rooms, err := svc.Rooms(ctx)
 	if err != nil {
@@ -135,7 +135,9 @@ func (svc *chat) Unread(ctx context.Context) (int, error) {
 	}
 	total := 0
 	for _, r := range rooms {
-		total += r.Unread
+		if r.Notify != types.ChatNotifyMuted {
+			total += r.Unread
+		}
 	}
 	return total, nil
 }
@@ -800,6 +802,7 @@ func (svc *chat) post(ctx context.Context, roomID, replyTo uint64, body string, 
 	}
 	svc.send(ctx, chatEventMessage, event, chatUserIDs(people)...)
 	svc.tellMentioned(ctx, r, res, fresh, everyone, replied)
+	svc.tellListening(ctx, r, res, people, fresh)
 	if asks {
 		svc.askAssistant(ctx, r, res)
 	}
@@ -1167,6 +1170,35 @@ func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.C
 	return svc.view(ctx, me, r)
 }
 
+// SetNotifications is the caller's own choice for a room: how loudly it
+// reaches them (all, mentions or muted) and whether its unread bells are also
+// emailed. Their other screens are told; nobody else is.
+func (svc *chat) SetNotifications(ctx context.Context, roomID uint64, level string, email bool) (*types.ChatRoomView, error) {
+	me, err := svc.caller(ctx, scope.CapWrite)
+	if err != nil {
+		return nil, err
+	}
+	r, mine, err := svc.memberOf(ctx, svc.store, roomID, me)
+	if err != nil {
+		return nil, err
+	}
+	switch level {
+	case "", "mentions":
+		level = ""
+	case types.ChatNotifyAll, types.ChatNotifyMuted:
+	default:
+		return nil, ChatErrInvalidNotify()
+	}
+	if mine.Notify != level || mine.EmailOff == email {
+		mine.Notify, mine.EmailOff = level, !email
+		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
+			return nil, err
+		}
+		svc.tellRoom(ctx, []*types.ChatMember{mine}, r.ID)
+	}
+	return svc.view(ctx, me, r)
+}
+
 // caller is the signed-in person making the call, once messaging is on and
 // their credentials carry cap.
 func (svc *chat) caller(ctx context.Context, cap scope.Capability) (uint64, error) {
@@ -1342,9 +1374,13 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 	fixed := svc.messaging()
 	byRoom := map[uint64][]*types.ChatRoomMember{}
 	for _, m := range people {
-		if fixed.ReadReceiptsHidden && m.UserID != me {
+		// what a room does to someone else's bell is theirs alone to know
+		if m.UserID != me && (fixed.ReadReceiptsHidden || m.Notify != "" || m.EmailOff) {
 			m = m.Clone()
-			m.LastReadSeq, m.LastReadAt = 0, nil
+			m.Notify, m.EmailOff = "", false
+			if fixed.ReadReceiptsHidden {
+				m.LastReadSeq, m.LastReadAt = 0, nil
+			}
 		}
 		rm := &types.ChatRoomMember{ChatMember: m, Inactive: !active[m.UserID]}
 		if rm.Inactive {
@@ -1378,6 +1414,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		v.LastReadSeq = mine.LastReadSeq
 		v.Unread = max(r.LastSeq-mine.LastReadSeq, 0)
 		v.ReadReceipts = !fixed.ReadReceiptsHidden
+		v.Notify, v.Email, v.EmailsOn = mine.Notify, !mine.EmailOff, MentionEmailsEnabled()
 		v.CanUpdate = moderates && !fixed.RoomNameFixed
 		v.CanManageMembers = moderates && !fixed.RoomPeopleFixed
 		v.CanSetRoles = owns

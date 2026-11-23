@@ -3859,10 +3859,14 @@ func (r *ChatMember) GetValue(name string, pos uint) (any, error) {
 	switch name {
 	case "createdAt", "CreatedAt":
 		return r.CreatedAt, nil
+	case "emailOff", "EmailOff":
+		return r.EmailOff, nil
 	case "lastReadAt", "LastReadAt":
 		return r.LastReadAt, nil
 	case "lastReadSeq", "LastReadSeq":
 		return r.LastReadSeq, nil
+	case "notify", "Notify":
+		return r.Notify, nil
 	case "role", "Role":
 		return r.Role, nil
 	case "roomID", "RoomID":
@@ -3882,10 +3886,14 @@ func (r *ChatMember) SetValue(name string, pos uint, value any) (err error) {
 	switch name {
 	case "createdAt", "CreatedAt":
 		return cast2.Time(value, &r.CreatedAt)
+	case "emailOff", "EmailOff":
+		return cast2.Bool(value, &r.EmailOff)
 	case "lastReadAt", "LastReadAt":
 		return cast2.TimePtr(value, &r.LastReadAt)
 	case "lastReadSeq", "LastReadSeq":
 		return cast2.Int(value, &r.LastReadSeq)
+	case "notify", "Notify":
+		return cast2.String(value, &r.Notify)
 	case "role", "Role":
 		return cast2.String(value, &r.Role)
 	case "roomID", "RoomID":

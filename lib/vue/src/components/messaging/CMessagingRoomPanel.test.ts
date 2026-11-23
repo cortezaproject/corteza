@@ -48,21 +48,55 @@ describe('CMessagingRoomPanel', () => {
     await settle()
     expect(w.find('[data-testid="messaging-room-panel"]').attributes('data-page')).toBe('summary')
     expect(w.text()).toContain('Service desk')
-    expect(rows(w)).toEqual(['messaging-room-row-people', 'messaging-room-row-room'])
+    expect(rows(w)).toEqual([
+      'messaging-room-row-people',
+      'messaging-room-row-notifications',
+      'messaging-room-row-room',
+    ])
     expect(w.find('[data-testid="messaging-leave"]').exists()).toBe(true)
 
     useChatStore().rooms[0].canSetAssistant = true
     await settle()
     expect(rows(w)).toEqual([
       'messaging-room-row-people',
+      'messaging-room-row-notifications',
       'messaging-room-row-assistant',
       'messaging-room-row-room',
     ])
 
     const direct = within(() => h(CMessagingRoomPanel, { roomID: '11' }))
     await settle()
-    expect(rows(direct)).toEqual(['messaging-room-row-people'])
+    expect(rows(direct)).toEqual(['messaging-room-row-people', 'messaging-room-row-notifications'])
     expect(direct.find('[data-testid="messaging-leave"]').exists()).toBe(true)
+  })
+
+  // TL;DR: the Notifications row says the reader's level and its page saves
+  // each choice as it is made.
+  // Example: the row reads "Mentions and replies"; on its page, picking
+  // Muted sends level "muted" with emails on, and the row then reads "Muted".
+  it('shows how the room reaches the reader and saves another choice', async () => {
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
+    await settle()
+    const store = useChatStore()
+    const save = vi
+      .spyOn(store, 'setNotifications')
+      .mockImplementation(async (_id: string, level: string) => {
+        store.rooms[0].notify = level
+      })
+    store.rooms[0].emailsOn = true
+    await settle()
+    expect(w.find('[data-testid="messaging-room-notify-level"]').text()).toBe(
+      'messaging.details.notifications.mentions',
+    )
+
+    await w.find('[data-testid="messaging-room-row-notifications"]').trigger('click')
+    await settle()
+    expect(w.find('[data-testid="messaging-room-panel"]').attributes('data-page')).toBe(
+      'notifications',
+    )
+    await w.find('[data-choice="muted"] input').setValue(true)
+    await settle()
+    expect(save).toHaveBeenCalledWith('10', 'muted', true)
   })
 
   // TL;DR: its header is drawn like the topbar's sidebars, with the ⓘ that

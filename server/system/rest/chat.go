@@ -46,6 +46,7 @@ type (
 		Edit(ctx context.Context, roomID, messageID uint64, body string) (*types.ChatMessage, error)
 		Delete(ctx context.Context, roomID, messageID uint64) (*types.ChatMessage, error)
 		MarkRead(ctx context.Context, roomID uint64, seq int) (*types.ChatRoomView, error)
+		SetNotifications(ctx context.Context, roomID uint64, level string, email bool) (*types.ChatRoomView, error)
 		Links(ctx context.Context, links []string) ([]weblink.Preview, error)
 	}
 
@@ -213,6 +214,10 @@ func (ctrl *Chat) ReactionRemove(ctx context.Context, r *request.ChatReactionRem
 
 func (ctrl *Chat) Read(ctx context.Context, r *request.ChatRead) (interface{}, error) {
 	return ctrl.svc.MarkRead(ctx, r.RoomID, r.Seq)
+}
+
+func (ctrl *Chat) Notifications(ctx context.Context, r *request.ChatNotifications) (interface{}, error) {
+	return ctrl.svc.SetNotifications(ctx, r.RoomID, r.Level, r.Email)
 }
 
 func (ctrl *Chat) Unread(ctx context.Context, _ *request.ChatUnread) (interface{}, error) {

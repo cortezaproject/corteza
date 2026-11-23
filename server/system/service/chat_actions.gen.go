@@ -1034,6 +1034,39 @@ func ChatErrInvalidRole(mm ...*chatActionProps) *errors.Error {
 	return e
 }
 
+// ChatErrInvalidNotify returns "system:chat-room.invalidNotify" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrInvalidNotify(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a room reaches a person with all its messages, with mentions only, or not at all", nil),
+
+		errors.Meta("type", "invalidNotify"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.invalidNotify"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatErrRoomNameFixed returns "system:chat-room.roomNameFixed" as *errors.Error
 //
 // This function is auto-generated.

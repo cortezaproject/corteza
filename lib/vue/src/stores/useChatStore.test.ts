@@ -90,6 +90,26 @@ describe('useChatStore', () => {
     expect(store.unread).toBe(5)
   })
 
+  // TL;DR: a muted room's unread messages stay out of the total, and the
+  // person's choice for a room is saved through the API.
+  // Example: rooms with 2 and 3 unread, the second muted, add up to 2;
+  // muting the first sends level "muted" with email on and leaves 0.
+  it('leaves muted rooms out of what is unread and saves the choice', async () => {
+    const chatNotifications = vi.fn(async (a: any) =>
+      room({ unread: 2, notify: a.level, email: a.email }),
+    )
+    const store = await loaded({ chatNotifications }, [
+      room({ unread: 2 }),
+      room({ roomID: '11', lastMessageID: '205', unread: 3, notify: 'muted' }),
+    ])
+    expect(store.unread).toBe(2)
+
+    await store.setNotifications('10', 'muted', true)
+    expect(chatNotifications).toHaveBeenCalledWith({ roomID: '10', level: 'muted', email: true })
+    expect(store.findRoom('10')?.notify).toBe('muted')
+    expect(store.unread).toBe(0)
+  })
+
   it('pages back through older messages until there are none', async () => {
     const chatMessageList = vi
       .fn()

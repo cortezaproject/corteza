@@ -24,11 +24,12 @@ export interface RecordNotificationConfig {
   commentID?: string // The comment record to scroll to on that page
 }
 
-// The chat message a mention notification is about.
+// The chat message a notification is about.
 export interface ChatNotificationConfig {
   roomID: string
   messageID: string
   seq: number // the message's place in its room
+  message?: boolean // rung for an ordinary message, not a mention
 }
 
 export interface NotificationConfig {
@@ -52,6 +53,7 @@ function chatOf(c?: Partial<ChatNotificationConfig>): ChatNotificationConfig | u
     roomID: String(c.roomID),
     messageID: String(c.messageID || NoID),
     seq: Number(c.seq) || 0,
+    ...(c.message ? { message: true } : {}),
   }
 }
 

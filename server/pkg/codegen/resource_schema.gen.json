@@ -280,7 +280,8 @@
   "chat": {
   "roomID": "uint64",
   "messageID": "uint64",
-  "seq": "int"
+  "seq": "int",
+  "message": "bool"
 }
 },
   "recipient": "uint64",
@@ -1697,6 +1698,8 @@
   "role": "string",
   "lastReadSeq": "int",
   "lastReadAt": "time.Time",
+  "notify": "string",
+  "emailOff": "bool",
   "createdAt": "time.Time"
 } },
   { "chat-message": {

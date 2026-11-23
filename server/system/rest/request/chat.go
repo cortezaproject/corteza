@@ -155,6 +155,23 @@ type (
 		Role string
 	}
 
+	ChatNotifications struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// Level POST parameter
+		//
+		// all, mentions or muted
+		Level string
+
+		// Email POST parameter
+		//
+		// Whether what the caller has not read is also emailed
+		Email bool
+	}
+
 	ChatMessageList struct {
 		// RoomID PATH parameter
 		//
@@ -984,6 +1001,109 @@ func (r *ChatMemberRole) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "userID")
 		r.UserID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatNotifications request
+func NewChatNotifications() *ChatNotifications {
+	return &ChatNotifications{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatNotifications) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+		"level":  r.Level,
+		"email":  r.Email,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatNotifications) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatNotifications) GetLevel() string {
+	return r.Level
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatNotifications) GetEmail() bool {
+	return r.Email
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatNotifications) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["level"]; ok && len(val) > 0 {
+				r.Level, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["email"]; ok && len(val) > 0 {
+				r.Email, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["level"]; ok && len(val) > 0 {
+			r.Level, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["email"]; ok && len(val) > 0 {
+			r.Email, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

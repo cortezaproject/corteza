@@ -19,6 +19,8 @@ type (
 		Role        string     `json:"role"`
 		LastReadSeq int        `json:"lastReadSeq"`
 		LastReadAt  *time.Time `json:"lastReadAt,omitempty"`
+		Notify      string     `json:"notify,omitempty"`
+		EmailOff    bool       `json:"emailOff,omitempty"`
 		CreatedAt   time.Time  `json:"createdAt,omitempty"`
 	}
 )
@@ -56,6 +58,14 @@ func (r ChatMember) Diff(cmp *ChatMember) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.LastReadAt, cmp.LastReadAt) {
 		out = append(out, &revisions.Change{Key: "lastReadAt", Old: []any{cmp.LastReadAt}, New: []any{r.LastReadAt}})
+	}
+
+	if r.Notify != cmp.Notify {
+		out = append(out, &revisions.Change{Key: "notify", Old: []any{cmp.Notify}, New: []any{r.Notify}})
+	}
+
+	if r.EmailOff != cmp.EmailOff {
+		out = append(out, &revisions.Change{Key: "emailOff", Old: []any{cmp.EmailOff}, New: []any{r.EmailOff}})
 	}
 
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {

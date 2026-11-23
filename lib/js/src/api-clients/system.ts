@@ -11358,6 +11358,48 @@ export default class System {
     return `/chat/rooms/${roomID}/members/${userID}`
   }
 
+  // Choose how loudly a room reaches the caller, and whether its bells are also emailed
+  async chatNotifications(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, level, email } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.chatNotificationsEndpoint({
+        roomID,
+      }),
+    }
+    cfg.data = {
+      level,
+      email,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatNotificationsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatNotifications(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatNotificationsEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat/rooms/${roomID}/notifications`
+  }
+
   // List a room&#x27;s messages, newest first
   async chatMessageList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { roomID, limit, pageCursor } = (a as KV) || {}

@@ -2238,6 +2238,8 @@ var (
 			"role",
 			"last_read_seq",
 			"last_read_at",
+			"notify",
+			"email_off",
 			"created_at",
 		).From(chatMemberTable)
 	}
@@ -2253,6 +2255,8 @@ var (
 				"role":          res.Role,
 				"last_read_seq": res.LastReadSeq,
 				"last_read_at":  res.LastReadAt,
+				"notify":        res.Notify,
+				"email_off":     res.EmailOff,
 				"created_at":    res.CreatedAt,
 			})
 	}
@@ -2270,6 +2274,8 @@ var (
 						"role":          res.Role,
 						"last_read_seq": res.LastReadSeq,
 						"last_read_at":  res.LastReadAt,
+						"notify":        res.Notify,
+						"email_off":     res.EmailOff,
 						"created_at":    res.CreatedAt,
 					},
 				),
@@ -2285,6 +2291,8 @@ var (
 				"role":          res.Role,
 				"last_read_seq": res.LastReadSeq,
 				"last_read_at":  res.LastReadAt,
+				"notify":        res.Notify,
+				"email_off":     res.EmailOff,
 				"created_at":    res.CreatedAt,
 			}).
 			Where(chatMemberPrimaryKeys(res))

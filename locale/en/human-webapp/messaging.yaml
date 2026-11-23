@@ -41,6 +41,21 @@ details:
     owner: Make owner
   memberActions: Change this person's role or remove them
   name: Room name
+  notifications:
+    all: All messages
+    allHelp: The bell and a desktop notification for every message.
+    email: Also email me
+    emailHelp: What you have not read after a few minutes.
+    emailOff: Emails are turned off for everyone here.
+    mentions: Mentions and replies
+    mentionsHelp: Only when someone mentions you, replies to you or mentions everyone. Every conversation starts this way.
+    mute: Mute
+    muted: Muted
+    mutedHelp: Nothing reaches you from here, mentions included, and it shows no count.
+    mutedMarker: You muted this conversation
+    onlyYou: Only for you, in this conversation.
+    unmute: Unmute
+    unreadMuted: New messages
   readOnly: You are a member of this room, so its name and icon are read-only. Its owners and moderators can change them.
   readOnlyInstance: Rooms on this instance keep the name and icon they were started with, as set in Admin under Messaging.
   remove: Remove from the room
@@ -50,6 +65,7 @@ details:
     owner: Owner
   roomTitle: Room details
   rows:
+    notifications: Notifications
     people: People
     room: Name and icon
   sections:

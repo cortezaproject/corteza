@@ -27,7 +27,7 @@ unread, and the conversation the drawer and the Messaging page both show.
 `loading` / `loaded` / `failed`), `activeRoomID`, `links` (each link into
 @Human a message holds, as the server named it for this person). Derived: `sortedRooms`
 (most recently written first, an unwritten one by when it was started),
-`activeRoom`, `unread` (the sum over the rooms).
+`activeRoom`, `unread` (the sum over the rooms, muted ones left out).
 
 ## API surface consumed
 
@@ -117,6 +117,9 @@ section.
 - `createRoom` sends an icon and colour for a room only, never for a
   private conversation; `updateRoom` sends a room's name, icon and colour
   together, an empty one taking it away.
+- `setNotifications` sends the person's own choice for a room (`all`,
+  `mentions` or `muted`, and whether its bells are also emailed) and takes
+  the room back as the server holds it (`notify`, `email`, `emailsOn`).
 - `setRoomAssistant` sends the room's own assistant (none for the
   instance's) and its own count of earlier messages (null for the
   instance's), and puts the server's answer in place.

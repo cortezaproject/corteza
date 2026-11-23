@@ -4549,6 +4549,16 @@ endpoints:
             - { type: uint64, name: userID, required: true, title: User ID }
           post:
             - { type: string, name: role, required: true, title: 'owner, moderator or member' }
+      - name: notifications
+        method: PUT
+        title: Choose how loudly a room reaches the caller, and whether its bells are also emailed
+        path: '/rooms/{roomID}/notifications'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: string, name: level, title: 'all, mentions or muted' }
+            - { type: bool, name: email, title: 'Whether what the caller has not read is also emailed' }
       - name: messageList
         method: GET
         title: List a room's messages, newest first

@@ -53,17 +53,42 @@
           @click="pick(row.roomID)"
           @keydown.enter.prevent="pick(row.roomID)"
           @keydown.space.prevent="pick(row.roomID)"
+          @contextmenu.prevent="openRoomMenu($event, row)"
         >
           <CMessagingRoomTile :room="row.room" />
           <div
             class="room-fade min-w-0 flex-1 overflow-hidden whitespace-nowrap text-sm"
-            :class="row.unread ? 'font-semibold' : 'font-medium'"
+            :class="
+              row.muted
+                ? 'font-normal text-muted-color'
+                : row.unread
+                  ? 'font-semibold'
+                  : 'font-medium'
+            "
             data-testid="messaging-room-title"
           >
             {{ row.title }}
           </div>
+          <i
+            v-if="row.muted"
+            class="pi pi-bell-slash shrink-0 text-xs text-muted-color"
+            role="img"
+            :aria-label="t('messaging.details.notifications.mutedMarker')"
+            v-tooltip.top="{
+              value: t('messaging.details.notifications.mutedMarker'),
+              showDelay: 300,
+            }"
+            data-testid="messaging-room-muted"
+          />
           <span
-            v-if="row.mentioned"
+            v-if="row.muted && row.unread"
+            class="muted-dot shrink-0"
+            role="img"
+            :aria-label="t('messaging.details.notifications.unreadMuted')"
+            data-testid="messaging-room-unread-muted"
+          />
+          <span
+            v-if="row.mentioned && !row.muted"
             class="mention-marker"
             role="img"
             :aria-label="t('messaging.mentions.marker')"
@@ -73,7 +98,7 @@
             @
           </span>
           <CCount
-            v-if="row.unread"
+            v-if="row.unread && !row.muted"
             :value="row.unread > 99 ? '99+' : row.unread"
             tone="attention"
             class="shrink-0"
@@ -81,6 +106,7 @@
           />
         </div>
       </template>
+      <Menu ref="roomMenu" :model="roomMenuItems" :popup="true" data-testid="messaging-room-menu" />
     </div>
 
     <CMessagingNewDialog
@@ -135,12 +161,29 @@ const mentionedRooms = computed(
   () =>
     new Set(
       notifications.notifications
-        .filter((n: any) => !n.readAt && n.chat?.roomID)
+        .filter((n: any) => !n.readAt && n.chat?.roomID && !n.chat.message)
         .map((n: any) => String(n.chat.roomID)),
     ),
 )
 const $Auth = inject<any>('$Auth', null)
 const me = computed(() => String($Auth?.user?.userID || ''))
+
+// A row's own menu, on a right click: mute the conversation or take that back.
+const roomMenu = ref<any>(null)
+const roomMenuItems = ref<any[]>([])
+function openRoomMenu(event: Event, row: { roomID: string; muted: boolean; room: any }) {
+  roomMenuItems.value = [
+    {
+      label: t(`messaging.details.notifications.${row.muted ? 'unmute' : 'mute'}`),
+      icon: row.muted ? 'pi pi-bell' : 'pi pi-bell-slash',
+      command: () =>
+        chat
+          .setNotifications(row.roomID, row.muted ? 'mentions' : 'muted', row.room?.email !== false)
+          .catch(() => {}),
+    },
+  ]
+  roomMenu.value?.show(event)
+}
 
 const newOpen = ref(false)
 const failed = ref(false)
@@ -179,6 +222,7 @@ function rowOf(room: any) {
       roomTitle(room, me.value, users.findByID, t('messaging.list.onlyYou'), locale.value) ||
       t('messaging.list.unnamed'),
     unread: room.unread || 0,
+    muted: room.notify === 'muted',
     mentioned: mentionedRooms.value.has(String(room.roomID)),
     active: String(room.roomID) === chat.activeRoomID,
   }
@@ -234,6 +278,12 @@ function pick(roomID: string) {
 
 /* A room that mentions the person: an outlined @ in the room's colour, before
    the unread count. */
+.muted-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background-color: var(--p-text-muted-color);
+}
 .mention-marker {
   display: inline-flex;
   flex-shrink: 0;

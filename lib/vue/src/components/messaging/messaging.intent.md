@@ -59,7 +59,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   one line of plain text behind its author ("Message deleted" for a deleted
   one), and its unread count. The open row is `aria-current`, and Space
   opens one as Enter does. The count comes after an outlined @ while the person has an
-  unread mention bell for it (`useNotificationsStore`). A link into @Human
+  unread mention bell for it (`useNotificationsStore`; the bell of an
+  ordinary message, `chat.message`, draws no @). A room the person muted
+  greys under a crossed bell, shows a grey dot instead of a count and no @,
+  and a right click on any row offers Mute or Unmute. A link into @Human
   in that line reads as its chip's name, or its kind for something the
   person may not read. New
   conversation opens `CMessagingNewDialog`, and shows only to whoever may
@@ -127,7 +130,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   in the header, one round icon button named Room details or Conversation
   details, pressed and tinted like an open drawer's topbar button while the
   details show; pressing it again closes them. The host's `#actions` keep to
-  the header's end. The details stand beside the conversation as a 440 px
+  the header's end. A muted conversation carries a crossed bell
+  after ⓘ, which opens the details on Notifications. The details stand beside the conversation as a 440 px
   card at its end, the shell's drawers' own width, framed like them (border, rounded corners,
   shadow, a gap to the side and bottom edges and none to the topbar above), and stay open as the reader moves to another
   conversation; with `detailsSwap` (the drawer) they take the conversation's
@@ -167,7 +171,12 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 - `CMessagingRoomPanel.vue` — a conversation's details as a panel, the way
   Element shows a room's, headed like the topbar's sidebars with ⓘ on a soft
   tile in the hue the pressed ⓘ button wears: a summary of its tile and
-  name, then a row for each of its pages — People; @Human in this room,
+  name, then a row for each of its pages — People; Notifications, the
+  reader's own choice for the conversation, named on the row: All messages,
+  Mentions and replies (the start) or Muted as radio cards, and Also email
+  me, a switch held off with a line saying so while the instance sends no
+  such emails; each saves as it is chosen (`setNotifications`), and
+  `showNotifications` opens the page from outside; @Human in this room,
   the assistant that answers here among those the person may run, or the
   instance's default, and whether the room counts its own earlier messages
   (0 to 100), shown only while the server says the reader may set it

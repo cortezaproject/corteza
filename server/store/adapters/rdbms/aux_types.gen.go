@@ -359,6 +359,8 @@ type (
 		Role        string     `db:"role"`
 		LastReadSeq int        `db:"last_read_seq"`
 		LastReadAt  *time.Time `db:"last_read_at"`
+		Notify      string     `db:"notify"`
+		EmailOff    bool       `db:"email_off"`
 		CreatedAt   time.Time  `db:"created_at"`
 	}
 
@@ -2769,6 +2771,8 @@ func (aux *auxChatMember) encode(res *systemType.ChatMember) (_ error) {
 	aux.Role = res.Role
 	aux.LastReadSeq = res.LastReadSeq
 	aux.LastReadAt = res.LastReadAt
+	aux.Notify = res.Notify
+	aux.EmailOff = res.EmailOff
 	aux.CreatedAt = res.CreatedAt
 	return
 }
@@ -2783,6 +2787,8 @@ func (aux auxChatMember) decode() (res *systemType.ChatMember, _ error) {
 	res.Role = aux.Role
 	res.LastReadSeq = aux.LastReadSeq
 	res.LastReadAt = aux.LastReadAt
+	res.Notify = aux.Notify
+	res.EmailOff = aux.EmailOff
 	res.CreatedAt = aux.CreatedAt
 	return
 }
@@ -2797,6 +2803,8 @@ func (aux *auxChatMember) scan(row scanner) error {
 		&aux.Role,
 		&aux.LastReadSeq,
 		&aux.LastReadAt,
+		&aux.Notify,
+		&aux.EmailOff,
 		&aux.CreatedAt,
 	)
 }

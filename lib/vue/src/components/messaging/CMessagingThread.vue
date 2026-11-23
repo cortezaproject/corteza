@@ -83,6 +83,23 @@
           data-testid="messaging-details"
           @click="detailsOpen = !detailsOpen"
         />
+        <!-- A muted conversation says so beside its name, and leads to the choice -->
+        <Button
+          v-if="room?.notify === 'muted'"
+          icon="pi pi-bell-slash"
+          severity="secondary"
+          variant="text"
+          rounded
+          size="small"
+          class="!w-8 !h-8 shrink-0"
+          :aria-label="t('messaging.details.notifications.mutedMarker')"
+          v-tooltip.bottom="{
+            value: t('messaging.details.notifications.mutedMarker'),
+            showDelay: 300,
+          }"
+          data-testid="messaging-muted"
+          @click="openNotifications"
+        />
         <div v-if="$slots.actions" class="ms-auto flex shrink-0 items-center gap-1">
           <slot name="actions" />
         </div>
@@ -568,6 +585,7 @@
         "
       >
         <CMessagingRoomPanel
+          ref="detailsPanel"
           :roomID="roomID"
           :title="title"
           :swap="detailsSwap"
@@ -780,6 +798,12 @@ const inactiveNotice = computed(() => {
 const agentKind = RESOURCE_KINDS['system:agent']
 
 const detailsOpen = ref(false)
+const detailsPanel = ref<any>(null)
+// Opens the details on how the conversation reaches the reader.
+function openNotifications() {
+  detailsOpen.value = true
+  nextTick(() => detailsPanel.value?.showNotifications?.())
+}
 const newOpen = ref(false)
 const detailsLabel = computed(() =>
   t(direct.value ? 'messaging.details.directTitle' : 'messaging.details.roomTitle'),

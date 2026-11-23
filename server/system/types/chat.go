@@ -80,6 +80,14 @@ type (
 		ReadReceipts bool         `json:"readReceipts"`
 		LastMessage  *ChatMessage `json:"lastMessage,omitempty"`
 
+		// How loudly the room reaches the viewer: all, muted, or empty for
+		// mentions and replies only.
+		Notify string `json:"notify"`
+		// The viewer's unread bells from the room are also emailed.
+		Email bool `json:"email"`
+		// The instance sends such emails at all.
+		EmailsOn bool `json:"emailsOn"`
+
 		// Renames the room and changes its icon.
 		CanUpdate bool `json:"canUpdate"`
 		// Adds people and removes members; an owner removes anyone.
@@ -124,6 +132,11 @@ const (
 	ChatMemberOwner     = "owner"
 	ChatMemberModerator = "moderator"
 	ChatMemberMember    = "member"
+
+	// How loudly a room reaches one of its people; empty is mentions and
+	// replies only.
+	ChatNotifyAll   = "all"
+	ChatNotifyMuted = "muted"
 
 	// The most people a private conversation holds.
 	ChatDirectMaxMembers = 8

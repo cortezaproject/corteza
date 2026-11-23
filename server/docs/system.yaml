@@ -3822,6 +3822,41 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/chat/rooms/{roomID}/notifications:
+        put:
+            operationId: chat.notifications
+            summary: Choose how loudly a room reaches the caller, and whether its bells are also emailed
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                email:
+                                    type: boolean
+                                    description: Whether what the caller has not read is also emailed
+                                level:
+                                    type: string
+                                    description: all, mentions or muted
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat/rooms/{roomID}/read:
         post:
             operationId: chat.read

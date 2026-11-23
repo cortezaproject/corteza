@@ -59,6 +59,22 @@ chat_member: {
 				storeIdent: "last_read_at"
 				json: {field: "lastReadAt", omitEmpty: true}
 			}
+			// How loudly the room reaches this person: all, muted, or empty for
+			// mentions and replies only.
+			notify: {
+				goType: "string"
+				dal: {type: "Text", length: 16}
+				json: {field: "notify", omitEmpty: true}
+			}
+			// Keeps this room's bells out of the person's email.
+			email_off: {
+				ident:      "emailOff"
+				expIdent:   "EmailOff"
+				goType:     "bool"
+				storeIdent: "email_off"
+				dal: {type: "Boolean", default: false}
+				json: {field: "emailOff", omitEmpty: true}
+			}
 			created_at: schema.SortableTimestampNowField
 		}
 

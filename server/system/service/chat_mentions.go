@@ -80,50 +80,87 @@ func noteMentioned(m *types.ChatMessage, fresh []uint64, everyone bool) {
 }
 
 // tellMentioned rings the bell of each person m newly mentions who can sign
-// in, and queues
-// the mention email while mention emails are on. The bell is the room's to
-// give, so it is written here rather than through the notification service,
-// which lets people notify only those they may assign. The person replied
-// to, replied, is told it was a reply.
+// in and has not muted the room, and queues the mention email for those who
+// take the room's emails, while mention emails are on. The bell is the
+// room's to give, so it is written here rather than through the notification
+// service, which lets people notify only those they may assign. The person
+// replied to, replied, is told it was a reply.
 func (svc *chat) tellMentioned(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage, to []uint64, everyone bool, replied uint64) {
 	if len(to) == 0 || r == nil || m == nil {
 		return
 	}
+	people, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{r.ID}})
+	if err != nil {
+		svc.logMentionNotice(m, err)
+		return
+	}
+	author, place := svc.bellNames(ctx, r, m)
+	title := fmt.Sprintf("%s mentioned you in %s", author, place)
+	if everyone {
+		title = fmt.Sprintf("%s mentioned everyone in %s", author, place)
+	}
+	svc.ring(ctx, r, m, people, to, false, func(id uint64) string {
+		if id == replied {
+			return fmt.Sprintf("%s replied to you in %s", author, place)
+		}
+		return title
+	})
+}
+
+// tellListening rings the bell of each of people who asked for all of the
+// room's messages, but for the author and those told already, a mention's
+// bell being theirs.
+func (svc *chat) tellListening(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage, people types.ChatMemberSet, told []uint64) {
+	if r == nil || m == nil {
+		return
+	}
+	var to []uint64
+	for _, p := range people {
+		if p.Notify == types.ChatNotifyAll && p.UserID != m.CreatedBy && !slices.Contains(told, p.UserID) {
+			to = append(to, p.UserID)
+		}
+	}
+	if len(to) == 0 {
+		return
+	}
+	author, place := svc.bellNames(ctx, r, m)
+	title := fmt.Sprintf("%s wrote in %s", author, place)
+	svc.ring(ctx, r, m, people, to, true, func(uint64) string { return title })
+}
+
+// bellNames are who wrote m and where, as a bell's title says them.
+func (svc *chat) bellNames(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage) (author, place string) {
+	author = "Someone"
+	if names, err := monitoringActorNames(ctx, svc.store, map[uint64]bool{m.CreatedBy: true}); err != nil {
+		svc.logMentionNotice(m, err)
+	} else if name := names[strconv.FormatUint(m.CreatedBy, 10)]; name != "" {
+		author = name
+	}
+	place = "a private conversation"
+	if r.Kind != types.ChatRoomKindDirect {
+		place = r.Name
+	}
+	return author, place
+}
+
+// ring writes m's bell for each of to who can sign in and has not muted the
+// room, titled by title, and queues its email for those who take the room's
+// emails while mention emails are on. message marks the bell of an ordinary
+// message.
+func (svc *chat) ring(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage, people types.ChatMemberSet, to []uint64, message bool, title func(uint64) string) {
 	// a deleted or suspended person is told nothing
 	to, err := svc.reachable(ctx, to)
 	if err != nil {
 		svc.logMentionNotice(m, err)
 		return
 	}
-	if len(to) == 0 {
-		return
-	}
-
-	names, err := monitoringActorNames(ctx, svc.store, map[uint64]bool{m.CreatedBy: true})
-	if err != nil {
-		svc.logMentionNotice(m, err)
-		return
-	}
-	author := names[strconv.FormatUint(m.CreatedBy, 10)]
-	if author == "" {
-		author = "Someone"
-	}
-
-	place := "a private conversation"
-	if r.Kind != types.ChatRoomKindDirect {
-		place = r.Name
-	}
-	title := fmt.Sprintf("%s mentioned you in %s", author, place)
-	if everyone {
-		title = fmt.Sprintf("%s mentioned everyone in %s", author, place)
-	}
 	excerpt := excerptOf(mention.PlainText(m.Body))
 	emailed := svc.settings == nil || !svc.settings.Notification.MentionEmailsDisabled
 
 	for _, id := range to {
-		title := title
-		if id == replied {
-			title = fmt.Sprintf("%s replied to you in %s", author, place)
+		member := people.FindByUserID(id)
+		if member != nil && member.Notify == types.ChatNotifyMuted {
+			continue
 		}
 		n := &types.Notification{
 			ID:        nextID(),
@@ -134,14 +171,14 @@ func (svc *chat) tellMentioned(ctx context.Context, r *types.ChatRoom, m *types.
 			CreatedAt: *now(),
 			Config: types.NotificationConfig{
 				Simple: types.SimpleNotificationConfig{
-					Title:       title,
+					Title:       title(id),
 					Description: excerpt,
 					Link:        weburl.MessagingRoom(r.ID),
 				},
-				Chat: types.ChatNotificationConfig{RoomID: r.ID, MessageID: m.ID, Seq: m.Seq},
+				Chat: types.ChatNotificationConfig{RoomID: r.ID, MessageID: m.ID, Seq: m.Seq, Message: message},
 			},
 		}
-		if emailed {
+		if emailed && (member == nil || !member.EmailOff) {
 			due := MentionEmailDue(n.CreatedAt)
 			n.EmailDueAt = &due
 		}

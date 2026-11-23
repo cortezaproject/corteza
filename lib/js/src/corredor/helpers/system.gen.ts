@@ -1965,6 +1965,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatMemberRole(args, extra)
   }
 
+  // Choose how loudly a room reaches the caller, and whether its bells are also emailed
+  async chatNotifications(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatNotifications(args, extra)
+  }
+
   // List a room's messages, newest first
   async chatMessageList(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'roomID')

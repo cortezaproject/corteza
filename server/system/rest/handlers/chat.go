@@ -27,6 +27,7 @@ type (
 		MemberAdd(context.Context, *request.ChatMemberAdd) (interface{}, error)
 		MemberRemove(context.Context, *request.ChatMemberRemove) (interface{}, error)
 		MemberRole(context.Context, *request.ChatMemberRole) (interface{}, error)
+		Notifications(context.Context, *request.ChatNotifications) (interface{}, error)
 		MessageList(context.Context, *request.ChatMessageList) (interface{}, error)
 		MessageCreate(context.Context, *request.ChatMessageCreate) (interface{}, error)
 		MessageUpdate(context.Context, *request.ChatMessageUpdate) (interface{}, error)
@@ -52,6 +53,7 @@ type (
 		MemberAdd          func(http.ResponseWriter, *http.Request)
 		MemberRemove       func(http.ResponseWriter, *http.Request)
 		MemberRole         func(http.ResponseWriter, *http.Request)
+		Notifications      func(http.ResponseWriter, *http.Request)
 		MessageList        func(http.ResponseWriter, *http.Request)
 		MessageCreate      func(http.ResponseWriter, *http.Request)
 		MessageUpdate      func(http.ResponseWriter, *http.Request)
@@ -191,6 +193,22 @@ func NewChat(h ChatAPI) *Chat {
 			}
 
 			value, err := h.MemberRole(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Notifications: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatNotifications()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Notifications(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -420,6 +438,7 @@ func (h Chat) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.H
 		r.Post("/chat/rooms/{roomID}/members", h.MemberAdd)
 		r.Delete("/chat/rooms/{roomID}/members/{userID}", h.MemberRemove)
 		r.Patch("/chat/rooms/{roomID}/members/{userID}", h.MemberRole)
+		r.Put("/chat/rooms/{roomID}/notifications", h.Notifications)
 		r.Get("/chat/rooms/{roomID}/messages", h.MessageList)
 		r.Post("/chat/rooms/{roomID}/messages", h.MessageCreate)
 		r.Put("/chat/rooms/{roomID}/messages/{messageID}", h.MessageUpdate)

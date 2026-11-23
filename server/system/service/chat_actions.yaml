@@ -143,6 +143,10 @@ errors:
     message: "a person in a room is an owner, a moderator or a member"
     severity: warning
 
+  - error: invalidNotify
+    message: "a room reaches a person with all its messages, with mentions only, or not at all"
+    severity: warning
+
   - error: roomNameFixed
     message: "rooms on this instance keep the name and icon they were started with"
     severity: warning
