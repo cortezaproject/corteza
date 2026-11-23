@@ -189,6 +189,7 @@ export function useSegmentForm(options: {
               isReference,
               referenceLabel,
               referenceReadonly: !!element.input.context?.referenceReadonly,
+              referenceTypes: element.input.context?.referenceTypes || [],
               options: inputOptions,
               isAggregate: isAgg,
               advanced: element.input.advanced || false,

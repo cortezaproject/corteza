@@ -113,3 +113,12 @@ func Send(message *gomail.Message, dd ...Dialer) (err error) {
 func IsValidAddress(addr string) bool {
 	return addressCheck.MatchString(addr)
 }
+
+// UseDialer makes Send deliver through d in place of the configured dialer,
+// until the returned func puts the configured one back. For tests that capture
+// outgoing mail.
+func UseDialer(d Dialer) (restore func()) {
+	prev, prevErr := defaultDialer, defaultDialerError
+	defaultDialer, defaultDialerError = d, nil
+	return func() { defaultDialer, defaultDialerError = prev, prevErr }
+}

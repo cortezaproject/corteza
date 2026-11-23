@@ -309,7 +309,15 @@ function onToggleReference(payload) {
   // If selecting a reference for an entire array argument, use param.types.
   // If selecting a reference for a single ELEMENT (target is defined), prefer the
   // declared row types when provided (e.g. WorkflowInputMap), else fall back to Any.
-  const expectedTypes = target ? (rowTypes?.length ? rowTypes : ['Any']) : param?.types || ['Any']
+  // A whole argument whose input narrows its reference types (e.g. only rendered
+  // documents) offers just those.
+  const expectedTypes = target
+    ? rowTypes?.length
+      ? rowTypes
+      : ['Any']
+    : rowTypes?.length
+      ? rowTypes
+      : param?.types || ['Any']
 
   emit('toggleReference', {
     name: argumentName,

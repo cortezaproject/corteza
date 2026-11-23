@@ -1,6 +1,7 @@
 package automation
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"strings"
@@ -8,8 +9,10 @@ import (
 
 	atypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/expr"
+	"github.com/crusttech/human/server/pkg/mail"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
+	gomail "gopkg.in/mail.v2"
 )
 
 type fakeTemplateService struct {
@@ -184,4 +187,175 @@ func TestNgTemplatesHandler_SendFromTemplateRequired(t *testing.T) {
 	}
 
 	require.ElementsMatch(t, []string{"template", "to"}, required)
+}
+
+// Attachment Content is an "Attach a document from an earlier step" input: picked
+// from the results panel, offering only rendered documents, and never hidden, so a
+// saved value can be seen and removed. Attachment Name stays a parameter only.
+func TestNgTemplatesHandler_SendFromTemplateAttachesDocumentFromEarlierStep(t *testing.T) {
+	req := require.New(t)
+
+	fn := (ngTemplatesHandler{}).SendFromTemplate()
+
+	var inputs = map[string]atypes.SectionElementInput{}
+	for _, seg := range fn.Segments {
+		for _, sec := range seg.Sections {
+			for _, el := range sec.Elements {
+				inputs[el.Input.Argument] = el.Input
+			}
+		}
+	}
+
+	attach := inputs["attach"]
+	req.Equal("DocumentReference", attach.Type, "a document is picked, never typed")
+	req.False(attach.Hidden, "a saved attachment stays visible and removable")
+	req.True(attach.Context.ReferenceReadonly)
+	req.Equal([]string{"RenderedDocument"}, attach.Context.ReferenceTypes, "only results that carry a name and type")
+	req.True(inputs["attachName"].Hidden, "the name comes from the document")
+	req.False(inputs["attachment"].Hidden, "Attach Files stays")
+
+	for _, p := range fn.Parameters {
+		if p.ArgumentName == "attach" {
+			req.Contains(p.Types, "RenderedDocument", "a rendered document can be bound")
+			req.Contains(p.Types, "String", "API/MCP steps can still send typed content")
+		}
+	}
+}
+
+// Render Template's document result can be attached as it is: it gives its
+// content, its own filename and its content type.
+func TestRenderedDocument_IsAttachableDocument(t *testing.T) {
+	req := require.New(t)
+
+	var doc interface{} = &renderedDocument{Document: strings.NewReader("%PDF-1.4"), Name: "invoice.pdf", Type: "application/pdf"}
+	att, ok := doc.(mail.Document)
+	req.True(ok, "a rendered document must be attachable")
+
+	content, name, ctype := att.AttachmentContent()
+	raw, _ := io.ReadAll(content)
+	req.Equal("%PDF-1.4", string(raw))
+	req.Equal("invoice.pdf", name)
+	req.Equal("application/pdf", ctype)
+}
+
+// captureDialer collects the messages a step sends instead of delivering them.
+type captureDialer struct{ sent []*gomail.Message }
+
+func (d *captureDialer) DialAndSend(mm ...*gomail.Message) error {
+	d.sent = append(d.sent, mm...)
+	return nil
+}
+
+// sentAttachments is the filename of every attachment in the message.
+func sentAttachments(t *testing.T, msg *gomail.Message) []string {
+	t.Helper()
+	var buf bytes.Buffer
+	_, err := msg.WriteTo(&buf)
+	require.NoError(t, err)
+
+	var names []string
+	for _, line := range strings.Split(buf.String(), "\r\n") {
+		if i := strings.Index(line, `attachment; filename="`); i >= 0 {
+			rest := line[i+len(`attachment; filename="`):]
+			names = append(names, rest[:strings.IndexByte(rest, '"')])
+		}
+	}
+	return names
+}
+
+// runSendFromTemplate runs Send Email from Template with an HTML body passed in
+// as a rendered document, and returns the attachments of the one message sent.
+func runSendFromTemplate(t *testing.T, args map[string]interface{}) []string {
+	t.Helper()
+	req := require.New(t)
+
+	d := &captureDialer{}
+	defer mail.UseDialer(d)()
+
+	body := expr.Must(NewRenderedDocument(&renderedDocument{Document: strings.NewReader("<p>Hello</p>"), Name: "body", Type: "text/html"}))
+	args["template"] = body
+	args["to"] = "ada@example.com"
+	in, err := expr.NewVars(args)
+	req.NoError(err)
+
+	_, err = (ngTemplatesHandler{}).SendFromTemplate().Handler(context.Background(), in)
+	req.NoError(err)
+	req.Len(d.sent, 1)
+	return sentAttachments(t, d.sent[0])
+}
+
+// Attachment content is sent under the name the step gives it.
+func TestNgTemplatesHandler_SendFromTemplateAttachesContentUnderItsName(t *testing.T) {
+	require.Equal(t, []string{"note.txt"},
+		runSendFromTemplate(t, map[string]interface{}{"attach": "hello", "attachName": "note.txt"}))
+}
+
+// The same rendered document can be attached more than once, as when a loop
+// sends it to several recipients: each attachment carries the whole document.
+func TestRenderedDocument_AttachesTheSameDocumentTwice(t *testing.T) {
+	req := require.New(t)
+
+	doc := &renderedDocument{Document: bytes.NewReader([]byte("%PDF-1.4 invoice")), Name: "invoice.pdf", Type: "application/pdf"}
+
+	for i := 0; i < 2; i++ {
+		content, _, _ := doc.AttachmentContent()
+		raw, err := io.ReadAll(content)
+		req.NoError(err)
+		req.Equal("%PDF-1.4 invoice", string(raw), "attachment %d carries the whole document", i+1)
+	}
+
+	first, second := gomail.NewMessage(), gomail.NewMessage()
+	req.True(mail.AttachContent(first, doc, ""), "first email attaches the document")
+	req.True(mail.AttachContent(second, doc, ""), "second email attaches it too")
+}
+
+// A rendered document whose reader cannot seek is still attachable more than once.
+func TestRenderedDocument_AttachesAnUnseekableDocumentTwice(t *testing.T) {
+	req := require.New(t)
+
+	doc := &renderedDocument{Document: io.MultiReader(strings.NewReader("%PDF-1.4 invoice")), Name: "invoice.pdf", Type: "application/pdf"}
+
+	for i := 0; i < 2; i++ {
+		content, _, _ := doc.AttachmentContent()
+		raw, err := io.ReadAll(content)
+		req.NoError(err)
+		req.Equal("%PDF-1.4 invoice", string(raw), "attachment %d carries the whole document", i+1)
+	}
+}
+
+// A rendered document passed in as the template sends whole every time, as
+// when a loop sends it to several recipients.
+func TestNgTemplatesHandler_SendFromTemplateSendsTheSameDocumentTwice(t *testing.T) {
+	req := require.New(t)
+
+	d := &captureDialer{}
+	defer mail.UseDialer(d)()
+
+	doc := expr.Must(NewRenderedDocument(&renderedDocument{Document: bytes.NewReader([]byte("%PDF-1.4 invoice")), Name: "invoice.pdf", Type: "application/pdf"}))
+	fn := (ngTemplatesHandler{}).SendFromTemplate()
+
+	for _, to := range []string{"ada@example.com", "bob@example.com"} {
+		in, err := expr.NewVars(map[string]interface{}{"template": doc, "to": to})
+		req.NoError(err)
+		_, err = fn.Handler(context.Background(), in)
+		req.NoError(err)
+	}
+
+	req.Len(d.sent, 2)
+	for i, msg := range d.sent {
+		req.Equal([]string{"invoice.pdf"}, sentAttachments(t, msg), "email %d carries the document", i+1)
+	}
+}
+
+// Reading a rendered document as text leaves it whole for the next reader.
+func TestRenderedDocument_StringLeavesTheDocumentWhole(t *testing.T) {
+	req := require.New(t)
+
+	doc := &renderedDocument{Document: bytes.NewReader([]byte("<p>Hi</p>")), Name: "body", Type: "text/html"}
+	req.Equal("<p>Hi</p>", doc.String())
+
+	content, _, _ := doc.AttachmentContent()
+	raw, _ := io.ReadAll(content)
+	req.Equal("<p>Hi</p>", string(raw))
+	req.Equal("<p>Hi</p>", doc.String())
 }

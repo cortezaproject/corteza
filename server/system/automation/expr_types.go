@@ -1,6 +1,7 @@
 package automation
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -21,6 +22,35 @@ type (
 		Type     string
 	}
 )
+
+// AttachmentContent is the rendered document as an email attachment.
+func (d *renderedDocument) AttachmentContent() (io.Reader, string, string) {
+	return d.content(), d.Name, d.Type
+}
+
+// content is the document's reader rewound to its start, so the same document
+// can be read whole more than once (attached to every email a loop sends). A
+// reader that cannot seek is read into memory once and kept as one that can.
+func (d *renderedDocument) content() io.Reader {
+	if d.Document == nil {
+		return nil
+	}
+
+	s, ok := d.Document.(io.Seeker)
+	if !ok {
+		raw, err := io.ReadAll(d.Document)
+		if err != nil {
+			return bytes.NewReader(nil)
+		}
+		r := bytes.NewReader(raw)
+		d.Document, s = r, r
+	}
+
+	if _, err := s.Seek(0, io.SeekStart); err != nil {
+		return bytes.NewReader(nil)
+	}
+	return d.Document
+}
 
 func CastToUser(val interface{}) (out *types.User, err error) {
 	switch val := val.(type) {
@@ -350,7 +380,7 @@ func CastToQueueMessage(val interface{}) (out *types.QueueMessage, err error) {
 }
 
 func (doc renderedDocument) String() string {
-	aux, _ := ioutil.ReadAll(doc.Document)
+	aux, _ := ioutil.ReadAll((&doc).content())
 	return string(aux)
 }
 

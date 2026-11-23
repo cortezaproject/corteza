@@ -4,9 +4,6 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"mime"
-	"net/http"
-	"path/filepath"
 	"strings"
 
 	atypes "github.com/crusttech/human/server/automation/types"
@@ -42,7 +39,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 			{ArgumentName: "replyTo", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Reply-To Address"}},
 			{ArgumentName: "from", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "From Address"}},
 			{ArgumentName: "subject", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Subject"}},
-			{ArgumentName: "attach", Types: []string{"Reader", "String"}, Meta: &atypes.ParamMeta{Label: "Attachment Content"}},
+			{ArgumentName: "attach", Types: []string{"RenderedDocument", "Reader", "String"}, Meta: &atypes.ParamMeta{Label: "Attachment Content"}},
 			{ArgumentName: "attachName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Name"}},
 			{ArgumentName: "attachment", Types: []string{"String", "Attachment"}, Meta: &atypes.ParamMeta{Label: "Attachment Files"}},
 		},
@@ -58,8 +55,9 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Reply-To", Argument: "replyTo"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "From", Argument: "from"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Subject", Argument: "subject"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Content", Argument: "attach"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Name", Argument: "attachName"}},
+					{Input: atypes.SectionElementInput{Type: "DocumentReference", Label: "Attach a document from an earlier step", Argument: "attach", Context: atypes.SectionElementInputContext{ReferenceReadonly: true, ReferenceTypes: []string{"RenderedDocument"}}}},
+					// The name comes from the attached document; set only by API/MCP-built steps.
+					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Name", Argument: "attachName", Hidden: true}},
 					{Input: atypes.SectionElementInput{Type: "AttachmentUpload", Label: "Attach Files", Argument: "attachment"}},
 				},
 			}},
@@ -100,13 +98,16 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 			var (
 				attachName string
 				attach     io.Reader
+				attachDoc  mail.Document
 			)
 			if in.Has("attachName") {
 				attachName, _ = expr.CastToString(expr.Must(expr.Select(in, "attachName")).Get())
 			}
 			if in.Has("attach") {
 				v := expr.Must(expr.Select(in, "attach"))
-				if r, ok := v.Get().(io.Reader); ok {
+				if d, ok := v.Get().(mail.Document); ok {
+					attachDoc = d
+				} else if r, ok := v.Get().(io.Reader); ok {
 					attach = r
 				} else if s, e := expr.CastToString(v.Get()); e == nil && s != "" {
 					attach = strings.NewReader(s)
@@ -134,8 +135,11 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 			// send attaches the uploaded files, then sends — every exit below
 			// goes through it so uploads land whichever body path is taken.
 			send := func(msg *gomail.Message) error {
+				if attachDoc != nil {
+					mail.AttachContent(msg, attachDoc, "")
+				}
 				for _, u := range uploads {
-					attachDocument(msg, u.name, "", u.r)
+					mail.AttachDocument(msg, u.name, "", u.r)
 				}
 				return mail.Send(msg)
 			}
@@ -148,7 +152,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 			if in.Has("template") {
 				tpl := expr.Must(expr.Select(in, "template"))
 				if rd, cerr := CastToRenderedDocument(tpl.Get()); cerr == nil && rd != nil && rd.Document != nil {
-					raw, rerr := io.ReadAll(rd.Document)
+					raw, rerr := io.ReadAll(rd.content())
 					if rerr != nil {
 						return nil, rerr
 					}
@@ -156,7 +160,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 						return nil, send(buildEmail(string(raw), headers, attachName, attach))
 					}
 					msg := buildEmail("", headers, attachName, attach)
-					attachDocument(msg, rd.Name, rd.Type, bytes.NewReader(raw))
+					mail.AttachDocument(msg, rd.Name, rd.Type, bytes.NewReader(raw))
 					return nil, send(msg)
 				}
 
@@ -205,46 +209,6 @@ func isInlineType(ct string) bool {
 	return ct == "" || strings.HasPrefix(ct, "text/html") || strings.HasPrefix(ct, "text/plain")
 }
 
-// attachDocument attaches a reader with a real content type and a matching
-// filename extension, so clients open it as its true kind instead of a generic
-// binary blob. The content type is sniffed from the bytes when not known.
-func attachDocument(msg *gomail.Message, name, contentType string, r io.Reader) {
-	data, err := io.ReadAll(r)
-	if err != nil {
-		return
-	}
-
-	if strings.TrimSpace(contentType) == "" {
-		contentType = http.DetectContentType(data)
-	}
-
-	if name == "" {
-		name = "attachment"
-	}
-	name = withExtension(name, contentType)
-
-	msg.AttachReader(name, bytes.NewReader(data))
-}
-
-// withExtension gives a filename an extension matching its content type when it
-// lacks one, so the recipient sees e.g. document.pdf rather than document.
-func withExtension(name, contentType string) string {
-	if filepath.Ext(name) != "" {
-		return name
-	}
-
-	mt := contentType
-	if i := strings.IndexByte(mt, ';'); i >= 0 {
-		mt = mt[:i]
-	}
-
-	if exts, _ := mime.ExtensionsByType(strings.TrimSpace(mt)); len(exts) > 0 {
-		return name + exts[0]
-	}
-
-	return name
-}
-
 // buildEmail assembles the message from body HTML, deriving a plain alternative
 // for clients that do not render HTML.
 func buildEmail(htmlStr string, headers map[string]string, attachName string, attach io.Reader) *gomail.Message {
@@ -264,7 +228,7 @@ func buildEmail(htmlStr string, headers map[string]string, attachName string, at
 	}
 
 	if attach != nil {
-		attachDocument(msg, attachName, "", attach)
+		mail.AttachDocument(msg, attachName, "", attach)
 	}
 
 	return msg

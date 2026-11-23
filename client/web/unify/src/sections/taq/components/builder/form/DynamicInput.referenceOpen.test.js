@@ -33,6 +33,14 @@ describe('DynamicInput reference panel', () => {
     expect(wrapper.emitted('toggleReference')).toEqual([['template'], ['template']])
   })
 
+  it("opens narrowed to the input's reference types when it has some", async () => {
+    const wrapper = mountInput({ argument: 'attach', referenceTypes: ['RenderedDocument'] })
+    await wrapper.find('.picker').trigger('click')
+    expect(wrapper.emitted('toggleReference')).toEqual([
+      [{ argument: 'attach', types: ['RenderedDocument'] }],
+    ])
+  })
+
   it('stays shut for an aggregate input, which references per row', async () => {
     const wrapper = mountInput({ aggregate: true, type: 'TemplateVariables' })
     await wrapper.find('.picker').trigger('click')

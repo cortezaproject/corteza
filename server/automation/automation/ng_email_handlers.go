@@ -23,6 +23,18 @@ type (
 	}
 )
 
+// attachDocumentInput attaches a file made by an earlier step, picked from its
+// results; typed content saved on an older step shows here too.
+var attachDocumentInput = atypes.SectionElementInput{
+	Type:     "DocumentReference",
+	Label:    "Attach a document from an earlier step",
+	Argument: "attach",
+	Context: atypes.SectionElementInputContext{
+		ReferenceReadonly: true,
+		ReferenceTypes:    []string{"RenderedDocument"},
+	},
+}
+
 func NgEmailHandler(reg ngEmailConstructSvc) *ngEmailHandler {
 	h := &ngEmailHandler{reg: reg}
 	h.register()
@@ -56,7 +68,7 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 			{ArgumentName: "html", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Body"}},
 			{ArgumentName: "plain", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Plain Body"}},
 			{ArgumentName: "headers", Types: []string{"KVV"}, Meta: &atypes.ParamMeta{Label: "Custom Headers (KVV)"}},
-			{ArgumentName: "attach", Types: []string{"Reader", "String"}, Meta: &atypes.ParamMeta{Label: "Attachment Content"}},
+			{ArgumentName: "attach", Types: []string{"RenderedDocument", "Reader", "String"}, Meta: &atypes.ParamMeta{Label: "Attachment Content"}},
 			{ArgumentName: "attachName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Name"}},
 			{ArgumentName: "attachment", Types: []string{"String", "Attachment"}, Meta: &atypes.ParamMeta{Label: "Attachment Files"}},
 			{ArgumentName: "embed", Types: []string{"Reader"}, Meta: &atypes.ParamMeta{Label: "Embed Content"}},
@@ -76,8 +88,9 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Custom Headers (KVV)", Argument: "headers"}},
 					{Input: atypes.SectionElementInput{Type: "RichText", Label: "Body", Argument: "html"}},
 					{Input: atypes.SectionElementInput{Type: "AttachmentUpload", Label: "Attach Files", Argument: "attachment"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Content", Argument: "attach"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Name", Argument: "attachName"}},
+					{Input: attachDocumentInput},
+					// The name comes from the attached document; set only by API/MCP-built steps.
+					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Name", Argument: "attachName", Hidden: true}},
 					// Hidden to keep the step simple; uncomment to bring back.
 					// {Input: atypes.SectionElementInput{Type: "Expression", Label: "Embed Content", Argument: "embed"}},
 					// {Input: atypes.SectionElementInput{Type: "Expression", Label: "Embed Name", Argument: "embedName"}},
@@ -190,12 +203,7 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 				}
 
 				if in.Has("attach") {
-					v := expr.Must(expr.Select(in, "attach"))
-					if r, ok := v.Get().(io.Reader); ok {
-						msg.AttachReader(attachName, r)
-					} else if s, err := expr.CastToString(v.Get()); err == nil && s != "" {
-						msg.AttachReader(attachName, strings.NewReader(s))
-					}
+					mail.AttachContent(msg, expr.Must(expr.Select(in, "attach")).Get(), attachName)
 				}
 
 				// Uploaded files are referenced by a comma-separated list of
