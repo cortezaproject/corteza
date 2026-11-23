@@ -72,7 +72,7 @@ var systemUserFields = map[string]bool{"ownedBy": true, "createdBy": true, "upda
 func (svc record) parseRefPath(ctx context.Context, m *types.Module, raw string, userTargets map[string]bool, mods map[uint64]*types.Module) (*refPath, error) {
 	name, target, ok := strings.Cut(raw, ".")
 	if !ok || name == "" || target == "" || strings.Contains(target, ".") {
-		return nil, errors.InvalidData("%q is not a reference path; expected <field>.<field>", raw)
+		return nil, errors.InvalidData("%q is not a reference path; expand takes <field>.<field>: a Record or User field of this module, then the field to read from what it points at", raw)
 	}
 
 	p := &refPath{raw: raw, target: target}
