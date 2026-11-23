@@ -101,6 +101,7 @@ test.describe.serial('Project packages', () => {
 
     // the version menu no longer exports; More options does
     await byTestId(page, 'version-picker').click()
+    await expect(byTestId(page, 'version-v1')).toBeVisible()
     await expect(page.locator('[data-test-id="version-export"]')).toHaveCount(0)
     await page.keyboard.press('Escape')
 
