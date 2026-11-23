@@ -61,60 +61,6 @@ func fill(opt interface{}) {
 	}
 }
 
-func guessHostname() string {
-	// All env keys we'll check, first that has any value set, will be used as hostname
-	candidates := []string{
-		os.Getenv("DOMAIN"),
-		os.Getenv("LETSENCRYPT_HOST"),
-		os.Getenv("VIRTUAL_HOST"),
-		os.Getenv("HOSTNAME"),
-		os.Getenv("HOST"),
-	}
-
-	for _, host := range candidates {
-		if len(host) > 0 {
-			return host
-		}
-	}
-
-	return "local.cortezaproject.org"
-}
-
-// returns path prefix
-func pathPrefix(pp ...string) string {
-	return CleanBase(append([]string{EnvString("HTTP_BASE_URL", "")}, pp...)...)
-}
-
-// will return base URL with domain and prefix path
-func fullURL(pp ...string) string {
-	var (
-		full string
-		host = guessHostname()
-	)
-
-	if strings.Contains(host, "local.") || strings.Contains(host, "localhost") || !isSecure() {
-		full = "http://" + host
-	} else {
-		full = "https://" + host
-	}
-
-	if pfix := pathPrefix(pp...); pfix != "" {
-		return full + pfix
-	}
-
-	return full
-}
-
-// Checks value of HTTP_SSL_TERMINATED and fallbacks to checking existence of LETSENCRYPT_HOST
-// to determinate we are behind a SSL termination infrastructure
-func isSecure() bool {
-	var _, is = os.LookupEnv("LETSENCRYPT_HOST")
-
-	// We're accessing to HTTP_SSL_TERMINATED directly here and not via HttpServerOpt.SslTerminated
-	// because we need to get to this value early and directly
-	return EnvBool("HTTP_SSL_TERMINATED", is)
-}
-
 // Path joins all parts with / and prefixes result (if not empty) with /
 func CleanBase(pp ...string) string {
 	//if p := strings.Trim(path.Join(pp...), "/"); p != "" {
