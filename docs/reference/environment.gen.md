@@ -279,7 +279,7 @@ Username for the metrics endpoint.
 
 Is SSL termination enabled in ingres, proxy or load balancer that is in front of @Human?
 By default, @Human checks for presence of LETSENCRYPT_HOST environmental variable.
-This DOES NOT enable SSL termination in Corteza!
+This DOES NOT enable SSL termination in @Human!
 
 ### `HTTP_ERROR_TRACING` {#HTTP_ERROR_TRACING}
 

@@ -127,7 +127,7 @@ HTTPServer: schema.#optionsGroup & {
 			description: """
 				Is SSL termination enabled in ingres, proxy or load balancer that is in front of @Human?
 				By default, @Human checks for presence of LETSENCRYPT_HOST environmental variable.
-				This DOES NOT enable SSL termination in Corteza!
+				This DOES NOT enable SSL termination in @Human!
 				"""
 			env: "HTTP_SSL_TERMINATED"
 		}
