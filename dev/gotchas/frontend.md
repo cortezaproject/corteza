@@ -296,3 +296,7 @@ The API answers a refusal with HTTP 200 and an `{"error":…}` body, a file-retu
 ### A lone icon-only button in the top bar renders 46px tall
 
 `CTopbar` makes every direct child of `#topbar-tools` a wrapping flex row (`.tools-wrapper > *`). A PrimeVue icon-only `Button` teleported there as a direct child wraps its hidden `::after` spacer onto a second line and grows from 33px to 46px, pushing the whole bar down. Teleport one wrapper (`<div class="flex items-center gap-2">` or a `ButtonGroup`) and put the buttons inside it.
+
+### The namespace list has two script blocks and no unit test that mounts it
+
+`compose/views/Namespace/List.vue` opens with a plain `<script>` (module-level state) before `<script setup>`. Code appended to the first block cannot see the setup bindings; the screen then renders blank under the top bar with no console error, and the unit suite stays green because nothing mounts the list. Add to the `<script setup>` block, and open `/compose/namespaces` in the browser after any change there.
