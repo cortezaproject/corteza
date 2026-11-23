@@ -75,11 +75,10 @@ func (ctrl ConfiguredConnection) makeFilter(ctx context.Context, r *request.Conf
 		f.Deleted = filter.StateExcluded
 	}
 
-	f.IncTotal = r.IncTotal
-
 	if f.Paging, err = filter.NewPaging(r.Limit, r.PageCursor); err != nil {
 		return f, err
 	}
+	f.IncTotal = r.IncTotal
 
 	if f.Sorting, err = filter.NewSorting(r.Sort); err != nil {
 		return f, err
