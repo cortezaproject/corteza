@@ -803,7 +803,7 @@ console:
     title: Projects
     globalAdmin: Global Admin
     add: Add a new project
-    install: Install a package
+    install: Import
     none: No projects yet. A project holds one product or application — its data, pages, automations and agents — from its first draft to publication. Start one with a name and a short description.
     noneCannotCreate: No projects yet. A project holds one product or application — its data, pages, automations and agents — from its first draft to publication. You can't start one yourself; you'll see a project here once someone gives you a role on it.
     blurb:
@@ -825,16 +825,16 @@ console:
     loadFailed: The projects could not be loaded
   packages:
     install:
-      title: Install a package
-      titleNamed: 'Install “{name}”'
-      lead: "Choose a project package exported from {'@'}Human: a bundle (.zip), which carries the files the project reads, or a package document (.json). The package is checked against this instance before anything is installed."
+      title: Import a package
+      titleNamed: 'Import “{name}”'
+      lead: "Choose a project package exported from {'@'}Human: a bundle (.zip), which carries the files the project reads, or a package document (.json). The package is checked against this instance before anything is imported."
       drop: Drop a project package file here, or click to choose one
       notPackage: "This file is not an {'@'}Human project package."
       contents: What the package holds
-      target: Install as
+      target: Import as
       targetOwn: A project of its own
       targetNext: 'Next version of {name}'
-      targetHint: The package is installed as a draft. Nothing goes live until the draft is published.
+      targetHint: The package is imported as a draft. Nothing goes live until the draft is published.
       name: Project name
       provider: 'LLM provider for “{name}”'
       providerHint: 'No provider on this instance has the handle {handle}.'
@@ -846,11 +846,11 @@ console:
       user: '{who} has no account on this instance'
       pills:
         neededFirst: Needed first
-        setAfter: Set after install
+        setAfter: Set after import
         standIn: You stand in
       back: Back
-      submit: Install as a draft
-      installed: 'Installed “{name}” as a draft.'
+      submit: Import as a draft
+      installed: 'Imported “{name}” as a draft.'
       sourceWithoutFile: 'Knowledge source “{source}” arrived without its file. It keeps its indexed text; upload the file again to refresh it.'
       pageWithoutFile: 'The file of {what} did not arrive. Upload it to the page again.'
     kinds:
