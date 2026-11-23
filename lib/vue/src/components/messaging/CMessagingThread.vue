@@ -854,9 +854,17 @@ const seen = computed(() =>
   })),
 )
 
+// Pressed again, the faces close their list; another message's faces move
+// the open list to them.
 function askSeen(event: Event, row: { key: string }) {
+  if (seenID.value === row.key) {
+    seenPop.value?.hide()
+    return
+  }
+  const moving = !!seenID.value
   seenID.value = row.key
   seenPop.value?.show(event)
+  if (moving) nextTick(() => seenPop.value?.alignOverlay?.())
 }
 
 const rows = computed(() => {
