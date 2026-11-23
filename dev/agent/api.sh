@@ -105,6 +105,16 @@ for arg in "$@"; do
           ;;
       esac
       ;;
+    '@'*)
+      case "$prev" in
+        -d | --data | --data-raw | --data-binary | --data-ascii | --data-urlencode | --json | -T | --upload-file) ;;
+        *)
+          die_diag usage 2 \
+            "Body file passed as a bare argument; curl reads it as a URL and sends no body." \
+            "Put it behind -d:  api.sh $method $path -d '$arg'"
+          ;;
+      esac
+      ;;
   esac
   prev="$arg"
 done
