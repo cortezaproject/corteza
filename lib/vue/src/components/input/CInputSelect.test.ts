@@ -167,6 +167,19 @@ describe('CInputSelect', () => {
     expect(pt.root.id).toBe('r')
   })
 
+  it('passes a footer through that only appears after the first render', async () => {
+    const Host = {
+      components: { CInputSelect },
+      props: { withFooter: Boolean },
+      template: `<CInputSelect :options="[]"><template v-if="withFooter" #footer><u>foot</u></template></CInputSelect>`,
+    }
+    const w = mount(Host, { props: { withFooter: false } })
+    const slots = () => Object.keys(w.findComponent({ name: 'Select' }).vm.$slots)
+    expect(slots()).not.toContain('footer')
+    await w.setProps({ withFooter: true })
+    expect(slots()).toContain('footer')
+  })
+
   it('passes the value, header, footer and empty slots through', () => {
     const w = mount(CInputSelect, {
       props: { options: OPTIONS, optionValue: 'value', modelValue: 'db' },

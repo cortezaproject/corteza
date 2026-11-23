@@ -53,7 +53,7 @@
         data-option-part="value"
       />
     </template>
-    <template v-for="name in forwarded" :key="name" #[name]="slotProps">
+    <template v-for="name in forwarded()" :key="name" #[name]="slotProps">
       <slot :name="name" v-bind="slotProps || {}" />
     </template>
   </component>
@@ -172,7 +172,9 @@ const pt = computed(() => {
   return merged
 })
 
-const forwarded = computed(() => FORWARDED.filter(name => slots[name]))
+// Read on every render: `slots` is not reactive, and a slot behind a `v-if`
+// can turn up after the first one.
+const forwarded = () => FORWARDED.filter(name => slots[name])
 
 // PrimeVue reads a label off object options only; plain values are their own.
 const primeLabel = computed(() =>
