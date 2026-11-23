@@ -13,3 +13,4 @@ errors:
   notAllowedToUndelete: You don't have permission to restore this connection.
   notAllowedToUpdate: You don't have permission to change this connection.
   notFound: This connection doesn't exist or has been deleted.
+  permittedByProjects: 'These projects still permit this connector: {{projects}}. Remove it from their permitted connections before uninstalling it.'

@@ -27,6 +27,7 @@ type (
 		new        *types.Connection
 		update     *types.Connection
 		filter     *types.ConnectionFilter
+		projects   string
 		diff       []*revisions.Change
 		old        json.RawMessage
 		before     any
@@ -94,6 +95,14 @@ func (p *connectionActionProps) setFilter(filter *types.ConnectionFilter) *conne
 	return p
 }
 
+// setProjects updates connectionActionProps's projects
+//
+// This function is auto-generated.
+func (p *connectionActionProps) setProjects(projects string) *connectionActionProps {
+	p.projects = projects
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -156,6 +165,7 @@ func (p connectionActionProps) Serialize() actionlog.Meta {
 		m.Set("filter.query", p.filter.Query, true)
 		m.Set("filter.status", p.filter.Status, true)
 	}
+	m.Set("projects", p.projects, true)
 
 	return m
 }
@@ -266,6 +276,7 @@ func (p connectionActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{filter.query}}", fns(p.filter.Query))
 		pairs = append(pairs, "{{filter.status}}", fns(p.filter.Status))
 	}
+	pairs = append(pairs, "{{projects}}", fns(p.projects))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -717,6 +728,39 @@ func ConnectionErrHasActiveConnections(mm ...*connectionActionProps) *errors.Err
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "connection.errors.hasActiveConnections"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ConnectionErrPermittedByProjects returns "system:connection.permittedByProjects" as *errors.Error
+//
+// This function is auto-generated.
+func ConnectionErrPermittedByProjects(mm ...*connectionActionProps) *errors.Error {
+	var p = &connectionActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("cannot delete connection that projects still permit: {{projects}}", nil),
+
+		errors.Meta("type", "permittedByProjects"),
+		errors.Meta("resource", "system:connection"),
+
+		errors.Meta(connectionPropsMetaKey{}, p),
+		errors.Meta(connectionSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "connection.errors.permittedByProjects"),
 
 		errors.StackSkip(1),
 	)

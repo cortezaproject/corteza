@@ -297,10 +297,40 @@ func (svc *connection) beforeDelete(ctx context.Context, res *types.Connection) 
 		return ConnectionErrHasActiveConnections()
 	}
 
+	names, err := svc.permittingProjects(ctx, res.ID)
+	if err != nil {
+		return err
+	}
+	if len(names) > 0 {
+		return ConnectionErrPermittedByProjects(&connectionActionProps{projects: strings.Join(names, ", ")})
+	}
+
 	// stamp the deleter (the generated soft-delete only sets DeletedAt)
 	res.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
 
 	return nil
+}
+
+// permittingProjects names the projects whose live version, or newest one
+// when none is live, permits the connector.
+func (svc *connection) permittingProjects(ctx context.Context, connectionID uint64) ([]string, error) {
+	pp, _, err := store.SearchProjects(ctx, svc.store, types.ProjectFilter{LiveOrHead: true, Deleted: filter.StateExcluded})
+	if err != nil {
+		return nil, err
+	}
+
+	var names []string
+	for _, p := range pp {
+		if permittedConnectors(p)[connectionID] != nil {
+			name := p.Meta.Short
+			if name == "" {
+				name = p.Handle
+			}
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	return names, nil
 }
 
 // beforeUndelete clears the deleter; the generated undelete only resets DeletedAt.
