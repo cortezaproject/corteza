@@ -432,7 +432,7 @@ const rangeOptions = RANGES.map(r => ({
 const severityLabel = s => t('system.actionlog.list.severity.' + (SEVERITY_MAP[s]?.label ?? 'info'))
 
 // The second line of an event's row: what it acted on, then what its description adds.
-const subject = e => subjectOf(e, names.resourceName(e.resource))
+const subject = e => subjectOf(e, names.entryName(e))
 const detail = e => detailOf(e, subject(e))
 
 // An event's tile: its resource's kind.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { namedByParent, resourceTarget, useNames } from './names'
+import { entryTarget, namedByParent, resourceTarget, useNames } from './names'
 
 describe('resourceTarget', () => {
   it('names a record by its module', () => {
@@ -36,6 +36,32 @@ describe('useNames', () => {
     expect(moduleRead).toHaveBeenCalledWith({ namespaceID: '1', moduleID: '2' })
     expect(names.resourceName('corteza::compose:record/1/2/4')).toBe('Ticket')
     expect(names.resourceName('corteza::system:role/9')).toBe('')
+  })
+})
+
+describe('a run entry', () => {
+  it('is named after the workflow or TAQ its meta holds', async () => {
+    const workflowRead = vi.fn(async () => ({ meta: { name: 'Welcome email' } }))
+    const ngAutomationRead = vi.fn(async () => ({ meta: { name: 'Nightly sync' } }))
+    const names = useNames({
+      system: {},
+      compose: {},
+      automation: { workflowRead, ngAutomationRead },
+    })
+    const wf = { resource: 'automation:workflow', meta: { workflowID: '7', sessionID: '70' } }
+    const taq = { resource: 'automation:ng-automation', meta: { automationID: '8' } }
+
+    expect(entryTarget(wf)).toBe('automation:workflow/7')
+    expect(entryTarget({ resource: 'automation:workflow', meta: {} })).toBe('')
+    expect(entryTarget({ resource: 'system:user', meta: { workflowID: '7' } })).toBe('')
+
+    await names.resolve([wf, taq, { ...wf }])
+
+    expect(workflowRead).toHaveBeenCalledOnce()
+    expect(workflowRead).toHaveBeenCalledWith({ workflowID: '7' })
+    expect(names.entryName(wf)).toBe('Welcome email')
+    expect(names.entryName(taq)).toBe('Nightly sync')
+    expect(names.entryName({ resource: 'corteza::system:role/9' })).toBe('')
   })
 })
 

@@ -69,6 +69,23 @@ export function resourceTarget(resource) {
   return [type, ...path].join('/')
 }
 
+// What a run entry ran, by the meta key that holds its ID. A run's resource
+// is its bare type.
+const RAN = {
+  'automation:workflow': 'workflowID',
+  'automation:ng-automation': 'automationID',
+}
+
+// entryTarget is the key of what names an entry's resource: the resource
+// string's own, or for a run the workflow or TAQ its meta names.
+export function entryTarget(e) {
+  const target = resourceTarget(e?.resource)
+  if (target) return target
+  const type = (e?.resource || '').replace(/^corteza::/, '')
+  const id = RAN[type] && e.meta?.[RAN[type]]
+  return id ? resourceTarget(`${type}/${id}`) : ''
+}
+
 // namedByParent says a resource's name is its parent's — a record's is its
 // module's — so the name alone does not single it out.
 export function namedByParent(resource) {
@@ -83,7 +100,7 @@ export const namedIn = e => ({
   client: [e.authClientID],
   project: [e.projectID],
   role: Array.isArray(e.meta?.actorRoleIDs) ? e.meta.actorRoleIDs : [],
-  resource: [resourceTarget(e.resource)],
+  resource: [entryTarget(e)],
 })
 
 export function useNames(apis) {
@@ -144,10 +161,17 @@ export function useNames(apis) {
     return (target && cache.value.resource.get(target)) || ''
   }
 
+  // entryName is the name of what an entry acted on, '' until read or when
+  // nothing names it.
+  function entryName(e) {
+    const target = entryTarget(e)
+    return (target && cache.value.resource.get(target)) || ''
+  }
+
   // project is the tag of a read project, null until read.
   function project(id) {
     return (given(id) && projects.value.get(id)) || null
   }
 
-  return { resolve, name, resourceName, project }
+  return { resolve, name, resourceName, entryName, project }
 }
