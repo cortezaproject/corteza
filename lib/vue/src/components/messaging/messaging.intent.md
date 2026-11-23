@@ -92,14 +92,16 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   start of what they wrote, or "Message deleted"; clicking it reads older
   pages until the original is held, scrolls to it and lights it up for a
   moment. While the room
-  shows read receipts, every row ends in a lane holding the faces of who has
-  read up to that message (`CAvatarStack`, `xs`, 24px, three and a count, `plain`). The
+  shows read receipts, the faces of who has read up to a message sit at the
+  end of its last line, taking no room from a message nobody stopped at: the
+  line keeps room for them and wraps under them only when full, and an
+  assistant's card or a message of files alone keeps them beneath it (`CAvatarStack`, `xs`, 24px, three and a count, `plain`). The
   faces are one button: its tooltip and its name for a screen reader say
   "Seen by" and everyone's names, and pressing it opens a popover listing
   each of them with when they saw it (`readTimes`): the hour today,
   "Yesterday," and the hour, else the date and hour, and a dash for a receipt
-  the room carries no time for. The hover actions sit left of that
-  lane. A message whose
+  the room carries no time for. Hovered, focused or open, the button wears a
+  tinted pill. The hover actions sit left of the faces. A message whose
   text is one to three emoji and nothing else (`isEmojiOnly`) draws them at
   2.25rem. The message box offers emoji (`CChatComposer`'s `emojiPicker`
   and `emojiShortcodes`): the smiley's picker, or ":" and two letters. The message box

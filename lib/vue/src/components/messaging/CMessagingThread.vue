@@ -156,6 +156,7 @@
                     ? 'is-active'
                     : '',
                   flashed === row.key ? 'is-flashed' : '',
+                  row.seenBelow ? 'has-seen-below' : '',
                 ]"
                 :data-grouped="row.grouped || undefined"
                 :data-mentions-me="row.mentionsMe || undefined"
@@ -302,7 +303,12 @@
                     <!-- Rich text the server has made safe; sanitised here again -->
                     <div
                       class="message-body rt-content"
-                      :class="{ 'is-edited': row.edited, 'is-emoji-only': row.emojiOnly }"
+                      :class="{
+                        'is-edited': row.edited,
+                        'is-emoji-only': row.emojiOnly,
+                        'has-seen': row.readers.length,
+                      }"
+                      :style="row.seenRoom ? { '--seen-room': `${row.seenRoom}px` } : undefined"
                       v-html="row.html"
                       @click="openLink"
                     />
@@ -381,27 +387,29 @@
                   v-if="row.grouped"
                   class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
                   :class="row.canChange ? 'me-32' : row.canReact ? 'me-16' : ''"
+                  :style="row.seenRoom ? { paddingInlineEnd: `${row.seenRoom}px` } : undefined"
                   :datetime="row.createdAt"
                 >
                   {{ row.time }}
                 </time>
-                <!-- Who has read up to this message, in a lane of its own at the
-                   row's end, clear of the actions above it -->
-                <div v-if="receiptsOn" class="receipts-lane flex shrink-0 justify-end self-end">
-                  <button
-                    v-if="row.readers.length"
-                    v-tooltip.left="{ value: row.readLabel, showDelay: 500 }"
-                    type="button"
-                    class="seen-button flex rounded-full"
-                    :aria-label="row.readLabel"
-                    aria-haspopup="dialog"
-                    data-testid="messaging-read-receipts"
-                    :data-readers="row.readers.join(',')"
-                    @click="askSeen($event, row)"
-                  >
-                    <CAvatarStack :people="row.readPeople" size="xs" plain />
-                  </button>
-                </div>
+                <!-- Who has read up to this message, at the end of its last line -->
+                <button
+                  v-if="row.readers.length"
+                  v-tooltip.left="{
+                    value: seenID === row.key ? '' : row.readLabel,
+                    showDelay: 500,
+                  }"
+                  type="button"
+                  class="seen-button absolute bottom-0 end-1 flex rounded-full"
+                  :aria-label="row.readLabel"
+                  aria-haspopup="dialog"
+                  :aria-expanded="seenID === row.key"
+                  data-testid="messaging-read-receipts"
+                  :data-readers="row.readers.join(',')"
+                  @click="askSeen($event, row)"
+                >
+                  <CAvatarStack :people="row.readPeople" size="xs" plain />
+                </button>
                 <!-- React on every sent message, Edit and Delete on one's own, on
                    hover or keyboard focus -->
                 <div
@@ -409,8 +417,9 @@
                   class="message-actions absolute -top-3 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
                   :class="[
                     deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0',
-                    receiptsOn ? 'end-[104px]' : 'end-2',
+                    row.seenRoom ? '' : 'end-2',
                   ]"
+                  :style="row.seenRoom ? { insetInlineEnd: `${row.seenRoom + 8}px` } : undefined"
                   data-testid="messaging-message-actions"
                 >
                   <Button
@@ -805,7 +814,6 @@ function dayLabel(iso: string): string {
 const RUN_MS = 5 * 60000
 
 // Read receipts, while the room shows them: who has read up to each message.
-const receiptsOn = computed(() => !!room.value?.readReceipts)
 const receipts = computed(() => readReceipts(room.value, th.value?.messages || [], me.value))
 
 const readAt = computed(() => readTimes(room.value))
@@ -825,6 +833,13 @@ function readerPerson(userID: string): AvatarPerson {
   return user
     ? userAvatarPerson($SystemAPI?.baseURL || '', user)
     : { id: userID, name: personName(userID) }
+}
+
+// The width a message's read receipts take at the end of its last line: up
+// to three 24px faces and a count, each overlapping the last by 4px, the
+// button's padding and a gap to the text. Nothing for nobody.
+function seenRoom(readers: number): number {
+  return readers ? 24 + (Math.min(readers, 4) - 1) * 20 + 4 + 8 : 0
 }
 
 // The message whose readers the popover lists, each with when they saw it.
@@ -882,6 +897,8 @@ const rows = computed(() => {
       emojiOnly: !assistant && !deleted && isEmojiOnly(htmlToText(String(m.body || ''))),
       readers,
       readPeople: readers.map(readerPerson),
+      seenRoom: seenRoom(readers.length),
+      seenBelow: !!readers.length && (!!assistant || !m.body),
       readLabel: readers.length
         ? t('messaging.thread.seenBy', { names: listNames(readers.map(personName), locale.value) })
         : '',
@@ -1614,17 +1631,33 @@ watch(
 /* The read receipts of one message, pressed for who saw it and when. */
 .seen-button {
   cursor: pointer;
+  padding: 2px;
+  transition: background-color 0.15s;
+}
+.seen-button:hover,
+.seen-button:focus-visible,
+.seen-button[aria-expanded='true'] {
+  background-color: var(--p-content-hover-background);
+  box-shadow: 0 0 0 1px var(--p-content-border-color);
+}
+/* A message with no line of text to end (an assistant's card, files alone)
+   keeps its read receipts under it. */
+.message-row.has-seen-below {
+  padding-bottom: 1.875rem;
+}
+/* Room at the end of a message's last line for its read receipts, so the
+   text wraps under them only when that line is full. */
+.message-body.has-seen :deep(> :last-child::after) {
+  content: '';
+  display: inline-block;
+  width: var(--seen-room);
+  height: 1px;
 }
 .seen-button:focus-visible {
   outline: 2px solid var(--p-primary-color);
   outline-offset: 2px;
 }
 
-/* Room for three read receipts and a count, so every row's text ends alike. */
-.receipts-lane {
-  width: 88px;
-  min-height: 24px;
-}
 /* A message of one to three emoji and nothing else, drawn large. */
 .message-body.is-emoji-only {
   font-size: 2.25rem;
