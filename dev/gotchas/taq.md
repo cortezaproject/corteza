@@ -45,3 +45,7 @@ Traps in TAQs (Trigger Action Queries) and workflows: triggers, expressions, the
 ## Step form inputs
 
 - **A step input can be handed an option object, not its value**: `form/DynamicInput.vue` passes `{ label, value }` as `modelValue` whenever the stored value matches one of the construct's `options` (the Interval trigger's presets), and also binds `placeholder` and `options` to every input. A lib input mapped in `inputs/registry.ts` must read `.value` out of an object (`CInputSchedule` does) and set `inheritAttrs: false` if it does not take those props; a string-only input throws in setup and the panel never opens, with only a Vue warning to show for it.
+
+## A TAQ trigger's constraint reaches the event under its name plus a property
+
+`prepConstraintBits` (`automation/service/ng_automation.go`) registers a typed constraint as `<name>.id`, `<name>.name` or `<name>.handle` (`TriggerConstraintMatchName`), and an event's `Match` returns true for a name it does not know. An event type that matches only the bare name therefore lets every trigger through, whatever its constraints say: `connectionWebhookEvent.Match` drops the property before matching. A connector's polled event is also only polled for a trigger whose constraints give every placeholder of its poll request (`PollScopeParams`, `system/service/connector_poll.go`); a connector's guide marks those `required`.
