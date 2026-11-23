@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { byTestId, contextAs, expect, openApi, shot, test } from '../../fixtures'
+import { byTestId, contextAs, expect, openApi, pdfRendererDown, shot, test } from '../../fixtures'
 
 // Comply › GDPR (sections/project/components/comply): the owner of a
 // published project generates its Art. 30 record of processing in the
@@ -29,6 +29,8 @@ test.describe.serial('a GDPR record generated from the project', () => {
       await expect(byTestId(page, marker)).toBeVisible({ timeout: 10000 })
     }).toPass({ timeout: 60000 })
   }
+
+  const record = () => `/projects/${projectID}/comply/gdpr?panel=${recordID}`
 
   test.beforeAll(async ({ api, browser }) => {
     const project = await api.system('projectCreate', {
@@ -78,7 +80,7 @@ test.describe.serial('a GDPR record generated from the project', () => {
     if (builderID) await api.system('userDelete', { userID: builderID }).catch(() => {})
   })
 
-  test('the record of processing is generated, filed and closed', async ({ page, api }) => {
+  test('the record of processing is generated', async ({ page }) => {
     await open(page, `/projects/${projectID}/comply/gdpr`, 'comply-page')
     await expect(byTestId(page, 'comply-context')).toContainText(
       'Acting as controller and as processor',
@@ -96,11 +98,21 @@ test.describe.serial('a GDPR record generated from the project', () => {
     recordID = new URL(page.url()).searchParams.get('panel') || ''
     await expect(byTestId(page, 'comply-record-status')).toHaveText('Auto-drafted')
     await expect(byTestId(page, 'comply-coverage-count')).toHaveText(/^\d+ of 12$/)
+  })
 
+  test('the record exports as a PDF named by its ref', async ({ page }) => {
+    test.skip(!recordID, 'nothing was generated')
+    const down = await pdfRendererDown()
+    test.skip(!!down, down)
+    await open(page, record(), 'comply-record-status')
     const download = page.waitForEvent('download', { timeout: 30000 })
     await byTestId(page, 'comply-export').click()
     expect((await download).suggestedFilename()).toBe('GDPR-0001.pdf')
+  })
 
+  test('the record is filed and closed', async ({ page, api }) => {
+    test.skip(!recordID, 'nothing was generated')
+    await open(page, record(), 'comply-record-status')
     await byTestId(page, 'comply-record-tab-submission').click()
     await expect(byTestId(page, 'comply-record-tab-submission')).toContainText('Filing')
     await byTestId(page, 'comply-advance-button').click()

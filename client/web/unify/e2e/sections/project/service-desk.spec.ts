@@ -305,21 +305,35 @@ test.describe.serial('the Service Desk', () => {
     // SortableJS runs its own pointer drag here, so the mouse moves in steps,
     // over a viewport wide enough to show every column without scrolling.
     await page.setViewportSize({ width: 2600, height: 1000 })
-    const drag = async (column: string) => {
+    // A drop that moves the card is saved by a request; a reload before its
+    // answer would show the card where it was.
+    const drag = async (column: string, saves = true) => {
+      const saved = saves
+        ? page.waitForResponse(
+            r =>
+              r.request().method() !== 'GET' &&
+              /\/projects\/\d+\/requests\//.test(new URL(r.url()).pathname),
+          )
+        : null
       // A card can be carried once its members are known, and once the
       // loading screen a reload puts over it has gone.
       await expect(byTestId(page, `board-card-${live[0]}`)).toHaveAttribute('data-drag-item', '')
       await byTestId(page, `board-open-${live[0]}`).click({ trial: true })
       const from = await byTestId(page, `board-open-${live[0]}`).boundingBox()
-      const to = await byTestId(page, `board-column-${column}`).boundingBox()
+      // The column's list is what takes a drop; its header's height differs
+      // by grouping.
+      const to = await byTestId(page, `board-column-${column}`)
+        .locator('[data-drag-key]')
+        .boundingBox()
       if (!from || !to) throw new Error('board card or column not laid out')
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
       await page.mouse.down()
       await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, {
         steps: 5,
       })
-      await page.mouse.move(to.x + to.width / 2, to.y + 90, { steps: 20 })
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 })
       await page.mouse.up()
+      await saved
     }
     await drag(userIDs[0])
     await expect(card(userIDs[0])).toBeVisible()
@@ -354,7 +368,7 @@ test.describe.serial('the Service Desk', () => {
     await byTestId(page, 'board-group-priority').click()
     await expect(page).toHaveURL(/[?&]group=priority/)
     await expect(card('medium')).toBeVisible()
-    await drag('high')
+    await drag('high', false)
     await expect(
       page.locator('[data-toast-title]', { hasText: 'Priority comes from impact and urgency' }),
     ).toBeVisible()

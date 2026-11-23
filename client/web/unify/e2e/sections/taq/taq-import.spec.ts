@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { appReady, expect, test } from '../../fixtures'
+import { appReady, expect, openRowMenu, test } from '../../fixtures'
 import type { Api } from '../../fixtures'
 
 // The TAQ list exports a TAQ outside a project through the export dialog,
@@ -67,8 +67,9 @@ test.describe.serial('TAQ export and import', () => {
     page,
   }, testInfo) => {
     await openList(page)
-    await page.getByRole('row').filter({ hasText: NAME }).locator('.row-action-btn').click()
-    await page.getByRole('menuitem', { name: 'Export' }).click()
+    await (
+      await openRowMenu(page, page.getByRole('row').filter({ hasText: NAME }), 'Export')
+    ).click()
 
     const dialog = page.locator(tid('export-dialog'))
     await expect(dialog.locator(`[data-part="hold"][data-handle="${HANDLE}"]`)).toBeVisible()

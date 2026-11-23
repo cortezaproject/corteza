@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test'
-import { byTestId, contextAs, expect, openApi, shot, test, type Api } from '../../fixtures'
+import {
+  byTestId,
+  contextAs,
+  expect,
+  openApi,
+  pdfRendererDown,
+  shot,
+  test,
+  type Api,
+} from '../../fixtures'
 
 // Comply › EU AI Act (sections/project/components/comply): the owner of a
 // published project generates its Annex IV technical documentation for an AI
@@ -185,6 +194,8 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
 
   test('the report exports as a PDF named by its ref', async ({ page }) => {
     test.skip(!submissionID, 'nothing was generated')
+    const down = await pdfRendererDown()
+    test.skip(!!down, down)
     await open(page, record(), 'comply-report')
     const download = page.waitForEvent('download', { timeout: 30000 })
     await byTestId(page, 'comply-export').click()

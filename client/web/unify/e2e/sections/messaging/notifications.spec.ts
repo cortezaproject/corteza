@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { closeToastsInTheWay, expect, test } from '../../fixtures'
 
 // A room's row in the list carries two menus: the bell for how loudly the
@@ -12,6 +12,15 @@ const row = (page: Page, roomID: string) =>
   page.locator(`[data-testid="messaging-room"][data-room-id="${roomID}"]`)
 const item = (page: Page, key: string) =>
   page.locator(`[data-testid="messaging-room-menu"] [data-menu-item="${key}"]`)
+
+// Picks `key` from the menu `trigger` opens. The room list redraws its rows
+// as rooms and messages arrive, which closes a menu that is open, so it is
+// opened again until the pick lands.
+const pick = (page: Page, trigger: Locator, key: string) =>
+  expect(async () => {
+    if (!(await item(page, key).isVisible())) await trigger.click({ timeout: 2000 })
+    await item(page, key).click({ timeout: 2000 })
+  }).toPass({ timeout: 20000 })
 
 test.describe.serial('messaging room menus', () => {
   let roomID: string
@@ -44,8 +53,11 @@ test.describe.serial('messaging room menus', () => {
     // the open room's buttons wait for the pointer, as any row's do
     await expect(row(page, roomID).locator('[data-testid="messaging-room-bell"]')).toBeHidden()
     await row(page, roomID).hover()
-    await row(page, roomID).locator('[data-testid="messaging-room-bell"]').click()
-    await item(page, 'notify-muted').click()
+    await pick(
+      page,
+      row(page, roomID).locator('[data-testid="messaging-room-bell"]'),
+      'notify-muted',
+    )
     await expect(row(page, roomID).locator('[data-testid="messaging-room-muted"]')).toBeVisible()
     await expect(page.locator('[data-testid="messaging-muted"]')).toBeVisible()
 
@@ -58,8 +70,7 @@ test.describe.serial('messaging room menus', () => {
     await page.locator('[data-testid="messaging-details"]').click()
     await expect(page.locator('[data-testid="messaging-room-notify-level"]')).toHaveText('Muted')
 
-    await muted.click()
-    await item(page, 'notify-mentions').click()
+    await pick(page, muted, 'notify-mentions')
     await expect(row(page, roomID).locator('[data-testid="messaging-room-muted"]')).toHaveCount(0)
     await expect(page.locator('[data-testid="messaging-muted"]')).toHaveCount(0)
   })
@@ -69,8 +80,11 @@ test.describe.serial('messaging room menus', () => {
     await expect(row(page, roomID)).toBeVisible()
 
     await row(page, roomID).hover()
-    await row(page, roomID).locator('[data-testid="messaging-room-options"]').click()
-    await item(page, 'mark-unread').click()
+    await pick(
+      page,
+      row(page, roomID).locator('[data-testid="messaging-room-options"]'),
+      'mark-unread',
+    )
     await page.locator('[data-testid="messaging-room-title"]', { hasText: OTHER }).hover()
     await expect(
       row(page, roomID).locator('[data-testid="messaging-room-marked-unread"]'),
@@ -78,8 +92,7 @@ test.describe.serial('messaging room menus', () => {
 
     // Invite, for an owner, leads to the room's people
     await row(page, roomID).hover()
-    await row(page, roomID).locator('[data-testid="messaging-room-options"]').click()
-    await item(page, 'invite').click()
+    await pick(page, row(page, roomID).locator('[data-testid="messaging-room-options"]'), 'invite')
     await expect(page.locator('[data-testid="messaging-room-panel"]')).toHaveAttribute(
       'data-page',
       'people',

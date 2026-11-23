@@ -97,9 +97,13 @@ test.describe('module editor save conflict', () => {
     // The editor now holds the stamp it just wrote, so saving again is no conflict.
     await name.fill('Mine still')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
+    // The overwrite's own toast can still be up, so the stored name is what
+    // says this save has landed.
+    await expect
+      .poll(async () => (await api.compose('moduleRead', { namespaceID, moduleID })).name)
+      .toBe('Mine still')
     await expect(page.locator('[data-toast="success"]')).toBeVisible()
     await expect(byTestId(page, 'save-conflict-dialog')).toBeHidden()
-    expect((await api.compose('moduleRead', { namespaceID, moduleID })).name).toBe('Mine still')
   })
 
   test('Keep editing leaves the draft and the stored version alone', async ({ page, api }) => {

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { byTestId, expect, shot, test, type Api } from '../../fixtures'
+import { byTestId, expect, pdfRendererDown, shot, test, type Api } from '../../fixtures'
 
 // Comply › ISO 42001 (sections/project/components/comply): the owner of a
 // project generates the AIMS scope record for an AI system from the
@@ -79,6 +79,8 @@ test.describe.serial('an ISO/IEC 42001 record generated from the project', () =>
 
   test('the record exports as a PDF named by its AIMS ref', async ({ page }) => {
     test.skip(!recordID, 'nothing was generated')
+    const down = await pdfRendererDown()
+    test.skip(!!down, down)
     await open(page, record(), 'comply-report')
     const download = page.waitForEvent('download', { timeout: 30000 })
     await byTestId(page, 'comply-export').click()

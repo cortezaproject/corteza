@@ -1,4 +1,4 @@
-import { appReady, expect, test } from '../../fixtures'
+import { appReady, expect, openRowMenu, test } from '../../fixtures'
 
 // Admin › Roles offers Export for a role this instance made, in its row menu
 // and on its screen, and never for a built-in role, which every instance
@@ -33,8 +33,7 @@ test.describe.serial('role export', () => {
     await page.locator('[data-toolbar-part="actions"] input').fill(NAME)
     const row = page.getByRole('row').filter({ hasText: NAME })
     await expect(row).toHaveCount(1, { timeout: 15000 })
-    await row.locator('.row-action-btn').click()
-    await expect(page.getByRole('menuitem', { name: 'Export' })).toBeVisible()
+    await openRowMenu(page, row, 'Export')
     await page.keyboard.press('Escape')
 
     await page.goto(`/admin/system/roles/${roleID}`)
@@ -58,8 +57,7 @@ test.describe.serial('role export', () => {
     await page.locator('[data-toolbar-part="actions"] input').fill(builtinName)
     const row = page.getByRole('row').filter({ hasText: builtinName })
     await expect(row.first()).toBeVisible({ timeout: 15000 })
-    await row.first().locator('.row-action-btn').click()
-    await expect(page.getByRole('menuitem', { name: 'Permissions' })).toBeVisible()
+    await openRowMenu(page, row.first(), 'Permissions')
     await expect(page.getByRole('menuitem', { name: 'Export' })).toHaveCount(0)
   })
 })
