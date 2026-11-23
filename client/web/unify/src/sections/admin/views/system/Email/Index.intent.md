@@ -23,9 +23,8 @@ notifications.
 
 - Edit host:port, username/password, from address, TLS server name, and
   TLS-insecure toggle on a single panel; explicit Save persists.
-- The Mention emails switch is about comment mentions: whether a mention in
-  Messaging is emailed is Admin › Messaging's, which shares the delay and the
-  template set here, and the section says so.
+- The Mention emails section is about comment mentions only: a mention in
+  Messaging is emailed by Admin › Messaging's own switch, delay and template.
 - A Mention emails section: a switch that turns mention emails off for the
   whole instance (the bell is unaffected), and while it is on the minutes a
   mention stays unread before it is emailed (an unset value shows the server

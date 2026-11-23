@@ -108,9 +108,27 @@ func (svc *notification) WatchMentionEmails(ctx context.Context) {
 
 // MentionEmailDue is when a mention created at createdAt gets emailed.
 func MentionEmailDue(createdAt time.Time) time.Time {
+	minutes := 0
+	if CurrentSettings != nil {
+		minutes = CurrentSettings.Notification.MentionEmailDelay
+	}
+	return mentionEmailDueAfter(createdAt, minutes)
+}
+
+// ChatMentionEmailDue is when a conversation mention created at createdAt
+// gets emailed, by Messaging's own delay.
+func ChatMentionEmailDue(createdAt time.Time) time.Time {
+	minutes := 0
+	if CurrentSettings != nil {
+		minutes = CurrentSettings.Messaging.MentionEmailDelay
+	}
+	return mentionEmailDueAfter(createdAt, minutes)
+}
+
+func mentionEmailDueAfter(createdAt time.Time, minutes int) time.Time {
 	delay := defaultMentionEmailDelay
-	if CurrentSettings != nil && CurrentSettings.Notification.MentionEmailDelay > 0 {
-		delay = time.Duration(CurrentSettings.Notification.MentionEmailDelay) * time.Minute
+	if minutes > 0 {
+		delay = time.Duration(minutes) * time.Minute
 	}
 	return createdAt.Add(delay)
 }
@@ -177,7 +195,7 @@ func (svc *notification) sendMentionEmail(ctx context.Context, n *types.Notifica
 		payload["MentionedBy"] = firstNonEmpty(by.Name, by.Handle, by.Email)
 	}
 
-	subject, content, err := svc.renderMentionEmail(ctx, payload)
+	subject, content, err := svc.renderMentionEmail(ctx, payload, mentionEmailTemplateID(n.Config.Chat.RoomID != 0))
 	if err != nil {
 		return err
 	}
@@ -226,10 +244,10 @@ func (svc *notification) mentionURL(ctx context.Context, n *types.Notification) 
 
 // renderMentionEmail renders the notification_mention templates, or the
 // built-in text where an instance has none.
-func (svc *notification) renderMentionEmail(ctx context.Context, payload map[string]interface{}) (subject, content string, err error) {
+func (svc *notification) renderMentionEmail(ctx context.Context, payload map[string]interface{}, templateID uint64) (subject, content string, err error) {
 	withSystemVariables(payload, CurrentSettings)
 
-	if s, c, ok := svc.renderMentionTemplates(ctx, payload); ok {
+	if s, c, ok := svc.renderMentionTemplates(ctx, payload, templateID); ok {
 		return s, c, nil
 	}
 
@@ -243,7 +261,7 @@ func (svc *notification) renderMentionEmail(ctx context.Context, payload map[str
 	return sb.String(), cb.String(), nil
 }
 
-func (svc *notification) renderMentionTemplates(ctx context.Context, payload map[string]interface{}) (string, string, bool) {
+func (svc *notification) renderMentionTemplates(ctx context.Context, payload map[string]interface{}, templateID uint64) (string, string, bool) {
 	if DefaultRenderer == nil {
 		return "", "", false
 	}
@@ -287,7 +305,7 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 		return "", "", false
 	}
 
-	if id := mentionEmailTemplateID(); id != 0 {
+	if id := templateID; id != 0 {
 		if picked, err := store.LookupTemplateByID(suCtx, svc.store, id); err == nil && picked.DeletedAt == nil {
 			if content, ok := renderID(picked.ID); ok {
 				return subject, content, true
@@ -315,11 +333,15 @@ func MentionEmailsEnabled() bool {
 }
 
 // mentionEmailTemplateID is the template picked for mention email bodies, 0
-// for the built-in one.
-func mentionEmailTemplateID() uint64 {
+// for the built-in one: Messaging's for a conversation, else the comments' one.
+func mentionEmailTemplateID(chat bool) uint64 {
 	if CurrentSettings == nil {
 		return 0
 	}
-	id, _ := strconv.ParseUint(CurrentSettings.Notification.MentionEmailTemplateID, 10, 64)
+	picked := CurrentSettings.Notification.MentionEmailTemplateID
+	if chat {
+		picked = CurrentSettings.Messaging.MentionEmailTemplateID
+	}
+	id, _ := strconv.ParseUint(picked, 10, 64)
 	return id
 }

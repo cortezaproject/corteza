@@ -48,7 +48,7 @@ func TestNotification_MentionEmailEscapesUserText(t *testing.T) {
 		"MentionedBy": "Eve",
 		"Excerpt":     excerpt,
 		"URL":         "http://h.test/compose/ns/crm/pages/1?comment=3&x=1",
-	})
+	}, mentionEmailTemplateID(false))
 	require.NoError(t, err)
 
 	require.Equal(t, `Eve <i>x</i> mentioned you on Q&A`, strings.TrimSpace(subject))
@@ -69,7 +69,7 @@ func TestNotification_MentionPickedTemplateEscapesUserText(t *testing.T) {
 	require.NoError(t, store.CreateTemplate(ctx, s, picked))
 	CurrentSettings.Notification.MentionEmailTemplateID = strconv.FormatUint(picked.ID, 10)
 
-	_, content, err := svc.renderMentionEmail(ctx, map[string]interface{}{"Headline": "Bo mentioned you", "Excerpt": "<b>hi</b>"})
+	_, content, err := svc.renderMentionEmail(ctx, map[string]interface{}{"Headline": "Bo mentioned you", "Excerpt": "<b>hi</b>"}, mentionEmailTemplateID(false))
 	require.NoError(t, err)
 	require.Equal(t, "ours: &lt;b&gt;hi&lt;/b&gt;", content)
 }

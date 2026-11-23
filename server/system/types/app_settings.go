@@ -154,6 +154,13 @@ type (
 			// Turns @room off: a mention of a whole room tells nobody
 			RoomMentionsDisabled bool `kv:"room-mentions-disabled" json:"roomMentionsDisabled"`
 
+			// Minutes a conversation's unread mention waits before it is emailed; 10 when unset
+			MentionEmailDelay int `kv:"mention-email-delay" json:"mentionEmailDelay"`
+
+			// Template a conversation mention email's body is rendered with;
+			// the built-in notification_mention_content when unset
+			MentionEmailTemplateID string `kv:"mention-email-template-id" json:"mentionEmailTemplateID"`
+
 			// What answers a mention of @Human in a conversation.
 			Assistant MessagingAssistantSettings `kv:"assistant,final" json:"assistant"`
 

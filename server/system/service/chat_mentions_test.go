@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -339,4 +340,28 @@ func TestChat_AChipSaysWhoItNames(t *testing.T) {
 	r.NoError(err)
 	r.Equal([]string{fmt.Sprint(bor)}, other.Meta.Mentioned)
 	r.Empty(chatBells(t, svc, cene, room.ID))
+}
+
+// TL;DR: a conversation mention's email waits Messaging's own delay, never
+// the one Admin › Email sets for comments.
+// Example: Messaging 3 minutes, comments 45; Bor's bell is due 3 minutes
+// after it was raised.
+func TestChat_MentionEmailWaitsMessagingsDelay(t *testing.T) {
+	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
+	dropChatBells(t, svc)
+
+	was := CurrentSettings
+	t.Cleanup(func() { CurrentSettings = was })
+	CurrentSettings = &types.AppSettings{}
+	CurrentSettings.Notification.MentionEmailDelay = 45
+	CurrentSettings.Messaging.MentionEmailDelay = 3
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	require.NoError(t, err)
+	_, err = svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" look</p>")
+	require.NoError(t, err)
+
+	bell := chatBells(t, svc, bor, room.ID)[0]
+	require.NotNil(t, bell.EmailDueAt)
+	require.Equal(t, 3*time.Minute, bell.EmailDueAt.Sub(bell.CreatedAt))
 }

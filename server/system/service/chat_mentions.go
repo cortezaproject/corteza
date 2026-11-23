@@ -184,7 +184,7 @@ func (svc *chat) ring(ctx context.Context, r *types.ChatRoom, m *types.ChatMessa
 			},
 		}
 		if emailed && (member == nil || !member.EmailOff) {
-			due := MentionEmailDue(n.CreatedAt)
+			due := ChatMentionEmailDue(n.CreatedAt)
 			n.EmailDueAt = &due
 		}
 		if err := store.CreateNotification(ctx, svc.store, n); err != nil {

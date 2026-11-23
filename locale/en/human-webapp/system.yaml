@@ -896,9 +896,9 @@ email:
         open: Open the template
         label: Email template
       delay:
-        description: How long a mention may stay unread before the mentioned person is also emailed, for comments and for Messaging. Reading the notification first cancels the email.
+        description: How long a comment mention may stay unread before the mentioned person is also emailed. Reading the notification first cancels the email.
         label: Minutes before emailing an unread mention
-      description: Sent about comment mentions, only from comment blocks set up to email and only to people who have not turned them off in their profile. Whether a mention in Messaging is emailed is set in Admin under Messaging; it uses the delay and the template here.
+      description: Sent about comment mentions, only from comment blocks set up to email and only to people who have not turned them off in their profile. Mentions in Messaging are emailed by Admin under Messaging.
       title: Mention emails
     server:
       description: 'Where outgoing email is sent: host, port, credentials, sender address and TLS options.'
@@ -938,7 +938,7 @@ messaging:
         label: Earlier messages it is given
       description: Tagging {'@'}Human in a room or a private conversation asks an assistant, which answers there for everyone in it. It never changes data there, since nobody can approve it.
       enabled:
-        description: Off, {'@'}Human is not offered and tags nobody.
+        description: "{'@'}Human is offered in every conversation and answers there when tagged."
         label: "{'@'}Human answers in conversations"
       runAs:
         asker: Whoever asks
@@ -948,38 +948,46 @@ messaging:
     loadFailed: The Messaging settings could not be loaded. Nothing can be changed here until they are.
     mentions:
       bells:
-        description: Off, a mention or a reply shows only as the conversation's unread count. Nobody gets a bell entry or a desktop notification from Messaging.
+        description: A mention or a reply adds a bell entry and a desktop notification for the person.
         label: Mentions and replies ring the bell
       description: What reaches a person who is mentioned or replied to in a conversation.
       emails:
-        description: Sent when the bell entry is still unread after the delay set in Admin under Email. Each person can turn this off for a conversation.
+        description: Unread mentions and replies are emailed after the delay below. People can opt out per conversation.
         label: Email unread mentions
+      delay:
+        description: How long a mention or a reply may stay unread before it is also emailed. Reading it first cancels the email.
+        label: Minutes before emailing an unread mention
+      template:
+        builtIn: Built-in mention template
+        description: The template a mention email's body is rendered with. It receives Headline, MentionedBy, Excerpt and URL.
+        label: Email template
+        open: Open the template
       room:
-        description: Off, {'@'}room is plain text and tells nobody.
+        description: "{'@'}room tells everyone in the room, as if each of them were mentioned."
         label: "{'@'}room calls on everyone in the room"
       title: Mentions
     messaging:
       description: Talking between people, in rooms and private conversations.
       enabled:
-        description: Off hides Messaging for everyone and keeps every conversation as it is.
+        description: Everyone who may use Messaging reaches it from the top bar and the app menu.
         label: Messaging is on
       title: Messaging
     receipts:
       description: How far each person in a conversation has read.
       shown:
-        description: Off, nobody sees how far the others in a conversation have read.
+        description: Everyone in a conversation sees how far the others have read.
         label: Show read receipts
       title: Read receipts
     rooms:
       assistant:
-        description: Off, every room answers with the default assistant above. On, a room's owners choose.
+        description: A room's owners choose the assistant that answers there and how many earlier messages it reads.
         label: Rooms choose their own assistant
-      description: What a room's owners and moderators may change about it. A switch turned off holds in every room, whatever role anyone has there.
+      description: What a room's owners and moderators may change about it, in every room.
       name:
-        description: Off, a room keeps the name and icon it was started with.
+        description: A room's owners and moderators rename it and change its icon.
         label: Rooms change their name and icon
       people:
-        description: Off, a room keeps the people it was started with. Anyone can still leave.
+        description: A room's owners and moderators add people and remove members.
         label: Rooms change their people
       title: What rooms may change
     starting:

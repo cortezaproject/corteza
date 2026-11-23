@@ -116,7 +116,7 @@ func TestNotification_MentionEmailContent(t *testing.T) {
 		"MentionedBy": "Ana",
 		"Excerpt":     "<b>see</b> this",
 		"URL":         "http://h/compose/namespace/crm/pages/1/records/2?comment=3",
-	})
+	}, mentionEmailTemplateID(false))
 	require.NoError(t, err)
 	require.Equal(t, "Ana mentioned you on Account", subject)
 	require.Contains(t, content, "<p>Ana mentioned you on Account:</p>")
@@ -219,7 +219,7 @@ func TestNotification_MentionProvisionedTemplates(t *testing.T) {
 
 	subject, content, err := svc.renderMentionEmail(ctx, map[string]interface{}{
 		"Headline": "Ana mentioned you on Account", "Excerpt": "look", "URL": "http://h/x",
-	})
+	}, mentionEmailTemplateID(false))
 	require.NoError(t, err)
 	require.Equal(t, "Ana mentioned you on Account", subject)
 	require.Contains(t, content, "<header>HEAD</header>")
@@ -236,7 +236,7 @@ func TestNotification_MentionPickedTemplate(t *testing.T) {
 	require.NoError(t, store.CreateTemplate(ctx, s, picked))
 	CurrentSettings.Notification.MentionEmailTemplateID = strconv.FormatUint(picked.ID, 10)
 
-	subject, content, err := svc.renderMentionEmail(ctx, map[string]interface{}{"Headline": "Bo mentioned you on Account"})
+	subject, content, err := svc.renderMentionEmail(ctx, map[string]interface{}{"Headline": "Bo mentioned you on Account"}, mentionEmailTemplateID(false))
 	require.NoError(t, err)
 	require.Equal(t, "Bo mentioned you on Account", subject)
 	require.Equal(t, "ours: Bo mentioned you on Account", content)

@@ -40,6 +40,12 @@
         >
           <div class="flex flex-col gap-4">
             <CInputToggleCard
+              v-model="draft.roomMentions"
+              :label="$t('system.messaging.editor.mentions.room.label')"
+              :description="$t('system.messaging.editor.mentions.room.description')"
+              data-testid="admin-messaging-room-mentions"
+            />
+            <CInputToggleCard
               v-model="draft.mentionBells"
               :label="$t('system.messaging.editor.mentions.bells.label')"
               :description="$t('system.messaging.editor.mentions.bells.description')"
@@ -53,12 +59,63 @@
               data-testid="admin-messaging-mention-emails"
               @update:model-value="draft.mentionEmails = $event"
             />
-            <CInputToggleCard
-              v-model="draft.roomMentions"
-              :label="$t('system.messaging.editor.mentions.room.label')"
-              :description="$t('system.messaging.editor.mentions.room.description')"
-              data-testid="admin-messaging-room-mentions"
-            />
+
+            <template v-if="draft.mentionBells && draft.mentionEmails">
+              <Divider />
+
+              <CFormSection :columns="2">
+                <CFormGroup
+                  :label="$t('system.messaging.editor.mentions.delay.label')"
+                  :description="$t('system.messaging.editor.mentions.delay.description')"
+                  input-id="admin-messaging-mention-delay"
+                >
+                  <InputNumber
+                    v-model="delayShown"
+                    :min="1"
+                    :max="1440"
+                    :use-grouping="false"
+                    suffix=" min"
+                    input-id="admin-messaging-mention-delay"
+                    class="w-40"
+                    data-testid="admin-messaging-mention-delay"
+                  />
+                </CFormGroup>
+
+                <CFormGroup
+                  :label="$t('system.messaging.editor.mentions.template.label')"
+                  :description="$t('system.messaging.editor.mentions.template.description')"
+                  input-id="admin-messaging-mention-template"
+                >
+                  <div class="flex items-center gap-2">
+                    <CInputSelect
+                      v-model="templateShown"
+                      :options="templateOptions"
+                      option-label="label"
+                      option-value="value"
+                      :placeholder="$t('system.messaging.editor.mentions.template.builtIn')"
+                      :hide-search="false"
+                      input-id="admin-messaging-mention-template"
+                      class="flex-1 min-w-0"
+                      data-testid="admin-messaging-mention-template"
+                    />
+                    <Button
+                      v-if="templateShown"
+                      v-tooltip.top="$t('system.messaging.editor.mentions.template.open')"
+                      as="router-link"
+                      :to="{
+                        name: 'system.templates.edit',
+                        params: { templateID: templateShown },
+                      }"
+                      :aria-label="$t('system.messaging.editor.mentions.template.open')"
+                      icon="pi pi-external-link"
+                      severity="secondary"
+                      outlined
+                      data-testid="admin-messaging-open-mention-template"
+                    />
+                  </div>
+                </CFormGroup>
+              </CFormSection>
+            </template>
           </div>
         </CEditorSection>
 
@@ -216,10 +273,10 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useRBACStore } from '@planetcrust/human-vue'
 
-// Messaging for the whole instance: whether it is on, whether @room calls on
-// a room's people, what answers @Human, what rooms may change about
-// themselves, and where who may start a room or a private conversation is
-// set (two operations on the system component, in Permissions).
+// Messaging for the whole instance: whether it is on, what a mention reaches
+// (@room, the bell, emails with their own delay and template), read receipts,
+// what answers @Human, what rooms may change about themselves, and where its
+// permissions are set (the Messaging card in Permissions).
 const {
   CEditorSection,
   CEditorSections,
@@ -244,6 +301,10 @@ const ROOM_ASSISTANT = 'messaging.room-assistant'
 const READ_RECEIPTS_HIDDEN = 'messaging.read-receipts-hidden'
 const MENTION_BELLS_DISABLED = 'messaging.mention-bells-disabled'
 const MENTION_EMAILS_DISABLED = 'messaging.mention-emails-disabled'
+const MENTION_EMAIL_DELAY = 'messaging.mention-email-delay'
+const MENTION_EMAIL_TEMPLATE = 'messaging.mention-email-template-id'
+const DELAY_DEFAULT = 10
+const BUILT_IN_TEMPLATE = 'notification_mention_content'
 const CONTEXT_DEFAULT = 20
 const OPERATIONS = [
   'messaging-messages.read',
@@ -270,6 +331,8 @@ const draft = reactive({
   roomMentions: true,
   mentionBells: true,
   mentionEmails: true,
+  mentionEmailDelay: null,
+  mentionEmailTemplateID: null,
   assistantOn: true,
   agentID: '',
   runAs: null,
@@ -292,6 +355,21 @@ const agentPick = computed({
 const contextShown = computed({
   get: () => draft.contextMessages ?? CONTEXT_DEFAULT,
   set: v => (draft.contextMessages = v ?? null),
+})
+
+// The minutes shown: the server's default while none is set.
+const delayShown = computed({
+  get: () => draft.mentionEmailDelay ?? DELAY_DEFAULT,
+  set: v => (draft.mentionEmailDelay = v ?? null),
+})
+
+// HTML templates a mention email can be rendered with; an empty pick is the
+// built-in one, shown as chosen without being written.
+const templateOptions = ref([])
+const builtInTemplateID = ref(null)
+const templateShown = computed({
+  get: () => draft.mentionEmailTemplateID || builtInTemplateID.value,
+  set: v => (draft.mentionEmailTemplateID = v && v !== builtInTemplateID.value ? v : null),
 })
 
 const agents = ref([])
@@ -319,6 +397,13 @@ function formOf(source) {
     roomMentionsDisabled: !source.roomMentions,
     mentionBellsDisabled: !source.mentionBells,
     mentionEmailsDisabled: !source.mentionEmails,
+    mentionEmailDelay:
+      source.mentionEmailDelay === null || source.mentionEmailDelay === undefined
+        ? null
+        : Math.min(Math.max(Number(source.mentionEmailDelay) || 1, 1), 1440),
+    mentionEmailTemplateID: source.mentionEmailTemplateID
+      ? String(source.mentionEmailTemplateID)
+      : null,
     roomNameFixed: !source.roomName,
     roomPeopleFixed: !source.roomPeople,
     roomAssistant: !!source.roomAssistant,
@@ -343,6 +428,8 @@ function fromHeld(h) {
     roomMentions: !h.roomMentionsDisabled,
     mentionBells: !h.mentionBellsDisabled,
     mentionEmails: !h.mentionEmailsDisabled,
+    mentionEmailDelay: h.mentionEmailDelay ?? null,
+    mentionEmailTemplateID: h.mentionEmailTemplateID || null,
     roomName: !h.roomNameFixed,
     roomPeople: !h.roomPeopleFixed,
     roomAssistant: !!h.roomAssistant,
@@ -368,6 +455,8 @@ const changes = computed(() => {
     'readReceiptsHidden',
     'mentionBellsDisabled',
     'mentionEmailsDisabled',
+    'mentionEmailDelay',
+    'mentionEmailTemplateID',
   ]) {
     if (now[key] !== was[key]) out[key] = true
   }
@@ -383,9 +472,12 @@ async function loadSettings() {
   loading.value = true
   loadFailed.value = null
   try {
-    const [result, agentSet] = await Promise.all([
+    const [result, agentSet, templateSet] = await Promise.all([
       $SystemAPI.settingsList(),
       $SystemAPI.agentList({ limit: 200 }).catch(() => ({ set: [] })),
+      $SystemAPI.templateList({ type: 'text/html', partial: false, limit: 500 }).catch(() => ({
+        set: [],
+      })),
     ])
     const setting = name => (result || []).find(s => s.name === name)?.value
     const assistant = setting(ASSISTANT)
@@ -398,9 +490,24 @@ async function loadSettings() {
       readReceiptsHidden: setting(READ_RECEIPTS_HIDDEN) === true,
       mentionBellsDisabled: setting(MENTION_BELLS_DISABLED) === true,
       mentionEmailsDisabled: setting(MENTION_EMAILS_DISABLED) === true,
+      mentionEmailDelay:
+        Number(setting(MENTION_EMAIL_DELAY)) > 0 ? Number(setting(MENTION_EMAIL_DELAY)) : null,
+      mentionEmailTemplateID: setting(MENTION_EMAIL_TEMPLATE)
+        ? String(setting(MENTION_EMAIL_TEMPLATE))
+        : null,
       assistant: assistant && typeof assistant === 'object' ? assistant : {},
     }
     Object.assign(draft, fromHeld(held.value))
+    const templates = templateSet?.set || []
+    builtInTemplateID.value =
+      templates.find(tpl => tpl.handle === BUILT_IN_TEMPLATE)?.templateID || null
+    templateOptions.value = templates.map(tpl => ({
+      value: tpl.templateID,
+      label:
+        tpl.handle === BUILT_IN_TEMPLATE
+          ? t('system.messaging.editor.mentions.template.builtIn')
+          : tpl.meta?.short || tpl.handle,
+    }))
     // the shipped assistant is the empty choice; an instance's own are named
     agents.value = (agentSet?.set || [])
       .filter(a => a.status === 'active' && !a.deletedAt && !Number(a.projectID || 0))
@@ -430,6 +537,12 @@ async function handleSave() {
   }
   if (changes.value.mentionEmailsDisabled) {
     values.push({ name: MENTION_EMAILS_DISABLED, value: now.mentionEmailsDisabled })
+  }
+  if (changes.value.mentionEmailDelay) {
+    values.push({ name: MENTION_EMAIL_DELAY, value: now.mentionEmailDelay })
+  }
+  if (changes.value.mentionEmailTemplateID) {
+    values.push({ name: MENTION_EMAIL_TEMPLATE, value: now.mentionEmailTemplateID || '' })
   }
   if (changes.value.roomNameFixed) values.push({ name: ROOM_NAME_FIXED, value: now.roomNameFixed })
   if (changes.value.roomPeopleFixed) {
@@ -461,6 +574,8 @@ async function handleSave() {
       readReceiptsHidden: now.readReceiptsHidden,
       mentionBellsDisabled: now.mentionBellsDisabled,
       mentionEmailsDisabled: now.mentionEmailsDisabled,
+      mentionEmailDelay: now.mentionEmailDelay,
+      mentionEmailTemplateID: now.mentionEmailTemplateID,
       assistant,
     }
     $toast.toastSuccess(t('notification.settings.update.success'))

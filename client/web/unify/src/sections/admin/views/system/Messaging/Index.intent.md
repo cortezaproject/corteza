@@ -29,15 +29,21 @@ is decided.
   shown on when the setting is not true). Off hides Messaging for everyone
   and keeps every conversation.
 - A Mentions section, about what reaches a person mentioned or replied to
-  in a conversation: a switch for the bell
-  (`messaging.mention-bells-disabled`; off, conversations ring no bell and
-  write no desktop notification, and the room's unread count is all there
-  is), a switch for emailing a bell still unread
+  in a conversation: first a switch for @room
+  (`messaging.room-mentions-disabled`, shown on when the setting is not
+  true; off, @room is plain text and tells nobody), then a switch for the
+  bell (`messaging.mention-bells-disabled`; off, conversations ring no bell
+  and write no desktop notification, and the room's unread count is all
+  there is), then a switch for emailing a bell still unread
   (`messaging.mention-emails-disabled`; shown off and held while the bell
-  is off; the delay and the template are Admin › Email's, shared with
-  comment mentions), and a switch for @room (`messaging.room-mentions-disabled`,
-  shown on when the setting is not true). Off, @room is plain text and tells
-  nobody.
+  is off). While emails are on, Messaging's own minutes before an unread
+  mention is emailed (`messaging.mention-email-delay`, 1 to 1440; unset
+  shows the server default of 10, written only by Save) and the template
+  the email body is rendered with (`messaging.mention-email-template-id`;
+  unset is the built-in one, shown picked, with a link to open the picked
+  template), independent of Admin › Email's for comments.
+- Every switch's description says what holds while it is on, in at most
+  100 characters.
 - A Read receipts section: a switch (`messaging.read-receipts-hidden`, shown
   on when the setting is not true). Off, the server sends nobody how far the
   others in a conversation have read, and no conversation shows it.

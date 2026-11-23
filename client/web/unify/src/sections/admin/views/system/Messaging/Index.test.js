@@ -58,6 +58,12 @@ async function mountPage(settingsList) {
     agentList: vi.fn(async () => ({
       set: [{ agentID: '88', status: 'active', handle: 'helper', meta: { short: 'Helper' } }],
     })),
+    templateList: vi.fn(async () => ({
+      set: [
+        { templateID: '500', handle: 'notification_mention_content' },
+        { templateID: '501', handle: 'ours', meta: { short: 'Ours' } },
+      ],
+    })),
     settingsUpdate: vi.fn(async () => ({})),
   }
   const toast = { toastSuccess: vi.fn(), toastErrorHandler: () => vi.fn() }
@@ -90,6 +96,8 @@ async function mountPage(settingsList) {
 }
 
 const save = w => w.find('[data-testid="admin-messaging-save"]')
+const byTestID = (w, name, id) =>
+  w.findAllComponents({ name }).find(c => c.attributes('data-testid') === id)
 const switchOf = (w, id) =>
   w.findAllComponents(toggle).find(c => c.attributes('data-testid') === id)
 
@@ -121,13 +129,15 @@ describe('Messaging settings', () => {
   it('opens clean, showing the defaults without writing them', async () => {
     const { wrapper } = await mountPage(vi.fn(async () => stored({})))
     expect(save(wrapper).attributes('disabled')).toBeDefined()
-    expect(wrapper.findComponent({ name: 'CInputSelect' }).props('modelValue')).toBe('shipped')
-    expect(wrapper.findComponent({ name: 'InputNumber' }).props('modelValue')).toBe(20)
+    expect(byTestID(wrapper, 'CInputSelect', 'admin-messaging-agent').props('modelValue')).toBe(
+      'shipped',
+    )
+    expect(byTestID(wrapper, 'InputNumber', 'admin-messaging-context').props('modelValue')).toBe(20)
   })
 
   it('keeps an assistant the setting holds that is not among those listed', async () => {
     const { wrapper } = await mountPage(vi.fn(async () => stored()))
-    const select = wrapper.findComponent({ name: 'CInputSelect' })
+    const select = byTestID(wrapper, 'CInputSelect', 'admin-messaging-agent')
     expect(select.props('modelValue')).toBe('77')
     expect(select.props('options').map(o => o.value)).toEqual(['shipped', '88', '77'])
     expect(save(wrapper).attributes('disabled')).toBeDefined()
@@ -217,6 +227,40 @@ describe('Messaging settings', () => {
         },
       ],
     })
+  })
+
+  // TL;DR: @room comes first in Mentions, and while unread mentions are
+  // emailed Messaging shows its own delay and template, unset meaning 10
+  // minutes and the built-in template, and saves them under messaging.
+  it('puts @room first and saves its own mention email delay and template', async () => {
+    const { wrapper, api } = await mountPage(vi.fn(async () => stored()))
+    const ids = wrapper.findAllComponents(toggle).map(c => c.attributes('data-testid'))
+    expect(ids.indexOf('admin-messaging-room-mentions')).toBeLessThan(
+      ids.indexOf('admin-messaging-mention-bells'),
+    )
+
+    const delay = () => byTestID(wrapper, 'InputNumber', 'admin-messaging-mention-delay')
+    const template = () => byTestID(wrapper, 'CInputSelect', 'admin-messaging-mention-template')
+    expect(delay().props('modelValue')).toBe(10)
+    expect(template().props('modelValue')).toBe('500')
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+
+    delay().vm.$emit('update:modelValue', 25)
+    template().vm.$emit('update:modelValue', '501')
+    await flushPromises()
+    await save(wrapper).trigger('click')
+    await flushPromises()
+    expect(api.settingsUpdate).toHaveBeenLastCalledWith({
+      values: [
+        { name: 'messaging.mention-email-delay', value: 25 },
+        { name: 'messaging.mention-email-template-id', value: '501' },
+      ],
+    })
+
+    switchOf(wrapper, 'admin-messaging-mention-emails').vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(delay()).toBeUndefined()
+    expect(template()).toBeUndefined()
   })
 
   it('offers Save again only once the form differs from what was loaded', async () => {
