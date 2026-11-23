@@ -26,6 +26,9 @@ export interface EditorSectionsView {
   description?: string
   // The body runs edge to edge, for a table, a trace or an inbox.
   flush?: boolean
+  // The view draws its own cards (a list's header card and table card): no
+  // panel around it and no header from here.
+  bare?: boolean
 }
 
 export interface EditorSectionsContext {

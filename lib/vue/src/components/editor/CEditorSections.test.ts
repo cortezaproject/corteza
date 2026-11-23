@@ -468,7 +468,10 @@ describe('CEditorSections', () => {
 describe('CEditorSections views', () => {
   // A stack with one section and a rail view, its open view kept in the harness.
   const Viewed = defineComponent({
-    props: { titles: { type: Array as () => string[], default: () => ['info'] } },
+    props: {
+      titles: { type: Array as () => string[], default: () => ['info'] },
+      bare: { type: Boolean, default: false },
+    },
     setup(props) {
       const view = ref<string | null>(null)
       return () =>
@@ -483,6 +486,7 @@ describe('CEditorSections views', () => {
                   icon: 'pi pi-inbox',
                   description: 'Messages waiting for a reply.',
                   flush: true,
+                  bare: props.bare,
                 },
               ],
               aside: 390,
@@ -500,8 +504,8 @@ describe('CEditorSections views', () => {
     },
   })
 
-  const mountViewed = async () => {
-    const w = mount(Viewed, { attachTo: document.body })
+  const mountViewed = async (props: { bare?: boolean } = {}) => {
+    const w = mount(Viewed, { props, attachTo: document.body })
     await nextTick()
     await nextTick()
     return w
@@ -599,6 +603,17 @@ describe('CEditorSections views', () => {
     )
     expect(panel.find('[data-section-part="body"]').classes()).not.toContain('p-4')
     expect(panel.find('[data-section-part="body"] [data-test-id="inbox"]').exists()).toBe(true)
+  })
+
+  it('leaves a bare view to draw its own cards', async () => {
+    const w = await mountViewed({ bare: true })
+    await viewItem(w).trigger('click')
+    await nextTick()
+
+    const panel = w.find('[data-editor-sections-view-panel="inbox"]')
+    expect(panel.find('[data-test-id="inbox"]').text()).toBe('messages')
+    expect(panel.find('[data-section-part="title"]').exists()).toBe(false)
+    expect(panel.find('[data-section-part="body"]').exists()).toBe(false)
   })
 
   it('closes the view when a section is picked in the rail', async () => {

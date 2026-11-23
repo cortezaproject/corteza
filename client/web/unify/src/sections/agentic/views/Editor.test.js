@@ -257,7 +257,12 @@ describe('Agent editor rail', () => {
       await w.find(`[data-editor-sections-view="${id}"]`).trigger('click')
       await flushPromises()
       const panel = w.find(`[data-editor-sections-view-panel="${id}"]`)
-      expect(panel.find('[data-section-part="description"]').text()).toBe(key)
+      // History is a list: its own header card names it
+      const shown =
+        id === 'history'
+          ? panel.findComponent({ name: 'CResourceList' }).vm.$attrs.description
+          : panel.find('[data-section-part="description"]').text()
+      expect(shown).toBe(key)
     }
   })
 

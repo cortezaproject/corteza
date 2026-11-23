@@ -806,6 +806,9 @@
           <template #view-history>
             <div class="flex-1 min-h-0 overflow-auto">
               <CResourceList
+                icon="pi pi-history"
+                :title="$t('agent.editor.tabs.history')"
+                :description="$t('agent.editor.tabs.historyDescription')"
                 :items="agentConversations"
                 :fields="historyTableFields"
                 :loading="loadingConversations"
@@ -826,7 +829,6 @@
                   resourceSingle: $t('general.label.conversation.single'),
                   resourcePlural: $t('general.label.conversation.plural'),
                 }"
-                embedded
                 data-test-id="agent-history"
                 @update:filter="setConversationFilter"
                 @row-click="openHistoryChat($event)"
@@ -1131,7 +1133,7 @@ const views = computed(() => [
           title: t('agent.editor.tabs.history'),
           description: t('agent.editor.tabs.historyDescription'),
           icon: 'pi pi-history',
-          flush: true,
+          bare: true,
         },
       ]),
   // Token use is shown to those who can edit the agent.

@@ -124,8 +124,15 @@
           <div v-show="!view" class="contents" data-editor-sections-cards>
             <slot />
           </div>
+          <div
+            v-if="view && openView?.bare"
+            class="flex min-h-0 flex-1 flex-col"
+            :data-editor-sections-view-panel="view"
+          >
+            <slot :name="`view-${view}`" />
+          </div>
           <CPanel
-            v-if="view"
+            v-else-if="view"
             fill
             current
             :flush="openView?.flush"
