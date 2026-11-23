@@ -388,7 +388,6 @@ list:
     duplicate: Duplicate
   builtIn: Built in
   columns:
-    description: Description
     name: Name
     status: Status
   create: Create agent
