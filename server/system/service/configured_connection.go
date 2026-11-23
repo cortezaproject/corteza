@@ -22,6 +22,7 @@ import (
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/label"
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
+	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/api/cred_registry"
 	"github.com/crusttech/human/server/store/adapters/api/drivers/google"
@@ -339,8 +340,15 @@ func (svc *configuredConnection) Search(ctx context.Context, filter types.Config
 			return ConfiguredConnectionErrNotAllowedToSearch()
 		}
 
+		narrow := filter.Check
 		filter.Check = func(cc *types.ConfiguredConnection) (bool, error) {
-			return svc.ac.CanReadConfiguredConnection(ctx, cc), nil
+			if !svc.ac.CanReadConfiguredConnection(ctx, cc) {
+				return false, nil
+			}
+			if narrow != nil {
+				return narrow(cc)
+			}
+			return true, nil
 		}
 
 		set, f, err = store.SearchConfiguredConnections(ctx, svc.store, filter)
@@ -1712,6 +1720,29 @@ func connectionWebhookResourceType(connectionID uint64) string {
 }
 
 // provisionWebhooks creates an routes and processors for webhook defs
+// WebhookURLs maps each event of cc to the address its provider delivers it
+// to: the gateway route enabling made for it. cc is a connection the caller
+// has read; a draft has none.
+func (svc *configuredConnection) WebhookURLs(ctx context.Context, cc *types.ConfiguredConnection) (map[string]string, error) {
+	ccID := strconv.FormatUint(cc.ID, 10)
+	rr, _, err := store.SearchApigwRoutes(ctx, svc.store, types.ApigwRouteFilter{
+		Check: func(r *types.ApigwRoute) (bool, error) {
+			return r.Meta.Labels["human.connectionID"].Val == ccID, nil
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	out := make(map[string]string, len(rr))
+	for _, r := range rr {
+		if event := r.Meta.Labels["human.webhookEvent"].Val; event != "" {
+			out[event] = options.FullURL(options.HttpServer().ApiBaseUrl, "gateway", r.Endpoint)
+		}
+	}
+	return out, nil
+}
+
 func (svc *configuredConnection) provisionWebhooks(ctx context.Context, resolved *types.Connection, cc *types.ConfiguredConnection) error {
 	var (
 		routes  []*types.ApigwRoute
