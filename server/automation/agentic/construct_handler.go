@@ -39,6 +39,13 @@ func ConstructHandler(reg toolRegistrar) *constructHandler {
 // caller names, as /automation/construct-library/functions narrows them by its
 // projectID.
 
+// ProjectReadable refuses a project the caller may not read, so a project's
+// connections are listed only to who may see the project. The app sets it at
+// boot; until then every project is refused.
+var ProjectReadable = func(ctx context.Context, projectID uint64) error {
+	return fmt.Errorf("project %d cannot be read here", projectID)
+}
+
 // taqConstructLookup returns the construct library: TAQ step refs and trigger
 // pairs.
 func (h *constructHandler) taqConstructLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -62,6 +69,11 @@ func (h *constructHandler) taqConstructLookup(ctx context.Context, req mcp.CallT
 	projectID, err := toolkit.ID(args, "projectID")
 	if err != nil {
 		return nil, err
+	}
+	if projectID != 0 {
+		if err = ProjectReadable(ctx, projectID); err != nil {
+			return nil, toolkit.Errf("project lookup", err)
+		}
 	}
 
 	if catalogue != "triggers" {

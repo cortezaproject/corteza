@@ -505,6 +505,10 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	autoAgentic.WorkflowHandler(sysService.DefaultMCPRegistry)
 	autoAgentic.TriggerHandler(sysService.DefaultMCPRegistry)
 	autoAgentic.EventTypeHandler(sysService.DefaultMCPRegistry)
+	autoAgentic.ProjectReadable = func(ctx context.Context, projectID uint64) error {
+		_, err := sysService.DefaultProject.FindByID(ctx, projectID)
+		return err
+	}
 	autoAgentic.ConstructHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ReminderHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.UserHandler(sysService.DefaultMCPRegistry)

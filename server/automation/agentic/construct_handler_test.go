@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	autoService "github.com/crusttech/human/server/automation/service"
@@ -59,9 +60,17 @@ func TestConstructLookupNamesAStepsConnections(t *testing.T) {
 	const resourceType = "corteza::system:connection-webhook/999001"
 	lib.AddFunctions(autoTypes.ConstructFunction{Ref: "conn_999001_add-rows", Segments: connectionInput()})
 	lib.AddTriggers(autoTypes.ConstructTrigger{ResourceType: resourceType, EventType: "values.updated", Segments: connectionInput()})
+	readable := ProjectReadable
+	ProjectReadable = func(_ context.Context, projectID uint64) error {
+		if projectID == 9 {
+			return errors.New("not allowed to read this project")
+		}
+		return nil
+	}
 	t.Cleanup(func() {
 		lib.RemoveFunctions("conn_999001_")
 		lib.RemoveTriggers(resourceType)
+		ProjectReadable = readable
 	})
 
 	out := constructLookup(t, map[string]any{"ref": "conn_999001_add-rows", "resourceType": resourceType})
@@ -77,6 +86,12 @@ func TestConstructLookupNamesAStepsConnections(t *testing.T) {
 
 	out = constructLookup(t, map[string]any{"ref": "conn_999001_add-rows", "projectID": "8"})
 	assert.Empty(t, connectionsOf(t, out["functions"].([]any)[0]), "a project with none is told there are none")
+
+	// A project the caller may not read lists nothing.
+	req := mcp.CallToolRequest{}
+	req.Params.Arguments = map[string]any{"ref": "conn_999001_add-rows", "projectID": "9"}
+	_, err := (&constructHandler{}).taqConstructLookup(context.Background(), req)
+	require.ErrorContains(t, err, "not allowed to read this project")
 
 	// An entry that takes no configurationID is left as it was.
 	for _, f := range constructLookup(t, map[string]any{"catalogue": "functions"})["functions"].([]any) {
