@@ -983,9 +983,9 @@ messaging:
         label: Rooms change their people
       title: What rooms may change
     starting:
-      description: Set per role in Permissions. Everyone signed in may start rooms and private conversations until you deny it to a role there.
+      description: Set per role in Permissions, in the Messaging card. Everyone signed in may do all of this until you deny a part of it to a role there.
       open: Open in Permissions
-      title: Who may start conversations
+      title: Who may use Messaging
     title: Messaging
 labels:
   editor:

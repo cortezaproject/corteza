@@ -252,9 +252,9 @@
       "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/messaging/configuration.spec.ts": {
-      "h": "be135e45ca83",
+      "h": "17f14803d0ab",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/messaging/details.spec.ts": {
       "h": "22f2cd9e7320",
@@ -1137,7 +1137,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/Messaging/Index.vue": {
-      "h": "1e00297880d9",
+      "h": "87ae279fee3d",
       "doc": "client/web/unify/src/sections/admin/views/system/Messaging/Index.intent.md",
       "t": "2026-11-23"
     },
@@ -2772,14 +2772,14 @@
       "t": "2026-11-18"
     },
     "client/web/unify/src/sections/messaging/access.js": {
-      "h": "d4be2eeb82bc",
+      "h": "6c2a923946be",
       "doc": "client/web/unify/src/sections/messaging/messaging.intent.md",
-      "t": "2026-11-19"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/messaging/access.test.js": {
-      "h": "d940e8113532",
+      "h": "cf6e964615db",
       "doc": "client/web/unify/src/sections/messaging/messaging.intent.md",
-      "t": "2026-11-19"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/messaging/index.js": {
       "h": "5f43d1888bc9",
@@ -2792,14 +2792,14 @@
       "t": "2026-11-18"
     },
     "client/web/unify/src/sections/messaging/views/Messaging.test.js": {
-      "h": "cafb908f7391",
+      "h": "834c5e555b55",
       "doc": "client/web/unify/src/sections/messaging/messaging.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/messaging/views/Messaging.vue": {
-      "h": "0ee60bc8e088",
+      "h": "7462822baac1",
       "doc": "client/web/unify/src/sections/messaging/messaging.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/one/index.js": {
       "h": "c3fc2c87862f",
@@ -5991,13 +5991,18 @@
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-19"
     },
+    "lib/vue/src/components/messaging/CMessagingThread.access.test.ts": {
+      "h": "79d78e4d4061",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-23"
+    },
     "lib/vue/src/components/messaging/CMessagingThread.gallery.ts": {
       "h": "4c576efdaf50",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "35d4f3433336",
+      "h": "522ba8d5ea6f",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-23"
     },
@@ -6027,14 +6032,14 @@
       "t": "2026-11-21"
     },
     "lib/vue/src/components/messaging/starts.test.ts": {
-      "h": "1e64c56ef86a",
+      "h": "ae75ba22091c",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-23"
     },
     "lib/vue/src/components/messaging/starts.ts": {
-      "h": "8b0b79e3ed7d",
+      "h": "390e4c55173d",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-23"
     },
     "lib/vue/src/components/navigation/CAppList.vue": {
       "h": "d4114b167adb",

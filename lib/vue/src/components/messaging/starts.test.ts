@@ -29,7 +29,10 @@ describe('useMessagingStarts', () => {
   })
 
   it('offers each start only to who may make it', async () => {
-    const s = await startsWith([rule('chat-room.create', false), rule('chat-direct.create', true)])
+    const s = await startsWith([
+      rule('messaging-room.create', false),
+      rule('messaging-direct.create', true),
+    ])
     expect([s.room.value, s.direct.value, s.any.value]).toEqual([false, true, true])
   })
 

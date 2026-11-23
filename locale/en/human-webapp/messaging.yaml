@@ -165,6 +165,7 @@ thread:
   placeholder: Your message here…
   quickReactions: Quick reactions
   react: Add a reaction
+  readOnly: Your access lets you read this conversation, but not send messages in it.
   reactedBy: '{names} reacted with {emoji}'
   reactSearch: Search emoji
   seenBy: 'Seen by {names}'

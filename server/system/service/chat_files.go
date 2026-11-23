@@ -42,6 +42,9 @@ func (svc *chat) Upload(ctx context.Context, roomID uint64, name string, size in
 			return err
 		}
 		aProps.setRoom(r)
+		if !svc.ac.CanCreateMessagingMessage(ctx) {
+			return ChatErrNotAllowedToSend()
+		}
 		if size <= 0 {
 			return ChatErrFileEmpty()
 		}

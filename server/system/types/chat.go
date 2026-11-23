@@ -92,6 +92,12 @@ type (
 		// The viewer asked to see the room as unread until they open it again.
 		MarkedUnread bool `json:"markedUnread"`
 
+		// Posts, replies, reacts and sends files.
+		CanSend bool `json:"canSend"`
+		// Changes the text of messages the viewer wrote.
+		CanEdit bool `json:"canEdit"`
+		// Deletes messages the viewer wrote.
+		CanDelete bool `json:"canDelete"`
 		// Renames the room and changes its icon.
 		CanUpdate bool `json:"canUpdate"`
 		// Adds people and removes members; an owner removes anyone.

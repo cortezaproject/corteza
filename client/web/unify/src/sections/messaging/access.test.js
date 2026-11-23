@@ -22,6 +22,10 @@ describe('messagingOpen', () => {
     expect(messagingOpen([app({ enabled: false })], yes, false)).toBe(false)
   })
 
+  it('stays shut when the person may not read messages', () => {
+    expect(messagingOpen([app()], yes, false, false)).toBe(false)
+  })
+
   it('stays shut when the gate refuses it', () => {
     expect(messagingOpen([app()], no, false)).toBe(false)
   })

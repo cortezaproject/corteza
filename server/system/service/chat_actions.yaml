@@ -163,6 +163,26 @@ errors:
     message: "a room's name can be at most 200 characters"
     severity: warning
 
+  - error: notAllowedToRead
+    message: "your access does not include reading messages"
+    severity: warning
+
+  - error: notAllowedToSend
+    message: "your access does not include sending messages or reactions"
+    severity: warning
+
+  - error: notAllowedToEdit
+    message: "your access does not include editing your messages"
+    severity: warning
+
+  - error: notAllowedToDelete
+    message: "your access does not include deleting your messages"
+    severity: warning
+
+  - error: notAllowedToChangeRoom
+    message: "your access does not include changing rooms"
+    severity: warning
+
   - error: notAllowedToCreateRoom
     message: "your access does not include creating rooms"
     severity: warning

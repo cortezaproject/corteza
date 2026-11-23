@@ -358,6 +358,7 @@
                       :class="{ 'is-mine': r.mine }"
                       :aria-pressed="r.mine"
                       :aria-label="r.label"
+                      :disabled="!row.canReact"
                       v-tooltip.top="{ value: r.label, showDelay: 200 }"
                       data-testid="messaging-reaction"
                       :data-emoji="r.emoji"
@@ -367,6 +368,7 @@
                       <span class="reaction-count" aria-hidden="true">{{ r.count }}</span>
                     </button>
                     <button
+                      v-if="row.canReact"
                       type="button"
                       class="reaction-pill is-add opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                       :aria-label="t('messaging.thread.react')"
@@ -403,7 +405,13 @@
                 <time
                   v-if="row.grouped"
                   class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
-                  :class="row.canChange ? 'me-32' : row.canReact ? 'me-16' : ''"
+                  :class="
+                    row.canEdit && row.canDelete
+                      ? 'me-32'
+                      : row.canReact || row.canEdit || row.canDelete
+                        ? 'me-16'
+                        : ''
+                  "
                   :style="row.seenRoom ? { paddingInlineEnd: `${row.seenRoom}px` } : undefined"
                   :datetime="row.createdAt"
                 >
@@ -427,10 +435,11 @@
                 >
                   <CAvatarStack :people="row.readPeople" size="xs" plain />
                 </button>
-                <!-- React on every sent message, Edit and Delete on one's own, on
-                   hover or keyboard focus -->
+                <!-- React and Reply on every sent message, Edit and Delete on
+                   one's own, each as the person's access allows, on hover or
+                   keyboard focus -->
                 <div
-                  v-if="row.canReact && editingID !== row.key"
+                  v-if="(row.canReact || row.canEdit || row.canDelete) && editingID !== row.key"
                   class="message-actions absolute -top-3 end-2 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
                   :class="
                     deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0'
@@ -438,6 +447,7 @@
                   data-testid="messaging-message-actions"
                 >
                   <Button
+                    v-if="row.canReact"
                     icon="pi pi-face-smile"
                     severity="secondary"
                     variant="text"
@@ -449,6 +459,7 @@
                     @click="askReact($event, row)"
                   />
                   <Button
+                    v-if="row.canReact"
                     icon="pi pi-reply"
                     severity="secondary"
                     variant="text"
@@ -460,7 +471,7 @@
                     @click="startReply(row)"
                   />
                   <Button
-                    v-if="row.canChange"
+                    v-if="row.canEdit"
                     icon="pi pi-pencil"
                     severity="secondary"
                     variant="text"
@@ -472,7 +483,7 @@
                     @click="startEdit(row)"
                   />
                   <Button
-                    v-if="row.canChange"
+                    v-if="row.canDelete"
                     icon="pi pi-trash"
                     severity="secondary"
                     variant="text"
@@ -552,7 +563,17 @@
             @click="replying = null"
           />
         </div>
+        <!-- Read-only for a person whose access leaves out sending -->
+        <div
+          v-if="!may.send"
+          class="mx-3 mb-3 flex items-center gap-2.5 rounded-xl bg-emphasis px-3.5 py-3 text-sm text-muted-color"
+          data-testid="messaging-read-only"
+        >
+          <i class="pi pi-lock text-sm" aria-hidden="true" />
+          <span class="whitespace-normal break-words">{{ t('messaging.thread.readOnly') }}</span>
+        </div>
         <CChatComposer
+          v-else
           ref="composer"
           inline
           attachable
@@ -773,6 +794,13 @@ const $SystemAPI = inject<any>('$SystemAPI', null)
 const me = computed(() => String($Auth?.user?.userID || ''))
 
 const room = computed(() => (props.roomID ? chat.findRoom(props.roomID) : undefined))
+// What the person's access lets them do here, as the room was sent; a room
+// that says nothing about it offers everything and the server decides.
+const may = computed(() => ({
+  send: room.value?.canSend !== false,
+  edit: room.value?.canEdit !== false,
+  delete: room.value?.canDelete !== false,
+}))
 const direct = computed(() => isDirect(room.value))
 const th = computed(() => (props.roomID ? chat.threads[props.roomID] : undefined))
 const title = computed(
@@ -951,8 +979,9 @@ const rows = computed(() => {
       editedAt: m.updatedAt
         ? t('messaging.thread.editedAt', { time: editedFormat.value.format(new Date(m.updatedAt)) })
         : '',
-      canChange: mine && !deleted && !m.pending && !m.failed,
-      canReact: !deleted && !m.pending && !m.failed,
+      canEdit: mine && !deleted && !m.pending && !m.failed && may.value.edit,
+      canDelete: mine && !deleted && !m.pending && !m.failed && may.value.delete,
+      canReact: !deleted && !m.pending && !m.failed && may.value.send,
       reactions: deleted ? [] : reactionPills(m.reactions),
       attachments: deleted ? [] : m.meta?.attachments || [],
       replyTo: String(m.meta?.replyTo || ''),
@@ -1407,14 +1436,14 @@ let dragDepth = 0
 const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types?.includes('Files')
 
 function onDragEnter(e: DragEvent) {
-  if (!room.value || !carriesFiles(e)) return
+  if (!room.value || !may.value.send || !carriesFiles(e)) return
   e.preventDefault()
   dragDepth++
   dragging.value = true
 }
 
 function onDragOver(e: DragEvent) {
-  if (!room.value || !carriesFiles(e)) return
+  if (!room.value || !may.value.send || !carriesFiles(e)) return
   e.preventDefault()
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
 }
@@ -1427,7 +1456,7 @@ function onDragLeave() {
 function onDrop(e: DragEvent) {
   dragDepth = 0
   dragging.value = false
-  if (!room.value || !carriesFiles(e)) return
+  if (!room.value || !may.value.send || !carriesFiles(e)) return
   e.preventDefault()
   const files = Array.from(e.dataTransfer?.files || [])
   if (files.length) attach(files)
@@ -1512,7 +1541,7 @@ async function saveEdit() {
 
 // ↑ in an empty message box edits the person's last message.
 function editLast() {
-  const row = [...rows.value].reverse().find(r => r.canChange)
+  const row = [...rows.value].reverse().find(r => r.canEdit)
   if (row) startEdit(row)
 }
 

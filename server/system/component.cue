@@ -160,8 +160,13 @@ component: schema.#component & {
 		"chatbot.create": description:  "Create chatbots"
 		"chatbots.search": description: "List, search or filter chatbots"
 
-		"chat-room.create": description:   "Create rooms in Messaging"
-		"chat-direct.create": description: "Start private conversations in Messaging"
+		"messaging-messages.read": description:   "Read messages"
+		"messaging-message.create": description:  "Send messages and reactions"
+		"messaging-message.update": description:  "Edit own messages"
+		"messaging-message.delete": description:  "Delete own messages"
+		"messaging-room.create": description:     "Create rooms"
+		"messaging-room.update": description:     "Change rooms you moderate"
+		"messaging-direct.create": description:   "Start private conversations"
 
 		"chatbot-session.create": description:  "Create chatbot sessions"
 		"chatbot-sessions.search": description: "List, search or filter chatbot sessions"

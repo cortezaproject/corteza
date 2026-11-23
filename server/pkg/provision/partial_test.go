@@ -99,7 +99,7 @@ func Test_baseMarkerMissing(t *testing.T) {
 		for _, m := range baseMarkers {
 			if m.anyAccess {
 				held++
-				require.Equal(t, "chat-room.create", m.operation)
+				require.Equal(t, "messaging-messages.read", m.operation)
 			}
 		}
 		require.Equal(t, 1, held)

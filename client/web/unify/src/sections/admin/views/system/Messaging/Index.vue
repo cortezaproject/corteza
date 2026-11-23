@@ -190,7 +190,7 @@
                 severity="secondary"
                 outlined
                 size="small"
-                :data-testid="`admin-messaging-open-${op.split('.')[0]}`"
+                :data-testid="`admin-messaging-open-${op.replace('.', '-')}`"
               />
             </div>
           </div>
@@ -245,7 +245,15 @@ const READ_RECEIPTS_HIDDEN = 'messaging.read-receipts-hidden'
 const MENTION_BELLS_DISABLED = 'messaging.mention-bells-disabled'
 const MENTION_EMAILS_DISABLED = 'messaging.mention-emails-disabled'
 const CONTEXT_DEFAULT = 20
-const OPERATIONS = ['chat-room.create', 'chat-direct.create']
+const OPERATIONS = [
+  'messaging-messages.read',
+  'messaging-message.create',
+  'messaging-message.update',
+  'messaging-message.delete',
+  'messaging-room.create',
+  'messaging-room.update',
+  'messaging-direct.create',
+]
 
 const loading = ref(false)
 const saving = ref(false)

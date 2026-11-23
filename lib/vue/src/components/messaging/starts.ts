@@ -7,7 +7,7 @@ import { useRBACStore } from '../../composables/useRBAC'
 export function useMessagingStarts() {
   const rbac = useRBACStore()
   const may = (operation: string) => computed(() => !rbac.loaded || rbac.can('system/', operation))
-  const room = may('chat-room.create')
-  const direct = may('chat-direct.create')
+  const room = may('messaging-room.create')
+  const direct = may('messaging-direct.create')
   return { room, direct, any: computed(() => room.value || direct.value) }
 }

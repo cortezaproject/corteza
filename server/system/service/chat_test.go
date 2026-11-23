@@ -632,16 +632,34 @@ func TestChat_RoomTile(t *testing.T) {
 	})
 }
 
-// chatMay answers whether the caller may start a room or a private
-// conversation and impersonate people; everyone may run agents but the
-// people in noRun.
+// chatMay answers what the caller may do in Messaging and whether they may
+// impersonate people: rooms and direct say whether they start either, deny
+// names the other Messaging operations nobody holds, and noRead the people
+// who may not read messages. Everyone may run agents but the people in noRun.
 type chatMay struct {
 	rooms, direct, impersonate bool
-	noRun                      []uint64
+	noRun, noRead              []uint64
+	deny                       []string
 }
 
-func (m chatMay) CanCreateChatRoom(context.Context) bool   { return m.rooms }
-func (m chatMay) CanCreateChatDirect(context.Context) bool { return m.direct }
+func (m chatMay) holds(op string) bool { return !slices.Contains(m.deny, op) }
+func (m chatMay) CanReadMessagingMessages(ctx context.Context) bool {
+	return !slices.Contains(m.noRead, a.GetIdentityFromContext(ctx).Identity())
+}
+func (m chatMay) CanCreateMessagingMessage(context.Context) bool {
+	return m.holds("messaging-message.create")
+}
+func (m chatMay) CanUpdateMessagingMessage(context.Context) bool {
+	return m.holds("messaging-message.update")
+}
+func (m chatMay) CanDeleteMessagingMessage(context.Context) bool {
+	return m.holds("messaging-message.delete")
+}
+func (m chatMay) CanUpdateMessagingRoom(context.Context) bool {
+	return m.holds("messaging-room.update")
+}
+func (m chatMay) CanCreateMessagingRoom(context.Context) bool   { return m.rooms }
+func (m chatMay) CanCreateMessagingDirect(context.Context) bool { return m.direct }
 func (m chatMay) CanImpersonateUser(context.Context, *types.User) bool {
 	return m.impersonate
 }

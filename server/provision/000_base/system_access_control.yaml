@@ -46,11 +46,15 @@ allow:
       # resource is shown.
       - label-definitions.search
 
-      # Starting a Messaging room or private conversation: Messaging is for
-      # whoever may open its application, so everyone signed in may start
-      # either until an admin denies it to a role.
-      - chat-room.create
-      - chat-direct.create
+      # Messaging: everyone signed in reads, writes and starts conversations
+      # until an admin denies a part of it to a role.
+      - messaging-messages.read
+      - messaging-message.create
+      - messaging-message.update
+      - messaging-message.delete
+      - messaging-room.create
+      - messaging-room.update
+      - messaging-direct.create
 
     # A label's name, colour and icon are how every resource carrying it is
     # drawn, so anyone signed in reads them.

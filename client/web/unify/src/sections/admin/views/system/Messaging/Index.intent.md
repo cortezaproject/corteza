@@ -58,10 +58,13 @@ is decided.
   count above, whatever a room chose before. Within a room, owners and
   moderators rename it and change its people, owners alone give roles and
   choose its assistant.
-- A Who may start conversations section naming the two system-component
-  operations, `chat-room.create` and `chat-direct.create`, by their
-  Permissions titles, each with a link to Admin › Permissions › System for
-  whoever may grant. The page itself writes no permission.
+- A Who may use Messaging section naming Messaging's seven system-component
+  operations (`messaging-messages.read`, `messaging-message.create`,
+  `messaging-message.update`, `messaging-message.delete`,
+  `messaging-room.create`, `messaging-room.update`,
+  `messaging-direct.create`) by their Permissions titles, with a link to
+  Admin › Permissions › System for whoever may grant. The page itself writes
+  no permission.
 - The form holds what was loaded and opens clean: the shipped assistant and
   the count of 20 are shown for an unset value, never written into it. An
   assistant the setting holds that is not among those listed shows as an

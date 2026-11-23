@@ -648,6 +648,9 @@ func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, o
 		if mine.Role != types.ChatMemberOwner {
 			return ChatErrNotAnOwner()
 		}
+		if !svc.ac.CanUpdateMessagingRoom(ctx) {
+			return ChatErrNotAllowedToChangeRoom()
+		}
 		if !svc.messaging().RoomAssistant {
 			return ChatErrNotAllowedToSetAssistant()
 		}

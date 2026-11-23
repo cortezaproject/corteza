@@ -1119,12 +1119,37 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
-			"op":   "chat-room.create",
+			"op":   "messaging-messages.read",
 		},
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
-			"op":   "chat-direct.create",
+			"op":   "messaging-message.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "messaging-message.update",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "messaging-message.delete",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "messaging-room.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "messaging-room.update",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "messaging-direct.create",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2761,20 +2786,60 @@ func (svc accessControl) CanSearchChatbots(ctx context.Context) bool {
 	return svc.can(ctx, "chatbots.search", r)
 }
 
-// CanCreateChatRoom checks if current user can create rooms in messaging
+// CanReadMessagingMessages checks if current user can read messages
 //
 // This function is auto-generated
-func (svc accessControl) CanCreateChatRoom(ctx context.Context) bool {
+func (svc accessControl) CanReadMessagingMessages(ctx context.Context) bool {
 	r := &types.Component{}
-	return svc.can(ctx, "chat-room.create", r)
+	return svc.can(ctx, "messaging-messages.read", r)
 }
 
-// CanCreateChatDirect checks if current user can start private conversations in messaging
+// CanCreateMessagingMessage checks if current user can send messages and reactions
 //
 // This function is auto-generated
-func (svc accessControl) CanCreateChatDirect(ctx context.Context) bool {
+func (svc accessControl) CanCreateMessagingMessage(ctx context.Context) bool {
 	r := &types.Component{}
-	return svc.can(ctx, "chat-direct.create", r)
+	return svc.can(ctx, "messaging-message.create", r)
+}
+
+// CanUpdateMessagingMessage checks if current user can edit own messages
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateMessagingMessage(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "messaging-message.update", r)
+}
+
+// CanDeleteMessagingMessage checks if current user can delete own messages
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteMessagingMessage(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "messaging-message.delete", r)
+}
+
+// CanCreateMessagingRoom checks if current user can create rooms
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateMessagingRoom(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "messaging-room.create", r)
+}
+
+// CanUpdateMessagingRoom checks if current user can change rooms you moderate
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateMessagingRoom(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "messaging-room.update", r)
+}
+
+// CanCreateMessagingDirect checks if current user can start private conversations
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateMessagingDirect(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "messaging-direct.create", r)
 }
 
 // CanCreateChatbotSession checks if current user can create chatbot sessions
@@ -3679,8 +3744,13 @@ func rbacResourceOperations(r string) map[string]bool {
 			"knowledge-bases.search":              true,
 			"chatbot.create":                      true,
 			"chatbots.search":                     true,
-			"chat-room.create":                    true,
-			"chat-direct.create":                  true,
+			"messaging-messages.read":             true,
+			"messaging-message.create":            true,
+			"messaging-message.update":            true,
+			"messaging-message.delete":            true,
+			"messaging-room.create":               true,
+			"messaging-room.update":               true,
+			"messaging-direct.create":             true,
 			"chatbot-session.create":              true,
 			"chatbot-sessions.search":             true,
 			"chatbot-session-step.create":         true,

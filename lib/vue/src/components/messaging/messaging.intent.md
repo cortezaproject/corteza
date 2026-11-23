@@ -73,21 +73,21 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   with the current one ticked, and Also email me. All messages is greyed
   while the instance rings no bells, the email item while it sends no such
   emails or the room is muted. A muted room's crossed bell always shows
-  and is that button. A link into @Human
-  in that line reads as its chip's name, or its kind for something the
-  person may not read. New
-  conversation opens `CMessagingNewDialog`, and shows only to whoever may
-  start a room or a private conversation; `collapseIcon` adds the control
-  that folds the list away. Reads the rooms when nobody has yet.
+  and is that button. A link into @Human in that line reads as its chip's
+  name, or its kind for something the person may not read. New conversation
+  opens `CMessagingNewDialog`, and shows only to whoever may start a room or
+  a private conversation; `collapseIcon` adds the control that folds the
+  list away. Reads the rooms when nobody has yet.
 - `CMessagingThread.vue` — one conversation: header (its name,
   ⓘ for `CMessagingRoomPanel`, ☰ when the host's list is folded,
   `#actions`), messages oldest first as flat rows (picture, name or You,
-  time, text) under day lines (the day, a hairline on both sides), and `CChatComposer` on one line (`inline`).
+  time, text) under day lines (the day, a hairline on both sides), and `CChatComposer` on one line (`inline`),
+  or, where the person may not send (`canSend`), a muted line with a lock saying their access lets them read but not send.
   Messages one person writes within five minutes of each other, on one day,
   read as a run: the first names them, the rest are text only, with their
   time at the end of the row on hover. A row lights up under the pointer,
   on the drawer's surface and the page's ground alike. Every sent message
-  offers React and Reply, and the person's own also Edit and Delete, in a small bar at
+  offers React and Reply while the person may send (`canSend`), and the person's own also Edit (`canEdit`) and Delete (`canDelete`), in a small bar at
   the row's top end, on hover or keyboard focus. React opens `CEmojiPicker`
   in a popover, its emoji drawn larger (40 px squares). Under the text, each emoji on the message is a rounded pill
   with its count, the person's own tinted primary; clicking a pill adds or
@@ -231,9 +231,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   or before how far a person has read, never the reader's own, a person no
   longer active, or a place older than the first message held).
 - `starts.ts` — `useMessagingStarts`: whether the person may start a room
-  (`chat-room.create`), a private conversation (`chat-direct.create`), or
-  either, from their effective permissions; both until those are read, the
-  server refusing what they may not.
+  (`messaging-room.create`), a private conversation (`messaging-direct.create`), or
+  either, from their effective permissions; both until those are read, the server refusing what they may not.
 - `galleryFixture.ts` — two conversations and their people for the gallery
   entries; not exported.
 
@@ -256,22 +255,19 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 - The drawer and its list mirror right to left.
 - In a private conversation whose other person is `inactive` (deleted or
   suspended) a notice above the box says they will not see new messages; the
-  box stays usable. Room details marks such a person Deactivated, a rounded
-  pill.
+  box stays usable. Room details marks such a person Deactivated, a rounded pill.
 - Names in a row are joined as the locale lists them (`listNames`), and the
   word for a file comes from the caller's translation.
-- A message that failed to send stays in place, marked, with Try again and
-  Discard.
+- A message that failed to send stays in place, marked, with Try again and Discard.
 - Edit and Delete are offered on the person's own sent messages only, never
   on one pending, failed or deleted; the server refuses the rest anyway.
-  React is offered on every sent message, the person's own included, and on
-  none pending, failed or deleted; a deleted message shows no emoji. Picking
+  React is offered on every sent message, the person's own included, while they may send, and on none pending, failed or deleted; a deleted message shows no emoji. Picking
   an emoji the person already put there changes nothing.
   Editing is plain text, as the composer is, so formatting the message held
   is not kept by an edit. A failed edit or delete stays open with its error.
 - What the person may do comes from the room as the server sent it
-  (`canUpdate`, `canManageMembers`, `canSetRoles`, `canSetAssistant`,
-  `canLeave`), which holds their role in the room (owner, moderator or
+  (`canSend`, `canEdit`, `canDelete`, `canUpdate`, `canManageMembers`, `canSetRoles`,
+  `canSetAssistant`, `canLeave`), which holds their Messaging permissions, their role in the room (owner, moderator or
   member) and what the instance fixes for every room: the controls are left
   out or disabled, never offered and then refused. Leaving asks in a dialog first
   (Leave this room?), and a refusal stays in it: only an owner or a

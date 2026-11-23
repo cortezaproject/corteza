@@ -43,9 +43,9 @@ const (
 	ChatMaxRoomName = 200
 )
 
-// chat is messaging between people: rooms and private conversations. Being in
-// a conversation is the one thing that lets a person read it or post to it;
-// no role does.
+// chat is messaging between people: rooms and private conversations. Only a
+// conversation's people read it or post to it, each as far as their Messaging
+// permissions let them; no permission reaches a conversation one is not in.
 type chat struct {
 	ac        chatAccessController
 	actionlog actionlog.Recorder
@@ -59,11 +59,16 @@ type chat struct {
 	assist  *chatAssist
 }
 
-// chatAccessController answers whether the caller may start a room or a
-// private conversation, run an agent, and act as another person.
+// chatAccessController answers what the caller may do in Messaging, whether
+// they may run an agent, and whether they may act as another person.
 type chatAccessController interface {
-	CanCreateChatRoom(context.Context) bool
-	CanCreateChatDirect(context.Context) bool
+	CanReadMessagingMessages(context.Context) bool
+	CanCreateMessagingMessage(context.Context) bool
+	CanUpdateMessagingMessage(context.Context) bool
+	CanDeleteMessagingMessage(context.Context) bool
+	CanCreateMessagingRoom(context.Context) bool
+	CanUpdateMessagingRoom(context.Context) bool
+	CanCreateMessagingDirect(context.Context) bool
 	CanRunAgent(context.Context, *types.Agent) bool
 	CanImpersonateUser(context.Context, *types.User) bool
 }
@@ -176,7 +181,7 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 
 		switch kind {
 		case types.ChatRoomKindRoom:
-			if !svc.ac.CanCreateChatRoom(ctx) {
+			if !svc.ac.CanCreateMessagingRoom(ctx) {
 				return ChatErrNotAllowedToCreateRoom()
 			}
 			if name == "" {
@@ -215,7 +220,7 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 					r = found[0]
 					return nil
 				}
-				if !svc.ac.CanCreateChatDirect(ctx) {
+				if !svc.ac.CanCreateMessagingDirect(ctx) {
 					return ChatErrNotAllowedToStartDirect()
 				}
 			}
@@ -275,6 +280,9 @@ func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, colo
 		if !chatModerates(mine.Role) {
 			return ChatErrNotAModerator()
 		}
+		if !svc.ac.CanUpdateMessagingRoom(ctx) {
+			return ChatErrNotAllowedToChangeRoom()
+		}
 		if svc.messaging().RoomNameFixed {
 			return ChatErrRoomNameFixed()
 		}
@@ -323,7 +331,7 @@ func (svc *chat) AddMember(ctx context.Context, roomID, userID uint64) (*types.C
 		if r, mine, err = svc.roomOf(ctx, roomID, me, aProps); err != nil {
 			return err
 		}
-		if err = svc.mayChangePeople(mine); err != nil {
+		if err = svc.mayChangePeople(ctx, mine); err != nil {
 			return err
 		}
 		if err = svc.checkPeople(ctx, []uint64{userID}, me); err != nil {
@@ -393,7 +401,7 @@ func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error 
 				return ChatErrPrivateIsFixed()
 			}
 			if userID != me {
-				if err = svc.mayChangePeople(mine); err != nil {
+				if err = svc.mayChangePeople(ctx, mine); err != nil {
 					return err
 				}
 			}
@@ -477,6 +485,9 @@ func (svc *chat) SetMemberRole(ctx context.Context, roomID, userID uint64, role 
 			}
 			if mine.Role != types.ChatMemberOwner {
 				return ChatErrNotAnOwner()
+			}
+			if !svc.ac.CanUpdateMessagingRoom(ctx) {
+				return ChatErrNotAllowedToChangeRoom()
 			}
 
 			people, _, err := store.SearchChatMembers(ctx, s, types.ChatMemberFilter{RoomID: []uint64{r.ID}})
@@ -724,6 +735,9 @@ func (svc *chat) post(ctx context.Context, roomID, replyTo uint64, body string, 
 			return err
 		}
 		aProps.setRoom(r)
+		if !svc.ac.CanCreateMessagingMessage(ctx) {
+			return ChatErrNotAllowedToSend()
+		}
 		if people, _, err = store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{r.ID}}); err != nil {
 			return err
 		}
@@ -876,6 +890,9 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 		if res, people, err = svc.ownMessage(ctx, scope.CapWrite, roomID, messageID, aProps); err != nil {
 			return err
 		}
+		if !svc.ac.CanUpdateMessagingMessage(ctx) {
+			return ChatErrNotAllowedToEdit()
+		}
 		if body, err = svc.namedChips(ctx, xss.ChatText(strings.TrimSpace(body)), people); err != nil {
 			return err
 		}
@@ -929,6 +946,9 @@ func (svc *chat) Delete(ctx context.Context, roomID, messageID uint64) (res *typ
 	err = func() error {
 		if res, people, err = svc.ownMessage(ctx, scope.CapWrite, roomID, messageID, aProps); err != nil {
 			return err
+		}
+		if !svc.ac.CanDeleteMessagingMessage(ctx) {
+			return ChatErrNotAllowedToDelete()
 		}
 		files := res.Meta.Attachments
 		res.Body = ""
@@ -1089,7 +1109,8 @@ func (svc *chat) Unreact(ctx context.Context, roomID, messageID uint64, emoji st
 }
 
 // reactable loads a message the caller may react to: one not deleted, in a
-// room they are in, with emoji being a single emoji. It returns the caller and
+// room they are in while their access includes sending, with emoji being a
+// single emoji. It returns the caller and
 // the room's people.
 func (svc *chat) reactable(ctx context.Context, roomID, messageID uint64, emoji string, aProps *chatActionProps) (uint64, *types.ChatMessage, types.ChatMemberSet, error) {
 	aProps.setRoom(chatAskedFor(roomID))
@@ -1104,6 +1125,9 @@ func (svc *chat) reactable(ctx context.Context, roomID, messageID uint64, emoji 
 		return 0, nil, nil, err
 	}
 	aProps.setRoom(r)
+	if !svc.ac.CanCreateMessagingMessage(ctx) {
+		return 0, nil, nil, ChatErrNotAllowedToSend()
+	}
 
 	if !isOneEmoji(emoji) {
 		return 0, nil, nil, ChatErrInvalidReaction()
@@ -1232,8 +1256,8 @@ func (svc *chat) MarkUnread(ctx context.Context, roomID uint64) (*types.ChatRoom
 	return svc.view(ctx, me, r)
 }
 
-// caller is the signed-in person making the call, once messaging is on and
-// their credentials carry cap.
+// caller is the signed-in person making the call, once messaging is on,
+// their credentials carry cap and their access includes reading messages.
 func (svc *chat) caller(ctx context.Context, cap scope.Capability) (uint64, error) {
 	if svc.settings != nil && svc.settings.Messaging.Disabled {
 		return 0, ChatErrDisabled()
@@ -1247,6 +1271,9 @@ func (svc *chat) caller(ctx context.Context, cap scope.Capability) (uint64, erro
 	i := a.GetIdentityFromContext(ctx)
 	if i == nil || !i.Valid() {
 		return 0, ChatErrNotAMember()
+	}
+	if !svc.ac.CanReadMessagingMessages(ctx) {
+		return 0, ChatErrNotAllowedToRead()
 	}
 	return i.Identity(), nil
 }
@@ -1297,11 +1324,14 @@ func (svc *chat) roomOf(ctx context.Context, roomID, userID uint64, aProps *chat
 }
 
 // mayChangePeople holds that mine may add people to their room and remove
-// its members: an owner or a moderator, where the instance lets rooms change
-// their people.
-func (svc *chat) mayChangePeople(mine *types.ChatMember) error {
+// its members: an owner or a moderator whose access includes changing rooms,
+// where the instance lets rooms change their people.
+func (svc *chat) mayChangePeople(ctx context.Context, mine *types.ChatMember) error {
 	if !chatModerates(mine.Role) {
 		return ChatErrNotAModerator()
+	}
+	if !svc.ac.CanUpdateMessagingRoom(ctx) {
+		return ChatErrNotAllowedToChangeRoom()
 	}
 	if svc.messaging().RoomPeopleFixed {
 		return ChatErrRoomPeopleFixed()
@@ -1335,6 +1365,21 @@ type chatMessagingSettings struct {
 
 	MentionBellsDisabled  bool
 	MentionEmailsDisabled bool
+}
+
+// chatPermitted is what the caller's Messaging permissions let them do in
+// any conversation they are in.
+type chatPermitted struct {
+	send, edit, delete, changeRoom bool
+}
+
+func (svc *chat) permitted(ctx context.Context) chatPermitted {
+	return chatPermitted{
+		send:       svc.ac.CanCreateMessagingMessage(ctx),
+		edit:       svc.ac.CanUpdateMessagingMessage(ctx),
+		delete:     svc.ac.CanDeleteMessagingMessage(ctx),
+		changeRoom: svc.ac.CanUpdateMessagingRoom(ctx),
+	}
 }
 
 // chatModerates is whether a role renames a room and changes its people.
@@ -1382,6 +1427,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		return out, nil
 	}
 
+	may := svc.permitted(ctx)
 	var roomIDs, lastIDs []uint64
 	for _, r := range rooms {
 		roomIDs = append(roomIDs, r.ID)
@@ -1457,10 +1503,11 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		v.BellsOn = !fixed.MentionBellsDisabled
 		v.EmailsOn = v.BellsOn && !fixed.MentionEmailsDisabled
 		v.MarkedUnread = mine.MarkedUnread
-		v.CanUpdate = moderates && !fixed.RoomNameFixed
-		v.CanManageMembers = moderates && !fixed.RoomPeopleFixed
-		v.CanSetRoles = owns
-		v.CanSetAssistant = owns && fixed.RoomAssistant
+		v.CanSend, v.CanEdit, v.CanDelete = may.send, may.edit, may.delete
+		v.CanUpdate = moderates && may.changeRoom && !fixed.RoomNameFixed
+		v.CanManageMembers = moderates && may.changeRoom && !fixed.RoomPeopleFixed
+		v.CanSetRoles = owns && may.changeRoom
+		v.CanSetAssistant = owns && may.changeRoom && fixed.RoomAssistant
 		v.CanLeave = room
 		out = append(out, v)
 	}
@@ -1487,14 +1534,20 @@ func (svc *chat) send(ctx context.Context, kind string, payload any, userIDs ...
 	_ = svc.ws.Send(kind, payload, userIDs...)
 }
 
-// reachable are those of ids who can sign in: a deleted or suspended person
-// is told nothing.
+// reachable are those of ids who can sign in and whose access includes
+// reading messages: a deleted or suspended person, or one Messaging is closed
+// to, is told nothing.
 func (svc *chat) reachable(ctx context.Context, ids []uint64) ([]uint64, error) {
 	active, err := svc.activePeople(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(slices.Clone(ids), func(id uint64) bool { return !active[id] }), nil
+	return slices.DeleteFunc(slices.Clone(ids), func(id uint64) bool { return !active[id] || !svc.mayRead(ctx, id) }), nil
+}
+
+// mayRead is whether userID's roles let them read messages.
+func (svc *chat) mayRead(ctx context.Context, userID uint64) bool {
+	return svc.ac.CanReadMessagingMessages(ImpersonateServiceAccount(ctx, svc.store, userID))
 }
 
 // activePeople are which of ids are people who can sign in.

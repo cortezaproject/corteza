@@ -64,8 +64,13 @@ Every operation is denied unless a role is granted it.
 | `knowledge-bases.search` | List, search or filter knowledge bases |
 | `chatbot.create` | Create chatbots |
 | `chatbots.search` | List, search or filter chatbots |
-| `chat-room.create` | Create rooms in Messaging |
-| `chat-direct.create` | Start private conversations in Messaging |
+| `messaging-messages.read` | Read messages |
+| `messaging-message.create` | Send messages and reactions |
+| `messaging-message.update` | Edit own messages |
+| `messaging-message.delete` | Delete own messages |
+| `messaging-room.create` | Create rooms |
+| `messaging-room.update` | Change rooms you moderate |
+| `messaging-direct.create` | Start private conversations |
 | `chatbot-session.create` | Create chatbot sessions |
 | `chatbot-sessions.search` | List, search or filter chatbot sessions |
 | `chatbot-session-step.create` | Create chatbot session steps |
