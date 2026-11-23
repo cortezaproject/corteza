@@ -151,5 +151,9 @@ type (
 		// ReferenceTypes narrows which earlier-step results the reference panel
 		// offers for this input; empty offers whatever the parameter accepts.
 		ReferenceTypes []string `json:"referenceTypes,omitempty"`
+
+		// Clears names arguments removed together with this one when it is
+		// cleared, e.g. an attachment's name with its content.
+		Clears []string `json:"clears,omitempty"`
 	}
 )

@@ -46,6 +46,34 @@ function getParam(argumentName) {
   return parameters.value.find(p => p.argumentName === argumentName)
 }
 
+// The form input bound to an argument, if the step's form shows one.
+function getInput(argumentName) {
+  for (const segment of props.functionDef.segments || []) {
+    for (const section of segment.sections || []) {
+      for (const element of section.elements || []) {
+        if (element.input?.argument === argumentName) return element.input
+      }
+    }
+  }
+  return null
+}
+
+// Clearing an optional argument removes it from the step, together with the
+// arguments its input names under `clears`, so the step runs as if it was
+// never set. A required one stays, emptied, so the builder still flags it.
+function withoutCleared(args, argumentName) {
+  const input = getInput(argumentName)
+  if (getParam(argumentName)?.required || input?.required) {
+    return args.map(a =>
+      a.argumentName === argumentName
+        ? { ...a, value: null, scope: undefined, source: undefined, expr: undefined }
+        : a,
+    )
+  }
+  const removed = [argumentName, ...(input?.context?.clears || [])]
+  return args.filter(a => !removed.includes(a.argumentName))
+}
+
 // Get value for a non-aggregate argument
 function getValue(argumentName) {
   const expr = props.arguments.find(a => a.argumentName === argumentName)
@@ -145,16 +173,7 @@ function withArgument(args, argumentName, value) {
     if (isAgg) {
       newArgs = newArgs.filter(a => a.argumentName !== argumentName)
     } else {
-      const idx = newArgs.findIndex(a => a.argumentName === argumentName)
-      if (idx !== -1) {
-        newArgs[idx] = {
-          ...newArgs[idx],
-          value: null,
-          scope: undefined,
-          source: undefined,
-          expr: undefined,
-        }
-      }
+      newArgs = withoutCleared(newArgs, argumentName)
     }
   } else if (isAgg && typeof value === 'object') {
     // Remove all existing entries for this aggregate argument
@@ -249,6 +268,11 @@ function onReferenceSelect(argumentName, { scope, source, types }, target) {
     } else {
       newArgs.push(expr)
     }
+
+    // A picked reference replaces what the arguments under `clears` went with,
+    // e.g. the name typed for attachment content: the document has its own.
+    const clears = getInput(argumentName)?.context?.clears || []
+    newArgs = newArgs.filter(a => !clears.includes(a.argumentName))
   }
 
   emit('update:arguments', newArgs)
@@ -256,18 +280,7 @@ function onReferenceSelect(argumentName, { scope, source, types }, target) {
 
 // Handle clearing a reference
 function handleClearReference(argumentName) {
-  let newArgs = [...props.arguments]
-  const idx = newArgs.findIndex(a => a.argumentName === argumentName)
-  if (idx !== -1) {
-    newArgs[idx] = {
-      ...newArgs[idx],
-      scope: undefined,
-      source: undefined,
-      expr: undefined,
-      value: null,
-    }
-  }
-  emit('update:arguments', newArgs)
+  emit('update:arguments', withoutCleared(props.arguments, argumentName))
 }
 
 // Handle editing a reference source (user typed in the reference chip)

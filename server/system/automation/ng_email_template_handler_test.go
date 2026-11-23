@@ -211,6 +211,7 @@ func TestNgTemplatesHandler_SendFromTemplateAttachesDocumentFromEarlierStep(t *t
 	req.False(attach.Hidden, "a saved attachment stays visible and removable")
 	req.True(attach.Context.ReferenceReadonly)
 	req.Equal([]string{"RenderedDocument"}, attach.Context.ReferenceTypes, "only results that carry a name and type")
+	req.Equal([]string{"attachName"}, attach.Context.Clears, "clearing the attachment drops its name too")
 	req.True(inputs["attachName"].Hidden, "the name comes from the document")
 	req.False(inputs["attachment"].Hidden, "Attach Files stays")
 
@@ -282,6 +283,15 @@ func runSendFromTemplate(t *testing.T, args map[string]interface{}) []string {
 	req.NoError(err)
 	req.Len(d.sent, 1)
 	return sentAttachments(t, d.sent[0])
+}
+
+// Empty attachment content, whether a saved empty value read as a reader or
+// empty text, sends the email with no attachment.
+func TestNgTemplatesHandler_SendFromTemplateSkipsEmptyAttachment(t *testing.T) {
+	emptyReader := expr.Must(expr.NewReader(""))
+
+	require.Empty(t, runSendFromTemplate(t, map[string]interface{}{"attach": emptyReader, "attachName": "x.txt"}))
+	require.Empty(t, runSendFromTemplate(t, map[string]interface{}{"attach": "", "attachName": "x.txt"}))
 }
 
 // Attachment content is sent under the name the step gives it.

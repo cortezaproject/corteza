@@ -68,3 +68,14 @@ func TestAttachContent_TextAndReaderUseGivenName(t *testing.T) {
 
 	require.Equal(t, []string{"note.txt", "other.txt"}, attachments(t, msg))
 }
+
+// Empty content of any kind attaches nothing, so a cleared field sends no file.
+func TestAttachContent_EmptyAttachesNothing(t *testing.T) {
+	msg := newMsg()
+	require.False(t, AttachContent(msg, "", "empty.txt"))
+	require.False(t, AttachContent(msg, strings.NewReader(""), "empty.txt"))
+	require.False(t, AttachContent(msg, fakeDocument{name: "empty.pdf", ctype: "application/pdf"}, ""))
+	require.False(t, AttachContent(msg, nil, "x"))
+
+	require.Empty(t, attachments(t, msg))
+}

@@ -32,6 +32,7 @@ var attachDocumentInput = atypes.SectionElementInput{
 	Context: atypes.SectionElementInputContext{
 		ReferenceReadonly: true,
 		ReferenceTypes:    []string{"RenderedDocument"},
+		Clears:            []string{"attachName"},
 	},
 }
 

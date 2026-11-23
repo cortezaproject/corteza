@@ -39,8 +39,17 @@ export function fromWireArgument<T extends ArgumentExpr>(arg: T): T {
   return { ...arg, scope: match[1], expr: match[2] }
 }
 
+/**
+ * An argument holding nothing: no value and no reference. Saved, it fails the
+ * run ("cannot cast <nil> to Reader"), so it is left out. An empty string is a
+ * value: a list field stores one to keep an emptied row on screen.
+ */
+const holdsNothing = (arg: ArgumentExpr): boolean =>
+  !!arg && (arg.value === null || arg.value === undefined) && !arg.expr && !arg.source
+
+/** Arguments as the builder holds them → as the API takes them, without empty ones. */
 export const toWireArguments = <T extends ArgumentExpr>(args: T[] | undefined): T[] =>
-  (args || []).map(toWireArgument)
+  (args || []).filter(a => !holdsNothing(a)).map(toWireArgument)
 
 export const fromWireArguments = <T extends ArgumentExpr>(args: T[] | undefined): T[] =>
   (args || []).map(fromWireArgument)

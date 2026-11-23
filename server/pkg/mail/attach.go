@@ -13,14 +13,15 @@ import (
 
 // AttachDocument attaches the reader's content under a filename whose extension
 // matches its content type, so clients open it as its true kind. The content
-// type is sniffed from the bytes when not given.
+// type is sniffed from the bytes when not given. Empty content attaches nothing
+// and reports false.
 func AttachDocument(msg *gomail.Message, name, contentType string, r io.Reader) bool {
 	if msg == nil || r == nil {
 		return false
 	}
 
 	data, err := io.ReadAll(r)
-	if err != nil {
+	if err != nil || len(data) == 0 {
 		return false
 	}
 
@@ -62,8 +63,8 @@ type Document interface {
 }
 
 // AttachContent attaches an attachment value: a Document under its own name
-// and content type, a reader or text under name. Anything else attaches
-// nothing and reports false.
+// and content type, a reader or text under name. Anything else, and empty
+// content, attaches nothing and reports false.
 func AttachContent(msg *gomail.Message, value interface{}, name string) bool {
 	switch v := value.(type) {
 	case Document:

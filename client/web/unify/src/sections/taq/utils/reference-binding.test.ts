@@ -116,6 +116,27 @@ describe('round trip', () => {
   })
 })
 
+describe('toWireArguments leaves out empty arguments', () => {
+  it('drops an argument with no value and no reference, as an older clear saved it', () => {
+    const wire = toWireArguments([
+      { argumentName: 'to', type: 'String', value: 'ada@example.com' },
+      { argumentName: 'attach', target: '', type: 'RenderedDocument' },
+      { argumentName: 'cc', type: 'String', value: null },
+    ])
+    expect(wire.map(a => a.argumentName)).toEqual(['to'])
+  })
+
+  it('keeps references, empty strings and falsy values', () => {
+    const wire = toWireArguments([
+      { argumentName: 'attach', type: 'RenderedDocument', scope: 'step_2', expr: 'document' },
+      { argumentName: 'values', target: 'tags', type: 'String', value: '' },
+      { argumentName: 'enabled', type: 'Boolean', value: false },
+      { argumentName: 'limit', type: 'Integer', value: 0 },
+    ])
+    expect(wire.map(a => a.argumentName)).toEqual(['attach', 'values', 'enabled', 'limit'])
+  })
+})
+
 describe('conditions', () => {
   const lit = { value: { '@type': 'String', '@value': 'x' } }
 

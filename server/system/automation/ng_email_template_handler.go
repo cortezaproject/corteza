@@ -55,7 +55,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Reply-To", Argument: "replyTo"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "From", Argument: "from"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Subject", Argument: "subject"}},
-					{Input: atypes.SectionElementInput{Type: "DocumentReference", Label: "Attach a document from an earlier step", Argument: "attach", Context: atypes.SectionElementInputContext{ReferenceReadonly: true, ReferenceTypes: []string{"RenderedDocument"}}}},
+					{Input: atypes.SectionElementInput{Type: "DocumentReference", Label: "Attach a document from an earlier step", Argument: "attach", Context: atypes.SectionElementInputContext{ReferenceReadonly: true, ReferenceTypes: []string{"RenderedDocument"}, Clears: []string{"attachName"}}}},
 					// The name comes from the attached document; set only by API/MCP-built steps.
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Name", Argument: "attachName", Hidden: true}},
 					{Input: atypes.SectionElementInput{Type: "AttachmentUpload", Label: "Attach Files", Argument: "attachment"}},
