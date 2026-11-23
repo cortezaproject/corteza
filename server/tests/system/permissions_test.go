@@ -200,12 +200,7 @@ func TestPermissionsTraceUserGroup(t *testing.T) {
 		End()
 
 	var body struct {
-		Response []struct {
-			Operation  string            `json:"operation"`
-			Access     string            `json:"access"`
-			Resolution string            `json:"resolution"`
-			Steps      []*rbac.TraceStep `json:"steps"`
-		} `json:"response"`
+		Response []*rbac.Trace `json:"response"`
 	}
 	h.noError(json.NewDecoder(res.Response.Body).Decode(&body))
 
@@ -218,8 +213,8 @@ func TestPermissionsTraceUserGroup(t *testing.T) {
 
 	h.a.GreaterOrEqual(i, 0)
 	traced := body.Response[i]
-	h.a.Equal("allow", traced.Access)
-	h.a.Equal("member-group", traced.Resolution)
+	h.a.Equal(rbac.Allow, traced.Access)
+	h.a.Equal("member-group", string(traced.Resolution))
 
 	last := traced.Steps[len(traced.Steps)-1]
 	h.a.Equal("group", last.Kind)

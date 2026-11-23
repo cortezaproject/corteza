@@ -1,5 +1,7 @@
 package rbac
 
+import "strings"
+
 // General permission stuff, types, constants
 
 type (
@@ -31,8 +33,10 @@ func (a Access) String() string {
 	}
 }
 
+// UnmarshalJSON reads "allow" or "deny" with or without its quotes; a field
+// tagged `,string` hands it over unquoted
 func (a *Access) UnmarshalJSON(data []byte) error {
-	switch string(data) {
+	switch strings.Trim(string(data), `"`) {
 	case "allow":
 		*a = Allow
 	case "deny":
