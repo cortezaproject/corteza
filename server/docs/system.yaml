@@ -3891,6 +3891,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/chat/rooms/{roomID}/unread:
+        post:
+            operationId: chat.markUnread
+            summary: Show a room as unread to the caller until they open it again
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat/unread:
         get:
             operationId: chat.unread

@@ -4559,6 +4559,13 @@ endpoints:
           post:
             - { type: string, name: level, title: 'all, mentions or muted' }
             - { type: bool, name: email, title: 'Whether what the caller has not read is also emailed' }
+      - name: markUnread
+        method: POST
+        title: Show a room as unread to the caller until they open it again
+        path: '/rooms/{roomID}/unread'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
       - name: messageList
         method: GET
         title: List a room's messages, newest first

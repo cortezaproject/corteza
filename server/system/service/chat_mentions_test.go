@@ -224,7 +224,7 @@ func TestChat_MentionEmailFollowsTheSetting(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, chatBells(t, svc, bor, room.ID)[0].EmailDueAt)
 
-	svc.settings.Notification.MentionEmailsDisabled = true
+	svc.settings.Messaging.MentionEmailsDisabled = true
 	_, err = svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" salary again</p>")
 	require.NoError(t, err)
 	require.Nil(t, chatBells(t, svc, bor, room.ID)[1].EmailDueAt)

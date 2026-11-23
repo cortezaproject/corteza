@@ -272,7 +272,7 @@
       "t": "2026-11-18"
     },
     "client/web/unify/e2e/sections/messaging/notifications.spec.ts": {
-      "h": "ea879ecd5389",
+      "h": "5bf52be6ac4b",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-23"
     },
@@ -1122,9 +1122,9 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/Messaging/Index.vue": {
-      "h": "88a5c3007989",
+      "h": "be58f404d11a",
       "doc": "client/web/unify/src/sections/admin/views/system/Messaging/Index.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/admin/views/system/Queue/Editor.vue": {
       "h": "94607376fd30",
@@ -5927,12 +5927,12 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.test.ts": {
-      "h": "4d726f39420a",
+      "h": "bcda7bfad0e3",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-23"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.vue": {
-      "h": "6ead7911f3fa",
+      "h": "7965aea72f6a",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-23"
     },
@@ -5942,7 +5942,7 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingRooms.vue": {
-      "h": "db1efec76865",
+      "h": "34fc33e36ff4",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-23"
     },
@@ -5982,7 +5982,7 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "bb1c49afc47e",
+      "h": "35d4f3433336",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-23"
     },
@@ -6887,12 +6887,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/useChatStore.test.ts": {
-      "h": "489602663fd1",
+      "h": "9edd757d0a22",
       "doc": "lib/vue/src/stores/stores.intent.md",
       "t": "2026-11-23"
     },
     "lib/vue/src/stores/useChatStore.ts": {
-      "h": "be9f39ca4b83",
+      "h": "8becfe323d03",
       "doc": "lib/vue/src/stores/useChatStore.intent.md",
       "t": "2026-11-23"
     },

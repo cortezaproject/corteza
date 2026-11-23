@@ -46,6 +46,7 @@ details:
     allHelp: The bell and a desktop notification for every message.
     email: Also email me
     emailHelp: What you have not read after a few minutes.
+    bellsOff: Notifications from conversations are turned off for everyone here.
     emailOff: Emails are turned off for everyone here.
     mentions: Mentions and replies
     mentionsHelp: Only when someone mentions you, replies to you or mentions everyone. Every conversation starts this way.
@@ -56,8 +57,6 @@ details:
     onlyYou: Only for you, in this conversation.
     unmute: Unmute
     unreadMuted: New messages
-  readOnly: You are a member of this room, so its name and icon are read-only. Its owners and moderators can change them.
-  readOnlyInstance: Rooms on this instance keep the name and icon they were started with, as set in Admin under Messaging.
   remove: Remove from the room
   roles:
     member: Member
@@ -117,6 +116,14 @@ list:
   rooms: Rooms
   show: Show the list of conversations
   unnamed: Unnamed room
+menu:
+  invite: Invite
+  leave: Leave room
+  markRead: Mark as read
+  markUnread: Mark as unread
+  markedUnread: You marked this conversation unread
+  notifications: Notifications for this conversation
+  options: Options for this conversation
 mentions:
   everyone: Everyone in this room
   list: Mention someone

@@ -27,7 +27,7 @@ unread, and the conversation the drawer and the Messaging page both show.
 `loading` / `loaded` / `failed`), `activeRoomID`, `links` (each link into
 @Human a message holds, as the server named it for this person). Derived: `sortedRooms`
 (most recently written first, an unwritten one by when it was started),
-`activeRoom`, `unread` (the sum over the rooms, muted ones left out).
+`activeRoom`, `unread` (the sum over the rooms, muted ones left out, one marked unread counting once).
 
 ## API surface consumed
 
@@ -120,6 +120,12 @@ section.
 - `setNotifications` sends the person's own choice for a room (`all`,
   `mentions` or `muted`, and whether its bells are also emailed) and takes
   the room back as the server holds it (`notify`, `email`, `emailsOn`).
+- `markUnread` shows a room as unread until `markRead` runs for it again,
+  which it does for a marked room even with nothing new in it. It does not
+  move how far the person has read.
+- `askDetails` opens a conversation and leaves which page of its details
+  was asked for in `detailsAsked`, for the conversation's screen to open
+  and clear.
 - `setRoomAssistant` sends the room's own assistant (none for the
   instance's) and its own count of earlier messages (null for the
   instance's), and puts the server's answer in place.

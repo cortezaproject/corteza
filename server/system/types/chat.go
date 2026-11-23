@@ -87,6 +87,10 @@ type (
 		Email bool `json:"email"`
 		// The instance sends such emails at all.
 		EmailsOn bool `json:"emailsOn"`
+		// The instance lets conversations ring the bell at all.
+		BellsOn bool `json:"bellsOn"`
+		// The viewer asked to see the room as unread until they open it again.
+		MarkedUnread bool `json:"markedUnread"`
 
 		// Renames the room and changes its icon.
 		CanUpdate bool `json:"canUpdate"`

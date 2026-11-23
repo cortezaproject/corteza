@@ -125,9 +125,8 @@ func (svc *notification) sendDueMentionEmails(ctx context.Context, at time.Time)
 		return
 	}
 
-	enabled := MentionEmailsEnabled()
 	for _, n := range nn {
-		if n.ReadAt == nil && enabled {
+		if n.ReadAt == nil && mentionEmailEnabledFor(n) {
 			if err = svc.sendMentionEmail(ctx, n); err != nil {
 				svc.services.log.Error("could not email mention", zap.Uint64("notificationID", n.ID), zap.Error(err))
 				if at.Sub(*n.EmailDueAt) < mentionEmailRetryFor {
@@ -300,7 +299,17 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 	return subject, content, ok
 }
 
-// MentionEmailsEnabled reports whether the instance sends mention emails at all.
+// mentionEmailEnabledFor reports whether the instance emails n: a
+// conversation's bell follows Messaging's switch, any other the mention
+// emails' own.
+func mentionEmailEnabledFor(n *types.Notification) bool {
+	if n.Config.Chat.RoomID != 0 {
+		return CurrentSettings == nil || !CurrentSettings.Messaging.MentionEmailsDisabled
+	}
+	return MentionEmailsEnabled()
+}
+
+// MentionEmailsEnabled reports whether the instance sends comment mention emails at all.
 func MentionEmailsEnabled() bool {
 	return CurrentSettings == nil || !CurrentSettings.Notification.MentionEmailsDisabled
 }

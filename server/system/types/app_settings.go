@@ -145,6 +145,12 @@ type (
 			// Turns messaging between people off for the whole instance
 			Disabled bool `kv:"disabled" json:"disabled"`
 
+			// Mentions and replies ring no bell: they show as the room's unread count only
+			MentionBellsDisabled bool `kv:"mention-bells-disabled" json:"mentionBellsDisabled"`
+
+			// A mention's unread bell is never emailed
+			MentionEmailsDisabled bool `kv:"mention-emails-disabled" json:"mentionEmailsDisabled"`
+
 			// Turns @room off: a mention of a whole room tells nobody
 			RoomMentionsDisabled bool `kv:"room-mentions-disabled" json:"roomMentionsDisabled"`
 

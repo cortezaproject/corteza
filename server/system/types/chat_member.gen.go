@@ -14,14 +14,15 @@ import (
 
 type (
 	ChatMember struct {
-		RoomID      uint64     `json:"roomID,string"`
-		UserID      uint64     `json:"userID,string"`
-		Role        string     `json:"role"`
-		LastReadSeq int        `json:"lastReadSeq"`
-		LastReadAt  *time.Time `json:"lastReadAt,omitempty"`
-		Notify      string     `json:"notify,omitempty"`
-		EmailOff    bool       `json:"emailOff,omitempty"`
-		CreatedAt   time.Time  `json:"createdAt,omitempty"`
+		RoomID       uint64     `json:"roomID,string"`
+		UserID       uint64     `json:"userID,string"`
+		Role         string     `json:"role"`
+		LastReadSeq  int        `json:"lastReadSeq"`
+		LastReadAt   *time.Time `json:"lastReadAt,omitempty"`
+		Notify       string     `json:"notify,omitempty"`
+		EmailOff     bool       `json:"emailOff,omitempty"`
+		MarkedUnread bool       `json:"markedUnread,omitempty"`
+		CreatedAt    time.Time  `json:"createdAt,omitempty"`
 	}
 )
 
@@ -66,6 +67,10 @@ func (r ChatMember) Diff(cmp *ChatMember) []*revisions.Change {
 
 	if r.EmailOff != cmp.EmailOff {
 		out = append(out, &revisions.Change{Key: "emailOff", Old: []any{cmp.EmailOff}, New: []any{r.EmailOff}})
+	}
+
+	if r.MarkedUnread != cmp.MarkedUnread {
+		out = append(out, &revisions.Change{Key: "markedUnread", Old: []any{cmp.MarkedUnread}, New: []any{r.MarkedUnread}})
 	}
 
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {

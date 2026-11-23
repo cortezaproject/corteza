@@ -145,9 +145,14 @@ func (svc *chat) bellNames(ctx context.Context, r *types.ChatRoom, m *types.Chat
 
 // ring writes m's bell for each of to who can sign in and has not muted the
 // room, titled by title, and queues its email for those who take the room's
-// emails while mention emails are on. message marks the bell of an ordinary
-// message.
+// emails while the instance emails conversations' bells. message marks the
+// bell of an ordinary message. With bells off for the instance it rings
+// nothing.
 func (svc *chat) ring(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage, people types.ChatMemberSet, to []uint64, message bool, title func(uint64) string) {
+	fixed := svc.messaging()
+	if fixed.MentionBellsDisabled {
+		return
+	}
 	// a deleted or suspended person is told nothing
 	to, err := svc.reachable(ctx, to)
 	if err != nil {
@@ -155,7 +160,7 @@ func (svc *chat) ring(ctx context.Context, r *types.ChatRoom, m *types.ChatMessa
 		return
 	}
 	excerpt := excerptOf(mention.PlainText(m.Body))
-	emailed := svc.settings == nil || !svc.settings.Notification.MentionEmailsDisabled
+	emailed := !fixed.MentionEmailsDisabled
 
 	for _, id := range to {
 		member := people.FindByUserID(id)

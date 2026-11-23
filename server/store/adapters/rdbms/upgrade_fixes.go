@@ -125,6 +125,7 @@ var (
 		fix_2026_11_20_addRequesterOnProjectRequests,
 		fix_2026_11_21_addLastReadAtOnChatMembers,
 		fix_2026_11_23_addNotifyOnChatMembers,
+		fix_2026_11_23_addMarkedUnreadOnChatMembers,
 		fix_2026_11_03_addSlaWarnAtOnProjectRequests,
 		fix_2026_11_05_addIconAndColorOnChatbots,
 		fix_2026_11_06_addTitleOnAiConversations,
@@ -1010,6 +1011,12 @@ func fix_2026_11_23_addNotifyOnChatMembers(ctx context.Context, s *Store) error 
 		return err
 	}
 	return addColumn(ctx, s, systemModel.ChatMember.Ident, systemModel.ChatMember.Attributes.FindByIdent("EmailOff"))
+}
+
+// A room's member keeps whether they marked it unread; the members already
+// stored have not.
+func fix_2026_11_23_addMarkedUnreadOnChatMembers(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.ChatMember.Ident, systemModel.ChatMember.Attributes.FindByIdent("MarkedUnread"))
 }
 
 // A request logged at the desk keeps the channel it came in by and who asked;

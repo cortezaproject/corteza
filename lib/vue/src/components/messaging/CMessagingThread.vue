@@ -799,11 +799,22 @@ const agentKind = RESOURCE_KINDS['system:agent']
 
 const detailsOpen = ref(false)
 const detailsPanel = ref<any>(null)
-// Opens the details on how the conversation reaches the reader.
-function openNotifications() {
+// Opens the details on one of their pages.
+function openDetails(page: string) {
   detailsOpen.value = true
-  nextTick(() => detailsPanel.value?.showNotifications?.())
+  nextTick(() => detailsPanel.value?.show?.(page))
 }
+const openNotifications = () => openDetails('notifications')
+// A page asked for from outside, by the list's menu on this conversation.
+watch(
+  () => [chat.detailsAsked, props.roomID] as const,
+  ([asked]) => {
+    if (!asked || asked.roomID !== props.roomID) return
+    chat.detailsAsked = null
+    openDetails(asked.page)
+  },
+  { immediate: true, flush: 'post' },
+)
 const newOpen = ref(false)
 const detailsLabel = computed(() =>
   t(direct.value ? 'messaging.details.directTitle' : 'messaging.details.roomTitle'),

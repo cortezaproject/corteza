@@ -896,9 +896,9 @@ email:
         open: Open the template
         label: Email template
       delay:
-        description: How long a comment mention may stay unread before the mentioned person is also emailed. Reading the notification first cancels the email.
+        description: How long a mention may stay unread before the mentioned person is also emailed, for comments and for Messaging. Reading the notification first cancels the email.
         label: Minutes before emailing an unread mention
-      description: Sent about comment mentions, only from comment blocks set up to email and only to people who have not turned them off in their profile.
+      description: Sent about comment mentions, only from comment blocks set up to email and only to people who have not turned them off in their profile. Whether a mention in Messaging is emailed is set in Admin under Messaging; it uses the delay and the template here.
       title: Mention emails
     server:
       description: 'Where outgoing email is sent: host, port, credentials, sender address and TLS options.'
@@ -947,7 +947,13 @@ messaging:
       title: "{'@'}Human in conversations"
     loadFailed: The Messaging settings could not be loaded. Nothing can be changed here until they are.
     mentions:
-      description: What a mention of a whole room does.
+      bells:
+        description: Off, a mention or a reply shows only as the conversation's unread count. Nobody gets a bell entry or a desktop notification from Messaging.
+        label: Mentions and replies ring the bell
+      description: What reaches a person who is mentioned or replied to in a conversation.
+      emails:
+        description: Sent when the bell entry is still unread after the delay set in Admin under Email. Each person can turn this off for a conversation.
+        label: Email unread mentions
       room:
         description: Off, {'@'}room is plain text and tells nobody.
         label: "{'@'}room calls on everyone in the room"

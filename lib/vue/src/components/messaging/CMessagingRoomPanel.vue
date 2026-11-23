@@ -118,7 +118,7 @@
             />
           </button>
           <button
-            v-if="!direct"
+            v-if="!direct && room.canUpdate"
             type="button"
             class="panel-row text-color"
             data-testid="messaging-room-row-room"
@@ -301,33 +301,18 @@
         class="flex flex-col gap-4 p-3"
         data-testid="messaging-room-details"
       >
-        <p
-          v-if="!room.canUpdate"
-          class="m-0 text-caption whitespace-normal break-words"
-          data-testid="messaging-room-read-only"
-        >
-          {{
-            t(
-              myRole === 'member'
-                ? 'messaging.details.readOnly'
-                : 'messaging.details.readOnlyInstance',
-            )
-          }}
-        </p>
         <CFormGroup :label="t('messaging.details.name')" input-id="messaging-room-name">
           <InputText
             id="messaging-room-name"
             v-model="name"
             class="w-full"
             maxlength="200"
-            :disabled="!room.canUpdate"
             data-testid="messaging-room-name"
           />
         </CFormGroup>
         <CItemTileInput
           :icon="tileIcon"
           :color="tileColor"
-          :disabled="!room.canUpdate"
           :none-icon-label="t('messaging.tile.noIcon')"
           :none-color-label="t('messaging.tile.noColor')"
           test-id="messaging-room-tile"
@@ -508,8 +493,16 @@ function back() {
   else page.value = 'summary'
 }
 
-// Opens the panel's page for how the conversation reaches the reader.
-defineExpose({ showNotifications: () => (page.value = 'notifications') })
+// Opens one of the panel's pages from outside, or asks about leaving.
+function show(target: string) {
+  if (target === 'leave') {
+    page.value = 'summary'
+    if (room.value?.canLeave) askLeave()
+  } else if (target === 'people' || target === 'notifications') {
+    page.value = target
+  }
+}
+defineExpose({ show })
 
 // --- How loudly it reaches the reader ---
 
@@ -524,7 +517,12 @@ const levelOptions = computed(() =>
   LEVELS.map(value => ({
     value,
     label: t(`messaging.details.notifications.${value}`),
-    hint: t(`messaging.details.notifications.${value}Help`),
+    hint: t(
+      value === 'all' && room.value?.bellsOn === false
+        ? 'messaging.details.notifications.bellsOff'
+        : `messaging.details.notifications.${value}Help`,
+    ),
+    disabled: value === 'all' && room.value?.bellsOn === false,
     testId: `messaging-room-notify-${value}`,
   })),
 )

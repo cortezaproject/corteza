@@ -354,14 +354,15 @@ type (
 
 	// auxChatMember is an auxiliary structure used for transporting to/from RDBMS store
 	auxChatMember struct {
-		RoomID      uint64     `db:"room_id"`
-		UserID      uint64     `db:"user_id"`
-		Role        string     `db:"role"`
-		LastReadSeq int        `db:"last_read_seq"`
-		LastReadAt  *time.Time `db:"last_read_at"`
-		Notify      string     `db:"notify"`
-		EmailOff    bool       `db:"email_off"`
-		CreatedAt   time.Time  `db:"created_at"`
+		RoomID       uint64     `db:"room_id"`
+		UserID       uint64     `db:"user_id"`
+		Role         string     `db:"role"`
+		LastReadSeq  int        `db:"last_read_seq"`
+		LastReadAt   *time.Time `db:"last_read_at"`
+		Notify       string     `db:"notify"`
+		EmailOff     bool       `db:"email_off"`
+		MarkedUnread bool       `db:"marked_unread"`
+		CreatedAt    time.Time  `db:"created_at"`
 	}
 
 	// auxChatMessage is an auxiliary structure used for transporting to/from RDBMS store
@@ -2773,6 +2774,7 @@ func (aux *auxChatMember) encode(res *systemType.ChatMember) (_ error) {
 	aux.LastReadAt = res.LastReadAt
 	aux.Notify = res.Notify
 	aux.EmailOff = res.EmailOff
+	aux.MarkedUnread = res.MarkedUnread
 	aux.CreatedAt = res.CreatedAt
 	return
 }
@@ -2789,6 +2791,7 @@ func (aux auxChatMember) decode() (res *systemType.ChatMember, _ error) {
 	res.LastReadAt = aux.LastReadAt
 	res.Notify = aux.Notify
 	res.EmailOff = aux.EmailOff
+	res.MarkedUnread = aux.MarkedUnread
 	res.CreatedAt = aux.CreatedAt
 	return
 }
@@ -2805,6 +2808,7 @@ func (aux *auxChatMember) scan(row scanner) error {
 		&aux.LastReadAt,
 		&aux.Notify,
 		&aux.EmailOff,
+		&aux.MarkedUnread,
 		&aux.CreatedAt,
 	)
 }

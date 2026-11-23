@@ -28,7 +28,14 @@ is decided.
 - A Messaging section: a switch for Messaging itself (`messaging.disabled`,
   shown on when the setting is not true). Off hides Messaging for everyone
   and keeps every conversation.
-- A Mentions section: a switch for @room (`messaging.room-mentions-disabled`,
+- A Mentions section, about what reaches a person mentioned or replied to
+  in a conversation: a switch for the bell
+  (`messaging.mention-bells-disabled`; off, conversations ring no bell and
+  write no desktop notification, and the room's unread count is all there
+  is), a switch for emailing a bell still unread
+  (`messaging.mention-emails-disabled`; shown off and held while the bell
+  is off; the delay and the template are Admin › Email's, shared with
+  comment mentions), and a switch for @room (`messaging.room-mentions-disabled`,
   shown on when the setting is not true). Off, @room is plain text and tells
   nobody.
 - A Read receipts section: a switch (`messaging.read-receipts-hidden`, shown

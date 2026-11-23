@@ -111,11 +111,10 @@ describe('CMessagingRoomPanel', () => {
     expect(tile.find('.pi-info-circle').exists()).toBe(true)
   })
 
-  // TL;DR: a page starts with its fields, no line describing the page; only a
-  // reader who may not change the room is told why.
-  // Example: the owner's Name and icon opens on Room name; a member's opens on
-  // the read-only note.
-  it('opens a page on its fields, noting only why a reader may not change them', async () => {
+  // TL;DR: a page starts with its fields, no line describing the page.
+  // Example: the owner's People, @Human and Name and icon each open on their
+  // fields.
+  it('opens a page on its fields, with no line describing it', async () => {
     const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
     await settle()
     const captionsOn = async (row: string) => {
@@ -131,10 +130,6 @@ describe('CMessagingRoomPanel', () => {
     expect(await captionsOn('people')).toBe(0)
     expect(await captionsOn('assistant')).toBe(0)
     expect(await captionsOn('room')).toBe(0)
-
-    useChatStore().rooms[0].canUpdate = false
-    await settle()
-    expect(await captionsOn('room')).toBe(1)
   })
 
   // TL;DR: each person's role shows as a pill, and the menu offers what the
@@ -208,23 +203,16 @@ describe('CMessagingRoomPanel', () => {
     expect(setMemberRole).toHaveBeenCalledWith('10', '2', 'moderator')
   })
 
-  // TL;DR: a name the reader may not change says why: their role, or the
-  // instance.
-  // Example: as a member Dana reads that members cannot rename; as an owner
-  // on an instance that fixes names she reads that rooms keep theirs.
-  it('says why the name cannot be changed', async () => {
+  // TL;DR: what the reader may not change is not offered at all.
+  // Example: an owner sees the Name and icon row; once the room says its
+  // name is not theirs to change, the row is gone.
+  it('leaves out the name and icon for a reader who cannot change them', async () => {
     const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
     await settle()
-    const room = useChatStore().rooms[0]
-    room.canUpdate = false
+    expect(rows(w)).toContain('messaging-room-row-room')
+    useChatStore().rooms[0].canUpdate = false
     await settle()
-    await w.find('[data-testid="messaging-room-row-room"]').trigger('click')
-    await settle()
-    const why = () => w.find('[data-testid="messaging-room-read-only"]').text()
-    expect(why()).toBe('messaging.details.readOnlyInstance')
-    room.members[0].role = 'member'
-    await settle()
-    expect(why()).toBe('messaging.details.readOnly')
+    expect(rows(w)).not.toContain('messaging-room-row-room')
   })
 
   // TL;DR: Leave room asks in a dialog; a refusal stays in it, and leaving

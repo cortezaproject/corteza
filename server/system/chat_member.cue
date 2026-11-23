@@ -75,6 +75,15 @@ chat_member: {
 				dal: {type: "Boolean", default: false}
 				json: {field: "emailOff", omitEmpty: true}
 			}
+			// The person asked to see the room as unread until they open it again.
+			marked_unread: {
+				ident:      "markedUnread"
+				expIdent:   "MarkedUnread"
+				goType:     "bool"
+				storeIdent: "marked_unread"
+				dal: {type: "Boolean", default: false}
+				json: {field: "markedUnread", omitEmpty: true}
+			}
 			created_at: schema.SortableTimestampNowField
 		}
 

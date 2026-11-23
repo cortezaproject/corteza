@@ -62,7 +62,18 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   unread mention bell for it (`useNotificationsStore`; the bell of an
   ordinary message, `chat.message`, draws no @). A room the person muted
   greys under a crossed bell, shows a grey dot instead of a count and no @,
-  and a right click on any row offers Mute or Unmute. A link into @Human
+  and one they marked unread shows a dot in the primary hue. A row that is
+  hovered, holds focus or is open shows two buttons in place of those
+  marks, the way Element's list does: ⋯ (a right click opens the same)
+  for Mark as unread or as read, Invite for whoever may add people to the
+  room (`canManageMembers`: an owner or a moderator, while the instance
+  lets rooms change their people; it opens the details' People page
+  through the store's `askDetails`) and Leave room in red (the details' own
+  dialog); then the bell, for All messages, Mentions and replies or Muted
+  with the current one ticked, and Also email me. All messages is greyed
+  while the instance rings no bells, the email item while it sends no such
+  emails or the room is muted. A muted room's crossed bell always shows
+  and is that button. A link into @Human
   in that line reads as its chip's name, or its kind for something the
   person may not read. New
   conversation opens `CMessagingNewDialog`, and shows only to whoever may
@@ -176,12 +187,13 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   Mentions and replies (the start) or Muted as radio cards, and Also email
   me, a switch held off with a line saying so while the instance sends no
   such emails; each saves as it is chosen (`setNotifications`), and
-  `showNotifications` opens the page from outside; @Human in this room,
+  `show` opens a page, or asks about leaving, from outside; @Human in this room,
   the assistant that answers here among those the person may run, or the
   instance's default, and whether the room counts its own earlier messages
   (0 to 100), shown only while the server says the reader may set it
   (`canSetAssistant`) and @Human is on; Name and icon, a room's name and
-  tile (`CItemTileInput`) — and Leave room in red, asked in a dialog
+  tile (`CItemTileInput`), offered only to a reader who may change them
+  (`canUpdate`) — and Leave room in red, asked in a dialog
   first. People lists owners, then moderators, then members, each with
   their role as a rounded pill (Owner in the info tone, Moderator violet,
   Member neutral); ⋯ on a person offers Make owner / Make moderator / Make

@@ -1700,6 +1700,7 @@
   "lastReadAt": "time.Time",
   "notify": "string",
   "emailOff": "bool",
+  "markedUnread": "bool",
   "createdAt": "time.Time"
 } },
   { "chat-message": {

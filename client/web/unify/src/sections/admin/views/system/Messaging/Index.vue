@@ -38,6 +38,22 @@
           :title="$t('system.messaging.editor.mentions.title')"
           :description="$t('system.messaging.editor.mentions.description')"
         >
+          <div class="flex flex-col gap-4">
+            <CInputToggleCard
+              v-model="draft.mentionBells"
+              :label="$t('system.messaging.editor.mentions.bells.label')"
+              :description="$t('system.messaging.editor.mentions.bells.description')"
+              data-testid="admin-messaging-mention-bells"
+            />
+            <CInputToggleCard
+              :model-value="draft.mentionBells && draft.mentionEmails"
+              :label="$t('system.messaging.editor.mentions.emails.label')"
+              :description="$t('system.messaging.editor.mentions.emails.description')"
+              :disabled="!draft.mentionBells"
+              data-testid="admin-messaging-mention-emails"
+              @update:model-value="draft.mentionEmails = $event"
+            />
+          </div>
           <CInputToggleCard
             v-model="draft.roomMentions"
             :label="$t('system.messaging.editor.mentions.room.label')"
@@ -226,6 +242,8 @@ const ROOM_NAME_FIXED = 'messaging.room-name-fixed'
 const ROOM_PEOPLE_FIXED = 'messaging.room-people-fixed'
 const ROOM_ASSISTANT = 'messaging.room-assistant'
 const READ_RECEIPTS_HIDDEN = 'messaging.read-receipts-hidden'
+const MENTION_BELLS_DISABLED = 'messaging.mention-bells-disabled'
+const MENTION_EMAILS_DISABLED = 'messaging.mention-emails-disabled'
 const CONTEXT_DEFAULT = 20
 const OPERATIONS = ['chat-room.create', 'chat-direct.create']
 
@@ -242,6 +260,8 @@ const held = ref(null)
 const draft = reactive({
   enabled: true,
   roomMentions: true,
+  mentionBells: true,
+  mentionEmails: true,
   assistantOn: true,
   agentID: '',
   runAs: null,
@@ -289,6 +309,8 @@ function formOf(source) {
   return {
     disabled: !source.enabled,
     roomMentionsDisabled: !source.roomMentions,
+    mentionBellsDisabled: !source.mentionBells,
+    mentionEmailsDisabled: !source.mentionEmails,
     roomNameFixed: !source.roomName,
     roomPeopleFixed: !source.roomPeople,
     roomAssistant: !!source.roomAssistant,
@@ -311,6 +333,8 @@ function fromHeld(h) {
   return {
     enabled: !h.disabled,
     roomMentions: !h.roomMentionsDisabled,
+    mentionBells: !h.mentionBellsDisabled,
+    mentionEmails: !h.mentionEmailsDisabled,
     roomName: !h.roomNameFixed,
     roomPeople: !h.roomPeopleFixed,
     roomAssistant: !!h.roomAssistant,
@@ -329,7 +353,14 @@ const changes = computed(() => {
   const out = {}
   if (now.disabled !== was.disabled) out.disabled = true
   if (now.roomMentionsDisabled !== was.roomMentionsDisabled) out.roomMentionsDisabled = true
-  for (const key of ['roomNameFixed', 'roomPeopleFixed', 'roomAssistant', 'readReceiptsHidden']) {
+  for (const key of [
+    'roomNameFixed',
+    'roomPeopleFixed',
+    'roomAssistant',
+    'readReceiptsHidden',
+    'mentionBellsDisabled',
+    'mentionEmailsDisabled',
+  ]) {
     if (now[key] !== was[key]) out[key] = true
   }
   if (JSON.stringify(now.assistant) !== JSON.stringify(was.assistant)) out.assistant = true
@@ -357,6 +388,8 @@ async function loadSettings() {
       roomPeopleFixed: setting(ROOM_PEOPLE_FIXED) === true,
       roomAssistant: setting(ROOM_ASSISTANT) === true,
       readReceiptsHidden: setting(READ_RECEIPTS_HIDDEN) === true,
+      mentionBellsDisabled: setting(MENTION_BELLS_DISABLED) === true,
+      mentionEmailsDisabled: setting(MENTION_EMAILS_DISABLED) === true,
       assistant: assistant && typeof assistant === 'object' ? assistant : {},
     }
     Object.assign(draft, fromHeld(held.value))
@@ -383,6 +416,12 @@ async function handleSave() {
   if (changes.value.disabled) values.push({ name: DISABLED, value: now.disabled })
   if (changes.value.roomMentionsDisabled) {
     values.push({ name: ROOM_MENTIONS_DISABLED, value: now.roomMentionsDisabled })
+  }
+  if (changes.value.mentionBellsDisabled) {
+    values.push({ name: MENTION_BELLS_DISABLED, value: now.mentionBellsDisabled })
+  }
+  if (changes.value.mentionEmailsDisabled) {
+    values.push({ name: MENTION_EMAILS_DISABLED, value: now.mentionEmailsDisabled })
   }
   if (changes.value.roomNameFixed) values.push({ name: ROOM_NAME_FIXED, value: now.roomNameFixed })
   if (changes.value.roomPeopleFixed) {
@@ -412,6 +451,8 @@ async function handleSave() {
       roomPeopleFixed: now.roomPeopleFixed,
       roomAssistant: now.roomAssistant,
       readReceiptsHidden: now.readReceiptsHidden,
+      mentionBellsDisabled: now.mentionBellsDisabled,
+      mentionEmailsDisabled: now.mentionEmailsDisabled,
       assistant,
     }
     $toast.toastSuccess(t('notification.settings.update.success'))

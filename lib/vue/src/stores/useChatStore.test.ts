@@ -110,6 +110,25 @@ describe('useChatStore', () => {
     expect(store.unread).toBe(0)
   })
 
+  // TL;DR: a room marked unread counts once and is read by being opened
+  // again.
+  // Example: a read room marked unread makes the total 1; marking it read
+  // sends its last seq and the total is 0.
+  it('counts a room marked unread once until it is opened again', async () => {
+    const chatMarkUnread = vi.fn(async () =>
+      room({ lastSeq: 2, lastReadSeq: 2, markedUnread: true }),
+    )
+    const chatRead = vi.fn(async () => ({}))
+    const store = await loaded({ chatMarkUnread, chatRead }, [room({ lastSeq: 2, lastReadSeq: 2 })])
+    expect(store.unread).toBe(0)
+
+    await store.markUnread('10')
+    expect(store.unread).toBe(1)
+    await store.markRead('10')
+    expect(chatRead).toHaveBeenCalledWith({ roomID: '10', seq: 2 })
+    expect(store.unread).toBe(0)
+  })
+
   it('pages back through older messages until there are none', async () => {
     const chatMessageList = vi
       .fn()

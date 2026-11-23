@@ -11400,6 +11400,45 @@ export default class System {
     return `/chat/rooms/${roomID}/notifications`
   }
 
+  // Show a room as unread to the caller until they open it again
+  async chatMarkUnread(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chatMarkUnreadEndpoint({
+        roomID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatMarkUnreadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatMarkUnread(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatMarkUnreadEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat/rooms/${roomID}/unread`
+  }
+
   // List a room&#x27;s messages, newest first
   async chatMessageList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { roomID, limit, pageCursor } = (a as KV) || {}

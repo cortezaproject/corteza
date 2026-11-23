@@ -127,7 +127,7 @@ func (svc *chat) Room(ctx context.Context, roomID uint64) (*types.ChatRoomView, 
 }
 
 // Unread is how many messages the caller has not read, over all their
-// conversations but the muted ones.
+// conversations but the muted ones; one they marked unread counts once.
 func (svc *chat) Unread(ctx context.Context) (int, error) {
 	rooms, err := svc.Rooms(ctx)
 	if err != nil {
@@ -135,8 +135,12 @@ func (svc *chat) Unread(ctx context.Context) (int, error) {
 	}
 	total := 0
 	for _, r := range rooms {
-		if r.Notify != types.ChatNotifyMuted {
-			total += r.Unread
+		if r.Notify == types.ChatNotifyMuted {
+			continue
+		}
+		total += r.Unread
+		if r.Unread == 0 && r.MarkedUnread {
+			total++
 		}
 	}
 	return total, nil
@@ -1143,8 +1147,16 @@ func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.C
 		return nil, err
 	}
 
+	if mine.MarkedUnread && seq <= mine.LastReadSeq {
+		// opened again: the mark has done its work
+		mine.MarkedUnread = false
+		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
+			return nil, err
+		}
+		svc.tellRoom(ctx, []*types.ChatMember{mine}, r.ID)
+	}
 	if seq = min(seq, r.LastSeq); seq > mine.LastReadSeq {
-		mine.LastReadSeq, mine.LastReadAt = seq, now()
+		mine.LastReadSeq, mine.LastReadAt, mine.MarkedUnread = seq, now(), false
 		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
 			return nil, err
 		}
@@ -1191,6 +1203,27 @@ func (svc *chat) SetNotifications(ctx context.Context, roomID uint64, level stri
 	}
 	if mine.Notify != level || mine.EmailOff == email {
 		mine.Notify, mine.EmailOff = level, !email
+		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
+			return nil, err
+		}
+		svc.tellRoom(ctx, []*types.ChatMember{mine}, r.ID)
+	}
+	return svc.view(ctx, me, r)
+}
+
+// MarkUnread shows a room as unread to the caller until they open it again.
+// How far they have read stays where it is, so nobody's receipt moves.
+func (svc *chat) MarkUnread(ctx context.Context, roomID uint64) (*types.ChatRoomView, error) {
+	me, err := svc.caller(ctx, scope.CapRead)
+	if err != nil {
+		return nil, err
+	}
+	r, mine, err := svc.memberOf(ctx, svc.store, roomID, me)
+	if err != nil {
+		return nil, err
+	}
+	if !mine.MarkedUnread {
+		mine.MarkedUnread = true
 		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
 			return nil, err
 		}
@@ -1287,6 +1320,9 @@ func (svc *chat) messaging() (out chatMessagingSettings) {
 		RoomPeopleFixed:    m.RoomPeopleFixed,
 		RoomAssistant:      m.RoomAssistant,
 		ReadReceiptsHidden: m.ReadReceiptsHidden,
+
+		MentionBellsDisabled:  m.MentionBellsDisabled,
+		MentionEmailsDisabled: m.MentionEmailsDisabled,
 	}
 }
 
@@ -1296,6 +1332,9 @@ type chatMessagingSettings struct {
 	RoomPeopleFixed    bool
 	RoomAssistant      bool
 	ReadReceiptsHidden bool
+
+	MentionBellsDisabled  bool
+	MentionEmailsDisabled bool
 }
 
 // chatModerates is whether a role renames a room and changes its people.
@@ -1375,9 +1414,9 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 	byRoom := map[uint64][]*types.ChatRoomMember{}
 	for _, m := range people {
 		// what a room does to someone else's bell is theirs alone to know
-		if m.UserID != me && (fixed.ReadReceiptsHidden || m.Notify != "" || m.EmailOff) {
+		if m.UserID != me && (fixed.ReadReceiptsHidden || m.Notify != "" || m.EmailOff || m.MarkedUnread) {
 			m = m.Clone()
-			m.Notify, m.EmailOff = "", false
+			m.Notify, m.EmailOff, m.MarkedUnread = "", false, false
 			if fixed.ReadReceiptsHidden {
 				m.LastReadSeq, m.LastReadAt = 0, nil
 			}
@@ -1414,7 +1453,10 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		v.LastReadSeq = mine.LastReadSeq
 		v.Unread = max(r.LastSeq-mine.LastReadSeq, 0)
 		v.ReadReceipts = !fixed.ReadReceiptsHidden
-		v.Notify, v.Email, v.EmailsOn = mine.Notify, !mine.EmailOff, MentionEmailsEnabled()
+		v.Notify, v.Email = mine.Notify, !mine.EmailOff
+		v.BellsOn = !fixed.MentionBellsDisabled
+		v.EmailsOn = v.BellsOn && !fixed.MentionEmailsDisabled
+		v.MarkedUnread = mine.MarkedUnread
 		v.CanUpdate = moderates && !fixed.RoomNameFixed
 		v.CanManageMembers = moderates && !fixed.RoomPeopleFixed
 		v.CanSetRoles = owns

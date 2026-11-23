@@ -172,6 +172,13 @@ type (
 		Email bool
 	}
 
+	ChatMarkUnread struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+	}
+
 	ChatMessageList struct {
 		// RoomID PATH parameter
 		//
@@ -1097,6 +1104,41 @@ func (r *ChatNotifications) Fill(req *http.Request) (err error) {
 			}
 		}
 	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatMarkUnread request
+func NewChatMarkUnread() *ChatMarkUnread {
+	return &ChatMarkUnread{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMarkUnread) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMarkUnread) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatMarkUnread) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

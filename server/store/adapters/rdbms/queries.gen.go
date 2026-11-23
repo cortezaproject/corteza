@@ -2240,6 +2240,7 @@ var (
 			"last_read_at",
 			"notify",
 			"email_off",
+			"marked_unread",
 			"created_at",
 		).From(chatMemberTable)
 	}
@@ -2257,6 +2258,7 @@ var (
 				"last_read_at":  res.LastReadAt,
 				"notify":        res.Notify,
 				"email_off":     res.EmailOff,
+				"marked_unread": res.MarkedUnread,
 				"created_at":    res.CreatedAt,
 			})
 	}
@@ -2276,6 +2278,7 @@ var (
 						"last_read_at":  res.LastReadAt,
 						"notify":        res.Notify,
 						"email_off":     res.EmailOff,
+						"marked_unread": res.MarkedUnread,
 						"created_at":    res.CreatedAt,
 					},
 				),
@@ -2293,6 +2296,7 @@ var (
 				"last_read_at":  res.LastReadAt,
 				"notify":        res.Notify,
 				"email_off":     res.EmailOff,
+				"marked_unread": res.MarkedUnread,
 				"created_at":    res.CreatedAt,
 			}).
 			Where(chatMemberPrimaryKeys(res))

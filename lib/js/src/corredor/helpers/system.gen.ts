@@ -1972,6 +1972,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatNotifications(args, extra)
   }
 
+  // Show a room as unread to the caller until they open it again
+  async chatMarkUnread(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatMarkUnread(args, extra)
+  }
+
   // List a room's messages, newest first
   async chatMessageList(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'roomID')

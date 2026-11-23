@@ -102,3 +102,69 @@ func TestChat_NotificationsFollowEachPersonsChoice(t *testing.T) {
 		}
 	})
 }
+
+// TL;DR: the instance can keep conversations from ringing the bell at all.
+// Example: with mention bells off, Ana's mention of Bor writes no bell and
+// his view says bells and emails are off; the room's unread count still
+// grows.
+func TestChat_MentionBellsFollowTheInstance(t *testing.T) {
+	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
+	dropChatBells(t, svc)
+	r := require.New(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	r.NoError(err)
+	r.True(room.BellsOn)
+	r.True(room.EmailsOn)
+
+	svc.settings.Messaging.MentionBellsDisabled = true
+	_, err = svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" quiet</p>")
+	r.NoError(err)
+	r.Empty(chatBells(t, svc, bor, room.ID))
+
+	v, err := svc.Room(as(bor), room.ID)
+	r.NoError(err)
+	r.False(v.BellsOn)
+	r.False(v.EmailsOn)
+	r.Equal(1, v.Unread)
+}
+
+// TL;DR: a person can mark a room unread until they open it again, and the
+// mark is theirs alone.
+// Example: Bor marks Launch unread after reading it: it counts as one unread
+// and his place does not move. Reading it again clears the mark. Ana does
+// not see it.
+func TestChat_MarkedUnreadIsOnesOwn(t *testing.T) {
+	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
+	r := require.New(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	r.NoError(err)
+	_, err = svc.Post(as(ana), room.ID, "first")
+	r.NoError(err)
+	_, err = svc.MarkRead(as(bor), room.ID, 1)
+	r.NoError(err)
+
+	v, err := svc.MarkUnread(as(bor), room.ID)
+	r.NoError(err)
+	r.True(v.MarkedUnread)
+	r.Zero(v.Unread)
+	r.Equal(1, v.LastReadSeq, "his place stays")
+	n, err := svc.Unread(as(bor))
+	r.NoError(err)
+	r.Equal(1, n)
+
+	theirs, err := svc.Room(as(ana), room.ID)
+	r.NoError(err)
+	r.False(theirs.MarkedUnread)
+	for _, m := range theirs.Members {
+		r.False(m.MarkedUnread)
+	}
+
+	v, err = svc.MarkRead(as(bor), room.ID, 1)
+	r.NoError(err)
+	r.False(v.MarkedUnread)
+	n, err = svc.Unread(as(bor))
+	r.NoError(err)
+	r.Zero(n)
+}

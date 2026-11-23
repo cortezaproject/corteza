@@ -144,10 +144,22 @@ export const useChatStore = defineStore('chat', () => {
     ),
   )
 
-  // What is unread over every conversation but the muted ones.
+  // What is unread over every conversation but the muted ones; one marked
+  // unread counts once.
   const unread = computed(() =>
-    rooms.value.reduce((n, r) => n + (r.notify === 'muted' ? 0 : r.unread || 0), 0),
+    rooms.value.reduce(
+      (n, r) => n + (r.notify === 'muted' ? 0 : r.unread || (r.markedUnread ? 1 : 0)),
+      0,
+    ),
   )
+
+  // A page of a conversation's details somebody outside it asked for: its
+  // people, or leaving it. The conversation's screen opens it and clears this.
+  const detailsAsked = ref<{ roomID: string; page: string } | null>(null)
+  function askDetails(roomID: string, page: string) {
+    activeRoomID.value = roomID
+    detailsAsked.value = { roomID, page }
+  }
 
   const findRoom = (roomID: string) => rooms.value.find(r => String(r.roomID) === String(roomID))
 
@@ -513,10 +525,13 @@ export const useChatStore = defineStore('chat', () => {
   // Records that the person has read a room to its end.
   async function markRead(roomID: string) {
     const room = findRoom(roomID)
-    if (!room || !room.lastSeq || (room.lastReadSeq || 0) >= room.lastSeq) return
+    if (!room || !room.lastSeq) return
+    // one marked unread is read by being opened again
+    if (!room.markedUnread && (room.lastReadSeq || 0) >= room.lastSeq) return
     const seq = room.lastSeq
     room.lastReadSeq = seq
     room.unread = 0
+    room.markedUnread = false
     try {
       await $SystemAPI.chatRead({ roomID, seq })
     } catch {
@@ -592,6 +607,11 @@ export const useChatStore = defineStore('chat', () => {
   // 'mentions' or 'muted') and whether its unread bells are also emailed.
   async function setNotifications(roomID: string, level: string, email: boolean) {
     putRoom(await $SystemAPI.chatNotifications({ roomID, level, email }))
+  }
+
+  // Shows a room as unread to the person until they open it again.
+  async function markUnread(roomID: string) {
+    putRoom(await $SystemAPI.chatMarkUnread({ roomID }))
   }
 
   async function addMember(roomID: string, userID: string) {
@@ -800,6 +820,9 @@ export const useChatStore = defineStore('chat', () => {
     updateRoom,
     setRoomAssistant,
     setNotifications,
+    markUnread,
+    detailsAsked,
+    askDetails,
     addMember,
     removeMember,
     setMemberRole,

@@ -3865,6 +3865,8 @@ func (r *ChatMember) GetValue(name string, pos uint) (any, error) {
 		return r.LastReadAt, nil
 	case "lastReadSeq", "LastReadSeq":
 		return r.LastReadSeq, nil
+	case "markedUnread", "MarkedUnread":
+		return r.MarkedUnread, nil
 	case "notify", "Notify":
 		return r.Notify, nil
 	case "role", "Role":
@@ -3892,6 +3894,8 @@ func (r *ChatMember) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.TimePtr(value, &r.LastReadAt)
 	case "lastReadSeq", "LastReadSeq":
 		return cast2.Int(value, &r.LastReadSeq)
+	case "markedUnread", "MarkedUnread":
+		return cast2.Bool(value, &r.MarkedUnread)
 	case "notify", "Notify":
 		return cast2.String(value, &r.Notify)
 	case "role", "Role":

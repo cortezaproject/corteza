@@ -41,7 +41,7 @@
         <div
           v-for="row in group.rows"
           :key="row.roomID"
-          class="mx-1.5 flex items-center gap-2 rounded-border px-2 py-1.5 cursor-pointer"
+          class="room-row mx-1.5 flex items-center gap-2 rounded-border px-2 py-1.5 cursor-pointer"
           :class="row.active ? 'bg-highlight' : 'hover:bg-emphasis'"
           role="button"
           tabindex="0"
@@ -61,7 +61,7 @@
             :class="
               row.muted
                 ? 'font-normal text-muted-color'
-                : row.unread
+                : row.unread || row.marked
                   ? 'font-semibold'
                   : 'font-medium'
             "
@@ -69,44 +69,96 @@
           >
             {{ row.title }}
           </div>
-          <i
-            v-if="row.muted"
-            class="pi pi-bell-slash shrink-0 text-xs text-muted-color"
-            role="img"
-            :aria-label="t('messaging.details.notifications.mutedMarker')"
-            v-tooltip.top="{
-              value: t('messaging.details.notifications.mutedMarker'),
-              showDelay: 300,
-            }"
-            data-testid="messaging-room-muted"
-          />
-          <span
-            v-if="row.muted && row.unread"
-            class="muted-dot shrink-0"
-            role="img"
-            :aria-label="t('messaging.details.notifications.unreadMuted')"
-            data-testid="messaging-room-unread-muted"
-          />
-          <span
-            v-if="row.mentioned && !row.muted"
-            class="mention-marker"
-            role="img"
-            :aria-label="t('messaging.mentions.marker')"
-            v-tooltip.top="{ value: t('messaging.mentions.marker'), showDelay: 300 }"
-            data-testid="messaging-room-mentioned"
-          >
-            @
+          <!-- What the row has to say, in the place its two buttons take
+               while it is hovered, focused or open -->
+          <span class="row-marks">
+            <span
+              v-if="row.muted && row.unread"
+              class="muted-dot shrink-0"
+              role="img"
+              :aria-label="t('messaging.details.notifications.unreadMuted')"
+              data-testid="messaging-room-unread-muted"
+            />
+            <span
+              v-if="row.mentioned && !row.muted"
+              class="mention-marker"
+              role="img"
+              :aria-label="t('messaging.mentions.marker')"
+              v-tooltip.top="{ value: t('messaging.mentions.marker'), showDelay: 300 }"
+              data-testid="messaging-room-mentioned"
+            >
+              @
+            </span>
+            <CCount
+              v-if="row.unread && !row.muted"
+              :value="row.unread > 99 ? '99+' : row.unread"
+              tone="attention"
+              class="shrink-0"
+              data-testid="messaging-room-unread"
+            />
+            <span
+              v-else-if="row.marked && !row.muted"
+              class="marked-dot shrink-0"
+              role="img"
+              :aria-label="t('messaging.menu.markedUnread')"
+              data-testid="messaging-room-marked-unread"
+            />
           </span>
-          <CCount
-            v-if="row.unread && !row.muted"
-            :value="row.unread > 99 ? '99+' : row.unread"
-            tone="attention"
-            class="shrink-0"
-            data-testid="messaging-room-unread"
-          />
+          <!-- ⋯ for what else the room offers, then the bell for how loudly
+               it reaches the person; a muted room keeps its crossed bell -->
+          <span class="row-acts" :class="{ 'is-muted': row.muted }">
+            <button
+              type="button"
+              class="row-act act-more"
+              :aria-label="t('messaging.menu.options')"
+              aria-haspopup="menu"
+              v-tooltip.top="{ value: t('messaging.menu.options'), showDelay: 500 }"
+              data-testid="messaging-room-options"
+              @click.stop="openRoomMenu($event, row)"
+              @keydown.enter.stop
+              @keydown.space.stop
+            >
+              <i class="pi pi-ellipsis-h" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="row-act act-bell"
+              :aria-label="
+                row.muted
+                  ? t('messaging.details.notifications.mutedMarker')
+                  : t('messaging.menu.notifications')
+              "
+              aria-haspopup="menu"
+              v-tooltip.top="{
+                value: row.muted
+                  ? t('messaging.details.notifications.mutedMarker')
+                  : t('messaging.menu.notifications'),
+                showDelay: 500,
+              }"
+              :data-testid="row.muted ? 'messaging-room-muted' : 'messaging-room-bell'"
+              @click.stop="openBellMenu($event, row)"
+              @keydown.enter.stop
+              @keydown.space.stop
+            >
+              <i :class="row.muted ? 'pi pi-bell-slash' : 'pi pi-bell'" aria-hidden="true" />
+            </button>
+          </span>
         </div>
       </template>
-      <Menu ref="roomMenu" :model="roomMenuItems" :popup="true" data-testid="messaging-room-menu" />
+      <Menu ref="roomMenu" :model="roomMenuItems" :popup="true" data-testid="messaging-room-menu">
+        <template #item="{ item, props: bound }">
+          <a
+            v-bind="bound.action"
+            class="flex items-center gap-2"
+            :class="item.key === 'leave' ? 'text-red-600 dark:text-red-400' : ''"
+            :data-menu-item="item.key"
+          >
+            <i :class="item.icon" aria-hidden="true" />
+            <span class="flex-1 whitespace-normal break-words">{{ item.label }}</span>
+            <i v-if="item.checked" class="pi pi-check text-primary" aria-hidden="true" />
+          </a>
+        </template>
+      </Menu>
     </div>
 
     <CMessagingNewDialog
@@ -168,21 +220,90 @@ const mentionedRooms = computed(
 const $Auth = inject<any>('$Auth', null)
 const me = computed(() => String($Auth?.user?.userID || ''))
 
-// A row's own menu, on a right click: mute the conversation or take that back.
+// A row's two menus share one popup: ⋯ (and a right click) for what else
+// the room offers, the bell for how loudly it reaches the person. An item the
+// person may not use is left out.
+type Row = ReturnType<typeof rowOf>
 const roomMenu = ref<any>(null)
 const roomMenuItems = ref<any[]>([])
-function openRoomMenu(event: Event, row: { roomID: string; muted: boolean; room: any }) {
-  roomMenuItems.value = [
+const quietly = (work: Promise<unknown>) => work.catch(() => {})
+
+function showMenu(event: Event, items: any[]) {
+  roomMenuItems.value = items
+  roomMenu.value?.hide()
+  nextTick(() => roomMenu.value?.show(event))
+}
+
+function openRoomMenu(event: Event, row: Row) {
+  const room = row.room
+  const items: any[] = []
+  if (row.unread || row.marked) {
+    items.push({
+      key: 'mark-read',
+      label: t('messaging.menu.markRead'),
+      icon: 'pi pi-envelope',
+      command: () => quietly(chat.markRead(row.roomID)),
+    })
+  } else if (room.lastSeq) {
+    items.push({
+      key: 'mark-unread',
+      label: t('messaging.menu.markUnread'),
+      icon: 'pi pi-envelope',
+      command: () => quietly(chat.markUnread(row.roomID)),
+    })
+  }
+  if (room.canManageMembers) {
+    items.push({
+      key: 'invite',
+      label: t('messaging.menu.invite'),
+      icon: 'pi pi-user-plus',
+      command: () => {
+        chat.askDetails(row.roomID, 'people')
+        emit('select', row.roomID)
+      },
+    })
+  }
+  if (room.canLeave) {
+    items.push(
+      { separator: true },
+      {
+        key: 'leave',
+        label: t('messaging.menu.leave'),
+        icon: 'pi pi-sign-out',
+        command: () => {
+          chat.askDetails(row.roomID, 'leave')
+          emit('select', row.roomID)
+        },
+      },
+    )
+  }
+  showMenu(event, items)
+}
+
+function openBellMenu(event: Event, row: Row) {
+  const room = row.room
+  const level = ['all', 'muted'].includes(room.notify) ? room.notify : 'mentions'
+  const email = room.email !== false
+  const set = (to: string, mail: boolean) => quietly(chat.setNotifications(row.roomID, to, mail))
+  showMenu(event, [
+    ...['all', 'mentions', 'muted'].map(to => ({
+      key: `notify-${to}`,
+      label: t(`messaging.details.notifications.${to}`),
+      icon: to === 'all' ? 'pi pi-megaphone' : to === 'muted' ? 'pi pi-bell-slash' : 'pi pi-at',
+      checked: level === to,
+      disabled: to === 'all' && room.bellsOn === false,
+      command: () => set(to, email),
+    })),
+    { separator: true },
     {
-      label: t(`messaging.details.notifications.${row.muted ? 'unmute' : 'mute'}`),
-      icon: row.muted ? 'pi pi-bell' : 'pi pi-bell-slash',
-      command: () =>
-        chat
-          .setNotifications(row.roomID, row.muted ? 'mentions' : 'muted', row.room?.email !== false)
-          .catch(() => {}),
+      key: 'notify-email',
+      label: t('messaging.details.notifications.email'),
+      icon: 'pi pi-envelope',
+      checked: email && room.emailsOn !== false,
+      disabled: room.emailsOn === false || level === 'muted',
+      command: () => set(level, !email),
     },
-  ]
-  roomMenu.value?.show(event)
+  ])
 }
 
 const newOpen = ref(false)
@@ -223,6 +344,7 @@ function rowOf(room: any) {
       t('messaging.list.unnamed'),
     unread: room.unread || 0,
     muted: room.notify === 'muted',
+    marked: !!room.markedUnread,
     mentioned: mentionedRooms.value.has(String(room.roomID)),
     active: String(room.roomID) === chat.activeRoomID,
   }
@@ -278,6 +400,56 @@ function pick(roomID: string) {
 
 /* A room that mentions the person: an outlined @ in the room's colour, before
    the unread count. */
+/* The marks and the two buttons share the row's end: the buttons show on a
+   row that is hovered, holds focus or is open, and the marks give way. A
+   muted room's crossed bell always shows. */
+.row-marks,
+.row-acts {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+}
+.row-act {
+  display: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
+  background: transparent;
+  border: 0;
+  border-radius: var(--p-border-radius-sm);
+  cursor: pointer;
+}
+.row-act:hover,
+.row-act:focus-visible {
+  color: var(--p-text-color);
+  background: color-mix(in srgb, var(--p-text-color) 10%, transparent);
+}
+.row-act:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
+}
+.row-acts.is-muted .act-bell,
+.room-row:hover .row-act,
+.room-row:focus-within .row-act,
+.room-row[aria-current='true'] .row-act {
+  display: inline-flex;
+}
+.room-row:hover .row-marks,
+.room-row:focus-within .row-marks,
+.room-row[aria-current='true'] .row-marks {
+  display: none;
+}
+.marked-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background-color: var(--p-primary-color);
+}
 .muted-dot {
   width: 0.5rem;
   height: 0.5rem;

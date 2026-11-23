@@ -1389,6 +1389,14 @@ var ChatMember = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "MarkedUnread",
+			Type: &dal.TypeBoolean{HasDefault: true,
+				DefaultValue: false,
+			},
+			Store: &dal.CodecAlias{Ident: "marked_unread"},
+		},
+
+		&dal.Attribute{
 			Ident: "CreatedAt", Sortable: true,
 			Type: &dal.TypeTimestamp{
 				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
