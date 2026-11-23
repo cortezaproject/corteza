@@ -18,6 +18,20 @@ vi.mock('@planetcrust/human-vue', () => ({
     CInputUser: { name: 'CInputUser', props: ['modelValue'], template: '<div />' },
     CLoadingState: { name: 'CLoadingState', template: '<div />' },
     CNotice: { name: 'CNotice', template: '<div><slot /></div>' },
+    CPermissionExplain: {
+      name: 'CPermissionExplain',
+      props: [
+        'visible',
+        'api',
+        'resource',
+        'operation',
+        'operationLabel',
+        'roleID',
+        'userID',
+        'who',
+      ],
+      template: '<div />',
+    },
     CSegmented: {
       name: 'CSegmented',
       props: ['modelValue', 'options'],
@@ -145,6 +159,31 @@ describe('CPermissionGrid cell states', () => {
     expect(icons.every(c => c !== '')).toBe(true)
     expect(icons[2]).toContain('pi-times')
     expect(icons[2]).toContain('text-red-500')
+  })
+
+  it('opens what decided an evaluated cell, for its resource, operation and roles', async () => {
+    const wrapper = await mountGrid(EVAL_COLUMN)
+    const explain = wrapper.findComponent({ name: 'CPermissionExplain' })
+    expect(explain.props('visible')).toBe(false)
+
+    const [, update] = cells(wrapper)
+    await update.trigger('click')
+
+    expect(explain.props('visible')).toBe(true)
+    expect(explain.props('resource')).toBe(RES)
+    expect(explain.props('operation')).toBe('update')
+    expect(explain.props('roleID')).toEqual(['R1'])
+    expect(explain.props('userID')).toBe('')
+    expect(explain.props('who')).toBe('Auditor')
+    expect(state(update)).toBe('deny')
+  })
+
+  it('cycles an edited cell and never opens what decided it', async () => {
+    const wrapper = await mountGrid(EDIT_COLUMN)
+    const [, , del] = cells(wrapper)
+    await del.trigger('click')
+
+    expect(wrapper.findComponent({ name: 'CPermissionExplain' }).props('visible')).toBe(false)
   })
 
   it('cycles a cell inherit -> allow -> deny -> inherit', async () => {

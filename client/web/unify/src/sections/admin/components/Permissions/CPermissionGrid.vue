@@ -153,17 +153,19 @@
                 :key="role.ID"
                 class="w-48 flex items-center justify-center border-s border-surface py-2.5 text-lg"
                 :class="{
-                  'cursor-pointer hover:bg-highlight': isEditable(role),
-                  'cursor-not-allowed bg-emphasis': !isEditable(role),
+                  'cursor-pointer hover:bg-highlight': isEditable(role) || role.mode === 'eval',
+                  'bg-emphasis': !isEditable(role),
+                  'cursor-not-allowed': !isEditable(role) && role.mode !== 'eval',
                   'bg-amber-500/15': checkChange(role.ID, row.any, row.op),
                 }"
+                :data-explain-cell="role.mode === 'eval' || undefined"
                 :title="
                   getRuleTooltip(
                     ruleAccess(role.ID, row.any, row.op) === 'unknown-context',
                     !!role.userID,
-                  )
+                  ) || (role.mode === 'eval' ? $t('permissions.ui.explain.cell') : '')
                 "
-                @click="isEditable(role) ? ruleChange(role.ID, row.any, row.op) : undefined"
+                @click="onCell(role, row)"
               >
                 <i
                   v-if="ruleAccess(role.ID, row.any, row.op) === 'unknown-context'"
@@ -194,6 +196,18 @@
         @click="onSubmit"
       />
     </CEditorActions>
+
+    <!-- What decided an evaluated cell -->
+    <CPermissionExplain
+      v-model:visible="explain.visible"
+      :api="api"
+      :resource="explain.resource"
+      :operation="explain.operation"
+      :operation-label="explain.label"
+      :role-i-d="explain.roleIDs"
+      :user-i-d="explain.userID"
+      :who="explain.who"
+    />
 
     <!-- Add role dialog -->
     <CDialog
@@ -285,6 +299,7 @@ const {
   CInputUser,
   CLoadingState,
   CNotice,
+  CPermissionExplain,
   CSegmented,
   CTypeChip,
 } = components
@@ -532,6 +547,37 @@ function allAllowed(types = permissions.value) {
     ops.forEach(op => (map[`${op}@${any}`] = 'allow'))
     return map
   }, {})
+}
+
+// An edited role's cell cycles its access; an evaluated one shows what
+// decided it
+const explain = ref({
+  visible: false,
+  resource: '',
+  operation: '',
+  label: '',
+  roleIDs: [],
+  userID: '',
+  who: '',
+})
+
+function onCell(role, row) {
+  if (isEditable(role)) {
+    ruleChange(role.ID, row.any, row.op)
+    return
+  }
+
+  if (role.mode !== 'eval') return
+
+  explain.value = {
+    visible: true,
+    resource: row.any,
+    operation: row.op,
+    label: operationTitle(row),
+    roleIDs: role.userID ? [] : (role.roleID || []).map(String),
+    userID: role.userID ? String(role.userID) : '',
+    who: (role.name || []).join(', '),
+  }
 }
 
 function isEditable(role) {

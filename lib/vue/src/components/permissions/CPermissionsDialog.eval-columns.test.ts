@@ -26,6 +26,7 @@ vi.mock('../input/CInputRole.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../input/CInputUser.vue', () => ({ default: { template: '<div />' } }))
 
 import CPermissionsDialog from './CPermissionsDialog.vue'
+import CPermissionExplain from './CPermissionExplain.vue'
 import { providePermissions, type PermissionsContext } from '../../composables/usePermissions'
 
 // The dialog is mounted once per app and driven by the composable's state; a
@@ -155,6 +156,23 @@ describe('CPermissionsDialog evaluation columns', () => {
     for (const call of permissionsTrace.mock.calls) {
       expect((call[0] as { resource: string }).resource).toBe('corteza::system:user/U9')
     }
+  })
+
+  it('opens what decided an evaluated cell, for the open resource, its operation and the column', async () => {
+    await openDialog('corteza::compose:module/NS1/M1')
+    await addColumn({ roleIDs: ['R1'] })
+
+    const cell = document.querySelector<HTMLElement>('[data-explain-cell]')
+    expect(cell).not.toBeNull()
+    cell!.click()
+    await flushPromises()
+
+    const explain = wrapper!.findComponent(CPermissionExplain)
+    expect(explain.props('visible')).toBe(true)
+    expect(explain.props('resource')).toBe('corteza::compose:module/NS1/M1')
+    expect(explain.props('operation')).toBe('read')
+    expect(explain.props('roleID')).toEqual(['R1'])
+    expect(explain.props('who')).toBe('Administrator')
   })
 
   it('forgets a column that was removed', async () => {

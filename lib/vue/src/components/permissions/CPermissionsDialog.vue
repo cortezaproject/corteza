@@ -136,7 +136,10 @@
               v-for="(e, i) in evaluate"
               :key="i"
               :style="evalColumnStyle(e)"
-              class="flex items-center justify-center min-w-0 border-s bg-emphasis cursor-not-allowed"
+              class="flex items-center justify-center min-w-0 border-s bg-emphasis cursor-pointer hover:bg-highlight"
+              :title="$t('permissions.ui.explain.cell')"
+              data-explain-cell
+              @click="openExplain(e, rule)"
             >
               <i
                 v-if="getEvalAccess(e, rule.operation) === 'unknown-context'"
@@ -196,6 +199,18 @@
     </template>
   </CDialog>
 
+  <!-- What decided an evaluated cell -->
+  <CPermissionExplain
+    v-model:visible="explain.visible"
+    :api="api"
+    :resource="options?.resource || ''"
+    :operation="explain.operation"
+    :operation-label="explain.label"
+    :role-i-d="explain.roleIDs"
+    :user-i-d="explain.userID"
+    :who="explain.who"
+  />
+
   <!-- Add Evaluation Column Dialog -->
   <CDialog v-model:visible="showAddEval" :title="$t('permissions.ui.add.title')" size="sm">
     <div class="flex flex-col gap-4">
@@ -247,6 +262,7 @@ import { usePermissions } from '../../composables/usePermissions'
 import { useUserResolver } from '../../composables/useUserResolver'
 import CInputRole from '../input/CInputRole.vue'
 import CInputUser from '../input/CInputUser.vue'
+import CPermissionExplain from './CPermissionExplain.vue'
 
 const { t, te } = useI18n()
 const { visible, options, close } = usePermissions()
@@ -561,6 +577,20 @@ async function isBypassRole(roleID) {
     return !!(await $SystemAPI.roleRead({ roleID }))?.isBypass
   } catch {
     return false
+  }
+}
+
+// The evaluated cell whose deciding rules are shown
+const explain = ref({ visible: false, operation: '', label: '', roleIDs: [], userID: '', who: '' })
+
+function openExplain(evalCol, rule) {
+  explain.value = {
+    visible: true,
+    operation: rule.operation,
+    label: rule.title,
+    roleIDs: (evalCol.roleIDs || []).map(String),
+    userID: evalCol.userID ? String(evalCol.userID) : '',
+    who: getEvalName(evalCol).join(', '),
   }
 }
 
