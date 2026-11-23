@@ -2,10 +2,13 @@ package agentic
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
+	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 )
 
@@ -75,12 +78,24 @@ type (
 
 	// guideTrigger is one event of the connector an automation can start on.
 	guideTrigger struct {
-		ResourceType string   `json:"resourceType,omitempty"`
-		EventType    string   `json:"eventType"`
-		Name         string   `json:"name,omitempty"`
-		Description  string   `json:"description,omitempty"`
-		Delivery     string   `json:"delivery"`
-		Fields       []string `json:"fields,omitempty"`
+		ResourceType string `json:"resourceType,omitempty"`
+		EventType    string `json:"eventType"`
+		Name         string `json:"name,omitempty"`
+		Description  string `json:"description,omitempty"`
+		Delivery     string `json:"delivery"`
+
+		// Constraints are what a trigger may be narrowed by; a required one
+		// must be given, or the event never arrives.
+		Constraints []guideConstraint `json:"constraints"`
+		Fields      []string          `json:"fields,omitempty"`
+	}
+
+	// guideConstraint is one constraint of a trigger, as a TAQ trigger writes
+	// it: {"name": Name, "values": [{"@type": Type, "@value": …}]}.
+	guideConstraint struct {
+		Name     string `json:"name"`
+		Type     string `json:"type"`
+		Required bool   `json:"required,omitempty"`
 	}
 
 	// guideProvider is what a person does at the provider, in the app store's
@@ -106,6 +121,9 @@ type (
 		// steps have no ref yet.
 		installed bool
 
+		// unpermitted is true in a project that does not permit the connector.
+		unpermitted bool
+
 		// registered reports whether the instance has the provider sign-in.
 		registered func(oauthApp string) bool
 
@@ -123,31 +141,30 @@ type (
 	// guideTools are the tool names a guide refers to: the instance's own, or
 	// a project's.
 	guideTools struct {
-		install, create, update, check, enable, constructs, constructArg, taqCreate, triggerCreate string
+		install, permit, create, update, check, enable, constructs, constructArg, taqCreate string
 	}
 )
 
 var instanceGuideTools = guideTools{
-	install:       "system_connection_install",
-	create:        "system_configured_connection_create",
-	update:        "system_configured_connection_update",
-	check:         "system_configured_connection_check",
-	enable:        "system_configured_connection_enable",
-	constructs:    "automation_taq_construct_lookup",
-	taqCreate:     "automation_taq_create",
-	triggerCreate: "automation_trigger_create",
+	install:    "system_connection_install",
+	create:     "system_configured_connection_create",
+	update:     "system_configured_connection_update",
+	check:      "system_configured_connection_check",
+	enable:     "system_configured_connection_enable",
+	constructs: "automation_taq_construct_lookup",
+	taqCreate:  "automation_taq_create",
 }
 
 var projectGuideTools = guideTools{
-	install:       "system_project_connection_permit",
-	create:        "system_project_configured_connection_create",
-	update:        "system_project_configured_connection_update",
-	check:         "system_project_configured_connection_check",
-	enable:        "system_project_configured_connection_enable",
-	constructs:    "automation_taq_construct_lookup",
-	constructArg:  " and projectID",
-	taqCreate:     "system_project_taq_create",
-	triggerCreate: "system_project_trigger_create",
+	install:      "system_project_connection_permit",
+	create:       "system_project_configured_connection_create",
+	update:       "system_project_configured_connection_update",
+	check:        "system_project_configured_connection_check",
+	enable:       "system_project_configured_connection_enable",
+	constructs:   "automation_taq_construct_lookup",
+	constructArg: " and projectID",
+	taqCreate:    "system_project_taq_create",
+	permit:       "system_project_connection_permit",
 }
 
 var guidePlaceholder = regexp.MustCompile(`\{\{\s*(\w+)\s*\}\}`)
@@ -252,14 +269,32 @@ func buildConnectionGuide(c *sysTypes.Connection, gc guideContext) *connectionGu
 			} else {
 				pushed = true
 			}
+			required := map[string]bool{"configurationID": true}
+			for _, p := range sysService.PollScopeParams(wh) {
+				required[p] = true
+			}
+			t.Constraints = append(t.Constraints, guideConstraint{Name: "configurationID", Type: "ID", Required: true})
 			for _, f := range wh.Payload {
 				t.Fields = append(t.Fields, f.Name)
+				if filterable, ok := f.Meta["filterable"].(bool); ok && !filterable {
+					continue
+				}
+				typ := f.Type
+				if typ == "" {
+					typ = "String"
+				}
+				t.Constraints = append(t.Constraints, guideConstraint{Name: f.Name, Type: typ, Required: required[f.Name]})
+				delete(required, f.Name)
+			}
+			delete(required, "configurationID")
+			for _, name := range slices.Sorted(maps.Keys(required)) {
+				t.Constraints = append(t.Constraints, guideConstraint{Name: name, Type: "String", Required: true})
 			}
 			g.Triggers = append(g.Triggers, t)
 		}
 	}
 
-	g.ProviderSetup = guideProviderSetup(c, oauthApp, gc)
+	g.ProviderSetup = guideProviderSetup(c, oauthApp, gc, pushed)
 	g.HowTo = guideHowTo(g, gc, polled, pushed)
 
 	return g
@@ -329,11 +364,15 @@ func guideArgument(in sysTypes.ConnectionOperationInputField) guideValue {
 	return v
 }
 
-func guideProviderSetup(c *sysTypes.Connection, oauthApp string, gc guideContext) *guideProvider {
+// guideProviderSetup is what a person does at the provider. The webhook steps
+// are given only when the provider pushes an event: a polled event needs none.
+func guideProviderSetup(c *sysTypes.Connection, oauthApp string, gc guideContext, pushed bool) *guideProvider {
 	p := &guideProvider{}
 	if s := c.Meta.Setup; s != nil {
 		p.Credentials = s.Credentials
-		p.Webhooks = s.Webhooks
+		if pushed {
+			p.Webhooks = s.Webhooks
+		}
 	}
 	if oauthApp != "" && gc.oauthApp != nil {
 		p.OAuthApp = gc.oauthApp(oauthApp)
@@ -352,8 +391,11 @@ func guideHowTo(g *connectionGuide, gc guideContext, polled, pushed bool) []stri
 		out = append(out, fmt.Sprintf("%d. ", len(out)+1)+fmt.Sprintf(format, a...))
 	}
 
-	if !gc.installed {
+	switch {
+	case !gc.installed:
 		add("Install the connector with %s; its steps and triggers get their refs then.", t.install)
+	case gc.unpermitted:
+		add("Permit the project to use the connector with %s; a connection of it is refused until then.", t.permit)
 	}
 
 	var methods []string
@@ -385,10 +427,10 @@ func guideHowTo(g *connectionGuide, gc guideContext, polled, pushed bool) []stri
 		add("Use a step in an automation (%s): its ref from 'steps', the argument configurationID set to the connection's configuredConnectionID, and the step's own arguments. %s with the ref%s returns the exact arguments and the connections a step may use.", t.taqCreate, t.constructs, t.constructArg)
 	}
 	if len(g.Triggers) > 0 {
-		step := fmt.Sprintf("Start an automation on one of its events (%s) with the trigger's resourceType and eventType, constrained to configurationID.", t.triggerCreate)
+		step := fmt.Sprintf("Start an automation on one of its events with a trigger in the 'triggers' of %s (a connector's events start TAQs, not workflows): the trigger's resourceType and eventType, and its 'constraints' as typed values, such as {\"name\":\"configurationID\",\"values\":[{\"@type\":\"ID\",\"@value\":\"<configuredConnectionID>\"}]}. Give every constraint marked required: configurationID keeps the trigger to this connection, and a polled event whose trigger leaves a required one out is never polled.", t.taqCreate)
 		switch {
 		case polled && !pushed:
-			step += " Its events are polled by @Human every minute: nothing is set up at the provider."
+			step += " Its events are polled by @Human every minute: nothing is set up at the provider for them."
 		case pushed && g.ProviderSetup != nil && g.ProviderSetup.Webhooks != "":
 			step += " Events marked delivery \"webhook\" arrive only after the provider is set up as providerSetup.webhooks says."
 		case pushed:

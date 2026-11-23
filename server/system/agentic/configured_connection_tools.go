@@ -46,7 +46,6 @@ func (h *configuredConnectionHandler) register() {
 			mcp.WithString("configuredConnection", mcp.Description(configuredConnectionRefDoc+" Omit to list instead.")),
 			mcp.WithString("connection", mcp.Description("List filter: only connections of this connector. "+connectorRefDoc)),
 			mcp.WithString("status", mcp.Description("List filter: draft or active.")),
-			mcp.WithString("query", mcp.Description("List filter: matches the name.")),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),

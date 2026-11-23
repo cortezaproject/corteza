@@ -519,6 +519,23 @@ func actionPlaceholders(action *types.ConnectionHTTPAction) map[string]bool {
 	return set
 }
 
+// PollScopeParams names what a trigger on wh must constrain for the event to be
+// polled: the placeholders of its poll request, less the cursor. Empty for an
+// event polled connection-wide, or pushed by the provider.
+func PollScopeParams(wh types.ConnectionWebhook) []string {
+	if wh.Poll == nil || wh.Poll.List == nil {
+		return nil
+	}
+	set := actionPlaceholders(wh.Poll.List)
+	delete(set, "cursor")
+	out := make([]string, 0, len(set))
+	for p := range set {
+		out = append(out, p)
+	}
+	sort.Strings(out)
+	return out
+}
+
 // scopeSig builds a stable cursor-key suffix from a scope's values for the
 // given parameters, so each distinct spreadsheet/tab keeps its own cursor.
 func scopeSig(scope map[string]string, params map[string]bool) string {

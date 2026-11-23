@@ -63,7 +63,7 @@ func projectConnectorResult(ctx context.Context, projectID uint64, pc *sysTypes.
 			}
 			c = full
 		}
-		d.Guide = connectorGuide(ctx, c, projectGuideTools)
+		d.Guide = connectorGuide(ctx, c, projectGuideTools, !pc.Permitted)
 	}
 
 	if extra == nil {

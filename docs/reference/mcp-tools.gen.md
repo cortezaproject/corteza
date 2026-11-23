@@ -1149,7 +1149,6 @@ Look up connections: the configured uses of connectors, with where each stands. 
 | `connection` | string |  | List filter: only connections of this connector. The connector: its connectionID as a string (from system_connection_lookup), or its handle, e.g. "google-sheets-v4". |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
-| `query` | string |  | List filter: matches the name. |
 | `status` | string |  | List filter: draft or active. |
 
 ### `system_configured_connection_update` {#system_configured_connection_update}
@@ -2409,7 +2408,6 @@ Look up connections: the configured uses of connectors, with where each stands. 
 | `connection` | string |  | List filter: only connections of this connector. The connector: its connectionID as a string (from system_project_connection_lookup), or its handle, e.g. "google-sheets-v4". |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
-| `query` | string |  | List filter: matches the name. |
 | `status` | string |  | List filter: draft or active. |
 
 ### `system_project_configured_connection_update` {#system_project_configured_connection_update}

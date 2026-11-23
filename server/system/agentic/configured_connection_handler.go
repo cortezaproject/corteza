@@ -402,7 +402,6 @@ func (h *configuredConnectionHandler) lookup(ctx context.Context, req mcp.CallTo
 
 	f := sysTypes.ConfiguredConnectionFilter{
 		ProjectID: projectlink.From(ctx),
-		Query:     toolkit.Str(args, "query"),
 		Deleted:   filter.StateExcluded,
 	}
 	if status := toolkit.Str(args, "status"); status != "" {

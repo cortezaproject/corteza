@@ -131,13 +131,14 @@ func oauthAppBlueprints(ctx context.Context) func(string) *guideOAuthApp {
 }
 
 // connectorGuide is c's guide as a session with tools reads it.
-func connectorGuide(ctx context.Context, c *sysTypes.Connection, tools guideTools) *connectionGuide {
+func connectorGuide(ctx context.Context, c *sysTypes.Connection, tools guideTools, unpermitted bool) *connectionGuide {
 	return buildConnectionGuide(connectorDefinition(c), guideContext{
-		installed:  connectorInstalled(c),
-		registered: oauthAppRegistered,
-		oauthApp:   oauthAppBlueprints(ctx),
-		registerAt: weburl.AdminConnectionOAuthApps(),
-		tools:      tools,
+		installed:   connectorInstalled(c),
+		unpermitted: unpermitted,
+		registered:  oauthAppRegistered,
+		oauthApp:    oauthAppBlueprints(ctx),
+		registerAt:  weburl.AdminConnectionOAuthApps(),
+		tools:       tools,
 	})
 }
 
@@ -183,7 +184,7 @@ func findConnector(ctx context.Context, ref string) (*sysTypes.Connection, error
 }
 
 func connectorResult(ctx context.Context, c *sysTypes.Connection, extra map[string]string) (*mcp.CallToolResult, error) {
-	d := connectorDetail{connectorItem: connectorItemOf(c), Guide: connectorGuide(ctx, c, instanceGuideTools)}
+	d := connectorDetail{connectorItem: connectorItemOf(c), Guide: connectorGuide(ctx, c, instanceGuideTools, false)}
 	if extra == nil {
 		extra = map[string]string{}
 	}
@@ -293,6 +294,10 @@ func (h *connectionHandler) resync(ctx context.Context, req mcp.CallToolRequest)
 	synced, err := connectorService().Resync(ctx, c.ID)
 	if err != nil {
 		return nil, toolkit.Errf("connector resync", err)
+	}
+	// Read back as a lookup returns it, with its count of connections.
+	if synced, err = connectorService().FindByID(ctx, synced.ID); err != nil {
+		return nil, toolkit.Errf("connector lookup", err)
 	}
 
 	return connectorResult(ctx, synced, nil)

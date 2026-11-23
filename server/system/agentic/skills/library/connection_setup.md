@@ -63,7 +63,7 @@ method.
   connection nobody can complete; offer another sign-in method if the guide
   lists one.
 - `providerSetup.credentials` and `providerSetup.webhooks` are the provider's
-  own steps. Walk the person through them one at a time; do not summarise them
+  own steps; `webhooks` is there only when the provider pushes an event. Walk the person through them one at a time; do not summarise them
   away.
 
 ## A draft and an active connection
@@ -84,11 +84,14 @@ method.
   `configuredConnectionID`, and gives the operation's own arguments.
   `automation_taq_construct_lookup` with the `ref` returns the exact argument
   names and types, and `connections`: the connections that step may name.
-- **A trigger**: the guide's `triggers` give `resourceType` and `eventType`.
-  Constrain the trigger to `configurationID`, or it fires for every connection
-  of the connector. An event with delivery `polled` needs nothing at the
-  provider; one with delivery `webhook` arrives only after
-  `providerSetup.webhooks` is done there.
+- **A trigger**: a connector's events start TAQs, not workflows. The trigger
+  goes in the `triggers` of the TAQ, with the `resourceType` and `eventType`
+  from the guide's `triggers` and its `constraints` as typed values. Give
+  every constraint the guide marks `required`: `configurationID` keeps the
+  trigger to one connection, and a polled event whose trigger leaves a
+  required one out (a spreadsheet, a folder) is never polled. An event with
+  delivery `polled` needs nothing at the provider; one with delivery `webhook`
+  arrives only after `providerSetup.webhooks` is done there.
 - An agent reaches a connection only through a TAQ or workflow it is granted
   that contains such a step.
 

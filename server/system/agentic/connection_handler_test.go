@@ -69,10 +69,16 @@ func sheetsConnector() *sysTypes.Connection {
 		Resources: sysTypes.ConnectionResources{{
 			Handle: "spreadsheets-values",
 			Webhooks: []sysTypes.ConnectionWebhook{{
-				Event:   "values.updated",
-				Meta:    &sysTypes.ConnectionResourceMeta{Short: "Values updated"},
-				Payload: []sysTypes.ConnectionWebhookField{{Name: "spreadsheetId", Type: "String"}},
-				Poll:    &sysTypes.ConnectionWebhookPoll{List: &sysTypes.ConnectionHTTPAction{Method: "GET"}},
+				Event: "values.updated",
+				Meta:  &sysTypes.ConnectionResourceMeta{Short: "Values updated"},
+				Payload: []sysTypes.ConnectionWebhookField{
+					{Name: "spreadsheetId", Type: "String"},
+					{Name: "range", Type: "String", Meta: map[string]any{"filterable": false}},
+				},
+				Poll: &sysTypes.ConnectionWebhookPoll{List: &sysTypes.ConnectionHTTPAction{
+					Method: "GET",
+					Path:   sysTypes.ConnectionTemplate{Value: "/{{spreadsheetId}}/values/{{sheetName}}?after={{cursor}}"},
+				}},
 			}},
 		}},
 	}
@@ -368,10 +374,16 @@ func TestConnectorGuide(t *testing.T) {
 	assert.Equal(t, "corteza::system:connection-webhook/500", trigger["resourceType"])
 	assert.Equal(t, "values.updated", trigger["eventType"])
 	assert.Equal(t, "polled", trigger["delivery"])
+	assert.Equal(t, []any{
+		map[string]any{"name": "configurationID", "type": "ID", "required": true},
+		map[string]any{"name": "spreadsheetId", "type": "String", "required": true},
+		map[string]any{"name": "sheetName", "type": "String", "required": true},
+	}, trigger["constraints"], "what the poll request needs is required; an output-only field is no constraint")
+	assert.Equal(t, []any{"spreadsheetId", "range"}, trigger["fields"])
 
 	provider := g["providerSetup"].(map[string]any)
 	assert.Contains(t, provider["credentials"], "Create a Service Account")
-	assert.Contains(t, provider["webhooks"], "Register the Webhook")
+	assert.Nil(t, provider["webhooks"], "a connector whose events are all polled has nothing to register")
 	assert.Equal(t, "https://console.cloud.google.com", provider["oauthApp"].(map[string]any)["consoleURL"])
 
 	howTo := asJSON(t, map[string]any{"h": g["howTo"]})
@@ -379,6 +391,24 @@ func TestConnectorGuide(t *testing.T) {
 		assert.Contains(t, howTo, want)
 	}
 	assert.NotContains(t, howTo, "system_connection_install", "an installed connector is not installed again")
+	assert.Contains(t, howTo, "'triggers' of automation_taq_create")
+	assert.NotContains(t, howTo, "trigger_create", "a connector's events start TAQs, not workflows")
+	assert.Contains(t, howTo, "never polled")
+
+	// An event the provider pushes keeps the provider's webhook steps.
+	pushed := sheetsConnector()
+	pushed.Resources[0].Webhooks[0].Poll = nil
+	connectors.set[sheetsConnectorID] = pushed
+	out, err = reg.call(t, "system_connection_lookup", map[string]any{"connection": pid(sheetsConnectorID)})
+	require.NoError(t, err)
+	g = guideOf(t, out)
+	assert.Contains(t, g["providerSetup"].(map[string]any)["webhooks"], "Register the Webhook")
+	assert.Equal(t, "webhook", g["triggers"].([]any)[0].(map[string]any)["delivery"])
+	assert.Equal(t, []any{
+		map[string]any{"name": "configurationID", "type": "ID", "required": true},
+		map[string]any{"name": "spreadsheetId", "type": "String"},
+	}, g["triggers"].([]any)[0].(map[string]any)["constraints"])
+	connectors.set[sheetsConnectorID] = sheetsConnector()
 
 	// Without the app store's text the guide still stands on the definition.
 	connectors.set[sheetsConnectorID].Meta.Setup = nil
@@ -628,6 +658,12 @@ func TestProjectConnectionPermit(t *testing.T) {
 	assert.Contains(t, howTo, "system_project_configured_connection_create")
 	assert.NotContains(t, howTo, "system_configured_connection_create", "a project session is told the project's tools")
 	assert.Contains(t, howTo, "automation_taq_construct_lookup with the ref and projectID")
+	assert.Contains(t, howTo, "'triggers' of system_project_taq_create")
+	assert.NotContains(t, howTo, "system_project_connection_permit", "a permitted connector is not permitted again")
+
+	out, err = reg.call(t, "system_project_connection_lookup", map[string]any{"projectID": pid(draftProjectID), "connection": "helpdesk"})
+	require.NoError(t, err)
+	assert.Contains(t, guideOf(t, out)["howTo"].([]any)[0], "1. Permit the project to use the connector with system_project_connection_permit")
 
 	_, err = reg.call(t, "system_project_connection_permit", map[string]any{"projectID": pid(activeProjectID), "connection": "helpdesk"})
 	require.ErrorContains(t, err, "not a draft")
