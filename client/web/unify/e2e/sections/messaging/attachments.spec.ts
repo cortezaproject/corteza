@@ -102,6 +102,14 @@ test.describe.serial('messaging attachments', () => {
     await boPage.keyboard.press('Escape')
     await expect(full).toBeHidden()
 
+    // Bo opens the PDF in a preview: the browser's own viewer, in a frame.
+    await file(boPage).locator('[data-testid="messaging-attachment-open"]').click()
+    const pdf = boPage.locator('[data-testid="messaging-attachment-pdf"]')
+    await expect(pdf).toBeVisible()
+    await expect(pdf).toHaveAttribute('src', /^blob:/)
+    await boPage.keyboard.press('Escape')
+    await expect(pdf).toBeHidden()
+
     // Bo downloads the PDF under its own name, byte for byte.
     const [download] = await Promise.all([
       boPage.waitForEvent('download'),

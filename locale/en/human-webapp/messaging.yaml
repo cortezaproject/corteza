@@ -81,6 +81,7 @@ files:
   drop: Drop files to attach them to your message in {room}
   file: File
   open: Open {name} at full size
+  preview: Open a preview of {name}
   remove: Remove
   save: Download
   tooLarge: Larger than 25 MB, so it cannot be sent.

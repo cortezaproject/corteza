@@ -168,6 +168,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   shape (one inside 320 × 240, at least 48 px a side; more as 128 px squares
   in a grid of two), opened at full size in a dialog with Download; every
   other file a row with its type as a square chip, its whole name, its size
+  (a PDF's name and size are a button that opens it in the same dialog, in
+  the browser's own viewer)
   and a download button. Each is fetched through `useChatStore.fileURL`;
   nothing is fetched for a message still being sent.
 - `CMessagingNewDialog.vue` — a private conversation with up to 7 other

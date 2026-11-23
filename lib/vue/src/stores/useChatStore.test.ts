@@ -956,7 +956,7 @@ describe('useChatStore', () => {
       expect(get).toHaveBeenCalledTimes(2)
     })
 
-    it('holds only pictures as themselves; everything else as bytes to save', () => {
+    it('holds pictures and PDFs as themselves; everything else as bytes to save', () => {
       expect(safeFileType(png)).toBe('image/png')
       expect(safeFileType(png, true)).toBe('image/jpeg')
       expect(safeFileType({ ...png, mimetype: 'image/gif' }, true)).toBe('image/gif')
@@ -966,6 +966,7 @@ describe('useChatStore', () => {
       expect(safeFileType({ name: 'x.svg', mimetype: 'image/svg+xml' })).toBe(
         'application/octet-stream',
       )
+      expect(safeFileType({ name: 'x.pdf', mimetype: 'application/pdf' })).toBe('application/pdf')
     })
   })
 })

@@ -26,8 +26,12 @@ import (
 const (
 	attachmentPreviewMaxWidth  = 320
 	attachmentPreviewMaxHeight = 180
-	avatarWidth                = 300
-	avatarHeight               = 300
+	// A picture in a conversation is drawn up to 320 × 240 on screens that
+	// pack three pixels into one.
+	chatPreviewMaxWidth  = 960
+	chatPreviewMaxHeight = 720
+	avatarWidth          = 300
+	avatarHeight         = 300
 )
 
 type (
@@ -520,7 +524,11 @@ func (svc attachment) processImage(original io.ReadSeeker, att *types.Attachment
 	var width, height = preview.Bounds().Max.X, preview.Bounds().Max.Y
 	att.SetOriginalImageMeta(width, height, animated)
 
-	if width > attachmentPreviewMaxWidth && width > height {
+	if att.Kind == types.AttachmentKindChat {
+		if width > chatPreviewMaxWidth || height > chatPreviewMaxHeight {
+			preview = imaging.Fit(preview, chatPreviewMaxWidth, chatPreviewMaxHeight, imaging.Lanczos)
+		}
+	} else if width > attachmentPreviewMaxWidth && width > height {
 		// Landscape does not fit
 		preview = imaging.Resize(preview, attachmentPreviewMaxWidth, 0, imaging.Lanczos)
 	} else if height > attachmentPreviewMaxHeight {

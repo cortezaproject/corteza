@@ -46,7 +46,22 @@
       :data-name="f.name"
     >
       <CTypeChip :icon="fileKind.icon" :label="typeOf(f)" />
-      <span class="flex min-w-0 flex-1 flex-col">
+      <!-- A PDF opens in a preview; any other file is only named -->
+      <button
+        v-if="isPDF(f) && !pending"
+        type="button"
+        class="file-open flex min-w-0 flex-1 flex-col text-start"
+        :aria-label="t('messaging.files.preview', { name: f.name })"
+        v-tooltip.top="{ value: t('messaging.files.preview', { name: f.name }), showDelay: 500 }"
+        data-testid="messaging-attachment-open"
+        @click="open(f)"
+      >
+        <span class="text-sm font-medium whitespace-normal break-words">
+          {{ f.name }}
+        </span>
+        <span class="text-caption">{{ sizeOf(f.size) }}</span>
+      </button>
+      <span v-else class="flex min-w-0 flex-1 flex-col">
         <span class="text-sm font-medium whitespace-normal break-words">
           {{ f.name }}
         </span>
@@ -70,16 +85,24 @@
       {{ t('messaging.files.downloadFailed') }}
     </span>
 
-    <!-- A picture at full size -->
+    <!-- A picture at full size, or a PDF in the browser's own viewer -->
     <CDialog
       :visible="!!shown"
       :title="shown?.name"
-      size="lg"
+      :size="shown && isPDF(shown) ? 'xl' : 'lg'"
       @update:visible="v => (v ? null : (shown = null))"
     >
       <div class="flex justify-center" data-testid="messaging-attachment-full">
+        <iframe
+          v-if="fullURL && shown && isPDF(shown)"
+          :src="fullURL"
+          :title="shown.name"
+          class="w-full rounded-border border border-surface"
+          style="height: 75vh"
+          data-testid="messaging-attachment-pdf"
+        />
         <img
-          v-if="fullURL"
+          v-else-if="fullURL"
           :src="fullURL"
           :alt="shown?.name"
           class="max-w-full object-contain"
@@ -105,13 +128,13 @@
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import { computed, reactive, ref, watch, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useChatStore } from '../../stores/useChatStore'
+import { isPDF, useChatStore } from '../../stores/useChatStore'
 import CTypeChip from '../chip/CTypeChip.vue'
 import CLoadingState from '../CLoadingState.vue'
 import { fileSize, fileType } from './rooms'
 
-// The files sent with one message: pictures shown, every other file offered
-// as a download. Each is fetched with the person's sign-in.
+// The files sent with one message: pictures shown, a PDF opened in a
+// preview, every file offered as a download. Each is fetched with the person's sign-in.
 defineOptions({ name: 'CMessagingAttachments' })
 
 // A file's chip wears the attachment kind's glyph.

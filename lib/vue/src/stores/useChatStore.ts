@@ -97,12 +97,17 @@ export function withReaction(groups: any[], emoji: string, userID: string, on: b
 }
 
 // The type a file sent in a room is held as in the browser: a picture as
-// itself, everything else as bytes to save, so nothing sent runs on the page.
+// itself, a PDF as a PDF for the browser's own viewer, everything else as
+// bytes to save, so nothing sent runs on the page.
 export function safeFileType(att: any, preview = false): string {
+  if (isPDF(att)) return 'application/pdf'
   if (!att?.preview) return 'application/octet-stream'
   if (preview) return att.mimetype === 'image/gif' ? 'image/gif' : 'image/jpeg'
   return String(att.mimetype || 'application/octet-stream')
 }
+
+// A file the server found to be a PDF, which the browser can show itself.
+export const isPDF = (att: any) => att?.mimetype === 'application/pdf'
 
 // Messaging between people: the rooms and private conversations the person is
 // in, the messages of the ones opened, and what is unread.

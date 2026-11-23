@@ -107,7 +107,8 @@ section.
 - A room's files are fetched with the person's sign-in and held as object
   URLs (`fileURL`, once per file and kind; a refusal, which comes back as
   JSON, is not held), so a link copied from the page opens nothing elsewhere.
-  Only a picture is held as its own type (`safeFileType`); every other file
+  Only a picture and a PDF (`isPDF`, by the type the server found) are held
+  as their own type (`safeFileType`); every other file
   is bytes to save, so nothing sent runs on the page. `downloadFile` saves a
   file under its own name. `reset` lets go of every object URL, a picture sent from this device included; the shell calls it on sign-out.
 - `nameLinks` asks the server to name links, each once a session, batched

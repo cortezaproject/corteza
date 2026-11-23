@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"image"
 	"image/color"
+	_ "image/jpeg"
 	"image/png"
 	"io"
 	"strconv"
@@ -250,6 +251,35 @@ func TestChat_PicturesHaveAPreview(t *testing.T) {
 	_, fh, err = svc.OpenFile(as(bor), room.ID, idSvg, true)
 	require.Error(t, err, "no preview of a file that has none")
 	require.Nil(t, fh)
+}
+
+// TL;DR: a large picture's preview is made big enough to stay sharp in a
+// message, and keeps the picture's shape.
+// Example: a 2400 × 1200 picture gets a 960 × 480 preview; the message still
+// reports the picture's own 2400 × 1200.
+func TestChat_ALargePictureKeepsASharpPreview(t *testing.T) {
+	svc, log, _, as, ana, bor, _, _ := newChatTest(t)
+	withChatFiles(t, svc, log)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
+	require.NoError(t, err)
+
+	buf := &bytes.Buffer{}
+	require.NoError(t, png.Encode(buf, image.NewRGBA(image.Rect(0, 0, 2400, 1200))))
+	up, err := svc.Upload(as(ana), room.ID, "wide.png", int64(buf.Len()), bytes.NewReader(buf.Bytes()))
+	require.NoError(t, err)
+	require.Equal(t, 2400, up.Width)
+	require.Equal(t, 1200, up.Height)
+
+	id, _ := strconv.ParseUint(up.AttachmentID, 10, 64)
+	_, err = svc.Post(as(ana), room.ID, "", id)
+	require.NoError(t, err)
+	_, fh, err := svc.OpenFile(as(bor), room.ID, id, true)
+	require.NoError(t, err)
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(readAll(t, fh)))
+	require.NoError(t, err)
+	require.Equal(t, 960, cfg.Width)
+	require.Equal(t, 480, cfg.Height)
 }
 
 // TL;DR: the action log records that a file was uploaded, sent or deleted,
