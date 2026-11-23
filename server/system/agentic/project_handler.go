@@ -365,14 +365,15 @@ func projectCreateNext(projectID uint64) string {
 			"system_project_risk_framework_* and system_project_risk_scenario_*, Govern › Knowledge Bases' "+
 			"knowledge register through system_project_knowledge_register_*, Govern › DPIA's processes through "+
 			"system_project_dpia_*, Govern › AI Systems through system_project_ai_system_*, Setup › Content "+
-			"Delivery Networks through system_project_cdn_* and system_project_cdnjs_set, Govern › Runtime "+
+			"Delivery Networks through system_project_cdn_* and system_project_cdnjs_set, Setup › Connections' "+
+			"permitted connectors through system_project_connection_*, Govern › Runtime "+
 			"Enforcement through system_project_runtime_enforcement_*, Govern › Monitoring Rules through "+
 			"system_project_monitoring_rule_*, Manage's incidents, feature requests, tasks and the like through "+
 			"system_project_request_* (a request's team discussion through system_project_request_message_*), Comply's "+
 			"regulatory submissions (the EU AI Act's Annex IV documentation, serious incident reports and the like) through "+
 			"system_project_submission_*, and the build through "+
 			"system_project_<kind>_* (module, page, chart, record, knowledge_base, knowledge_source, agent, chatbot, taq, workflow, "+
-			"trigger, application, role, end_user, auth_client, external_form, pwa, permission) — never the generic compose, agent, chatbot, role "+
+			"trigger, configured_connection, application, role, end_user, auth_client, external_form, pwa, permission) — never the generic compose, agent, chatbot, role "+
 			"or automation tools; system_project_status says what is missing",
 		projectID,
 	)
