@@ -22,10 +22,11 @@ const impactReviewNote = "This changes what the project's Policies and Risk may 
 
 // impactKinds are the build resources a change to which can call for new or
 // changed policies, register entries, scenarios, permissions or notice text.
-// Pages, layouts, charts and records only present what these hold.
+// A connection sends data to a third party. Pages, layouts, charts and records
+// only present what these hold.
 var impactKinds = []string{
 	"_module_", "_knowledge_base_", "_agent_", "_chatbot_", "_taq_", "_workflow_", "_trigger_",
-	"_application_", "_role_", "_permission_",
+	"_application_", "_role_", "_permission_", "_configured_connection_",
 }
 
 // reviewsImpact reports whether a write through source may change what a

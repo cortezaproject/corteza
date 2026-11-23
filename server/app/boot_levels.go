@@ -526,6 +526,8 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	sysAgentic.ScriptHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ChatbotHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.LabelHandler(sysService.DefaultMCPRegistry)
+	sysAgentic.ConnectionHandler(sysService.DefaultMCPRegistry)
+	sysAgentic.ConfiguredConnectionHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ProjectHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ProjectBuildHandler(sysService.DefaultMCPRegistry, sysService.DefaultAgent)
 

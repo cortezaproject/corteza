@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	autoService "github.com/crusttech/human/server/automation/service"
 	autoTypes "github.com/crusttech/human/server/automation/types"
@@ -297,6 +298,32 @@ func labelInProject(ctx context.Context, projectID uint64, ref string) (uint64, 
 			out := make([]owned, 0, len(set))
 			for _, d := range set {
 				out = append(out, owned{d.ID, d.ProjectID})
+			}
+			return out, err
+		},
+	)
+}
+
+// configuredConnectionInProject resolves a connection among the project's own,
+// by its ID or by its name.
+func configuredConnectionInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	return inProject("connection", projectID, ref,
+		func(id uint64) (owned, error) {
+			cc, err := configuredConnectionService().FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{cc.ID, cc.ProjectID}, nil
+		},
+		func(name string) ([]owned, error) {
+			set, _, err := configuredConnectionService().Search(ctx, sysTypes.ConfiguredConnectionFilter{
+				ProjectID: projectID, Query: name,
+			})
+			out := make([]owned, 0, len(set))
+			for _, cc := range set {
+				if strings.EqualFold(cc.Name, name) {
+					out = append(out, owned{cc.ID, cc.ProjectID})
+				}
 			}
 			return out, err
 		},

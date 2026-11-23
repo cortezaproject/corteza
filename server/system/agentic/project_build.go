@@ -230,6 +230,14 @@ var projectBuildKinds = []buildKind{
 		src("automation_trigger_update", "trigger", "triggerID", "workflow"),
 		src("automation_trigger_delete", "trigger", "triggerID"), src("automation_trigger_undelete", "trigger"),
 	}},
+	{resolve: configuredConnectionInProject, link: panelLink("build/connections", "connectionID"), sources: []buildSource{
+		src("system_configured_connection_lookup", "configuredConnection"),
+		noted(src("system_configured_connection_create"), configuredConnectionCreateNote),
+		src("system_configured_connection_update", "configuredConnection"),
+		src("system_configured_connection_delete", "configuredConnection"),
+		src("system_configured_connection_check", "configuredConnection"),
+		src("system_configured_connection_enable", "configuredConnection"),
+	}},
 	{resolve: labelInProject, sources: []buildSource{
 		src("system_label_lookup", "label"), src("system_label_create"),
 		src("system_label_update", "label"), src("system_label_delete", "label"),
@@ -253,6 +261,8 @@ const (
 	userGroupProjectID     = "ID of any version of the project, as a string: its user groups are shared by every version, so a published one works too."
 	userGroupCreateNote    = "In a project no parent is needed: the group is placed under the root group, on the project, and holds only the project's end-users. Give it roles with system_project_role_member_add and userGroup."
 	userGroupMemberAddNote = "A project's group takes only people who lose nothing by moving: those in the default group for new users or in another group of the same project. They hold the end-user roles the group is given, and are then end-users of the project."
+
+	configuredConnectionCreateNote = "In a project the connector must be one the project permits (system_project_connection_lookup, system_project_connection_permit), and the connection is the project's own: only the project's automations can use it."
 
 	dataNote      = "Records are the application's data, not its build: they are written on the live (active) version as well as on the draft."
 	dataProjectID = "ID of the project version whose records to write, as a string: the draft or the live (active) version."
@@ -322,6 +332,7 @@ func buildSources(reg toolRegistrar, agents projectBuildAgents) *buildCapture {
 	RoleHandler(sources)
 	UserGroupHandler(sources)
 	LabelHandler(sources)
+	ConfiguredConnectionHandler(sources)
 
 	return sources
 }
@@ -557,6 +568,8 @@ var projectEquivalents = map[string]string{
 	"system_auth_client_create": "system_project_auth_client_create",
 	"system_auth_client_update": "system_project_auth_client_update",
 	"system_auth_client_delete": "system_project_auth_client_delete",
+	"system_connection_lookup":  "system_project_connection_lookup",
+	"system_connection_install": "system_project_connection_permit",
 }
 
 var (

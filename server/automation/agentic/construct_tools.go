@@ -52,11 +52,16 @@ func (h *constructHandler) register() {
 					"each one a 'type' spelled exactly as it appears in that parameter's 'types' array. "+
 					"Note the workflow registry keys its parameters by 'name' instead, which is another "+
 					"reason a ref copied across engines does not work. "+
-					"The webapp's form layout for each entry ('segments') is omitted; nothing an author "+
-					"needs is in it and it is four fifths of the payload.",
+					"A connector's steps (refs starting conn_) and events exist only while the connector has "+
+					"an active connection, and each lists 'connections': the configured connections its "+
+					"'configurationID' argument may name, as {configurationID, name}. Without 'projectID' "+
+					"those are the connections outside projects; with it, that project's own. "+
+					"The rest of the webapp's form layout for each entry ('segments') is omitted; nothing "+
+					"else an author needs is in it and it is four fifths of the payload.",
 			),
 			mcp.WithString("catalogue", mcp.Enum("functions", "triggers"), mcp.Description("Return one catalogue only: \"functions\" for step refs, \"triggers\" for resourceType/eventType pairs. Omit for both.")),
 			mcp.WithString("ref", mcp.Description("Narrow the functions to one. An exact ref is matched first, then any ref containing it, case-insensitively. A ref that matches nothing answers with the full list of refs rather than an empty result. Ignored when catalogue is \"triggers\".")),
+			mcp.WithString("projectID", mcp.Description("ID of the project the automation is built in, as a string: a connector's steps and events then list that project's connections. Omit for an automation outside projects.")),
 			mcp.WithString("resourceType", mcp.Description("Narrow the triggers to one resource, e.g. \"compose:record\" for exactly that or \"compose\" for it and every sub-resource. Case-insensitive. Ignored when catalogue is \"functions\".")),
 			hmcp.InGroup(hmcp.GroupConfiguring, hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskRead),

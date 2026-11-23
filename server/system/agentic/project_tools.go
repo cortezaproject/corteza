@@ -130,6 +130,7 @@ func (h *projectHandler) register() {
 	h.registerExternalForms()
 	h.registerPwas()
 	h.registerCdns()
+	h.registerConnections()
 	h.registerMcpSessions()
 	h.registerPermissions()
 	h.registerApplications()

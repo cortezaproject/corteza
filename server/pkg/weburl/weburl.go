@@ -334,3 +334,33 @@ func idPath(id uint64, format string) string {
 	}
 	return abs(fmt.Sprintf(format, id))
 }
+
+// ProjectConnectionPermits is the connectors the project may use, in its
+// Setup stage.
+func ProjectConnectionPermits(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/setup/connections")
+}
+
+// ProjectConnector is one connector in the project's Build stage, opened in
+// the panel that holds the project's connections of it: where a person
+// enters a connection's secret or signs in.
+func ProjectConnector(projectID, connectorID uint64) string {
+	list := idPath(projectID, "/projects/%d/build/connections")
+	if list == "" || connectorID == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s?panel=%d", list, connectorID)
+}
+
+// AdminConnector is one connector in Administration › Connections, with the
+// instance's connections of it: where a person enters a connection's secret or
+// signs in.
+func AdminConnector(connectorID uint64) string {
+	return idPath(connectorID, "/admin/system/connections/%d/configure")
+}
+
+// AdminConnectionOAuthApps is Administration › Connections › OAuth apps, where
+// a provider's sign-in is registered with its client ID and secret.
+func AdminConnectionOAuthApps() string {
+	return abs("/admin/system/connections/oauth-apps")
+}

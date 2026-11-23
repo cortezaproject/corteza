@@ -15,7 +15,7 @@ rather than to @Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (368)
+## Registered tools (386)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -115,6 +115,15 @@ too, so a live listing is two longer than this table.
 | `system_chatbot_regenerate_key` | configuring | write | both |
 | `system_chatbot_undelete` | configuring | write | both |
 | `system_chatbot_update` | configuring | write | both |
+| `system_configured_connection_check` | configuring | read | both |
+| `system_configured_connection_create` | configuring | write | both |
+| `system_configured_connection_delete` | configuring | destructive | both |
+| `system_configured_connection_enable` | configuring | write | both |
+| `system_configured_connection_lookup` | configuring | read | both |
+| `system_configured_connection_update` | configuring | write | both |
+| `system_connection_install` | configuring | write | both |
+| `system_connection_lookup` | configuring | read | both |
+| `system_connection_resync` | configuring | write | both |
 | `system_email_server_lookup` | configuring | read | both |
 | `system_federation_exposed_module_create` | configuring | write | both, conditional |
 | `system_federation_exposed_module_delete` | configuring | destructive | both, conditional |
@@ -189,6 +198,15 @@ too, so a live listing is two longer than this table.
 | `system_project_chatbot_regenerate_key` | project | write | both |
 | `system_project_chatbot_undelete` | project | write | both |
 | `system_project_chatbot_update` | project | write | both |
+| `system_project_configured_connection_check` | project | read | both |
+| `system_project_configured_connection_create` | project | write | both |
+| `system_project_configured_connection_delete` | project | destructive | both |
+| `system_project_configured_connection_enable` | project | write | both |
+| `system_project_configured_connection_lookup` | project | read | both |
+| `system_project_configured_connection_update` | project | write | both |
+| `system_project_connection_lookup` | project | read | both |
+| `system_project_connection_permit` | project | write | both |
+| `system_project_connection_unpermit` | project | destructive | both |
 | `system_project_create` | project | write | both |
 | `system_project_dpia_create` | project | write | both |
 | `system_project_dpia_delete` | project | destructive | both |
@@ -416,12 +434,12 @@ Present in the table above, but not on every instance.
 
 | Dimension | Value | Tools |
 |---|---|---|
-| group | configuring | 129 |
+| group | configuring | 138 |
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
-| group | project | 202 |
+| group | project | 211 |
 | group | usage | 26 |
-| risk | destructive | 60 |
-| risk | read | 110 |
-| risk | write | 198 |
+| risk | destructive | 63 |
+| risk | read | 116 |
+| risk | write | 207 |

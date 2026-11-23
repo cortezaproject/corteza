@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	autoService "github.com/crusttech/human/server/automation/service"
+	autoTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -34,6 +35,9 @@ func ConstructHandler(reg toolRegistrar) *constructHandler {
 // ref, a label and a parameter list, the identical payload
 // /automation/construct-library/functions already serves to any authenticated
 // caller. There is no per-caller narrowing to preserve and no secret in it.
+// The connections a connector's step may call are narrowed by the project the
+// caller names, as /automation/construct-library/functions narrows them by its
+// projectID.
 
 // taqConstructLookup returns the construct library: TAQ step refs and trigger
 // pairs.
@@ -55,10 +59,19 @@ func (h *constructHandler) taqConstructLookup(ctx context.Context, req mcp.CallT
 		return nil, fmt.Errorf("construct library lookup failed: unknown catalogue %q; it is \"functions\", \"triggers\", or omitted for both", catalogue)
 	}
 
+	projectID, err := toolkit.ID(args, "projectID")
+	if err != nil {
+		return nil, err
+	}
+
 	if catalogue != "triggers" {
-		fns, err := slimSet(lib.Functions())
+		typed := lib.Functions()
+		fns, err := slimSet(typed)
 		if err != nil {
 			return nil, err
+		}
+		for i := range typed {
+			withConnections(fns[i], typed[i].Segments, projectID)
 		}
 
 		refs := refsOf(fns)
@@ -78,9 +91,13 @@ func (h *constructHandler) taqConstructLookup(ctx context.Context, req mcp.CallT
 	}
 
 	if catalogue != "functions" {
-		triggers, err := slimSet(lib.Triggers())
+		typed := lib.Triggers()
+		triggers, err := slimSet(typed)
 		if err != nil {
 			return nil, err
+		}
+		for i := range typed {
+			withConnections(triggers[i], typed[i].Segments, projectID)
 		}
 
 		if q := strings.TrimSpace(toolkit.Str(args, "resourceType")); q != "" {
@@ -155,6 +172,34 @@ func slimSet(set any) ([]map[string]any, error) {
 		delete(def, "segments")
 	}
 	return decoded, nil
+}
+
+// withConnections names, on a connector's step or trigger, the configured
+// connections an automation of projectID (0: one outside projects) may give as
+// its configurationID. They are the one thing in the form layout an author
+// needs: without them a connector step has an argument and no value for it. An
+// entry that takes no configurationID is left as it is.
+func withConnections(def map[string]any, segments []autoTypes.ConstructSegment, projectID uint64) {
+	var (
+		found bool
+		out   = []map[string]string{}
+	)
+	for _, seg := range autoTypes.ScopeSegments(segments, projectID) {
+		for _, sec := range seg.Sections {
+			for _, el := range sec.Elements {
+				if el.Input.Argument != "configurationID" {
+					continue
+				}
+				found = true
+				for _, o := range el.Input.Options {
+					out = append(out, map[string]string{"configurationID": o.Value, "name": o.Label})
+				}
+			}
+		}
+	}
+	if found {
+		def["connections"] = out
+	}
 }
 
 // filterByRef matches an exact ref first, then any ref containing the query.

@@ -497,6 +497,20 @@ var resourceScopeExempt = map[string]bool{
 	"system_label_update": true,
 	"system_label_delete": true,
 
+	// A connector is an instance-wide definition and a connection one
+	// configured use of it: neither has a namespace or module for checkAllow
+	// to narrow on. The services gate every call with the connection and
+	// configured-connection rights, a project's with its sections as well.
+	"system_connection_lookup":            true,
+	"system_connection_install":           true,
+	"system_connection_resync":            true,
+	"system_configured_connection_lookup": true,
+	"system_configured_connection_create": true,
+	"system_configured_connection_update": true,
+	"system_configured_connection_delete": true,
+	"system_configured_connection_check":  true,
+	"system_configured_connection_enable": true,
+
 	// An LLM provider is one instance-wide connection to a model vendor. There
 	// is no namespace or module for checkAllow to narrow on; the lookup goes
 	// through Search, which checks CanSearchLlmProviders, and the update
