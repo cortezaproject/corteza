@@ -42,7 +42,12 @@ func (ctrl Permissions) Effective(ctx context.Context, r *request.PermissionsEff
 }
 
 func (ctrl Permissions) Trace(ctx context.Context, r *request.PermissionsTrace) (interface{}, error) {
-	return ctrl.ac.Trace(ctx, r.UserID, r.RoleID, r.Resource...)
+	tt, err := ctrl.ac.Trace(ctx, r.UserID, r.RoleID, r.Resource...)
+	if err != nil || r.Explain {
+		return tt, err
+	}
+
+	return rbac.WithoutSteps(tt), nil
 }
 
 func (ctrl Permissions) List(ctx context.Context, r *request.PermissionsList) (interface{}, error) {

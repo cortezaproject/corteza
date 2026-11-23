@@ -580,6 +580,10 @@ endpoints:
         - name: roleID
           type: "[]uint64"
           required: false
+        - name: explain
+          type: bool
+          required: false
+          title: Include every step that weighed each permission
     - name: read
       path: "/{roleID}/rules"
       method: GET

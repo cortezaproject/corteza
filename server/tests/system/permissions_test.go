@@ -192,6 +192,7 @@ func TestPermissionsTraceUserGroup(t *testing.T) {
 		Get("/permissions/trace").
 		Query("userID", strconv.FormatUint(u.ID, 10)).
 		Query("resource[]", types.ComponentRbacResource()).
+		Query("explain", "true").
 		Header("Accept", "application/json").
 		Expect(t).
 		Status(http.StatusOK).
@@ -224,6 +225,24 @@ func TestPermissionsTraceUserGroup(t *testing.T) {
 	h.a.Equal("group", last.Kind)
 	h.a.Equal([]string{strconv.FormatUint(group, 10)}, last.Groups)
 	h.a.Equal(groupRole, last.Roles[0].RoleID)
+}
+
+// A trace asked for without explain carries the verdicts and no steps
+func TestPermissionsTraceWithoutSteps(t *testing.T) {
+	h := newHelper(t)
+	helpers.AllowMe(h, types.ComponentRbacResource(), "grant")
+
+	h.apiInit().
+		Get("/permissions/trace").
+		Query("roleID[]", strconv.FormatUint(h.roleID, 10)).
+		Query("resource[]", types.ComponentRbacResource()).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Present(`$.response[0].access`)).
+		Assert(jsonpath.NotPresent(`$.response[0].steps`)).
+		End()
 }
 
 func TestPermissionsCloneToSingleRole(t *testing.T) {

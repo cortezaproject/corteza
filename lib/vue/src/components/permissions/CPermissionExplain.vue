@@ -217,6 +217,7 @@ async function load() {
       resource: [props.resource],
       roleID: props.userID ? undefined : props.roleID,
       userID: props.userID || undefined,
+      explain: true,
     })
     loaded.value = (traces || []).find(tr => tr.operation === props.operation) || null
     failed.value = !loaded.value

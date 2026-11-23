@@ -59,6 +59,11 @@ type (
 		//
 		//
 		RoleID []uint64
+
+		// Explain GET parameter
+		//
+		// Include every step that weighed each permission
+		Explain bool
 	}
 
 	PermissionsRead struct {
@@ -155,6 +160,7 @@ func (r PermissionsTrace) Auditable() map[string]interface{} {
 		"resource": r.Resource,
 		"userID":   r.UserID,
 		"roleID":   r.RoleID,
+		"explain":  r.Explain,
 	}
 }
 
@@ -171,6 +177,11 @@ func (r PermissionsTrace) GetUserID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r PermissionsTrace) GetRoleID() []uint64 {
 	return r.RoleID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r PermissionsTrace) GetExplain() bool {
+	return r.Explain
 }
 
 // Fill processes request and fills internal variables
@@ -204,6 +215,12 @@ func (r *PermissionsTrace) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := tmp["roleID"]; ok {
 			r.RoleID, err = payload.ParseUint64s(val), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["explain"]; ok && len(val) > 0 {
+			r.Explain, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

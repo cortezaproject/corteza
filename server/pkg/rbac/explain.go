@@ -318,3 +318,13 @@ func sortedIDs(m map[uint64]bool) []uint64 {
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
 	return out
 }
+
+// WithoutSteps drops the steps of traces asked for without them, leaving the
+// verdicts
+func WithoutSteps(tt []*Trace) []*Trace {
+	for _, t := range tt {
+		t.Steps = nil
+	}
+
+	return tt
+}

@@ -91,6 +91,7 @@ describe('CPermissionExplain', () => {
       resource: [res],
       roleID: undefined,
       userID: 'U1',
+      explain: true,
     })
     expect(q('[data-explain-verdict]')?.dataset.access).toBe('allow')
 
@@ -112,6 +113,7 @@ describe('CPermissionExplain', () => {
       resource: [res],
       roleID: ['R1'],
       userID: undefined,
+      explain: true,
     })
     expect(q('[data-explain-verdict]')?.dataset.access).toBe('inherit')
     expect(q('[data-explain-notes]')?.textContent).toContain(

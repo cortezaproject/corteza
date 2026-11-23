@@ -4413,7 +4413,7 @@ export default class Compose {
 
   // Evaluate rules for given user/role combo
   async permissionsTrace(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { resource, userID, roleID } = (a as KV) || {}
+    const { resource, userID, roleID, explain } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -4423,6 +4423,7 @@ export default class Compose {
       resource,
       userID,
       roleID,
+      explain,
     }
 
     return this.api()
