@@ -21,7 +21,7 @@
   <button
     v-else
     type="button"
-    class="flex items-center gap-2 w-full px-3 py-2 text-left text-sm text-muted-color border border-dashed border-surface rounded-border hover:border-primary"
+    class="flex items-center gap-2 w-full px-3 py-2 text-start text-sm text-muted-color border border-dashed border-surface rounded-border hover:border-primary"
     :disabled="disabled"
     data-test-id="taq-document-reference-pick"
   >
