@@ -223,6 +223,7 @@ test('System permissions group their types, each with its icon and its own creat
     'Platform',
     'Access',
     'AI',
+    'Chatbots',
     'Data',
     'Automation',
     'Interfaces',
@@ -241,6 +242,11 @@ test('System permissions group their types, each with its icon and its own creat
   const general = page.locator('[data-permission-card="component"]')
   await expect(general.locator('[data-permission-row="grant"]')).toHaveCount(1)
   await expect(general.locator('[data-permission-row="user.create"]')).toHaveCount(0)
+
+  // The card in view fills its icon in the primary colour; the others stay grey.
+  await rail.locator('[data-editor-sections-item="corteza::system:user"]').click()
+  await expect(users.locator('[data-permission-card-icon]')).toHaveClass(/bg-primary/)
+  await expect(general.locator('[data-permission-card-icon]')).toHaveClass(/bg-emphasis/)
 })
 
 test('Appearance saves the theme, the top bar and map search in one request', async ({

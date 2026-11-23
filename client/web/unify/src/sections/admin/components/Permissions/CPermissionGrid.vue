@@ -106,7 +106,9 @@
           >
             <span
               v-if="cardIcon(card)"
-              class="w-8 h-8 rounded-md grid place-items-center shrink-0 text-sm bg-emphasis text-muted-color"
+              class="w-8 h-8 rounded-md grid place-items-center shrink-0 text-sm transition-colors"
+              :class="current ? 'bg-primary text-primary-contrast' : 'bg-emphasis text-muted-color'"
+              :data-current="current || undefined"
               data-permission-card-icon
             >
               <i :class="cardIcon(card)" />

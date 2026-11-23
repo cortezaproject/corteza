@@ -1353,6 +1353,7 @@ ui:
     description: Evaluate applied permissions
     title: Evaluate permissions
   groups:
+    chatbots: Chatbots
     other: Other
     platform: Platform
     projects: Projects

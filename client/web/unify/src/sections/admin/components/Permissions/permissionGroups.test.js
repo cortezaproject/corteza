@@ -24,6 +24,7 @@ const system = part('corteza::system', {
     'messaging-messages.read',
   ],
   user: ['read', 'update'],
+  chatbot: ['read'],
   'label-definition': ['read'],
   'project-policy': ['read'],
   'project-dpia': ['read'],
@@ -83,6 +84,7 @@ describe('permissionCards', () => {
     expect(cards.map(c => [c.group, c.short])).toEqual([
       ['platform', 'component'],
       ['access', 'user'],
+      ['chatbots', 'chatbot'],
       ['data', 'label-definition'],
       ['interfaces', 'messaging'],
       ['projects', 'project-policy'],
@@ -143,5 +145,6 @@ describe('helpers', () => {
     expect(shortType('corteza::system')).toBe('component')
     expect(groupLabelKey('access')).toBe('navigation.admin.groups.access')
     expect(groupLabelKey('platform')).toBe('permissions.ui.groups.platform')
+    expect(groupLabelKey('chatbots')).toBe('permissions.ui.groups.chatbots')
   })
 })

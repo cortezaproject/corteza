@@ -13,19 +13,8 @@ const GROUPS = {
   system: [
     ['platform', ['component']],
     ['access', ['user', 'user-group', 'role', 'auth-client', 'tenant']],
-    [
-      'ai',
-      [
-        'agent',
-        'llm-provider',
-        'ai-conversation',
-        'knowledge-base',
-        'chatbot',
-        'chatbot-session',
-        'chatbot-session-step',
-        'chatbot-session-handoff',
-      ],
-    ],
+    ['ai', ['agent', 'llm-provider', 'ai-conversation', 'knowledge-base']],
+    ['chatbots', ['chatbot', 'chatbot-session', 'chatbot-session-step', 'chatbot-session-handoff']],
     [
       'data',
       ['dal-connection', 'connection', 'configured-connection', 'label-definition', 'apigw-route'],
@@ -72,7 +61,7 @@ const ALIASES = { labels: 'label-definition' }
 // Where a heading's name is translated: the admin sidebar's own groups, or the
 // permissions page's for the ones the sidebar has no group for.
 export const groupLabelKey = group =>
-  ['platform', 'projects', 'other'].includes(group)
+  ['platform', 'chatbots', 'projects', 'other'].includes(group)
     ? `permissions.ui.groups.${group}`
     : `navigation.admin.groups.${group}`
 

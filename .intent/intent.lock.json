@@ -57,7 +57,7 @@
       "t": "2026-11-21"
     },
     "client/web/unify/e2e/sections/admin/admin-nav.spec.ts": {
-      "h": "4ef59e7a05fc",
+      "h": "6ef4fdbbc84c",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-23"
     },
@@ -627,17 +627,17 @@
       "t": "2026-11-23"
     },
     "client/web/unify/src/sections/admin/components/Permissions/CPermissionGrid.vue": {
-      "h": "c81da9663f8e",
+      "h": "9d0d8b1dbadf",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-11-23"
     },
     "client/web/unify/src/sections/admin/components/Permissions/permissionGroups.js": {
-      "h": "bbb3b5c0b161",
+      "h": "f2da777aa647",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-11-23"
     },
     "client/web/unify/src/sections/admin/components/Permissions/permissionGroups.test.js": {
-      "h": "644d429b0c56",
+      "h": "f92edffb1714",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-11-23"
     },
