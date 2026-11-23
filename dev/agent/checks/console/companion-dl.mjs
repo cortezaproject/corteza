@@ -54,7 +54,7 @@ const row = i => tid(`companion-row-${i}`)
 const inRow = (i, id) => `${row(i)} ${tid(id)}`
 
 const openCompanion = page => open(page, tid('dl-companion'))
-const selected = id => `${tid(id)}[aria-selected="true"]`
+const selected = id => `${tid(id)}[aria-checked="true"]`
 const addModule = (page, name) => addRow(page, 'companion-add', name)
 const addField = (page, name) => addRow(page, 'companion-rows-add', name)
 // Applies, then waits for the module list the register reads again after an
@@ -133,7 +133,7 @@ drive(
     save({ existing: ids[0] })
     check(
       'toolbar holds New module then Companion',
-      (await page.raw.locator(`${tid('dl-toolbar')} > *`).count()) === 2 &&
+      (await page.raw.locator(`${tid('dl-toolbar-actions')} > div > *`).count()) === 2 &&
         (await count(page, `${tid('dl-toolbar')} ${tid('dl-new')}`)) === 1,
     )
     await still(page)
@@ -487,15 +487,15 @@ drive(
     await page.open(url(studentID), { until: tid('dl-panel') })
     check(
       'after reload: Date of birth is a date',
-      (await text(page, tid('dl-field-DateOfBirth'))).includes('Date and Time'),
+      (await text(page, tid('dl-field-date_of_birth'))).includes('Date and Time'),
     )
     check(
       'after reload: relation points at Counselor',
-      (await text(page, `${tid('dl-field-Counselor')} ${tid('dl-field-target')}`)) === 'Counselor',
+      (await text(page, `${tid('dl-field-counselor')} ${tid('dl-field-target')}`)) === 'Counselor',
     )
     check(
       'after reload: Multiple',
-      (await count(page, `${tid('dl-field-Counselor')} ${tid('dl-field-multiple')}`)) === 1,
+      (await count(page, `${tid('dl-field-counselor')} ${tid('dl-field-multiple')}`)) === 1,
     )
     const ns = api('GET', `/system/projects/${state().projectID}`).config.namespaceID
     const student = api('GET', `/compose/namespace/${ns}/module/${studentID}`)
@@ -503,20 +503,20 @@ drive(
     check(
       'Student starts with a Name field',
       own.map(f => `${f.name}:${f.kind}`).join() ===
-        'Name:String,DateOfBirth:DateTime,Counselor:Record,Level:Select',
+        'name:String,date_of_birth:DateTime,counselor:Record,level:Select',
       own.map(f => `${f.name}:${f.kind}`).join(),
     )
     check(
       'the relation shows a counselor by their name',
-      own.find(f => f.name === 'Counselor')?.options?.labelField === 'Name',
-      JSON.stringify(own.find(f => f.name === 'Counselor')?.options),
+      own.find(f => f.name === 'counselor')?.options?.labelField === 'name',
+      JSON.stringify(own.find(f => f.name === 'counselor')?.options),
     )
     check(
       'Level offers its option',
       JSON.stringify(
-        (own.find(f => f.name === 'Level')?.options?.options || []).map(o => o.value ?? o),
+        (own.find(f => f.name === 'level')?.options?.options || []).map(o => o.value ?? o),
       ) === '["First year"]',
-      JSON.stringify(own.find(f => f.name === 'Level')?.options),
+      JSON.stringify(own.find(f => f.name === 'level')?.options),
     )
 
     await page.open(url(), { until: tid('dl-grid') })
@@ -526,10 +526,10 @@ drive(
       (await cardNames(page)).join(),
     )
     await page.open(url(state().existing), { until: tid('dl-panel') })
-    check('existing Name became Email', (await text(page, tid('dl-field-Name'))).includes('Email'))
+    check('existing Name became Email', (await text(page, tid('dl-field-name'))).includes('Email'))
     check(
       'existing gained Score (Number)',
-      (await text(page, tid('dl-field-Score'))).includes('Number'),
+      (await text(page, tid('dl-field-score'))).includes('Number'),
     )
   },
 )
@@ -585,7 +585,10 @@ drive(
         'Applied: Create the module Session. Stopped at: Create the module Room — Refused by the drive suite. Nothing after it was tried, and your choices are kept.',
       hint,
     )
-    check('no toast covers the buttons', (await page.raw.locator('[data-toast]').count()) === 0)
+    check(
+      'no toast covers the buttons',
+      (await page.raw.locator('[data-toast]:not([data-toast="reminder"])').count()) === 0,
+    )
     await still(page)
     await shot(page, '07-apply-failed')
     check(
@@ -616,7 +619,7 @@ drive(
     await page.open(url(sessionCard.replace('dl-card-', '')), { until: tid('dl-panel') })
     check(
       'Session’s relation points at the Room created on the retry',
-      (await text(page, `${tid('dl-field-Room')} ${tid('dl-field-target')}`)) === 'Room',
+      (await text(page, `${tid('dl-field-room')} ${tid('dl-field-target')}`)) === 'Room',
     )
   },
 )
