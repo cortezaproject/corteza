@@ -145,21 +145,33 @@ notifications or emails. **Room details** marks them **Deactivated**.
   holds in every room, whatever role anyone has there; the first two are on
   and the assistant is off until you turn it on.
 
-Messaging is also an application in the menu, so it can be hidden or shown
-per role like any other. See [Home and apps](./home).
+Messaging is also an application in the menu, so its tile can be hidden or
+shown per role like any other. See [Home and apps](./home). Under
+**Admin › Appearance › Topbar**, **Show Messaging** takes the Messaging button
+and its drawer out of the top bar for everyone when turned off; the Messaging
+page still opens from the menu.
 
-### Who may start conversations
+### Who may use Messaging
 
-Two permissions, under **Admin › Permissions › System**:
+Seven permissions, in the **Messaging** card under
+**Admin › Permissions › System**. Everyone signed in holds all of them at
+first.
 
-| Permission                                   | Who holds it at first |
-| -------------------------------------------- | --------------------- |
-| **Create rooms in Messaging**                | Everyone signed in    |
-| **Start private conversations in Messaging** | Everyone signed in    |
+| Permission                      | What it lets a role do                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| **Read messages**               | Open Messaging and read their conversations. Without it the button, drawer and page go. |
+| **Send messages and reactions** | Post, reply, react and send files in their conversations.                               |
+| **Edit own messages**           | Change the text of messages they wrote.                                                 |
+| **Delete own messages**         | Delete messages they wrote.                                                             |
+| **Create rooms**                | Start a named room.                                                                     |
+| **Change rooms you moderate**   | Rename a room and change its people, roles and assistant, as their room role allows.    |
+| **Start private conversations** | Start a private conversation with chosen people.                                        |
 
-To narrow who may start conversations, deny the permission on a role. Someone
-who may start neither still takes part in every conversation they are added
-to.
+To narrow what a role may do, deny the permission on it. Someone denied
+**Read messages** can still be added to conversations, but is sent nothing
+from them (no live messages, notifications or emails) until it is allowed
+again. Someone who may read but not send sees a line in place of the message
+box saying their access lets them read the conversation but not write in it.
 
 ### What is recorded
 
