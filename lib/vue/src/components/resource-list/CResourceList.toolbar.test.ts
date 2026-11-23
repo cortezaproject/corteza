@@ -40,6 +40,14 @@ describe('CResourceList toolbar', () => {
     expect(actions.classes()).toContain('flex-1')
   })
 
+  it('wraps to a second line rather than squeeze the header under its buttons', () => {
+    const list = mountToolbar(false)
+    expect(list.find('[data-toolbar-part="header"]').classes()).not.toContain('min-w-0')
+    expect(list.find('[data-toolbar-part="actions"]').classes()).toContain(
+      'min-w-[min(100%,20rem)]',
+    )
+  })
+
   it('draws no frame of its own inside another card', () => {
     const frame = (embedded: boolean) =>
       mountToolbar(false, embedded).find('[data-test-id="resource-list-intro"]').classes()

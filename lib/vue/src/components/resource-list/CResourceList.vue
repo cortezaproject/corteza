@@ -17,13 +17,13 @@
         <div
           class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 w-full border-t border-surface"
         >
-          <div class="flex-1 min-w-0">
+          <div class="flex-1 max-w-full" data-toolbar-part="header">
             <slot name="header" />
           </div>
           <div
             v-if="!hideSearch || $slots.filter"
             class="flex items-center justify-end gap-2"
-            :class="hideSearch ? 'shrink-0' : 'flex-1'"
+            :class="hideSearch ? 'shrink-0' : 'flex-1 min-w-[min(100%,20rem)]'"
             data-toolbar-part="actions"
           >
             <div class="flex min-w-0">
