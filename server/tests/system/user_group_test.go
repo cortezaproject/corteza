@@ -264,3 +264,76 @@ func TestUserGroupList_memberCount(t *testing.T) {
 
 	h.a.Equal([]string{fmt.Sprintf("%d:0", grandchild.ID)}, ids())
 }
+
+func TestUserGroupDelete_afterMemberDeleted(t *testing.T) {
+	h := newHelper(t)
+	_, _, grandchild := h.userGroupTree()
+	defer func() { _ = rbac.Global().UpdateUserGroups() }()
+
+	h.clearUsers()
+	u := h.createUser(&types.User{Email: "member@example.tld", Handle: "member", UserGroupID: grandchild.ID})
+	h.noError(rbac.Global().AssignGroupMembers(id.MustNumID(grandchild.ID), id.MustNumID(u.ID)))
+
+	helpers.AllowMe(h, types.UserGroupRbacResource(0), "read", "delete")
+	helpers.AllowMe(h, types.UserRbacResource(0), "read", "delete")
+
+	h.apiInit().
+		Delete(fmt.Sprintf("/users/%d", u.ID)).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	h.apiInit().
+		Delete(fmt.Sprintf("/user-groups/%d", grandchild.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	g, err := store.LookupUserGroupByID(context.Background(), service.DefaultStore, grandchild.ID)
+	h.noError(err)
+	h.a.NotNil(g.DeletedAt)
+}
+
+func TestUserGroupDelete_refusedByTreeWritesNothing(t *testing.T) {
+	h := newHelper(t)
+	_, _, grandchild := h.userGroupTree()
+	defer func() { _ = rbac.Global().UpdateUserGroups() }()
+
+	h.clearUsers()
+	h.noError(rbac.Global().AssignGroupMembers(id.MustNumID(grandchild.ID), id.MustNumID(id.Next())))
+
+	helpers.AllowMe(h, types.UserGroupRbacResource(0), "read", "delete")
+
+	h.apiInit().
+		Delete(fmt.Sprintf("/user-groups/%d", grandchild.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(jsonpath.Present("$.error")).
+		End()
+
+	g, err := store.LookupUserGroupByID(context.Background(), service.DefaultStore, grandchild.ID)
+	h.noError(err)
+	h.a.Nil(g.DeletedAt)
+}
+
+func TestUserUndelete_returnsToGroup(t *testing.T) {
+	h := newHelper(t)
+	_, _, grandchild := h.userGroupTree()
+	defer func() { _ = rbac.Global().UpdateUserGroups() }()
+
+	h.clearUsers()
+	u := h.createUser(&types.User{Email: "member@example.tld", Handle: "member", UserGroupID: grandchild.ID})
+	h.noError(rbac.Global().AssignGroupMembers(id.MustNumID(grandchild.ID), id.MustNumID(u.ID)))
+
+	helpers.AllowMe(h, types.UserRbacResource(0), "read", "delete")
+
+	h.apiInit().Delete(fmt.Sprintf("/users/%d", u.ID)).Expect(t).Status(http.StatusOK).Assert(helpers.AssertNoErrors).End()
+	h.a.Error(rbac.Global().RemoveGroupMembers(id.MustNumID(grandchild.ID), id.MustNumID(u.ID)), "a deleted user is in no group")
+
+	h.apiInit().Post(fmt.Sprintf("/users/%d/undelete", u.ID)).Expect(t).Status(http.StatusOK).Assert(helpers.AssertNoErrors).End()
+	h.a.NoError(rbac.Global().RemoveGroupMembers(id.MustNumID(grandchild.ID), id.MustNumID(u.ID)), "an undeleted user is back in their group")
+}

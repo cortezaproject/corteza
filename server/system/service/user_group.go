@@ -530,14 +530,14 @@ func (svc *userGroup) DeleteByID(ctx context.Context, userGroupID uint64) (err e
 			return
 		}
 
-		r.DeletedAt = now()
-
-		if err = store.UpdateUserGroup(ctx, svc.store, r); err != nil {
+		// out of the live tree first, so a group the tree refuses stays as it was
+		if err = svc.services.rbac.RemoveNode(id.MustNumID(r.ID)); err != nil {
 			return
 		}
 
-		err = svc.services.rbac.RemoveNode(id.MustNumID(r.ID))
-		if err != nil {
+		r.DeletedAt = now()
+
+		if err = store.UpdateUserGroup(ctx, svc.store, r); err != nil {
 			return
 		}
 

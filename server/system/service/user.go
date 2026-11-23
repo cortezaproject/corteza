@@ -885,6 +885,8 @@ func (svc *user) onDelete(ctx context.Context, s store.Storer, res *types.User, 
 		return err
 	}
 
+	placeInGroup(ctx, svc.services.groups, res.ID, res.UserGroupID, 0)
+
 	_ = svc.services.eventbus.WaitForEach(ctx, event.UserAfterDelete(nil, res))
 	userID := res.ID
 	store.AfterCommit(ctx, func() { handOverChatRooms(context.WithoutCancel(ctx), userID) })
@@ -923,7 +925,12 @@ func (svc *user) onUndelete(ctx context.Context, s store.Storer, res *types.User
 	}
 
 	res.DeletedAt = nil
-	return store.UpdateUser(ctx, s, res)
+	if err := store.UpdateUser(ctx, s, res); err != nil {
+		return err
+	}
+
+	placeInGroup(ctx, svc.services.groups, res.ID, 0, res.UserGroupID)
+	return nil
 }
 
 func (svc *user) onFindByEmail(ctx context.Context, aProps *userActionProps, email string) (*types.User, error) {
