@@ -61,10 +61,10 @@ func Searcher() (*SearcherOpt, error) {
 			return fmt.Errorf("client secret (%s) is empty or missing", envKeyClientSecret)
 		}
 
+		o.AllowedRole = make(map[interface{}]bool)
 		for _, a := range strings.Split(options.EnvString(envKeyAllowedRole, ""), " ") {
-			o.AllowedRole = make(map[interface{}]bool)
 			if a = strings.TrimSpace(a); a != "" {
-				o.AllowedRole[a] = false
+				o.AllowedRole[a] = true
 			}
 		}
 
