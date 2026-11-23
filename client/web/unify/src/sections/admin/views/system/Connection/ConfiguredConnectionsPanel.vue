@@ -33,6 +33,7 @@
     :sorting="configuredConnectionsSorting"
     :pagination="configuredConnectionsPagination"
     :loading="configuredConnectionsLoading"
+    :embedded="embedded"
     :translations="{
       searchPlaceholder: $t('system.configuredConnections.list.searchPlaceholder'),
       showingPagination: 'general.resourceList.pagination.showing',

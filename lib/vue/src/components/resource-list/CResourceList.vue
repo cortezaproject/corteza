@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full flex flex-col gap-4 min-w-0" data-resource-list>
+  <div class="h-full flex flex-col min-w-0" :class="embedded ? '' : 'gap-4'" data-resource-list>
     <CPageHeader
       v-if="title || $slots.actions || $slots.header || $slots.filter || !hideSearch"
       :icon="icon"
