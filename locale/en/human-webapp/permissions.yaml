@@ -38,6 +38,9 @@ resources:
         execute:
           specific: Execute automation "{target}"
           title: Execute any automation
+        executions:
+          manage:
+            title: Manage the runs of any automation
         grant:
           specific: Manage permissions for automation "{target}"
           title: Manage automation permissions
@@ -111,6 +114,9 @@ resources:
     component:
       label: General
       operations:
+        email-notifications:
+          send:
+            title: Send email notifications
         grant:
           title: Grant permissions on compose component
         namespace:
@@ -394,6 +400,8 @@ resources:
         read:
           specific: Read agent "{target}"
           title: Read any agent
+        run:
+          title: Run any agent
         update:
           specific: Update agent "{target}"
           title: Update any agent
@@ -440,10 +448,16 @@ resources:
           description: 'Default: deny'
           specific: Delete {target}
           title: Delete any application
+        public:
+          manage:
+            title: Open any custom application to anyone with its link
         read:
           description: 'Default: deny'
           specific: Read {target}
           title: Read any application
+        source:
+          manage:
+            title: Replace the HTML source of any custom application
         update:
           description: 'Default: deny'
           specific: Update {target}
@@ -625,6 +639,8 @@ resources:
         corredor-scripts:
           search:
             title: List and search Corredor scripts
+          test:
+            title: Run any Corredor server script once outside its trigger
         dal-connection:
           create:
             title: Create data sources
@@ -896,6 +912,8 @@ resources:
       item: project
       label: Projects
       operations:
+        build:
+          title: Build in any project draft
         delete:
           specific: Delete project "{target}"
           title: Delete any project
@@ -903,9 +921,13 @@ resources:
           manage:
             specific: Manage members of project "{target}"
             title: Manage members of any project
+        publish:
+          title: Publish a revision of any project
         read:
           specific: Read project "{target}"
           title: Read any project
+        revise:
+          title: Create a revision of any project
         update:
           specific: Update project "{target}"
           title: Update any project
