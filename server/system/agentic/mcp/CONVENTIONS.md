@@ -41,9 +41,13 @@ Four usage layers, **not** four servers:
 2. **Configuring** — shaping the system: modules, pages, TAQs, workflows, roles.
 3. **Usage** — operating the configured system: records, running automations,
    chatbots, reports.
-4. **Connections** — third-party integrations. @Human Brain is the catalog;
-   `connection` / `configuredConnection` already exist as @Human resources.
-   Deferred.
+4. **Connections** — third-party integrations. @Human Brain is the catalog.
+   A connector (`system_connection_*`) answers for itself: its lookup returns
+   a guide derived from its definition, with the provider's own setup steps
+   from @Human Brain. A connection (`system_configured_connection_*`) is made
+   as a draft, completed by a person on its screen (§8.6b), checked and
+   enabled; automations then use it through its `conn_` steps and triggers. A
+   connector's operations are not tools of their own.
 
 ---
 
@@ -52,7 +56,7 @@ Four usage layers, **not** four servers:
 | Decision          | Ruling                                                                                                                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Topology          | One server, one registry. No per-layer servers.                                                                           |
-| Groups            | `development` / `configuring` / `usage` / `project`. Connections deferred. See §3.                                        |
+| Groups            | `development` / `configuring` / `usage` / `project`. Connection tools are `configuring`. See §3.                          |
 | Group semantics   | **Filtering only.** Decides what gets listed. Not a security boundary.                                                    |
 | Risk semantics    | `read` / `write` / `destructive`. Sole writer of the protocol's annotation hints, and an enforced per-session ceiling.    |
 | Scope             | Per request, from the URL: `/api/mcp/{group}` narrows the listing, `?maxRisk=` caps and is refused on dispatch. See §2.5. |
@@ -735,9 +739,10 @@ the repository.
 source. Reviewed against the no-repo case explicitly; the structural test
 enforces presence and length only.
 
-**Compound injection.** `usage` tools pull arbitrary record content — and, once
-connections land, third-party content — into a session that may also hold
-`configuring` tools. Recorded now, designed at L4. `toolkit.JSONResult` exists
+**Compound injection.** `usage` tools pull arbitrary record content into a
+session that may also hold `configuring` tools, and a connector's guide is
+catalog content: its `providerSetup` text is written in @Human Brain, not in
+this repository. Recorded, not yet designed. `toolkit.JSONResult` exists
 so a mitigation is a single change rather than a ~200-file retrofit. This is
 the hazard most likely to force revisiting "groups are filtering only".
 
