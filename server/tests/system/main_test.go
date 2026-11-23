@@ -57,9 +57,10 @@ type (
 )
 
 var (
-	testApp *app.HumanApp
-	r       chi.Router
-	hh      *handlers.AuthHandlers
+	testApp        *app.HumanApp
+	sessionManager *request.SessionManager
+	r              chi.Router
+	hh             *handlers.AuthHandlers
 )
 
 func init() {
@@ -77,8 +78,6 @@ func rs(a ...int) string {
 }
 
 func InitTestApp() {
-	var sm *request.SessionManager
-
 	if testApp == nil {
 		ctx := cli.Context()
 
@@ -97,11 +96,12 @@ func InitTestApp() {
 			// Tests should be executed w/o any locales
 			locale.SetGlobal(locale.Static(&locale.Language{Tag: language.Und}))
 
-			sm = request.NewSessionManager(service.DefaultStore, app.Opt.Auth, service.DefaultLogger)
-
 			return nil
 		})
 
+		// Sessions go to the store the app ended up with, which is the one
+		// the tests read.
+		sessionManager = request.NewSessionManager(service.DefaultStore, testApp.Opt.Auth, service.DefaultLogger)
 	}
 
 	sp, _ := loadSAMLService()
@@ -110,7 +110,7 @@ func InitTestApp() {
 		SamlSPService:  sp,
 		Log:            zap.NewNop(),
 		AuthService:    service.DefaultAuth,
-		SessionManager: sm,
+		SessionManager: sessionManager,
 	}
 
 	if r == nil {
