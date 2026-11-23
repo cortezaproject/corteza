@@ -868,6 +868,59 @@ export function withSeriesNames(option: any, reportCount: number): any {
   return option
 }
 
+const escapeHTML = (v: unknown) =>
+  String(v ?? '').replace(
+    /[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
+  )
+
+/**
+ * A hover box that names what it lists: a series whose `encode.tooltip` holds
+ * several columns, and which sets no hover text of its own, shows one row per
+ * column, named by the column's `displayName`. echarts would join the bare
+ * values with commas. A tooltip formatter the option sets, on the series or
+ * for the chart, wins. The option handed in is changed and returned.
+ */
+export function withNamedTooltips(option: any): any {
+  if (asList(option.tooltip).some(t => !unset(t, 'formatter'))) return option
+
+  const labels: { [column: string]: string } = {}
+  for (const d of asList(option.dataset)) {
+    for (const dim of asList(d.dimensions)) {
+      if (isPlainObject(dim) && dim.displayName) labels[dim.name] = dim.displayName
+    }
+  }
+
+  for (const s of asList(option.series)) {
+    if (!isPlainObject(s) || !isPlainObject(s.encode)) continue
+    if (!Array.isArray(s.encode.tooltip) || s.encode.tooltip.length < 2) continue
+    if (s.tooltip !== undefined && !unset(s.tooltip, 'formatter')) continue
+
+    const columns: Array<string | number> = s.encode.tooltip
+    s.tooltip = {
+      ...(s.tooltip || {}),
+      formatter: (params: any) => {
+        const v = params?.value
+        const rows = columns.map(c => {
+          const name = typeof c === 'number' ? params?.dimensionNames?.[c] : c
+          const cell = isPlainObject(v) ? v[name] : Array.isArray(v) ? v[c as number] : v
+          return (
+            '<div style="display:flex;justify-content:space-between;gap:24px">' +
+            `<span style="opacity:0.7">${escapeHTML(labels[name] || name)}</span>` +
+            `<span style="font-weight:600">${escapeHTML(formatCustomNumber(cell))}</span></div>`
+          )
+        })
+        const title = isBlank(params?.seriesName)
+          ? ''
+          : `<div style="font-weight:600;margin-bottom:4px">${params.marker || ''}${escapeHTML(params.seriesName)}</div>`
+        return title + rows.join('')
+      },
+    }
+  }
+
+  return option
+}
+
 /**
  * Numbers as people read them wherever echarts would print them raw and the
  * option left the text to it: value labels, mark points and lines, visual map
@@ -1059,14 +1112,16 @@ export default class CustomChart extends BaseChart {
     const columns = (this.config.reports || []).map(customChartColumns)
     const option = buildCustomOption(this.custom.option, rows, defaults, columns, columnLabels)
     return withNumberFormat(
-      withSeriesNames(
-        withDataRanges(
-          withThemeText(
-            withThemeSurfaces(option, themeVariables.white, themeVariables.light),
-            themeVariables.black,
+      withNamedTooltips(
+        withSeriesNames(
+          withDataRanges(
+            withThemeText(
+              withThemeSurfaces(option, themeVariables.white, themeVariables.light),
+              themeVariables.black,
+            ),
           ),
+          columns.length,
         ),
-        columns.length,
       ),
     )
   }

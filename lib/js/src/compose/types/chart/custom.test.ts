@@ -11,6 +11,7 @@ import CustomChart, {
   withThemeSurfaces,
   validateCustomChart,
   withDataRanges,
+  withNamedTooltips,
   withNumberFormat,
   withSeriesNames,
 } from './custom'
@@ -558,6 +559,48 @@ describe('withSeriesNames', () => {
     ]
     const out = withSeriesNames({ series: JSON.parse(JSON.stringify(series)) }, 1)
     expect(out.series).to.deep.equal(series)
+  })
+})
+
+describe('withNamedTooltips', () => {
+  const dataset = [
+    {
+      dimensions: [
+        { name: 'dimension_0', displayName: 'Name' },
+        'age',
+        { name: 'salary', displayName: 'Total of Salary' },
+      ],
+    },
+  ]
+  const series = () => ({
+    type: 'scatter',
+    name: 'Employees',
+    encode: { tooltip: ['dimension_0', 'age', 'salary'] },
+  })
+
+  it('lists each hover column with its name', () => {
+    const out = withNamedTooltips({ dataset, tooltip: {}, series: [series()] })
+    const html = out.series[0].tooltip.formatter({
+      seriesName: 'Employees',
+      marker: '',
+      value: { dimension_0: 'Eva <b>', age: 49, salary: 136048 },
+    })
+    expect(html).to.contain('Employees')
+    expect(html).to.contain('>Name</span>').and.to.contain('Eva &lt;b&gt;')
+    expect(html).to.contain('>age</span>').and.to.contain('>49</span>')
+    expect(html).to.contain('>Total of Salary</span>').and.to.contain('136,048')
+  })
+
+  it('leaves a hover text the option wrote, and a series listing one column', () => {
+    const own = () => 'mine'
+    expect(
+      withNamedTooltips({ dataset, tooltip: { formatter: own }, series: [series()] }).series[0]
+        .tooltip,
+    ).to.equal(undefined)
+    const s = { ...series(), tooltip: { formatter: own } }
+    expect(withNamedTooltips({ dataset, series: [s] }).series[0].tooltip.formatter).to.equal(own)
+    const one = { type: 'bar', encode: { tooltip: ['age'] } }
+    expect(withNamedTooltips({ dataset, series: [one] }).series[0].tooltip).to.equal(undefined)
   })
 })
 
