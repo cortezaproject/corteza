@@ -37,7 +37,8 @@ const (
 	// GroupProject covers building a governed project end to end: the project
 	// itself, its Policies and Risk records, the build tools scoped to it, and
 	// the discovery tools and read-only catalogues that work needs. It is a task
-	// surface laid over the other groups, so its tools carry their own group too.
+	// surface: a project tool is in no other group, and only the shared tools
+	// it lists carry their own group too.
 	GroupProject Group = "project"
 )
 
