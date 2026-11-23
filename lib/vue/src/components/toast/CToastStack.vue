@@ -19,64 +19,71 @@
       leave-to-class="opacity-0"
       @click="onStackClick"
     >
+      <!-- The list item itself never moves: TransitionGroup clears the
+           transform of an item it animates, so the placement is on the slot. -->
       <div
         v-for="(item, i) in items"
         :key="item.id"
-        class="absolute inset-x-0 top-0 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none"
-        :style="placement(i)"
-        :aria-hidden="!expanded && i >= PEEK ? 'true' : undefined"
-        data-toast-slot
+        class="absolute inset-x-0 top-0"
+        :style="{ zIndex: items.length - i }"
       >
-        <CCard
-          :ref="card => measure(item.id, card)"
-          role="alert"
-          :icon="KIND[item.kind].icon"
-          :hue="KIND[item.kind].hue"
-          class="toast-drop overflow-hidden !shadow-xl ring-1 transition-[height] duration-300 ease-out motion-reduce:animate-none motion-reduce:transition-none"
-          :class="hueOf(KIND[item.kind].hue).ring"
-          :style="{ height: !expanded && i > 0 ? `${frontHeight}px` : undefined }"
-          :data-toast="item.kind"
-          :data-toast-prompt="item.component ? '' : undefined"
+        <div
+          class="transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none"
+          :style="placement(i)"
+          :aria-hidden="!expanded && i >= PEEK ? 'true' : undefined"
+          data-toast-slot
         >
-          <template #title>
-            <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span data-toast-title>{{ item.title }}</span>
-              <span
-                v-if="item.count > 1"
-                class="rounded-full bg-emphasis px-2 text-xs font-semibold text-muted-color"
-                data-toast-count
-              >
-                ×{{ item.count }}
+          <CCard
+            :ref="card => measure(item.id, card)"
+            role="alert"
+            :icon="KIND[item.kind].icon"
+            :hue="KIND[item.kind].hue"
+            class="toast-drop overflow-hidden !shadow-xl ring-1 transition-[height] duration-300 ease-out motion-reduce:animate-none motion-reduce:transition-none"
+            :class="hueOf(KIND[item.kind].hue).ring"
+            :style="{ height: !expanded && i > 0 ? `${frontHeight}px` : undefined }"
+            :data-toast="item.kind"
+            :data-toast-prompt="item.component ? '' : undefined"
+          >
+            <template #title>
+              <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span data-toast-title>{{ item.title }}</span>
+                <span
+                  v-if="item.count > 1"
+                  class="rounded-full bg-emphasis px-2 text-xs font-semibold text-muted-color"
+                  data-toast-count
+                >
+                  ×{{ item.count }}
+                </span>
               </span>
-            </span>
-          </template>
-          <template v-if="item.detail" #subtitle>
-            <span class="whitespace-pre-line" data-toast-detail>{{ item.detail }}</span>
-          </template>
-          <template #menu>
-            <Button
-              icon="pi pi-times"
-              severity="secondary"
-              variant="text"
-              rounded
-              size="small"
-              :aria-label="$t('general.label.close')"
-              data-toast-close
-              @click="stack.close(item.id)"
-            />
-          </template>
-          <template v-if="item.component" #default>
-            <component :is="item.component" v-bind="item.bind?.() ?? {}" v-on="item.on ?? {}" />
-          </template>
-          <template v-if="item.action" #buttons>
-            <Button
-              :label="item.action.label"
-              size="small"
-              data-toast-action
-              @click="runAction(item)"
-            />
-          </template>
-        </CCard>
+            </template>
+            <template v-if="item.detail" #subtitle>
+              <span class="whitespace-pre-line" data-toast-detail>{{ item.detail }}</span>
+            </template>
+            <template #menu>
+              <Button
+                icon="pi pi-times"
+                severity="secondary"
+                variant="text"
+                rounded
+                size="small"
+                :aria-label="$t('general.label.close')"
+                data-toast-close
+                @click="stack.close(item.id)"
+              />
+            </template>
+            <template v-if="item.component" #default>
+              <component :is="item.component" v-bind="item.bind?.() ?? {}" v-on="item.on ?? {}" />
+            </template>
+            <template v-if="item.action" #buttons>
+              <Button
+                :label="item.action.label"
+                size="small"
+                data-toast-action
+                @click="runAction(item)"
+              />
+            </template>
+          </CCard>
+        </div>
       </div>
     </TransitionGroup>
   </section>
@@ -160,7 +167,7 @@ const stackHeight = computed(() => {
 
 function placement(i: number) {
   if (expanded.value) {
-    return { transform: `translateY(${offsets.value[i]}px)`, zIndex: items.value.length - i }
+    return { transform: `translateY(${offsets.value[i]}px)` }
   }
   const hidden = i >= PEEK
   const depth = Math.min(i, PEEK - 1)
@@ -169,7 +176,6 @@ function placement(i: number) {
     transformOrigin: 'bottom center',
     opacity: hidden ? 0 : 1,
     visibility: hidden ? ('hidden' as const) : undefined,
-    zIndex: items.value.length - i,
   }
 }
 
