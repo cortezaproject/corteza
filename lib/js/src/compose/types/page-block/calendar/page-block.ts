@@ -1,11 +1,10 @@
-import lodash from 'lodash-es'
+import { merge } from 'lodash-es'
 import { Apply } from '../../../../cast'
 import { PageBlock, Registry, BlockIssue, isUnsetID } from '../base'
 import Feed, { FeedInput } from './feed'
 import { RecordFeed } from './feed-record'
 import { ReminderFeed } from './feed-reminder'
 import { makeColors } from './shared'
-const { merge } = lodash
 
 const kind = 'Calendar'
 

@@ -1,6 +1,5 @@
-import lodash from 'lodash-es'
+import { merge } from 'lodash-es'
 import { Apply, HumanID, ISO8601Date, NoID } from '../../cast'
-const { merge } = lodash
 
 interface KV {
   [_: string]: unknown

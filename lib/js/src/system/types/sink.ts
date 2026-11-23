@@ -1,5 +1,4 @@
-import lodash from 'lodash-es'
-const { merge } = lodash
+import { merge } from 'lodash-es'
 
 interface KVV {
   [key: string]: string[]

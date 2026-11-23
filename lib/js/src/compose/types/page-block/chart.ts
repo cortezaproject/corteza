@@ -1,8 +1,7 @@
-import lodash from 'lodash-es'
+import { cloneDeep, merge } from 'lodash-es'
 import { Apply, NoID } from '../../../cast'
 import { PageBlock, PageBlockInput, Registry, BlockIssue, isUnsetID } from './base'
 import { Options as PageBlockRecordListOptions } from './record-list'
-const { cloneDeep, merge } = lodash
 
 const kind = 'Chart'
 

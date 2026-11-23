@@ -1,8 +1,7 @@
-import lodash from 'lodash-es'
+import { merge } from 'lodash-es'
 import { Apply, HumanID, ISO8601Date, NoID } from '../../cast'
 import { PageBlock } from './page-block/base'
 import { Button } from './page-block/types'
-const { merge } = lodash
 
 export type PageLayoutInput = PageLayout | Partial<PageLayout>
 

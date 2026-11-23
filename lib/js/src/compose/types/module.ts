@@ -1,5 +1,4 @@
-import lodash from 'lodash-es'
-const { merge } = lodash
+import { merge } from 'lodash-es'
 
 import { Apply, HumanID, ISO8601Date, NoID } from '../../cast'
 import { AreObjects, AreStrings, IsOf } from '../../guards'

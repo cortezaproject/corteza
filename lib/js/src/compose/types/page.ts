@@ -1,8 +1,7 @@
-import lodash from 'lodash-es'
+import { merge } from 'lodash-es'
 import { Apply, HumanID, ISO8601Date, NoID } from '../../cast'
 import { AreObjectsOf, IsOf } from '../../guards'
 import { PageBlock, PageBlockMaker, BlockIssue } from './page-block'
-const { merge } = lodash
 
 interface PartialPage extends Partial<
   Omit<Page, 'children' | 'meta' | 'blocks' | 'createdAt' | 'updatedAt' | 'deletedAt'>

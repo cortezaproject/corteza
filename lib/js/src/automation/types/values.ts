@@ -1,5 +1,4 @@
-import lodash from 'lodash-es'
-const { capitalize } = lodash
+import { capitalize } from 'lodash-es'
 
 export interface Typed {
   '@type': string

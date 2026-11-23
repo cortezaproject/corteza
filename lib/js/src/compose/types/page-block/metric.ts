@@ -1,8 +1,7 @@
-import lodash from 'lodash-es'
+import { merge } from 'lodash-es'
 import { Apply } from '../../../cast'
 import { PageBlock, PageBlockInput, Registry, BlockIssue, isUnsetID } from './base'
 import { Options as PageBlockRecordListOptions } from './record-list'
-const { merge } = lodash
 const kind = 'Metric'
 
 type Reporter = (p: ReporterParams) => Promise<any>

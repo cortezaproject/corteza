@@ -1,6 +1,5 @@
-import lodash from 'lodash-es'
+import { merge } from 'lodash-es'
 import { IsOf } from '../guards'
-const { merge } = lodash
 
 interface Meta {
   [key: string]: unknown

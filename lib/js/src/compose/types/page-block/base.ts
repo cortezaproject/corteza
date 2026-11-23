@@ -1,7 +1,6 @@
-import lodash from 'lodash-es'
+import { merge } from 'lodash-es'
 import { Apply, NoID } from '../../../cast'
 import { generateUID } from '../../helpers/idgen'
-const { merge } = lodash
 
 interface PageBlockStyleVariants {
   [_: string]: string

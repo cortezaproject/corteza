@@ -454,6 +454,9 @@ importers:
       '@types/chai':
         specifier: ^5.0.1
         version: 5.2.3
+      '@types/lodash-es':
+        specifier: ^4.17.12
+        version: 4.17.12
       '@types/markdown-it':
         specifier: ^14.1.2
         version: 14.1.2

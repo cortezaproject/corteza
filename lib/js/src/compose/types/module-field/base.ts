@@ -1,7 +1,6 @@
-import lodash from 'lodash-es'
+import { merge } from 'lodash-es'
 import { Apply, HumanID, NoID } from '../../../cast'
 import { IsOf } from '../../../guards'
-const { merge } = lodash
 
 export const FieldNameValidator = /^[A-Za-z][0-9A-Za-z_-]*[A-Za-z0-9]$/
 

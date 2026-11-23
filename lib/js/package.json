@@ -13,6 +13,7 @@
     "lint:check": "eslint .",
     "format": "prettier --write src/",
     "format:check": "prettier --check src/",
+    "typecheck": "tsc --noEmit",
     "test:unit": "mocha",
     "test": "pnpm run test:unit",
     "codegen": "node tools/codegen/human-api-client.js && prettier --write src/api-clients/*.ts && eslint --fix src/api-clients/*.ts && node tools/codegen/corredor-helpers.js"
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@types/chai": "^5.0.1",
+    "@types/lodash-es": "^4.17.12",
     "@types/markdown-it": "^14.1.2",
     "@types/minimatch": "^5.1.2",
     "@types/mocha": "^10.0.10",

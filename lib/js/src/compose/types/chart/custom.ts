@@ -1,4 +1,4 @@
-import _ from 'lodash-es'
+import * as _ from 'lodash-es'
 import { getColorschemeColors } from '../../../shared'
 import { BaseChart, PartialChart } from './base'
 import {

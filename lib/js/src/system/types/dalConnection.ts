@@ -1,7 +1,6 @@
-import lodash from 'lodash-es'
+import { merge } from 'lodash-es'
 import { Apply, HumanID, ISO8601Date, NoID } from '../../cast'
 import { IsOf } from '../../guards'
-const { merge } = lodash
 
 interface PartialDalConnection extends Partial<
   Omit<DalConnection, 'createdAt' | 'updatedAt' | 'deletedAt'>

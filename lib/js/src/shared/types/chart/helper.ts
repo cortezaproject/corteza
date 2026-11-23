@@ -1,5 +1,4 @@
-import lodash from 'lodash-es'
-const { get } = lodash
+import { get } from 'lodash-es'
 
 import colorschemes from './colorschemes'
 
