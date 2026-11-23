@@ -7,6 +7,7 @@
       :title="title"
       :description="description"
       class="shrink-0"
+      :class="{ '!border-0 !rounded-none !bg-transparent': embedded }"
       data-test-id="resource-list-intro"
     >
       <template v-if="$slots.actions" #actions>
@@ -350,7 +351,7 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
-  // The list sits inside another card: its table drops its own frame.
+  // The list sits inside another card: its toolbar and table drop their own frames.
   embedded: { type: Boolean, default: false },
   hideSearch: {
     type: Boolean,

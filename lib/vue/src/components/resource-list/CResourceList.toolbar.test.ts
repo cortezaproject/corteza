@@ -7,7 +7,7 @@ window.matchMedia =
   window.matchMedia ||
   ((() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never)
 
-function mountToolbar(hideSearch: boolean) {
+function mountToolbar(hideSearch: boolean, embedded = false) {
   return mount(CResourceList, {
     props: {
       primaryKey: 'id',
@@ -17,6 +17,7 @@ function mountToolbar(hideSearch: boolean) {
       sorting: {},
       pagination: {},
       hideSearch,
+      embedded,
     },
     slots: {
       header: () => h('span', 'range'),
@@ -37,5 +38,12 @@ describe('CResourceList toolbar', () => {
   it('splits the row with the header around a search box', () => {
     const actions = mountToolbar(false).find('[data-toolbar-part="actions"]')
     expect(actions.classes()).toContain('flex-1')
+  })
+
+  it('draws no frame of its own inside another card', () => {
+    const frame = (embedded: boolean) =>
+      mountToolbar(false, embedded).find('[data-test-id="resource-list-intro"]').classes()
+    expect(frame(true)).toContain('!border-0')
+    expect(frame(false)).not.toContain('!border-0')
   })
 })
