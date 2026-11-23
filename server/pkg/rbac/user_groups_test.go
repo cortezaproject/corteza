@@ -6,6 +6,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 )
 
 func TestGroupMembership(t *testing.T) {
@@ -596,6 +597,19 @@ func TestRemoveNode(t *testing.T) {
 
 		err = svc.RemoveNode(id.MustNumID(201))
 		require.Error(t, err)
+	})
+
+	t.Run("remove a branch bottom up", func(t *testing.T) {
+		svc, err := OrgTree(zap.NewNop(),
+			ConvUserGroup(id.MustNumID(101), "root", nil, nil, nil),
+			ConvUserGroup(id.MustNumID(201), "c1", nil, nil, mkPp(id.MustNumID(101))),
+			ConvUserGroup(id.MustNumID(301), "c2", nil, nil, mkPp(id.MustNumID(201))),
+		)
+		require.NoError(t, err)
+
+		require.NoError(t, svc.RemoveNode(id.MustNumID(301)))
+		require.NoError(t, svc.RemoveNode(id.MustNumID(201)))
+		checkInline(t, svc.root, id.MustNumID(101))
 	})
 
 	t.Run("can not remove non-existing nodes", func(t *testing.T) {

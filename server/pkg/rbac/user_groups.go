@@ -469,6 +469,7 @@ func buildOrgTree(gg ...*groupNode) (root *groupNode, index map[id.ID]*groupNode
 	mapped := make(map[id.ID]*groupNode, len(gg))
 
 	for _, g := range gg {
+		g.children, g.parents = nil, nil
 		mapped[g.id] = g
 
 		if len(g.paths) == 0 {
