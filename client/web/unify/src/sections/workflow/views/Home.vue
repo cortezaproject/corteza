@@ -181,6 +181,7 @@ import {
   changedAtField,
   components,
   useConfirmDelete,
+  usePermissions,
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
@@ -211,6 +212,7 @@ const {
 const router = useRouter()
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
+const { open: openPermissions } = usePermissions()
 const toast = useToast()
 const $AutomationAPI = inject('$AutomationAPI')
 const $ComposeAPI = inject('$ComposeAPI')
@@ -502,6 +504,20 @@ function getActionsMenuItems(workflow) {
       label: workflow.enabled ? t('general.disable') : t('general.enable'),
       icon: workflow.enabled ? 'pi pi-power-off' : 'pi pi-check-circle',
       command: () => handleStatusChange(workflow),
+    })
+  }
+
+  if (workflow.canGrant) {
+    const name = workflow.meta?.name || workflow.handle || workflow.workflowID
+    items.push({
+      label: t('general.label.permissions'),
+      icon: 'pi pi-lock',
+      command: () =>
+        openPermissions({
+          resource: `corteza::automation:workflow/${workflow.workflowID}`,
+          title: name,
+          target: name,
+        }),
     })
   }
 

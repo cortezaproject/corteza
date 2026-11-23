@@ -5,7 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 // on every row, while the admin section's list of the same resource gated all
 // three. These assert the two now agree with each other and with the backend.
 
-const h = vi.hoisted(() => ({ capturedActionItems: null }))
+const h = vi.hoisted(() => ({ capturedActionItems: null, openPermissions: null }))
 
 vi.mock('@planetcrust/human-vue', async () => {
   const { ref, reactive } = await import('vue')
@@ -27,6 +27,7 @@ vi.mock('@planetcrust/human-vue', async () => {
     filters: { locFullDateTime: () => '' },
     useConfirmDelete: () => ({ confirmDelete: vi.fn() }),
     useRBACStore: () => ({ can: () => true }),
+    usePermissions: () => ({ open: (...a) => h.openPermissions?.(...a) }),
     useWorkflowStore: () => ({ set: [], load: vi.fn() }),
     useResourceList: () => ({
       items: ref([]),
@@ -90,6 +91,7 @@ function mountHome() {
 }
 
 const EXPORT = 'general.export'
+const PERMISSIONS = 'general.label.permissions'
 const DELETE = 'general.label.delete'
 const RESTORE = 'general.label.restore'
 const DISABLE = 'general.disable'
@@ -101,6 +103,31 @@ function labelsFor(workflow) {
 }
 
 describe('workflow list row actions', () => {
+  it('offers permissions on a workflow one may grant on, before export, on its own resource', () => {
+    h.openPermissions = vi.fn()
+    mountHome()
+    const items = h.capturedActionItems({
+      workflowID: 'W1',
+      handle: 'wf1',
+      meta: { name: 'Escalate' },
+      canGrant: true,
+    })
+    const labels = items.map(i => i.label).filter(Boolean)
+    expect(labels.indexOf(PERMISSIONS)).toBeGreaterThan(-1)
+    expect(labels.indexOf(PERMISSIONS)).toBeLessThan(labels.indexOf(EXPORT))
+
+    items.find(i => i.label === PERMISSIONS).command()
+    expect(h.openPermissions).toHaveBeenCalledWith({
+      resource: 'corteza::automation:workflow/W1',
+      title: 'Escalate',
+      target: 'Escalate',
+    })
+  })
+
+  it('hides permissions without the grant permission', () => {
+    expect(labelsFor({ workflowID: 'W1', canGrant: false })).not.toContain(PERMISSIONS)
+  })
+
   it('hides enable/disable without update permission', () => {
     const labels = labelsFor({ workflowID: 'W1', enabled: true, canUpdateWorkflow: false })
     expect(labels).not.toContain(DISABLE)
