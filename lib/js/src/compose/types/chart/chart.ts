@@ -100,7 +100,10 @@ export default class Chart extends BaseChart {
           name: yLabel,
           type: yType === 'linear' ? 'value' : 'log',
           position,
-          nameLocation: labelPosition,
+          // Under a horizontal chart's value axis the title is centred: past
+          // either end it runs out of the chart.
+          nameLocation: horizontal ? 'middle' : labelPosition,
+          nameGap: horizontal ? 30 : undefined,
           min: beginAtZero ? 0 : Number(min) || undefined,
           max: Number(max) || undefined,
           axisLabel: {
@@ -122,7 +125,7 @@ export default class Chart extends BaseChart {
             },
           },
           nameTextStyle: {
-            align: labelPosition === 'center' ? 'center' : position,
+            align: horizontal || labelPosition === 'center' ? 'center' : position,
           },
         }
 
@@ -248,7 +251,7 @@ export default class Chart extends BaseChart {
           const defaultOffset = {
             top: 65,
             right: timeline.includes('x') ? 40 : 30,
-            bottom: timeline.includes('x') ? 60 : 20,
+            bottom: (timeline.includes('x') ? 60 : 20) + (horizontal && yAxis?.label ? 16 : 0),
             left: 30,
           }
 
