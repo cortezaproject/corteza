@@ -27,6 +27,9 @@ type (
 
 		roles []*Role
 
+		// plain roles by ID, the only ones a user group's roles count as
+		plain map[uint64]bool
+
 		orgTree *orgTree
 
 		store rbacRulesStore
@@ -235,14 +238,20 @@ func (svc *service) evalSubBranch(nn []*groupNode, op, res string) (a Access) {
 	return Inherit
 }
 
+// evalNode is the access a group's roles give. Only plain roles that exist
+// count: an archived or deleted role grants nothing, a contextual role already
+// applies wherever its condition holds, and a bypass, authenticated or
+// anonymous role held through a group grants nothing
 func (svc *service) evalNode(n *groupNode, op, res string) (a Access) {
-	thingy := make(map[uint64]bool, len(n.roles))
+	held := make(map[uint64]bool, len(n.roles))
 	for _, r := range n.roles {
-		thingy[r.Num()] = true
+		if svc.plain[r.Num()] {
+			held[r.Num()] = true
+		}
 	}
 
 	return check(svc.indexed, partRoles{
-		CommonRole: thingy,
+		CommonRole: held,
 	}, op, res, nil)
 }
 
@@ -513,6 +522,13 @@ func (svc *service) UpdateRoles(rr ...*Role) {
 		zap.Int("anonymous", stats[AnonymousRole]),
 	)
 	svc.roles = rr
+
+	svc.plain = make(map[uint64]bool, len(rr))
+	for _, r := range rr {
+		if r.kind == CommonRole {
+			svc.plain[r.id] = true
+		}
+	}
 }
 
 // flush pushes all changed rules to the store (if service is configured with one)

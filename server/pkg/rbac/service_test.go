@@ -499,6 +499,57 @@ func TestCheckUserGroupsFillIn(t *testing.T) {
 	}
 }
 
+// A user group's roles count only when they are plain roles that exist: an
+// archived or deleted role, a contextual role and a bypass role held through a
+// group grant nothing
+func TestCheckUserGroupRolesCountOnlyLivePlain(t *testing.T) {
+	const (
+		ownRole    = 1
+		plainRole  = 2
+		goneRole   = 3
+		ctxRole    = 4
+		bypassRole = 5
+		member     = 50
+	)
+
+	var (
+		ctx = context.Background()
+		res = NewResource("thing/1")
+
+		never = func(map[string]interface{}) bool { return false }
+	)
+
+	for _, c := range []struct {
+		name string
+		held uint64
+		want Access
+	}{
+		{"plain role grants", plainRole, Allow},
+		{"archived or deleted role grants nothing", goneRole, Inherit},
+		{"contextual role grants nothing", ctxRole, Inherit},
+		{"bypass role grants nothing", bypassRole, Inherit},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			svc := NewService(zap.NewNop(), nil)
+			svc.UpdateRoles(
+				CommonRole.Make(ownRole, "own"),
+				CommonRole.Make(plainRole, "plain"),
+				MakeContextRole(ctxRole, "owner", never, "thing"),
+				BypassRole.Make(bypassRole, "super"),
+			)
+			require.NoError(t, svc.UpdateUserGroups())
+			require.NoError(t, svc.AddNode(id.MustNumID(101), "root"))
+			require.NoError(t, svc.AddGroupRole(id.MustNumID(101), id.MustNumID(c.held)))
+			require.NoError(t, svc.AssignGroupMembers(id.MustNumID(101), id.MustNumID(member)))
+			require.NoError(t, svc.Grant(ctx, AllowRule(c.held, "thing/*", "read")))
+
+			ses := ParamsToSession(ctx, member, ownRole)
+			require.Equal(t, c.want, svc.Check(ses, "read", res))
+			require.Equal(t, c.want, svc.CheckWithoutContextRoles(ses, "read", res))
+		})
+	}
+}
+
 // Contextual roles of one permission check share one conversion of the scope,
 // which carries the scope's values and not the memo itself
 func TestScopeVarsSharedPerCheck(t *testing.T) {
