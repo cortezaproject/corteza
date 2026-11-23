@@ -7,8 +7,8 @@ import (
 )
 
 // Project content delivery networks: the only external hosts a project
-// version's own code — its custom apps, the Custom and Content blocks of its
-// pages and its templates — may load files from, the console's Setup ›
+// version's own code — its custom apps, the Custom, Content and IFrame blocks
+// of its pages and its templates — may load files from, the console's Setup ›
 // Content Delivery Networks. A CDN belongs to one version, so writes go
 // through requireDraftProject like the rest of Setup.
 //
@@ -32,8 +32,8 @@ const (
 		"Each needs a name. The list is replaced whole."
 
 	cdnEnforcementDoc = " Only an approved CDN's hosts, and cdnjs while it is on, may be named by the version's code: " +
-		"a custom app's origins or source, a Custom block's origins or source, a Content block's HTML and a " +
-		"template's markup are refused when stored if they load from any other host. 'usedBy' lists what of the " +
+		"a custom app's origins or source, a Custom block's origins or source, a Content block's HTML, an " +
+		"IFrame block's fixed address and a template's markup are refused when stored if they name any other host. 'usedBy' lists what of the " +
 		"version's code names one of a CDN's hosts."
 )
 

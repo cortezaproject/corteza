@@ -23,13 +23,21 @@ import (
 //
 // On a page of a project, allowed holds the origins its version approves
 // (systemService.ProjectAllowedOrigins): a Custom block may declare and load,
-// and a Content block load, files only from those. Outside a project it is
-// nil and nothing is held to it.
+// and a Content block load, files only from those, and an IFrame block with a
+// fixed address may embed only one of those. Outside a project it is nil and
+// nothing is held to it.
 func checkCustomBlocks(ctx context.Context, s store.ComposeModules, namespaceID uint64, blocks types.PageBlocks, allowed []string) error {
 	for i, b := range blocks {
 		if b.Kind == "Content" && allowed != nil {
 			if err := systemService.CheckProjectHTML(cast.ToString(b.Options["body"]), allowed); err != nil {
 				return fmt.Errorf("block %d (Content): %w", i+1, err)
+			}
+			continue
+		}
+
+		if b.Kind == "IFrame" && allowed != nil {
+			if err := systemService.CheckProjectOrigins(systemService.PageOrigins(types.PageBlocks{b}), allowed); err != nil {
+				return fmt.Errorf("block %d (IFrame): %w", i+1, err)
 			}
 			continue
 		}

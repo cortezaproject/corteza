@@ -16,8 +16,8 @@ import (
 	"golang.org/x/net/html"
 )
 
-// A project version's own code — its custom apps, the Custom and Content
-// blocks of its pages and its templates — may load files only from the hosts
+// A project version's own code — its custom apps, the Custom, Content and
+// IFrame blocks of its pages and its templates — may load files only from the hosts
 // of the version's approved CDNs, and from cdnjs unless the version has
 // switched it off. What is named is checked when the code is stored.
 
@@ -182,7 +182,9 @@ func originOf(raw string) string {
 }
 
 // PageOrigins are the origins a page's Custom blocks declare or load files
-// from and its Content blocks load files from.
+// from, its Content blocks load files from and its IFrame blocks embed by a
+// fixed address. An IFrame that reads its address from a record field names
+// no origin here.
 func PageOrigins(blocks composeTypes.PageBlocks) []string {
 	var out []string
 	add := func(oo []string) {
@@ -199,6 +201,10 @@ func PageOrigins(blocks composeTypes.PageBlocks) []string {
 			add(HTMLOrigins(cast.ToString(b.Options["source"])))
 		case "Content":
 			add(HTMLOrigins(cast.ToString(b.Options["body"])))
+		case "IFrame":
+			if o := originOf(cast.ToString(b.Options["src"])); o != "" {
+				add([]string{o})
+			}
 		}
 	}
 	return out
@@ -206,7 +212,7 @@ func PageOrigins(blocks composeTypes.PageBlocks) []string {
 
 // projectOriginUses is what of a project version's own code names each
 // origin: its custom apps by their declared origins and what their source
-// loads, its pages by their Custom and Content blocks, and its templates by
+// loads, its pages by their Custom, Content and IFrame blocks, and its templates by
 // what their markup loads.
 func projectOriginUses(ctx context.Context, s store.Storer, projectID uint64) (map[string][]types.ProjectCdnUse, error) {
 	out := map[string][]types.ProjectCdnUse{}

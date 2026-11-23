@@ -131,5 +131,13 @@ func TestCheckCustomBlocks_ProjectHosts(t *testing.T) {
 		check(allowed, body(`<p>hi</p>`), body(`<link rel="stylesheet" href="https://fonts.googleapis.com/css">`)),
 		"block 2 (Content): https://fonts.googleapis.com is not an approved")
 
+	iframe := func(opts map[string]any) types.PageBlock { return types.PageBlock{Kind: "IFrame", Options: opts} }
+	require.NoError(t, check(allowed, iframe(map[string]any{"src": "https://cdn.jsdelivr.net/embed/${record.values.place}"})))
+	require.ErrorContains(t,
+		check(allowed, body(`<p>hi</p>`), iframe(map[string]any{"src": "https://maps.example.com/embed?q=1"})),
+		"block 2 (IFrame): https://maps.example.com is not an approved")
+	require.NoError(t, check(allowed, iframe(map[string]any{"srcField": "url"})), "an address read from a record field is not checked here")
+	require.NoError(t, check(nil, iframe(map[string]any{"src": "https://maps.example.com/embed"})), "outside a project nothing is held to it")
+
 	require.NoError(t, check(nil, body(`<img src="https://anywhere.example.com/x.png">`)), "outside a project nothing is held to it")
 }

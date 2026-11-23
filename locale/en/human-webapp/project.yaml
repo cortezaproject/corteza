@@ -7182,7 +7182,7 @@ console:
     search: Search CDNs…
     new: Add a CDN
     count: "{approved} approved · {total} in all"
-    empty: This version lists no content delivery networks. Its custom apps, Custom and Content blocks and templates can load files only from cdnjs until one is added and approved.
+    empty: This version lists no content delivery networks. Its custom apps, Custom and Content blocks and templates can load files only from cdnjs until one is added and approved, and an IFrame block with a fixed address can embed no other site.
     emptyReadOnly: This version lists no content delivery networks.
     loadFailed: The content delivery networks of this project version could not be loaded
     createFailed: The content delivery network could not be added
