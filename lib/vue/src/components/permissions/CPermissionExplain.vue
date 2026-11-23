@@ -15,7 +15,7 @@
       <div class="overflow-x-auto">
         <div
           ref="board"
-          class="relative grid gap-x-10 gap-y-4 p-1 min-w-[44rem] grid-cols-[minmax(8rem,0.8fr)_minmax(11rem,1fr)_minmax(14rem,1.3fr)_minmax(10rem,0.9fr)]"
+          class="relative grid gap-x-10 gap-y-4 p-1 min-w-[44rem] grid-cols-[minmax(8rem,0.8fr)_minmax(27rem,2.4fr)_minmax(10rem,0.9fr)]"
         >
           <!-- Who -->
           <div class="relative z-[1] flex flex-col gap-2 min-w-0">
@@ -28,67 +28,74 @@
             </div>
           </div>
 
-          <!-- Roles, by step -->
-          <div class="relative z-[1] flex flex-col gap-2 min-w-0">
+          <!-- Roles weighed, each on a row with the rules it matched -->
+          <div
+            class="relative z-[1] grid content-start gap-x-10 gap-y-2 min-w-0 grid-cols-[minmax(11rem,1fr)_minmax(14rem,1.3fr)]"
+          >
             <span class="lane-title">{{ t('permissions.ui.explain.lanes.roles') }}</span>
+            <span class="lane-title">{{ t('permissions.ui.explain.lanes.rules') }}</span>
             <template v-for="group in graph.groups" :key="group.kind">
-              <span class="kind-title">{{ t(`permissions.ui.explain.kinds.${group.kind}`) }}</span>
-              <div
-                v-for="role in group.roles"
-                :key="role.id"
-                :ref="el => place(role.id, el)"
-                class="node"
-                :class="nodeClass(role.status, allowed ? 'allow' : 'deny')"
-                :data-explain-role="role.roleID || 'none'"
-                :data-status="role.status"
-              >
-                <template v-if="role.notInGroup">
-                  <span class="font-semibold">
+              <span class="kind-title col-span-2">
+                {{ t(`permissions.ui.explain.kinds.${group.kind}`) }}
+              </span>
+              <template v-for="role in group.roles" :key="role.id">
+                <div
+                  :ref="el => place(role.id, el)"
+                  class="node self-start"
+                  :class="nodeClass(role.status, allowed ? 'allow' : 'deny')"
+                  :data-explain-role="role.roleID || 'none'"
+                  :data-status="role.status"
+                >
+                  <span v-if="role.notInGroup" class="font-semibold">
                     {{ t('permissions.ui.explain.role.not-in-group') }}
                   </span>
-                </template>
-                <template v-else>
-                  <span class="font-semibold whitespace-normal break-words">
-                    {{ roleName(role.roleID) }}
-                  </span>
-                  <span v-if="role.groupID" class="text-caption whitespace-normal break-words">
-                    {{ t('permissions.ui.explain.role.group', { group: groupName(role.groupID) }) }}
-                  </span>
-                  <span v-if="roleStatusShown(role.status)" class="text-caption">
-                    {{ t(`permissions.ui.explain.status.${role.status}`) }}
-                  </span>
-                </template>
-              </div>
-            </template>
-          </div>
+                  <template v-else>
+                    <span class="font-semibold whitespace-normal break-words">
+                      {{ roleName(role.roleID) }}
+                    </span>
+                    <span v-if="role.groupID" class="text-caption whitespace-normal break-words">
+                      {{
+                        t('permissions.ui.explain.role.group', { group: groupName(role.groupID) })
+                      }}
+                    </span>
+                  </template>
+                </div>
 
-          <!-- Rules -->
-          <div class="relative z-[1] flex flex-col gap-2 min-w-0">
-            <span class="lane-title">{{ t('permissions.ui.explain.lanes.rules') }}</span>
-            <div
-              v-for="r in graph.rules"
-              :key="r.id"
-              :ref="el => place(r.id, el)"
-              class="node"
-              :class="nodeClass(r.status, r.rule.access)"
-              :data-explain-rule="r.rule.resource"
-              :data-status="r.status"
-            >
-              <div class="flex flex-wrap items-center gap-2">
-                <CPill :tone="r.rule.access === 'allow' ? 'positive' : 'negative'">
-                  {{ t(`permissions.ui.access.${r.rule.access}`) }}
-                </CPill>
-                <span class="font-semibold whitespace-normal break-words">
-                  {{ scopeLabel(r.rule.resource) }}
-                </span>
-              </div>
-              <span class="text-caption whitespace-normal break-words">
-                {{ roleName(r.roleID) }} · {{ t(`permissions.ui.explain.status.${r.status}`) }}
-              </span>
-              <code class="text-[11px] text-muted-color whitespace-normal break-all">
-                {{ r.rule.resource }}
-              </code>
-            </div>
+                <div class="flex flex-col gap-2 min-w-0">
+                  <div
+                    v-for="r in rulesFor(role.id)"
+                    :key="r.id"
+                    :ref="el => place(r.id, el)"
+                    class="node"
+                    :class="nodeClass(r.status, r.rule.access)"
+                    :data-explain-rule="r.rule.resource"
+                    :data-status="r.status"
+                  >
+                    <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
+                      <span class="font-semibold whitespace-normal break-words min-w-0">
+                        {{ scopeLabel(r.rule.resource) }}
+                      </span>
+                      <CPill
+                        class="ms-auto"
+                        :tone="r.rule.access === 'allow' ? 'positive' : 'negative'"
+                      >
+                        {{ t(`permissions.ui.access.${r.rule.access}`) }}
+                      </CPill>
+                    </div>
+                    <span class="text-caption whitespace-normal break-words">
+                      {{ t(`permissions.ui.explain.status.${r.status}`) }}
+                    </span>
+                  </div>
+                  <div
+                    v-if="!rulesFor(role.id).length && roleNote(role)"
+                    class="node node-ghost text-caption whitespace-normal break-words"
+                    :data-explain-note="role.status"
+                  >
+                    {{ roleNote(role) }}
+                  </div>
+                </div>
+              </template>
+            </template>
           </div>
 
           <!-- Verdict -->
@@ -102,7 +109,7 @@
               :data-access="graph.verdict.access"
             >
               <span class="font-semibold" :class="allowed ? 'text-green-600' : 'text-red-600'">
-                {{ t(`permissions.ui.explain.verdict.${allowed ? 'allow' : 'deny'}`) }}
+                {{ verdictLabel }}
               </span>
               <span class="text-caption whitespace-normal break-words">{{ reason }}</span>
             </div>
@@ -117,12 +124,17 @@
         </div>
       </div>
 
-      <div class="flex flex-col gap-1 rounded-lg bg-emphasis px-4 py-3 text-sm" data-explain-notes>
-        <span class="font-semibold">{{ t('permissions.ui.explain.notes.title') }}</span>
-        <ul class="m-0 ps-5 flex flex-col gap-1 text-muted-color">
-          <li v-for="note in notes" :key="note">{{ note }}</li>
-        </ul>
-      </div>
+      <CNotice tone="neutral" class="w-full px-4 py-3" data-explain-notes>
+        <div class="flex flex-col gap-1.5">
+          <span class="font-semibold">{{ t('permissions.ui.explain.notes.title') }}</span>
+          <ul class="m-0 p-0 flex flex-col gap-1 list-none text-muted-color">
+            <li v-for="note in notes" :key="note" class="flex items-start gap-2">
+              <span class="mt-2 size-1 shrink-0 rounded-full bg-current" aria-hidden="true" />
+              <span class="min-w-0">{{ note }}</span>
+            </li>
+          </ul>
+        </div>
+      </CNotice>
     </div>
   </CDialog>
 </template>
@@ -172,7 +184,16 @@ const current = computed(() => props.trace || loaded.value)
 const graph = computed(() => explainGraph(current.value))
 const allowed = computed(() => graph.value.verdict.access === 'allow')
 
+const verdictLabel = computed(() => {
+  const outcome = allowed.value ? 'allow' : 'deny'
+  if (!graph.value.verdict.scope) return t(`permissions.ui.explain.verdict.${outcome}`)
+  return t(`permissions.ui.explain.verdict.${outcome}-scope`, { type: typeLabel(props.resource) })
+})
+
 const reason = computed(() => {
+  if (graph.value.verdict.scope) {
+    return t('permissions.ui.explain.verdict.reason.scope', { type: typeLabel(props.resource) })
+  }
   const { resolution, access } = graph.value.verdict
   const key = `permissions.ui.explain.verdict.reason.${resolution}`
   if (resolution && te(key)) return t(key)
@@ -183,9 +204,6 @@ const reason = computed(() => {
 
 const notes = computed(() => {
   const out = []
-  if (graph.value.verdict.scope) {
-    out.push(t('permissions.ui.explain.notes.scope', { type: typeLabel(props.resource) }))
-  }
   if (!props.userID) out.push(t('permissions.ui.explain.notes.roles-only'))
   out.push(
     t('permissions.ui.explain.notes.session'),
@@ -276,8 +294,15 @@ function groupName(id) {
   return groupNames.value[id] || id
 }
 
-function roleStatusShown(status) {
-  return status !== 'decided'
+// The rules a role matched: the one that counted, then its broader ones
+function rulesFor(id) {
+  return graph.value.rules.filter(r => r.id === `rule:${id}` || r.id.startsWith(`rule:${id}:`))
+}
+
+// What stands in the rules column for a role that matched none
+function roleNote(role) {
+  if (role.notInGroup || role.status === 'decided') return ''
+  return t(`permissions.ui.explain.status.${role.status}`)
 }
 
 function typeLabel(resource) {
@@ -397,6 +422,11 @@ onBeforeUnmount(() => observer?.disconnect())
   border-radius: 0.5rem;
   border: 1px solid var(--p-content-border-color);
   background: var(--p-content-background);
+}
+
+.node-ghost {
+  border-style: dashed;
+  background: transparent;
 }
 
 .node-dim {

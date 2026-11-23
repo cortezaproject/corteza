@@ -1371,7 +1371,6 @@ ui:
     notes:
       project: Project access, version locks and project section reads can grant or refuse beyond these rules.
       roles-only: For a set of roles, user groups and contextual roles that depend on who someone is are not weighed.
-      scope: These are the rules for any {type}. A specific {type} can have rules of its own, and contextual roles such as Owner apply only to a specific one.
       session: Someone already signed in keeps the roles they signed in with until their session refreshes.
       sign-in: A sign-in provider or the app someone signs in through can add or remove roles at sign-in.
       title: Not shown in the graph
@@ -1395,7 +1394,9 @@ ui:
     title: '{operation} for {who}'
     verdict:
       allow: Allowed
+      allow-scope: Allowed for any {type}
       deny: Denied
+      deny-scope: Denied for any {type}
       reason:
         allow: A role allows it, and no role weighed with it denies it.
         bypass-role-membership: A bypass role skips every permission check.
@@ -1405,6 +1406,7 @@ ui:
         no-match: No rule allows it, so it is denied.
         no-rules: There are no rules yet, so it is denied.
         not-in-group: Their own roles left it open, and someone in no user group is denied.
+        scope: What the rules say for any {type}. A {type} with rules of its own can differ, and contextual roles such as Owner apply only to a specific one. Open a {type}'s own permissions to see one.
         unknown-context: Contextual roles cannot be weighed for any resource of a kind. Open a specific one to see them.
   groups:
     chatbots: Chatbots
