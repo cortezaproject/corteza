@@ -97,7 +97,8 @@ Typing `@` offers the people in the conversation. A mentioned person:
 - sees the message highlighted,
 - gets an outlined **@** on the conversation in their list until they read it,
 - gets a notification in the bell, and
-- gets an email if the message is still unread after 10 minutes.
+- gets an email if the message is still unread after the delay an
+  administrator set (10 minutes unless changed).
 
 In a room, **@room** mentions everyone in it. A mention reaches only people in
 the conversation, and a name typed without picking it from the list is plain
@@ -133,8 +134,11 @@ notifications or emails. **Room details** marks them **Deactivated**.
 
 - **Messaging is on** — off hides Messaging for everyone and keeps every
   conversation as it is.
-- **@room calls on everyone in the room** — off, `@room` is plain text and
-  notifies nobody.
+- **Mentions** — whether **@room** calls on everyone in the room (off,
+  `@room` is plain text and notifies nobody), whether mentions and replies
+  ring the bell, and whether one still unread is emailed. Messaging sets its
+  own minutes before that email and the template it is written with,
+  separate from the ones **Admin › Email** sets for comment mentions.
 - **Show read receipts** — off, nobody sees how far the others in a
   conversation have read, and no faces show at the end of messages.
 - **@Human in conversations** — whether @Human answers, the default assistant,
