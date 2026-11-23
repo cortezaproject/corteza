@@ -445,8 +445,11 @@ type (
 				HideProfileLink        bool `json:"hideProfileLink"`
 				HideThemeSelector      bool `json:"hideThemeSelector"`
 				HideNotifications      bool `json:"hideNotifications"`
-				ShowDrafts             bool `json:"showDrafts"`
-				ShowSearch             bool `json:"showSearch"`
+				// Leaves the Messaging button and its drawer out of the bar;
+				// shown in Appearance as Show Messaging, switched off.
+				HideMessagingSidebar bool `json:"hideMessagingSidebar"`
+				ShowDrafts           bool `json:"showDrafts"`
+				ShowSearch           bool `json:"showSearch"`
 
 				ProfileLinks []struct {
 					Handle string `json:"handle"`

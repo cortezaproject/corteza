@@ -39,8 +39,9 @@ func TestTopbarUpdate_KeepsWhatWasNotSent(t *testing.T) {
 	written := withSettings(t, cs, nil)
 
 	_, err := topbarTools(t).call(t, "system_topbar_update", map[string]any{
-		"showSearch":   true,
-		"profileLinks": `[{"handle":"Help","url":"https://example.test/help","newTab":true}]`,
+		"showSearch":           true,
+		"hideMessagingSidebar": true,
+		"profileLinks":         `[{"handle":"Help","url":"https://example.test/help","newTab":true}]`,
 	})
 	require.NoError(t, err)
 
@@ -49,6 +50,7 @@ func TestTopbarUpdate_KeepsWhatWasNotSent(t *testing.T) {
 	var got map[string]any
 	require.NoError(t, json.Unmarshal((*written)[0].Value, &got))
 	assert.Equal(t, true, got["showSearch"])
+	assert.Equal(t, true, got["hideMessagingSidebar"])
 	assert.Equal(t, true, got["hideNotifications"], "a switch that was not sent is kept")
 	assert.Equal(t, []any{map[string]any{"handle": "Help", "url": "https://example.test/help", "newTab": true}}, got["profileLinks"])
 	assert.Equal(t, []any{}, got["pageButtons"])

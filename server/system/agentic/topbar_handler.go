@@ -29,7 +29,7 @@ func TopbarHandler(reg toolRegistrar) *topbarHandler {
 // topbarFlags are the switches of ui.topbar, by their stored name.
 var topbarFlags = []string{
 	"hideAppSelector", "hideProfile", "hideChangePasswordLink", "hideProfileLink",
-	"hideThemeSelector", "hideNotifications", "showDrafts", "showSearch",
+	"hideThemeSelector", "hideNotifications", "hideMessagingSidebar", "showDrafts", "showSearch",
 }
 
 // topbarValue is ui.topbar as it is in effect, as the object it is stored as.

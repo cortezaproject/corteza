@@ -34,4 +34,6 @@ map components consume at runtime.
 
 - These settings are consumed elsewhere (app shell topbar, theme runtime,
   section topbar overrides merge over `ui.topbar`) — renaming a setting key is
-  a cross-app contract change. Per-screen storage-format traps live in the sidecars.
+  a cross-app contract change. Appearance's Show Messaging stores the other way
+  round, as `ui.topbar.hideMessagingSidebar`, the key a section sets to leave
+  the Messaging button and drawer out. Per-screen storage-format traps live in the sidecars.

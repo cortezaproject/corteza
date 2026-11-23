@@ -5070,6 +5070,7 @@ Change what the bar across the top of the webapp shows. Instance-wide: it change
 | --- | --- | --- | --- |
 | `hideAppSelector` | boolean |  | true hides the application selector. |
 | `hideChangePasswordLink` | boolean |  | true hides Change password in the profile menu. |
+| `hideMessagingSidebar` | boolean |  | true hides the Messaging button and its drawer; the Messaging page still opens from the app menu. |
 | `hideNotifications` | boolean |  | true hides the notifications bell. |
 | `hideProfile` | boolean |  | true hides the profile menu. |
 | `hideProfileLink` | boolean |  | true hides the link to the person's profile in the profile menu. |

@@ -31,6 +31,13 @@
           v-model="topbar.hideProfile"
           :label="$t('ui.settings.editor.topbar.profile.hide')"
         />
+
+        <CInputToggleCard
+          v-model="showMessaging"
+          :label="$t('ui.settings.editor.topbar.messaging.show')"
+          :description="$t('ui.settings.editor.topbar.messaging.showDescription')"
+          data-testid="topbar-show-messaging"
+        />
       </CFormSection>
 
       <CFormSection :title="$t('ui.settings.editor.topbar.profile.title')">
@@ -172,6 +179,7 @@ const loaded = ref(false)
 const topbar = reactive({
   hideAppSelector: false,
   hideNotifications: false,
+  hideMessagingSidebar: false,
   showSearch: false,
   hideProfileLink: false,
   hideChangePasswordLink: false,
@@ -191,6 +199,14 @@ const enableSearch = computed({
   get: () => topbar.showSearch === true,
   set: val => {
     topbar.showSearch = val
+  },
+})
+
+// Stored as the shell's own hideMessagingSidebar, shown the other way round.
+const showMessaging = computed({
+  get: () => topbar.hideMessagingSidebar !== true,
+  set: val => {
+    topbar.hideMessagingSidebar = !val
   },
 })
 

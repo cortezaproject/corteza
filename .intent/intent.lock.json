@@ -417,9 +417,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "90ca758fbc59",
+      "h": "6b84c4d707a7",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-11-19"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/brand-name.test.js": {
       "h": "5a23b22a3d18",
@@ -1222,9 +1222,9 @@
       "t": "2026-11-10"
     },
     "client/web/unify/src/sections/admin/views/ui/Appearance/TopBarSection.vue": {
-      "h": "bc9682dc1eb1",
+      "h": "8d62ad5ba366",
       "doc": "client/web/unify/src/sections/admin/views/ui/ui.intent.md",
-      "t": "2026-11-16"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/agent-screen.test.js": {
       "h": "567d7bad8115",

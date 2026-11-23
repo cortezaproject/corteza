@@ -48,7 +48,9 @@ falls with it.
   (`$appReachable`), and the person's permissions, once read, include
   reading messages (`messaging-messages.read`). Listing is the app menu's
   only, by the application's own access. The shell mounts the drawer, shows
-  its button and reads the person's conversations only while it holds.
+  its button and reads the person's conversations only while it holds, and
+  leaves the button and the drawer out while the instance's Show Messaging
+  is off (`ui.topbar.hideMessagingSidebar`).
 
 ## When changing this
 

@@ -68,7 +68,7 @@ settings:
     topbar:
       app-selector:
         hide: Hide menu
-      description: 'What the top bar shows: the app selector, drafts, search, notifications, profile menu, help links and page buttons.'
+      description: 'What the top bar shows: the app selector, drafts, search, Messaging, notifications, profile menu, help links and page buttons.'
       drafts:
         hide: Hide drafts
       general: General
@@ -79,6 +79,9 @@ settings:
         new-tab: New tab
         title: Custom links
         url: URL
+      messaging:
+        show: Show Messaging
+        showDescription: Shows the Messaging button and its drawer in the top bar. Its page still opens from the app menu.
       notifications:
         hide: Hide notifications
       page-buttons:

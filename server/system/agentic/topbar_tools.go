@@ -47,6 +47,7 @@ func (h *topbarHandler) register() {
 			flag("hideProfileLink", "true hides the link to the person's profile in the profile menu."),
 			flag("hideThemeSelector", "true hides the light and dark theme selector."),
 			flag("hideNotifications", "true hides the notifications bell."),
+			flag("hideMessagingSidebar", "true hides the Messaging button and its drawer; the Messaging page still opens from the app menu."),
 			flag("showDrafts", "true shows the drafts control."),
 			flag("showSearch", "true shows the search control."),
 			mcp.WithString("profileLinks", mcp.Description(
