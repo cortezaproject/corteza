@@ -143,6 +143,9 @@ credential never passes through a tool (CONVENTIONS.md §8.6b), so it is set by
 hand at Administration › Email. The password is not returned either, only
 whether one is stored.
 
+`system_topbar` reads and writes what the webapp's top bar shows, the one
+value `ui.topbar`.
+
 `system_link` has no resource either: `system_link_resolve` reads a webapp
 link and names what it points at through the service that owns that thing
 (`pkg/weblink`), so the segment is named for what the caller hands over.

@@ -439,6 +439,7 @@ term read on screen can be found in the API without guessing.
 | **Theme**           | The light and dark colour and logo settings of the instance.                                                                                                                                                                                                          | Admin Area → Theming                                         | `system_theme`        |
 | **Sign-up**         | Whether people may create an account on the instance themselves, and how they sign in.                                                                                                                                                                                | Admin Area → Settings                                        | `system_signup`       |
 | **Mail server**     | The outgoing SMTP server the instance sends its email through.                                                                                                                                                                                                        | Admin Area → Email                                           | `system_email_server` |
+| **Top bar**         | The bar across the top of the webapp: which of its controls are shown, the extra links in the profile menu and its page buttons.                                                                                                                                      | Admin Area → Appearance                                      | `system_topbar`       |
 | **Link**            | The address of a screen in @Human. An AI client that is handed one can ask what it points at, as the person may see it.                                                                                                                                               | The browser's address bar                                    | `system_link`         |
 | **Label**           | A catalogue entry with a name, a colour and an icon that resources carry to be grouped and filtered. Global labels go on any resource; a project's own only on its resources.                                                                                         | Admin Area → System → Labels, project Setup → Labels         | `system_label`        |
 | **Record revision** | The history of one record's values, when the module keeps it. Unrelated to a project revision.                                                                                                                                                                        | Record page → Revisions block                                | part of the record    |
@@ -10058,6 +10059,33 @@ Change the webapp's theme colours. Colours are merged, not replaced: pass only w
 | --- | --- | --- | --- |
 | `colors` | string | Yes | JSON object of colour name to hex value, e.g. {"primary":"#09344E","body-bg":"#F4F4F5"}. Only the names given are changed. |
 | `theme` | string | Yes | Which theme to change: "light", "dark", or "general". |
+
+### `system_topbar_lookup` {#system\_topbar\_lookup}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Read what the bar across the top of the webapp shows, for everyone on this instance: which of its controls are hidden (the application selector, the profile menu and its links, the theme selector, notifications), whether drafts and search are shown, the extra links in the profile menu ('profileLinks') and the buttons shown on matching pages ('pageButtons'). 'url' is Administration › Appearance, where it is changed by hand. Needs settings read.
+
+No parameters.
+
+### `system_topbar_update` {#system\_topbar\_update}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Change what the bar across the top of the webapp shows. Instance-wide: it changes the bar for every person on their next page load, so confirm with the person first. Fields not sent keep their value; 'profileLinks' and 'pageButtons' each replace the whole list when sent, so read them with system\_topbar\_lookup first and send back the full list. Needs settings manage.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `hideAppSelector` | boolean |  | true hides the application selector. |
+| `hideChangePasswordLink` | boolean |  | true hides Change password in the profile menu. |
+| `hideNotifications` | boolean |  | true hides the notifications bell. |
+| `hideProfile` | boolean |  | true hides the profile menu. |
+| `hideProfileLink` | boolean |  | true hides the link to the person's profile in the profile menu. |
+| `hideThemeSelector` | boolean |  | true hides the light and dark theme selector. |
+| `pageButtons` | string |  | JSON array of buttons shown in the bar, replacing the list: \[{"label":"Docs","url":"https://…","urlMatch":"/compose","newTab":true,"description":"…"}]. 'urlMatch' limits a button to pages whose address contains it; empty shows it everywhere. 'url' starts with https://, http:// or /. |
+| `profileLinks` | string |  | JSON array of extra links in the profile menu, replacing the list: \[{"handle":"Help","url":"https://…","newTab":true}]. 'handle' is the text shown. 'url' starts with https://, http:// or / (a path in the webapp). |
+| `showDrafts` | boolean |  | true shows the drafts control. |
+| `showSearch` | boolean |  | true shows the search control. |
 
 ### `system_user_create` {#system\_user\_create}
 

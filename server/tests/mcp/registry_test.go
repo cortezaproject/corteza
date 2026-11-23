@@ -71,6 +71,7 @@ func buildRegistry(t *testing.T) *hmcp.Registry {
 	sysAgentic.ThemeHandler(reg)
 	sysAgentic.SignupHandler(reg)
 	sysAgentic.LinkHandler(reg)
+	sysAgentic.TopbarHandler(reg)
 	sysAgentic.EmailServerHandler(reg)
 	sysAgentic.SkillHandler(reg, skillLibrary(t))
 	sysAgentic.AgentHandler(reg)
@@ -338,6 +339,7 @@ func TestLookupContract(t *testing.T) {
 		// The sign-up settings and the outgoing mail servers are a few settings
 		// values each, with no store behind them to page through.
 		"system_signup_lookup":       true,
+		"system_topbar_lookup":       true,
 		"system_email_server_lookup": true,
 		// The Service Desk's approvals are assembled in memory from every
 		// readable project's gate requests, with no cursor over them; cut at
@@ -384,6 +386,7 @@ func TestLookupContract(t *testing.T) {
 		"automation_workflow_function_lookup":   true,
 		"system_theme_lookup":                   true,
 		"system_signup_lookup":                  true,
+		"system_topbar_lookup":                  true,
 		"system_email_server_lookup":            true,
 		"system_skill_lookup":                   true,
 		"system_project_member_role_lookup":     true,
@@ -484,7 +487,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"RecordHandler(", "NamespaceHandler(", "ModuleHandler(", "PageHandler(",
 		"ChartHandler(", "PageLayoutHandler(", "TAQHandler(", "WorkflowHandler(", "TriggerHandler(", "EventTypeHandler(", "ConstructHandler(", "ReminderHandler(",
 		"DiscoveryHandler(", "UserHandler(", "UserGroupHandler(", "RoleHandler(", "PermissionHandler(",
-		"AuthClientHandler(", "FederationHandler(", "ApplicationHandler(", "ThemeHandler(", "SignupHandler(", "LinkHandler(", "EmailServerHandler(", "SkillHandler(",
+		"AuthClientHandler(", "FederationHandler(", "ApplicationHandler(", "ThemeHandler(", "SignupHandler(", "LinkHandler(", "TopbarHandler(", "EmailServerHandler(", "SkillHandler(",
 		"AgentHandler(", "ChatbotHandler(", "LabelHandler(", "LlmProviderHandler(", "ScriptHandler(", "ProjectHandler(",
 		"ProjectBuildHandler(",
 	} {
@@ -504,7 +507,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"PermissionHandler": true,
 		"AuthClientHandler": true, "FederationHandler": true, "ApplicationHandler": true, "ThemeHandler": true,
 		"SkillHandler": true, "AgentHandler": true, "ChatbotHandler": true, "LabelHandler": true,
-		"LlmProviderHandler": true, "ScriptHandler": true, "SignupHandler": true, "LinkHandler": true, "EmailServerHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true,
+		"LlmProviderHandler": true, "ScriptHandler": true, "SignupHandler": true, "LinkHandler": true, "TopbarHandler": true, "EmailServerHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true,
 	}
 	for _, line := range strings.Split(src, "\n") {
 		for _, prefix := range []string{"cmpAgentic.", "autoAgentic.", "sysAgentic."} {

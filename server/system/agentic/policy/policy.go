@@ -437,6 +437,8 @@ var resourceScopeExempt = map[string]bool{
 	// CanReadSettings and the write with CanManageSettings.
 	"system_signup_lookup":       true,
 	"system_signup_update":       true,
+	"system_topbar_lookup":       true,
+	"system_topbar_update":       true,
 	"system_email_server_lookup": true,
 
 	// A link is named through the service that owns what it points at, under

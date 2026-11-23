@@ -279,6 +279,12 @@ func AdminSettings() string {
 	return abs("/admin/system/settings")
 }
 
+// AdminAppearance is Administration › Appearance, where the logos, the theme
+// and the top bar are set.
+func AdminAppearance() string {
+	return abs("/admin/ui/appearance")
+}
+
 // ProjectExternalForms is the project's external forms, in its Build stage.
 func ProjectExternalForms(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/build/externalForms")

@@ -5011,6 +5011,33 @@ Change the webapp's theme colours. Colours are merged, not replaced: pass only w
 | `colors` | string | Yes | JSON object of colour name to hex value, e.g. {"primary":"#09344E","body-bg":"#F4F4F5"}. Only the names given are changed. |
 | `theme` | string | Yes | Which theme to change: "light", "dark", or "general". |
 
+### `system_topbar_lookup` {#system_topbar_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Read what the bar across the top of the webapp shows, for everyone on this instance: which of its controls are hidden (the application selector, the profile menu and its links, the theme selector, notifications), whether drafts and search are shown, the extra links in the profile menu ('profileLinks') and the buttons shown on matching pages ('pageButtons'). 'url' is Administration › Appearance, where it is changed by hand. Needs settings read.
+
+No parameters.
+
+### `system_topbar_update` {#system_topbar_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Change what the bar across the top of the webapp shows. Instance-wide: it changes the bar for every person on their next page load, so confirm with the person first. Fields not sent keep their value; 'profileLinks' and 'pageButtons' each replace the whole list when sent, so read them with system_topbar_lookup first and send back the full list. Needs settings manage.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `hideAppSelector` | boolean |  | true hides the application selector. |
+| `hideChangePasswordLink` | boolean |  | true hides Change password in the profile menu. |
+| `hideNotifications` | boolean |  | true hides the notifications bell. |
+| `hideProfile` | boolean |  | true hides the profile menu. |
+| `hideProfileLink` | boolean |  | true hides the link to the person's profile in the profile menu. |
+| `hideThemeSelector` | boolean |  | true hides the light and dark theme selector. |
+| `pageButtons` | string |  | JSON array of buttons shown in the bar, replacing the list: [{"label":"Docs","url":"https://…","urlMatch":"/compose","newTab":true,"description":"…"}]. 'urlMatch' limits a button to pages whose address contains it; empty shows it everywhere. 'url' starts with https://, http:// or /. |
+| `profileLinks` | string |  | JSON array of extra links in the profile menu, replacing the list: [{"handle":"Help","url":"https://…","newTab":true}]. 'handle' is the text shown. 'url' starts with https://, http:// or / (a path in the webapp). |
+| `showDrafts` | boolean |  | true shows the drafts control. |
+| `showSearch` | boolean |  | true shows the search control. |
+
 ### `system_user_create` {#system_user_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
