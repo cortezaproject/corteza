@@ -252,7 +252,7 @@
       "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/messaging/configuration.spec.ts": {
-      "h": "17f14803d0ab",
+      "h": "8fd42beab008",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-23"
     },
@@ -1137,7 +1137,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/Messaging/Index.vue": {
-      "h": "fc2745d1c428",
+      "h": "c8f15f486bcc",
       "doc": "client/web/unify/src/sections/admin/views/system/Messaging/Index.intent.md",
       "t": "2026-11-23"
     },

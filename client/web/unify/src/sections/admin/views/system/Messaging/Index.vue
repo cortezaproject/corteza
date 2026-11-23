@@ -61,8 +61,6 @@
             />
 
             <template v-if="draft.mentionBells && draft.mentionEmails">
-              <Divider />
-
               <CFormSection :columns="2">
                 <CFormGroup
                   :label="$t('system.messaging.editor.mentions.delay.label')"
@@ -222,36 +220,6 @@
             </CFormSection>
           </div>
         </CEditorSection>
-
-        <CEditorSection
-          id="starting"
-          icon="pi pi-lock"
-          :title="$t('system.messaging.editor.starting.title')"
-          :description="$t('system.messaging.editor.starting.description')"
-        >
-          <div class="flex flex-col gap-2">
-            <div
-              v-for="op in OPERATIONS"
-              :key="op"
-              class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-surface px-3 py-2"
-            >
-              <span class="text-sm font-medium whitespace-normal break-words">
-                {{ $t(`permissions.resources.system.component.operations.${op}.title`) }}
-              </span>
-              <Button
-                v-if="canGrant"
-                as="router-link"
-                :to="{ name: 'admin.permissions', params: { component: 'system' } }"
-                :label="$t('system.messaging.editor.starting.open')"
-                icon="pi pi-external-link"
-                severity="secondary"
-                outlined
-                size="small"
-                :data-testid="`admin-messaging-open-${op.replace('.', '-')}`"
-              />
-            </div>
-          </div>
-        </CEditorSection>
       </CEditorSections>
     </CViewContainer>
 
@@ -275,8 +243,7 @@ import { components, useRBACStore } from '@planetcrust/human-vue'
 
 // Messaging for the whole instance: whether it is on, what a mention reaches
 // (@room, the bell, emails with their own delay and template), read receipts,
-// what answers @Human, what rooms may change about themselves, and where its
-// permissions are set (the Messaging card in Permissions).
+// what answers @Human and what rooms may change about themselves.
 const {
   CEditorSection,
   CEditorSections,
@@ -306,15 +273,6 @@ const MENTION_EMAIL_TEMPLATE = 'messaging.mention-email-template-id'
 const DELAY_DEFAULT = 10
 const BUILT_IN_TEMPLATE = 'notification_mention_content'
 const CONTEXT_DEFAULT = 20
-const OPERATIONS = [
-  'messaging-messages.read',
-  'messaging-message.create',
-  'messaging-message.update',
-  'messaging-message.delete',
-  'messaging-room.create',
-  'messaging-room.update',
-  'messaging-direct.create',
-]
 
 const loading = ref(false)
 const saving = ref(false)
@@ -466,7 +424,6 @@ const changes = computed(() => {
 const dirty = computed(() => Object.keys(changes.value).length > 0)
 
 const canManage = computed(() => rbac.can('system/', 'settings.manage'))
-const canGrant = computed(() => rbac.can('system/', 'grant'))
 
 async function loadSettings() {
   loading.value = true

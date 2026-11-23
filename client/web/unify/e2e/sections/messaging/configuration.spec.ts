@@ -49,16 +49,10 @@ test.describe.serial('messaging configuration', () => {
     if (boID) await api.system('userDelete', { userID: boID }).catch(() => {})
   })
 
-  test('the admin page switches @room and names the permissions', async ({ page, api }) => {
+  test('the admin page switches @room', async ({ page, api }) => {
     await page.goto('/admin/system/messaging')
     const view = page.locator('[data-testid="admin-messaging"]')
     await expect(view).toBeVisible({ timeout: 30000 })
-    await expect(view).toContainText('Read messages')
-    await expect(view).toContainText('Create rooms')
-    await expect(view).toContainText('Start private conversations')
-    await expect(
-      page.locator('[data-testid="admin-messaging-open-messaging-room-create"]'),
-    ).toHaveAttribute('href', /\/admin\/permissions\/system$/)
 
     const roomSwitch = page.locator('[data-testid="admin-messaging-room-mentions"] input')
     await expect(roomSwitch).toBeChecked()

@@ -990,10 +990,6 @@ messaging:
         description: A room's owners and moderators add people and remove members.
         label: Rooms change their people
       title: What rooms may change
-    starting:
-      description: Set per role in Permissions, in the Messaging card. Everyone signed in may do all of this until you deny a part of it to a role there.
-      open: Open in Permissions
-      title: Who may use Messaging
     title: Messaging
 labels:
   editor:

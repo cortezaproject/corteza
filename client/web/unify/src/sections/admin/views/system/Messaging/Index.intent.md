@@ -17,11 +17,9 @@ tests:
 
 ## Intention
 
-Messaging for the whole instance, on one page: whether it is on, whether
-@room calls on a room's people, whether people see how far the others have
-read, what answers @Human, what rooms may change
-about themselves, and where who may start a room or a private conversation
-is decided.
+Messaging for the whole instance, on one page: whether it is on, what a
+mention reaches, whether people see how far the others have read, what
+answers @Human, and what rooms may change about themselves.
 
 ## UX capabilities
 
@@ -64,13 +62,8 @@ is decided.
   count above, whatever a room chose before. Within a room, owners and
   moderators rename it and change its people, owners alone give roles and
   choose its assistant.
-- A Who may use Messaging section naming Messaging's seven system-component
-  operations (`messaging-messages.read`, `messaging-message.create`,
-  `messaging-message.update`, `messaging-message.delete`,
-  `messaging-room.create`, `messaging-room.update`,
-  `messaging-direct.create`) by their Permissions titles, with a link to
-  Admin › Permissions › System for whoever may grant. The page itself writes
-  no permission.
+- No permission is shown or written here: Messaging's seven operations are
+  granted in the Messaging card of Admin › Permissions › System.
 - The form holds what was loaded and opens clean: the shipped assistant and
   the count of 20 are shown for an unset value, never written into it. An
   assistant the setting holds that is not among those listed shows as an
