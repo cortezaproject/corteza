@@ -3,6 +3,8 @@ package rbac
 import (
 	"errors"
 	"fmt"
+	"slices"
+	"sync"
 
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/stack"
@@ -10,8 +12,12 @@ import (
 )
 
 type (
+	// orgTree is edited by any request that changes a group, its roles or its
+	// members, and read by every permission check: mu guards all of it, and a
+	// reader is handed copies it can keep after the lock is gone.
 	orgTree struct {
 		logger *zap.Logger
+		mu     sync.RWMutex
 
 		root *groupNode
 
@@ -101,6 +107,9 @@ func mkOrgTree(gm ...GroupMembers) (svc *orgTree, err error) {
 
 // Rebuild rebuilds the current organization tree dropping all currently indexed data
 func (svc *orgTree) Rebuild(gm ...GroupMembers) (err error) {
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+
 	svc.root = nil
 	svc.branchIndex = nil
 	svc.memberGroupIndex = nil
@@ -117,7 +126,7 @@ func (svc *orgTree) Rebuild(gm ...GroupMembers) (err error) {
 	}
 
 	for _, m := range gm {
-		err = svc.AssignGroupMembers(m.group.id, m.members...)
+		err = svc.assignGroupMembers(m.group.id, m.members...)
 		if err != nil {
 			return
 		}
@@ -127,6 +136,9 @@ func (svc *orgTree) Rebuild(gm ...GroupMembers) (err error) {
 }
 
 func (svc *orgTree) AddNode(id id.ID, handle string, paths ...GroupNodePath) (err error) {
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+
 	svc.logger.Debug("adding node", zap.Any("id", id.Value()), zap.String("handle", handle), zap.Any("paths", formatPaths(paths)))
 
 	n := &groupNode{
@@ -184,6 +196,9 @@ func (svc *orgTree) addNode(node *groupNode) (err error) {
 }
 
 func (svc *orgTree) UpdateNode(idx id.ID, handle string, paths ...GroupNodePath) (err error) {
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+
 	svc.logger.Debug("updating node", zap.Any("id", idx.Value()), zap.String("handle", handle), zap.Any("paths", formatPaths(paths)))
 
 	i, n := svc.findNode(idx)
@@ -230,6 +245,9 @@ func (svc *orgTree) UpdateNode(idx id.ID, handle string, paths ...GroupNodePath)
 }
 
 func (svc *orgTree) RemoveNode(id id.ID) (err error) {
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+
 	svc.logger.Debug("removing node", zap.Any("id", id.Value()))
 
 	i, n := svc.findNode(id)
@@ -262,15 +280,21 @@ func (svc *orgTree) RemoveNode(id id.ID) (err error) {
 
 // GroupMembers returns all of the members belonging to the specific group
 func (svc *orgTree) GroupMembers(group id.ID) (members []id.ID) {
+	svc.mu.RLock()
+	defer svc.mu.RUnlock()
+
 	if svc.memberGroupIndex == nil {
 		return
 	}
 
-	return svc.groupMemberIndex[group]
+	return slices.Clone(svc.groupMemberIndex[group])
 }
 
 // IsAbove checks if parentUser is above the childUser
 func (svc *orgTree) IsAbove(childUser, parentUser id.ID, paths ...string) bool {
+	svc.mu.RLock()
+	defer svc.mu.RUnlock()
+
 	childGroup := svc.memberGroupIndex[childUser]
 	parentGroup := svc.memberGroupIndex[parentUser]
 	if childGroup == nil || parentGroup == nil {
@@ -341,6 +365,9 @@ func (svc *orgTree) MemberBranch(user id.ID, paths ...string) (group []*groupNod
 		return
 	}
 
+	svc.mu.RLock()
+	defer svc.mu.RUnlock()
+
 	if svc.memberGroupIndex == nil {
 		return
 	}
@@ -355,10 +382,20 @@ func (svc *orgTree) MemberBranch(user id.ID, paths ...string) (group []*groupNod
 		return nil, fmt.Errorf("group %s not found in subtree index", aux.id.Value())
 	}
 
-	return ss.inline(paths...), nil
+	// What a permission check reads of a group, apart from the live nodes.
+	live := ss.inline(paths...)
+	group = make([]*groupNode, len(live))
+	for i, n := range live {
+		group[i] = &groupNode{id: n.id, handle: n.handle, roles: slices.Clone(n.roles)}
+	}
+
+	return group, nil
 }
 
 func (svc *orgTree) AddGroupRole(group id.ID, roles ...id.ID) (err error) {
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+
 	svc.logger.Debug("adding group roles", zap.Any("group", group.Value()), zap.Any("roles", id.StringifySlice(roles...)))
 
 	i, n := svc.findNode(group)
@@ -378,6 +415,9 @@ func (svc *orgTree) AddGroupRole(group id.ID, roles ...id.ID) (err error) {
 }
 
 func (svc *orgTree) RemoveGroupRole(group id.ID, roles ...id.ID) (err error) {
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+
 	svc.logger.Debug("removing group roles", zap.Any("group", group.Value()), zap.Any("roles", id.StringifySlice(roles...)))
 
 	i, n := svc.findNode(group)
@@ -394,6 +434,13 @@ func (svc *orgTree) RemoveGroupRole(group id.ID, roles ...id.ID) (err error) {
 
 // AssignGroupMembers assigns the members to the specified group
 func (svc *orgTree) AssignGroupMembers(group id.ID, members ...id.ID) (err error) {
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+
+	return svc.assignGroupMembers(group, members...)
+}
+
+func (svc *orgTree) assignGroupMembers(group id.ID, members ...id.ID) (err error) {
 	if group.IsZero() {
 		return
 	}
@@ -438,6 +485,9 @@ func (svc *orgTree) RemoveGroupMembers(group id.ID, members ...id.ID) (err error
 	if svc == nil {
 		return
 	}
+
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
 
 	svc.logger.Debug("assigning group members", zap.Any("group", group.Value()), zap.Any("roles", id.StringifySlice(members...)))
 

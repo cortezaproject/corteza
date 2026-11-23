@@ -1,6 +1,7 @@
 package rbac
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -886,5 +887,52 @@ func checkInline(t *testing.T, node *groupNode, ii ...id.ID) {
 
 	for i, n := range nn {
 		require.Equal(t, ii[i], n.id)
+	}
+}
+
+// Requests edit the tree at once: every project made adds a group under the
+// same parent, and every permission check reads the branch of whoever asks.
+func TestOrgTreeHoldsEveryEditMadeAtOnce(t *testing.T) {
+	svc, err := testPrepState(t)
+	require.NoError(t, err)
+
+	const groups = 200
+	parent := id.MustNumID(1)
+	reader := id.MustNumID(102)
+
+	var wg sync.WaitGroup
+	for i := 0; i < groups; i++ {
+		wg.Add(2)
+		go func(i int) {
+			defer wg.Done()
+			group := id.MustNumID(uint64(10000 + i))
+			member := id.MustNumID(uint64(20000 + i))
+			require.NoError(t, svc.AddNode(group, "g", GroupNodePath{SelfID: parent}))
+			require.NoError(t, svc.AddGroupRole(group, id.MustNumID(uint64(30000+i))))
+			require.NoError(t, svc.AssignGroupMembers(group, member))
+		}(i)
+		go func() {
+			defer wg.Done()
+			_, _ = svc.MemberBranch(reader)
+			_ = svc.GroupMembers(parent)
+		}()
+	}
+	wg.Wait()
+
+	branch, err := svc.MemberBranch(reader)
+	require.NoError(t, err)
+	under := make(map[id.ID]bool, len(branch))
+	for _, n := range branch {
+		under[n.id] = true
+	}
+
+	for i := 0; i < groups; i++ {
+		group := id.MustNumID(uint64(10000 + i))
+		member := id.MustNumID(uint64(20000 + i))
+		require.True(t, under[group], "group %d is under its parent", i)
+		require.Equal(t, []id.ID{member}, svc.GroupMembers(group), "group %d keeps its member", i)
+		own, err := svc.MemberBranch(member)
+		require.NoError(t, err)
+		require.Equal(t, []id.ID{id.MustNumID(uint64(30000 + i))}, own[0].roles, "group %d keeps its role", i)
 	}
 }

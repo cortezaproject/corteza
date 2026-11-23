@@ -604,6 +604,9 @@ func (svc *service) CloneRulesByRoleID(ctx context.Context, fromRoleID uint64, t
 }
 
 func (svc *service) LogDebug(ctx context.Context) {
+	svc.orgTree.mu.RLock()
+	defer svc.orgTree.mu.RUnlock()
+
 	nodes := make([]map[string]any, 0, 4)
 	for _, n := range svc.orgTree.root.inline() {
 		nodes = append(nodes, n.format())
