@@ -53,6 +53,14 @@ vi.mock('@planetcrust/human-vue', async () => ({
   },
 }))
 
+vi.mock('@/components/transfer/ExportDialog.vue', () => ({
+  default: {
+    name: 'ExportDialog',
+    props: ['visible', 'kind', 'select', 'name'],
+    template: '<div />',
+  },
+}))
+
 import List from './List.vue'
 
 const Menu = {
@@ -169,6 +177,31 @@ describe('page tree actions', () => {
       ['corteza::compose:page/1/101', false],
       ['corteza::compose:page-layout/1/101/*', true],
     ])
+  })
+
+  it('offers export after the permissions and opens it on that page alone', async () => {
+    tree = [page('101', { handle: 'home', title: 'Home' })]
+    await mountList({ ...admin, slug: 'crm', canExportNamespace: true })
+
+    const items = menuFor('101')
+    expect(labels(items).slice(-2)).toEqual(['general.label.export', 'general.label.delete'])
+    items.find(i => i.label === 'general.label.export').command()
+    await flushPromises()
+
+    const dialog = wrapper.findComponent({ name: 'ExportDialog' })
+    expect(dialog.props()).toMatchObject({
+      visible: true,
+      kind: 'page',
+      select: ['page:crm/home'],
+      name: 'Home',
+    })
+  })
+
+  it('offers no export for a namespace of a project', async () => {
+    tree = [page('101')]
+    await mountList({ ...admin, canExportNamespace: true, projectID: '7' })
+
+    expect(labels(menuFor('101'))).not.toContain('general.label.export')
   })
 
   it('routes add sub-page to the create form with the parent', async () => {

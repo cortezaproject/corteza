@@ -2462,14 +2462,14 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/List.actions.test.js": {
-      "h": "692163ad53cc",
+      "h": "afd209ab0842",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Pages/Pages.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/List.vue": {
-      "h": "a6896f62e46f",
+      "h": "1594ede2bb98",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Pages/List.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/PageTreeBranch.vue": {
       "h": "ca95cde7eff0",

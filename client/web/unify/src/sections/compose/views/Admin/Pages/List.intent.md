@@ -26,6 +26,7 @@ restructure it: reorder siblings and re-parent pages by drag and drop.
 - Drag and drop is an indicator model, not SortableJS: `pageTreeDrop.js` (`projectDrop`, `dropPlan`, unit-tested) decides the target and `List.vue` drives the pointer. Rows stay put, the carried subtree fades in place, a card follows the pointer and one drop line shows — a row's middle band means into that row, first; between rows the depth comes from the card's left edge. One save on release, Escape cancels. Any page may be a parent, record pages included; the server has no rule against it.
 - A drop persists the full new structure: re-parented pages get their `selfID` updated first, then each level is reordered, recursively; afterwards both the tree and the flat page list are re-fetched so the sidebar reflects the change.
 - Create button gated by `canCreatePage`.
+- Row menu Export opens the export dialog on that page, offered where the namespace may be exported and is not a project's (`mayExportNamespace`).
 
 ## Routes
 

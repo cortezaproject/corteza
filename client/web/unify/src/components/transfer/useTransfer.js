@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { resourceSelector } from './transferKinds'
+import { exportSelector, resourceSelector } from './transferKinds'
 
 // The state a screen holds for the one import and the one export: whether
 // each dialog is open, and what the export was asked for and is titled by.
@@ -16,5 +16,12 @@ export function useTransfer() {
     exportOpen.value = true
   }
 
-  return { importOpen, exportOpen, exportSelect, exportName, openExport }
+  // Opens the export on one module, page or chart of a namespace
+  function openExportIn(kind, namespace, handle, name) {
+    exportSelect.value = [exportSelector(kind, handle, namespace?.slug || namespace?.namespaceID)]
+    exportName.value = name
+    exportOpen.value = true
+  }
+
+  return { importOpen, exportOpen, exportSelect, exportName, openExport, openExportIn }
 }

@@ -126,6 +126,13 @@
       />
     </template>
   </CDialog>
+
+  <ExportDialog
+    v-model:visible="exportOpen"
+    kind="page"
+    :select="exportSelect"
+    :name="exportName"
+  />
 </template>
 
 <script setup>
@@ -140,6 +147,9 @@ import {
 import { computed, inject, onMounted, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { mayExportNamespace } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import PageTreeDragLayer from './PageTreeDragLayer.vue'
 import PageTreeHidden from './PageTreeHidden.vue'
 import PageTreeMenu from './PageTreeMenu.vue'
@@ -156,6 +166,7 @@ const pageStore = usePageStore()
 const moduleStore = useModuleStore()
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
+const { exportOpen, exportSelect, exportName, openExportIn } = useTransfer()
 
 const props = defineProps({
   namespace: {
@@ -287,6 +298,20 @@ function actionItems(page) {
           }),
       })
     }
+  }
+
+  if (mayExportNamespace(props.namespace)) {
+    items.push({
+      label: t('general.label.export'),
+      icon: 'pi pi-download',
+      command: () =>
+        openExportIn(
+          'page',
+          props.namespace,
+          page.handle || page.pageID,
+          page.title || page.handle || page.pageID,
+        ),
+    })
   }
 
   if (page.canDeletePage) {
