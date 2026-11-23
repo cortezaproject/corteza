@@ -2737,9 +2737,9 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/index.js": {
-      "h": "05ca59fc49f5",
+      "h": "a7d12fe4c27c",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/home/today.js": {
       "h": "1c9e7e7b7f23",
@@ -2752,9 +2752,9 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "54aa12c4dad2",
+      "h": "357b2f6a3ee2",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/home/yourWork.js": {
       "h": "7d212a3303a1",

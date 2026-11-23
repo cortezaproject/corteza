@@ -45,8 +45,8 @@ instance up for someone who can, a once-only welcome for everyone else.
 
 - `index.js` — section registration: single `home` route at `/`, no gate (a
   user with no applications lands here), no sidebar; `/?chat=1`, where the
-  conversation used to open in the page, redirects to `/assistant`. The topbar hides the home button and the assistant button, which this page
-  makes redundant; the app selector (whose tile menu picks the person's home
+  conversation used to open in the page, redirects to `/assistant`. The topbar hides the home button, which would open this page; the
+  assistant button, the app selector (whose tile menu picks the person's home
   application and orders the list) and notifications stay.
 - `views/Home.vue` — the page (see `views/Home.intent.md`).
 - `builtinApps.js` — which applications are built in, keyed by URL, and for

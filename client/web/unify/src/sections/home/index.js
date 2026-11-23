@@ -23,10 +23,8 @@ export default {
   ],
   sidebar: null,
   topbar: {
-    // The home button would open this page, and the page is the assistant.
-    // The app selector stays: its menu picks a home application and orders
-    // the list.
+    // The home button would open this page. The app selector stays: its menu
+    // picks a home application and orders the list.
     hideHomeButton: true,
-    hideAgentSidebar: true,
   },
 }

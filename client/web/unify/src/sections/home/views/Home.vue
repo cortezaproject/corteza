@@ -384,8 +384,8 @@ async function ask(text = question.value) {
 
 // ── Recent conversations ─────────────────────────────────────
 // The person's newest conversations across the agents the drawer offers.
-// With the topbar's assistant button gone from Home, the page reads those
-// agents itself.
+// The page reads those agents itself, as the topbar's assistant button does;
+// whichever comes first fills the store.
 async function loadAgents() {
   if (agentStore.availableAgents.length) return
   try {
