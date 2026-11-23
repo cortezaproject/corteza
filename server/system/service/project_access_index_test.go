@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -175,4 +176,33 @@ func useProjectAccess(t *testing.T, s store.Storer) *projectAccessIndex {
 	projectaccess.SetLookup(x.lookup)
 	t.Cleanup(func() { projectaccess.SetLookup(nil) })
 	return x
+}
+
+// A membership written while a snapshot is being read is not in what was
+// read. The write forgets the snapshot, so the one read around it must not
+// be kept as the current one.
+func TestProjectAccessIndexDoesNotKeepASnapshotReadAcrossAWrite(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	root := &types.Project{ID: nextID(), Handle: "acc_race", Status: types.ProjectStatusDraft, CreatedAt: *now()}
+	require.NoError(t, store.CreateProject(ctx, s, root))
+
+	const first, late = 31, 32
+	require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: root.ID, UserID: first, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()}))
+
+	x := newProjectAccessIndex(s)
+	written := false
+	x.read = func(ctx context.Context) (*projectAccessSnapshot, error) {
+		snap, err := x.load(ctx)
+		if !written {
+			// another request adds a member once this one has read the rows
+			written = true
+			require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: root.ID, UserID: late, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()}))
+			x.forget()
+		}
+		return snap, err
+	}
+
+	_ = x.lookup(root.ID)
+	require.ElementsMatch(t, []uint64{first, late}, x.lookup(root.ID).Members, "the member added mid-read is there on the next check")
 }

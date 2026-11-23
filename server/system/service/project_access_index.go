@@ -26,6 +26,10 @@ type projectAccessIndex struct {
 	nss   map[uint64]uint64    // namespace → its project version, which does not change
 	alone map[uint64]time.Time // standalone namespace → when it was read as one
 	snap  *projectAccessSnapshot
+	gen   uint64 // how many times the snapshot was forgotten
+
+	// read loads a snapshot; load, unless a test stands in for it.
+	read func(context.Context) (*projectAccessSnapshot, error)
 }
 
 // projectAccessSnapshot is every live chain's people, by chain root, and every
@@ -302,22 +306,37 @@ func (x *projectAccessIndex) root(ctx context.Context, projectID uint64) (uint64
 // snapshot answers the current snapshot, reading a new one when there is none
 // or it is older than the TTL; nil when it cannot be read.
 func (x *projectAccessIndex) snapshot() *projectAccessSnapshot {
-	x.mu.Lock()
-	snap := x.snap
-	x.mu.Unlock()
-	if snap != nil && time.Since(snap.at) < x.ttl {
-		return snap
+	read := x.read
+	if read == nil {
+		read = x.load
 	}
 
-	snap, err := x.load(context.Background())
-	if err != nil {
-		return nil
-	}
+	// A write that lands while the rows are being read forgets the snapshot,
+	// and what was read may not hold it: such a read is done again rather
+	// than kept, a few times at most.
+	for attempt := 0; ; attempt++ {
+		x.mu.Lock()
+		snap, gen := x.snap, x.gen
+		x.mu.Unlock()
+		if snap != nil && time.Since(snap.at) < x.ttl {
+			return snap
+		}
 
-	x.mu.Lock()
-	x.snap = snap
-	x.mu.Unlock()
-	return snap
+		snap, err := read(context.Background())
+		if err != nil {
+			return nil
+		}
+
+		x.mu.Lock()
+		current := x.gen == gen
+		if current {
+			x.snap = snap
+		}
+		x.mu.Unlock()
+		if current || attempt == 2 {
+			return snap
+		}
+	}
 }
 
 // load reads every live chain's members and the roles they hold, every
@@ -449,6 +468,7 @@ func (x *projectAccessIndex) forget() {
 	}
 	x.mu.Lock()
 	x.snap = nil
+	x.gen++
 	x.mu.Unlock()
 }
 
