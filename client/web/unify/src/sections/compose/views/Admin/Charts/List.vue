@@ -121,11 +121,20 @@
         </div>
       </div>
     </CDialog>
+    <ExportDialog
+      v-model:visible="exportOpen"
+      kind="chart"
+      :select="exportSelect"
+      :name="exportName"
+    />
   </CViewContainer>
 </template>
 
 <script setup>
 import ItemTile from '@/components/ItemTile.vue'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { mayExportNamespace } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import {
   changedAtText,
   changedAtField,
@@ -152,6 +161,7 @@ const router = useRouter()
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
+const { exportOpen, exportSelect, exportName, openExportIn } = useTransfer()
 const $toast = inject('$toast')
 const $ComposeAPI = inject('$ComposeAPI')
 const chartStore = useChartStore()
@@ -247,11 +257,17 @@ function getActionsMenuItems(chart) {
     })
   }
 
-  if (props.namespace?.canExportCharts) {
+  if (mayExportNamespace(props.namespace)) {
     items.push({
       label: t('general.label.export'),
       icon: 'pi pi-download',
-      command: () => exportChart(chart),
+      command: () =>
+        openExportIn(
+          'chart',
+          props.namespace,
+          chart.handle || chart.chartID,
+          chart.name || chart.handle || chart.chartID,
+        ),
     })
   }
 
@@ -286,18 +302,6 @@ async function handleDelete(chart) {
     console.error('Failed to delete chart:', e)
     $toast.toastErrorHandler(t('notification.chart.deleteFailed'))(e)
   }
-}
-
-function exportChart(chart) {
-  const blob = new Blob([JSON.stringify({ type: 'chart', list: [chart] }, null, 2)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${chart.handle || chart.name || 'chart'}-export.json`
-  a.click()
-  URL.revokeObjectURL(url)
 }
 
 function exportAllCharts() {

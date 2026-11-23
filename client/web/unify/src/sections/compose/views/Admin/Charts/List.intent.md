@@ -22,8 +22,8 @@ choosing its category; manage export, permissions, and deletion from the list.
 
 - Paginated, searchable, sortable table (name/handle/changedAt) scoped to the namespace; rows open the editor only when the chart is updatable or deletable. `changedAt` is the shared last column and sorts by COALESCE(deletedAt, updatedAt, createdAt).
 - Create opens a category picker dialog (generic, funnel, gauge, radar, custom) and forwards the choice as `?category` to the create route.
-- Export as JSON: per-chart from the row menu or all listed charts, gated by namespace `canExportCharts`; wildcard permissions button gated by `compose/` `grant`.
-- Row menu: permissions (per-chart `canGrant`), export, delete (confirm + store delete + list refetch).
+- Export all listed charts as JSON, gated by namespace `canExportCharts`; wildcard permissions button gated by `compose/` `grant`.
+- Row menu: permissions (per-chart `canGrant`), export (the export dialog on that chart, offered where the namespace may be exported and is not a project's: `mayExportNamespace`), delete (confirm + store delete + list refetch).
 
 ## Routes
 

@@ -132,6 +132,12 @@
       @confirm="consequences.onConfirm"
       @discard="consequences.onDiscard"
     />
+    <ExportDialog
+      v-model:visible="exportOpen"
+      kind="module"
+      :select="exportSelect"
+      :name="exportName"
+    />
   </CViewContainer>
 </template>
 
@@ -150,6 +156,9 @@ import {
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import ExportDialog from '@/components/transfer/ExportDialog.vue'
+import { mayExportNamespace } from '@/components/transfer/transferKinds'
+import { useTransfer } from '@/components/transfer/useTransfer'
 import ModuleImporter from '@/sections/compose/components/Modules/ModuleImporter.vue'
 import { consequenceUseLink } from '@/sections/project/config/consequenceLinks'
 
@@ -175,6 +184,7 @@ const router = useRouter()
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
+const { exportOpen, exportSelect, exportName, openExportIn } = useTransfer()
 const $toast = inject('$toast')
 const $ComposeAPI = inject('$ComposeAPI')
 const moduleStore = useModuleStore()
@@ -306,11 +316,17 @@ function getActionsMenuItems(module) {
     )
   }
 
-  if (props.namespace?.canExportModules) {
+  if (mayExportNamespace(props.namespace)) {
     items.push({
       label: t('general.label.export'),
       icon: 'pi pi-download',
-      command: () => exportModule(module),
+      command: () =>
+        openExportIn(
+          'module',
+          props.namespace,
+          module.handle || module.moduleID,
+          module.name || module.handle || module.moduleID,
+        ),
     })
   }
 
@@ -376,18 +392,6 @@ async function handleDelete(module, confirmConsequences) {
     console.error('Failed to delete module:', e)
     $toast.toastErrorHandler(t('notification.module.deleteFailed'))(e)
   }
-}
-
-function exportModule(module) {
-  const blob = new Blob([JSON.stringify({ type: 'module', list: [module] }, null, 2)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${module.handle || module.name || 'module'}-export.json`
-  a.click()
-  URL.revokeObjectURL(url)
 }
 
 function exportAllModules() {

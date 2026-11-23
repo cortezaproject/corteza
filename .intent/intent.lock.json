@@ -2376,10 +2376,15 @@
       "doc": "client/web/unify/src/sections/compose/views/Admin/Charts/Edit.intent.md",
       "t": "2026-10-29"
     },
+    "client/web/unify/src/sections/compose/views/Admin/Charts/List.actions.test.js": {
+      "h": "f742d9345ab1",
+      "doc": "client/web/unify/src/sections/compose/views/Admin/Charts/Charts.intent.md",
+      "t": "2026-11-23"
+    },
     "client/web/unify/src/sections/compose/views/Admin/Charts/List.vue": {
-      "h": "f521d8c3be01",
+      "h": "e8d803ae65db",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Charts/List.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.field-lock.test.js": {
       "h": "a6336993926c",
@@ -2407,14 +2412,14 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/List.permissions.test.js": {
-      "h": "253f80db39cf",
+      "h": "d59f479ba48b",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/Modules.intent.md",
-      "t": "2026-10-30"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/List.vue": {
-      "h": "25af069ac052",
+      "h": "22a5dc6d184f",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/List.intent.md",
-      "t": "2026-11-02"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Records/Create.vue": {
       "h": "851a90d23081",

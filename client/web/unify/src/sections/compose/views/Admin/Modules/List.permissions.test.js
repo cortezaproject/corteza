@@ -69,6 +69,14 @@ vi.mock('@/sections/compose/components/Modules/ModuleImporter.vue', () => ({
   default: { template: '<div />' },
 }))
 
+vi.mock('@/components/transfer/ExportDialog.vue', () => ({
+  default: {
+    name: 'ExportDialog',
+    props: ['visible', 'kind', 'select', 'name'],
+    template: '<div />',
+  },
+}))
+
 import { components } from '@planetcrust/human-vue'
 import List from './List.vue'
 
@@ -79,9 +87,9 @@ const module = { moduleID: 'M1', name: 'Leads', canGrant: true }
 
 let wrapper
 
-async function mountList() {
+async function mountList(ns = namespace) {
   wrapper = mount(List, {
-    props: { namespace },
+    props: { namespace: ns },
     global: {
       components: { Menu },
       stubs: { teleport: true, Teleport: true, Button: true, Tag: true },
@@ -156,5 +164,32 @@ describe('Module list permissions', () => {
       target: 'Leads',
       allSpecific: true,
     })
+  })
+
+  it('opens the export dialog on the one module from its row', async () => {
+    await mountList({ ...namespace, slug: 'crm', canExportNamespace: true })
+    const items = wrapper.findComponent(CResourceList).props('actionItems')({
+      ...module,
+      handle: 'leads',
+    })
+    items.find(i => i.label === 'general.label.export').command()
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'ExportDialog' }).props()).toMatchObject({
+      visible: true,
+      kind: 'module',
+      select: ['module:crm/leads'],
+      name: 'Leads',
+    })
+  })
+
+  it('offers no export from the row for a namespace of a project', async () => {
+    await mountList({ ...namespace, canExportNamespace: true, projectID: '7' })
+    const labels = wrapper
+      .findComponent(CResourceList)
+      .props('actionItems')(module)
+      .map(i => i.label)
+
+    expect(labels).not.toContain('general.label.export')
   })
 })
