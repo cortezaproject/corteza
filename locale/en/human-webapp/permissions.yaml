@@ -925,6 +925,7 @@ resources:
       label: Projects
       operations:
         build:
+          specific: Build in a draft of project "{target}"
           title: Build in any project draft
         delete:
           specific: Delete project "{target}"
@@ -934,11 +935,13 @@ resources:
             specific: Manage members of project "{target}"
             title: Manage members of any project
         publish:
+          specific: Publish a revision of project "{target}"
           title: Publish a revision of any project
         read:
           specific: Read project "{target}"
           title: Read any project
         revise:
+          specific: Create a revision of project "{target}"
           title: Create a revision of any project
         update:
           specific: Update project "{target}"
