@@ -2607,6 +2607,14 @@ function handleCloneRecord(record) {
   }
 }
 
+// What a record with nothing in its columns is called: its module and the
+// tail of its ID, "Ticket …4012".
+function untitledRecordLabel(record) {
+  const module = recordListModule.value?.name || recordListModule.value?.handle
+  if (!module) return t('reminder.recordPageLink')
+  return `${module} …${String(record.recordID).slice(-4)}`
+}
+
 function createReminder(record) {
   if (!record?.recordID) return
 
@@ -2626,7 +2634,7 @@ function createReminder(record) {
   if (recordPageID.value) {
     payload.link = {
       name: 'page.record',
-      label: title || t('reminder.recordPageLink'),
+      label: title || untitledRecordLabel(record),
       params: {
         slug: props.namespace.slug || props.namespace.namespaceID,
         pageID: recordPageID.value,

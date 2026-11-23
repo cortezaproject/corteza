@@ -108,6 +108,7 @@ import RecordListBlock from './RecordListBlock.vue'
 
 const deals = new compose.Module({
   moduleID: '100',
+  name: 'Deals',
   namespaceID: '900',
   fields: [
     { fieldID: '501', name: 'name', kind: 'String', label: 'Name', canReadRecordValue: true },
@@ -471,6 +472,16 @@ describe('RecordListBlock reminders', () => {
       label: 'Big deal',
       params: { pageID: 'P9' },
     })
+  })
+
+  it('names the link of a record with empty columns after its module and ID', async () => {
+    spies.pages = [{ pageID: 'P9', moduleID: '100' }]
+    const w = mountList()
+    await flushPromises()
+    const state = w.vm.$.setupState
+    state.createReminder({ recordID: '5550004012', values: {} })
+    const { link } = spies.startCreate.mock.calls[0][0].payload
+    expect(link.label).toBe('Deals …4012')
   })
 
   it('reads columns stored as objects too', async () => {
