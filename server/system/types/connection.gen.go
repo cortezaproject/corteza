@@ -41,10 +41,16 @@ type (
 	}
 
 	ConnectionMeta struct {
-		Short       string   `json:"short"`
-		Description string   `json:"description"`
-		Icon        string   `json:"icon"`
-		Tags        []string `json:"tags"`
+		Short       string           `json:"short"`
+		Description string           `json:"description"`
+		Icon        string           `json:"icon"`
+		Tags        []string         `json:"tags"`
+		Setup       *ConnectionSetup `json:"setup,omitempty"`
+	}
+
+	ConnectionSetup struct {
+		Credentials string `json:"credentials,omitempty"`
+		Webhooks    string `json:"webhooks,omitempty"`
 	}
 
 	ConnectionService struct {
@@ -352,6 +358,10 @@ func (r ConnectionMeta) Clone() *ConnectionMeta {
 		copy(dup.Tags, r.Tags)
 	}
 
+	if r.Setup != nil {
+		dup.Setup = r.Setup.Clone()
+	}
+
 	return &dup
 }
 
@@ -376,11 +386,44 @@ func (r ConnectionMeta) Diff(cmp *ConnectionMeta) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "tags", Old: []any{cmp.Tags}, New: []any{r.Tags}})
 	}
 
+	if (r.Setup == nil) != (cmp.Setup == nil) {
+		out = append(out, &revisions.Change{Key: "setup", Old: []any{cmp.Setup}, New: []any{r.Setup}})
+	} else if r.Setup != nil {
+		for _, c := range r.Setup.Diff(cmp.Setup) {
+			c.Key = "setup." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	return out
 }
 
 func (r *ConnectionMeta) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ConnectionMeta) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ConnectionSetup) Clone() *ConnectionSetup {
+	dup := r
+	return &dup
+}
+
+func (r ConnectionSetup) Diff(cmp *ConnectionSetup) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ConnectionSetup{}
+	}
+	if r.Credentials != cmp.Credentials {
+		out = append(out, &revisions.Change{Key: "credentials", Old: []any{cmp.Credentials}, New: []any{r.Credentials}})
+	}
+
+	if r.Webhooks != cmp.Webhooks {
+		out = append(out, &revisions.Change{Key: "webhooks", Old: []any{cmp.Webhooks}, New: []any{r.Webhooks}})
+	}
+
+	return out
+}
+
+func (r *ConnectionSetup) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ConnectionSetup) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ConnectionService) Clone() *ConnectionService {
 	dup := r

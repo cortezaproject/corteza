@@ -498,7 +498,11 @@
   "short": "string",
   "description": "string",
   "icon": "string",
-  "tags": "string"
+  "tags": "string",
+  "setup": {
+  "credentials": "string",
+  "webhooks": "string"
+}
 },
   "service": {
   "baseURL": {

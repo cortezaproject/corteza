@@ -135,6 +135,7 @@ func catalogConnectionToLocal(conn *appstore.Connection) *types.Connection {
 			Description: conn.Meta.Description,
 			Icon:        conn.Meta.Icon,
 			Tags:        conn.Meta.Tags,
+			Setup:       catalogSetup(conn.Setup),
 		},
 	}
 	if conn.Service != nil {
@@ -148,6 +149,15 @@ func catalogConnectionToLocal(conn *appstore.Connection) *types.Connection {
 		copyCatalogJSON(conn.Resources, &c.Resources)
 	}
 	return c
+}
+
+// catalogSetup is the app store's setup guidance as a connector keeps it; nil
+// when the app store sends none.
+func catalogSetup(s *appstore.Setup) *types.ConnectionSetup {
+	if s == nil || (s.Credentials == "" && s.Webhooks == "") {
+		return nil
+	}
+	return &types.ConnectionSetup{Credentials: s.Credentials, Webhooks: s.Webhooks}
 }
 
 func Connection() *connection {
@@ -690,6 +700,10 @@ func applyCatalogRefresh(conn, fresh *types.Connection) bool {
 		conn.Service.AuthOptions = fresh.Service.AuthOptions
 		changed = true
 	}
+	if jsonDiffers(conn.Meta.Setup, fresh.Meta.Setup) {
+		conn.Meta.Setup = fresh.Meta.Setup
+		changed = true
+	}
 	return changed
 }
 
@@ -701,7 +715,8 @@ func applyCatalogRefresh(conn, fresh *types.Connection) bool {
 func catalogDiffers(conn, fresh *types.Connection) bool {
 	return jsonDiffers(conn.Operations, fresh.Operations) ||
 		jsonDiffers(conn.Resources, fresh.Resources) ||
-		jsonDiffers(conn.Service.AuthOptions, fresh.Service.AuthOptions)
+		jsonDiffers(conn.Service.AuthOptions, fresh.Service.AuthOptions) ||
+		jsonDiffers(conn.Meta.Setup, fresh.Meta.Setup)
 }
 
 // jsonDiffers reports whether a and b differ by their JSON encoding. Unlike
@@ -928,6 +943,7 @@ func (svc *connection) createImported(ctx context.Context, catalogConn *appstore
 			Description: catalogConn.Meta.Description,
 			Icon:        catalogConn.Meta.Icon,
 			Tags:        catalogConn.Meta.Tags,
+			Setup:       catalogSetup(catalogConn.Setup),
 		},
 	}
 
@@ -1218,6 +1234,12 @@ func (svc *connection) deriveParams(c *types.Connection) {
 	}
 
 	c.DerivedParams = params
+}
+
+// DeriveConnectionParams fills c's derived params: the values its templates
+// and service params take.
+func DeriveConnectionParams(c *types.Connection) {
+	(&connection{}).deriveParams(c)
 }
 
 func joinScope(ss []string) string {

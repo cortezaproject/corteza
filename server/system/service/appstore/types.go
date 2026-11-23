@@ -23,6 +23,14 @@ type Connection struct {
 	Service    interface{} `json:"service"`
 	Operations interface{} `json:"operations"`
 	Resources  interface{} `json:"resources"`
+	Setup      *Setup      `json:"setup,omitempty"`
+}
+
+// Setup is what a person does at the provider before the connection works, in
+// the connector page's own markdown.
+type Setup struct {
+	Credentials string `json:"credentials,omitempty"`
+	Webhooks    string `json:"webhooks,omitempty"`
 }
 
 type Meta struct {

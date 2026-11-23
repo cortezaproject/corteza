@@ -10,6 +10,12 @@ _connectionDefs: {
 				{ name: "Description", type: "string", json: "description" },
 				{ name: "Icon", type: "string", json: "icon" },
 				{ name: "Tags", slice: true, type: "string", json: "tags" },
+				// What a person does at the provider before the connection works, as the app store words it.
+				{ name: "Setup", ptr: true, type: _connectionDefs.ConnectionSetup, json: "setup,omitempty" },
+			]}
+			ConnectionSetup: { name: "ConnectionSetup", fields: [
+				{ name: "Credentials", type: "string", json: "credentials,omitempty" },
+				{ name: "Webhooks", type: "string", json: "webhooks,omitempty" },
 			]}
 			ConnectionService: { name: "ConnectionService", fields: [
 				{ name: "BaseURL", type: _connectionDefs.ConnectionTemplate, json: "baseURL" },
