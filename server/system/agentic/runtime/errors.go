@@ -15,6 +15,15 @@ func errAgentNotFound(id uint64) error {
 	)
 }
 
+// errNoInput refuses a run that asks nothing and approves nothing: its
+// context would be dropped and the agent would answer to no question.
+func errNoInput(id uint64) error {
+	return errors.New(errors.KindInvalidData, "The run has no input. Send what the agent should answer or do.",
+		errors.Meta("code", "no_input"),
+		errors.Meta("agentID", id),
+	)
+}
+
 func errAgentDisabled(id uint64) error {
 	return errors.New(errors.KindUnauthenticated, "agent is disabled",
 		errors.Meta("code", "agent_disabled"),

@@ -188,6 +188,15 @@ func TestRun_AgentDisabled(t *testing.T) {
 	assert.Equal(t, "agent_disabled", errorCode(err))
 }
 
+// A run that asks nothing and approves nothing is refused: the context it
+// carries would be dropped and the agent would answer to no question.
+func TestRun_WithoutInputIsRefused(t *testing.T) {
+	rt := newRuntime(&mockRegistry{agent: activeAgent()}, nil, nil)
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ExecContext: map[string]any{"page": "home"}})
+	require.Error(t, err)
+	assert.Equal(t, "no_input", errorCode(err))
+}
+
 type runAccessFunc func(*types.Agent) bool
 
 func (f runAccessFunc) CanRunAgent(_ context.Context, a *types.Agent) bool { return f(a) }
