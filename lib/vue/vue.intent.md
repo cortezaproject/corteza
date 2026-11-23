@@ -39,7 +39,9 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   above the cards and level with the rail; a card jumped to lands below the
   toolbar whatever its height, and the section in view has its title in the
   primary colour on both the rail and its card. Each section is a
-  `CEditorSection`: a `CPanel` that also registers its rail entry. Given `views`, the rail adds
+  `CEditorSection`: a `CPanel` that also registers its rail entry; a
+  `CEditorSectionAnchor` lists any other block (a grid's rows) the same way,
+  with its title, icon and rail heading. Given `views`, the rail adds
   an Operate group under the sections' Configure group, each entry swapping
   the cards and toolbar for its `view-<id>` slot (`v-model:view`, null for
   the sections). The rail then always shows: from a 1000px stack the rail

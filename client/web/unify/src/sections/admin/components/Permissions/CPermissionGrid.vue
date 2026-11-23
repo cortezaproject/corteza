@@ -83,13 +83,16 @@
       </div>
 
       <CEditorSectionAnchor
-        v-for="type in canGrant ? sortedTypes : []"
-        :id="type"
-        :key="type"
-        :title="getTranslation(type)"
+        v-for="card in canGrant ? cards : []"
+        :id="card.type"
+        :key="card.type"
+        :title="cardTitle(card)"
+        :icon="cardIcon(card)"
+        :group="card.group ? $t(groupLabelKey(card.group)) : ''"
         v-slot="{ current }"
         class="shrink-0 bg-surface border border-surface rounded-xl transition-opacity"
         :class="{ 'opacity-60 pointer-events-none': reloading }"
+        :data-permission-card="card.short"
       >
         <!-- Resource type: stays under the role bar while its rows scroll by,
              drawn as the card's own rounded top over the card's edge, with the
@@ -99,70 +102,85 @@
           data-permission-type-heading
         >
           <div
-            class="flex items-center gap-2 px-4 py-3 bg-surface border border-surface rounded-t-xl"
+            class="flex items-center gap-3 px-4 py-3 bg-surface border border-surface rounded-t-xl"
           >
+            <span
+              v-if="cardIcon(card)"
+              class="w-8 h-8 rounded-md grid place-items-center shrink-0 text-sm bg-emphasis text-muted-color"
+              data-permission-card-icon
+            >
+              <i :class="cardIcon(card)" />
+            </span>
             <span
               class="text-base font-semibold transition-colors"
               :class="current ? 'text-primary' : 'text-color'"
               :data-current="current || undefined"
             >
-              {{ getTranslation(type) }}
+              {{ cardTitle(card) }}
             </span>
             <span class="text-xs text-muted-color tabular-nums">
-              {{ permissions[type].ops.length }}
+              {{ card.rows.length }}
             </span>
           </div>
         </div>
 
-        <!-- Operation rows -->
-        <div
-          v-for="operation in permissions[type].ops"
-          :key="`${type}-${operation}`"
-          class="flex border-b border-surface last:border-b-0 last:rounded-b-xl hover:bg-emphasis transition-colors"
-        >
+        <template v-for="(row, index) in card.rows" :key="`${row.op}@${row.any}`">
+          <!-- Band: the type's create and list rows, then its own -->
           <div
-            class="w-96 shrink-0 px-4 py-2.5 flex items-center text-sm text-color"
-            :title="getTranslation(type, operation)"
+            v-if="row.band && (index === 0 || card.rows[index - 1].band !== row.band)"
+            class="px-4 py-1.5 bg-emphasis border-b border-surface text-xs font-semibold uppercase tracking-wide text-muted-color"
+            :data-permission-band="row.band"
           >
-            {{ getTranslation(type, operation) }}
+            {{ bandTitle(card, row.band) }}
           </div>
-          <div class="flex">
-            <div
-              v-for="role in roles"
-              :key="role.ID"
-              class="w-48 flex items-center justify-center border-s border-surface py-2.5 text-lg"
-              :class="{
-                'cursor-pointer hover:bg-highlight': isEditable(role),
-                'cursor-not-allowed bg-emphasis': !isEditable(role),
-                'bg-amber-500/15': checkChange(role.ID, permissions[type].any, operation),
-              }"
-              :title="
-                getRuleTooltip(
-                  ruleAccess(role.ID, permissions[type].any, operation) === 'unknown-context',
-                  !!role.userID,
-                )
-              "
-              @click="
-                isEditable(role) ? ruleChange(role.ID, permissions[type].any, operation) : undefined
-              "
-            >
-              <i
-                v-if="ruleAccess(role.ID, permissions[type].any, operation) === 'unknown-context'"
-                class="pi pi-question text-muted-color"
-              />
-              <i
-                v-else-if="ruleAccess(role.ID, permissions[type].any, operation) === 'allow'"
-                class="pi pi-check text-green-500"
-              />
-              <i
-                v-else-if="ruleAccess(role.ID, permissions[type].any, operation) === 'deny'"
-                class="pi pi-times text-red-500"
-              />
-            </div>
 
-            <div v-if="roles.length < 8" class="w-32 border-s border-surface" />
+          <!-- Operation row -->
+          <div
+            class="flex border-b border-surface last:border-b-0 last:rounded-b-xl hover:bg-emphasis transition-colors"
+            :data-permission-row="row.op"
+          >
+            <div
+              class="w-96 shrink-0 px-4 py-2.5 flex items-center text-sm text-color"
+              :title="operationTitle(row)"
+            >
+              {{ operationTitle(row) }}
+            </div>
+            <div class="flex">
+              <div
+                v-for="role in roles"
+                :key="role.ID"
+                class="w-48 flex items-center justify-center border-s border-surface py-2.5 text-lg"
+                :class="{
+                  'cursor-pointer hover:bg-highlight': isEditable(role),
+                  'cursor-not-allowed bg-emphasis': !isEditable(role),
+                  'bg-amber-500/15': checkChange(role.ID, row.any, row.op),
+                }"
+                :title="
+                  getRuleTooltip(
+                    ruleAccess(role.ID, row.any, row.op) === 'unknown-context',
+                    !!role.userID,
+                  )
+                "
+                @click="isEditable(role) ? ruleChange(role.ID, row.any, row.op) : undefined"
+              >
+                <i
+                  v-if="ruleAccess(role.ID, row.any, row.op) === 'unknown-context'"
+                  class="pi pi-question text-muted-color"
+                />
+                <i
+                  v-else-if="ruleAccess(role.ID, row.any, row.op) === 'allow'"
+                  class="pi pi-check text-green-500"
+                />
+                <i
+                  v-else-if="ruleAccess(role.ID, row.any, row.op) === 'deny'"
+                  class="pi pi-times text-red-500"
+                />
+              </div>
+
+              <div v-if="roles.length < 8" class="w-32 border-s border-surface" />
+            </div>
           </div>
-        </div>
+        </template>
       </CEditorSectionAnchor>
     </CEditorSections>
 
@@ -255,8 +273,8 @@
 <script setup>
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { components, useUnsavedGuard } from '@planetcrust/human-vue'
-import { kebabCase } from 'lodash-es'
+import { components, resourceKind, useUnsavedGuard } from '@planetcrust/human-vue'
+import { groupLabelKey, permissionCards } from './permissionGroups'
 
 const {
   CEditorSectionAnchor,
@@ -317,7 +335,8 @@ const modeOptions = [
 ]
 
 // Computed
-const sortedTypes = computed(() => Object.keys(permissions.value).sort())
+// The part's cards, grouped and ordered for the rail (permissionGroups.js).
+const cards = computed(() => permissionCards(props.component, permissions.value))
 
 const addEnabled = computed(() => {
   const { mode, selectedRole, selectedRoles, userID } = add.value
@@ -452,14 +471,38 @@ function humanize(str) {
     .replace(/^./, m => m.toUpperCase())
 }
 
-function getTranslation(resource, operation = '') {
-  const key = kebabCase(resource.split(':')[3]) || 'component'
-  if (operation) {
-    const i18nKey = `permissions.resources.${props.component}.${key}.operations.${operation}.title`
-    return te(i18nKey) ? t(i18nKey) : humanize(operation)
+// A type's name, or a card of operations' own (Messaging).
+function typeTitle(short) {
+  const key = `permissions.resources.${props.component}.${short}.label`
+  return te(key) ? t(key) : humanize(short)
+}
+
+function cardTitle(card) {
+  if (card.operations) return t(`permissions.ui.cards.${card.short}`)
+  return typeTitle(card.short)
+}
+
+const cardIcon = card => resourceKind(card.kind)?.icon || ''
+
+// The row's label, read under the type it belongs to: the component's for a
+// create or list row drawn in a type's card.
+function operationTitle({ source, op }) {
+  const key = `permissions.resources.${props.component}.${source}.operations.${op}.title`
+  return te(key) ? t(key) : humanize(op)
+}
+
+// A band's heading: the plural (`items`, else the card's name) over the
+// type's create and list rows, the singular (`item`) over its own.
+function bandTitle(card, band) {
+  const base = `permissions.resources.${props.component}.${card.short}`
+  if (band === 'component') {
+    const label = te(`${base}.items`) ? t(`${base}.items`) : cardTitle(card)
+    return t('permissions.ui.bands.component', { label })
   }
-  const i18nKey = `permissions.resources.${props.component}.${key}.label`
-  return te(i18nKey) ? t(i18nKey) : humanize(key)
+  const item = `${base}.item`
+  return te(item)
+    ? t('permissions.ui.bands.each', { item: t(item) })
+    : t('permissions.ui.bands.each-one')
 }
 
 // A role that has been deleted or archived is no longer part of anyone's

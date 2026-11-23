@@ -56,6 +56,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-21"
     },
+    "client/web/unify/e2e/sections/admin/admin-nav.spec.ts": {
+      "h": "4ef59e7a05fc",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-23"
+    },
     "client/web/unify/e2e/sections/admin/application-custom.spec.ts": {
       "h": "8f1144022baa",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -617,14 +622,24 @@
       "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/components/Permissions/CPermissionGrid.cells.test.js": {
-      "h": "5dea2d0eb149",
+      "h": "5c4d56a602df",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/admin/components/Permissions/CPermissionGrid.vue": {
-      "h": "0fbfef95261e",
+      "h": "c81da9663f8e",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-23"
+    },
+    "client/web/unify/src/sections/admin/components/Permissions/permissionGroups.js": {
+      "h": "bbb3b5c0b161",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-11-23"
+    },
+    "client/web/unify/src/sections/admin/components/Permissions/permissionGroups.test.js": {
+      "h": "644d429b0c56",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-11-23"
     },
     "client/web/unify/src/sections/admin/components/Role/RoleMembers.vue": {
       "h": "4a70461ce51d",
@@ -5087,12 +5102,12 @@
       "t": "2026-10-28"
     },
     "lib/vue/src/components/editor/CEditorSectionAnchor.vue": {
-      "h": "c42d25ec7848",
+      "h": "eea014bf65c8",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-11-23"
     },
     "lib/vue/src/components/editor/CEditorSections.test.ts": {
-      "h": "2f16e4bd5d8f",
+      "h": "2497f822ffe1",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-11-23"
     },
@@ -7076,10 +7091,15 @@
       "doc": "lib/vue/src/utils/utils.intent.md",
       "t": "2026-11-18"
     },
-    "lib/vue/src/utils/resourceKinds.ts": {
-      "h": "37ab10f1bb41",
+    "lib/vue/src/utils/resourceKinds.test.ts": {
+      "h": "5cddd769e112",
       "doc": "lib/vue/src/utils/utils.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-23"
+    },
+    "lib/vue/src/utils/resourceKinds.ts": {
+      "h": "b2a415fbb431",
+      "doc": "lib/vue/src/utils/utils.intent.md",
+      "t": "2026-11-23"
     },
     "lib/vue/src/utils/resourceSubject.ts": {
       "h": "19dc7693e12d",

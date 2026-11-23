@@ -29,6 +29,7 @@ vi.mock('@planetcrust/human-vue', () => ({
       template: '<span>{{ label }}</span>',
     },
   },
+  resourceKind: () => undefined,
   useUnsavedGuard: options => {
     guard = options
     return { markSaved: () => {} }

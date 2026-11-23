@@ -43,6 +43,24 @@ describe('resourceKind', () => {
     expect(resourceKind('corteza::system:settings')).toBe(RESOURCE_KINDS['console:settings'])
   })
 
+  it('shows chatbot session steps and handoffs as sessions, and submissions as compliance', () => {
+    for (const type of ['chatbot-session-step', 'chatbot-session-handoff'])
+      expect(resourceKind(`corteza::system:${type}/*`), type).toBe(
+        RESOURCE_KINDS['system:chatbot-session'],
+      )
+    expect(resourceKind('corteza::system:project-submission/*')).toBe(
+      RESOURCE_KINDS['console:compliance'],
+    )
+  })
+
+  it('draws tenants as a building, among access', () => {
+    expect(resourceKind('corteza::system:tenant/*')).toEqual({
+      icon: 'pi pi-building',
+      concern: 'access',
+      hue: 'fuchsia',
+    })
+  })
+
   it('holds console destinations that list no resource', () => {
     expect(resourceKind('console:permissions')).toEqual({
       icon: 'pi pi-lock',

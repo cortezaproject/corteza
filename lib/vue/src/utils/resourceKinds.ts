@@ -60,6 +60,7 @@ export const RESOURCE_KINDS = {
   'system:user-group': kind('pi-users', 'access'),
   'system:role': kind('pi-id-card', 'access'),
   'system:auth-client': kind('pi-key', 'access'),
+  'system:tenant': kind('pi-building', 'access'),
 
   'system:connection': kind('pi-link', 'data'),
   'system:dal-connection': kind('pi-server', 'data'),
@@ -132,6 +133,9 @@ const ALIASES: Record<string, ResourceKindType> = {
   'system:project-privacy': 'system:project',
   'system:project-review': 'system:project',
   'system:project-task': 'system:project',
+  'system:chatbot-session-step': 'system:chatbot-session',
+  'system:chatbot-session-handoff': 'system:chatbot-session',
+  'system:project-submission': 'console:compliance',
 }
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)

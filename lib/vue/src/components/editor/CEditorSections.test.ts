@@ -310,6 +310,32 @@ describe('CEditorSections', () => {
     expect(current(w)).toBe('user')
   })
 
+  it('heads anchor blocks in the rail with the group each names', async () => {
+    const blocks: [string, string][] = [
+      ['system', 'Platform'],
+      ['user', 'Access'],
+      ['role', 'Access'],
+    ]
+    const Anchors = defineComponent({
+      setup() {
+        return () =>
+          h(CEditorSections, null, () =>
+            blocks.map(([id, group]) =>
+              h(CEditorSectionAnchor, { key: id, id, title: id, group, icon: `pi pi-${id}` }),
+            ),
+          )
+      },
+    })
+    const w = mount(Anchors, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    expect(w.findAll('[data-editor-sections-group]').map(g => g.text())).toEqual([
+      'Platform',
+      'Access',
+    ])
+    expect(w.find('[data-editor-sections-item="role"] i').classes()).toContain('pi-role')
+  })
+
   it('tells an anchor block whether it is current', async () => {
     const Anchors = defineComponent({
       setup() {

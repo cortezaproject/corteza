@@ -211,6 +211,38 @@ test('on a wide screen the Permissions header spans the list column, over the gr
     .toBe(true)
 })
 
+test('System permissions group their types, each with its icon and its own create and list rows', async ({
+  page,
+}) => {
+  // The rail shows from ~1550px wide.
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/admin/permissions/system')
+  const rail = page.locator('[data-editor-sections-rail]')
+  await expect(rail).toBeVisible({ timeout: 30000 })
+  await expect(rail.locator('[data-editor-sections-group]')).toHaveText([
+    'Platform',
+    'Access',
+    'AI',
+    'Data',
+    'Automation',
+    'Interfaces',
+    'Projects',
+  ])
+  const items = rail.locator('[data-editor-sections-item]')
+  await expect(items.first()).toHaveText('General')
+  expect(await items.count()).toBe(await rail.locator('[data-editor-sections-item] i').count())
+  await expect(rail.getByText('DPIAs', { exact: true })).toBeVisible()
+
+  const users = page.locator('[data-permission-card="user"]')
+  await expect(users.locator('[data-permission-band="component"]')).toHaveText(
+    /Creating and finding Users/i,
+  )
+  await expect(users.locator('[data-permission-row="user.create"]')).toHaveCount(1)
+  const general = page.locator('[data-permission-card="component"]')
+  await expect(general.locator('[data-permission-row="grant"]')).toHaveCount(1)
+  await expect(general.locator('[data-permission-row="user.create"]')).toHaveCount(0)
+})
+
 test('Appearance saves the theme, the top bar and map search in one request', async ({
   page,
   api,

@@ -1,7 +1,7 @@
 resources:
   automation:
     component:
-      label: Automation component
+      label: General
       operations:
         grant:
           title: Grant permissions on automation
@@ -28,7 +28,9 @@ resources:
             title: Search workflows
     ng-automation:
       all: all automations
-      label: Automations
+      item: TAQ
+      items: TAQs
+      label: TAQ
       operations:
         delete:
           specific: Delete automation "{target}"
@@ -52,6 +54,7 @@ resources:
       tooltip: Automation permissions
     workflow:
       all: all workflows
+      item: workflow
       label: Workflows
       operations:
         delete:
@@ -106,7 +109,7 @@ resources:
       specific: chart "{target}"
       tooltip: Chart permissions
     component:
-      label: Compose component
+      label: General
       operations:
         grant:
           title: Grant permissions on compose component
@@ -179,6 +182,7 @@ resources:
       tooltip: Module field permissions
     namespace:
       all: all namespaces
+      item: namespace
       label: Namespaces
       operations:
         chart:
@@ -336,7 +340,7 @@ resources:
       tooltip: Record permissions
   federation:
     component:
-      label: Federation component
+      label: General
       operations:
         grant:
           title: Grant permissions on federation component
@@ -378,6 +382,7 @@ resources:
   system:
     agent:
       all: all agents
+      item: agent
       label: Agents
       operations:
         delete:
@@ -395,7 +400,8 @@ resources:
       specific: agent "{target}"
       tooltip: Agent permissions
     ai-conversation:
-      label: AI Conversations
+      item: conversation
+      label: AI conversations
       operations:
         delete:
           title: Delete any conversation
@@ -405,6 +411,7 @@ resources:
           title: Update any conversation
     apigw-route:
       all: all routes
+      item: route
       label: Gateway routes
       operations:
         delete:
@@ -422,6 +429,7 @@ resources:
       specific: route "{target}"
     application:
       all: all applications
+      item: application
       label: Applications
       operations:
         access:
@@ -443,7 +451,8 @@ resources:
       specific: application "{target}"
     auth-client:
       all: all auth clients
-      label: Auth Clients
+      item: auth client
+      label: Auth clients
       operations:
         authorize:
           description: 'User can authorize (use) this client. Default: deny'
@@ -464,6 +473,7 @@ resources:
       specific: auth client "{target}"
     chatbot:
       all: all chatbots
+      item: chatbot
       label: Chatbots
       operations:
         delete:
@@ -489,6 +499,7 @@ resources:
       specific: chatbot "{target}"
     chatbot-session:
       all: all chatbot sessions
+      item: chatbot session
       label: Chatbot sessions
       operations:
         delete:
@@ -500,7 +511,8 @@ resources:
       specific: chatbot session "{target}"
     chatbot-session-handoff:
       all: all chatbot session handoffs
-      label: Chatbot session handoffs
+      item: handoff
+      label: Session handoffs
       operations:
         delete:
           title: Delete any chatbot session handoff
@@ -511,7 +523,8 @@ resources:
       specific: chatbot session handoff "{target}"
     chatbot-session-step:
       all: all chatbot session steps
-      label: Chatbot session steps
+      item: step
+      label: Session steps
       operations:
         delete:
           title: Delete any chatbot session step
@@ -521,7 +534,7 @@ resources:
           title: Update any chatbot session step
       specific: chatbot session step "{target}"
     component:
-      label: System component
+      label: General
       operations:
         action-log:
           read:
@@ -656,24 +669,66 @@ resources:
         project-ai-systems:
           search:
             title: List and search AI systems
+        project-cdn:
+          create:
+            title: Create CDN configurations
+        project-cdns:
+          search:
+            title: List and search CDN configurations
+        project-dpia:
+          create:
+            title: Create DPIAs
+        project-dpias:
+          search:
+            title: List and search DPIAs
+        project-external-form:
+          create:
+            title: Create external forms
+        project-external-forms:
+          search:
+            title: List and search external forms
         project-fria-scenario:
           create:
             title: Create new FRIA risk scenario
         project-fria-scenarios:
           search:
             title: List and search FRIA risk scenarios
+        project-monitoring-rule:
+          create:
+            title: Create monitoring rules
+        project-monitoring-rules:
+          search:
+            title: List and search monitoring rules
         project-policy:
           create:
             title: Create new policy
         project-policys:
           search:
             title: List and search policies
+        project-pwa:
+          create:
+            title: Create PWAs
+        project-pwas:
+          search:
+            title: List and search PWAs
+        project-request:
+          create:
+            title: Create requests
+        project-requests:
+          search:
+            title: List and search requests
         project-risk-framework:
           create:
             title: Create new risk framework
         project-risk-frameworks:
           search:
             title: List and search risk frameworks
+        project-runtime-enforcement:
+          create:
+            title: Create runtime enforcement rules
+        project-runtime-enforcements:
+          search:
+            title: List and search runtime enforcement rules
         project-sensitive-data:
           create:
             title: Create new sensitive data register entry
@@ -686,6 +741,12 @@ resources:
         project-knowledge-registers:
           search:
             title: List and search knowledge register entries
+        project-submission:
+          create:
+            title: Generate compliance submissions
+        project-submissions:
+          search:
+            title: List and search compliance submissions
         projects:
           search:
             title: List and search projects
@@ -738,6 +799,7 @@ resources:
             title: List and search users
     configured-connection:
       all: all configured connections
+      item: configured connection
       label: Configured connections
       operations:
         delete:
@@ -751,7 +813,8 @@ resources:
           title: Update any configured connection
       specific: configured connection "{target}"
     connection:
-      label: Connections (legacy)
+      item: connection
+      label: Connections
       operations:
         delete:
           title: Delete any connection
@@ -763,7 +826,8 @@ resources:
           title: Update any connection
     dal-connection:
       all: all connections
-      label: Connections
+      item: data source
+      label: Data sources
       operations:
         dal-config:
           manage:
@@ -784,6 +848,7 @@ resources:
       specific: connection "{target}"
     knowledge-base:
       all: all knowledge bases
+      item: knowledge base
       label: Knowledge bases
       operations:
         delete:
@@ -798,6 +863,7 @@ resources:
       specific: knowledge base "{target}"
     label-definition:
       all: all labels
+      item: label
       label: Labels
       operations:
         delete:
@@ -812,6 +878,7 @@ resources:
       specific: label "{target}"
     llm-provider:
       all: all LLM providers
+      item: LLM provider
       label: LLM providers
       operations:
         delete:
@@ -826,6 +893,7 @@ resources:
       specific: LLM provider "{target}"
     project:
       all: all projects
+      item: project
       label: Projects
       operations:
         delete:
@@ -844,6 +912,7 @@ resources:
       specific: project "{target}"
     project-ai-system:
       all: all AI systems
+      item: AI system
       label: AI systems
       operations:
         delete:
@@ -860,8 +929,39 @@ resources:
           specific: Update AI system "{target}"
           title: Update any AI system
       specific: AI system "{target}"
+    project-cdn:
+      item: CDN configuration
+      label: CDN
+      operations:
+        delete:
+          title: Delete any CDN configuration
+        read:
+          title: Read any CDN configuration
+        update:
+          title: Update any CDN configuration
+    project-dpia:
+      item: DPIA
+      label: DPIAs
+      operations:
+        delete:
+          title: Delete any DPIA
+        read:
+          title: Read any DPIA
+        update:
+          title: Update any DPIA
+    project-external-form:
+      item: external form
+      label: External forms
+      operations:
+        delete:
+          title: Delete any external form
+        read:
+          title: Read any external form
+        update:
+          title: Update any external form
     project-fria-scenario:
       all: all FRIA risk scenarios
+      item: FRIA risk scenario
       label: FRIA risk scenarios
       operations:
         delete:
@@ -874,8 +974,19 @@ resources:
           specific: Update FRIA risk scenario "{target}"
           title: Update any FRIA risk scenario
       specific: FRIA risk scenario "{target}"
+    project-monitoring-rule:
+      item: monitoring rule
+      label: Monitoring rules
+      operations:
+        delete:
+          title: Delete any monitoring rule
+        read:
+          title: Read any monitoring rule
+        update:
+          title: Update any monitoring rule
     project-policy:
       all: all policies
+      item: policy
       label: Policies
       operations:
         delete:
@@ -888,8 +999,29 @@ resources:
           specific: Update policy "{target}"
           title: Update any policy
       specific: Policy "{target}"
+    project-pwa:
+      item: PWA
+      label: PWAs
+      operations:
+        delete:
+          title: Delete any PWA
+        read:
+          title: Read any PWA
+        update:
+          title: Update any PWA
+    project-request:
+      item: request
+      label: Requests
+      operations:
+        delete:
+          title: Delete any request
+        read:
+          title: Read any request
+        update:
+          title: Update any request
     project-risk-framework:
       all: all risk frameworks
+      item: risk framework
       label: Risk frameworks
       operations:
         delete:
@@ -902,9 +1034,20 @@ resources:
           specific: Update risk framework "{target}"
           title: Update any risk framework
       specific: Risk framework "{target}"
+    project-runtime-enforcement:
+      item: runtime enforcement rule
+      label: Runtime enforcement
+      operations:
+        delete:
+          title: Delete any runtime enforcement rule
+        read:
+          title: Read any runtime enforcement rule
+        update:
+          title: Update any runtime enforcement rule
     project-sensitive-data:
       all: all sensitive data register entries
-      label: Sensitive data register entries
+      item: sensitive data entry
+      label: Sensitive data
       operations:
         delete:
           specific: Delete sensitive data register entry "{target}"
@@ -918,7 +1061,8 @@ resources:
       specific: Sensitive data register entry "{target}"
     project-knowledge-register:
       all: all knowledge register entries
-      label: Knowledge register entries
+      item: knowledge register entry
+      label: Knowledge registers
       operations:
         delete:
           specific: Delete knowledge register entry "{target}"
@@ -930,8 +1074,19 @@ resources:
           specific: Update knowledge register entry "{target}"
           title: Update any knowledge register entry
       specific: Knowledge register entry "{target}"
+    project-submission:
+      item: submission
+      label: Submissions
+      operations:
+        delete:
+          title: Delete any submission
+        read:
+          title: Read any submission
+        update:
+          title: Update any submission
     queue:
       all: all queues
+      item: queue
       label: Queues
       operations:
         delete:
@@ -984,6 +1139,7 @@ resources:
       specific: report "{target}"
     role:
       all: all roles
+      item: role
       label: Roles
       operations:
         delete:
@@ -1006,6 +1162,7 @@ resources:
       specific: role "{target}"
     template:
       all: all templates
+      item: template
       label: Templates
       operations:
         delete:
@@ -1027,6 +1184,7 @@ resources:
       specific: template "{target}"
     tenant:
       all: all tenants
+      item: tenant
       label: Tenants
       operations:
         delete:
@@ -1048,6 +1206,7 @@ resources:
       specific: tenant "{target}"
     user:
       all: all users
+      item: user
       label: Users
       operations:
         credentials:
@@ -1091,6 +1250,7 @@ resources:
       specific: user "{target}"
     user-group:
       all: all user groups
+      item: user group
       label: User groups
       operations:
         delete:
@@ -1130,11 +1290,17 @@ ui:
     user:
       label: Users
       placeholder: Search or select a user
+  bands:
+    component: Creating and finding {label}
+    each: Each {item}
+    each-one: Each one
   bypass:
     description: Members of this role are allowed every operation before any permission is
       checked, so its permissions are shown as allowed and can not be changed.
     label: Bypass role
   cancel: Cancel
+  cards:
+    messaging: Messaging
   click-on-cell-to-cycle: Click a cell to cycle that operation through allow, deny and inherit.
   clone:
     clone: Clone
@@ -1152,6 +1318,10 @@ ui:
   evaluate:
     description: Evaluate applied permissions
     title: Evaluate permissions
+  groups:
+    other: Other
+    platform: Platform
+    projects: Projects
   inactive:
     label: Inactive role
     tooltip: This role has been deleted or archived, so it is not part of anyone's permissions
