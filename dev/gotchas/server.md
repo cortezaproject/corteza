@@ -94,7 +94,7 @@ REST handler errors are HTTP 200 (`pkg/errors/http.go`), and production strips `
 
 ### Group-less users are denied
 
-`rbac.service.Check` falls back to the user-group tree when rules give Inherit, and `MemberBranch` errors for `userGroupID = 0`, which becomes Deny. `POST /system/users/` leaves it 0 unless given; only provisioning backfills it.
+`rbac.service.Check` falls back to the user-group tree when rules give Inherit, and `MemberBranch` errors for `userGroupID = 0`, which becomes Deny. `POST /system/users/` leaves it 0 unless given; only provisioning backfills it. The tree counts only plain roles that exist (`svc.plain`, rebuilt by `UpdateRoles`): an archived, deleted, contextual or bypass role held by a group gives nothing, and a Deny on one of a group's roles voids that group's allows without denying.
 
 ### Rule resolution order and the baseline
 
@@ -102,7 +102,7 @@ REST handler errors are HTTP 200 (`pkg/errors/http.go`), and production strips `
 
 ### Resource strings and wildcards
 
-A resource needs one segment per ID in its `RbacResource()`, wildcards included (`corteza::compose:record/<ns>/*/*`); a short one is refused and `CPermissionsDialog` shows it as an empty dialog. A rule naming a nonexistent operation imports cleanly and never matches (`TestProvisionedRulesAreEvaluable`). `Can` and `/permissions/effective` refuse any resource containing `*` and report everything denied; `Trace` evaluates wildcards (same or broader rules match), skips the user-group branch, and answers `unknown-context` for context roles on a wildcard — trace a specific resource. `GET …/permissions/{roleID}/rules` matches the resource string exactly and, without `resource`, returns only component and type-wildcard rules. Rule `PATCH` is per component (`corteza::compose/` with the slash). `GET /<component>/permissions/trace?roleID[]=<id>` audits a role without logging in; `accessControl.List()` is every evaluable pair.
+A resource needs one segment per ID in its `RbacResource()`, wildcards included (`corteza::compose:record/<ns>/*/*`); a short one is refused and `CPermissionsDialog` shows it as an empty dialog. A rule naming a nonexistent operation imports cleanly and never matches (`TestProvisionedRulesAreEvaluable`). `Can` and `/permissions/effective` refuse any resource containing `*` and report everything denied; `Trace` (`pkg/rbac/explain.go`) weighs a session as `Check` does, user groups included, records every step in `steps` (after the decision too), and marks a wildcard resource `scope`: it evaluates wildcards (same or broader rules match), which `Check` never does, and answers `unknown-context` for context roles on a wildcard — trace a specific resource. `rbac.Access` JSON decodes every quoted value as inherit; a Go test reads a trace's `access` as a string. `GET …/permissions/{roleID}/rules` matches the resource string exactly and, without `resource`, returns only component and type-wildcard rules. Rule `PATCH` is per component (`corteza::compose/` with the slash). `GET /<component>/permissions/trace?roleID[]=<id>` audits a role without logging in; `accessControl.List()` is every evaluable pair.
 
 ### Every rule write passes the guard and the ceiling
 
