@@ -56,16 +56,6 @@ type (
 		dalConnection *types.DalConnection
 	}
 
-	// catalogArb holds per-page catalog pagination state encoded in PagingCursor.Arb.
-	// We fetch ALL catalog summaries on every request and filter by the sort window
-	// defined by the last DB record of the previous page, so catalog entries always
-	// appear exactly once on the page where their sort position falls.
-	catalogArb struct {
-		LastSortKey string `json:"lastSortKey,omitempty"`
-		SortCol     string `json:"sortCol,omitempty"`
-		SortDesc    bool   `json:"sortDesc,omitempty"`
-	}
-
 	connectionServices struct {
 		configuredConnection *configuredConnection
 		catalog              appstore.Client
@@ -462,29 +452,9 @@ func (svc *connection) Search(ctx context.Context, filter types.ConnectionFilter
 
 		// Merge with appstore catalog when configured.
 		// DB records keep their stored Source value ("catalog" or "local").
-		// Catalog-only entries (not yet imported) are injected into the correct
-		// sort position by fetching ALL catalog summaries and filtering to the
-		// sort window defined by the current DB page.
+		// Catalog-only entries (not yet imported) are added to the first page.
 		var catalogOnly []*types.Connection
 		if svc.services.catalog != nil {
-			var arb catalogArb
-			if filter.PageCursor != nil {
-				_ = filter.PageCursor.GetArb(&arb)
-			}
-
-			// Determine primary sort column and direction.
-			sortCol := "name"
-			sortDesc := false
-			if len(filter.Sort) > 0 {
-				sortCol = strings.ToLower(filter.Sort[0].Column)
-				sortDesc = filter.Sort[0].Descending
-			}
-
-			// If sort changed, discard stale lower bound.
-			if arb.SortCol != "" && arb.SortCol != sortCol {
-				arb.LastSortKey = ""
-			}
-
 			// Fetch ALL catalog summaries (bounded to 1000 entries).
 			const maxPages = 20
 			const pageSize = 50
@@ -519,9 +489,19 @@ func (svc *connection) Search(ctx context.Context, filter types.ConnectionFilter
 					}
 				}
 
+				// A connector installed on another page is not catalog-only.
+				installed, _, err := store.SearchConnections(ctx, svc.store, types.ConnectionFilter{Deleted: filter.Deleted})
+				if err != nil {
+					return err
+				}
+				installedHandles := make(map[string]bool, len(installed))
+				for _, c := range installed {
+					installedHandles[c.Handle] = true
+				}
+
 				// Build catalog-only entries (handle not in DB).
 				for _, s := range allSummaries {
-					if _, ok := dbByHandle[s.Handle]; !ok {
+					if !installedHandles[s.Handle] {
 						// Catalog-only entries are not in the DB, so the
 						// store's query filter never saw them. Match the same
 						// two fields it does.
@@ -544,40 +524,11 @@ func (svc *connection) Search(ctx context.Context, filter types.ConnectionFilter
 					}
 				}
 
-				// Sort window: include catalog entries whose sort key falls
-				// between the previous page's last DB key and this page's last DB key.
-				//   ascending:  prevKey < entryKey <= lastDBKey  (or no upper bound on last page)
-				//   descending: prevKey > entryKey >= lastDBKey  (or no upper bound on last page)
-				isLastDBPage := f.NextPage == nil
-				var lastDBSortKey string
-				if len(set) > 0 {
-					lastDBSortKey = connectionSortKey(set[len(set)-1], sortCol)
-				}
-
-				isBefore := func(a, b string) bool {
-					if sortDesc {
-						return a > b
-					}
-					return a < b
-				}
-
-				for _, c := range catalogOnly {
-					sk := connectionSortKey(c, sortCol)
-					afterPrev := arb.LastSortKey == "" || isBefore(arb.LastSortKey, sk)
-					withinBound := isLastDBPage || lastDBSortKey == "" || !isBefore(lastDBSortKey, sk)
-					if afterPrev && withinBound {
-						set = append(set, c)
-					}
-				}
-
-				// Persist last DB sort key so the next page knows its lower bound.
-				if f.NextPage != nil {
-					nextArb := catalogArb{
-						LastSortKey: lastDBSortKey,
-						SortCol:     sortCol,
-						SortDesc:    sortDesc,
-					}
-					_ = f.NextPage.SetArb(nextArb)
+				// Catalog-only entries are not rows the store pages through:
+				// they all go on the first page, so a walk shows each once
+				// whatever the list is sorted by.
+				if filter.PageCursor == nil {
+					set = append(set, catalogOnly...)
 				}
 			}
 		}
@@ -1360,20 +1311,6 @@ func labelFromName(name string) string {
 		}
 	}
 	return b.String()
-}
-
-// connectionSortKey returns the string sort key for a connection given a column name.
-func connectionSortKey(c *types.Connection, col string) string {
-	switch col {
-	case "handle":
-		return strings.ToLower(c.Handle)
-	case "status":
-		return c.Status
-	case "source":
-		return c.Source
-	default: // "name"
-		return strings.ToLower(c.Meta.Short)
-	}
 }
 
 // sortConnectionSet sorts the merged set in-memory using the same columns as the
