@@ -43,9 +43,15 @@ below is what holds for all of them.
 4. **Hand over the `url`** the create returns. The person signs in there, or
    enters the secret values. Wait for them to say it is done.
 5. **Check it**: `system_configured_connection_check`. A failure names its
-   cause; `missing` lists what was never entered.
-6. **Enable it**: `system_configured_connection_enable`. It is now active.
-7. **Use it** in an automation, as below.
+   cause; `missing` lists what was never entered, and `next` says whether the
+   person does it at the `url` (a secret, the sign-in) or you do it with
+   `system_configured_connection_update` (a setting).
+6. **Enable it**: `system_configured_connection_enable`. It is now active. A
+   connection that still lacks something is refused.
+7. **Register its webhooks** when the connector's events are pushed: the
+   active connection's `webhooks` give each event's address, which the person
+   registers at the provider as `providerSetup.webhooks` says.
+8. **Use it** in an automation, as below.
 
 ## What only a person can do
 
@@ -72,6 +78,8 @@ method.
   active connection is replaced by deleting it and creating a new one, and a
   delete is permanent: automations naming it stop working.
 - Enabling does not test anything. Check first, enable second.
+- A project's connections are reached through the project's tools only; the
+  instance tools refuse them.
 - A connector's steps and triggers are in the construct library only while it
   has an active connection. Looking for `conn_` refs before enabling finds
   none.

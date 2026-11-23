@@ -37,6 +37,7 @@ type configuredConnectionSvc interface {
 	DeleteByID(ctx context.Context, ID uint64) error
 	Enable(ctx context.Context, ID uint64) (*sysTypes.ConfiguredConnection, error)
 	Check(ctx context.Context, ID uint64) (*sysTypes.ConfiguredConnectionCheckResult, error)
+	WebhookURLs(ctx context.Context, cc *sysTypes.ConfiguredConnection) (map[string]string, error)
 }
 
 // configuredConnectionService is the service the connection tools call; a
@@ -80,13 +81,34 @@ type configuredConnectionDetail struct {
 	SignedIn   bool              `json:"signedIn"`
 	Settings   map[string]string `json:"settings"`
 	SecretsSet []string          `json:"secretsSet,omitempty"`
+
+	// Webhooks are the addresses the provider delivers pushed events to, once
+	// the connection is active.
+	Webhooks []connectionWebhook `json:"webhooks,omitempty"`
+}
+
+// connectionWebhook is where the provider delivers one pushed event.
+type connectionWebhook struct {
+	EventType string `json:"eventType"`
+	URL       string `json:"url"`
 }
 
 // connectionProgress is what a connection still lacks before it can work.
 type connectionProgress struct {
 	method   string
 	signedIn bool
-	missing  []string
+
+	// secrets is what a person completes on the connection's screen: the
+	// sign-in, or the secret values of the chosen sign-in.
+	secrets []string
+
+	// settings are required settings without a value; a tool sets them.
+	settings []string
+}
+
+// missing is everything the connection lacks.
+func (p connectionProgress) missing() []string {
+	return append(append([]string{}, p.secrets...), p.settings...)
 }
 
 // chosenAuth is the sign-in method cc uses: the one it names, or its
@@ -114,14 +136,17 @@ func progressOf(cc *sysTypes.ConfiguredConnection) connectionProgress {
 		held[param.Name] = param.Value
 	}
 
-	if auth.Method == authMethodOAuthCode {
+	switch {
+	case auth.Method == authMethodOAuthCode:
 		if !p.signedIn {
-			p.missing = append(p.missing, missingSignIn)
+			p.secrets = append(p.secrets, missingSignIn)
 		}
-	} else {
+	case cc.Config.CredentialID != 0:
+		// A stored credential stands in for the secret values.
+	default:
 		for _, name := range authPlaceholders(auth) {
 			if held[name] == "" {
-				p.missing = append(p.missing, name)
+				p.secrets = append(p.secrets, name)
 			}
 		}
 	}
@@ -133,7 +158,7 @@ func progressOf(cc *sysTypes.ConfiguredConnection) connectionProgress {
 			continue
 		}
 		if dp.Required && dp.Default == "" && held[dp.Name] == "" {
-			p.missing = append(p.missing, dp.Name)
+			p.settings = append(p.settings, dp.Name)
 		}
 	}
 
@@ -144,7 +169,7 @@ func connectionState(cc *sysTypes.ConfiguredConnection, p connectionProgress) st
 	switch {
 	case cc.Status == "active":
 		return connectionStateActive
-	case len(p.missing) > 0:
+	case len(p.missing()) > 0:
 		return connectionStateIncomplete
 	default:
 		return connectionStateReady
@@ -160,7 +185,7 @@ func configuredConnectionItemOf(cc *sysTypes.ConfiguredConnection) (configuredCo
 		Connector:              cc.Connection.Handle,
 		Status:                 cc.Status,
 		State:                  connectionState(cc, p),
-		Missing:                p.missing,
+		Missing:                p.missing(),
 	}
 	if cc.ProjectID != 0 {
 		it.ProjectID = strconv.FormatUint(cc.ProjectID, 10)
@@ -171,7 +196,7 @@ func configuredConnectionItemOf(cc *sysTypes.ConfiguredConnection) (configuredCo
 // configuredConnectionResult is cc as a tool returns it: its settings, the
 // names of the secrets it holds, what it lacks, and the screen a person
 // completes it on.
-func configuredConnectionResult(cc *sysTypes.ConfiguredConnection, extra map[string]string) (*mcp.CallToolResult, error) {
+func configuredConnectionResult(ctx context.Context, cc *sysTypes.ConfiguredConnection, extra map[string]string) (*mcp.CallToolResult, error) {
 	it, p := configuredConnectionItemOf(cc)
 
 	def := connectorDefinition(&cc.Connection)
@@ -193,15 +218,56 @@ func configuredConnectionResult(cc *sysTypes.ConfiguredConnection, extra map[str
 	}
 	sort.Strings(d.SecretsSet)
 
+	if cc.Status == "active" {
+		var err error
+		if d.Webhooks, err = connectionWebhooks(ctx, cc, def); err != nil {
+			return nil, err
+		}
+	}
+
 	if extra == nil {
 		extra = map[string]string{}
 	}
 	extra["url"] = weburl.AdminConnector(cc.ConnectionID)
 	if _, ok := extra["next"]; !ok {
 		extra["next"] = connectionNext(it.State, p)
+		if len(d.Webhooks) > 0 {
+			extra["next"] += " Its pushed events arrive only once each address in 'webhooks' is registered at the provider, as the connector's guide (providerSetup.webhooks) says; a person does that at the provider."
+		}
 	}
 
 	return toolkit.JSONResultWith(d, extra)
+}
+
+// connectionWebhooks lists where the provider delivers cc's pushed events: the
+// events its connector does not poll.
+func connectionWebhooks(ctx context.Context, cc *sysTypes.ConfiguredConnection, def *sysTypes.Connection) ([]connectionWebhook, error) {
+	var pushed []string
+	for _, res := range def.Resources {
+		for _, wh := range res.Webhooks {
+			if wh.Poll == nil || wh.Poll.List == nil {
+				pushed = append(pushed, wh.Event)
+			}
+		}
+	}
+	if len(pushed) == 0 {
+		return nil, nil
+	}
+
+	urls, err := configuredConnectionService().WebhookURLs(ctx, cc)
+	if err != nil {
+		return nil, toolkit.Errf("connection webhooks", err)
+	}
+
+	var out []connectionWebhook
+	seen := map[string]bool{}
+	for _, event := range pushed {
+		if url, ok := urls[event]; ok && !seen[event] {
+			seen[event] = true
+			out = append(out, connectionWebhook{EventType: event, URL: url})
+		}
+	}
+	return out, nil
 }
 
 // connectionNext says what happens next to a connection in state.
@@ -213,21 +279,27 @@ func connectionNext(state string, p connectionProgress) string {
 		return "Nothing is missing: call system_configured_connection_check, and when it passes system_configured_connection_enable."
 	}
 
-	var todo []string
-	var settings []string
-	for _, m := range p.missing {
-		if m == missingSignIn {
-			todo = append(todo, "sign in to the provider")
-		} else {
-			settings = append(settings, m)
+	var out []string
+	if len(p.secrets) > 0 {
+		var todo []string
+		var values []string
+		for _, m := range p.secrets {
+			if m == missingSignIn {
+				todo = append(todo, "sign in to the provider")
+			} else {
+				values = append(values, m)
+			}
 		}
+		if len(values) > 0 {
+			todo = append(todo, "enter "+strings.Join(values, ", "))
+		}
+		out = append(out, "Give the person the url: there they "+strings.Join(todo, " and ")+".")
 	}
-	if len(settings) > 0 {
-		todo = append(todo, "enter "+strings.Join(settings, ", "))
+	if len(p.settings) > 0 {
+		out = append(out, "Set "+strings.Join(p.settings, ", ")+" with system_configured_connection_update: ask the person for the value if you do not know it.")
 	}
-	return "Give the person the url: there they " + strings.Join(todo, " and ") +
-		". A setting that is not a secret can also be set with system_configured_connection_update. " +
-		"When they say it is done, call system_configured_connection_check."
+	out = append(out, "Then call system_configured_connection_check.")
+	return strings.Join(out, " ")
 }
 
 // findConfiguredConnection loads the connection a call names.
@@ -239,6 +311,14 @@ func findConfiguredConnection(ctx context.Context, args map[string]any) (*sysTyp
 	cc, err := configuredConnectionService().FindByID(ctx, id)
 	if err != nil {
 		return nil, toolkit.Errf("connection lookup", err)
+	}
+	// A project's connection is reached through the project's tools, which
+	// hold it to the project's draft and review its impact.
+	if cc.ProjectID != 0 && projectlink.From(ctx) == 0 {
+		return nil, toolkit.WithCode(
+			fmt.Errorf("connection %d belongs to project %d", cc.ID, cc.ProjectID),
+			toolkit.CodeInvalid, fmt.Sprintf("use the system_project_configured_connection_* tools with projectID %d", cc.ProjectID),
+		)
 	}
 	return cc, nil
 }
@@ -397,12 +477,16 @@ func (h *configuredConnectionHandler) lookup(ctx context.Context, req mcp.CallTo
 		if err != nil {
 			return nil, err
 		}
-		return configuredConnectionResult(cc, nil)
+		return configuredConnectionResult(ctx, cc, nil)
 	}
 
 	f := sysTypes.ConfiguredConnectionFilter{
 		ProjectID: projectlink.From(ctx),
 		Deleted:   filter.StateExcluded,
+	}
+	if f.ProjectID == 0 {
+		// Outside a project only the instance's own are listed.
+		f.Check = func(cc *sysTypes.ConfiguredConnection) (bool, error) { return cc.ProjectID == 0, nil }
 	}
 	if status := toolkit.Str(args, "status"); status != "" {
 		f.Status = []string{status}
@@ -487,7 +571,7 @@ func (h *configuredConnectionHandler) create(ctx context.Context, req mcp.CallTo
 		return nil, toolkit.Errf("connection create", err)
 	}
 
-	return configuredConnectionResult(cc, nil)
+	return configuredConnectionResult(ctx, cc, nil)
 }
 
 func (h *configuredConnectionHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -550,7 +634,7 @@ func (h *configuredConnectionHandler) update(ctx context.Context, req mcp.CallTo
 	}
 	res.Connection = cc.Connection
 
-	return configuredConnectionResult(res, nil)
+	return configuredConnectionResult(ctx, res, nil)
 }
 
 func (h *configuredConnectionHandler) delete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -601,8 +685,8 @@ func (h *configuredConnectionHandler) check(ctx context.Context, req mcp.CallToo
 	if res.Probe != nil {
 		out["probe"] = res.Probe
 	}
-	if len(p.missing) > 0 {
-		out["missing"] = p.missing
+	if missing := p.missing(); len(missing) > 0 {
+		out["missing"] = missing
 	}
 
 	switch {
@@ -610,7 +694,7 @@ func (h *configuredConnectionHandler) check(ctx context.Context, req mcp.CallToo
 		out["next"] = "It reaches the provider and signs in: enable it with system_configured_connection_enable."
 	case ok:
 		out["next"] = "It reaches the provider and signs in."
-	case len(p.missing) > 0:
+	case len(p.missing()) > 0:
 		out["next"] = connectionNext(connectionStateIncomplete, p)
 	default:
 		out["next"] = "Read the failing check's message. A rejected sign-in is put right by a person at the url; a wrong setting with system_configured_connection_update while it is a draft."
@@ -635,6 +719,12 @@ func (h *configuredConnectionHandler) enable(ctx context.Context, req mcp.CallTo
 			toolkit.CodeConflict, "it is in use as it is; nothing to enable",
 		)
 	}
+	if p := progressOf(cc); len(p.missing()) > 0 {
+		return nil, toolkit.WithCode(
+			fmt.Errorf("connection %q lacks %s, and enabling it would leave it active and unable to work", cc.Name, strings.Join(p.missing(), ", ")),
+			toolkit.CodeInvalid, connectionNext(connectionStateIncomplete, p),
+		)
+	}
 
 	res, err := configuredConnectionService().Enable(ctx, cc.ID)
 	if err != nil {
@@ -642,5 +732,5 @@ func (h *configuredConnectionHandler) enable(ctx context.Context, req mcp.CallTo
 	}
 	res.Connection = cc.Connection
 
-	return configuredConnectionResult(res, nil)
+	return configuredConnectionResult(ctx, res, nil)
 }

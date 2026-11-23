@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -184,12 +185,15 @@ func (h *projectHandler) connectionPermit(ctx context.Context, req mcp.CallToolR
 	}
 
 	id := strconv.FormatUint(pc.Connection.ID, 10)
+	permits := permittedConnectorIDs(set)
 	if pc.Missing {
+		// The missing connector's permit gives way to the one installed now.
+		permits = slices.DeleteFunc(permits, func(p string) bool { return p == id })
 		id = pc.InstallID
 	}
 	handle := pc.Connection.Handle
 
-	if _, err = setProjectConnectors(ctx, projectID, append(permittedConnectorIDs(set), id)); err != nil {
+	if _, err = setProjectConnectors(ctx, projectID, append(permits, id)); err != nil {
 		return nil, toolkit.Errf("connector permit", err)
 	}
 

@@ -19,6 +19,8 @@ import (
 const (
 	sheetsConnectorID   uint64 = 500
 	helpdeskConnectorID uint64 = 600
+	calendarConnectorID uint64 = 650
+	pushedConnectorID   uint64 = 660
 	catalogConnectorID         = catalogBit | 7
 )
 
@@ -155,6 +157,7 @@ type fakeConfigured struct {
 	deleted    []uint64
 	enabled    []uint64
 	check      sysTypes.ConfiguredConnectionCheckResult
+	webhooks   map[string]string
 }
 
 func (f *fakeConfigured) FindByID(_ context.Context, id uint64) (*sysTypes.ConfiguredConnection, error) {
@@ -169,10 +172,15 @@ func (f *fakeConfigured) FindByID(_ context.Context, id uint64) (*sysTypes.Confi
 
 func (f *fakeConfigured) Search(ctx context.Context, flt sysTypes.ConfiguredConnectionFilter) (sysTypes.ConfiguredConnectionSet, sysTypes.ConfiguredConnectionFilter, error) {
 	var out sysTypes.ConfiguredConnectionSet
-	for _, id := range []uint64{40, 41, 42, 43, 900} {
+	for _, id := range []uint64{40, 41, 42, 43, 44, 45, 46, 900} {
 		cc, ok := f.set[id]
 		if !ok || (flt.ProjectID != 0 && cc.ProjectID != flt.ProjectID) || (flt.ConnectionID != 0 && cc.ConnectionID != flt.ConnectionID) {
 			continue
+		}
+		if flt.Check != nil {
+			if keep, _ := flt.Check(cc); !keep {
+				continue
+			}
 		}
 		full, _ := f.FindByID(ctx, id)
 		out = append(out, full)
@@ -204,21 +212,49 @@ func (f *fakeConfigured) Enable(ctx context.Context, id uint64) (*sysTypes.Confi
 	return f.FindByID(ctx, id)
 }
 
+func (f *fakeConfigured) WebhookURLs(context.Context, *sysTypes.ConfiguredConnection) (map[string]string, error) {
+	return f.webhooks, nil
+}
+
 func (f *fakeConfigured) Check(context.Context, uint64) (*sysTypes.ConfiguredConnectionCheckResult, error) {
 	res := f.check
 	return &res, nil
 }
 
+// calendarConnector signs in like Sheets and takes a required setting, the
+// user it acts as, whichever sign-in is chosen.
+func calendarConnector() *sysTypes.Connection {
+	c := sheetsConnector()
+	c.ID, c.Handle, c.Meta.Short = calendarConnectorID, "google-calendar", "Google Calendar"
+	c.Service.BaseURL = sysTypes.ConnectionTemplate{
+		Value:        "https://www.googleapis.com/calendar/v3?as={{dwdSubject}}",
+		Placeholders: []sysTypes.ConnectionPlaceholder{{Name: "dwdSubject", Type: "string", Required: true}},
+	}
+	return c
+}
+
+// pushedConnector is Sheets with its event pushed by the provider.
+func pushedConnector() *sysTypes.Connection {
+	c := sheetsConnector()
+	c.ID, c.Handle = pushedConnectorID, "pushed-sheets"
+	c.Resources[0].Webhooks[0].Poll = nil
+	return c
+}
+
 // connectionFixture puts the fakes behind the tools. Connection 40 is a
 // complete helpdesk draft holding a secret, 41 an active helpdesk connection,
 // 42 a Sheets draft of the draft project nobody signed in to, 43 another
-// project's.
+// project's, 44 a Calendar draft signed in by OAuth without its required
+// setting, 45 a helpdesk draft whose secret is a stored credential, 46 an
+// active connection of a connector whose event is pushed.
 func connectionFixture(t *testing.T) (*fakeConnectors, *fakeConfigured) {
 	t.Helper()
 
 	connectors := &fakeConnectors{set: map[uint64]*sysTypes.Connection{
 		sheetsConnectorID:   sheetsConnector(),
 		helpdeskConnectorID: helpdeskConnector(),
+		calendarConnectorID: calendarConnector(),
+		pushedConnectorID:   pushedConnector(),
 		catalogConnectorID: {
 			ID: catalogConnectorID, Handle: "gmail", Source: "catalog", CatalogID: "planetcrust:gmail",
 			Meta:    sysTypes.ConnectionMeta{Short: "Gmail"},
@@ -240,7 +276,15 @@ func connectionFixture(t *testing.T) (*fakeConnectors, *fakeConfigured) {
 			42: {ID: 42, ConnectionID: sheetsConnectorID, ProjectID: draftProjectID, Name: "Claims sheet", Status: "draft",
 				Config: sysTypes.ConfiguredConnectionConfig{AuthMethod: authMethodOAuthCode}},
 			43: {ID: 43, ConnectionID: sheetsConnectorID, ProjectID: otherProjectID, Name: "Elsewhere", Status: "draft"},
+			44: {ID: 44, ConnectionID: calendarConnectorID, Name: "Team calendar", Status: "draft",
+				Config: sysTypes.ConfiguredConnectionConfig{AuthMethod: authMethodOAuthCode, CredentialID: 7}},
+			45: {ID: 45, ConnectionID: helpdeskConnectorID, Name: "Stored desk", Status: "draft",
+				Config: sysTypes.ConfiguredConnectionConfig{AuthMethod: "apiKey", CredentialID: 8, Params: helpdeskParams[:1]}},
+			46: {ID: 46, ConnectionID: pushedConnectorID, Name: "Pushed sheet", Status: "active",
+				Config: sysTypes.ConfiguredConnectionConfig{AuthMethod: "oauth2_client_credentials",
+					Params: []sysTypes.ConfiguredConnectionParam{{Scope: []string{"service", "auth"}, Name: "serviceAccountJSON", Value: "{}"}}}},
 		},
+		webhooks: map[string]string{"values.updated": "http://localhost/api/gateway/pushed-sheets/1/46/values.updated"},
 		check: sysTypes.ConfiguredConnectionCheckResult{
 			Connectivity: sysTypes.ConfiguredConnectionCheckStatus{OK: true},
 			Auth:         sysTypes.ConfiguredConnectionCheckStatus{OK: true},
@@ -517,15 +561,16 @@ func TestConfiguredConnectionLookupNeverReturnsASecret(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, asJSON(t, out), "s3cret-key")
 	items := out["configuredConnections"].([]any)
-	require.Len(t, items, 4)
+	var listed []string
+	for _, it := range items {
+		listed = append(listed, it.(map[string]any)["configuredConnectionID"].(string))
+	}
+	assert.Equal(t, []string{"40", "41", "44", "45", "46"}, listed, "outside a project only the instance's own are listed")
 	assert.Equal(t, connectionStateActive, items[1].(map[string]any)["state"])
-	signIn := items[2].(map[string]any)
-	assert.Equal(t, connectionStateIncomplete, signIn["state"])
-	assert.Equal(t, []any{missingSignIn}, signIn["missing"])
 
 	out, err = reg.call(t, "system_configured_connection_lookup", map[string]any{"connection": "helpdesk"})
 	require.NoError(t, err)
-	assert.Len(t, out["configuredConnections"], 2)
+	assert.Len(t, out["configuredConnections"], 3)
 }
 
 // TL;DR: only a draft changes; an update merges settings by name, keeps the
@@ -566,7 +611,8 @@ func TestConfiguredConnectionCheckEnableDelete(t *testing.T) {
 	assert.Contains(t, out["next"], "system_configured_connection_enable")
 
 	configured.check.Auth = sysTypes.ConfiguredConnectionCheckStatus{Message: "no credential: nobody signed in"}
-	out, err = reg.call(t, "system_configured_connection_check", map[string]any{"configuredConnection": "42"})
+	inProject := projectlink.With(context.Background(), draftProjectID)
+	out, err = reg.callIn(inProject, t, "system_configured_connection_check", map[string]any{"configuredConnection": "42"})
 	require.NoError(t, err)
 	assert.Equal(t, false, out["ok"])
 	assert.Equal(t, "no credential: nobody signed in", out["auth"].(map[string]any)["message"])
@@ -703,4 +749,105 @@ func TestConfiguredConnectionFollowsTheProjectOnTheContext(t *testing.T) {
 	out, err := reg.callIn(ctx, t, "system_configured_connection_lookup", map[string]any{})
 	require.NoError(t, err)
 	assert.Len(t, out["configuredConnections"], 2)
+}
+
+// TL;DR: what a person completes at the url and what a tool sets are told
+// apart, so a setting the screen hides under a browser sign-in is set by the
+// tool; a stored credential stands in for the secret values.
+func TestConfiguredConnectionTellsSecretsFromSettings(t *testing.T) {
+	connectionFixture(t)
+	reg := connectionTools(t)
+
+	out, err := reg.call(t, "system_configured_connection_lookup", map[string]any{"configuredConnection": "44"})
+	require.NoError(t, err)
+	assert.Equal(t, connectionStateIncomplete, out["state"])
+	assert.Equal(t, []any{"dwdSubject"}, out["missing"])
+	assert.Contains(t, out["next"], "Set dwdSubject with system_configured_connection_update")
+	assert.NotContains(t, out["next"], "Give the person the url", "nothing is left for the person at the url")
+
+	_, err = reg.call(t, "system_configured_connection_lookup", map[string]any{"configuredConnection": "42"})
+	require.Error(t, err, "a project's connection is not reached from outside the project")
+
+	out, err = reg.call(t, "system_configured_connection_lookup", map[string]any{"configuredConnection": "45"})
+	require.NoError(t, err)
+	assert.Equal(t, connectionStateReady, out["state"], "a stored credential stands in for the secret values")
+	assert.Nil(t, out["missing"])
+}
+
+// TL;DR: a connection lacking a secret, the sign-in or a required setting is
+// not enabled; enabling would leave it active and unable to work.
+func TestConfiguredConnectionEnableRefusesAnIncompleteOne(t *testing.T) {
+	_, configured := connectionFixture(t)
+	reg := connectionTools(t)
+
+	_, err := reg.call(t, "system_configured_connection_enable", map[string]any{"configuredConnection": "44"})
+	require.ErrorContains(t, err, `connection "Team calendar" lacks dwdSubject`)
+
+	_, err = reg.callIn(projectlink.With(context.Background(), draftProjectID), t,
+		"system_configured_connection_enable", map[string]any{"configuredConnection": "42"})
+	require.ErrorContains(t, err, "lacks sign-in")
+	assert.Empty(t, configured.enabled)
+
+	_, err = reg.call(t, "system_configured_connection_enable", map[string]any{"configuredConnection": "45"})
+	require.NoError(t, err)
+	assert.Equal(t, []uint64{45}, configured.enabled)
+}
+
+// TL;DR: instance tools act on the instance's connections only; a project's is
+// refused by ID, whichever tool names it, and nothing is called.
+func TestInstanceToolsRefuseAProjectsConnection(t *testing.T) {
+	_, configured := connectionFixture(t)
+	reg := connectionTools(t)
+
+	for _, tool := range []string{"lookup", "update", "delete", "check", "enable"} {
+		_, err := reg.call(t, "system_configured_connection_"+tool, map[string]any{"configuredConnection": "42", "name": "Renamed"})
+		require.ErrorContains(t, err, "belongs to project 1", tool)
+	}
+	assert.Empty(t, configured.updated)
+	assert.Empty(t, configured.deleted)
+	assert.Empty(t, configured.enabled)
+}
+
+// TL;DR: an active connection whose connector's events are pushed returns
+// where the provider delivers each, and says a person registers them there.
+func TestActiveConnectionReturnsItsWebhookAddresses(t *testing.T) {
+	connectionFixture(t)
+	reg := connectionTools(t)
+
+	out, err := reg.call(t, "system_configured_connection_lookup", map[string]any{"configuredConnection": "46"})
+	require.NoError(t, err)
+	assert.Equal(t, []any{map[string]any{
+		"eventType": "values.updated",
+		"url":       "http://localhost/api/gateway/pushed-sheets/1/46/values.updated",
+	}}, out["webhooks"])
+	assert.Contains(t, out["next"], "registered at the provider")
+
+	// A polled connector's active connection has nothing to register.
+	out, err = reg.call(t, "system_configured_connection_lookup", map[string]any{"configuredConnection": "41"})
+	require.NoError(t, err)
+	assert.Nil(t, out["webhooks"])
+	assert.NotContains(t, out["next"], "registered at the provider")
+}
+
+// TL;DR: permitting a connector the instance lost, again, swaps its stale
+// permit for the one installed now rather than keeping both.
+func TestProjectConnectionPermitReplacesAMissingConnectorsPermit(t *testing.T) {
+	connectionFixture(t)
+	sets := projectConnectorFixture(t, 0)
+	reg := projectConnectionTools(t)
+
+	retired := helpdeskConnector()
+	retired.ID, retired.Handle = 777, "retired-desk"
+	list := projectConnectors
+	projectConnectors = func(ctx context.Context, projectID uint64) (sysTypes.ProjectConnectorSet, error) {
+		set, err := list(ctx, projectID)
+		if len(*sets) == 0 {
+			set = append(set, &sysTypes.ProjectConnector{Connection: retired, Permitted: true, Missing: true, InstallID: "888"})
+		}
+		return set, err
+	}
+
+	_, _ = reg.call(t, "system_project_connection_permit", map[string]any{"projectID": pid(draftProjectID), "connection": "retired-desk"})
+	require.Len(t, *sets, 1)
+	assert.Equal(t, []string{pid(sheetsConnectorID), "888"}, (*sets)[0], "the stale permit 777 is gone")
 }

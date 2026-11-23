@@ -27,7 +27,8 @@ const (
 		"in 'params' is refused."
 
 	configuredConnectionStateDoc = "'state' says where it stands: incomplete (something in 'missing' is still to be " +
-		"entered or signed in, by a person, at 'url'), ready (complete: check it, then enable it) or active."
+		"done: a secret or the sign-in by a person at 'url', a setting with system_configured_connection_update; " +
+		"'next' says which), ready (complete: check it, then enable it) or active."
 
 	configuredConnectionParamsDoc = "The connection's settings as a JSON object of name to value, e.g. " +
 		"{\"subdomain\": \"acme\"}: the names in the connector's guide.settings. Secrets are not settings and are refused."
@@ -41,7 +42,9 @@ func (h *configuredConnectionHandler) register() {
 					"Provide 'configuredConnection' to fetch one in full (its settings, which secrets are set, what is "+
 					"missing, its url); omit it to list them as {configuredConnectionID, name, connectionID, connector, "+
 					"status, state, missing}. "+configuredConnectionStateDoc+" Secret values are never returned, only "+
-					"the names of those that are set.",
+					"the names of those that are set. An active connection also lists 'webhooks': where the provider "+
+					"delivers each pushed event, an address a person registers at the provider. A project's connections "+
+					"are reached through the system_project_configured_connection_* tools only.",
 			),
 			mcp.WithString("configuredConnection", mcp.Description(configuredConnectionRefDoc+" Omit to list instead.")),
 			mcp.WithString("connection", mcp.Description("List filter: only connections of this connector. "+connectorRefDoc)),
@@ -137,8 +140,8 @@ func (h *configuredConnectionHandler) register() {
 					"From then on its connector's operations are steps in the construct library "+
 					"(automation_taq_construct_lookup, refs starting conn_) and its events are triggers, and "+
 					"automations can name it as configurationID. Check it first (system_configured_connection_check): "+
-					"enabling does not test the sign-in. An active connection cannot be changed or made a draft again, "+
-					"only deleted.",
+					"enabling does not test the sign-in. A connection that still lacks a secret, the sign-in or a required "+
+					"setting is refused. An active connection cannot be changed or made a draft again, only deleted.",
 			),
 			mcp.WithString("configuredConnection", mcp.Required(), mcp.Description(configuredConnectionRefDoc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
