@@ -591,6 +591,15 @@ describe('withNamedTooltips', () => {
     expect(html).to.contain('>Total of Salary</span>').and.to.contain('136,048')
   })
 
+  it('prefers the hover names given for the report the series reads', () => {
+    const out = withNamedTooltips({ dataset, series: [series()] }, [{ salary: 'Salary' }])
+    const html = out.series[0].tooltip.formatter({
+      value: { dimension_0: 'Eva', age: 49, salary: 1 },
+    })
+    expect(html).to.contain('>Salary</span>').and.not.to.contain('Total of')
+    expect(html).to.contain('>Name</span>')
+  })
+
   it('leaves a hover text the option wrote, and a series listing one column', () => {
     const own = () => 'mine'
     expect(

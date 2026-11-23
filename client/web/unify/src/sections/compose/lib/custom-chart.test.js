@@ -388,6 +388,14 @@ describe('customChartColumnLabels', () => {
     ])
   })
 
+  it('names a metric by its field alone when asked for plain names', () => {
+    const report = { metrics: [{ field: 'amount', aggregate: 'SUM' }] }
+    const labels = customChartColumnLabels(t, report, [{ name: 'amount', label: 'Amount' }], {
+      plain: true,
+    })
+    expect(labels.at(-1)).toEqual({ column: 'sum_amount', label: 'Amount' })
+  })
+
   it('names the one row of a report without dimensions', () => {
     expect(customChartColumnLabels(t, { metrics: [{ field: 'count' }] })).toEqual([
       { column: 'dimension_0', label: 'everything()' },

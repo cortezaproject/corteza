@@ -231,6 +231,11 @@ async function customChartOptions(chart) {
     columnLabels: reports.map(r =>
       customChartColumnLabelMap(t, r, customChartFields(t, moduleStore.getByID(r.moduleID))),
     ),
+    hoverLabels: reports.map(r =>
+      customChartColumnLabelMap(t, r, customChartFields(t, moduleStore.getByID(r.moduleID)), {
+        plain: true,
+      }),
+    ),
     themeVariables: getThemeVariables(),
     customColorSchemes: readColorSchemes($Settings),
     darkMode: isDark.value,

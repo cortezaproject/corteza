@@ -877,11 +877,14 @@ const escapeHTML = (v: unknown) =>
 /**
  * A hover box that names what it lists: a series whose `encode.tooltip` holds
  * several columns, and which sets no hover text of its own, shows one row per
- * column, named by the column's `displayName`. echarts would join the bare
- * values with commas. A tooltip formatter the option sets, on the series or
+ * column, named by `labelsPerReport` for the report the series reads, else by
+ * the column's `displayName`. echarts would join the bare values with commas. A tooltip formatter the option sets, on the series or
  * for the chart, wins. The option handed in is changed and returned.
  */
-export function withNamedTooltips(option: any): any {
+export function withNamedTooltips(
+  option: any,
+  labelsPerReport: Array<{ [column: string]: string }> = [],
+): any {
   if (asList(option.tooltip).some(t => !unset(t, 'formatter'))) return option
 
   const labels: { [column: string]: string } = {}
@@ -897,6 +900,7 @@ export function withNamedTooltips(option: any): any {
     if (s.tooltip !== undefined && !unset(s.tooltip, 'formatter')) continue
 
     const columns: Array<string | number> = s.encode.tooltip
+    const hover = (isBlank(s.datasetId) && labelsPerReport[s.datasetIndex ?? 0]) || {}
     s.tooltip = {
       ...(s.tooltip || {}),
       formatter: (params: any) => {
@@ -906,7 +910,7 @@ export function withNamedTooltips(option: any): any {
           const cell = isPlainObject(v) ? v[name] : Array.isArray(v) ? v[c as number] : v
           return (
             '<div style="display:flex;justify-content:space-between;gap:24px">' +
-            `<span style="opacity:0.7">${escapeHTML(labels[name] || name)}</span>` +
+            `<span style="opacity:0.7">${escapeHTML(hover[name] || labels[name] || name)}</span>` +
             `<span style="font-weight:600">${escapeHTML(formatCustomNumber(cell))}</span></div>`
           )
         })
@@ -1088,6 +1092,7 @@ export default class CustomChart extends BaseChart {
     const {
       rows = [],
       columnLabels = [],
+      hoverLabels = [],
       themeVariables = {},
       customColorSchemes,
       darkMode = false,
@@ -1122,6 +1127,7 @@ export default class CustomChart extends BaseChart {
           ),
           columns.length,
         ),
+        hoverLabels,
       ),
     )
   }

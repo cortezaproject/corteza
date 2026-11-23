@@ -1242,9 +1242,9 @@ export function customChartFields(t, module) {
  * @param {Array<{ name: string, label?: string }>} fields
  * @returns {{ [column: string]: string }}
  */
-export function customChartColumnLabelMap(t, report = {}, fields = []) {
+export function customChartColumnLabelMap(t, report = {}, fields = [], options = {}) {
   return Object.fromEntries(
-    customChartColumnLabels(t, report, fields).map(({ column, label }) => [column, label]),
+    customChartColumnLabels(t, report, fields, options).map(({ column, label }) => [column, label]),
   )
 }
 
@@ -1255,9 +1255,10 @@ export function customChartColumnLabelMap(t, report = {}, fields = []) {
  * @param {(key: string, params?: object) => string} t
  * @param {object} report
  * @param {Array<{ name: string, label?: string }>} fields
+ * @param {{ plain?: boolean }} options `plain` names a metric by its field alone
  * @returns {Array<{ column: string, label: string }>}
  */
-export function customChartColumnLabels(t, report = {}, fields = []) {
+export function customChartColumnLabels(t, report = {}, fields = [], { plain = false } = {}) {
   const fieldLabel = name => {
     const f = fields.find(f => f.name === name)
     return f?.label || name
@@ -1294,12 +1295,14 @@ export function customChartColumnLabels(t, report = {}, fields = []) {
     const m = metrics.find(m => compose.customChartColumns({ metrics: [m] }).at(-1) === column)
     return {
       column,
-      label: m
-        ? t('chart.edit.custom.columns.metric', {
-            function: aggregate(m.aggregate),
-            field: fieldLabel(m.field),
-          })
-        : column,
+      label: !m
+        ? column
+        : plain
+          ? fieldLabel(m.field)
+          : t('chart.edit.custom.columns.metric', {
+              function: aggregate(m.aggregate),
+              field: fieldLabel(m.field),
+            }),
     }
   })
 }
