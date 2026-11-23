@@ -450,6 +450,11 @@ var resourceScopeExempt = map[string]bool{
 	// the right to read conversations.
 	"system_ai_conversation_lookup": true,
 
+	// Messaging belongs to no namespace or module; the service reads as the
+	// caller and answers only for rooms they are a member of.
+	"system_chat_room_lookup":    true,
+	"system_chat_message_lookup": true,
+
 	// The skill library is an embedded set of markdown files, identical for
 	// every caller and read-only. There is no namespace, module or record for
 	// checkAllow to narrow on.

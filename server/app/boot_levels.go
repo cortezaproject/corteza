@@ -519,6 +519,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	sysAgentic.LinkHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.TopbarHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.AiConversationHandler(sysService.DefaultMCPRegistry)
+	sysAgentic.ChatHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.EmailServerHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.AgentHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.LlmProviderHandler(sysService.DefaultMCPRegistry)
