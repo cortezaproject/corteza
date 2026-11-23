@@ -1,6 +1,7 @@
 package rdbms
 
 import (
+	composeType "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/doug-martin/goqu/v9"
 	"reflect"
@@ -108,5 +109,13 @@ func Test_generateSorting(t *testing.T) {
 				t.Errorf("generateSorting() gotOut = %v, want %v", gotOut, tt.wantOut)
 			}
 		})
+	}
+}
+
+// Listing record attachments is refused with an error the caller can read.
+func TestComposeAttachmentFilter_RecordKindIsRefused(t *testing.T) {
+	_, _, err := DefaultFilters().ComposeAttachment(&Store{}, composeType.AttachmentFilter{Kind: composeType.RecordAttachment, ModuleID: 1})
+	if err == nil || err.Error() != "listing record attachments is not supported" {
+		t.Fatalf("unexpected error: %v", err)
 	}
 }

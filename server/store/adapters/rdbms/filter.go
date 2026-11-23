@@ -149,23 +149,8 @@ func DefaultFilters() (f *extendedFilters) {
 		case composeType.IconAttachment:
 
 		case composeType.RecordAttachment:
-			panic("@todo pending implementation")
-			// query = query.
-			//	Join("compose_record_value AS v ON (v.ref = a.id)")
-			//
-			// if f.ModuleID > 0 {
-			//	query = query.
-			//		Join("compose_record AS r ON (r.id = v.record_id)").
-			//		Where(squirrel.Eq{"r.module_id": f.ModuleID})
-			// }
-			//
-			// if f.RecordID > 0 {
-			//	query = query.Where(squirrel.Eq{"v.record_id": f.RecordID})
-			// }
-			//
-			// if f.FieldName != "" {
-			//	query = query.Where(squirrel.Eq{"v.name": f.FieldName})
-			// }
+			err = fmt.Errorf("listing record attachments is not supported")
+			return
 
 		default:
 			err = fmt.Errorf("unsupported kind value")
