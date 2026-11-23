@@ -41,3 +41,14 @@ func TestLinksOfNothingAreNothing(t *testing.T) {
 		t.Errorf("got %v, want no links", links)
 	}
 }
+
+// A record opens where the application's own users see it: on the module's
+// record page. The module admin view is for a module that has none.
+func TestRecordURLPrefersTheRecordPage(t *testing.T) {
+	if got := recordURL("crm", 12, 34, 56); !strings.HasSuffix(got, "/compose/namespace/crm/pages/56/records/34") {
+		t.Errorf("url is %q, want the record page", got)
+	}
+	if got := recordURL("crm", 12, 34, 0); !strings.HasSuffix(got, "/compose/namespace/crm/admin/modules/12/records/34") {
+		t.Errorf("url is %q, want the module admin view", got)
+	}
+}

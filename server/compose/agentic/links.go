@@ -86,14 +86,42 @@ func chartLinks(ctx context.Context, chart *cmpTypes.Chart) map[string]string {
 	return map[string]string{"url": weburl.ComposeChartEdit(nsURLPart(ctx, chart.NamespaceID), chart.ID)}
 }
 
-// recordLinks use the module admin view, the one screen every record has. A
-// record also opens on any page bound to its module, but which page that should
-// be is the caller's choice and not something a link can guess.
+// recordLinks open the record on its module's record page, the screen the
+// people who use the application see. A module with no record page the caller
+// can read has only the module admin view.
 func recordLinks(ctx context.Context, rec *cmpTypes.Record) map[string]string {
 	if rec == nil {
 		return nil
 	}
-	return map[string]string{"url": weburl.ComposeRecord(nsURLPart(ctx, rec.NamespaceID), rec.ModuleID, rec.ID)}
+	slug := nsURLPart(ctx, rec.NamespaceID)
+	return map[string]string{"url": recordURL(slug, rec.ModuleID, rec.ID, recordPageID(ctx, rec.NamespaceID, rec.ModuleID))}
+}
+
+// recordURL is the record on its record page, or in the module admin view
+// when there is no such page.
+func recordURL(slug string, moduleID, recordID, pageID uint64) string {
+	if pageID != 0 {
+		return weburl.ComposeRecordOnPage(slug, pageID, recordID)
+	}
+	return weburl.ComposeRecord(slug, moduleID, recordID)
+}
+
+// recordPageID is the module's record page as the caller may read it, 0 when
+// there is none.
+func recordPageID(ctx context.Context, nsID, moduleID uint64) uint64 {
+	if cmpService.DefaultPage == nil || moduleID == 0 {
+		return 0
+	}
+	pp, _, err := cmpService.DefaultPage.Find(ctx, cmpTypes.PageFilter{NamespaceID: nsID, ModuleID: moduleID})
+	if err != nil {
+		return 0
+	}
+	for _, p := range pp {
+		if p.ModuleID == moduleID {
+			return p.ID
+		}
+	}
+	return 0
 }
 
 // withNote adds a note beside a result's links. Empty means there is nothing to
