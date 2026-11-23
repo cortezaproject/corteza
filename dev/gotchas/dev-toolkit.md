@@ -335,3 +335,7 @@ The headless browser has no colour emoji font, so a screenshot shows emoji as to
 ## vue 3.5.42 and later break the toast stack's fan-out
 
 With vue at 3.5.42 or later the hovered toast deck stays stacked (`toast-stack.spec.ts`, "fan out on hover"); it passes on 3.5.26. Unit suites do not catch it.
+
+## Two full vitest suites at once fail timing tests
+
+When `dev_test_run` moves a long run to the background, a second full suite started meanwhile (unify and lib/vue together) fails tests that wait on timers or the DOM: `CCodeEditor.theme.test.ts`, `app/hints.test.js` (bridgeAssist), `agentic/views/Editor.test.js` (rail counts). Each passes alone. Run the full suites one after the other, and re-run a failure alone before reading anything into it.
