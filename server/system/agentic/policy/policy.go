@@ -445,6 +445,11 @@ var resourceScopeExempt = map[string]bool{
 	// the caller's own access; the tool itself reads nothing.
 	"system_link_resolve": true,
 
+	// A conversation belongs to no namespace or module; the conversation
+	// service gives a caller the ones they started, and others' only with
+	// the right to read conversations.
+	"system_ai_conversation_lookup": true,
+
 	// The skill library is an embedded set of markdown files, identical for
 	// every caller and read-only. There is no namespace, module or record for
 	// checkAllow to narrow on.

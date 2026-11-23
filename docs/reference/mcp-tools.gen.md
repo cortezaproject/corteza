@@ -715,6 +715,24 @@ Change an existing agent. An agent's configuration is four objects — meta, beh
 | `status` | string |  | New lifecycle status. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
+### `system_ai_conversation_lookup` {#system_ai_conversation_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Read the stored conversations of an agent, to see what it was asked, which tools it called with what, what came back and what it answered. With 'aiConversation', returns that conversation's messages in order, 'messageLimit' at a time from 'fromMessage'; 'nextMessage' is where the next page starts. Each message has its 'role' (user, assistant, tool, context), 'content', and for a tool step 'toolCalls' (name and arguments) or 'toolResults' (result or error). The system prompt is not returned. Without 'aiConversation', lists conversations, newest first, narrowed by 'agent', 'mine' or 'startedBy'. A caller without the right to read other people's conversations gets only the ones they started; system_agent_exec returns the 'conversationID' of the run it made. A long conversation can exceed the result size limit: lower 'messageLimit'.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agent` | string |  | List only this agent's conversations: its ID or handle. |
+| `aiConversation` | string |  | Conversation ID, to read its messages. Omit to list conversations. |
+| `fromMessage` | number |  | With 'aiConversation': the first message to return, counted from 0. Default 0. |
+| `limit` | number |  | Conversations per page when listing. Default 50, at most 200. |
+| `messageLimit` | number |  | With 'aiConversation': how many messages to return. Default 30, at most 100. |
+| `mine` | boolean |  | true lists only the conversations the caller started. |
+| `pageCursor` | string |  | The nextPageCursor of the previous page, when listing. |
+| `query` | string |  | List only conversations whose title matches. |
+| `startedBy` | string |  | List only the conversations this user started: a user ID. Not with 'mine'. |
+
 ### `system_application_create` {#system_application_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.

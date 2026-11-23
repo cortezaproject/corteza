@@ -72,6 +72,7 @@ func buildRegistry(t *testing.T) *hmcp.Registry {
 	sysAgentic.SignupHandler(reg)
 	sysAgentic.LinkHandler(reg)
 	sysAgentic.TopbarHandler(reg)
+	sysAgentic.AiConversationHandler(reg)
 	sysAgentic.EmailServerHandler(reg)
 	sysAgentic.SkillHandler(reg, skillLibrary(t))
 	sysAgentic.AgentHandler(reg)
@@ -487,7 +488,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"RecordHandler(", "NamespaceHandler(", "ModuleHandler(", "PageHandler(",
 		"ChartHandler(", "PageLayoutHandler(", "TAQHandler(", "WorkflowHandler(", "TriggerHandler(", "EventTypeHandler(", "ConstructHandler(", "ReminderHandler(",
 		"DiscoveryHandler(", "UserHandler(", "UserGroupHandler(", "RoleHandler(", "PermissionHandler(",
-		"AuthClientHandler(", "FederationHandler(", "ApplicationHandler(", "ThemeHandler(", "SignupHandler(", "LinkHandler(", "TopbarHandler(", "EmailServerHandler(", "SkillHandler(",
+		"AuthClientHandler(", "FederationHandler(", "ApplicationHandler(", "ThemeHandler(", "SignupHandler(", "LinkHandler(", "TopbarHandler(", "AiConversationHandler(", "EmailServerHandler(", "SkillHandler(",
 		"AgentHandler(", "ChatbotHandler(", "LabelHandler(", "LlmProviderHandler(", "ScriptHandler(", "ProjectHandler(",
 		"ProjectBuildHandler(",
 	} {
@@ -507,7 +508,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"PermissionHandler": true,
 		"AuthClientHandler": true, "FederationHandler": true, "ApplicationHandler": true, "ThemeHandler": true,
 		"SkillHandler": true, "AgentHandler": true, "ChatbotHandler": true, "LabelHandler": true,
-		"LlmProviderHandler": true, "ScriptHandler": true, "SignupHandler": true, "LinkHandler": true, "TopbarHandler": true, "EmailServerHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true,
+		"LlmProviderHandler": true, "ScriptHandler": true, "SignupHandler": true, "LinkHandler": true, "TopbarHandler": true, "AiConversationHandler": true, "EmailServerHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true,
 	}
 	for _, line := range strings.Split(src, "\n") {
 		for _, prefix := range []string{"cmpAgentic.", "autoAgentic.", "sysAgentic."} {

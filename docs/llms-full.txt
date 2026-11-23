@@ -405,14 +405,15 @@ term read on screen can be found in the API without guessing.
 
 ## AI
 
-| Term             | Meaning                                                                                                                                             | In the web app             | API / MCP prefix      |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | --------------------- |
-| **LLM provider** | A connection to a model vendor, added once by an administrator and picked by agents.                                                                | Admin Area → LLM providers | `system_llm_provider` |
-| **Agent**        | A model with instructions, rules, the tools it may call and the topics it answers from. People chat with agents; automations and chatbots run them. | Agents, the Assistant      | `system_agent`        |
-| **Skill**        | Working rules the MCP server hands an assistant before it uses a tool family.                                                                       | not shown                  | `system_skill`        |
-| **Chatbot**      | A chat widget embedded on a website, following a journey of steps that can hand over to an agent or a person. Not an agent.                         | Chatbots                   | `system_chatbot`      |
-| **Assistant**    | The chat column on the home page, offering the agents your roles may see.                                                                           | Home                       | uses `system_agent`   |
-| **Discovery**    | Search across records and documents the caller may read.                                                                                            | Search                     | `discovery_search`    |
+| Term             | Meaning                                                                                                                                             | In the web app              | API / MCP prefix         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------ |
+| **LLM provider** | A connection to a model vendor, added once by an administrator and picked by agents.                                                                | Admin Area → LLM providers  | `system_llm_provider`    |
+| **Agent**        | A model with instructions, rules, the tools it may call and the topics it answers from. People chat with agents; automations and chatbots run them. | Agents, the Assistant       | `system_agent`           |
+| **Conversation** | What a person asked an agent and everything the agent did to answer: its tool calls, their results and its replies.                                 | Agents → an agent → History | `system_ai_conversation` |
+| **Skill**        | Working rules the MCP server hands an assistant before it uses a tool family.                                                                       | not shown                   | `system_skill`           |
+| **Chatbot**      | A chat widget embedded on a website, following a journey of steps that can hand over to an agent or a person. Not an agent.                         | Chatbots                    | `system_chatbot`         |
+| **Assistant**    | The chat column on the home page, offering the agents your roles may see.                                                                           | Home                        | uses `system_agent`      |
+| **Discovery**    | Search across records and documents the caller may read.                                                                                            | Search                      | `discovery_search`       |
 
 ## Governance
 
@@ -5763,6 +5764,24 @@ Change an existing agent. An agent's configuration is four objects — meta, beh
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","offer":{"roles":\["\<roleID>"],"users":\["\<userID>"]},"icon":"pi pi-inbox","color":"violet"}. 'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'offer' is who the assistant drawer, the Assistant app and Home offer the agent to: {"everyone":true} for everyone signed in, or the 'roles' and 'users' it lists; an agent with no offer is offered to nobody. It offers, it does not authorize: a person still needs the Read and Run permissions on the agent. 'icon' and 'color' draw the agent's tile in the Agents navigation: 'icon' one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-at, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-list-check, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun, pi pi-window-maximize, pi pi-sign-in, pi pi-server, pi pi-id-card, 'color' one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Without them the tile shows the agent icon in the AI colour. |
 | `status` | string |  | New lifecycle status. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+
+### `system_ai_conversation_lookup` {#system\_ai\_conversation\_lookup}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Read the stored conversations of an agent, to see what it was asked, which tools it called with what, what came back and what it answered. With 'aiConversation', returns that conversation's messages in order, 'messageLimit' at a time from 'fromMessage'; 'nextMessage' is where the next page starts. Each message has its 'role' (user, assistant, tool, context), 'content', and for a tool step 'toolCalls' (name and arguments) or 'toolResults' (result or error). The system prompt is not returned. Without 'aiConversation', lists conversations, newest first, narrowed by 'agent', 'mine' or 'startedBy'. A caller without the right to read other people's conversations gets only the ones they started; system\_agent\_exec returns the 'conversationID' of the run it made. A long conversation can exceed the result size limit: lower 'messageLimit'.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agent` | string |  | List only this agent's conversations: its ID or handle. |
+| `aiConversation` | string |  | Conversation ID, to read its messages. Omit to list conversations. |
+| `fromMessage` | number |  | With 'aiConversation': the first message to return, counted from 0. Default 0. |
+| `limit` | number |  | Conversations per page when listing. Default 50, at most 200. |
+| `messageLimit` | number |  | With 'aiConversation': how many messages to return. Default 30, at most 100. |
+| `mine` | boolean |  | true lists only the conversations the caller started. |
+| `pageCursor` | string |  | The nextPageCursor of the previous page, when listing. |
+| `query` | string |  | List only conversations whose title matches. |
+| `startedBy` | string |  | List only the conversations this user started: a user ID. Not with 'mine'. |
 
 ### `system_application_create` {#system\_application\_create}
 
