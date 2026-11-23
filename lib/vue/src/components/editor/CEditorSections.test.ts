@@ -134,6 +134,38 @@ describe('CEditorSections', () => {
     expect(w.find('[data-editor-sections-content]').classes()).toContain('c-editor-sections__cards')
   })
 
+  it("caps the rail at its scroller's visible height so a long rail scrolls", async () => {
+    const watched: { cb: () => void; els: Element[] }[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        entry: { cb: () => void; els: Element[] }
+        constructor(cb: () => void) {
+          this.entry = { cb, els: [] }
+          watched.push(this.entry)
+        }
+        observe(el: Element) {
+          this.entry.els.push(el)
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    try {
+      const w = await mountStack(['info', 'security'])
+      const scroller = w.find('[data-test-id="scroller"]').element
+      expect(rail(w).classes()).toContain('c-editor-sections__rail--paged')
+      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 640 })
+      const observing = watched.find(o => o.els.includes(scroller))
+      expect(observing).toBeTruthy()
+      observing!.cb()
+      const root = w.find('[data-editor-sections]').element as HTMLElement
+      expect(root.style.getPropertyValue('--editor-sections-viewport')).toBe('640px')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('drops a section from the rail when it unmounts', async () => {
     const w = await mountStack(['info', 'security', 'roles', 'avatar'])
     await w.setProps({ titles: ['info', 'roles', 'avatar'] })

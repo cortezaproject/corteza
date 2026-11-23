@@ -5092,14 +5092,14 @@
       "t": "2026-10-13"
     },
     "lib/vue/src/components/editor/CEditorSections.test.ts": {
-      "h": "8987b2c2ee47",
+      "h": "2f16e4bd5d8f",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-11-03"
+      "t": "2026-11-23"
     },
     "lib/vue/src/components/editor/CEditorSections.vue": {
-      "h": "29ee835425bc",
+      "h": "600fb2f0189f",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-11-03"
+      "t": "2026-11-23"
     },
     "lib/vue/src/components/editor/context.ts": {
       "h": "eeb3b3527019",

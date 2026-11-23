@@ -33,7 +33,8 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
 - `components/editor/` — `CEditorSections`, the section-card editor: a rail
   that names and jumps to each section, sitting in the left margin beside the
   card column (the `CViewContainer` list width) only when the stack is wide
-  enough, hidden otherwise; with `fill` or a toolbar it fills a fixed-height
+  enough, hidden otherwise, and no taller than the visible page, scrolling on
+  its own past that; with `fill` or a toolbar it fills a fixed-height
   page and scrolls rail, cards and page padding together, the toolbar sticky
   above the cards and level with the rail; a card jumped to lands below the
   toolbar whatever its height, and the section in view has its title in the

@@ -21,8 +21,12 @@
         <nav
           v-if="showRail"
           ref="rail"
-          class="c-editor-sections__rail flex-col gap-1.5 w-64 shrink-0 me-6 self-start max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
-          :class="filled ? 'sticky top-0' : 'sticky top-4 md:top-6'"
+          class="c-editor-sections__rail flex-col gap-1.5 w-64 shrink-0 me-6 self-start overflow-y-auto bg-surface border border-surface rounded-xl p-2"
+          :class="
+            filled
+              ? 'c-editor-sections__rail--filled sticky top-0'
+              : 'c-editor-sections__rail--paged sticky top-4 md:top-6'
+          "
           :aria-label="$t('general.editor.sections')"
           data-editor-sections-rail
         >
@@ -328,6 +332,8 @@ function bind() {
   const next = scroller ?? window
   if (next === bound) return
   unbind()
+  if (scroller) observer?.observe(scroller)
+  measure()
   next.addEventListener('scroll', update, { passive: true })
   MANUAL.forEach(e => next.addEventListener(e, release, { passive: true }))
   bound = next
@@ -340,10 +346,15 @@ function unbind() {
 }
 
 // The toolbar's height, gap included, and on a narrow stack the pinned rail's
-// above it, are how far below the scroller's top a card jumped to lands.
+// above it, are how far below the scroller's top a card jumped to lands. The
+// scroller's visible height caps the rail, which scrolls on its own past it.
 let observer: ResizeObserver | null = null
 
 function measure() {
+  root.value?.style.setProperty(
+    '--editor-sections-viewport',
+    `${scroller?.clientHeight || window.innerHeight}px`,
+  )
   root.value?.style.setProperty(
     '--editor-sections-toolbar',
     `${toolbar.value?.offsetHeight ?? 0}px`,
@@ -369,14 +380,14 @@ function revealCurrent() {
 watch(activeID, () => nextTick(revealCurrent))
 
 onMounted(() => {
-  bind()
-  update()
-  measure()
   if (typeof ResizeObserver !== 'undefined') {
     observer = new ResizeObserver(measure)
     if (toolbar.value) observer.observe(toolbar.value)
     if (rail.value) observer.observe(rail.value)
   }
+  bind()
+  update()
+  measure()
 })
 
 onBeforeUnmount(() => {
@@ -402,6 +413,22 @@ defineExpose({ activeID, jump })
 .c-editor-sections__rail,
 .c-editor-sections__balance {
   display: none;
+}
+/* The rail is no taller than the scroller's visible height, less its sticky
+   top and the padding below it */
+.c-editor-sections__rail--filled {
+  max-height: calc(var(--editor-sections-viewport, 100vh) - 1rem);
+}
+.c-editor-sections__rail--paged {
+  max-height: calc(var(--editor-sections-viewport, 100vh) - 2rem);
+}
+@media (min-width: 768px) {
+  .c-editor-sections__rail--filled {
+    max-height: calc(var(--editor-sections-viewport, 100vh) - 1.5rem);
+  }
+  .c-editor-sections__rail--paged {
+    max-height: calc(var(--editor-sections-viewport, 100vh) - 3rem);
+  }
 }
 .c-editor-sections__cards {
   flex: none;
