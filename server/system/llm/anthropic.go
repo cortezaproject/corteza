@@ -278,6 +278,10 @@ func streamAnthropic(ctx context.Context, c call) (*turn, error) {
 		}
 	}
 
+	if t.stop == "pause_turn" {
+		blocks = answeredOnly(blocks)
+	}
+
 	for _, b := range blocks {
 		switch b["type"] {
 		case "text":
@@ -300,6 +304,27 @@ func streamAnthropic(ctx context.Context, c call) (*turn, error) {
 	raw, _ := json.Marshal(blocks)
 	t.native = &sysTypes.AiConversationNative{API: APIAnthropicMessages, Model: c.model, Data: string(raw)}
 	return t, nil
+}
+
+// answeredOnly leaves out every server tool call no later block answers. A
+// turn still paused at the continuation limit can end in one, and a stored
+// call without its result is refused when the conversation is sent again.
+func answeredOnly(blocks []map[string]any) []map[string]any {
+	answered := map[string]bool{}
+	for _, b := range blocks {
+		if id := str(b["tool_use_id"]); id != "" {
+			answered[id] = true
+		}
+	}
+
+	out := make([]map[string]any, 0, len(blocks))
+	for _, b := range blocks {
+		if str(b["type"]) == "server_tool_use" && !answered[str(b["id"])] {
+			continue
+		}
+		out = append(out, b)
+	}
+	return out
 }
 
 // anthropicRoundTrip sends one request and assembles the content blocks the
