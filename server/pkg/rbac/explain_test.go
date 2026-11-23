@@ -301,4 +301,8 @@ func TestExplainScope(t *testing.T) {
 
 	require.True(t, tr.Scope)
 	require.Equal(t, Allow, tr.Access)
+
+	r := exRole(exStep(tr, "common"), exOwn)
+	require.Equal(t, exAny, r.Rule.Resource)
+	require.Empty(t, r.Outranked, "the rule is not outranked by itself")
 }

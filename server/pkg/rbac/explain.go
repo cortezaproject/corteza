@@ -291,10 +291,16 @@ func (svc *service) traceRole(role, group uint64, op, res string) *TraceRole {
 	set := RuleSet(svc.indexed.get(role, op, res))
 	sort.Stable(set)
 
+	// A resource with wildcards reaches a rule down both its own `*` and the
+	// index's wildcard branch, so the same rule can come back twice
+	seen := make(map[*Rule]bool, len(set))
+
 	for _, r := range set {
-		if r.Access == Inherit {
+		if r.Access == Inherit || seen[r] {
 			continue
 		}
+
+		seen[r] = true
 
 		if out.Rule == nil {
 			out.Rule = r
