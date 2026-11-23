@@ -2,7 +2,7 @@
   <div data-testid="messaging-assistant-card" :data-status="reply.status">
     <!-- Named like any message in the thread -->
     <div class="flex flex-wrap items-baseline gap-x-2" data-testid="messaging-assistant-header">
-      <span class="text-sm font-semibold whitespace-normal break-words">{{ reply.name }}</span>
+      <span class="text-base font-semibold whitespace-normal break-words">{{ reply.name }}</span>
       <span class="text-caption">
         <time v-if="time" :datetime="createdAt">{{ time }}</time>
         <template v-if="askedBy">
@@ -12,7 +12,7 @@
     </div>
 
     <div
-      class="assistant-box mt-1 flex flex-col gap-1.5 rounded-border px-3 py-2 text-sm"
+      class="assistant-box mt-1 flex flex-col gap-1.5 rounded-border px-3 py-2 text-base"
       data-testid="messaging-assistant-box"
     >
       <!-- Working: the step it is on, in one line that opens them all -->

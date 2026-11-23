@@ -188,7 +188,7 @@
                     v-if="!row.grouped && !row.assistant"
                     class="flex flex-wrap items-baseline gap-x-2"
                   >
-                    <span class="text-sm font-semibold" :class="row.mine ? 'text-primary' : ''">
+                    <span class="text-base font-semibold" :class="row.mine ? 'text-primary' : ''">
                       {{ row.author }}
                     </span>
                     <time class="text-caption" :datetime="row.createdAt">
@@ -259,7 +259,7 @@
                       v-model="editText"
                       rows="1"
                       autoResize
-                      class="w-full resize-none text-sm"
+                      class="w-full resize-none text-base"
                       :disabled="editSaving"
                       :aria-label="t('messaging.thread.edit')"
                       aria-autocomplete="list"
@@ -299,7 +299,7 @@
                       </div>
                     </div>
                   </div>
-                  <div v-else-if="row.html && !row.assistant" class="text-sm break-words">
+                  <div v-else-if="row.html && !row.assistant" class="text-base break-words">
                     <!-- Rich text the server has made safe; sanitised here again -->
                     <div
                       class="message-body rt-content"

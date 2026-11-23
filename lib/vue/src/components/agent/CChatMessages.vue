@@ -60,7 +60,7 @@
               v-else
               :ref="el => assignMsgRef(el, msg)"
               :class="[
-                'px-3.5 py-2.5 rounded-2xl text-sm leading-normal transition-all duration-200',
+                'px-3.5 py-2.5 rounded-2xl text-base leading-normal transition-all duration-200',
                 msg.role === 'user'
                   ? 'max-w-[85%] rounded-ee-sm bg-primary text-primary-contrast break-words [overflow-wrap:anywhere]'
                   : 'chat-reply max-w-[92%] rounded-es-sm bg-emphasis text-color',
@@ -156,7 +156,7 @@
       <!-- The run going on: its steps, reasoning and reply as they happen -->
       <div v-if="run" class="flex flex-col items-start" data-test-id="chat-live">
         <div
-          class="chat-reply max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-es-sm bg-emphasis text-color text-sm leading-normal flex flex-col gap-2"
+          class="chat-reply max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-es-sm bg-emphasis text-color text-base leading-normal flex flex-col gap-2"
         >
           <div
             v-if="!hideThinking || !hideToolUsage"
@@ -211,7 +211,7 @@
       <!-- Thinking bubble, for a chat that does not stream its runs -->
       <div v-else-if="executing" class="flex items-start">
         <div
-          class="chat-reply bg-emphasis text-color shadow-sm p-3 rounded-xl flex items-center gap-2 text-sm"
+          class="chat-reply bg-emphasis text-color shadow-sm p-3 rounded-xl flex items-center gap-2 text-base"
         >
           <ProgressSpinner style="width: 16px; height: 16px" strokeWidth="4" />
           <span class="text-muted-color">{{ thinkingLabel }}</span>
@@ -783,7 +783,7 @@ defineExpose({ scrollToBottom })
 .chat-md :deep(h4),
 .chat-md :deep(h5),
 .chat-md :deep(h6) {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
   margin: 0.875rem 0 0.375rem;

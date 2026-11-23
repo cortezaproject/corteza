@@ -4627,9 +4627,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "eeb0a15f555b",
+      "h": "72cf482d98be",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-23"
     },
     "lib/vue/src/components/agent/CChatTrail.vue": {
       "h": "8afd3da15752",
@@ -5897,9 +5897,9 @@
       "t": "2026-11-21"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.vue": {
-      "h": "de72d983246c",
+      "h": "81cd20d105e6",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-21"
+      "t": "2026-11-23"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.vue": {
       "h": "7653c433b8ac",
@@ -5977,7 +5977,7 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "47ebe14f33da",
+      "h": "acad65468f69",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-23"
     },
