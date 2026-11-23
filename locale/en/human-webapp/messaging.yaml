@@ -143,10 +143,9 @@ thread:
   react: Add a reaction
   reactedBy: '{names} reacted with {emoji}'
   reactSearch: Search emoji
-  readBy: 'Read by {names}'
-  readByAt: 'Read by {name} at {time}'
-  readByYesterday: 'Read by {name} yesterday at {time}'
-  readByOn: 'Read by {name} on {date}'
+  seenBy: 'Seen by {names}'
+  seenByCount: 'Seen by {count}'
+  seenYesterday: 'Yesterday, {time}'
   reply: Reply
   replyGo: 'Show the message from {name} this replies to'
   replyingTo: Replying to

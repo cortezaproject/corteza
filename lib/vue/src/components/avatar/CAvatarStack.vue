@@ -11,7 +11,8 @@
         :size="size"
         :name="p.name"
         :initials="p.initials"
-        :tooltip="p.tooltip || p.name"
+        :tooltip="plain ? '' : p.tooltip || p.name"
+        :lift="!plain"
         :src="p.src"
         :color="p.color"
         :bg-color="p.bgColor"
@@ -20,6 +21,8 @@
         v-if="stack.more"
         :size="size"
         :name="moreTooltip"
+        :tooltip="plain ? '' : undefined"
+        :lift="!plain"
         :initials="`+${stack.more}`"
         data-avatar-part="more"
       />
@@ -38,7 +41,8 @@ import CAvatar from './CAvatar.vue'
 // People as a row of overlapping avatars, a larger one overlapping its
 // neighbour further: picture or initials, the name on hover,
 // the first `max` of them and a count of the rest, then an optional `label`.
-// An avatar rises above its neighbours on hover.
+// An avatar rises above its neighbours on hover. `plain` leaves the tooltips
+// and the rise out, for a stack its parent names as one.
 defineOptions({ name: 'CAvatarStack' })
 
 const props = withDefaults(
@@ -47,8 +51,9 @@ const props = withDefaults(
     max?: number
     label?: string
     size?: 'xs' | 'sm' | 'md' | 'lg'
+    plain?: boolean
   }>(),
-  { max: 3, label: '', size: 'sm' },
+  { max: 3, label: '', size: 'sm', plain: false },
 )
 
 const stack = computed(() => avatarStack(props.people, props.max))

@@ -388,15 +388,19 @@
                 <!-- Who has read up to this message, in a lane of its own at the
                    row's end, clear of the actions above it -->
                 <div v-if="receiptsOn" class="receipts-lane flex shrink-0 justify-end self-end">
-                  <span
+                  <button
                     v-if="row.readers.length"
-                    class="flex"
+                    v-tooltip.left="{ value: row.readLabel, showDelay: 500 }"
+                    type="button"
+                    class="seen-button flex rounded-full"
                     :aria-label="row.readLabel"
+                    aria-haspopup="dialog"
                     data-testid="messaging-read-receipts"
                     :data-readers="row.readers.join(',')"
+                    @click="askSeen($event, row)"
                   >
-                    <CAvatarStack :people="row.readPeople" size="xs" />
-                  </span>
+                    <CAvatarStack :people="row.readPeople" size="xs" plain />
+                  </button>
                 </div>
                 <!-- React on every sent message, Edit and Delete on one's own, on
                    hover or keyboard focus -->
@@ -593,6 +597,36 @@
     </Popover>
 
     <!-- The emoji to react with -->
+    <!-- Who has seen up to a message, and when -->
+    <Popover ref="seenPop" @hide="seenID = ''">
+      <div class="flex w-64 max-w-full flex-col gap-2 text-sm" data-testid="messaging-seen">
+        <span class="text-xs font-semibold text-muted-color">
+          {{ t('messaging.thread.seenByCount', { count: seen.length }) }}
+        </span>
+        <ul class="m-0 flex list-none flex-col gap-2 p-0">
+          <li
+            v-for="s in seen"
+            :key="s.userID"
+            class="flex items-center gap-2"
+            data-testid="messaging-seen-person"
+            :data-user="s.userID"
+          >
+            <CUserAvatar :userID="s.userID" size="xs" tooltip="" :lift="false" />
+            <span class="min-w-0 flex-1 break-words font-medium">{{ s.name }}</span>
+            <time
+              v-if="s.at"
+              :datetime="s.at"
+              class="shrink-0 text-end text-xs text-muted-color"
+              data-testid="messaging-seen-time"
+            >
+              {{ s.when }}
+            </time>
+            <span v-else class="shrink-0 text-xs text-muted-color" aria-hidden="true">—</span>
+          </li>
+        </ul>
+      </div>
+    </Popover>
+
     <Popover ref="reactPop" @show="onReactShow" @hide="reactingID = ''">
       <div data-testid="messaging-react-picker">
         <CEmojiPicker
@@ -776,28 +810,38 @@ const receipts = computed(() => readReceipts(room.value, th.value?.messages || [
 
 const readAt = computed(() => readTimes(room.value))
 
-// "Read by Maja at 11:52", with the day once it is not today's; the name alone
-// for a receipt with no time.
-function readLine(userID: string): string {
-  const name = personName(userID)
-  const at = readAt.value[userID]
-  if (!at) return t('messaging.thread.readBy', { names: name })
+// When someone saw a message: the hour today, "Yesterday, 16:12", else the
+// date and hour; nothing for a receipt with no time.
+function seenWhen(at?: string): string {
+  if (!at) return ''
   const day = dayOf(at)
-  if (day === 'earlier') {
-    return t('messaging.thread.readByOn', { name, date: editedFormat.value.format(new Date(at)) })
-  }
+  if (day === 'earlier') return editedFormat.value.format(new Date(at))
   const time = timeFormat.value.format(new Date(at))
-  return day === 'today'
-    ? t('messaging.thread.readByAt', { name, time })
-    : t('messaging.thread.readByYesterday', { name, time })
+  return day === 'today' ? time : t('messaging.thread.seenYesterday', { time })
 }
 
 function readerPerson(userID: string): AvatarPerson {
   const user = users.findByID(userID)
-  const person = user
+  return user
     ? userAvatarPerson($SystemAPI?.baseURL || '', user)
     : { id: userID, name: personName(userID) }
-  return { ...person, tooltip: readLine(userID) }
+}
+
+// The message whose readers the popover lists, each with when they saw it.
+const seenPop = ref<any>(null)
+const seenID = ref('')
+const seen = computed(() =>
+  (receipts.value[seenID.value] || []).map(userID => ({
+    userID,
+    name: personName(userID),
+    at: readAt.value[userID] || '',
+    when: seenWhen(readAt.value[userID]),
+  })),
+)
+
+function askSeen(event: Event, row: { key: string }) {
+  seenID.value = row.key
+  seenPop.value?.show(event)
 }
 
 const rows = computed(() => {
@@ -838,7 +882,9 @@ const rows = computed(() => {
       emojiOnly: !assistant && !deleted && isEmojiOnly(htmlToText(String(m.body || ''))),
       readers,
       readPeople: readers.map(readerPerson),
-      readLabel: readers.map(readLine).join(', '),
+      readLabel: readers.length
+        ? t('messaging.thread.seenBy', { names: listNames(readers.map(personName), locale.value) })
+        : '',
       mentionsMe: mentionsReader(m, me.value),
       pending: !!m.pending,
       failed: !!m.failed,
@@ -1565,6 +1611,15 @@ watch(
   background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
   transition: background-color 0.6s;
 }
+/* The read receipts of one message, pressed for who saw it and when. */
+.seen-button {
+  cursor: pointer;
+}
+.seen-button:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
 /* Room for three read receipts and a count, so every row's text ends alike. */
 .receipts-lane {
   width: 88px;

@@ -35,7 +35,8 @@ pills, comments, the topbar — draws it from here, never its own initials.
   console's hover-only labels share) and `lift` (rises among neighbours).
 - `CAvatarStack` — `people` (`AvatarPerson`: id, name, tooltip, src, colours)
   as the first `max` avatars with initials no neighbour shares, then a count;
-  `xs` and `sm` avatars overlap by 4px, larger ones by 8px.
+  `xs` and `sm` avatars overlap by 4px, larger ones by 8px. `plain` drops
+  each avatar's tooltip and rise, for a stack its parent names as one.
 - `CUserAvatar` — a system user: given a `user`, or looked up by `userID` in
   `useUserStore` and fetched when not cached; `name` stands in meanwhile.
   `size` is `CAvatar`'s.

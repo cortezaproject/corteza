@@ -34,6 +34,13 @@ describe('CAvatarStack', () => {
     expect(mountStack({ people: [] }).findAll('[data-avatar-part="person"]')).toHaveLength(0)
   })
 
+  it('stays still and unnamed on hover when plain', () => {
+    const lifted = (w: ReturnType<typeof mountStack>) =>
+      w.findAll('[role="img"]').some(a => a.classes().some(c => c.startsWith('hover:')))
+    expect(lifted(mountStack({ people }))).toBe(true)
+    expect(lifted(mountStack({ people, plain: true }))).toBe(false)
+  })
+
   it('overlaps larger avatars further', () => {
     const row = (size?: string) =>
       mountStack({ people, ...(size ? { size } : {}) }).find('[data-avatar-stack] > span')

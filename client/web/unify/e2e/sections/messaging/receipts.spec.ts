@@ -63,7 +63,15 @@ test.describe.serial('messaging read receipts', () => {
 
     const mark = message(page).locator('[data-testid="messaging-read-receipts"]')
     await expect(mark).toHaveAttribute('data-readers', boID)
-    await expect(mark).toHaveAttribute('aria-label', new RegExp(`Read by Bo ${STAMP} at \\d`))
+    await expect(mark).toHaveAttribute('aria-label', `Seen by Bo ${STAMP}`)
+
+    // pressed, the faces list who saw it and when
+    await mark.click()
+    const seen = page.locator(`[data-testid="messaging-seen-person"][data-user="${boID}"]`)
+    await expect(seen).toContainText(`Bo ${STAMP}`)
+    await expect(seen.locator('[data-testid="messaging-seen-time"]')).toHaveText(/\d/)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-testid="messaging-seen"]')).toHaveCount(0)
     // Bo sees the author's, never his own
     await expect(
       message(boPage).locator('[data-testid="messaging-read-receipts"]'),
