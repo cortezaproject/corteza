@@ -48,6 +48,9 @@ Some roles are not assigned by hand:
   visitor. Which roles these are is set by
   [`RBAC_AUTHENTICATED_ROLES`](/reference/environment#RBAC_AUTHENTICATED_ROLES)
   and [`RBAC_ANONYMOUS_ROLES`](/reference/environment#RBAC_ANONYMOUS_ROLES).
+  The **Anonymous** role's rules decide what a caller who is not signed in may
+  do, such as an integration gateway route and the workflow it runs; such a
+  caller holds no other role and belongs to no user group.
 - **Bypass roles** skip permission checks entirely: their members may do
   anything. They are set by
   [`RBAC_BYPASS_ROLES`](/reference/environment#RBAC_BYPASS_ROLES).

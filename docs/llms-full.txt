@@ -434,19 +434,21 @@ term read on screen can be found in the API without guessing.
 
 ## Everything else
 
-| Term                | Meaning                                                                                                                                                                                                                                                               | In the web app                                               | API / MCP prefix      |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------- |
-| **Project**         | A governed bundle of related resources that moves from Draft to Published. A **revision** is a new draft copy of a published project.                                                                                                                                 | Projects                                                     | project tools         |
-| **Reminder**        | A dated note to one user, shown in the web app and dismissable or snoozable.                                                                                                                                                                                          | Reminders                                                    | `system_reminder`     |
-| **Theme**           | The light and dark colour and logo settings of the instance.                                                                                                                                                                                                          | Admin Area → Theming                                         | `system_theme`        |
-| **Sign-up**         | Whether people may create an account on the instance themselves, and how they sign in.                                                                                                                                                                                | Admin Area → Settings                                        | `system_signup`       |
-| **Mail server**     | The outgoing SMTP server the instance sends its email through.                                                                                                                                                                                                        | Admin Area → Email                                           | `system_email_server` |
-| **Top bar**         | The bar across the top of the webapp: which of its controls are shown, the extra links in the profile menu and its page buttons.                                                                                                                                      | Admin Area → Appearance                                      | `system_topbar`       |
-| **Link**            | The address of a screen in @Human. An AI client that is handed one can ask what it points at, as the person may see it.                                                                                                                                               | The browser's address bar                                    | `system_link`         |
-| **Label**           | A catalogue entry with a name, a colour and an icon that resources carry to be grouped and filtered. Global labels go on any resource; a project's own only on its resources.                                                                                         | Admin Area → System → Labels, project Setup → Labels         | `system_label`        |
-| **Record revision** | The history of one record's values, when the module keeps it. Unrelated to a project revision.                                                                                                                                                                        | Record page → Revisions block                                | part of the record    |
-| **Event log**       | The read-only audit trail of who did what, through which agent and client, and what each event caused.                                                                                                                                                                | Admin Area → Event log                                       | `actionlog` (API)     |
-| **Federation**      | Sharing records between two @Human servers: a **node** is one server's record of the other, an **exposed** module is what this server sends a node, a **shared** module what a node sends this server, and a **mapping** says which local module its records land in. | Admin Area → Federation, module editor → Federation Settings | `system_federation`   |
+| Term                | Meaning                                                                                                                                                                                                                                                               | In the web app                                               | API / MCP prefix               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------ |
+| **Project**         | A governed bundle of related resources that moves from Draft to Published. A **revision** is a new draft copy of a published project.                                                                                                                                 | Projects                                                     | project tools                  |
+| **Reminder**        | A dated note to one user, shown in the web app and dismissable or snoozable.                                                                                                                                                                                          | Reminders                                                    | `system_reminder`              |
+| **Theme**           | The light and dark colour and logo settings of the instance.                                                                                                                                                                                                          | Admin Area → Theming                                         | `system_theme`                 |
+| **Sign-up**         | Whether people may create an account on the instance themselves, and how they sign in.                                                                                                                                                                                | Admin Area → Settings                                        | `system_signup`                |
+| **Mail server**     | The outgoing SMTP server the instance sends its email through.                                                                                                                                                                                                        | Admin Area → Email                                           | `system_email_server`          |
+| **Top bar**         | The bar across the top of the webapp: which of its controls are shown, the extra links in the profile menu and its page buttons.                                                                                                                                      | Admin Area → Appearance                                      | `system_topbar`                |
+| **Link**            | The address of a screen in @Human. An AI client that is handed one can ask what it points at, as the person may see it.                                                                                                                                               | The browser's address bar                                    | `system_link`                  |
+| **Label**           | A catalogue entry with a name, a colour and an icon that resources carry to be grouped and filtered. Global labels go on any resource; a project's own only on its resources.                                                                                         | Admin Area → System → Labels, project Setup → Labels         | `system_label`                 |
+| **Connector**       | A third-party service @Human can talk to, such as Google Sheets: how it signs in, the operations automations can call and the events they can start on. Installed from the app store or written on the instance.                                                      | Admin Area → Connections, project Setup → Connections        | `system_connection`            |
+| **Connection**      | One configured use of a connector, with its own settings and sign-in. Automations name an active one to call the service; a project's connections are its own.                                                                                                        | Admin Area → Connections, project Build → Connections        | `system_configured_connection` |
+| **Record revision** | The history of one record's values, when the module keeps it. Unrelated to a project revision.                                                                                                                                                                        | Record page → Revisions block                                | part of the record             |
+| **Event log**       | The read-only audit trail of who did what, through which agent and client, and what each event caused.                                                                                                                                                                | Admin Area → Event log                                       | `actionlog` (API)              |
+| **Federation**      | Sharing records between two @Human servers: a **node** is one server's record of the other, an **exposed** module is what this server sends a node, a **shared** module what a node sends this server, and a **mapping** says which local module its records land in. | Admin Area → Federation, module editor → Federation Settings | `system_federation`            |
 
 ## Names that mean something else
 
@@ -2292,6 +2294,9 @@ Some roles are not assigned by hand:
   visitor. Which roles these are is set by
   [`RBAC_AUTHENTICATED_ROLES`](/reference/environment#RBAC_AUTHENTICATED_ROLES)
   and [`RBAC_ANONYMOUS_ROLES`](/reference/environment#RBAC_ANONYMOUS_ROLES).
+  The **Anonymous** role's rules decide what a caller who is not signed in may
+  do, such as an integration gateway route and the workflow it runs; such a
+  caller holds no other role and belongs to no user group.
 * **Bypass roles** skip permission checks entirely: their members may do
   anything. They are set by
   [`RBAC_BYPASS_ROLES`](/reference/environment#RBAC_BYPASS_ROLES).
@@ -6166,6 +6171,109 @@ Change an existing chatbot. A chatbot's configuration is three objects — hando
 | `styling` | string |  | JSON object: how the widget looks. {"logoAttachmentID":"\<id>","logoURL":"https://…","fontFamily":"Inter","fontSizes":{},"colors":{},"launcher":{}}. An attachment must already exist — it is uploaded through the REST endpoint /chatbots/{id}/upload-asset, and MCP has no way to transfer a file. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
+### `system_configured_connection_check` {#system\_configured\_connection\_check}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Test whether a connection reaches its provider and signs in, without changing it. Makes the provider calls the Check button makes: 'connectivity' (the service answers), 'auth' (the sign-in is accepted) and 'probe' where the connector defines one. 'ok' is true when all pass; a failure's message names the cause, e.g. a secret that was never entered or a sign-in that was never made. Works on a draft and on an active connection. When ok, enable a draft with system\_configured\_connection\_enable.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `configuredConnection` | string | Yes | The connection: its configuredConnectionID as a string, from system\_configured\_connection\_lookup. |
+
+### `system_configured_connection_create` {#system\_configured\_connection\_create}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Create a connection of an installed connector, as a draft. A connection is one configured use of a connector (system\_connection\_lookup): its settings and its sign-in. It starts as a draft, a person completes its sign-in on its screen, and once enabled it is active: its operations are steps in the construct library and automations name it as configurationID. Read the connector's guide first (system\_connection\_lookup with 'connection'): it names the sign-in methods, the settings 'params' takes and what a person must do at the provider. Credentials never pass through a tool: a secret value (an API key, a service account key, a password) and a browser sign-in are entered by a person at the 'url' the result carries. Naming a secret in 'params' is refused. The result carries 'state', 'missing', the 'url' of the connection's screen and 'next': give the person the url, and when they say the sign-in is done call system\_configured\_connection\_check, then system\_configured\_connection\_enable.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `connection` | string | Yes | The connector: its connectionID as a string (from system\_connection\_lookup), or its handle, e.g. "google-sheets-v4". |
+| `name` | string | Yes | What the connection is called, e.g. "Sales team's Google Sheets". Automations pick it by this name. |
+| `authMethod` | string |  | The sign-in method, one of the connector's guide.signIn methods, e.g. "oauth2\_authorization\_code". Required when the connector offers more than one; ask the person which. |
+| `params` | string |  | The connection's settings as a JSON object of name to value, e.g. {"subdomain": "acme"}: the names in the connector's guide.settings. Secrets are not settings and are refused. |
+
+### `system_configured_connection_delete` {#system\_configured\_connection\_delete}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Delete a connection, permanently. There is no undelete: its settings and secrets are gone, and every automation step or trigger naming it as configurationID stops working. Check what uses it first, and delete only what the person asked to remove. The connector stays installed.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `configuredConnection` | string | Yes | The connection: its configuredConnectionID as a string, from system\_configured\_connection\_lookup. |
+
+### `system_configured_connection_enable` {#system\_configured\_connection\_enable}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Enable a draft connection, making it active. From then on its connector's operations are steps in the construct library (automation\_taq\_construct\_lookup, refs starting conn\_) and its events are triggers, and automations can name it as configurationID. Check it first (system\_configured\_connection\_check): enabling does not test the sign-in. A connection that still lacks a secret, the sign-in or a required setting is refused. An active connection cannot be changed or made a draft again, only deleted.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `configuredConnection` | string | Yes | The connection: its configuredConnectionID as a string, from system\_configured\_connection\_lookup. |
+
+### `system_configured_connection_lookup` {#system\_configured\_connection\_lookup}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Look up connections: the configured uses of connectors, with where each stands. A connection is one configured use of a connector (system\_connection\_lookup): its settings and its sign-in. It starts as a draft, a person completes its sign-in on its screen, and once enabled it is active: its operations are steps in the construct library and automations name it as configurationID. Provide 'configuredConnection' to fetch one in full (its settings, which secrets are set, what is missing, its url); omit it to list them as {configuredConnectionID, name, connectionID, connector, status, state, missing}. 'state' says where it stands: incomplete (something in 'missing' is still to be done: a secret or the sign-in by a person at 'url', a setting with system\_configured\_connection\_update; 'next' says which), ready (complete: check it, then enable it) or active. Secret values are never returned, only the names of those that are set. An active connection also lists 'webhooks': where the provider delivers each pushed event, an address a person registers at the provider. A project's connections are reached through the system\_project\_configured\_connection\_\* tools only.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `configuredConnection` | string |  | The connection: its configuredConnectionID as a string, from system\_configured\_connection\_lookup. Omit to list instead. |
+| `connection` | string |  | List filter: only connections of this connector. The connector: its connectionID as a string (from system\_connection\_lookup), or its handle, e.g. "google-sheets-v4". |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `status` | string |  | List filter: draft or active. |
+
+### `system_configured_connection_update` {#system\_configured\_connection\_update}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Change a draft connection: its name, its sign-in method or its settings. Only a draft can be changed; an active connection is refused, and is replaced by deleting it and creating a new one. Omitted arguments are left as they are; 'params' merges by name, and a name given an empty value is cleared. Secrets and the sign-in it already holds are kept. Credentials never pass through a tool: a secret value (an API key, a service account key, a password) and a browser sign-in are entered by a person at the 'url' the result carries. Naming a secret in 'params' is refused.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `configuredConnection` | string | Yes | The connection: its configuredConnectionID as a string, from system\_configured\_connection\_lookup. |
+| `authMethod` | string |  | The sign-in method, one of the connector's guide.signIn methods. |
+| `name` | string |  | What the connection is called. |
+| `params` | string |  | The connection's settings as a JSON object of name to value, e.g. {"subdomain": "acme"}: the names in the connector's guide.settings. Secrets are not settings and are refused. Only the names given change. |
+
+### `system_connection_install` {#system\_connection\_install}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Install an app-store connector on this instance, so connections can be made of it. Takes a connector system\_connection\_lookup lists with installed false; one already installed is returned as it is. Installing stores the definition only: nothing is sent to the provider and no sign-in is made. Returns the connector with its guide; next is system\_configured\_connection\_create. Uninstalling is done in Administration › Connections.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `connection` | string | Yes | The connector: its connectionID as a string (from system\_connection\_lookup), or its handle, e.g. "google-sheets-v4". |
+
+### `system_connection_lookup` {#system\_connection\_lookup}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Look up connectors: the third-party services this instance can connect to, installed or offered by the app store. A connector is the definition of one third-party service (Google Sheets, Gmail): how it signs in, the operations automations can call and the events they can start on. A connection is one configured use of a connector, with its own sign-in (system\_configured\_connection\_create). Provide 'connection' to fetch one with its guide; omit it to list them as {connectionID, handle, name, description, installed, source, configured, signIn, updateAvailable}. An app-store connector nobody installed yet is listed with installed false and is installed with system\_connection\_install. 'guide' is how this connector is brought to work, read off its definition: 'signIn' (each sign-in method, and whether it is a browser sign-in or secret values a person enters), 'settings' (the values a create takes in 'params'), 'steps' (each operation as an automation step, with its ref and arguments), 'triggers' (the events an automation can start on), 'providerSetup' (what a person does at the provider first, in the app store's words) and 'howTo', the order to do it in. Follow howTo.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `connection` | string |  | The connector: its connectionID as a string (from system\_connection\_lookup), or its handle, e.g. "google-sheets-v4". Omit to list instead. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the name or handle. |
+
+### `system_connection_resync` {#system\_connection\_resync}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Bring an installed app-store connector up to date with the app store's definition. Use it when system\_connection\_lookup shows updateAvailable: the connector's operations, events, sign-in options and setup steps are replaced by the app store's, and its steps in the construct library follow. Connections made of it keep their settings and sign-in. A connector written on the instance has nothing to resync and is refused.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `connection` | string | Yes | The connector: its connectionID as a string (from system\_connection\_lookup), or its handle, e.g. "google-sheets-v4". |
+
 ### `system_email_server_lookup` {#system\_email\_server\_lookup}
 
 &#x20;Listed under `/api/mcp/configuring`.
@@ -7316,6 +7424,118 @@ Change an existing chatbot. Scoped to a project: links what it creates to the pr
 | `sessionTTL` | string |  | How long a visitor's session survives, as a duration string, e.g. "30m". |
 | `styling` | string |  | JSON object: how the widget looks. {"logoAttachmentID":"\<id>","logoURL":"https://…","fontFamily":"Inter","fontSizes":{},"colors":{},"launcher":{}}. An attachment must already exist — it is uploaded through the REST endpoint /chatbots/{id}/upload-asset, and MCP has no way to transfer a file. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+
+### `system_project_configured_connection_check` {#system\_project\_configured\_connection\_check}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Test whether a connection reaches its provider and signs in, without changing it. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Makes the provider calls the Check button makes: 'connectivity' (the service answers), 'auth' (the sign-in is accepted) and 'probe' where the connector defines one. 'ok' is true when all pass; a failure's message names the cause, e.g. a secret that was never entered or a sign-in that was never made. Works on a draft and on an active connection. When ok, enable a draft with system\_project\_configured\_connection\_enable.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `configuredConnection` | string | Yes | The connection: its configuredConnectionID as a string, from system\_project\_configured\_connection\_lookup. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_configured_connection_create` {#system\_project\_configured\_connection\_create}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Create a connection of an installed connector, as a draft. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A connection is one configured use of a connector (system\_project\_connection\_lookup): its settings and its sign-in. It starts as a draft, a person completes its sign-in on its screen, and once enabled it is active: its operations are steps in the construct library and automations name it as configurationID. Read the connector's guide first (system\_project\_connection\_lookup with 'connection'): it names the sign-in methods, the settings 'params' takes and what a person must do at the provider. Credentials never pass through a tool: a secret value (an API key, a service account key, a password) and a browser sign-in are entered by a person at the 'url' the result carries. Naming a secret in 'params' is refused. The result carries 'state', 'missing', the 'url' of the connection's screen and 'next': give the person the url, and when they say the sign-in is done call system\_project\_configured\_connection\_check, then system\_project\_configured\_connection\_enable. In a project the connector must be one the project permits (system\_project\_connection\_lookup, system\_project\_connection\_permit), and the connection is the project's own: only the project's automations can use it.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `connection` | string | Yes | The connector: its connectionID as a string (from system\_project\_connection\_lookup), or its handle, e.g. "google-sheets-v4". |
+| `name` | string | Yes | What the connection is called, e.g. "Sales team's Google Sheets". Automations pick it by this name. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `authMethod` | string |  | The sign-in method, one of the connector's guide.signIn methods, e.g. "oauth2\_authorization\_code". Required when the connector offers more than one; ask the person which. |
+| `params` | string |  | The connection's settings as a JSON object of name to value, e.g. {"subdomain": "acme"}: the names in the connector's guide.settings. Secrets are not settings and are refused. |
+
+### `system_project_configured_connection_delete` {#system\_project\_configured\_connection\_delete}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Delete a connection, permanently. Scoped to a project: links what it creates to the project and refuses anything the project does not own. There is no undelete: its settings and secrets are gone, and every automation step or trigger naming it as configurationID stops working. Check what uses it first, and delete only what the person asked to remove. The connector stays installed.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `configuredConnection` | string | Yes | The connection: its configuredConnectionID as a string, from system\_project\_configured\_connection\_lookup. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_configured_connection_enable` {#system\_project\_configured\_connection\_enable}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Enable a draft connection, making it active. Scoped to a project: links what it creates to the project and refuses anything the project does not own. From then on its connector's operations are steps in the construct library (automation\_taq\_construct\_lookup, refs starting conn\_) and its events are triggers, and automations can name it as configurationID. Check it first (system\_project\_configured\_connection\_check): enabling does not test the sign-in. A connection that still lacks a secret, the sign-in or a required setting is refused. An active connection cannot be changed or made a draft again, only deleted.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `configuredConnection` | string | Yes | The connection: its configuredConnectionID as a string, from system\_project\_configured\_connection\_lookup. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_configured_connection_lookup` {#system\_project\_configured\_connection\_lookup}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Look up connections: the configured uses of connectors, with where each stands. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A connection is one configured use of a connector (system\_project\_connection\_lookup): its settings and its sign-in. It starts as a draft, a person completes its sign-in on its screen, and once enabled it is active: its operations are steps in the construct library and automations name it as configurationID. Provide 'configuredConnection' to fetch one in full (its settings, which secrets are set, what is missing, its url); omit it to list them as {configuredConnectionID, name, connectionID, connector, status, state, missing}. 'state' says where it stands: incomplete (something in 'missing' is still to be done: a secret or the sign-in by a person at 'url', a setting with system\_project\_configured\_connection\_update; 'next' says which), ready (complete: check it, then enable it) or active. Secret values are never returned, only the names of those that are set. An active connection also lists 'webhooks': where the provider delivers each pushed event, an address a person registers at the provider. A project's connections are reached through the system\_project\_configured\_connection\_\* tools only.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `configuredConnection` | string |  | The connection: its configuredConnectionID as a string, from system\_project\_configured\_connection\_lookup. Omit to list instead. |
+| `connection` | string |  | List filter: only connections of this connector. The connector: its connectionID as a string (from system\_project\_connection\_lookup), or its handle, e.g. "google-sheets-v4". |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `status` | string |  | List filter: draft or active. |
+
+### `system_project_configured_connection_update` {#system\_project\_configured\_connection\_update}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Change a draft connection: its name, its sign-in method or its settings. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Only a draft can be changed; an active connection is refused, and is replaced by deleting it and creating a new one. Omitted arguments are left as they are; 'params' merges by name, and a name given an empty value is cleared. Secrets and the sign-in it already holds are kept. Credentials never pass through a tool: a secret value (an API key, a service account key, a password) and a browser sign-in are entered by a person at the 'url' the result carries. Naming a secret in 'params' is refused.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `configuredConnection` | string | Yes | The connection: its configuredConnectionID as a string, from system\_project\_configured\_connection\_lookup. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `authMethod` | string |  | The sign-in method, one of the connector's guide.signIn methods. |
+| `name` | string |  | What the connection is called. |
+| `params` | string |  | The connection's settings as a JSON object of name to value, e.g. {"subdomain": "acme"}: the names in the connector's guide.settings. Secrets are not settings and are refused. Only the names given change. |
+
+### `system_project_connection_lookup` {#system\_project\_connection\_lookup}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Look up the connectors a project may use (Setup › Connections): the third-party services, installed or offered by the app store, each marked permitted or not. A connector is the definition of one third-party service (Google Sheets, Gmail): how it signs in, the operations automations can call and the events they can start on. A connection is one configured use of a connector, with its own sign-in (system\_configured\_connection\_create). Provide 'connection' to fetch one with its guide; omit it to list them as {connectionID, handle, name, description, permitted, installed, configured, signIn}. A project makes connections only of a connector it permits (system\_project\_connection\_permit); 'configured' counts the project's own connections of it. 'guide' is how this connector is brought to work, read off its definition: 'signIn' (each sign-in method, and whether it is a browser sign-in or secret values a person enters), 'settings' (the values a create takes in 'params'), 'steps' (each operation as an automation step, with its ref and arguments), 'triggers' (the events an automation can start on), 'providerSetup' (what a person does at the provider first, in the app store's words) and 'howTo', the order to do it in. Follow howTo.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system\_project\_lookup returns it. |
+| `connection` | string |  | The connector: its connectionID as a string (from system\_project\_connection\_lookup), or its handle, e.g. "google-sheets-v4". Omit to list instead. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the name or handle. |
+
+### `system_project_connection_permit` {#system\_project\_connection\_permit}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Permit a draft project to use a connector (Setup › Connections), so the project can make connections of it. An app-store connector nobody installed yet is installed on the instance by this. Permitting sends nothing to the provider and makes no sign-in. Which third-party services a project reaches is a governance decision: permit only what the person asked for. Returns the connector with its guide; next is system\_project\_configured\_connection\_create. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `connection` | string | Yes | The connector: its connectionID as a string (from system\_project\_connection\_lookup), or its handle, e.g. "google-sheets-v4". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system\_project\_lookup returns it. |
+
+### `system_project_connection_unpermit` {#system\_project\_connection\_unpermit}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Withdraw a draft project's permit to use a connector (Setup › Connections). Refused while the project still has connections of it: delete those first (system\_project\_configured\_connection\_delete). The connector stays installed on the instance, and the permit can be given again with system\_project\_connection\_permit. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `connection` | string | Yes | The connector: its connectionID as a string (from system\_project\_connection\_lookup), or its handle, e.g. "google-sheets-v4". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system\_project\_lookup returns it. |
 
 ### `system_project_create` {#system\_project\_create}
 
@@ -10359,11 +10579,12 @@ List the automation events @Human can react to: every valid eventType and resour
 
 &#x20;Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
-List the construct library — the vocabulary a TAQ (Trigger Action Query) is built from. Two catalogues in one call: 'functions', every ref a TAQ step of kind function or iterator may name, each with its parameters, their exact type names and which are required; and 'triggers', every legal resourceType/eventType pair a TAQ trigger may use. Both are small, so the default is to return both whole. Read this before automation\_taq\_create or automation\_taq\_update. A step whose 'ref' is not in this catalogue is still stored and still returns success — it comes back with a 'function.unknown' issue, 'runnable' false, and automation\_taq\_exec then answers 'the TAQ has unresolved issues and cannot run', followed by the issues. The same goes for a trigger pair that is not listed: it stores without complaint and never fires. This is NOT the workflow function registry. A TAQ and a workflow are different engines with different vocabularies, and most workflow functions do not exist here. For a workflow use automation\_workflow\_function\_lookup instead — mixing the two is the most common way to author an automation that stores cleanly and never runs. Bind a step's arguments by 'argumentName', spelled exactly as listed here, and give each one a 'type' spelled exactly as it appears in that parameter's 'types' array. Note the workflow registry keys its parameters by 'name' instead, which is another reason a ref copied across engines does not work. The webapp's form layout for each entry ('segments') is omitted; nothing an author needs is in it and it is four fifths of the payload.
+List the construct library — the vocabulary a TAQ (Trigger Action Query) is built from. Two catalogues in one call: 'functions', every ref a TAQ step of kind function or iterator may name, each with its parameters, their exact type names and which are required; and 'triggers', every legal resourceType/eventType pair a TAQ trigger may use. Both are small, so the default is to return both whole. Read this before automation\_taq\_create or automation\_taq\_update. A step whose 'ref' is not in this catalogue is still stored and still returns success — it comes back with a 'function.unknown' issue, 'runnable' false, and automation\_taq\_exec then answers 'the TAQ has unresolved issues and cannot run', followed by the issues. The same goes for a trigger pair that is not listed: it stores without complaint and never fires. This is NOT the workflow function registry. A TAQ and a workflow are different engines with different vocabularies, and most workflow functions do not exist here. For a workflow use automation\_workflow\_function\_lookup instead — mixing the two is the most common way to author an automation that stores cleanly and never runs. Bind a step's arguments by 'argumentName', spelled exactly as listed here, and give each one a 'type' spelled exactly as it appears in that parameter's 'types' array. Note the workflow registry keys its parameters by 'name' instead, which is another reason a ref copied across engines does not work. A connector's steps (refs starting conn\_) and events exist only while the connector has an active connection, and each lists 'connections': the configured connections its 'configurationID' argument may name, as {configurationID, name}. Without 'projectID' those are the connections outside projects; with it, that project's own. The rest of the webapp's form layout for each entry ('segments') is omitted; nothing else an author needs is in it and it is four fifths of the payload.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `catalogue` | string |  | Return one catalogue only: "functions" for step refs, "triggers" for resourceType/eventType pairs. Omit for both. |
+| `projectID` | string |  | ID of the project the automation is built in, as a string: a connector's steps and events then list that project's connections. Omit for an automation outside projects. |
 | `ref` | string |  | Narrow the functions to one. An exact ref is matched first, then any ref containing it, case-insensitively. A ref that matches nothing answers with the full list of refs rather than an empty result. Ignored when catalogue is "triggers". |
 | `resourceType` | string |  | Narrow the triggers to one resource, e.g. "compose:record" for exactly that or "compose" for it and every sub-resource. Case-insensitive. Ignored when catalogue is "functions". |
 
