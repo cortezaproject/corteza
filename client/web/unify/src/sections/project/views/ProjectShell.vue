@@ -18,7 +18,6 @@
         :start="!!startFrom"
         @versions="goVersions"
         @select-version="selectVersion"
-        @export-version="exportVersion"
         @start-version="startVersion"
       />
     </span>
@@ -33,6 +32,7 @@
       :problems="graphProblems"
       @toggle="graphOpen = !graphOpen"
     />
+    <MoreMenu v-if="project" :groups="moreGroups" @select="onMore" />
     <OperationsMenu v-if="project" :desk-route="deskRoute" :compliance-route="complianceRoute" />
     <ViewMenu
       v-if="project"
@@ -200,7 +200,13 @@
 </template>
 
 <script setup>
-import { components, hue, useAgentScreen } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  useAgentScreen,
+  usePermissions,
+  useRBACStore,
+} from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -214,6 +220,7 @@ import StageBar from '../components/StageBar.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import TopbarActions from '../components/TopbarActions.vue'
 import VersionLockNotice from '../components/VersionLockNotice.vue'
+import MoreMenu from '../components/MoreMenu.vue'
 import OperationsMenu from '../components/OperationsMenu.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CompanionModal from '../companion/CompanionModal.vue'
@@ -235,6 +242,7 @@ import {
   stageGateState,
   stageOfGate,
 } from '../config/gates'
+import { moreMenuItems } from '../config/moreMenu'
 import { projectColor, projectIcon, projectName } from '../config/projects'
 import { userReads } from '../config/projectRoles'
 import {
@@ -667,6 +675,30 @@ const exportVersion = async () => {
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.version.exportFailed'))(err)
   }
+}
+
+// The topbar's More options: the open version's export, its permissions for
+// whoever may grant them, and the project pages the viewer's roles read.
+const rbac = useRBACStore()
+const { open: openPermissions } = usePermissions()
+const moreGroups = computed(() =>
+  moreMenuItems({
+    version: version.value?.label || '',
+    canGrant: rbac.can('system/', 'grant'),
+    reads,
+  }),
+)
+const onMore = item => {
+  if (item.key === 'export') return exportVersion()
+  if (item.key === 'permissions') {
+    const name = projectName(project.value, t)
+    return openPermissions({
+      resource: `corteza::system:project/${projectId.value}`,
+      title: name,
+      target: name,
+    })
+  }
+  return go(item.stage, item.section)
 }
 
 watch(

@@ -790,10 +790,12 @@ console:
     started: 'Draft {version} is started. Your changes go into it until it is published.'
     startFailed: The new draft version could not be started
   topbar:
+    more: More options
     operations: Operations
     operationsHint: Open this project in the Service Desk or in Compliance
     operationsDesk: Service Desk
     operationsCompliance: Compliance
+    permissions: Permissions
     versions: Versions
     versionsOpen: 'Versions, {version} {state} is open'
     view: Apps

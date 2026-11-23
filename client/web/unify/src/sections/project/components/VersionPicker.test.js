@@ -29,28 +29,13 @@ const mountPicker = props =>
     },
   })
 
-const exportRow = '[data-test-id="version-export"]'
-
 describe('VersionPicker', () => {
-  it('offers no export unless it is exportable', () => {
-    expect(mountPicker().find(exportRow).exists()).toBe(false)
-  })
-
-  it('offers to export the open version and asks for it on a click', async () => {
-    const w = mountPicker({ exportable: true })
-    expect(w.get(exportRow).text()).toBe('project.console.version.export {"version":"v1"}')
-
-    await w.get(exportRow).trigger('click')
-    expect(w.emitted('export')).toEqual([[v1]])
-  })
-
   it('offers to start the next draft only when asked to', async () => {
     const startRow = '[data-test-id="version-start"]'
-    expect(mountPicker({ exportable: true }).find(startRow).exists()).toBe(false)
+    expect(mountPicker().find(startRow).exists()).toBe(false)
 
     const w = mountPicker({ start: true })
     expect(w.get(startRow).text()).toBe('project.console.version.start')
-    expect(w.find(exportRow).exists()).toBe(false)
 
     await w.get(startRow).trigger('click')
     expect(w.emitted('start')).toHaveLength(1)

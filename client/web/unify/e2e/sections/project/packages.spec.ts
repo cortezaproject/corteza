@@ -92,15 +92,20 @@ test.describe.serial('Project packages', () => {
     await removeProject(api, targetID, userIDs)
   })
 
-  test('the version picker exports the open version as a package file', async ({ page }) => {
+  test('More options exports the open version as a package file', async ({ page }) => {
     const path = `/projects/${sourceID}/setup/summary`
     await expect(async () => {
       if (!page.url().includes(path)) await page.goto(path)
       await expect(byTestId(page, 'summary-details')).toBeVisible({ timeout: 10000 })
     }).toPass({ timeout: 60000 })
 
+    // the version menu no longer exports; More options does
     await byTestId(page, 'version-picker').click()
-    const row = byTestId(page, 'version-export')
+    await expect(page.locator('[data-test-id="version-export"]')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    await byTestId(page, 'topbar-more').click()
+    const row = byTestId(page, 'topbar-more-export')
     await expect(row).toHaveText('Export v1')
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: 30000 }),

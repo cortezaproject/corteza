@@ -43,9 +43,8 @@
           {{ stateLabel(v.state) }}
         </StatusPill>
       </button>
-      <div v-if="start || (exportable && current)" class="mt-1 pt-1 border-t border-surface">
+      <div v-if="start" class="mt-1 pt-1 border-t border-surface">
         <Button
-          v-if="start"
           :label="$t('project.console.version.start')"
           icon="pi pi-plus"
           severity="secondary"
@@ -54,17 +53,6 @@
           class="w-full justify-start"
           data-test-id="version-start"
           @click="startVersion"
-        />
-        <Button
-          v-if="exportable && current"
-          :label="$t('project.console.version.export', { version: current.label })"
-          icon="pi pi-download"
-          severity="secondary"
-          text
-          size="small"
-          class="w-full justify-start"
-          data-test-id="version-export"
-          @click="exportVersion"
         />
       </div>
     </div>
@@ -80,18 +68,15 @@ import StatusPill from './StatusPill.vue'
 // The Versions button, labelled with the open version and its state's pill.
 // Outside versions mode a click enters it; inside, it opens the list of every
 // version with its state, the live one reading "Current". Picking one emits it.
-// `exportable` adds a row under the list that asks to export the open version
-// as a project package. `start` adds a row that asks to start the chain's
-// next draft.
+// `start` adds a row that asks to start the chain's next draft.
 const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
   active: { type: Boolean, default: false },
-  exportable: { type: Boolean, default: false },
   start: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select', 'enter', 'export', 'start'])
+const emit = defineEmits(['select', 'enter', 'start'])
 
 const { t } = useI18n()
 const popover = ref(null)
@@ -117,11 +102,6 @@ const pick = v => {
 
 const startVersion = () => {
   emit('start')
-  popover.value?.hide()
-}
-
-const exportVersion = () => {
-  emit('export', props.current)
   popover.value?.hide()
 }
 </script>

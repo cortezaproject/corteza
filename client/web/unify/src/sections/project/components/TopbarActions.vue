@@ -4,11 +4,9 @@
       :versions="versions"
       :current="current"
       active
-      exportable
       :start="start"
       @enter="$emit('versions')"
       @select="$emit('select-version', $event)"
-      @export="$emit('export-version', $event)"
       @start="$emit('start-version')"
     />
   </div>
@@ -17,8 +15,8 @@
 <script setup>
 import VersionPicker from './VersionPicker.vue'
 
-// Versions, the stage bar over the draft with the version list and the open
-// version's export, beside the project's name. `start` offers to start
+// Versions, the stage bar over the draft with the version list, beside the
+// project's name. `start` offers to start
 // the chain's next draft.
 defineProps({
   versions: { type: Array, required: true },
@@ -26,5 +24,5 @@ defineProps({
   start: { type: Boolean, default: false },
 })
 
-defineEmits(['versions', 'select-version', 'export-version', 'start-version'])
+defineEmits(['versions', 'select-version', 'start-version'])
 </script>
