@@ -219,6 +219,13 @@ func (svc *connection) FindByID(ctx context.Context, ID uint64) (res *types.Conn
 		}
 
 		svc.deriveParams(res)
+
+		if counts, countErr := svc.countConfiguredByIDs(ctx, []uint64{res.ID}); countErr != nil {
+			svc.services.logger.Warn("could not count configured connections", zap.Error(countErr))
+		} else {
+			res.InstalledCount = counts[res.ID]
+		}
+
 		return nil
 	}()
 

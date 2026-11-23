@@ -1,11 +1,15 @@
 package service
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/crusttech/human/server/system/service/appstore"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+
+	"github.com/crusttech/human/server/store"
 )
 
 // TL;DR: the app store's setup steps land on the connector, and one installed
@@ -29,4 +33,31 @@ func TestCatalogSetupReachesTheConnector(t *testing.T) {
 
 	require.Nil(t, catalogConnectionToLocal(&appstore.Connection{ID: "x", Handle: "x"}).Meta.Setup)
 	require.Nil(t, catalogSetup(&appstore.Setup{}), "an empty setup is no setup")
+}
+
+// TL;DR: a connector read by its ID counts its connections, as one in a
+// search does.
+func TestConnectionFindByIDCountsItsConnections(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	svc := &connection{
+		store: s,
+		ac:    systemOnlyConnectionAccess{},
+		services: &connectionServices{
+			logger:         zap.NewNop(),
+			catalogUpdates: map[uint64]bool{},
+		},
+	}
+
+	c := &types.Connection{ID: nextID(), Handle: "counted-" + strconv.FormatUint(nextID(), 10), Source: "local", CreatedAt: *now()}
+	require.NoError(t, store.CreateConnection(ctx, s, c))
+	for _, name := range []string{"one", "two"} {
+		require.NoError(t, store.CreateConfiguredConnection(ctx, s, &types.ConfiguredConnection{
+			ID: nextID(), ConnectionID: c.ID, Name: name, Status: "draft", CreatedAt: *now(),
+		}))
+	}
+
+	found, err := svc.FindByID(ctx, c.ID)
+	require.NoError(t, err)
+	require.Equal(t, 2, found.InstalledCount)
 }
