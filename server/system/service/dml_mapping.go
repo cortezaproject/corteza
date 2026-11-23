@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
@@ -164,6 +165,13 @@ func validateDmlMapping(mp *types.DmlMapping) error {
 	}
 	if !hasCol {
 		return fmt.Errorf("dml: mapping for %q has no non-skipped columns", mp.SourceIdent)
+	}
+	for _, c := range mp.Columns {
+		if !c.Skip && cmpTypes.IsReservedModuleFieldName(c.FieldName) {
+			return errors.InvalidData(
+				"column %q of %q cannot be imported as a field named %q: @Human keeps that name for its own fields. Give the field another name, or skip the column.",
+				c.SourceIdent, mp.SourceIdent, c.FieldName)
+		}
 	}
 	if mp.Identifier != "" {
 		found := false

@@ -78,10 +78,12 @@ func Test_dml_full_flow(t *testing.T) {
 	for _, model := range modelsResp.Response.Set {
 		var columns types.DmlColumnMapSet
 		for _, attr := range model.Attributes {
+			// A column named like one of a record's own fields is left out.
 			columns = append(columns, &types.DmlColumnMap{
 				SourceIdent: attr.Ident,
 				FieldName:   attr.Ident,
 				FieldKind:   "String",
+				Skip:        composeTypes.IsReservedModuleFieldName(attr.Ident),
 			})
 		}
 		mpBody, _ := json.Marshal(struct {
