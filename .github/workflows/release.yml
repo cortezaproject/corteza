@@ -135,6 +135,15 @@ jobs:
           cache: 'pnpm'
       - name: 'Install dependencies'
         run: pnpm install --ignore-scripts && pnpm rebuild esbuild unrs-resolver vue-demi
+      - name: 'Lint lib/js'
+        working-directory: lib/js
+        run: pnpm lint:check
+      - name: 'Check lib/js formatting'
+        working-directory: lib/js
+        run: pnpm format:check
+      - name: 'Typecheck lib/js'
+        working-directory: lib/js
+        run: pnpm typecheck
       - name: 'Test lib/js'
         working-directory: lib/js
         run: pnpm test:unit
