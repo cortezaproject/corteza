@@ -156,7 +156,7 @@
                     ? 'is-active'
                     : '',
                   flashed === row.key ? 'is-flashed' : '',
-                  row.seenBelow ? 'has-seen-below' : '',
+                  row.seenBelow ? 'has-seen-below' : row.seenRoom ? 'has-seen' : '',
                 ]"
                 :data-grouped="row.grouped || undefined"
                 :data-mentions-me="row.mentionsMe || undefined"
@@ -400,7 +400,7 @@
                     showDelay: 500,
                   }"
                   type="button"
-                  class="seen-button absolute bottom-0 end-1 flex rounded-full"
+                  class="seen-button absolute -bottom-1 end-1 flex rounded-full"
                   :aria-label="row.readLabel"
                   aria-haspopup="dialog"
                   :aria-expanded="seenID === row.key"
@@ -1639,6 +1639,10 @@ watch(
 .seen-button[aria-expanded='true'] {
   background-color: var(--p-content-hover-background);
   box-shadow: 0 0 0 1px var(--p-content-border-color);
+}
+/* Read receipts hang a little under the last line, clear of the one above. */
+.message-row.has-seen {
+  padding-bottom: 0.375rem;
 }
 /* A message with no line of text to end (an assistant's card, files alone)
    keeps its read receipts under it. */
