@@ -2,6 +2,7 @@ package event
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/expr"
@@ -40,18 +41,34 @@ func (e *connectionWebhookEvent) EventType() string {
 	return e.eventType
 }
 
-// Match supports constraints on "connectionID", "configuredConnectionID", "eventType", and any payload field.
+// Match supports constraints on "connectionID", "configurationID" (the
+// configured connection that fired, also as "configuredConnectionID"),
+// "eventType" and any payload field. A TAQ trigger registers a constraint under
+// its name plus the property its values are matched against ("spreadsheetId.name",
+// "configurationID.id"); the property is dropped here. A constraint on a field
+// the event does not carry matches.
 func (e *connectionWebhookEvent) Match(c eventbus.ConstraintMatcher) bool {
-	switch c.Name() {
+	name := c.Name()
+	if v, ok := e.vars[name]; ok {
+		return c.Match(fmt.Sprintf("%v", v))
+	}
+	for _, property := range []string{".id", ".name", ".handle"} {
+		if base, ok := strings.CutSuffix(name, property); ok {
+			name = base
+			break
+		}
+	}
+
+	switch name {
 	case "connectionID":
 		return c.Match(fmt.Sprintf("%d", e.connectionID))
-	case "configuredConnectionID":
+	case "configurationID", "configuredConnectionID":
 		return c.Match(fmt.Sprintf("%d", e.configuredConnectionID))
 	case "eventType":
 		return c.Match(e.eventType)
 	}
 
-	if v, ok := e.vars[c.Name()]; ok {
+	if v, ok := e.vars[name]; ok {
 		return c.Match(fmt.Sprintf("%v", v))
 	}
 
