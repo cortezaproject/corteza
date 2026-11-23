@@ -1,10 +1,16 @@
 package agentic
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 
 	"github.com/mark3labs/mcp-go/mcp"
+
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/store"
+	sysService "github.com/crusttech/human/server/system/service"
+	sysTypes "github.com/crusttech/human/server/system/types"
 )
 
 // impactReviewNote is what a project write that may change what the project's
@@ -35,6 +41,26 @@ func reviewsImpact(source string) bool {
 		}
 	}
 	return false
+}
+
+// policiesAndRiskWritten reports whether the project has a policy, a sensitive
+// data entry or a risk scenario: something a change could put out of date. A
+// variable so the note can be tested without a store.
+var policiesAndRiskWritten = func(ctx context.Context, projectID uint64) bool {
+	s := sysService.DefaultStore
+	if s == nil {
+		return true
+	}
+	one, _ := filter.NewPaging(1, "")
+
+	if set, _, err := store.SearchProjectPolicys(ctx, s, sysTypes.ProjectPolicyFilter{ProjectID: projectID, Paging: one}); err != nil || len(set) > 0 {
+		return true
+	}
+	if set, _, err := store.SearchProjectSensitiveDatas(ctx, s, sysTypes.ProjectSensitiveDataFilter{ProjectID: projectID, Paging: one}); err != nil || len(set) > 0 {
+		return true
+	}
+	set, _, err := store.SearchProjectFriaScenarios(ctx, s, sysTypes.ProjectFriaScenarioFilter{ProjectID: projectID, Paging: one})
+	return err != nil || len(set) > 0
 }
 
 // withImpactReview adds impactReviewNote to a JSON object result.

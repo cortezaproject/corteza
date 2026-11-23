@@ -537,7 +537,7 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 		if err == nil {
 			res = withConsoleLink(res, p.ID, k.link)
 		}
-		if err == nil && write && !s.run && reviewsImpact(s.name) {
+		if err == nil && write && !s.run && reviewsImpact(s.name) && policiesAndRiskWritten(ctx, p.ID) {
 			res = withImpactReview(res)
 		}
 		return res, err

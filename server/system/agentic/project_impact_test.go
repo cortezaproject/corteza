@@ -19,6 +19,9 @@ import (
 // framework now applied.
 func TestProjectWriteAsksForAnImpactReview(t *testing.T) {
 	withProjects(t, draftProject)
+	orig := policiesAndRiskWritten
+	t.Cleanup(func() { policiesAndRiskWritten = orig })
+	policiesAndRiskWritten = func(context.Context, uint64) bool { return true }
 
 	result := func(source string, risk hmcp.Risk) map[string]any {
 		tool := mcp.NewTool(source, mcp.WithDescription("Stub a thing for the test. More words follow here."), hmcp.WithRisk(risk))
@@ -37,6 +40,10 @@ func TestProjectWriteAsksForAnImpactReview(t *testing.T) {
 	for _, source := range []string{"compose_module_create", "compose_module_update", "system_agent_update", "system_chatbot_create", "automation_taq_create", "system_permission_grant"} {
 		assert.Equal(t, impactReviewNote, result(source, hmcp.RiskWrite)["impactReview"], source)
 	}
+	policiesAndRiskWritten = func(context.Context, uint64) bool { return false }
+	assert.NotContains(t, result("compose_module_create", hmcp.RiskWrite), "impactReview", "nothing is written yet to review")
+	policiesAndRiskWritten = func(context.Context, uint64) bool { return true }
+
 	for _, source := range []string{"compose_page_create", "compose_chart_update", "system_role_member_add"} {
 		assert.NotContains(t, result(source, hmcp.RiskWrite), "impactReview", source)
 	}
