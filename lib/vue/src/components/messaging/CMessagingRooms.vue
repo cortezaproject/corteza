@@ -70,7 +70,7 @@
             {{ row.title }}
           </div>
           <!-- What the row has to say, in the place its two buttons take
-               while it is hovered, focused or open -->
+               while it is under the pointer or reached by keyboard -->
           <span class="row-marks">
             <span
               v-if="row.muted && row.unread"
@@ -401,7 +401,7 @@ function pick(roomID: string) {
 /* A room that mentions the person: an outlined @ in the room's colour, before
    the unread count. */
 /* The marks and the two buttons share the row's end: the buttons show on a
-   row that is hovered, holds focus or is open, and the marks give way. A
+   row under the pointer or reached by keyboard, and the marks give way. A
    muted room's crossed bell always shows. */
 .row-marks,
 .row-acts {
@@ -435,13 +435,13 @@ function pick(roomID: string) {
 }
 .row-acts.is-muted .act-bell,
 .room-row:hover .row-act,
-.room-row:focus-within .row-act,
-.room-row[aria-current='true'] .row-act {
+.room-row:focus-visible .row-act,
+.room-row:has(:focus-visible) .row-act {
   display: inline-flex;
 }
 .room-row:hover .row-marks,
-.room-row:focus-within .row-marks,
-.room-row[aria-current='true'] .row-marks {
+.room-row:focus-visible .row-marks,
+.room-row:has(:focus-visible) .row-marks {
   display: none;
 }
 .marked-dot {

@@ -2,7 +2,7 @@
   <!-- The conversation across the whole page, on its own background; its
        header (the room, its people and ⓘ for its details) is the topbar's
        title. -->
-  <div class="flex h-full min-h-0 flex-col ps-2" data-test-id="messaging">
+  <div class="flex h-full min-h-0 flex-col" data-test-id="messaging">
     <CMessagingThread v-if="mayRead" :roomID="chat.activeRoomID" header-to="#topbar-title" />
   </div>
 </template>

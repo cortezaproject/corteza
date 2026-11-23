@@ -41,6 +41,9 @@ test.describe.serial('messaging room menus', () => {
     await expect(row(page, roomID)).toBeVisible()
     await expect(row(page, roomID).locator('[data-testid="messaging-room-muted"]')).toHaveCount(0)
 
+    // the open room's buttons wait for the pointer, as any row's do
+    await expect(row(page, roomID).locator('[data-testid="messaging-room-bell"]')).toBeHidden()
+    await row(page, roomID).hover()
     await row(page, roomID).locator('[data-testid="messaging-room-bell"]').click()
     await item(page, 'notify-muted').click()
     await expect(row(page, roomID).locator('[data-testid="messaging-room-muted"]')).toBeVisible()
