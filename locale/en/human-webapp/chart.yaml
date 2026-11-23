@@ -40,6 +40,7 @@ edit:
         right: Right
         top: Top
       scrollable: Scrollable
+      scrollableDescription: Page through the names on one line. Switch off to wrap them onto more lines.
       show: Show legend
       showDescription: Show a key that names what each color on the chart stands for.
       valueRange: Values can be set as pixels 20 or as percentages 20%

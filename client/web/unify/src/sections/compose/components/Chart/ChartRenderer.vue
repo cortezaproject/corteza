@@ -70,6 +70,11 @@ const renderer = ref(undefined)
 const chartRef = ref(null)
 // Per category axis: the width its labels were wrapped to, and the formatter doing it
 const fittedLabels = new Map()
+// The top this renderer gave a grid or a pie to clear a wrapped legend.
+const fittedLegend = new Map()
+// A cartesian chart's own top, with a one-line legend above it.
+const LEGEND_GRID_TOP = 65
+
 let measureContext
 const valueMap = ref(new Map())
 // The chart whose configured animation has already played. Held per chart, so
@@ -394,8 +399,65 @@ function fitLabels() {
   // A fresh instance swapped in after a failed draw holds no option yet.
   if (!instance || instance.isDisposed() || !instance.getModel()) return
 
-  const patch = { ...fitCategoryAxes(instance), ...fitRadars(instance) }
+  const patch = { ...fitCategoryAxes(instance), ...fitRadars(instance), ...fitLegend(instance) }
   if (Object.keys(patch).length) instance.setOption(patch)
+}
+
+// Room for a legend that wraps onto more lines: a legend kept at the top, not
+// scrolling, pushes the plot and the pie down by the lines it adds. A chart
+// with offsets of its own, and a custom chart, keeps its layout.
+function fitLegend(instance) {
+  if (isCustom.value) return {}
+
+  let extra = 0
+  instance.getModel().eachComponent('legend', legendModel => {
+    const view = instance.getViewOfComponentModel(legendModel)
+    if (
+      !view ||
+      !legendModel.get('show') ||
+      legendModel.get('type') !== 'plain' ||
+      legendModel.get('orient') !== 'horizontal' ||
+      legendModel.get('top') !== undefined ||
+      legendModel.get('bottom') !== undefined
+    ) {
+      return
+    }
+    const line = Math.max(
+      legendModel.get('itemHeight'),
+      +legendModel.get(['textStyle', 'fontSize']) || 12,
+    )
+    const height = view.group.getBoundingRect().height
+    if (height > line * 1.8) extra = Math.max(extra, Math.ceil(height - line))
+  })
+
+  const patch = {}
+  for (const [mainType, base] of [
+    ['grid', LEGEND_GRID_TOP],
+    ['series', 0],
+  ]) {
+    const parts = []
+    let changed = false
+    instance.getModel().eachComponent(mainType, (model, i) => {
+      const part = {}
+      const key = `${mainType}${i}`
+      const top = model.get('top')
+      const mine = fittedLegend.get(key)
+      const fits = mainType === 'grid' || model.subType === 'pie'
+      // Only a top this fit set, or the default one, is moved.
+      if (fits && (top === mine || top === base || (base === 0 && top === undefined))) {
+        const next = base + extra
+        if (top !== next && (extra || mine !== undefined)) {
+          part.top = next
+          fittedLegend.set(key, next)
+          changed = true
+        }
+      }
+      parts.push(part)
+    })
+    if (changed) patch[mainType] = parts
+  }
+
+  return patch
 }
 
 function fitCategoryAxes(instance) {

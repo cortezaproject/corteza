@@ -270,6 +270,7 @@
           v-model="report.legend.isScrollable"
           :disabled="report.legend.orientation !== 'horizontal'"
           :label="$t('chart.edit.additionalConfig.legend.scrollable')"
+          :description="$t('chart.edit.additionalConfig.legend.scrollableDescription')"
         />
       </div>
     </Panel>
