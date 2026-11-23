@@ -4,12 +4,15 @@ import (
 	"context"
 	"time"
 
+	"go.uber.org/zap"
+
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/event"
@@ -360,27 +363,89 @@ func afterChainCascade(ctx context.Context, c chainCascade) {
 	}
 
 	if g := rbac.Global(); g != nil {
-		for _, ug := range c.groups {
-			if ug.DeletedAt != nil {
-				_ = g.RemoveNode(id.MustNumID(ug.ID))
-				continue
-			}
-
-			pp := []rbac.GroupNodePath{}
-			if ug.Config != nil {
-				for _, p := range ug.Config.Paths {
-					pp = append(pp, rbac.GroupNodePath{SelfID: id.MustNumID(p.SelfID), Name: p.Name})
-				}
-			}
-			_ = g.AddNode(id.MustNumID(ug.ID), ug.Handle, pp...)
-		}
+		log := logger.Default()
 
 		if len(c.released) > 0 {
 			mm := make([]id.ID, len(c.released))
 			for i, u := range c.released {
 				mm[i] = id.MustNumID(u)
 			}
-			_ = g.AssignGroupMembers(id.MustNumID(c.defaultGroup), mm...)
+			if err := g.AssignGroupMembers(id.MustNumID(c.defaultGroup), mm...); err != nil {
+				log.Warn("project's user group members not moved in the org tree", zap.Error(err))
+			}
+		}
+
+		var gone, back types.UserGroupSet
+		for _, ug := range c.groups {
+			if ug.DeletedAt != nil {
+				gone = append(gone, ug)
+			} else {
+				back = append(back, ug)
+			}
+		}
+
+		// The tree refuses to remove a group above another, so each pass
+		// removes what has nothing under it left.
+		for len(gone) > 0 {
+			var refused types.UserGroupSet
+			var errs []error
+			for _, ug := range gone {
+				if err := g.RemoveNode(id.MustNumID(ug.ID)); err != nil {
+					refused, errs = append(refused, ug), append(errs, err)
+				}
+			}
+
+			if len(refused) == len(gone) {
+				for i, ug := range refused {
+					log.Warn("deleted project's user group left in the org tree", zap.Uint64("userGroupID", ug.ID), zap.Error(errs[i]))
+				}
+				break
+			}
+			gone = refused
+		}
+
+		// A group goes back after the group it sits under, when both are
+		// restored.
+		added := map[uint64]bool{}
+		waits := func(ug *types.UserGroup) bool {
+			if ug.Config == nil {
+				return false
+			}
+			for _, p := range ug.Config.Paths {
+				if !added[p.SelfID] && back.FindByID(p.SelfID) != nil {
+					return true
+				}
+			}
+			return false
+		}
+
+		for len(back) > 0 {
+			var later types.UserGroupSet
+			for _, ug := range back {
+				if waits(ug) {
+					later = append(later, ug)
+					continue
+				}
+
+				pp := []rbac.GroupNodePath{}
+				if ug.Config != nil {
+					for _, p := range ug.Config.Paths {
+						pp = append(pp, rbac.GroupNodePath{SelfID: id.MustNumID(p.SelfID), Name: p.Name})
+					}
+				}
+				if err := g.AddNode(id.MustNumID(ug.ID), ug.Handle, pp...); err != nil {
+					log.Warn("restored project's user group not added to the org tree", zap.Uint64("userGroupID", ug.ID), zap.Error(err))
+				}
+				added[ug.ID] = true
+			}
+
+			if len(later) == len(back) {
+				for _, ug := range later {
+					log.Warn("restored project's user group not added to the org tree: its groups form a loop", zap.Uint64("userGroupID", ug.ID))
+				}
+				break
+			}
+			back = later
 		}
 	}
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -154,4 +155,53 @@ func TestUserGroupProjectRoleListsGroupsApart(t *testing.T) {
 		Assert(jsonpath.Equal(`$.response.set[0].memberIDs`, []interface{}{fmt.Sprint(user.ID)})).
 		Assert(jsonpath.Equal(`$.response.set[0].memberGroupIDs`, []interface{}{fmt.Sprint(group.ID)})).
 		End()
+}
+
+// inTree tells whether the org tree holds the group, leaving it out if it did.
+func inTree(g *types.UserGroup) bool {
+	err := rbac.Global().RemoveNode(id.MustNumID(g.ID))
+	return err == nil || !strings.Contains(err.Error(), "not indexed")
+}
+
+func TestUserGroupProjectDeleteTakesGroupsOutOfTheTree(t *testing.T) {
+	h := newHelper(t)
+	def := h.defaultGroup()
+	defer func() { _ = rbac.Global().UpdateUserGroups() }()
+	helpers.AllowMe(h, types.ProjectRbacResource(0), "read", "delete")
+
+	root, _ := h.repoMakeProjectChain()
+	// The nested group is the older one, so the store lists it first.
+	sub := h.projectGroup(root.ID, def)
+	team := h.projectGroup(root.ID, def)
+	sub.Config.Paths = []types.UserGroupPath{{SelfID: team.ID}}
+	h.noError(store.UpdateUserGroup(context.Background(), service.DefaultStore, sub))
+	m := h.createUser(&types.User{Email: "pg_" + rs() + "@us.er", UserGroupID: sub.ID})
+	h.noError(rbac.Global().UpdateUserGroups(
+		rbac.ConvUserGroup(id.MustNumID(def.ID), def.Handle, nil, nil, nil),
+		rbac.ConvUserGroup(id.MustNumID(team.ID), team.Handle, nil, nil, []rbac.GroupNodePath{{SelfID: id.MustNumID(def.ID)}}),
+		rbac.ConvUserGroup(id.MustNumID(sub.ID), sub.Handle, []id.ID{id.MustNumID(m.ID)}, nil, []rbac.GroupNodePath{{SelfID: id.MustNumID(team.ID)}}),
+	))
+
+	h.apiInit().
+		Delete(fmt.Sprintf("/projects/%d", root.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	h.a.Equal(def.ID, h.userGroupOf(m.ID))
+	h.a.False(inTree(sub), "the nested group is out of the tree")
+	h.a.False(inTree(team), "the group above it is out of the tree")
+
+	h.apiInit().
+		Post(fmt.Sprintf("/projects/%d/undelete", root.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	h.a.True(inTree(sub), "a restore puts the nested group back")
+	h.a.True(inTree(team), "a restore puts the group above it back")
 }
