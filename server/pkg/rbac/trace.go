@@ -15,6 +15,14 @@ type (
 		Roles      slice.UInt64s `json:"roles"`
 		Rules      []*Rule       `json:"rules,omitempty"`
 		Resolution resolution    `json:"resolution,omitempty"`
+
+		// Steps in the order Check weighs them, the ones after the decision
+		// included
+		Steps []*TraceStep `json:"steps,omitempty"`
+
+		// Scope is set for a resource with wildcards: what the rules say for
+		// any such resource, which Check never answers
+		Scope bool `json:"scope,omitempty"`
 	}
 )
 

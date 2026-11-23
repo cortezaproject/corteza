@@ -257,7 +257,8 @@ func (svc *service) evalNode(n *groupNode, op, res string) (a Access) {
 
 // func (svc *service) grabCtxRoles(ses Session, res Resource)
 
-// Trace checks RBAC rules and returns all decision trace log
+// Trace weighs a session's access as Check does and records every step of
+// it, the user groups included
 func (svc *service) Trace(ses Session, op string, res Resource) *Trace {
 	var (
 		t = new(Trace)
@@ -299,13 +300,7 @@ func (svc *service) Trace(ses Session, op string, res Resource) *Trace {
 		}
 	}
 
-	var (
-		fRoles = getSessionRoles(ses, res, svc.roles, svc.resolveUser())
-	)
-
-	_ = check(svc.indexed, fRoles, op, res.RbacResource(), t)
-
-	return t
+	return svc.explain(ses, op, res)
 }
 
 // Grant appends and/or overwrites internal rules slice

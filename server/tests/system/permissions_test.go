@@ -1,6 +1,7 @@
 package system
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -165,6 +166,64 @@ func TestPermissionsTrace(t *testing.T) {
 		Assert(helpers.AssertNoErrors).
 		Assert(jsonpath.Present(`$.response`)).
 		End()
+}
+
+// A user allowed only through their user group is allowed in the trace, which
+// names the group branch as what decided
+func TestPermissionsTraceUserGroup(t *testing.T) {
+	h := newHelper(t)
+	groupRole := id.Next()
+
+	h.defaultUserGroup()
+	u := h.createUserWithEmail(h.randEmail())
+
+	helpers.UpdateRBAC(h.roleID, groupRole)
+	helpers.AllowMe(h, types.ComponentRbacResource(), "grant")
+	helpers.Grant(rbac.AllowRule(groupRole, types.ComponentRbacResource(), "user.create"))
+
+	group := id.Next()
+	h.noError(rbac.Global().UpdateUserGroups(rbac.ConvUserGroup(
+		id.MustNumID(group), "traced",
+		[]id.ID{id.MustNumID(u.ID)}, []id.ID{id.MustNumID(groupRole)}, nil,
+	)))
+	t.Cleanup(func() { _ = rbac.Global().UpdateUserGroups() })
+
+	res := h.apiInit().
+		Get("/permissions/trace").
+		Query("userID", strconv.FormatUint(u.ID, 10)).
+		Query("resource[]", types.ComponentRbacResource()).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	var body struct {
+		Response []struct {
+			Operation  string            `json:"operation"`
+			Access     string            `json:"access"`
+			Resolution string            `json:"resolution"`
+			Steps      []*rbac.TraceStep `json:"steps"`
+		} `json:"response"`
+	}
+	h.noError(json.NewDecoder(res.Response.Body).Decode(&body))
+
+	i := -1
+	for n, tr := range body.Response {
+		if tr.Operation == "user.create" {
+			i = n
+		}
+	}
+
+	h.a.GreaterOrEqual(i, 0)
+	traced := body.Response[i]
+	h.a.Equal("allow", traced.Access)
+	h.a.Equal("member-group", traced.Resolution)
+
+	last := traced.Steps[len(traced.Steps)-1]
+	h.a.Equal("group", last.Kind)
+	h.a.Equal([]string{strconv.FormatUint(group, 10)}, last.Groups)
+	h.a.Equal(groupRole, last.Roles[0].RoleID)
 }
 
 func TestPermissionsCloneToSingleRole(t *testing.T) {

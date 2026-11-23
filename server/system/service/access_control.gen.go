@@ -74,7 +74,7 @@ func (svc accessControl) Trace(ctx context.Context, userID uint64, roles []uint6
 	var (
 		resource  rbac.Resource
 		resources []rbac.Resource
-		members   systemTypes.RoleMemberSet
+		members   systemTypes.RoleSet
 	)
 	if len(rr) > 0 {
 		resources = make([]rbac.Resource, 0, len(rr))
@@ -101,13 +101,14 @@ func (svc accessControl) Trace(ctx context.Context, userID uint64, roles []uint6
 			return nil, fmt.Errorf("userID and roles are mutually exclusive")
 		}
 
-		members, _, err = store.SearchRoleMembers(ctx, svc.store, systemTypes.RoleMemberFilter{Resource: fmt.Sprintf("corteza::system:user/%d", userID)})
+		// The roles sign-in gives the user: archived and deleted ones left out
+		members, _, err = store.SearchRoles(ctx, svc.store, systemTypes.RoleFilter{Resource: fmt.Sprintf("corteza::system:user/%d", userID)})
 		if err != nil {
 			return nil, err
 		}
 
 		for _, m := range members {
-			roles = append(roles, m.RoleID)
+			roles = append(roles, m.ID)
 		}
 
 		for _, r := range internalAuth.AuthenticatedRoles() {
