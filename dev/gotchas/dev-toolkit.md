@@ -316,6 +316,14 @@ Run from the primary, `board.sh set` and `done` pick the worktree the session ow
 
 The headless browser has no colour emoji font, so a screenshot shows emoji as tofu. Point it at one for that run only: a `fonts.conf` in the scratchpad that includes `/etc/fonts/fonts.conf` and adds a `<dir>` holding a copy of `/mnt/c/Windows/Fonts/seguiemj.ttf`, then `FONTCONFIG_FILE=<that file> node dev/mcp/uiverify.mjs …`.
 
+### Checking the production build means replacing the worktree's vite, child included
+
+`.run/webapp.pid` is the launcher; killing it leaves the vite child on the port, so a `vite preview --strictPort` started next fails quietly and `verify-ui.mjs` passes against the dev server. Kill the vite whose `/proc/<pid>/cwd` is the worktree's `client/web/unify`, start the preview on the worktree's port, and confirm the page serves `/_assets/main-*.js` rather than `/@vite/client` before trusting a check. `worktree.sh down <name> --force` reclaims the port afterwards.
+
+### `pnpm install` rewrites the whole lockfile
+
+`pnpm-lock.yaml` is committed prettier-formatted, and pnpm writes its own format: a plain install after adding one dependency changes thousands of lines. Add the importer entry by hand in the committed format and check it with `pnpm install --frozen-lockfile`.
+
 ## `pnpm update` is not a targeted security bump
 
 `pnpm update -r <packages>` rewrites the `^` specifiers in every `package.json` to the newest version, pulls unrelated tooling along and leaves transitive packages where they were. A security bump is a `pnpm.overrides` entry in the root `package.json` (`"pkg@<patched": "^patched"`), `pnpm install`, then prettier on the lockfile. An auto-installed peer (`@modelcontextprotocol/client` under `ext-apps`) ignores the override and stays at its locked version.
