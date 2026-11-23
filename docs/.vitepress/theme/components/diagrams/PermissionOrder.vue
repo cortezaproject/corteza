@@ -28,6 +28,18 @@
       <li class="step">
         <span class="n">3</span>
         <div>
+          <span class="title">The user's groups</span>
+          <span class="sub">
+            When the user's own roles leave it open, a role of their user group, or of a group
+            beneath it, may allow it. Only ordinary roles count there, and a Deny there allows
+            nothing. Someone in no user group is denied.
+          </span>
+        </div>
+        <span class="verdict both">Allow or Deny</span>
+      </li>
+      <li class="step">
+        <span class="n">4</span>
+        <div>
           <span class="title">No matching rule anywhere</span>
           <span class="sub">Anything not allowed is denied.</span>
         </div>

@@ -61,7 +61,10 @@ exported. See [Moving a namespace to another instance](./namespaces.md#exporting
 
 **User groups** arrange users in a hierarchy, with every user in exactly one
 group. Groups are used to organise people and to scope things to them, and a
-group can carry roles, which then apply to its members.
+group can carry roles, which then apply to its members and to the members of
+every group above it. Roles that come through a group only add access, and
+only ordinary roles count: an archived or deleted role, a context role or a
+bypass role held by a group gives nothing.
 
 ## The permission model
 
@@ -87,7 +90,9 @@ component: **Admin Area → System → Permissions**, and the **Permissions**
 entries under **Compose** and **Automation**. Most resources also have their
 own permissions button, for rules that apply to that resource alone. The grid
 can also evaluate permissions for a user or a combination of roles, to see
-what they would actually be allowed to do.
+what they would actually be allowed to do. Clicking an evaluated cell shows
+what decided it: the roles that were weighed, the rule that counted for each,
+the user's groups, and the verdict.
 
 Everything in @Human is checked this way, including what TAQs and agents do:
 they act as a user and get that user's permissions. The
