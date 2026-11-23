@@ -10,6 +10,12 @@
     "./src/*": "./src/*.ts",
     "./package.json": "./package.json"
   },
+  "sideEffects": [
+    "./src/compose/types/module-field/*.ts",
+    "./src/compose/types/page-block/**/*.ts",
+    "./src/compose/types/chart/util.ts",
+    "./src/corredor/args-human.ts"
+  ],
   "files": [
     "src/"
   ],
