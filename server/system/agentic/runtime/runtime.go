@@ -29,6 +29,7 @@ type (
 		usageRecorder     UsageRecorder
 		enforcements      Enforcements
 		runAccess         RunAccess
+		callers           Callers
 		classifier        Classifier
 		knowledgeSearch   KnowledgeSearcher
 

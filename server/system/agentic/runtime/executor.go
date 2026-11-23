@@ -1392,7 +1392,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			// a second one for the same call is a history providers refuse.
 			waiting := waitingPrefix + call.Name + "."
 			for _, c := range calls[at:] {
-				infos = append(infos, ToolCallInfo{Tool: c.Name, Args: c.Args, Error: waiting, Waiting: true})
+				infos = append(infos, ToolCallInfo{Tool: c.Name, Args: r.approvalArgs(ctx, c.Args), Error: waiting, Waiting: true})
 				messages = append(messages, types.AiConversationMessage{
 					Role:        "tool",
 					ToolResults: []types.AiConversationToolResult{{CallID: c.ID, Data: waiting, Error: waiting}},
@@ -1402,7 +1402,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			return messages, infos, &PendingApproval{
 				Tool:  call.Name,
 				Title: toolset.title(call.Name),
-				Args:  decision.SanitizedArgs,
+				Args:  r.approvalArgs(ctx, decision.SanitizedArgs),
 				Risk:  r.toolRisk(call.Name),
 			}
 		}
