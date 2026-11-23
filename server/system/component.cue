@@ -165,7 +165,7 @@ component: schema.#component & {
 		"messaging-message.update": description:  "Edit own messages"
 		"messaging-message.delete": description:  "Delete own messages"
 		"messaging-room.create": description:     "Create rooms"
-		"messaging-room.update": description:     "Change rooms you moderate"
+		"messaging-room.update": description:     "Manage rooms you can moderate"
 		"messaging-direct.create": description:   "Start private conversations"
 
 		"chatbot-session.create": description:  "Create chatbot sessions"

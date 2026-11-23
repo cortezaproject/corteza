@@ -684,7 +684,7 @@ resources:
           create:
             title: Create rooms
           update:
-            title: Change rooms you moderate
+            title: Manage rooms you can moderate
         notification:
           assign:
             title: Allow notification assignment

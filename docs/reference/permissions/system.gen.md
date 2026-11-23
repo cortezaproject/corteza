@@ -69,7 +69,7 @@ Every operation is denied unless a role is granted it.
 | `messaging-message.update` | Edit own messages |
 | `messaging-message.delete` | Delete own messages |
 | `messaging-room.create` | Create rooms |
-| `messaging-room.update` | Change rooms you moderate |
+| `messaging-room.update` | Manage rooms you can moderate |
 | `messaging-direct.create` | Start private conversations |
 | `chatbot-session.create` | Create chatbot sessions |
 | `chatbot-sessions.search` | List, search or filter chatbot sessions |

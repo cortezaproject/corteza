@@ -2826,7 +2826,7 @@ func (svc accessControl) CanCreateMessagingRoom(ctx context.Context) bool {
 	return svc.can(ctx, "messaging-room.create", r)
 }
 
-// CanUpdateMessagingRoom checks if current user can change rooms you moderate
+// CanUpdateMessagingRoom checks if current user can manage rooms you can moderate
 //
 // This function is auto-generated
 func (svc accessControl) CanUpdateMessagingRoom(ctx context.Context) bool {
