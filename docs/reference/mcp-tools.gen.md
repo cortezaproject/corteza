@@ -1380,6 +1380,16 @@ Change a label's name, colour, icon or description. A label is a catalogue entry
 | `name` | string |  | New name. An empty string is ignored: a label needs one. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
+### `system_link_resolve` {#system_link_resolve}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/usage`.
+
+Turn a link into an @Human screen into what it points at, when someone pastes one. Returns 'kind' (compose:record, compose:page, compose:module, compose:chart, compose:namespace, system:project, system:project-request, system:user, system:role, system:user-group, system:application, system:agent, system:chatbot, system:chat-room, system:auth-client, automation:workflow, automation:ng-automation), the IDs the link carries ('id', and for Compose 'namespace' as a slug, 'pageID', 'moduleID'), 'name' and 'context' (where it lives), and 'lookup': the tool that reads the thing itself. 'readable' false means the caller may not read it or it does not exist; then only 'kind' and the IDs are given. A link that is not to an @Human screen has no 'kind'. Only the path is read: which instance the link names is not checked.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `url` | string | Yes | The link as pasted, with or without the host. |
+
 ### `system_llm_provider_lookup` {#system_llm_provider_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.

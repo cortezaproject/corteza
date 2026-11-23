@@ -439,6 +439,7 @@ term read on screen can be found in the API without guessing.
 | **Theme**           | The light and dark colour and logo settings of the instance.                                                                                                                                                                                                          | Admin Area → Theming                                         | `system_theme`        |
 | **Sign-up**         | Whether people may create an account on the instance themselves, and how they sign in.                                                                                                                                                                                | Admin Area → Settings                                        | `system_signup`       |
 | **Mail server**     | The outgoing SMTP server the instance sends its email through.                                                                                                                                                                                                        | Admin Area → Email                                           | `system_email_server` |
+| **Link**            | The address of a screen in @Human. An AI client that is handed one can ask what it points at, as the person may see it.                                                                                                                                               | The browser's address bar                                    | `system_link`         |
 | **Label**           | A catalogue entry with a name, a colour and an icon that resources carry to be grouped and filtered. Global labels go on any resource; a project's own only on its resources.                                                                                         | Admin Area → System → Labels, project Setup → Labels         | `system_label`        |
 | **Record revision** | The history of one record's values, when the module keeps it. Unrelated to a project revision.                                                                                                                                                                        | Record page → Revisions block                                | part of the record    |
 | **Event log**       | The read-only audit trail of who did what, through which agent and client, and what each event caused.                                                                                                                                                                | Admin Area → Event log                                       | `actionlog` (API)     |
@@ -6427,6 +6428,16 @@ Change a label's name, colour, icon or description. A label is a catalogue entry
 | `name` | string |  | New name. An empty string is ignored: a label needs one. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
+### `system_link_resolve` {#system\_link\_resolve}
+
+&#x20;Listed under `/api/mcp/usage`.
+
+Turn a link into an @Human screen into what it points at, when someone pastes one. Returns 'kind' (compose:record, compose:page, compose:module, compose:chart, compose:namespace, system:project, system:project-request, system:user, system:role, system:user-group, system:application, system:agent, system:chatbot, system:chat-room, system:auth-client, automation:workflow, automation:ng-automation), the IDs the link carries ('id', and for Compose 'namespace' as a slug, 'pageID', 'moduleID'), 'name' and 'context' (where it lives), and 'lookup': the tool that reads the thing itself. 'readable' false means the caller may not read it or it does not exist; then only 'kind' and the IDs are given. A link that is not to an @Human screen has no 'kind'. Only the path is read: which instance the link names is not checked.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `url` | string | Yes | The link as pasted, with or without the host. |
+
 ### `system_llm_provider_lookup` {#system\_llm\_provider\_lookup}
 
 &#x20;Listed under `/api/mcp/configuring` and `/api/mcp/project`.
@@ -10832,7 +10843,7 @@ Username for the metrics endpoint.
 
 Is SSL termination enabled in ingres, proxy or load balancer that is in front of @Human?
 By default, @Human checks for presence of LETSENCRYPT\_HOST environmental variable.
-This DOES NOT enable SSL termination in Corteza!
+This DOES NOT enable SSL termination in @Human!
 
 ### `HTTP_ERROR_TRACING` {#HTTP\_ERROR\_TRACING}
 

@@ -439,6 +439,10 @@ var resourceScopeExempt = map[string]bool{
 	"system_signup_update":       true,
 	"system_email_server_lookup": true,
 
+	// A link is named through the service that owns what it points at, under
+	// the caller's own access; the tool itself reads nothing.
+	"system_link_resolve": true,
+
 	// The skill library is an embedded set of markdown files, identical for
 	// every caller and read-only. There is no namespace, module or record for
 	// checkAllow to narrow on.

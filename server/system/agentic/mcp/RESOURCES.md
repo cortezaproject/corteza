@@ -143,6 +143,10 @@ credential never passes through a tool (CONVENTIONS.md §8.6b), so it is set by
 hand at Administration › Email. The password is not returned either, only
 whether one is stored.
 
+`system_link` has no resource either: `system_link_resolve` reads a webapp
+link and names what it points at through the service that owns that thing
+(`pkg/weblink`), so the segment is named for what the caller hands over.
+
 A `system_user_group_member_remove` is absent because the operation does not
 exist: `userGroup` has `memberAdd` and `memberList` and no removal, in the
 service, in `rest.yaml` and in the JS client. A user carries one `UserGroupID`,
