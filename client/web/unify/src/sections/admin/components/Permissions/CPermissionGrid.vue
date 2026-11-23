@@ -120,9 +120,6 @@
             >
               {{ cardTitle(card) }}
             </span>
-            <span class="text-xs text-muted-color tabular-nums">
-              {{ card.rows.length }}
-            </span>
           </div>
         </div>
 
