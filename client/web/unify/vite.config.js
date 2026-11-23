@@ -58,18 +58,22 @@ function watchLibSources() {
   }
 }
 
-// A public link (`/p/<key>`) is the second entry, public.html; the Go server
-// answers it the same way in a build.
+// A public link (`/p/<key>`) is the second entry, public.html, on the dev
+// server and on `vite preview`; the Go server answers it the same way in a build.
 function publicLinks() {
+  // Braces on purpose: vite calls whatever the hook returns.
+  const rewrite = server => {
+    server.middlewares.use((req, _res, next) => {
+      if (/^\/p\/[^/?]+\/?(\?.*)?$/.test(req.url || '')) req.url = '/public.html'
+      next()
+    })
+  }
+
   return {
     name: 'human:public-links',
     apply: 'serve',
-    configureServer(server) {
-      server.middlewares.use((req, _res, next) => {
-        if (/^\/p\/[^/?]+\/?(\?.*)?$/.test(req.url || '')) req.url = '/public.html'
-        next()
-      })
-    },
+    configureServer: rewrite,
+    configurePreviewServer: rewrite,
   }
 }
 

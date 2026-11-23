@@ -20,7 +20,7 @@ to the specs to run.
 ## Contract
 
 - Specs attach to a running dev stack (`E2E_BASE_URL`, default localhost:5173)
-  — they never boot or seed anything, and must tolerate existing dev data
+  — they never seed anything, and must tolerate existing dev data
   (skip, don't fail, when required data is absent). The stack must run with
   `AUTH_REQUEST_RATE_LIMIT=0`: full-suite runs trip the default 60/min per-IP
   auth limit (every fresh context does an oauth roundtrip) and fail on blank
@@ -29,7 +29,10 @@ to the specs to run.
   created in teardown hooks (hooks, not tests — a failing test inside a
   serial block skips the remaining tests but hooks still run).
 - Auth: `auth.setup.ts` logs in once via the real auth form (credentials from
-  gitignored `.env.e2e`) and shares the session via storageState.
+  gitignored `.env.e2e`), so a stack that signs nobody in fails before any
+  spec. Each worker then signs the e2e administrator in for itself and keeps
+  its own login session: contexts of one session that sign in at the same
+  moment break each other.
 - Specs import `test` from `fixtures.ts`: the e2e administrator's API is one
   app booted per worker, and a member signs in on the auth form without
   loading the webapp. A spec never boots the app only to reach the API.
@@ -40,7 +43,19 @@ to the specs to run.
   `closeToastsInTheWay`.
 - The login step resets the e2e user's own Home to none, so a run stopped
   inside the Home application spec cannot redirect the next run.
-- Serial workers by design: the stack's data is shared, runs stay deterministic.
+- Two ways to run, one config. Named specs run on the dev server with one
+  worker. The whole suite (`E2E_BUILD=1`: `make e2e`, `dev_e2e_run` `all`)
+  builds the webapp, serves the build beside the dev server and runs four
+  workers against it (`E2E_WORKERS`); the browser is given the build at the
+  dev server's address, so sign-in redirects and server-built links hold.
+- Spec files run beside each other; a file's tests run in order on one
+  worker. The stack's data is shared, so a spec names what it creates
+  uniquely per run and asserts only on that. A spec that must assert on data
+  every spec writes to (the instance's event log) is listed in `ALONE` in
+  the config and runs after the rest, by itself. Specs on one live list of
+  the e2e user's (the messaging room list) run one at a time, as their own
+  project, beside the rest.
+- No retries: a spec that fails beside others is fixed or listed in `ALONE`.
 - A spec asserts the CONTRACT of a screen (what its intent doc locks), not
   implementation details — prefer roles/labels over CSS internals.
 

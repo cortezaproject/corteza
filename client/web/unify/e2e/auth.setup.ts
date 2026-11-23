@@ -1,9 +1,10 @@
 import { expect, test as setup } from '@playwright/test'
 import { appReady } from './fixtures'
 
-// Logs in once through the real auth server form (fields: email/password —
-// server/auth/assets/templates/login.html.tpl) and saves the session for every
-// spec via storageState. Credentials come from .env.e2e, never the repo.
+// Logs in through the real auth server form (fields: email/password —
+// server/auth/assets/templates/login.html.tpl), so a stack that cannot sign
+// anyone in fails here, once, before any spec. Each worker signs in for itself
+// (`adminState` in fixtures.ts). Credentials come from .env.e2e, never the repo.
 setup('authenticate', async ({ page }) => {
   const user = process.env.E2E_USER
   const pass = process.env.E2E_PASS
@@ -30,6 +31,4 @@ setup('authenticate', async ({ page }) => {
     if (!Number(user.meta?.homeApplicationID || 0)) return
     await app.$SystemAPI.userUpdate({ ...user, meta: { ...user.meta, homeApplicationID: '0' } })
   })
-
-  await page.context().storageState({ path: 'e2e/.auth/state.json' })
 })

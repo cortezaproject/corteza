@@ -47,14 +47,14 @@
       "t": "2026-07-23"
     },
     "client/web/unify/e2e/auth.setup.ts": {
-      "h": "d0bdaedee6db",
+      "h": "91823631e58b",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-21"
+      "t": "2026-11-23"
     },
     "client/web/unify/e2e/fixtures.ts": {
-      "h": "b26ef909b780",
+      "h": "4f50c6729411",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-21"
+      "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/admin/admin-nav.spec.ts": {
       "h": "6ef4fdbbc84c",
@@ -105,6 +105,11 @@
       "h": "19083ae05153",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-02"
+    },
+    "client/web/unify/e2e/sections/admin/role-export.spec.ts": {
+      "h": "eff3c74e8800",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/admin/user-impersonate.spec.ts": {
       "h": "e8f51ed9e4bb",
@@ -197,9 +202,9 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/compose/edit-conflict.spec.ts": {
-      "h": "f2a5f13fee4c",
+      "h": "3779676ddea9",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/compose/file-webcam.spec.ts": {
       "h": "f1fa5db21b4f",
@@ -277,7 +282,7 @@
       "t": "2026-11-18"
     },
     "client/web/unify/e2e/sections/messaging/notifications.spec.ts": {
-      "h": "5bf52be6ac4b",
+      "h": "2a5f81482c9a",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-23"
     },
@@ -311,6 +316,21 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/project/comply-eu.spec.ts": {
+      "h": "e3b9af44cae3",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-23"
+    },
+    "client/web/unify/e2e/sections/project/comply-gdpr.spec.ts": {
+      "h": "1cc4c9eba32f",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-23"
+    },
+    "client/web/unify/e2e/sections/project/comply-iso.spec.ts": {
+      "h": "dd5cfb6ff85e",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-23"
+    },
     "client/web/unify/e2e/sections/project/connections.spec.ts": {
       "h": "9810323c184c",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -340,6 +360,11 @@
       "h": "3a359a413664",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-28"
+    },
+    "client/web/unify/e2e/sections/project/service-desk.spec.ts": {
+      "h": "fe9ab2074f2b",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/shell/content-overflow.spec.ts": {
       "h": "6e2f16a009f4",
@@ -386,6 +411,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/taq/taq-import.spec.ts": {
+      "h": "54b0b0a344ed",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-23"
+    },
     "client/web/unify/e2e/sections/workflow/workflow-import.spec.ts": {
       "h": "611b327c0b02",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -402,9 +432,9 @@
       "t": "2026-11-09"
     },
     "client/web/unify/playwright.config.ts": {
-      "h": "0e481c3eb612",
+      "h": "a645e89b1f5c",
       "doc": "client/web/unify/unify.intent.md",
-      "t": "2026-07-24"
+      "t": "2026-11-23"
     },
     "client/web/unify/postcss.config.js": {
       "h": "dd2a277d042f",
@@ -3662,9 +3692,9 @@
       "t": "2026-07-23"
     },
     "client/web/unify/vite.config.js": {
-      "h": "d0957c8f204a",
+      "h": "b98324a9192d",
       "doc": "client/web/unify/unify.intent.md",
-      "t": "2026-10-12"
+      "t": "2026-11-23"
     },
     "client/web/unify/vitest.config.js": {
       "h": "2de12b0e3777",

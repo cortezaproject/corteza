@@ -7,14 +7,16 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 
 // What every spec shares: the e2e administrator's API, signing a member in,
 // and the locators the webapp's markup calls for. A spec imports `test` and
 // `expect` from here instead of from @playwright/test.
 
 export const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-export const STORAGE_STATE = 'e2e/.auth/state.json'
+// The e2e administrator's sign-in, one login session per worker of one run:
+// contexts of one session that sign in at the same moment break each other.
+export const STORAGE_STATE = `e2e/.auth/${process.ppid}-${process.env.TEST_PARALLEL_INDEX || 0}.json`
 export const SIGNED_OUT = { cookies: [], origins: [] }
 
 // The auth server's own address: the API's, from the webapp's public/config.js
@@ -27,6 +29,24 @@ function authBase(): string {
     : undefined
   if (!api) throw new Error('no window.HumanAPI in public/config.js — set E2E_AUTH_URL')
   return api.replace(/\/api\/?$/, '') + '/auth'
+}
+
+// Why a PDF cannot be exported, or '' when it can: the server renders one
+// through gotenberg at the address in server/.env, a container nothing in the
+// stack starts.
+export async function pdfRendererDown(): Promise<string> {
+  const env = new URL('../../../../server/.env', import.meta.url)
+  const address = existsSync(env)
+    ? readFileSync(env, 'utf8').match(/^TEMPLATE_RENDERER_GOTENBERG_ADDRESS=(\S+)/m)?.[1]
+    : undefined
+  if (!address) return ''
+  const up = await fetch(`${address.replace(/\/$/, '')}/health`, {
+    signal: AbortSignal.timeout(3000),
+  }).then(
+    res => res.ok,
+    () => false,
+  )
+  return up ? '' : `the PDF renderer is not answering at ${address} — docker start gotenberg`
 }
 
 type Args = Record<string, unknown>
@@ -144,6 +164,18 @@ export const closeToastsInTheWay = (page: Page) =>
     await toast.locator('[data-toast-close]').click()
   })
 
+// A list row's menu, open on `item`. A list still loading redraws its rows,
+// which closes a menu opened a moment too early, so it is opened again until
+// the item is there.
+export const openRowMenu = async (page: Page, row: Locator, item: string) => {
+  const entry = page.getByRole('menuitem', { name: item })
+  await expect(async () => {
+    if (!(await entry.isVisible())) await row.locator('.row-action-btn').click()
+    await expect(entry).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 20000 })
+  return entry
+}
+
 // The start-up splash over a page that has booted, gone.
 export const splashGone = (page: Page) =>
   page.locator('[data-test-id="boot-splash"]').waitFor({ state: 'detached', timeout: 15000 })
@@ -155,11 +187,33 @@ export const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png`, fullPage: true })
 }
 
-// `api` is the e2e administrator's, booted once per worker and shared by every
-// spec that worker runs. `closeReminders`: a due reminder of the e2e user drops
+// `adminState` signs the e2e administrator in once per worker and keeps the
+// session in STORAGE_STATE, which every page and `api` of that worker starts
+// from. `api` is the e2e administrator's app, booted once per worker and shared
+// by every spec that worker runs. `closeReminders`: a due reminder of the e2e user drops
 // its popup over the top bar, so every page closes one in its way; closing only
 // hides it in that page. The reminders spec turns it off.
-export const test = base.extend<{ closeReminders: boolean }, { api: Api }>({
+export const test = base.extend<{ closeReminders: boolean }, { api: Api; adminState: string }>({
+  adminState: [
+    async ({ browser }, use) => {
+      const user = process.env.E2E_USER
+      const pass = process.env.E2E_PASS
+      if (!user || !pass)
+        throw new Error('E2E_USER / E2E_PASS not set — copy .env.e2e.example to .env.e2e')
+      const context = await browser.newContext({ baseURL: BASE_URL, storageState: SIGNED_OUT })
+      await signIn(context, user, pass)
+      const page = await context.newPage()
+      await page.goto('/')
+      await appReady(page)
+      mkdirSync('e2e/.auth', { recursive: true })
+      await context.storageState({ path: STORAGE_STATE })
+      await context.close()
+      await use(STORAGE_STATE)
+      rmSync(STORAGE_STATE, { force: true })
+    },
+    { scope: 'worker', auto: true },
+  ],
+  storageState: ({ adminState }, use) => use(adminState),
   closeReminders: [true, { option: true }],
   page: async ({ page, closeReminders }, use) => {
     if (closeReminders)
@@ -173,8 +227,8 @@ export const test = base.extend<{ closeReminders: boolean }, { api: Api }>({
     await use(page)
   },
   api: [
-    async ({ browser }, use) => {
-      const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+    async ({ browser, adminState }, use) => {
+      const context = await browser.newContext({ baseURL: BASE_URL, storageState: adminState })
       await use(await openApi(context))
       await context.close()
     },

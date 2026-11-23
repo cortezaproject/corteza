@@ -21,4 +21,5 @@ config.js
 .env.e2e
 client/web/unify/e2e/.auth
 client/web/unify/e2e/.results
+client/web/unify/e2e/.build
 dev/agent/__pycache__/
