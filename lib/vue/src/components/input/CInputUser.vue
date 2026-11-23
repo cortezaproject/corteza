@@ -1,6 +1,7 @@
 <template>
   <!-- Multi-select mode -->
   <MultiSelect
+    :aria-labelledby="groupLabel"
     v-if="multiple"
     v-bind="$attrs"
     :model-value="selectedUsers"
@@ -56,6 +57,7 @@
 
   <!-- Single-select mode -->
   <Select
+    :aria-labelledby="groupLabel"
     v-else
     v-bind="$attrs"
     :model-value="selectedUser"
@@ -118,10 +120,14 @@
 </template>
 
 <script setup>
+import { useGroupLabel } from './formGroupLabel'
 import { inject, onBeforeUnmount, onMounted, ref, watch, nextTick, computed } from 'vue'
 import Chip from 'primevue/chip'
 import { useUserResolver } from '../../composables/useUserResolver'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
+
+// The label of the form group this sits in, which names its dropdown.
+const groupLabel = useGroupLabel()
 
 defineOptions({ inheritAttrs: false })
 

@@ -60,7 +60,8 @@
 </template>
 
 <script setup>
-import { computed, getCurrentInstance, h, resolveComponent, useAttrs, useSlots } from 'vue'
+import { computed, getCurrentInstance, h, inject, resolveComponent, useAttrs, useSlots } from 'vue'
+import { useGroupLabel } from './formGroupLabel'
 import CEntityLabel from '../card/CEntityLabel.vue'
 import CPill from '../chip/CPill.vue'
 import CTypeChip from '../chip/CTypeChip.vue'
@@ -149,9 +150,15 @@ const slots = useSlots()
 const vm = getCurrentInstance()
 const t = (key, params) => vm.proxy.$t(key, params)
 
+// The label of the form group this select sits in, when it has one.
+const groupLabel = useGroupLabel()
+
+// A select the caller did not name is named by its form group's label;
+// PrimeVue would otherwise announce it by its placeholder.
 const passed = computed(() => {
   const { pt, ...rest } = attrs
-  return rest
+  const named = ['aria-label', 'ariaLabel', 'aria-labelledby', 'ariaLabelledby'].some(k => rest[k])
+  return !named && groupLabel?.value ? { ...rest, 'aria-labelledby': groupLabel.value } : rest
 })
 
 // The wrapping above, with a caller's own `pt` laid over it section by section.

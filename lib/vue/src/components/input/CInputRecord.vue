@@ -1,5 +1,6 @@
 <template>
   <Select
+    :aria-labelledby="groupLabel"
     :model-value="modelValue || null"
     @update:model-value="onSelect"
     :options="options"
@@ -38,10 +39,14 @@
 </template>
 
 <script setup>
+import { useGroupLabel } from './formGroupLabel'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { compose } from '@planetcrust/human-js'
 import { useModuleStore } from '../../stores/useModuleStore'
 import { useRecordStore } from '../../stores/useRecordStore'
+
+// The label of the form group this sits in, which names its dropdown.
+const groupLabel = useGroupLabel()
 
 defineOptions({ inheritAttrs: false })
 

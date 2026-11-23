@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import CInputSelect from './CInputSelect.vue'
+import CFormGroup from './CFormGroup.vue'
 
 const OPTIONS = [
   { value: 'db', label: 'Database field', icon: 'pi pi-database', hue: 'blue', tone: 'positive' },
@@ -231,5 +232,35 @@ describe('CInputSelect', () => {
       expect(pill.attributes('data-tone')).toBe('green')
       expect(pill.find('[data-option-part="remove"]').exists()).toBe(false)
     })
+  })
+})
+
+describe('CInputSelect in a CFormGroup', () => {
+  const inGroup = (group: Props, select: Props = {}) =>
+    mount({
+      components: { CFormGroup, CInputSelect },
+      data: () => ({ group, select, options: OPTIONS }),
+      template:
+        '<CFormGroup v-bind="group"><CInputSelect :options="options" placeholder="Pick one" v-bind="select" /></CFormGroup>',
+    })
+  const select = (w: VueWrapper) => w.findComponent({ name: 'Select' })
+
+  it('is named by the group label, with or without an input id', () => {
+    const w = inGroup({ label: 'Source', inputId: 'src' })
+    expect(w.find('label').attributes('id')).toBe('src-label')
+    expect(select(w).props('ariaLabelledby')).toBe('src-label')
+    expect(w.find('[role="combobox"]').attributes('aria-labelledby')).toBe('src-label')
+
+    const bare = inGroup({ label: 'Source' })
+    const id = bare.find('label').attributes('id')
+    expect(id).toMatch(/-label$/)
+    expect(select(bare).props('ariaLabelledby')).toBe(id)
+  })
+
+  it('keeps a name the caller gave, and takes none from a group without a label', () => {
+    expect(
+      select(inGroup({ label: 'Source' }, { 'aria-label': 'Mine' })).props('ariaLabelledby'),
+    ).toBeFalsy()
+    expect(select(inGroup({})).props('ariaLabelledby')).toBeFalsy()
   })
 })

@@ -1,5 +1,6 @@
 <template>
   <Select
+    :aria-labelledby="groupLabel"
     :model-value="selectedNamespace"
     @update:model-value="onSelect"
     :options="options"
@@ -32,9 +33,13 @@
 </template>
 
 <script setup>
+import { useGroupLabel } from './formGroupLabel'
 import CMarkdownLine from '../CMarkdownLine.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useNamespaceStore } from '../../stores/useNamespaceStore'
+
+// The label of the form group this sits in, which names its dropdown.
+const groupLabel = useGroupLabel()
 
 defineOptions({ inheritAttrs: false })
 

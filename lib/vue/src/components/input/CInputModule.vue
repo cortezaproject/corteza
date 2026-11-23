@@ -1,6 +1,7 @@
 <template>
   <!-- Multi-select mode -->
   <MultiSelect
+    :aria-labelledby="groupLabel"
     v-if="multiple"
     :model-value="selectedModules"
     @update:model-value="onMultiSelect"
@@ -33,6 +34,7 @@
 
   <!-- Single-select mode -->
   <Select
+    :aria-labelledby="groupLabel"
     v-else
     :model-value="selectedModule"
     @update:model-value="onSelect"
@@ -70,10 +72,14 @@
 </template>
 
 <script setup>
+import { useGroupLabel } from './formGroupLabel'
 import CMarkdownLine from '../CMarkdownLine.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { NoID } from '@planetcrust/human-js'
 import { useModuleStore } from '../../stores/useModuleStore'
+
+// The label of the form group this sits in, which names its dropdown.
+const groupLabel = useGroupLabel()
 
 // An unset module reads as NoID once it has been through a block's options, and
 // fetching '0' is a request the server rejects — a console error for a picker

@@ -1,5 +1,6 @@
 <template>
   <Select
+    :aria-labelledby="groupLabel"
     :model-value="selectedUserGroup"
     @update:model-value="onSelect"
     :options="filteredOptions"
@@ -34,10 +35,14 @@
 </template>
 
 <script setup>
+import { useGroupLabel } from './formGroupLabel'
 import CMarkdownLine from '../CMarkdownLine.vue'
 import CPill from '../chip/CPill.vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+// The label of the form group this sits in, which names its dropdown.
+const groupLabel = useGroupLabel()
 const props = defineProps({
   modelValue: {
     type: [String, Number],

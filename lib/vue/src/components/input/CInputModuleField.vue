@@ -1,5 +1,6 @@
 <template>
   <MultiSelect
+    :aria-labelledby="groupLabel"
     v-if="multiple"
     :model-value="modelValue || []"
     :options="options"
@@ -22,6 +23,7 @@
   </MultiSelect>
 
   <Select
+    :aria-labelledby="groupLabel"
     v-else
     :model-value="modelValue || null"
     :options="options"
@@ -44,9 +46,13 @@
 </template>
 
 <script setup>
+import { useGroupLabel } from './formGroupLabel'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useModuleStore } from '../../stores/useModuleStore'
+
+// The label of the form group this sits in, which names its dropdown.
+const groupLabel = useGroupLabel()
 
 defineOptions({ inheritAttrs: false })
 

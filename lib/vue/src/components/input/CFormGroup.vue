@@ -40,8 +40,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, provide, useId, useSlots } from 'vue'
 import CFieldMessage from './CFieldMessage.vue'
+import { FORM_GROUP_LABEL } from './formGroupLabel'
 
 const props = defineProps({
   name: { type: String, default: '' },
@@ -51,9 +52,17 @@ const props = defineProps({
   inputId: { type: String, default: '' },
 })
 
+const slots = useSlots()
+const uid = useId()
+
 // the label's id, '<input id>-label', for a control a <label for> cannot name
-const labelId = computed(() => {
-  const id = props.inputId || props.name
-  return id ? `${id}-label` : undefined
-})
+const labelId = computed(() => `${props.inputId || props.name || uid}-label`)
+
+// The id of the label a control inside this group is named by, undefined
+// while the group shows no label. A dropdown reads it: a <label for> does not
+// name one, and it would otherwise be announced by its placeholder.
+provide(
+  FORM_GROUP_LABEL,
+  computed(() => (props.label || slots.label ? labelId.value : undefined)),
+)
 </script>

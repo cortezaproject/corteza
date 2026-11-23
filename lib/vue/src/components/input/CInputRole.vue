@@ -1,6 +1,7 @@
 <template>
   <!-- Multi-select mode -->
   <MultiSelect
+    :aria-labelledby="groupLabel"
     v-if="multiple"
     :model-value="selectedRoles"
     @update:model-value="onMultiSelect"
@@ -30,6 +31,7 @@
 
   <!-- Single-select mode -->
   <Select
+    :aria-labelledby="groupLabel"
     v-else
     :model-value="selectedRole"
     @update:model-value="onSelect"
@@ -57,8 +59,12 @@
 </template>
 
 <script setup>
+import { useGroupLabel } from './formGroupLabel'
 import CMarkdownLine from '../CMarkdownLine.vue'
 import { inject, onBeforeUnmount, onMounted, ref, watch, nextTick, computed } from 'vue'
+
+// The label of the form group this sits in, which names its dropdown.
+const groupLabel = useGroupLabel()
 
 const props = defineProps({
   modelValue: {

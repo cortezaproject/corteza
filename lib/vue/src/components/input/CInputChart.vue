@@ -1,5 +1,6 @@
 <template>
   <Select
+    :aria-labelledby="groupLabel"
     :model-value="selectedChart"
     @update:model-value="onSelect"
     :options="options"
@@ -28,9 +29,13 @@
 </template>
 
 <script setup>
+import { useGroupLabel } from './formGroupLabel'
 import CMarkdownLine from '../CMarkdownLine.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useChartStore } from '../../stores/useChartStore'
+
+// The label of the form group this sits in, which names its dropdown.
+const groupLabel = useGroupLabel()
 
 defineOptions({ inheritAttrs: false })
 
