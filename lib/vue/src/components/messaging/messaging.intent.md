@@ -101,7 +101,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   each of them with when they saw it (`readTimes`): the hour today,
   "Yesterday," and the hour, else the date and hour, and a dash for a receipt
   the room carries no time for. Hovered, focused or open, the button wears a
-  tinted pill. The hover actions sit left of the faces. A message whose
+  tinted pill. The hover actions keep to the row's end on every row, faces or not. A message whose
   text is one to three emoji and nothing else (`isEmojiOnly`) draws them at
   2.25rem. The message box offers emoji (`CChatComposer`'s `emojiPicker`
   and `emojiShortcodes`): the smiley's picker, or ":" and two letters. The message box
@@ -129,7 +129,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   details show; pressing it again closes them. The host's `#actions` keep to
   the header's end. The details stand beside the conversation as a 440 px
   card at its end, the shell's drawers' own width, framed like them (border, rounded corners,
-  shadow, a gap to the edges), and stay open as the reader moves to another
+  shadow, a gap to the side and bottom edges and none to the topbar above), and stay open as the reader moves to another
   conversation; with `detailsSwap` (the drawer) they take the conversation's
   place instead, its scroll kept for the way back, and another conversation
   closes them.

@@ -414,12 +414,10 @@
                    hover or keyboard focus -->
                 <div
                   v-if="row.canReact && editingID !== row.key"
-                  class="message-actions absolute -top-3 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
-                  :class="[
-                    deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0',
-                    row.seenRoom ? '' : 'end-2',
-                  ]"
-                  :style="row.seenRoom ? { insetInlineEnd: `${row.seenRoom + 8}px` } : undefined"
+                  class="message-actions absolute -top-3 end-2 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
+                  :class="
+                    deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0'
+                  "
                   data-testid="messaging-message-actions"
                 >
                   <Button
@@ -1677,7 +1675,7 @@ watch(
 }
 /* The details beside the conversation: a card like the shell's drawers. */
 .details-card {
-  margin: 0.75rem 0.75rem 0.75rem 0.5rem;
+  margin: 0 0.75rem 0.75rem 0.5rem;
   background-color: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--p-border-radius-xl);
