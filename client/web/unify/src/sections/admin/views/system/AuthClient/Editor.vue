@@ -465,6 +465,7 @@
 </template>
 
 <script setup>
+import { useHandleFromName } from '@/utils/useHandleFromName'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
@@ -958,4 +959,7 @@ watch(
     }
   },
 )
+
+// A new one's handle follows its name until the handle is typed by hand.
+useHandleFromName(() => authClient.value, { name: 'meta.name', creating: () => !isEdit.value })
 </script>

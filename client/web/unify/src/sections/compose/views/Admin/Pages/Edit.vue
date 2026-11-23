@@ -714,6 +714,7 @@
 </template>
 
 <script setup>
+import { useHandleFromName } from '@/utils/useHandleFromName'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import { usePageStore } from '@planetcrust/human-vue'
@@ -1489,4 +1490,7 @@ watch(
     loadPage()
   },
 )
+
+// A new one's handle follows its name until the handle is typed by hand.
+useHandleFromName(() => page.value, { name: 'title', creating: () => !isEdit.value })
 </script>

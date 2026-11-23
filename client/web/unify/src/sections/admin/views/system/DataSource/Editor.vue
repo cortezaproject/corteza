@@ -271,6 +271,7 @@
 </template>
 
 <script setup>
+import { useHandleFromName } from '@/utils/useHandleFromName'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -533,4 +534,7 @@ watch(
   () => route.params.connectionID,
   () => loadDataSource(),
 )
+
+// A new one's handle follows its name until the handle is typed by hand.
+useHandleFromName(() => dataSource.value, { name: 'meta.name', creating: () => !isEdit.value })
 </script>

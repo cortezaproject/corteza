@@ -163,6 +163,7 @@
 </template>
 
 <script setup>
+import { useHandleFromName } from '@/utils/useHandleFromName'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import { components } from '@planetcrust/human-vue'
@@ -228,4 +229,7 @@ function confirmRegenerate() {
     accept: () => emit('regenerate-key'),
   })
 }
+
+// A new one's handle follows its name until the handle is typed by hand.
+useHandleFromName(() => chatbot.value, { creating: () => props.isCreate })
 </script>

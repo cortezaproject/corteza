@@ -130,6 +130,7 @@
 </template>
 
 <script setup>
+import { useHandleFromName } from '@/utils/useHandleFromName'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import WorkflowTriggers from '@/sections/admin/components/Workflow/WorkflowTriggers.vue'
@@ -356,4 +357,7 @@ watch(
 onMounted(() => {
   loadWorkflow()
 })
+
+// A new one's handle follows its name until the handle is typed by hand.
+useHandleFromName(() => workflow.value, { name: 'meta.name', creating: () => !isEdit.value })
 </script>

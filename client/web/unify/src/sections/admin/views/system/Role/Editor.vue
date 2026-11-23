@@ -273,6 +273,7 @@
 </template>
 
 <script setup>
+import { useHandleFromName } from '@/utils/useHandleFromName'
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
 import { mayExportRole } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
@@ -712,4 +713,7 @@ watch(
 onMounted(() => {
   loadRole()
 })
+
+// A new one's handle follows its name until the handle is typed by hand.
+useHandleFromName(() => role.value, { creating: () => !isEdit.value })
 </script>

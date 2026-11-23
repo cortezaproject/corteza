@@ -219,6 +219,7 @@
 </template>
 
 <script setup>
+import { useHandleFromName } from '@/utils/useHandleFromName'
 import TileInput from '@/components/TileInput.vue'
 import NamespaceTile from '@/sections/compose/components/NamespaceTile.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -552,4 +553,7 @@ watch(
     loadNamespace()
   },
 )
+
+// A new one's handle follows its name until the handle is typed by hand.
+useHandleFromName(() => namespace.value, { handle: 'slug', creating: () => !isEdit.value })
 </script>
