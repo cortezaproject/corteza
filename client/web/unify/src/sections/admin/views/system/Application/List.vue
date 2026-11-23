@@ -62,6 +62,16 @@
             @click="importOpen = true"
           />
 
+          <Button
+            data-test-id="button-export-listed"
+            :label="$t('general.export')"
+            icon="pi pi-download"
+            size="small"
+            severity="secondary"
+            :disabled="!listedExport.length"
+            @click="exportListed"
+          />
+
           <CPermissionsButton
             v-if="canGrant"
             v-tooltip.bottom="$t('general.label.permissions')"
@@ -163,7 +173,7 @@
 <script setup>
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
 import ImportDialog from '@/components/transfer/ImportDialog.vue'
-import { mayExportApplication } from '@/components/transfer/transferKinds'
+import { listedSelectors, mayExportApplication } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import ItemTile from '@/components/ItemTile.vue'
 import { computed, inject, ref } from 'vue'
@@ -200,7 +210,8 @@ const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'application.create'))
 
 // The one import, and the export of a application outside a project
-const { importOpen, exportOpen, exportSelect, exportName, openExport } = useTransfer()
+const { importOpen, exportOpen, exportSelect, exportName, openExport, openExportListed } =
+  useTransfer()
 
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
@@ -321,5 +332,15 @@ async function handleRestore(item) {
     console.error('Failed to restore application:', e)
     $toast.toastErrorHandler(t('notification.application.restore.error'))(e)
   }
+}
+
+// What the toolbar's Export takes: every listed application that may be exported
+const listedExport = computed(() => listedSelectors('application', items.value))
+
+function exportListed() {
+  openExportListed(
+    listedExport.value,
+    t('general.transfer.export.applications', listedExport.value.length),
+  )
 }
 </script>

@@ -27,6 +27,7 @@ graph itself is always built in the Builder.
 - Row click navigates to `/taq/builder/<automationID>`.
 - Per-row actions: permissions dialog for `corteza::automation:ng-automation/<id>` (shown when the row's `canGrant` or the global grant right holds) and delete (`canDeleteNgAutomation`, confirm dialog, removes via `automationStore.remove` so the sidebar list stays in sync).
 - Header wildcard-permissions button gated by `rbac.can('automation/', 'grant')`.
+- Toolbar Export opens the export dialog on every listed TAQ that may be exported (`listedSelectors`), greyed out when none may.
 
 ## Data touched
 

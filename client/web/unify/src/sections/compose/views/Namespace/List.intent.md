@@ -24,6 +24,7 @@ namespace lifecycle (create, import, export, permissions, delete) from one place
 - The last column is the shared "Last change" column (`changedAtField`): the most recent of deletedAt/updatedAt/createdAt, sorted by the same COALESCE expression. Table mode only — the card grid has no columns.
 - Clicking a namespace enters it at the `pages` route (slug, falling back to namespaceID).
 - Create and import buttons gated by `compose/` `namespace.create`; wildcard permissions button gated by `compose/` `grant`.
+- Toolbar Export opens the export dialog on every listed namespace that may be exported (`listedSelectors`), greyed out when none may.
 - Per-namespace actions menu (card hover ⋮ / table row): edit, export (opens JWT-signed download URL), permissions dialog, delete — each gated by that item's `can*` flags.
 - Delete confirms first, then goes through `namespaceStore.delete` so the shared
   set drops the namespace and every consumer of it follows; the table refetches.

@@ -23,5 +23,20 @@ export function useTransfer() {
     exportOpen.value = true
   }
 
-  return { importOpen, exportOpen, exportSelect, exportName, openExport, openExportIn }
+  // Opens the export on everything a list holds that may go into one
+  function openExportListed(selectors, name) {
+    exportSelect.value = [...selectors]
+    exportName.value = name
+    exportOpen.value = true
+  }
+
+  return {
+    importOpen,
+    exportOpen,
+    exportSelect,
+    exportName,
+    openExport,
+    openExportIn,
+    openExportListed,
+  }
 }

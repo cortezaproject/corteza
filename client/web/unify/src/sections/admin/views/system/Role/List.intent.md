@@ -25,6 +25,7 @@ Browse and manage RBAC roles, and reach the role editor or role permissions.
   (`role/*`) gated by system `grant`.
 - Row action menu: per-role permissions (row `canGrant`), delete
   (`canDeleteRole`).
+- Toolbar Export opens the export dialog on every listed role that may be exported (`listedSelectors`), greyed out when none may.
 
 ## Routes
 

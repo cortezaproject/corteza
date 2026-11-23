@@ -197,6 +197,28 @@ describe('page tree actions', () => {
     })
   })
 
+  it('exports every page the tree shows from the toolbar, hidden ones too', async () => {
+    tree = [
+      page('101', { handle: 'home', children: [page('102', { selfID: '101' })] }),
+      page('103', { handle: 'contact', visible: false }),
+    ]
+    await mountList({ ...admin, slug: 'crm', canExportNamespace: true })
+
+    expect(wrapper.vm.$.setupState.listedExport).toEqual([
+      'page:crm/home',
+      'page:crm/102',
+      'page:crm/contact',
+    ])
+    wrapper.vm.$.setupState.exportListed()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'ExportDialog' }).props()).toMatchObject({
+      visible: true,
+      kind: 'page',
+      select: ['page:crm/home', 'page:crm/102', 'page:crm/contact'],
+      name: 'general.transfer.export.pages:3',
+    })
+  })
+
   it('offers no export for a namespace of a project', async () => {
     tree = [page('101')]
     await mountList({ ...admin, canExportNamespace: true, projectID: '7' })

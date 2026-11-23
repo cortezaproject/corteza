@@ -54,6 +54,15 @@
             severity="secondary"
             @click="importOpen = true"
           />
+          <Button
+            data-test-id="button-export-listed"
+            :label="$t('general.export')"
+            icon="pi pi-download"
+            size="small"
+            severity="secondary"
+            :disabled="!listedExport.length"
+            @click="exportListed"
+          />
 
           <CPermissionsButton
             v-if="canGrant"
@@ -165,7 +174,7 @@ import { useRouter } from 'vue-router'
 import TaqConfigModal from '../components/common/TaqConfigModal.vue'
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
 import ImportDialog from '@/components/transfer/ImportDialog.vue'
-import { mayExportTAQ } from '@/components/transfer/transferKinds'
+import { listedSelectors, mayExportTAQ } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import { useAutomationStore } from '@planetcrust/human-vue'
 
@@ -245,7 +254,8 @@ function openCreateDialog() {
 
 // Import and export: a TAQ outside a project travels by its handle, a
 // project's only in its project package
-const { importOpen, exportOpen, exportSelect, exportName, openExport } = useTransfer()
+const { importOpen, exportOpen, exportSelect, exportName, openExport, openExportListed } =
+  useTransfer()
 
 function handleExport(automation) {
   resourceListRef.value?.hideActionsMenu?.()
@@ -344,5 +354,12 @@ async function handleRestore(automation) {
     console.error('Failed to restore automation:', e)
     $toast.toastErrorHandler(t('notification.taq.restore.error'))(e)
   }
+}
+
+// What the toolbar's Export takes: every listed taq that may be exported
+const listedExport = computed(() => listedSelectors('taq', items.value))
+
+function exportListed() {
+  openExportListed(listedExport.value, t('general.transfer.export.taqs', listedExport.value.length))
 }
 </script>

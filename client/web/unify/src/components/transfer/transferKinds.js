@@ -100,6 +100,34 @@ export const mayExportApplication = application =>
 export const mayExportTemplate = template =>
   !!template?.templateID && !inProject(template.projectID)
 
+// The selectors of the listed resources an export may take, each by its kind's
+// rule: a TAQ, role, application, template or namespace of a list, or the
+// pages of a namespace's page list
+export function listedSelectors(kind, items = [], namespace) {
+  const list = items || []
+  switch (kind) {
+    case 'taq':
+      return list.filter(mayExportTAQ).map(resourceSelector.taq)
+    case 'role':
+      return list.filter(mayExportRole).map(resourceSelector.role)
+    case 'application':
+      return list.filter(mayExportApplication).map(resourceSelector.application)
+    case 'template':
+      return list.filter(mayExportTemplate).map(resourceSelector.template)
+    case 'namespace':
+      return list
+        .filter(mayExportNamespace)
+        .map(n => exportSelector('namespace', n.slug || n.namespaceID))
+    case 'page':
+      if (!mayExportNamespace(namespace)) return []
+      return list.map(p =>
+        exportSelector('page', p.handle || p.pageID, namespace.slug || namespace.namespaceID),
+      )
+    default:
+      return []
+  }
+}
+
 // The selector of a role, an application, a template or a TAQ as its list or
 // editor holds it
 export const resourceSelector = {

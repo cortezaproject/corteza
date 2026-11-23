@@ -21,6 +21,15 @@
               icon="pi pi-plus"
               size="small"
             />
+            <Button
+              data-test-id="button-export-listed"
+              :label="$t('general.export')"
+              icon="pi pi-download"
+              size="small"
+              severity="secondary"
+              :disabled="!listedExport.length"
+              @click="exportListed"
+            />
             <CPermissionsButton
               v-if="namespace?.canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
@@ -148,7 +157,7 @@ import { computed, inject, onMounted, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
-import { mayExportNamespace } from '@/components/transfer/transferKinds'
+import { listedSelectors, mayExportNamespace } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import PageTreeDragLayer from './PageTreeDragLayer.vue'
 import PageTreeHidden from './PageTreeHidden.vue'
@@ -166,7 +175,7 @@ const pageStore = usePageStore()
 const moduleStore = useModuleStore()
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
-const { exportOpen, exportSelect, exportName, openExportIn } = useTransfer()
+const { exportOpen, exportSelect, exportName, openExportIn, openExportListed } = useTransfer()
 
 const props = defineProps({
   namespace: {
@@ -529,4 +538,27 @@ provide('pageTree', {
   recordPageLabel,
   projectID: computed(() => props.namespace?.projectID),
 })
+
+// The pages the tree shows, a search narrowing them, in and out of the navigation
+const shownPages = computed(() => {
+  const out = []
+  const walk = nodes =>
+    (nodes || []).forEach(n => {
+      out.push(n.data)
+      walk(n.children)
+    })
+  walk(shownNodes.value)
+  walk(shownHidden.value)
+  return out
+})
+
+// What the toolbar's Export takes: every page shown, where the namespace may be exported
+const listedExport = computed(() => listedSelectors('page', shownPages.value, props.namespace))
+
+function exportListed() {
+  openExportListed(
+    listedExport.value,
+    t('general.transfer.export.pages', listedExport.value.length),
+  )
+}
 </script>

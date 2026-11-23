@@ -9,6 +9,7 @@ import {
   exportSelector,
   inProject,
   itemSelector,
+  listedSelectors,
   builtinRole,
   mayExportApplication,
   mayExportNamespace,
@@ -175,6 +176,66 @@ describe('what else may be exported', () => {
     expect(mayExportTemplate({ templateID: '1', handle: '' })).toBe(true)
     expect(mayExportTemplate({ templateID: '1', projectID: '9' })).toBe(false)
     expect(mayExportTemplate(null)).toBe(false)
+  })
+})
+
+describe('listedSelectors', () => {
+  it('takes the TAQs with a handle outside a project', () => {
+    const items = [
+      { automationID: '1', handle: 'notify' },
+      { automationID: '2', handle: '' },
+      { automationID: '3', handle: 'desk', projectID: '7' },
+    ]
+    expect(listedSelectors('taq', items)).toEqual(['taq:notify'])
+  })
+
+  it("leaves out built-in roles, roles without a handle and a project's roles", () => {
+    const items = [
+      { roleID: '1', handle: 'editors' },
+      { roleID: '2', handle: 'super-admin' },
+      { roleID: '3', handle: 'authenticated', isSystem: true },
+      { roleID: '4', handle: '' },
+      { roleID: '5', handle: 'agents', projectID: '7' },
+    ]
+    expect(listedSelectors('role', items)).toEqual(['role:editors'])
+  })
+
+  it('takes applications by name and templates by handle or ID', () => {
+    expect(
+      listedSelectors('application', [
+        { applicationID: '1', name: 'CRM' },
+        { applicationID: '2', name: '  ' },
+      ]),
+    ).toEqual(['application:CRM'])
+    expect(
+      listedSelectors('template', [
+        { templateID: '1', handle: 'invoice' },
+        { templateID: '2' },
+        { templateID: '3', handle: 'desk', projectID: '7' },
+      ]),
+    ).toEqual(['template:invoice', 'template:2'])
+  })
+
+  it('takes the namespaces the caller may export outside a project', () => {
+    const items = [
+      { namespaceID: '1', slug: 'crm', canExportNamespace: true },
+      { namespaceID: '2', slug: 'hr', canExportNamespace: false },
+      { namespaceID: '3', slug: 'desk', canExportNamespace: true, projectID: '7' },
+    ]
+    expect(listedSelectors('namespace', items)).toEqual(['namespace:crm'])
+  })
+
+  it("takes a namespace's pages only where that namespace may be exported", () => {
+    const pages = [{ pageID: '1', handle: 'home' }, { pageID: '2' }]
+    const crm = { namespaceID: '9', slug: 'crm', canExportNamespace: true }
+    expect(listedSelectors('page', pages, crm)).toEqual(['page:crm/home', 'page:crm/2'])
+    expect(listedSelectors('page', pages, { ...crm, projectID: '7' })).toEqual([])
+    expect(listedSelectors('page', pages, { ...crm, canExportNamespace: false })).toEqual([])
+  })
+
+  it('takes nothing of an empty list or an unknown kind', () => {
+    expect(listedSelectors('taq', undefined)).toEqual([])
+    expect(listedSelectors('chart', [{ chartID: '1' }])).toEqual([])
   })
 })
 

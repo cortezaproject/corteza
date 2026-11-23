@@ -642,22 +642,28 @@ transfer:
   export:
     title: Export {name}
     workflows: "{count} workflow | {count} workflows"
+    taqs: "{count} TAQ | {count} TAQs"
+    roles: "{count} role | {count} roles"
+    applications: "{count} application | {count} applications"
+    templates: "{count} template | {count} templates"
+    namespaces: "{count} namespace | {count} namespaces"
+    pages: "{count} page | {count} pages"
     depth:
       label: What is exported
       bare:
         namespace:
-          label: Just the namespace
-          hint: Its name and settings, with nothing inside it. For setting up an empty namespace on the target.
+          label: Just the namespace | Just the namespaces
+          hint: Its name and settings, with nothing inside it. For setting up an empty namespace on the target. | Their names and settings, with nothing inside them. For setting up empty namespaces on the target.
       alone:
         namespace:
-          label: The namespace and everything in it
-          hint: Its modules, pages and charts. Anything outside it that they refer to must already be on the target.
+          label: The namespace and everything in it | The namespaces and everything in them
+          hint: Its modules, pages and charts. Anything outside it that they refer to must already be on the target. | Their modules, pages and charts. Anything outside them that these refer to must already be on the target.
         module:
           label: Only this module
           hint: The module and its fields. Everything it refers to must already be on the target.
         page:
-          label: Only this page
-          hint: The page, its layouts and the pages under it. Everything they show must already be on the target.
+          label: Only this page | Only these pages
+          hint: The page, its layouts and the pages under it. Everything they show must already be on the target. | The pages, their layouts and the pages under them. Everything they show must already be on the target.
         chart:
           label: Only this chart
           hint: The chart alone. The modules it reports on must already be on the target.
@@ -665,39 +671,39 @@ transfer:
           label: Only this workflow | Only these workflows
           hint: The workflow and its triggers. | The workflows and their triggers.
         taq:
-          label: Only this TAQ
-          hint: The TAQ with its triggers, steps and settings. The namespaces, modules and workflows its steps and triggers name must already be on the target.
+          label: Only this TAQ | Only these TAQs
+          hint: The TAQ with its triggers, steps and settings. The namespaces, modules and workflows its steps and triggers name must already be on the target. | The TAQs with their triggers, steps and settings. The namespaces, modules and workflows their steps and triggers name must already be on the target.
         application:
-          label: Only this application
-          hint: The application and its page. The namespace and modules its page reads must already be on the target.
+          label: Only this application | Only these applications
+          hint: The application and its page. The namespace and modules its page reads must already be on the target. | The applications and their pages. The namespaces and modules their pages read must already be on the target.
         template:
-          label: Only this template
-          hint: The template alone. The header and footer templates it is laid out with must already be on the target.
+          label: Only this template | Only these templates
+          hint: The template alone. The header and footer templates it is laid out with must already be on the target. | The templates alone. The header and footer templates they are laid out with must already be on the target.
       related:
         namespace:
-          label: The namespace and what it is connected to
-          hint: Everything in it, plus the workflows that run on its modules and whatever those refer to elsewhere.
+          label: The namespace and what it is connected to | The namespaces and what they are connected to
+          hint: Everything in it, plus the workflows that run on its modules and whatever those refer to elsewhere. | Everything in them, plus the workflows that run on their modules and whatever those refer to elsewhere.
         workflow:
           label: With what it needs | With what they need
           hint: Also the modules and namespaces its steps and triggers name, and the workflows it calls. | Also the modules and namespaces their steps and triggers name, and the workflows they call.
         taq:
-          label: With what it needs
-          hint: The TAQ with its triggers, plus the namespaces, modules and workflows its steps and triggers name. Agents, connections and the user it runs as are never exported, so the target must already have them.
+          label: With what it needs | With what they need
+          hint: The TAQ with its triggers, plus the namespaces, modules and workflows its steps and triggers name. Agents, connections and the user it runs as are never exported, so the target must already have them. | The TAQs with their triggers, plus the namespaces, modules and workflows their steps and triggers name. Agents, connections and the users they run as are never exported, so the target must already have them.
         application:
-          label: With what it needs
-          hint: The application and its page, plus the namespace and modules its page reads.
+          label: With what it needs | With what they need
+          hint: The application and its page, plus the namespace and modules its page reads. | The applications and their pages, plus the namespaces and modules their pages read.
         template:
-          label: With what it needs
-          hint: The template, plus the header and footer templates it is laid out with.
+          label: With what it needs | With what they need
+          hint: The template, plus the header and footer templates it is laid out with. | The templates, plus the header and footer templates they are laid out with.
         any:
-          label: With what it needs
-          hint: Also everything it refers to, followed until nothing new is found.
+          label: With what it needs | With what they need
+          hint: Also everything it refers to, followed until nothing new is found. | Also everything they refer to, followed until nothing new is found.
       everything:
         any:
-          label: Its whole namespace
-          hint: The namespace it belongs to, everything in that namespace, and what that is connected to.
+          label: Its whole namespace | Their whole namespace
+          hint: The namespace it belongs to, everything in that namespace, and what that is connected to. | The namespace they belong to, everything in that namespace, and what that is connected to.
     only:
-      role: The role and its permission rules on what this file holds. Its members stay behind, and nothing else comes along with it.
+      role: The role and its permission rules on what this file holds. Its members stay behind, and nothing else comes along with it. | The roles and their permission rules on what this file holds. Their members stay behind, and nothing else comes along with them.
     secrets:
       application: Who the application is shared with and its public key stay behind.
       taq: Credentials written into its steps stay behind, such as the token, password and authorisation headers of an HTTP request and the secret of a JWT or OAuth2 step.

@@ -59,6 +59,16 @@
             @click="importOpen = true"
           />
 
+          <Button
+            data-test-id="button-export-listed"
+            :label="$t('general.export')"
+            icon="pi pi-download"
+            size="small"
+            severity="secondary"
+            :disabled="!listedExport.length"
+            @click="exportListed"
+          />
+
           <CPermissionsButton
             v-if="canGrant"
             v-tooltip.bottom="$t('general.label.permissions')"
@@ -147,7 +157,7 @@
 <script setup>
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
 import ImportDialog from '@/components/transfer/ImportDialog.vue'
-import { mayExportTemplate } from '@/components/transfer/transferKinds'
+import { listedSelectors, mayExportTemplate } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -183,7 +193,8 @@ const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'template.create'))
 
 // The one import, and the export of a template outside a project
-const { importOpen, exportOpen, exportSelect, exportName, openExport } = useTransfer()
+const { importOpen, exportOpen, exportSelect, exportName, openExport, openExportListed } =
+  useTransfer()
 
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
@@ -303,5 +314,15 @@ async function handleRestore(item) {
     console.error('Failed to restore template:', e)
     $toast.toastErrorHandler(t('notification.template.restore.error'))(e)
   }
+}
+
+// What the toolbar's Export takes: every listed template that may be exported
+const listedExport = computed(() => listedSelectors('template', items.value))
+
+function exportListed() {
+  openExportListed(
+    listedExport.value,
+    t('general.transfer.export.templates', listedExport.value.length),
+  )
 }
 </script>

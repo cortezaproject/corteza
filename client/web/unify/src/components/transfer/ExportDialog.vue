@@ -29,7 +29,7 @@
         class="m-0 text-description whitespace-normal break-words"
         data-test-id="export-only"
       >
-        {{ t(`${P}.only.${kind}`) }}
+        {{ t(`${P}.only.${kind}`, select.length) }}
       </p>
       <p
         v-if="SECRETS.includes(kind)"
@@ -215,7 +215,8 @@ const error = ref('')
 // wording every kind shares
 const depthText = (value, part) => {
   const own = `${P}.depth.${value}.${props.kind}.${part}`
-  return te(own) ? t(own, props.select.length) : t(`${P}.depth.${value}.any.${part}`)
+  const n = props.select.length
+  return te(own) ? t(own, n) : t(`${P}.depth.${value}.any.${part}`, n)
 }
 
 const depthOptions = computed(() =>

@@ -54,6 +54,16 @@
                   @click="importOpen = true"
                 />
               </template>
+              <Button
+                v-if="!governedOnly"
+                data-test-id="button-export-listed"
+                :label="$t('general.export')"
+                icon="pi pi-download"
+                size="small"
+                severity="secondary"
+                :disabled="!listedExport.length"
+                @click="exportListed"
+              />
               <CPermissionsButton
                 v-if="canGrant"
                 v-tooltip.bottom="$t('general.label.permissions')"
@@ -330,7 +340,11 @@ const projectLabels = { byID: {}, loaded: false }
 <script setup>
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
 import ImportDialog from '@/components/transfer/ImportDialog.vue'
-import { exportSelector, mayExportNamespace } from '@/components/transfer/transferKinds'
+import {
+  exportSelector,
+  listedSelectors,
+  mayExportNamespace,
+} from '@/components/transfer/transferKinds'
 import NamespaceTile from '@/sections/compose/components/NamespaceTile.vue'
 import { useNamespaceStore } from '@planetcrust/human-vue'
 import {
@@ -642,5 +656,14 @@ function onImported() {
 function refreshAll() {
   namespaceStore.load()
   filterList()
+}
+
+// What the toolbar's Export takes: every listed namespace that may be exported
+const listedExport = computed(() => listedSelectors('namespace', namespaceList.value))
+
+function exportListed() {
+  exportSelect.value = [...listedExport.value]
+  exportName.value = t('general.transfer.export.namespaces', listedExport.value.length)
+  exportOpen.value = true
 }
 </script>

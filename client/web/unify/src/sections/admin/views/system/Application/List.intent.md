@@ -26,6 +26,7 @@ create a new one, or remove/permission an existing one.
 - New button; wildcard permissions (with system grant) and per-application
   permissions + delete via row actions (RBAC-gated per item).
 - Row click opens the editor.
+- Toolbar Export opens the export dialog on every listed application that may be exported (`listedSelectors`), greyed out when none may.
 
 ## Routes
 

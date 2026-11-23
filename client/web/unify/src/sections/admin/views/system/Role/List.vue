@@ -56,6 +56,16 @@
             @click="importOpen = true"
           />
 
+          <Button
+            data-test-id="button-export-listed"
+            :label="$t('general.export')"
+            icon="pi pi-download"
+            size="small"
+            severity="secondary"
+            :disabled="!listedExport.length"
+            @click="exportListed"
+          />
+
           <CPermissionsButton
             v-if="canGrant"
             v-tooltip.bottom="$t('general.label.permissions')"
@@ -177,7 +187,7 @@
 <script setup>
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
 import ImportDialog from '@/components/transfer/ImportDialog.vue'
-import { mayExportRole } from '@/components/transfer/transferKinds'
+import { listedSelectors, mayExportRole } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import ItemTile from '@/components/ItemTile.vue'
 import {
@@ -217,7 +227,8 @@ const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'role.create'))
 
 // The one import, and the export of a role outside a project
-const { importOpen, exportOpen, exportSelect, exportName, openExport } = useTransfer()
+const { importOpen, exportOpen, exportSelect, exportName, openExport, openExportListed } =
+  useTransfer()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 
@@ -407,5 +418,15 @@ async function handleRestore(role) {
     console.error('Failed to restore role:', e)
     $toast.toastErrorHandler(t('notification.role.restore.error'))(e)
   }
+}
+
+// What the toolbar's Export takes: every listed role that may be exported
+const listedExport = computed(() => listedSelectors('role', roleList.value))
+
+function exportListed() {
+  openExportListed(
+    listedExport.value,
+    t('general.transfer.export.roles', listedExport.value.length),
+  )
 }
 </script>

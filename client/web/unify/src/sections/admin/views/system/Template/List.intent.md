@@ -29,6 +29,7 @@ whether each is a partial, and reach the editor, permissions, or delete.
 - Wildcard permissions button (`template/*`) gated by system `grant`;
   per-row permissions (row `canGrant`) and delete (`canDeleteTemplate`) in
   the action menu.
+- Toolbar Export opens the export dialog on every listed template that may be exported (`listedSelectors`), greyed out when none may.
 
 ## Routes
 
