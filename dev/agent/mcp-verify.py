@@ -42,6 +42,18 @@ MCP = API + "/mcp"
 # needs the documented tooling opt-out; agents must never use it.
 MCP_ALL = MCP + "?docs=full"
 
+
+def no_limit_lookups():
+    """The lookups registry_test.go exempts from declaring a limit."""
+    import re
+    path = os.path.join(AGENT_DIR, "..", "..", "server", "tests", "mcp", "registry_test.go")
+    with open(path, encoding="utf-8") as f:
+        block = re.search(r"noLimit := map\[string\]bool\{(.*?)\n\t\}", f.read(), re.S)
+    return set(re.findall(r'"(\w+)":\s*true', block.group(1))) if block else set()
+
+
+NO_LIMIT = no_limit_lookups()
+
 if urllib.parse.urlparse(API).hostname not in ("localhost", "127.0.0.1", "::1"):
     sys.exit(f"mcp-verify.py is local-only; refusing to touch {API}")
 
@@ -195,15 +207,8 @@ def verify_schema(_sid):
                 if ref in required:
                     bad_lookup.append(f"{name} requires its own ref {ref}")
             # A lookup must be bounded, not necessarily paged. The exemptions
-            # mirror server/tests/mcp/registry_test.go and are claims about the
-            # data source: event types are a compile-time slice, not a store, a
-            # theme lookup reads three fixed variants, and the skill library is
-            # markdown embedded at build time.
-            if "limit" not in props and name not in (
-                "automation_event_type_lookup",
-                "system_theme_lookup",
-                "system_skill_lookup",
-            ):
+            # are the ones server/tests/mcp/registry_test.go lists, read from it.
+            if "limit" not in props and name not in NO_LIMIT:
                 bad_lookup.append(f"{name} declares no limit")
 
     check(not untagged, "every tool carries group and risk in _meta", ", ".join(untagged))
@@ -302,26 +307,32 @@ def verify_scope():
     # group would hide the guidance from exactly the sessions it was written
     # for. An entry here is a claim that the tool is cross-cutting, not a way
     # to quiet a tagging mistake.
-    cross_cutting = {"system_skill_lookup"}
+    # The four compose lookups are how a usage session finds the namespace,
+    # module or chart it then works with.
+    cross_cutting = {"system_skill_lookup", "compose_namespace_lookup", "compose_module_lookup",
+                     "compose_chart_lookup", "compose_chart_color_scheme_lookup"}
     overlap = (cfg & use) - cross_cutting
     check(not overlap, "configuring and usage overlap only where intended",
           ", ".join(sorted(overlap)))
-    check(cfg | use == names, "the groups together account for every tool",
-          "missing: " + ", ".join(sorted(names - (cfg | use))))
-
-    # project is laid over the other groups (CONVENTIONS.md §3): the project
-    # family plus a named handful, each of which keeps its own group too.
+    # project is a task surface (CONVENTIONS.md §3): every system_project_*
+    # tool is in it and in no other group, and the shared tools it also lists
+    # keep their own.
     _, project = list_tools_at(MCP + "/project?docs=full")
     proj = {t["name"] for t in project} - meta
     project_extras = {"system_skill_lookup", "system_llm_provider_lookup",
                       "automation_event_type_lookup", "automation_taq_construct_lookup",
                       "automation_workflow_function_lookup", "compose_page_block_schema",
                       "system_theme_lookup"}
-    stray = {n for n in proj if not n.startswith("system_project_")} - project_extras
+    family = {n for n in proj if n.startswith("system_project_")}
+    stray = proj - family - project_extras
     check(proj and not stray, f"the project group lists the project family and its extras ({len(proj)})",
           ", ".join(sorted(stray)))
-    check(proj <= cfg | use, "every project tool is also in configuring or usage",
-          ", ".join(sorted(proj - (cfg | use))))
+    check(cfg | use | proj == names, "the groups together account for every tool",
+          "missing: " + ", ".join(sorted(names - (cfg | use | proj))))
+    check(not family & (cfg | use), "a project tool is in no other group",
+          ", ".join(sorted(family & (cfg | use))))
+    check(proj - family <= cfg | use, "the shared tools the project group lists keep their own group",
+          ", ".join(sorted(proj - family - (cfg | use))))
 
     _, read_only = list_tools_at(MCP + "?maxRisk=read&docs=full")
     risks = {(t.get("_meta") or {}).get("human.dev/risk") for t in read_only}
