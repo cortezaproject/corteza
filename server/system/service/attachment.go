@@ -393,6 +393,9 @@ func (svc attachment) create(ctx context.Context, name string, size int64, fh io
 
 	// process avatar
 	if att.Kind == types.AttachmentKindAvatar {
+		if IsTIFF(fh) {
+			return fmt.Errorf("a TIFF image cannot be used as an avatar; use a PNG or JPEG image")
+		}
 		if avatar, err = imaging.Decode(fh); err != nil {
 			return fmt.Errorf("could not decode original avatar: %w", err)
 		}
@@ -456,6 +459,10 @@ func (svc attachment) extractMimetype(file io.ReadSeeker) (mimetype string, err 
 func (svc attachment) processImage(original io.ReadSeeker, att *types.Attachment) (err error) {
 	if !strings.HasPrefix(att.Meta.Original.Mimetype, "image/") || att.Meta.Original.Mimetype == "image/x-icon" {
 		// Only supporting previews from images (for now)
+		return
+	}
+
+	if IsTIFF(original) {
 		return
 	}
 

@@ -617,6 +617,10 @@ func (svc attachment) processImage(original io.ReadSeeker, att *types.Attachment
 		return
 	}
 
+	if systemService.IsTIFF(original) {
+		return
+	}
+
 	const (
 		iconMimetype  = "image/x-icon"
 		iconExtension = "ico"
