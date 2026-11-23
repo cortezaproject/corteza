@@ -16,7 +16,7 @@ package rbac
 func check(indexedRules *ruleIndex, rolesByKind partRoles, op, res string, trace *Trace) Access {
 	baseTraceInfo(trace, res, op, rolesByKind)
 
-	if member(rolesByKind, AnonymousRole) && len(rolesByKind) > 1 {
+	if mixesAnonymous(rolesByKind) {
 		// Integrity check; when user is member of anonymous role
 		// should not be member of any other type of role
 		return resolve(trace, Deny, failedIntegrityCheck)
@@ -102,6 +102,22 @@ func check(indexedRules *ruleIndex, rolesByKind partRoles, op, res string, trace
 
 	// No rule matched
 	return resolve(trace, Inherit, noMatch)
+}
+
+// mixesAnonymous is true for roles holding an anonymous role together with a
+// role of any other kind
+func mixesAnonymous(r partRoles) bool {
+	if !member(r, AnonymousRole) {
+		return false
+	}
+
+	for k := range r {
+		if roleKind(k) != AnonymousRole && member(r, roleKind(k)) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // at least one of the roles must be set to true

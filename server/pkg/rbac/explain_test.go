@@ -22,6 +22,7 @@ const (
 	exGone    = 8
 	exBypass  = 9
 	exGroupC  = 10
+	exAnon    = 11
 	exMember  = 50
 	exLoner   = 60
 	exRootGrp = 101
@@ -52,6 +53,7 @@ func exService(t *testing.T, rr ...*Rule) *service {
 		CommonRole.Make(exGroupB, "group-b"),
 		CommonRole.Make(exGroupC, "group-c"),
 		BypassRole.Make(exBypass, "super"),
+		AnonymousRole.Make(exAnon, "anonymous"),
 	)
 	require.NoError(t, svc.UpdateUserGroups())
 	require.NoError(t, svc.AddNode(id.MustNumID(exRootGrp), "root"))
@@ -93,6 +95,16 @@ func TestExplainMatchesCheck(t *testing.T) {
 		want  Access
 		check func(*require.Assertions, *Trace)
 	}{
+		{
+			name: "an anonymous visitor is allowed by the anonymous role's rule",
+			user: 0, roles: []uint64{exAnon},
+			rules: []*Rule{AllowRule(exAnon, exAny, "read")},
+			want:  Allow,
+			check: func(req *require.Assertions, tr *Trace) {
+				req.Empty(tr.Resolution)
+				req.Equal(roleDecided, exRole(exStep(tr, "anonymous"), exAnon).Status)
+			},
+		},
 		{
 			name: "the most specific rule of a role counts, its broader ones are outranked",
 			user: exMember, roles: []uint64{exOwn},
@@ -240,7 +252,7 @@ func TestExplainMatchesCheckRandomly(t *testing.T) {
 	var (
 		ctx   = context.Background()
 		rnd   = rand.New(rand.NewSource(1))
-		roles = []uint64{exOwn, exOther, exAuth, exCtxYes, exCtxNo, exGroupA, exGroupB, exGroupC, exGone}
+		roles = []uint64{exOwn, exOther, exAuth, exCtxYes, exCtxNo, exGroupA, exGroupB, exGroupC, exGone, exAnon}
 		res   = []string{exAny, exNs, exExact}
 		acc   = []Access{Allow, Deny, Inherit}
 	)
@@ -264,8 +276,11 @@ func TestExplainMatchesCheckRandomly(t *testing.T) {
 		}
 
 		user := uint64(exMember)
-		if rnd.Intn(3) == 0 {
+		switch rnd.Intn(4) {
+		case 0:
 			user = exLoner
+		case 1:
+			user, held = 0, []uint64{exAnon}
 		}
 
 		svc := exService(t, rules...)

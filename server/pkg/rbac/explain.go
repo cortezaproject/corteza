@@ -73,7 +73,7 @@ func (svc *service) explain(ses Session, op string, res Resource) *Trace {
 	t.Scope = hasWildcards(rr)
 	baseTraceInfo(t, rr, op, roles)
 
-	if member(roles, AnonymousRole) && len(roles) > 1 {
+	if mixesAnonymous(roles) {
 		resolve(t, Deny, failedIntegrityCheck)
 		return t
 	}

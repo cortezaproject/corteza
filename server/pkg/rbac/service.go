@@ -180,9 +180,10 @@ func (svc *service) checkValidity(ses Session, op string, res Resource) bool {
 }
 
 // memberBranchAccess is the access the user groups give, looked up only when
-// the user's own roles leave it to them: mergeAccess uses it for nothing else
+// the user's own roles leave it to them: mergeAccess uses it for nothing else.
+// A session without a user, an anonymous visitor's, has no groups
 func (svc *service) memberBranchAccess(ses Session, op string, res Resource, userAccess Access) Access {
-	if userAccess != Inherit {
+	if userAccess != Inherit || ses.Identity() == 0 {
 		return Inherit
 	}
 
