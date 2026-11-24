@@ -97,6 +97,9 @@ importers:
       leaflet-geosearch:
         specifier: ^4.4.0
         version: 4.4.0
+      leaflet.markercluster:
+        specifier: ^1.5.3
+        version: 1.5.3(leaflet@1.9.4)
       lodash-es:
         specifier: ^4.18.0
         version: 4.18.1
@@ -6907,6 +6910,14 @@ packages:
       {
         integrity: sha512-Pt/3JU0Oxvk+5ccGChNOV8yxk+Vl+3P83drGwW8/6ugF+K7zKPkx3naGDbPdhfeUmy+QuSCeVdvjN1jLCgwbaQ==,
       }
+
+  leaflet.markercluster@1.5.3:
+    resolution:
+      {
+        integrity: sha512-vPTw/Bndq7eQHjLBVlWpnGeLa3t+3zGiuM7fJwCkiMFq+nmRuG3RI3f7f4N4TDX7T4NpbAXpR2+NTRSEGfCSeA==,
+      }
+    peerDependencies:
+      leaflet: ^1.3.1
 
   leaflet@1.9.4:
     resolution:
@@ -13824,6 +13835,10 @@ snapshots:
   leaflet-geosearch@4.4.0:
     optionalDependencies:
       '@googlemaps/js-api-loader': 1.16.10
+      leaflet: 1.9.4
+
+  leaflet.markercluster@1.5.3(leaflet@1.9.4):
+    dependencies:
       leaflet: 1.9.4
 
   leaflet@1.9.4: {}

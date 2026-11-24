@@ -17,6 +17,7 @@
         :markers="markers"
         :polygons="polygons"
         :hide-geo-search="hideGeoSearch"
+        cluster
         class="h-full w-full"
         @marker-click="onMarkerClick"
       />

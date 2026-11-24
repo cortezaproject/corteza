@@ -101,3 +101,43 @@ export function boundsRing(v: unknown): LatLng[] | null {
     [swLat, neLng],
   ]
 }
+
+const EARTH_RADIUS_M = 6371008.8
+
+/** Great-circle distance between two lat-lngs, in metres. */
+export function distanceMeters(a: LatLng, b: LatLng): number {
+  const rad = Math.PI / 180
+  const dLat = (b[0] - a[0]) * rad
+  const dLng = (b[1] - a[1]) * rad
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+/**
+ * For each point, the point it shares a spot with: the first earlier point no
+ * more than `radius` metres away, or itself. Points are bucketed into cells of
+ * `radius` so each is compared only with its neighbours.
+ */
+export function spotAnchors(points: LatLng[], radius: number): LatLng[] {
+  const cellLat = radius / 111320
+  const cells = new Map<string, LatLng[]>()
+
+  return points.map(p => {
+    const cellLng = cellLat / Math.max(Math.cos((p[0] * Math.PI) / 180), 0.01)
+    const row = Math.floor(p[0] / cellLat)
+    const col = Math.floor(p[1] / cellLng)
+
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        for (const anchor of cells.get(`${row + dr}:${col + dc}`) || []) {
+          if (distanceMeters(p, anchor) <= radius) return anchor
+        }
+      }
+    }
+
+    const key = `${row}:${col}`
+    cells.set(key, [...(cells.get(key) || []), p])
+    return p
+  })
+}

@@ -70,8 +70,10 @@ import { computed, ref, shallowRef, watch, onMounted, onBeforeUnmount, nextTick 
 import { useI18n } from 'vue-i18n'
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
+import 'leaflet.markercluster'
+import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { useGeoSearchProvider } from './geosearch'
-import { parseBounds, parseLatLng, sameBounds, sameLatLng } from './geo'
+import { parseBounds, parseLatLng, sameBounds, sameLatLng, spotAnchors } from './geo'
 
 const { t: $t } = useI18n()
 
@@ -85,6 +87,9 @@ const props = defineProps({
   minZoom: { type: Number, default: 0 },
   maxZoom: { type: Number, default: 0 },
   maxBounds: { type: Array, default: null },
+  // Markers that would collide merge into a circle with their count; markers
+  // on the exact same spot show as one pin with a count that fans out on click.
+  cluster: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
@@ -283,31 +288,118 @@ function clearRenderLayer() {
   if (renderLayer) renderLayer.clearLayers()
 }
 
+const DEFAULT_PIN_COLOR = '#E56B5B'
+// How far apart, in pixels, two markers may sit and still merge. At the map's
+// closest zoom only markers on the exact same spot still share a cluster.
+const CLUSTER_RADIUS = 80
+const SAME_SPOT_RADIUS = 1
+// Markers this many metres apart or closer count as one spot.
+const SAME_SPOT_METERS = 10
+
+function safeColor(color, fallback) {
+  return String(color || fallback).replace(/[^#\w(),.%\s-]/g, '')
+}
+
 // Build a colored teardrop pin via divIcon. Same silhouette as leaflet's
-// default marker, just recolored. Used when a consumer supplies `color`.
-function teardropIcon(color) {
-  const safeColor = String(color || '#3b82f6').replace(/"/g, '')
+// default marker, just recolored. Used when a consumer supplies `color`, and
+// with a count badge for markers sharing one spot.
+function teardropIcon(color, count) {
+  const fill = safeColor(color, '#3b82f6')
+  const badge = count
+    ? `<circle cx="23" cy="3" r="9" fill="#ffffff" stroke="${fill}" stroke-width="2" />
+       <text x="23" y="6.5" text-anchor="middle" font-size="${count > 99 ? 8 : 10}" font-weight="600" fill="#1f2328">${Number(count)}</text>`
+    : ''
+  const width = count ? 34 : 25
   const html = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="25" height="41" viewBox="0 0 25 41">
+    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${count ? 47 : 41}" viewBox="0 ${count ? -6 : 0} ${width} ${count ? 47 : 41}">
       <path d="M12.5 0.5 C5.87 0.5 0.5 5.87 0.5 12.5 C0.5 22 12.5 40 12.5 40 C12.5 40 24.5 22 24.5 12.5 C24.5 5.87 19.13 0.5 12.5 0.5 Z"
-            fill="${safeColor}" stroke="#ffffff" stroke-width="1.5" />
+            fill="${fill}" stroke="#ffffff" stroke-width="1.5" />
       <circle cx="12.5" cy="12.5" r="4" fill="#ffffff" />
+      ${badge}
     </svg>`
   return L.divIcon({
     html,
-    className: 'c-map-pin',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
+    className: count ? 'c-map-pin c-map-stack' : 'c-map-pin',
+    iconSize: [width, count ? 47 : 41],
+    iconAnchor: [12, count ? 47 : 41],
     tooltipAnchor: [12, -28],
   })
 }
 
+function clusterCircleIcon(color, count) {
+  const size = count < 10 ? 34 : count < 100 ? 40 : 46
+  const html = `<span style="--c-map-cluster:${safeColor(color, DEFAULT_PIN_COLOR)}">${Number(count)}</span>`
+  return L.divIcon({
+    html,
+    className: 'c-map-cluster',
+    iconSize: [size, size],
+  })
+}
+
+/** Whether every marker of a cluster sits on one spot (see SAME_SPOT_METERS). */
+function isSameSpot(markers) {
+  const first = markers[0]?.getLatLng()
+  return !!first && markers.every(m => m.getLatLng().equals(first, 0))
+}
+
+function clusterIcon(cluster) {
+  const children = cluster.getAllChildMarkers()
+  const colors = new Set(children.map(m => m.options.pinColor || DEFAULT_PIN_COLOR))
+  const color = colors.size === 1 ? [...colors][0] : DEFAULT_PIN_COLOR
+  const count = cluster.getChildCount()
+  return isSameSpot(children) ? teardropIcon(color, count) : clusterCircleIcon(color, count)
+}
+
+// The cluster fanned out right now; its count tooltip would sit over its own ring.
+let fannedCluster = null
+
+function clusterTooltip(e) {
+  const cluster = e.layer
+  if (cluster === fannedCluster || cluster.getTooltip()) return
+  const count = cluster.getChildCount()
+  const text = isSameSpot(cluster.getAllChildMarkers())
+    ? $t('field.kind.geometry.tooltip.sameSpot', { count })
+    : $t('field.kind.geometry.tooltip.cluster', { count })
+  cluster.bindTooltip(document.createTextNode(text)).openTooltip()
+}
+
+function makeClusterGroup() {
+  const map = leafletMap.value
+  const maxZoom = map ? map.getMaxZoom() : 18
+  const group = L.markerClusterGroup({
+    maxClusterRadius: zoom => (zoom >= maxZoom ? SAME_SPOT_RADIUS : CLUSTER_RADIUS),
+    showCoverageOnHover: false,
+    // The ring is spaced for pins, which stand taller than the plugin's default circles.
+    spiderfyDistanceMultiplier: 2,
+    iconCreateFunction: clusterIcon,
+  })
+  group.on('clustermouseover', clusterTooltip)
+  group.on('spiderfied', e => {
+    fannedCluster = e.cluster
+    e.cluster.unbindTooltip()
+  })
+  group.on('unspiderfied', () => {
+    fannedCluster = null
+  })
+  return group
+}
+
 function renderMarkers() {
   if (!renderLayer) return
+  const target = props.cluster ? makeClusterGroup() : renderLayer
+  const layers = []
+  // While clustering, markers sharing a spot are drawn on that spot's first
+  // marker, so they group as one; the value each emits stays its own.
+  const anchors = props.cluster
+    ? spotAnchors(
+        validMarkers.value.map(m => parseLatLng(m.value)),
+        SAME_SPOT_METERS,
+      )
+    : null
   validMarkers.value.forEach((marker, index) => {
-    const latLng = marker.value
+    const latLng = anchors ? anchors[index] : marker.value
     const layer = marker.color
-      ? L.marker(latLng, { icon: teardropIcon(marker.color) })
+      ? L.marker(latLng, { icon: teardropIcon(marker.color), pinColor: marker.color })
       : L.marker(latLng)
     if (marker.title) {
       // A text node: leaflet sets a string tooltip as innerHTML, and titles are record values.
@@ -319,8 +411,14 @@ function renderMarkers() {
       if (e.originalEvent) e.originalEvent.preventDefault()
       emit('marker-click', { index, marker, event: e })
     })
-    layer.addTo(renderLayer)
+    layers.push(layer)
   })
+  if (target === renderLayer) {
+    layers.forEach(l => l.addTo(renderLayer))
+  } else {
+    target.addLayers(layers)
+    target.addTo(renderLayer)
+  }
 }
 
 function renderPolygons() {
@@ -548,5 +646,31 @@ watch(effectiveMaxBounds, bounds => {
 .c-map-pin svg {
   display: block;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+.c-map-stack svg {
+  overflow: visible;
+}
+
+/* A cluster of markers that would collide: a circle in the pins' colour with a
+   halo, the count in the middle. */
+.c-map-cluster {
+  background: transparent;
+  border: 0;
+}
+.c-map-cluster span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--c-map-cluster);
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--c-map-cluster) 30%, transparent),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 </style>

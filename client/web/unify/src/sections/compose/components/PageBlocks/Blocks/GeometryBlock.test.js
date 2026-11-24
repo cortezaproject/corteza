@@ -27,7 +27,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     // test click one the way a viewer would.
     CMap: {
       name: 'CMap',
-      props: ['markers'],
+      props: { markers: Array, cluster: Boolean },
       emits: ['marker-click'],
       template: '<div />',
     },
@@ -174,5 +174,17 @@ describe('GeometryBlock previous/next navigation', () => {
     const map = await mountMap({ enableRecordPageNavigation: false }, [at('401', 'Alpha')])
     map.vm.$emit('marker-click', { marker: map.props('markers')[0] })
     expect(setNavigationIDs).toHaveBeenCalledWith([])
+  })
+})
+
+describe('GeometryBlock clustering', () => {
+  it('asks the map to cluster markers that collide', async () => {
+    recordList.mockResolvedValueOnce({ set: [] })
+    const w = mount(GeometryBlock, {
+      props: { block: { options: { feeds: [] } }, namespace: { namespaceID: '201' } },
+      global: { stubs: { ProgressSpinner: true }, provide: { $ComposeAPI: { recordList } } },
+    })
+    await flushPromises()
+    expect(w.findComponent({ name: 'CMap' }).props('cluster')).toBe(true)
   })
 })
