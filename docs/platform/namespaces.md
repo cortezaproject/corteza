@@ -372,6 +372,44 @@ hand, and is refused otherwise:
 - a project package needs permission to create projects, or to start a new
   version of the project it updates.
 
+A project package names its LLM providers by handle. One without a handle is
+found by its name, when exactly one provider outside projects has it, and is
+asked about like any other match by name: its ref is `llmProvider:<ref>`, the
+ref the package gives it. `llmProviders`, a list of `<ref>=<handle or ID>`,
+names a provider of this instance to stand in for one the package names.
+
+Plan and apply take `diff`. With it, each `update` item carries `changes`:
+every field the import changes, as `field`, its value `here` and as the
+import writes it (`file`); a module's fields are listed by name, such as
+`fields.title.label`. A plan tries the import and rolls it back to find them,
+which needs a database that can undo a write; on SQLite a plan with `diff` is
+refused.
+
+### Moving a release between instances
+
+One instance can give another a release without the file passing through
+anyone's hands, for example from staging to production:
+
+1. On staging, `POST /api/system/export/link` writes an export as the
+   caller and returns its `url`, valid for 15 minutes and good for one
+   download. Without `select` it is the whole instance, as `human export
+instance` writes it; with `select`, `depth` and `without` (in a JSON body)
+   it is what the namespace bundle export would write. A whole instance needs
+   permission to read everything it holds, and the refusal names what the
+   caller may not read; permission rules and settings are left out for a
+   caller who may not read them.
+2. On production, `POST /api/system/import/fetch` with that `url` fetches the
+   export and opens an import session on it, as an upload does. Plan it, with
+   `diff` to see what changes, and apply it.
+
+Production fetches only from a host its `promotion.fetch-hosts` setting
+names, as `staging.example.com` or `host:port`, over https. A host written
+with `http://`, such as `http://localhost:1443`, may also be fetched over
+plain http. While the setting is empty nothing is fetched. A fetch follows no
+redirect, and an export over 1 GiB is refused. The link itself is the only
+credential: whoever holds it can download the export once, so it is passed
+only to the instance meant to import it.
+
 ### Exporting one thing
 
 A release is often one module or one page, not the whole instance. On the
