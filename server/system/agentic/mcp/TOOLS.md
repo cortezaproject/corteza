@@ -15,7 +15,7 @@ rather than to @Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (386)
+## Registered tools (392)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -107,8 +107,14 @@ too, so a live listing is two longer than this table.
 | `system_auth_client_lookup` | configuring | read | both |
 | `system_auth_client_undelete` | configuring | write | both |
 | `system_auth_client_update` | configuring | write | both |
+| `system_chat_message_create` | usage | write | both |
+| `system_chat_message_delete` | usage | destructive | both |
 | `system_chat_message_lookup` | usage | read | both |
+| `system_chat_message_react` | usage | write | both |
+| `system_chat_message_update` | usage | write | both |
+| `system_chat_room_create` | usage | write | both |
 | `system_chat_room_lookup` | usage | read | both |
+| `system_chat_room_member_add` | usage | write | both |
 | `system_chatbot_create` | configuring | write | both |
 | `system_chatbot_delete` | configuring | destructive | both |
 | `system_chatbot_lookup` | configuring | read | both |
@@ -439,7 +445,7 @@ Present in the table above, but not on every instance.
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
 | group | project | 211 |
-| group | usage | 26 |
-| risk | destructive | 63 |
+| group | usage | 32 |
+| risk | destructive | 64 |
 | risk | read | 116 |
-| risk | write | 207 |
+| risk | write | 212 |

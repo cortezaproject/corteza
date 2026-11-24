@@ -981,6 +981,29 @@ Update an auth client's configuration: its handle, name and description, whether
 | `validFrom` | string |  | Client is unusable before this time. RFC3339, e.g. 2026-08-03T09:00:00Z. Empty removes the restriction. |
 | `validGrant` | string |  | OAuth2 grant type, typically "authorization_code" or "client_credentials". Empty clears it. client_credentials needs security settings this tool does not set. |
 
+### `system_chat_message_create` {#system_chat_message_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/usage`.
+
+Post a message in a Messaging room the caller is in, under the caller's name, as if they typed it. With 'replyTo' it answers that message, quoting it; its writer is told. The people it mentions are told, by email as well where they have not read it. Returns the message and a 'url' that opens the room at it.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `body` | string | Yes | The message: plain text, or HTML (&lt;p>, &lt;strong>, &lt;em>, &lt;ul>/&lt;li>, &lt;a>). Mention a person in the room with &lt;span data-type="mention" data-id="&lt;userID>">@Name&lt;/span>, a user ID from the room's members; mentioning @Human with data-id="human" asks the room's assistant, as a typed mention does. |
+| `room` | string | Yes | Room ID, from system_chat_room_lookup. |
+| `replyTo` | string |  | ID of the message in the same room this one answers. |
+
+### `system_chat_message_delete` {#system_chat_message_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/usage`.
+
+Delete a message the caller wrote, in a room they are still in; nobody else's can be deleted. It keeps its place as "Message deleted", without its text, files or reactions, the bells its mentions rang are emptied, and it cannot be brought back.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `message` | string | Yes | Message ID, from system_chat_message_lookup. |
+| `room` | string | Yes | Room ID, from system_chat_room_lookup. |
+
 ### `system_chat_message_lookup` {#system_chat_message_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/usage`.
@@ -993,6 +1016,43 @@ Read the messages of a Messaging room the caller is in, newest first: who wrote 
 | `limit` | number |  | Messages per page. Default 50, at most 100. |
 | `pageCursor` | string |  | The nextPageCursor of the previous page, for older messages. |
 
+### `system_chat_message_react` {#system_chat_message_react}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/usage`.
+
+Put an emoji on a message in a room the caller is in, or with 'remove' take the caller's off. Once per person and emoji; a message holds at most 20 different emoji. Returns the message's reactions: each emoji and who put it there.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `emoji` | string | Yes | One emoji, as the character itself: 👍 |
+| `message` | string | Yes | Message ID, from system_chat_message_lookup. |
+| `room` | string | Yes | Room ID, from system_chat_room_lookup. |
+| `remove` | boolean |  | true takes the caller's emoji off instead. |
+
+### `system_chat_message_update` {#system_chat_message_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/usage`.
+
+Change the text of a message the caller wrote, in a room they are still in; nobody else's can be changed, and a deleted message cannot be. The message is marked edited, people it newly mentions are told, and its files stay as they are. Returns the message as it now reads.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `body` | string | Yes | The message: plain text, or HTML (&lt;p>, &lt;strong>, &lt;em>, &lt;ul>/&lt;li>, &lt;a>). Mention a person in the room with &lt;span data-type="mention" data-id="&lt;userID>">@Name&lt;/span>, a user ID from the room's members; mentioning @Human with data-id="human" asks the room's assistant, as a typed mention does. |
+| `message` | string | Yes | Message ID, from system_chat_message_lookup. |
+| `room` | string | Yes | Room ID, from system_chat_room_lookup. |
+
+### `system_chat_room_create` {#system_chat_room_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/usage`.
+
+Start a Messaging room the caller owns, or a private conversation between the caller and the people named. A private conversation between the same people exists once: asking for it again returns it. Refused when the caller may not start that kind. Returns the room, its 'url' and its members; post in it with system_chat_message_create.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `kind` | string | Yes | room (named, people can be added later) or direct (a private conversation). |
+| `name` | string |  | The room's name; required for a room, not taken by a private conversation. |
+| `people` | string |  | The people to start it with besides the caller, as a JSON array or a comma-separated list; each A person: user ID, handle or email. At least one for a private conversation. |
+
 ### `system_chat_room_lookup` {#system_chat_room_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/usage`.
@@ -1003,6 +1063,17 @@ Read the Messaging rooms and private conversations the caller is in, the one wri
 | --- | --- | --- | --- |
 | `limit` | number |  | Rooms to return when listing. Default 50, at most 200; 'truncated' is true when the caller is in more. |
 | `room` | string |  | Room ID, to read one room. Omit to list the caller's rooms. |
+
+### `system_chat_room_member_add` {#system_chat_room_member_add}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/usage`.
+
+Add a person to a Messaging room as a member. The caller must be the room's owner or a moderator, and the instance must let rooms change their people; a private conversation takes nobody new. Adding someone already in the room changes nothing. Returns the room with its members.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `room` | string | Yes | Room ID, from system_chat_room_lookup. |
+| `user` | string | Yes | A person: user ID, handle or email. |
 
 ### `system_chatbot_create` {#system_chatbot_create}
 
