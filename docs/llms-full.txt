@@ -991,7 +991,9 @@ Over the API the same import is a session of three calls:
 2. `POST /api/system/import/{sessionID}/plan` returns the plan: `items` with
    the action for each resource and project, `refusals` when it cannot run,
    `leftovers`, and what a bundle of chosen resources `requires`. Nothing is
-   written.
+   written. A plan refused only for references nothing holds still lists its
+   `items`. `leftoversCompared` is false for a bundle of chosen resources:
+   what this instance holds beyond it is not compared, and it cannot prune.
 3. `POST /api/system/import/{sessionID}/apply` runs it and closes the session.
 
 Plan and apply take `onExisting` (`update`, `skip` or `copy`), `prune` and
