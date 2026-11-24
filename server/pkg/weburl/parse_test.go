@@ -33,6 +33,7 @@ func TestParse(t *testing.T) {
 		{Application(12), Ref{Kind: "system:application", ID: 12}},
 		{CustomApplication(12), Ref{Kind: "system:application", ID: 12}},
 		{MessagingRoom(12), Ref{Kind: "system:chat-room", ID: 12}},
+		{MessagingMessage(12, 34), Ref{Kind: "system:chat-room", ID: 12}},
 		{Agent(12), Ref{Kind: "system:agent", ID: 12}},
 		{Chatbot(12), Ref{Kind: "system:chatbot", ID: 12}},
 		{Workflow(12), Ref{Kind: "automation:workflow", ID: 12}},

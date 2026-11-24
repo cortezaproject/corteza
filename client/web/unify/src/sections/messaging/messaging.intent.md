@@ -36,7 +36,9 @@ falls with it.
   name, without a count of its people, and ⓘ right after it) is the topbar's
   title (`headerTo`). The details open as a card at the conversation's end. The address names the
   conversation shown: opening one with an ID shows that conversation, and
-  picking another replaces the address. An ID that is not one of the person's
+  picking another replaces the address. `?message=<id>` (a mention's bell or
+  email) opens the conversation at that message, and the address drops it
+  once shown. An ID that is not one of the person's
   conversations shows nothing of it. The topbar's drawer button and the
   drawer are left out here. Once the person's permissions are read, one
   whose access leaves out reading messages (`messaging-messages.read`) is

@@ -97,4 +97,34 @@ test.describe.serial('messaging mentions', () => {
 
     await boContext.close()
   })
+
+  // A mention far back in a busy room: the bell opens the room at it, read
+  // back past the newest page, lit up, and the address forgets it.
+  test('the bell opens the room at the mentioning message', async ({ api, browser }) => {
+    test.setTimeout(90000)
+    const FAR = `far back ${STAMP}`
+    const chip = `<span data-type="mention" class="mention" data-id="${boID}" data-label="${BO.name}">@${BO.name}</span>`
+    await api.system('chatMessageCreate', { roomID, body: `<p>${chip} ${FAR}</p>` })
+    for (let i = 0; i < 55; i++)
+      await api.system('chatMessageCreate', { roomID, body: `<p>later ${i} ${STAMP}</p>` })
+
+    const boContext = await contextAs(browser, BO.email, PASSWORD)
+    const boPage = await boContext.newPage()
+    await boPage.goto(`${BASE_URL}/messaging`)
+    await appReady(boPage)
+    await expect(roomRow(boPage)).toBeVisible()
+    await expect(bellBadge(boPage)).toBeVisible({ timeout: 15000 })
+    await boPage.locator('[data-testid="notification-bell"]').click()
+    await boPage.getByLabel('Unread').getByText(`mentioned you in ${ROOM}`).click()
+
+    const far = boPage.locator('[data-testid="messaging-message"]', { hasText: FAR })
+    await expect(far).toBeInViewport()
+    await expect(far).toHaveClass(/is-flashed/)
+    await expect(
+      boPage.locator('[data-testid="messaging-message"]', { hasText: `later 54 ${STAMP}` }),
+    ).not.toBeInViewport()
+    await expect(boPage).toHaveURL(new RegExp(`/messaging/${roomID}$`))
+
+    await boContext.close()
+  })
 })

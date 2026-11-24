@@ -178,7 +178,7 @@ func (svc *chat) ring(ctx context.Context, r *types.ChatRoom, m *types.ChatMessa
 				Simple: types.SimpleNotificationConfig{
 					Title:       title(id),
 					Description: excerpt,
-					Link:        weburl.MessagingRoom(r.ID),
+					Link:        weburl.MessagingMessage(r.ID, m.ID),
 				},
 				Chat: types.ChatNotificationConfig{RoomID: r.ID, MessageID: m.ID, Seq: m.Seq, Message: message},
 			},

@@ -780,9 +780,18 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // A message of the room to open at instead of the newest, lit up on
+  // arrival; `opened-at` says when it has been shown or could not be.
+  openAt: {
+    type: String,
+    default: '',
+  },
 })
 
-const emit = defineEmits<{ (_e: 'toggle-list'): void }>()
+const emit = defineEmits<{
+  (_e: 'toggle-list'): void
+  (_e: 'opened-at', _messageID: string): void
+}>()
 
 const { t, te, locale } = useI18n()
 const chat = useChatStore()
@@ -1256,7 +1265,15 @@ async function load() {
   } catch {
     return
   }
-  if (roomID === props.roomID) toEnd()
+  if (roomID === props.roomID) arrive()
+}
+
+// Shows the room at the message asked for, else at its newest.
+async function arrive() {
+  const at = props.openAt
+  if (!at) return toEnd()
+  if (!(await jumpTo(at, 'auto'))) toEnd()
+  emit('opened-at', at)
 }
 
 watch(
@@ -1268,10 +1285,18 @@ watch(
     if (!roomID) return
     const state = chat.thread(roomID)
     release = chat.watch(roomID)
-    if (state.loaded) toEnd()
+    if (state.loaded) arrive()
     else load()
   },
   { immediate: true },
+)
+
+// A message asked for while its room is already open.
+watch(
+  () => props.openAt,
+  at => {
+    if (at && room.value && th.value?.loaded) arrive()
+  },
 )
 
 onBeforeUnmount(() => {
@@ -1342,16 +1367,17 @@ function startReply(row: any) {
 
 // Scrolls to a message, reading older pages to reach it, and lights it up.
 const flashed = ref('')
-async function jumpTo(messageID: string) {
-  if (!(await chat.loadUntil(props.roomID, messageID).catch(() => false))) return
+async function jumpTo(messageID: string, behavior: ScrollBehavior = 'smooth') {
+  if (!(await chat.loadUntil(props.roomID, messageID).catch(() => false))) return false
   await nextTick()
   const el = scroller.value?.querySelector(`[data-message-id="${CSS.escape(messageID)}"]`)
-  if (!el) return
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  if (!el) return false
+  el.scrollIntoView({ block: 'center', behavior })
   flashed.value = messageID
   setTimeout(() => {
     if (flashed.value === messageID) flashed.value = ''
   }, 1600)
+  return true
 }
 
 // --- Files for the next message ---

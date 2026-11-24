@@ -259,6 +259,15 @@ func MessagingRoom(roomID uint64) string {
 	return abs(fmt.Sprintf("/messaging/%d", roomID))
 }
 
+// MessagingMessage is a Messaging room opened at one of its messages; without
+// a message it is the room at its latest.
+func MessagingMessage(roomID, messageID uint64) string {
+	if roomID == 0 || messageID == 0 {
+		return MessagingRoom(roomID)
+	}
+	return abs(fmt.Sprintf("/messaging/%d?message=%d", roomID, messageID))
+}
+
 // DeskApproval is a gate request in the Service Desk's Approvals, open in
 // its panel.
 func DeskApproval(versionID uint64, requestID string) string {

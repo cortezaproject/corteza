@@ -3,7 +3,13 @@
        header (the room, its people and ⓘ for its details) is the topbar's
        title. -->
   <div class="flex h-full min-h-0 flex-col" data-test-id="messaging">
-    <CMessagingThread v-if="mayRead" :roomID="chat.activeRoomID" header-to="#topbar-title" />
+    <CMessagingThread
+      v-if="mayRead"
+      :roomID="chat.activeRoomID"
+      :open-at="openAt"
+      header-to="#topbar-title"
+      @opened-at="dropOpenAt"
+    />
   </div>
 </template>
 
@@ -45,4 +51,17 @@ watch(
   },
   { immediate: true },
 )
+
+// /messaging/<id>?message=<id> (a mention's bell or email) opens the
+// conversation at that message; once shown, the address forgets it.
+const openAt = computed(() =>
+  route.params.roomID && route.query.message ? String(route.query.message) : '',
+)
+
+function dropOpenAt(messageID) {
+  if (String(route.query.message || '') !== messageID) return
+  const query = { ...route.query }
+  delete query.message
+  router.replace({ name: 'messaging', params: route.params, query })
+}
 </script>
