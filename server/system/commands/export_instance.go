@@ -16,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service"
@@ -119,10 +120,12 @@ func platformNodes(ctx context.Context, s store.Storer, decode func(map[string]e
 			continue
 		}
 
-		var nn envoyx.NodeSet
-		nn, err = decode(NamespaceExportFilter(strconv.FormatUint(ns.ID, 10), false, false, false))
-		if err != nil {
-			return nil, nil, fmt.Errorf("namespace %s: %w", ns.Slug, err)
+		nn, derr := decode(NamespaceExportFilter(strconv.FormatUint(ns.ID, 10), false, false, false))
+		if derr != nil {
+			if now, lerr := store.LookupComposeNamespaceByID(ctx, s, ns.ID); deletedMeanwhile(lerr, now != nil && now.DeletedAt != nil) {
+				continue
+			}
+			return nil, nil, fmt.Errorf("namespace %s: %w", ns.Slug, derr)
 		}
 		nodes = append(nodes, nn...)
 		holds = append(holds, bundle.Item{Kind: instanceItemNamespace, Handle: ns.Slug, Name: ns.Name})
@@ -145,12 +148,15 @@ func platformNodes(ctx context.Context, s store.Storer, decode func(map[string]e
 			continue
 		}
 
-		var nn envoyx.NodeSet
-		nn, err = decode(map[string]envoyx.ResourceFilter{
+		nn, derr := decode(map[string]envoyx.ResourceFilter{
 			automationTypes.WorkflowResourceType: {Identifiers: envoyx.MakeIdentifiers(wf.ID)},
 		})
-		if err != nil {
-			return nil, nil, fmt.Errorf("workflow %d: %w", wf.ID, err)
+		if derr != nil {
+			return nil, nil, fmt.Errorf("workflow %d: %w", wf.ID, derr)
+		}
+		// one deleted since the listing decodes as nothing
+		if len(nn) == 0 {
+			continue
 		}
 		nodes = append(nodes, nn...)
 
@@ -176,12 +182,15 @@ func platformNodes(ctx context.Context, s store.Storer, decode func(map[string]e
 			continue
 		}
 
-		var nn envoyx.NodeSet
-		nn, err = decode(map[string]envoyx.ResourceFilter{
+		nn, derr := decode(map[string]envoyx.ResourceFilter{
 			automationTypes.NgAutomationResourceType: {Identifiers: envoyx.MakeIdentifiers(a.ID)},
 		})
-		if err != nil {
-			return nil, nil, fmt.Errorf("TAQ %s: %w", a.Handle, err)
+		if derr != nil {
+			return nil, nil, fmt.Errorf("TAQ %s: %w", a.Handle, derr)
+		}
+		// one deleted since the listing decodes as nothing
+		if len(nn) == 0 {
+			continue
 		}
 		nodes = append(nodes, nn...)
 
@@ -197,6 +206,13 @@ func platformNodes(ctx context.Context, s store.Storer, decode func(map[string]e
 		return nil, nil, err
 	}
 	return append(nodes, sys...), append(holds, sysHolds...), nil
+}
+
+// deletedMeanwhile reports whether a resource an export listed was deleted
+// before its decode, by another session writing at the same time: looked up
+// again, it is not there or is marked deleted
+func deletedMeanwhile(lookupErr error, markedDeleted bool) bool {
+	return errors.IsNotFound(lookupErr) || (lookupErr == nil && markedDeleted)
 }
 
 // unportableRefs lists the IDs the TAQs among the nodes hold that could not
