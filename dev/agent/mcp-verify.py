@@ -327,8 +327,18 @@ def verify_scope():
     stray = proj - family - project_extras
     check(proj and not stray, f"the project group lists the project family and its extras ({len(proj)})",
           ", ".join(sorted(stray)))
-    check(cfg | use | proj == names, "the groups together account for every tool",
-          "missing: " + ", ".join(sorted(names - (cfg | use | proj))))
+    # site-promotion is a task surface too: the steps of a promotion and the
+    # lookups they pick from (CONVENTIONS.md §3)
+    _, promo = list_tools_at(MCP + "/site-promotion?docs=full")
+    promo = {t["name"] for t in promo} - meta
+    promo_want = {"system_export_link", "system_import_fetch", "system_import_plan",
+                  "system_import_apply", "system_import_prune", "system_import_discard",
+                  "system_project_publish", "system_project_lookup", "system_project_gate_lookup",
+                  "system_llm_provider_lookup", "system_skill_lookup"}
+    check(promo == promo_want, f"the site-promotion group lists the promotion steps and their lookups ({len(promo)})",
+          "extra: " + ", ".join(sorted(promo - promo_want)) + "; missing: " + ", ".join(sorted(promo_want - promo)))
+    check(cfg | use | proj | promo == names, "the groups together account for every tool",
+          "missing: " + ", ".join(sorted(names - (cfg | use | proj | promo))))
     check(not family & (cfg | use), "a project tool is in no other group",
           ", ".join(sorted(family & (cfg | use))))
     check(proj - family <= cfg | use, "the shared tools the project group lists keep their own group",
