@@ -992,8 +992,10 @@ Over the API the same import is a session of three calls:
    the action for each resource and project, `refusals` when it cannot run,
    `leftovers`, and what a bundle of chosen resources `requires`. Nothing is
    written. A plan refused only for references nothing holds still lists its
-   `items`. `leftoversCompared` is false for a bundle of chosen resources:
-   what this instance holds beyond it is not compared, and it cannot prune.
+   `items`. `leftoversCompared` is false for a bundle of chosen resources,
+   and `leftoversComparedIn` names the namespaces it carries whole: only
+   there is what this instance holds beyond the bundle compared, and only
+   there can it prune. A bundle with no namespace carried whole cannot prune.
 3. `POST /api/system/import/{sessionID}/apply` runs it and closes the session.
 
 Plan and apply take `onExisting` (`update`, `skip` or `copy`), `prune` and
@@ -1050,7 +1052,9 @@ anyone's hands, for example from staging to production:
    caller and returns its `url`, valid for 15 minutes and good for one
    download. Without `select` it is the whole instance, as `human export
    instance` writes it; with `select`, `depth` and `without` (in a JSON body)
-   it is what the namespace bundle export would write. A whole instance needs
+   it is what the namespace bundle export would write. `select` also takes
+   `project:<handle>`: that project's live version travels as its package,
+   as in a whole-instance export, and arrives as a draft. A whole instance needs
    permission to read everything it holds, and the refusal names what the
    caller may not read; permission rules and settings are left out for a
    caller who may not read them.
@@ -1152,7 +1156,22 @@ that ID.
 
 `human import deal.zip --check`, then without `--check`, loads it on
 the target. Only what the bundle holds is created or updated; everything else
-in the namespace stays as it is, so `--prune` is refused for such a bundle.
+in the namespace stays as it is.
+
+A namespace exported **whole** is the exception: one chosen as
+`namespace:<slug>` at any depth but `--alone`, or the namespace of anything
+exported with `--everything`, as long as `--without` leaves nothing inside it
+out. The bundle carries everything that namespace holds, so the import lists
+what the target holds there beyond it, as for a whole instance, and
+`--prune` removes it. A namespace the bundle carries only because something
+refers to it is not compared, and a bundle with no namespace exported whole
+refuses `--prune`. The command lists the namespaces exported whole, and
+`manifest.json` names them under `whole`.
+
+`human export project helpdesk -o helpdesk.zip` writes the live version of
+one project as its package, as an instance export carries it; the target
+installs it as a draft. A namespace that belongs to a project is not exported
+on its own: the refusal names the project to export instead.
 
 Over the API, `GET /api/compose/namespace/export/bundle.zip` returns the same
 `.zip`. `select` names what to export, as `module:crm/deal`, `namespace:crm`,
