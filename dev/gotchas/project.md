@@ -98,3 +98,7 @@ The shell draws `project.console.leads.<section>` (or `subLeads`) under the pane
 ## A gate lapses only on what its fingerprint hashes
 
 `gatePrints` (`server/system/service/project_approval.go`) hashes the graph's resources by their `GraphSource.Content`, modules, fields and page layouts by content, and the per-version kinds listed in `governanceLines`. A new kind that `project_revision_clone.go` copies into each version needs a line there too (with its areas in `governanceAreas`), or a signed gate stays signed while it changes. A field the system writes on its own, such as a poller's state, a save counter or a per-user flag, goes in `contentDrop` or is left out of the content value, or every gate lapses without anyone touching the draft. `TestSignOffLapsesWhenContentChanges` covers both directions.
+
+## A deleted version still reads back to an administrator
+
+`projectRead` hands a soft-deleted version back with `deletedAt` set rather than refusing it, so a check that a version went reads `deletedAt`. An API error thrown inside the e2e `api.system` call reaches the spec as a bare object (`String(err)` is `[object Object]`), not as the message.
