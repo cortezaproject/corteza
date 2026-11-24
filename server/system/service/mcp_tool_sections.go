@@ -69,6 +69,7 @@ var McpToolsWithoutSection = []string{
 	"system_project_governance_lookup",
 	"system_project_governance_update",
 	"system_project_event_lookup",
+	"system_project_publish",
 }
 
 // McpToolSection is the section tool works in, or "" when it has none.

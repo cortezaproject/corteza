@@ -46,7 +46,7 @@ func (h *llmProviderHandler) register() {
 			mcp.WithBoolean("models", mcp.Description("Also return the model names this provider advertises, fetched from the vendor. Requires 'llmProvider'. Slower, and it surfaces a bad credential as an error rather than a silent failure later.")),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
-			hmcp.InGroup(hmcp.GroupConfiguring, hmcp.GroupProject),
+			hmcp.InGroup(hmcp.GroupConfiguring, hmcp.GroupProject, hmcp.GroupSitePromotion),
 			hmcp.WithRisk(hmcp.RiskRead),
 		),
 		"Lookup LLM providers",

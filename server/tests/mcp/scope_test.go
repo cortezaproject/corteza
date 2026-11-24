@@ -56,6 +56,36 @@ func TestProjectGroupListing(t *testing.T) {
 	assert.NotContains(t, listed, "system_role_create")
 }
 
+// sitePromotionListing is exactly what a site-promotion session lists: the
+// steps of a promotion, the meta-tools and skills, and the lookups the steps
+// pick from. See CONVENTIONS.md §3.
+var sitePromotionListing = []string{
+	"human_tool_load",
+	"human_tool_search",
+	"system_export_link",
+	"system_import_apply",
+	"system_import_discard",
+	"system_import_fetch",
+	"system_import_plan",
+	"system_import_prune",
+	"system_llm_provider_lookup",
+	"system_project_gate_lookup",
+	"system_project_lookup",
+	"system_project_publish",
+	"system_skill_lookup",
+}
+
+func TestSitePromotionGroupListing(t *testing.T) {
+	listed := listToolsAt(t, buildRegistry(t), "/api/mcp/site-promotion")
+	slices.Sort(listed)
+	assert.Equal(t, sitePromotionListing, listed)
+
+	// a session capped below destructive lists everything but pruning
+	capped := listToolsAt(t, buildRegistry(t), "/api/mcp/site-promotion?maxRisk=write")
+	assert.NotContains(t, capped, "system_import_prune")
+	assert.Contains(t, capped, "system_import_apply")
+}
+
 func TestConfiguringGroupListingIsUnchangedByProject(t *testing.T) {
 	reg := buildRegistry(t)
 	listed := listToolsAt(t, reg, "/api/mcp/configuring")

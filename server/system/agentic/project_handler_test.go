@@ -107,7 +107,11 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 
 		"system_project_application_link":   hmcp.RiskWrite,
 		"system_project_application_unlink": hmcp.RiskDestructive,
+
+		"system_project_publish": hmcp.RiskWrite,
 	}
+	// the project tools a promotion also needs, which site-promotion lists
+	sitePromotion := map[string]bool{"system_project_lookup": true, "system_project_gate_lookup": true, "system_project_publish": true}
 	for _, rec := range []string{"policy", "sensitive_data", "knowledge_register", "runtime_enforcement", "monitoring_rule", "risk_scenario", "risk_framework", "dpia", "ai_system"} {
 		wantRisk["system_project_"+rec+"_lookup"] = hmcp.RiskRead
 		wantRisk["system_project_"+rec+"_create"] = hmcp.RiskWrite
@@ -119,14 +123,18 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		risk, ok := wantRisk[tool.Name]
 		require.True(t, ok, "unexpected tool %q", tool.Name)
 		assert.Equal(t, risk, hmcp.RiskOf(tool), tool.Name)
+		if sitePromotion[tool.Name] {
+			assert.Equal(t, []hmcp.Group{hmcp.GroupProject, hmcp.GroupSitePromotion}, hmcp.GroupsOf(tool), tool.Name)
+			continue
+		}
 		assert.Equal(t, []hmcp.Group{hmcp.GroupProject}, hmcp.GroupsOf(tool), tool.Name)
 	}
 
-	// Approving, publishing and branching are human actions in the console.
-	// Asserted so nobody adds one by pattern-matching the REST surface.
+	// Approving and branching are human actions in the console, and so is
+	// signing the gates publishing waits for. Asserted so nobody adds one by
+	// pattern-matching the REST surface.
 	for _, name := range []string{
 		"system_project_delete",
-		"system_project_publish",
 		"system_project_approve",
 		"system_project_create_revision",
 	} {

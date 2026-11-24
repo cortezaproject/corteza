@@ -534,6 +534,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	sysAgentic.ConfiguredConnectionHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ProjectHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ProjectBuildHandler(sysService.DefaultMCPRegistry, sysService.DefaultAgent)
+	sysAgentic.PromotionHandler(sysService.DefaultMCPRegistry)
 
 	// The skill library is embedded, so a failure to load it is a build-time
 	// mistake in a markdown file rather than a runtime condition. The tool is

@@ -15,7 +15,7 @@ rather than to @Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (392)
+## Registered tools (399)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -131,6 +131,7 @@ too, so a live listing is two longer than this table.
 | `system_connection_lookup` | configuring | read | both |
 | `system_connection_resync` | configuring | write | both |
 | `system_email_server_lookup` | configuring | read | both |
+| `system_export_link` | site-promotion | write | both |
 | `system_federation_exposed_module_create` | configuring | write | both, conditional |
 | `system_federation_exposed_module_delete` | configuring | destructive | both, conditional |
 | `system_federation_exposed_module_lookup` | configuring | read | both, conditional |
@@ -147,12 +148,17 @@ too, so a live listing is two longer than this table.
 | `system_federation_node_undelete` | configuring | write | both, conditional |
 | `system_federation_node_update` | configuring | write | both, conditional |
 | `system_federation_shared_module_lookup` | configuring | read | both, conditional |
+| `system_import_apply` | site-promotion | write | both |
+| `system_import_discard` | site-promotion | write | both |
+| `system_import_fetch` | site-promotion | write | both |
+| `system_import_plan` | site-promotion | read | both |
+| `system_import_prune` | site-promotion | destructive | both |
 | `system_label_create` | configuring | write | both |
 | `system_label_delete` | configuring | destructive | both |
 | `system_label_lookup` | configuring | read | both |
 | `system_label_update` | configuring | write | both |
 | `system_link_resolve` | usage | read | both |
-| `system_llm_provider_lookup` | configuring, project | read | both |
+| `system_llm_provider_lookup` | configuring, project, site-promotion | read | both |
 | `system_llm_provider_update` | configuring | write | both |
 | `system_permission_grant` | configuring | write | both |
 | `system_permission_lookup` | configuring | read | both |
@@ -231,7 +237,7 @@ too, so a live listing is two longer than this table.
 | `system_project_external_form_delete` | project | destructive | both |
 | `system_project_external_form_lookup` | project | read | both |
 | `system_project_external_form_update` | project | write | both |
-| `system_project_gate_lookup` | project | read | both |
+| `system_project_gate_lookup` | project, site-promotion | read | both |
 | `system_project_governance_lookup` | project | read | both |
 | `system_project_governance_update` | project | write | both |
 | `system_project_knowledge_base_create` | project | write | both |
@@ -252,7 +258,7 @@ too, so a live listing is two longer than this table.
 | `system_project_label_delete` | project | destructive | both |
 | `system_project_label_lookup` | project | read | both |
 | `system_project_label_update` | project | write | both |
-| `system_project_lookup` | project | read | both |
+| `system_project_lookup` | project, site-promotion | read | both |
 | `system_project_mcp_session_lookup` | project | read | both |
 | `system_project_member_add` | project | write | both |
 | `system_project_member_lookup` | project | read | both |
@@ -288,6 +294,7 @@ too, so a live listing is two longer than this table.
 | `system_project_policy_delete` | project | destructive | both |
 | `system_project_policy_lookup` | project | read | both |
 | `system_project_policy_update` | project | write | both |
+| `system_project_publish` | project, site-promotion | write | both |
 | `system_project_pwa_create` | project | write | both |
 | `system_project_pwa_delete` | project | destructive | both |
 | `system_project_pwa_lookup` | project | read | both |
@@ -391,7 +398,7 @@ too, so a live listing is two longer than this table.
 | `system_script_lookup` | configuring | read | both |
 | `system_signup_lookup` | configuring | read | both |
 | `system_signup_update` | configuring | write | both |
-| `system_skill_lookup` | configuring, project, usage | read | both |
+| `system_skill_lookup` | configuring, project, site-promotion, usage | read | both |
 | `system_theme_lookup` | configuring, project | read | both |
 | `system_theme_update` | configuring | write | both |
 | `system_topbar_lookup` | configuring | read | both |
@@ -441,11 +448,14 @@ Present in the table above, but not on every instance.
 | Dimension | Value | Tools |
 |---|---|---|
 | group | configuring | 138 |
-| group | configuring, project | 6 |
-| group | configuring, project, usage | 1 |
+| group | configuring, project | 5 |
+| group | configuring, project, site-promotion | 1 |
+| group | configuring, project, site-promotion, usage | 1 |
 | group | configuring, usage | 4 |
-| group | project | 211 |
+| group | project | 209 |
+| group | project, site-promotion | 3 |
+| group | site-promotion | 6 |
 | group | usage | 32 |
-| risk | destructive | 64 |
-| risk | read | 116 |
-| risk | write | 212 |
+| risk | destructive | 65 |
+| risk | read | 117 |
+| risk | write | 217 |

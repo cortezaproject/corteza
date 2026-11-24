@@ -356,6 +356,15 @@ func agentHasPageTool(agent *types.Agent) bool {
 // mappings would change authorization for existing agent configs, which needs
 // its own migration rather than riding along with a bug fix.
 var resourceScopeExempt = map[string]bool{
+	// A promotion moves a release of the whole instance, or of chosen
+	// resources: the export and the import check the caller's rights on every
+	// resource they hold, so there is no single namespace to narrow on.
+	"system_export_link":         true,
+	"system_import_fetch":        true,
+	"system_import_plan":         true,
+	"system_import_apply":        true,
+	"system_import_prune":        true,
+	"system_import_discard":      true,
 	"compose_page_lookup":        true,
 	"compose_page_create":        true,
 	"compose_page_update":        true,

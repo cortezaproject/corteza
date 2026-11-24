@@ -40,6 +40,12 @@ const (
 	// surface: a project tool is in no other group, and only the shared tools
 	// it lists carry their own group too.
 	GroupProject Group = "project"
+
+	// GroupSitePromotion covers moving a release from one instance to another:
+	// the source's export link and the target's fetch, compare, apply and
+	// publish, with the read-only lookups those steps pick from. A task surface
+	// like GroupProject.
+	GroupSitePromotion Group = "site-promotion"
 )
 
 const (

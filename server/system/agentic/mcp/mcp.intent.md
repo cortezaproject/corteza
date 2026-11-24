@@ -84,11 +84,14 @@ that are easy to get wrong:
 
 - **Group is presentation, not a boundary.** It shrinks what `tools/list`
   returns. A caller naming a tool outside its group has done nothing RBAC would
-  not already permit. The groups are `configuring`, `usage`, `development` and
-  `project`; `project` is a task surface laid over the others (the project
-  family, the meta-tools, the skill library and a few read-only catalogues —
-  `CONVENTIONS.md` §3), and inside it the draft guard still decides what a
-  write may touch.
+  not already permit. The groups are `configuring`, `usage`, `development`,
+  `project` and `site-promotion`. `project` is a task surface laid over the
+  others (the project family, the meta-tools, the skill library and a few
+  read-only catalogues — `CONVENTIONS.md` §3), and inside it the draft guard
+  still decides what a write may touch. `site-promotion` is the task surface for
+  moving a release between two instances: each instance serves it, the source
+  hands out an export link and the target fetches, compares, applies and
+  publishes; the caller's rights on each instance decide what goes.
 - **Risk is a ceiling and _is_ enforced** at dispatch, but it is self-selected
   via the URL — a seatbelt against accidents, not a lock against a hostile
   caller.

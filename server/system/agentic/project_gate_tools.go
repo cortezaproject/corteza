@@ -26,7 +26,7 @@ func (h *projectHandler) registerGates() {
 					"raising a request and signing are done by people in the console.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description("Project ID as a string: the version whose gates to list.")),
-			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.InGroup(hmcp.GroupProject, hmcp.GroupSitePromotion),
 			hmcp.WithRisk(hmcp.RiskRead),
 		),
 		"Lookup project approval gates",

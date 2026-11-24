@@ -1276,6 +1276,18 @@ Read the outgoing mail server this instance sends its email through (invitations
 
 No parameters.
 
+### `system_export_link` {#system_export_link}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/site-promotion`.
+
+On the SOURCE instance of a promotion (e.g. staging): write an export of this instance as the caller and return a link another instance fetches it by, once, within 15 minutes. Without 'select' it is the whole instance: everything outside projects and every project's live version; with 'select' it is the chosen resources. Hand the 'url' to system_import_fetch on the TARGET instance's own connection; never paste it anywhere else, since whoever holds it can download the export. A whole instance needs the right to read everything in it, and the refusal names what the caller may not read. Read the site_promotion skill first.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `depth` | string |  | With 'select': how much goes in. related (the default) adds what the chosen resources refer to; alone takes them only; everything takes a namespace whole; bare a namespace without what it holds. |
+| `select` | string |  | JSON array of what to export instead of the whole instance, each "kind:handle" for a namespace, workflow, taq, role or template, "application:name", or "module\|page\|chart:namespace/handle", e.g. ["namespace:crm"]. |
+| `without` | string |  | With 'select': JSON array of what to leave out even when referred to, written as 'select' is. |
+
 ### `system_federation_exposed_module_create` {#system_federation_exposed_module_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
@@ -1543,6 +1555,69 @@ Look up the modules a paired node shares with this server — the ones it expose
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `sharedModuleID` | string |  | Shared module ID as a string, to prevent precision loss. Omit to list instead. |
 
+### `system_import_apply` {#system_import_apply}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/site-promotion`.
+
+Apply an import session to this instance, with the answers the plan asked for. Everything is checked first and nothing is written when anything refuses; the error then names what. Resources are imported in one transaction and each project is installed as a draft (a new project, or the next draft version of the one with its handle) that people publish after signing its approval gates. Nothing this instance holds beyond the release is removed. The session closes once applied. Confirm with the person before applying to a production instance.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sessionID` | string | Yes | The import session's ID, as system_import_fetch returned it. A session belongs to whoever opened it and lasts an hour. |
+| `allowUnresolved` | boolean |  | As for system_import_plan. |
+| `llmProviders` | string |  | JSON array of stand-ins for LLM providers the release's projects name and this instance lacks, each "&lt;ref>=&lt;handle or ID of a provider here>", e.g. ["llmProvider:4965=house-mistral"]. system_llm_provider_lookup lists the providers here. |
+| `nameMatches` | string |  | JSON array of answers for what this instance found by its name alone, each "&lt;ref>=update" or "&lt;ref>=skip": the ref of a plan line under nameMatches, or "llmProvider:&lt;ref>" from a refusal about an LLM provider, e.g. ["namespace:51234=update","llmProvider:4965=update"]. update brings the match in line with the release; skip leaves it as it is (for a provider: leaves it to be given a stand-in). Ask the person which, unless they already said. |
+| `onExisting` | string |  | What happens to what this instance already holds: update (the default), skip, or copy (workflows and TAQs are imported next to it under a free handle; everything else is updated). |
+
+### `system_import_discard` {#system_import_discard}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/site-promotion`.
+
+Close an import session without applying it and delete the export it fetched. Nothing on this instance changes. Use it when the person decides against a release after seeing the comparison; an unused session also closes by itself after an hour, and an applied one is already closed.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sessionID` | string | Yes | The import session's ID, as system_import_fetch returned it. A session belongs to whoever opened it and lasts an hour. |
+
+### `system_import_fetch` {#system_import_fetch}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/site-promotion`.
+
+On the TARGET instance of a promotion (e.g. production): fetch an export by the link system_export_link gave on the source, and open an import session on it. Writes nothing to this instance's resources. Only a host this instance's promotion.fetch-hosts setting names is fetched from; a refusal says which host to add, which is a person's call (an administrator sets it). A link is good for one fetch: a second fetch of it is refused, so ask the source for a new one. Next: system_import_plan.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `url` | string | Yes | The export link, exactly as system_export_link returned it. |
+
+### `system_import_plan` {#system_import_plan}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/site-promotion`.
+
+Compare an import session with this instance: what applying it would create, change (each field, as it is here and as the release writes it), leave unchanged, and refuse, and what was found by its name alone and needs an answer. Writes nothing. 'counts' tallies every line by action; 'created', 'changed', 'refused', 'nameMatches' and 'projects' list the lines that matter in full, while an update that changes nothing is only counted ('unchanged'). 'refusals' is everything that stops an apply; 'leftovers' is what the updated namespaces hold beyond the release, which an apply keeps and system_import_prune removes. Show the person the comparison and the open questions before applying.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sessionID` | string | Yes | The import session's ID, as system_import_fetch returned it. A session belongs to whoever opened it and lasts an hour. |
+| `allowUnresolved` | boolean |  | Import references that neither the release nor this instance holds as they are, instead of refusing. Only when the person agrees: such a reference points at nothing here. |
+| `diff` | boolean |  | List each changed field of an update (default true). A database that cannot undo a trial import (SQLite) refuses it; plan with false there. |
+| `llmProviders` | string |  | JSON array of stand-ins for LLM providers the release's projects name and this instance lacks, each "&lt;ref>=&lt;handle or ID of a provider here>", e.g. ["llmProvider:4965=house-mistral"]. system_llm_provider_lookup lists the providers here. |
+| `nameMatches` | string |  | JSON array of answers for what this instance found by its name alone, each "&lt;ref>=update" or "&lt;ref>=skip": the ref of a plan line under nameMatches, or "llmProvider:&lt;ref>" from a refusal about an LLM provider, e.g. ["namespace:51234=update","llmProvider:4965=update"]. update brings the match in line with the release; skip leaves it as it is (for a provider: leaves it to be given a stand-in). Ask the person which, unless they already said. |
+| `onExisting` | string |  | What happens to what this instance already holds: update (the default), skip, or copy (workflows and TAQs are imported next to it under a free handle; everything else is updated). |
+
+### `system_import_prune` {#system_import_prune}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/site-promotion`.
+
+Apply an import session as system_import_apply does, and also remove what the updated namespaces hold beyond the release: the plan's 'leftovers'. Modules, pages, layouts and charts are marked deleted and can be restored; a module FIELD is deleted for good, with its values in every record. Needs the right to delete in each namespace it prunes. Only when the person asked for this instance to match the release exactly, after seeing the leftovers.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sessionID` | string | Yes | The import session's ID, as system_import_fetch returned it. A session belongs to whoever opened it and lasts an hour. |
+| `allowUnresolved` | boolean |  | As for system_import_plan. |
+| `llmProviders` | string |  | JSON array of stand-ins for LLM providers the release's projects name and this instance lacks, each "&lt;ref>=&lt;handle or ID of a provider here>", e.g. ["llmProvider:4965=house-mistral"]. system_llm_provider_lookup lists the providers here. |
+| `nameMatches` | string |  | JSON array of answers for what this instance found by its name alone, each "&lt;ref>=update" or "&lt;ref>=skip": the ref of a plan line under nameMatches, or "llmProvider:&lt;ref>" from a refusal about an LLM provider, e.g. ["namespace:51234=update","llmProvider:4965=update"]. update brings the match in line with the release; skip leaves it as it is (for a provider: leaves it to be given a stand-in). Ask the person which, unless they already said. |
+| `onExisting` | string |  | What happens to what this instance already holds: update (the default), skip, or copy (workflows and TAQs are imported next to it under a free handle; everything else is updated). |
+
 ### `system_label_create` {#system_label_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
@@ -1607,7 +1682,7 @@ Turn a link into an @Human screen into what it points at, when someone pastes on
 
 ### `system_llm_provider_lookup` {#system_llm_provider_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project` and `/api/mcp/site-promotion`.
 
 List the LLM providers configured on this instance, or fetch one. A provider is the connection to a model vendor — its type (anthropic, openai, mistral, …), its endpoint and its default model — and it is what 'execution.model.llmProviderID' on an agent names. Read this before system_agent_create or system_agent_update. The ID is not guessable and there is no other way to discover one, so an agent gets its provider from here. The provider marked 'default' is given to a new agent that names none, once, when it is created; an agent naming no provider fails when it runs, however many providers there are. Set 'models' to fetch the model names the provider itself advertises, which is where 'execution.model.model' comes from. That calls the vendor over the network with the stored credential, so it is slower than the rest of this tool and fails when the credential is wrong — which is itself worth knowing before an agent is built on it. 'models' needs a single provider named. No response here contains an API key. A provider carries only the ID of the credential it uses, and nothing on this surface reads a credential. Providers are created and their keys set by a person in the admin UI; there is no tool for either. system_llm_provider_update changes an existing provider's configuration.
 
@@ -2535,7 +2610,7 @@ Withdraw a draft project's permit to use a connector (Setup › Connections). Re
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a project: a new draft governed application, with its own compose namespace created alongside it, and you as its first member (project-owner). Takes a name, a description, and the icon and colour of its tile; approval gates, providers and connections are set in the console. Build everything for it with the system_project_&lt;kind>_\* tools, which take this project's ID — never the generic compose, agent, chatbot, knowledge base, role or automation tools. Read the project_setup skill first (system_skill_lookup {"skill": "project_setup"}) — it is the order a project is built in. Approving and publishing a project are human actions in the console and have no tool.
+Create a project: a new draft governed application, with its own compose namespace created alongside it, and you as its first member (project-owner). Takes a name, a description, and the icon and colour of its tile; approval gates, providers and connections are set in the console. Build everything for it with the system_project_&lt;kind>_\* tools, which take this project's ID — never the generic compose, agent, chatbot, knowledge base, role or automation tools. Read the project_setup skill first (system_skill_lookup {"skill": "project_setup"}) — it is the order a project is built in. Approving a project and signing its approval gates are human actions in the console and have no tool; system_project_publish publishes a draft once every gate is signed.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2807,7 +2882,7 @@ Change an external form of a draft project (Build › External Forms). Only the 
 
 ### `system_project_gate_lookup` {#system_project_gate_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project` and `/api/mcp/site-promotion`.
 
 List a project version's approval gates: the console's Setup › Approval Gates. Each gate is a stage (setup, context, build, govern, manage, comply) or one section inside a stage, keyed '&lt;stage>.&lt;section>' (e.g. build.dataLayer) and checked in addition to its stage's gate, with 'stage' and 'section' naming where it sits, the roles that sign it ('signatories'), how many must sign ('needed'), its 'state' (not-requested, awaiting, signed, sent-back, lapsed) and its latest request. 'ready' says whether every gate is signed for the version as it stands, which publishing requires; a gate lapses only when the part of the version it covers changes, and the comply gate covers all of it. 'settings' carries the quorum, who may raise requests, whether signers leave a note and when a sign-off lapses; 'requests' is every request raised, newest first, each a 'changeType' (normal or emergency; both are signed by the gate's roles and quorum) with 'decideBy', when a decision is due by the Service Desk's target for that type. Read only: setting the gates, raising a request and signing are done by people in the console.
 
@@ -3121,7 +3196,7 @@ Change a label's name, colour, icon or description. Scoped to a project: links w
 
 ### `system_project_lookup` {#system_project_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project` and `/api/mcp/site-promotion`.
 
 Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its status, revision, approval status, icon, colour and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one; set 'chain' with a project to list its versions. Only a draft may be changed through these tools. A project is not a Manage request — an incident, feature request, task and the like are system_project_request_\*.
 
@@ -3692,6 +3767,17 @@ Change a policy of a draft project. Only the arguments you send change; every ot
 | `title` | string |  | New title. Cannot be emptied. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `version` | string |  | Version label. Empty clears it. |
+
+### `system_project_publish` {#system_project_publish}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project` and `/api/mcp/site-promotion`.
+
+Publish a project's draft version: it becomes the live one and the version it follows is retired. Records move over to it as the server's deployment plan maps them. Publishing needs the right to publish the project and EVERY approval gate on the draft signed; people sign gates in the console, so a refusal names the gates still open and who signs them, and the only next step is to ask those people. A promoted draft arrives with its gates unsigned. system_project_gate_lookup shows where each gate stands. Confirm with the person first: a published version is what everyone using the application sees.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `confirm` | boolean | Yes | true, once the person said to publish. |
+| `projectID` | string | Yes | ID of the draft version to publish, as a string. |
 
 ### `system_project_pwa_create` {#system_project_pwa_create}
 
@@ -5307,7 +5393,7 @@ Open or close self sign-up on this instance, and say whether a new account must 
 
 ### `system_skill_lookup` {#system_skill_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project` and `/api/mcp/usage`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project` and `/api/mcp/site-promotion` and `/api/mcp/usage`.
 
 Read @Human's own guidance on how to use its tools — the rules a tool's parameter list cannot state, written per topic rather than per tool. Call it with 'tool' BEFORE the first call to an unfamiliar tool: it returns the skills that apply to that tool, and skipping it is how a call succeeds and is quietly wrong. A page block added without reading page_layout, for instance, is stored on the page and placed on no layout, so nothing renders it. Pass 'skill' to read one, or neither argument to list what exists as {name, description, tools}. A long skill keeps its detail in references, named in its text and in 'references': pass 'skill' with 'file' to read one before the work it covers. This is guidance, not configuration: nothing here changes the instance, and it is the same text for every caller. For a single tool's own full documentation, use human_tool_load instead — the two are complementary, and a skill spans the several tools a job actually takes.
 

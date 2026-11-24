@@ -85,6 +85,7 @@ func buildRegistry(t *testing.T) *hmcp.Registry {
 	sysAgentic.ConfiguredConnectionHandler(reg)
 	sysAgentic.ProjectHandler(reg)
 	sysAgentic.ProjectBuildHandler(reg, nil)
+	sysAgentic.PromotionHandler(reg)
 	sysAgentic.DiscoveryHandler(reg, "http://discovery.invalid", stubSigner{})
 
 	return reg
@@ -173,10 +174,11 @@ func TestToolNamesFollowTheGrammar(t *testing.T) {
 
 func TestEveryToolIsTagged(t *testing.T) {
 	validGroups := map[hmcp.Group]bool{
-		hmcp.GroupDevelopment: true,
-		hmcp.GroupConfiguring: true,
-		hmcp.GroupUsage:       true,
-		hmcp.GroupProject:     true,
+		hmcp.GroupDevelopment:   true,
+		hmcp.GroupConfiguring:   true,
+		hmcp.GroupUsage:         true,
+		hmcp.GroupProject:       true,
+		hmcp.GroupSitePromotion: true,
 	}
 	validRisks := map[hmcp.Risk]bool{
 		hmcp.RiskRead: true, hmcp.RiskWrite: true, hmcp.RiskDestructive: true,
@@ -497,7 +499,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"AuthClientHandler(", "FederationHandler(", "ApplicationHandler(", "ThemeHandler(", "SignupHandler(", "LinkHandler(", "TopbarHandler(", "AiConversationHandler(", "ChatHandler(", "EmailServerHandler(", "SkillHandler(",
 		"AgentHandler(", "ChatbotHandler(", "LabelHandler(", "LlmProviderHandler(", "ScriptHandler(", "ProjectHandler(",
 		"ConnectionHandler(", "ConfiguredConnectionHandler(",
-		"ProjectBuildHandler(",
+		"ProjectBuildHandler(", "PromotionHandler(",
 	} {
 		assert.Containsf(t, src, ctor,
 			"buildRegistry wires %s but boot_levels.go does not; one of them is wrong", ctor)
@@ -515,7 +517,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"PermissionHandler": true,
 		"AuthClientHandler": true, "FederationHandler": true, "ApplicationHandler": true, "ThemeHandler": true,
 		"SkillHandler": true, "AgentHandler": true, "ChatbotHandler": true, "LabelHandler": true,
-		"LlmProviderHandler": true, "ScriptHandler": true, "SignupHandler": true, "LinkHandler": true, "TopbarHandler": true, "AiConversationHandler": true, "ChatHandler": true, "EmailServerHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true,
+		"LlmProviderHandler": true, "ScriptHandler": true, "SignupHandler": true, "LinkHandler": true, "TopbarHandler": true, "AiConversationHandler": true, "ChatHandler": true, "EmailServerHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true, "PromotionHandler": true,
 		"ConnectionHandler": true, "ConfiguredConnectionHandler": true,
 	}
 	for _, line := range strings.Split(src, "\n") {

@@ -56,7 +56,7 @@ Four usage layers, **not** four servers:
 | Decision          | Ruling                                                                                                                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Topology          | One server, one registry. No per-layer servers.                                                                           |
-| Groups            | `development` / `configuring` / `usage` / `project`. Connection tools are `configuring`. See §3.                          |
+| Groups            | `development` / `configuring` / `usage` / `project` / `site-promotion`. Connection tools are `configuring`. See §3.       |
 | Group semantics   | **Filtering only.** Decides what gets listed. Not a security boundary.                                                    |
 | Risk semantics    | `read` / `write` / `destructive`. Sole writer of the protocol's annotation hints, and an enforced per-session ceiling.    |
 | Scope             | Per request, from the URL: `/api/mcp/{group}` narrows the listing, `?maxRisk=` caps and is refused on dispatch. See §2.5. |
@@ -156,6 +156,7 @@ A request carries a `Scope` resolved from its URL (`scope.go`):
 | `/api/mcp/configuring`        | Configuring tools only, summarised.                                                                            |
 | `/api/mcp/usage?maxRisk=read` | Usage reads only, and refuses anything above read on dispatch.                                                 |
 | `/api/mcp/project`            | What building a governed project needs, summarised. See §3.                                                    |
+| `/api/mcp/site-promotion`     | Moving a release between two instances, summarised. See §3.                                                    |
 | `/api/mcp?docs=full`          | Full descriptions in the listing. Tooling only; see §2.6. `?tools=all` is accepted as the historical spelling. |
 
 The two dimensions are enforced differently, on purpose. **Group is filtered
@@ -244,12 +245,13 @@ and out of the structural test, which asserts things about resource tools.
 
 ## 3. Groups
 
-| Group         | Contains                      | Test                                        |
-| ------------- | ----------------------------- | ------------------------------------------- |
-| `configuring` | Schema and definition level   | Changes what the system _is_                |
-| `usage`       | Data and execution level      | Changes what the system _holds_, or runs it |
-| `development` | Repo-level tooling            | Operates on source, not on an instance      |
-| `project`     | Building one governed project | Needed to take a project through its stages |
+| Group            | Contains                           | Test                                                  |
+| ---------------- | ---------------------------------- | ----------------------------------------------------- |
+| `configuring`    | Schema and definition level        | Changes what the system _is_                          |
+| `usage`          | Data and execution level           | Changes what the system _holds_, or runs it           |
+| `development`    | Repo-level tooling                 | Operates on source, not on an instance                |
+| `project`        | Building one governed project      | Needed to take a project through its stages           |
+| `site-promotion` | Moving a release between instances | Needed to take a release from one instance to another |
 
 The line already exists in code: `compose_module_*` is configuring,
 `compose_record_*` is usage. Definitions are configuring, runs are usage —
@@ -270,7 +272,9 @@ tagging mistake still fails.
 later retrofit.
 
 `project` is a task surface rather than a level. Every `system_project_*` tool
-is in it and in no other group, so everything project-shaped has one home and
+is in it and in no other group, except the three `site-promotion` also lists
+(`system_project_lookup`, `system_project_gate_lookup` and
+`system_project_publish`), so everything project-shaped has one home and
 the configuring listing stays about definitions. The shared tools it also lists
 keep their own group as well. A connector at `/api/mcp/project` lists every `system_project_*` tool
 (the project, its Policies and Risk records, its members and their role
@@ -285,6 +289,20 @@ a custom app is styled with). Anything else stays out; a builder
 who needs it connects at another group. Like every group it is filtering only:
 RBAC and the draft guard govern what a project session can do.
 `server/tests/mcp/scope_test.go` pins the listing.
+
+`site-promotion` is a task surface too: a release moved from one instance (the
+source, say staging) to another (the target, say production). Each instance
+serves it on its own `/api/mcp/site-promotion`, and a model holding both
+connections runs each step on the instance it belongs to. It lists
+`system_export_link` (the source writes an export and hands out a one-time
+link), `system_import_fetch`, `system_import_plan` (the compare),
+`system_import_apply`, `system_import_prune`, `system_import_discard` and
+`system_project_publish` (the target fetches the link, compares, applies and
+publishes the promoted drafts), the meta-tools and `system_skill_lookup`, and
+the read-only `system_llm_provider_lookup`, `system_project_lookup` and
+`system_project_gate_lookup` the steps pick from. The bundle never passes
+through the model: only the link does. RBAC on each instance decides what is
+exported and what is written, as it does for the console and the REST API.
 
 ---
 

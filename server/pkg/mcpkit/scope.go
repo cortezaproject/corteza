@@ -86,7 +86,7 @@ func scopeFromRequest(base string, r *http.Request) Scope {
 	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, base), "/")
 	if seg := strings.SplitN(rest, "/", 2)[0]; seg != "" {
 		switch Group(seg) {
-		case GroupDevelopment, GroupConfiguring, GroupUsage, GroupProject:
+		case GroupDevelopment, GroupConfiguring, GroupUsage, GroupProject, GroupSitePromotion:
 			s.Group = Group(seg)
 		}
 	}

@@ -39,7 +39,7 @@ func (h *projectHandler) register() {
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
-			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.InGroup(hmcp.GroupProject, hmcp.GroupSitePromotion),
 			hmcp.WithRisk(hmcp.RiskRead),
 		),
 		"Lookup project",
@@ -55,8 +55,8 @@ func (h *projectHandler) register() {
 					"Build everything for it with the system_project_<kind>_* tools, which take this project's ID — "+
 					"never the generic compose, agent, chatbot, knowledge base, role or automation tools. Read the "+
 					"project_setup skill first (system_skill_lookup {\"skill\": \"project_setup\"}) — it is the order a "+
-					"project is built in. Approving and publishing a project are human actions in the console and "+
-					"have no tool.",
+					"project is built in. Approving a project and signing its approval gates are human actions in "+
+					"the console and have no tool; system_project_publish publishes a draft once every gate is signed.",
 			),
 			mcp.WithString("name", mcp.Required(), mcp.Description("Display name of the project.")),
 			mcp.WithString("description", mcp.Description("What the application does and for whom, in a paragraph. Markdown, shown formatted.")),
@@ -121,6 +121,7 @@ func (h *projectHandler) register() {
 	h.registerGovernance()
 	h.registerMembers()
 	h.registerGates()
+	h.registerPublish()
 	h.registerApprovals()
 	h.registerEvents()
 	h.registerKnowledgeBases()
