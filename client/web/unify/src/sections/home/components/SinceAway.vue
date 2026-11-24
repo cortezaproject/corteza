@@ -23,7 +23,7 @@
       grouped
       bare
       :empty-text="$t('home.today.sinceEmpty')"
-      :count-label="n => $t('home.today.updates', { n })"
+      :count-label="n => $t('home.today.updates', { count: n }, n)"
       @open="(n, members) => $emit('open', n, members)"
     />
   </section>

@@ -108,7 +108,7 @@ welcome:
   starters:
     ask: Ask {'@'}Human
     askHint: What can I do here?
-    attention: '{count} things need you'
+    attention: One thing needs you | {count} things need you
     attentionHint: Notifications waiting for you
   title: Welcome to {'@'}Human
 wizard:
@@ -258,7 +258,7 @@ today:
   sinceAll: See all
   sinceEmpty: No new updates on your work.
   then: After
-  updates: '{n} updates'
+  updates: One update | {count} updates
   waiting: One waiting on others | {count} waiting on others
   waitingHide: Hide
   waitingShow: Show

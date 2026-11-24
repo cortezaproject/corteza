@@ -30,7 +30,8 @@ defineEmits(['start'])
 const { t } = useI18n()
 
 function label(s) {
-  if (s.kind === 'attention') return t('home.welcome.starters.attention', { count: s.count })
+  if (s.kind === 'attention')
+    return t('home.welcome.starters.attention', { count: s.count }, s.count)
   if (s.kind === 'ask') return t('home.welcome.starters.ask')
   return s.app.unify?.name || s.app.name
 }
