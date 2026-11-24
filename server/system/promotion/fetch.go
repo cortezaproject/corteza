@@ -1,14 +1,18 @@
-package rest
+package promotion
 
 import (
+	"context"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/system/service"
 )
 
 // exportLinkMaxSize is the largest export an import fetches
@@ -63,4 +67,36 @@ func (b *limitedBody) Read(p []byte) (int, error) {
 		return n, fmt.Errorf("the export is larger than %d MiB", exportLinkMaxSize>>20)
 	}
 	return n, err
+}
+
+// Fetch downloads an export by the link another instance gave and opens a
+// session on it; only from a host the promotion.fetch-hosts setting names
+func Fetch(ctx context.Context, link string) (*Session, error) {
+	u, err := fetchableExportLink(link, service.CurrentSettings.Promotion.FetchHosts)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	rsp, err := exportLinkClient.Do(req)
+	if err != nil {
+		return nil, errors.InvalidData("could not fetch the export from %s: %s", u.Host, err.Error())
+	}
+	defer rsp.Body.Close()
+	if rsp.StatusCode != http.StatusOK {
+		msg, _ := io.ReadAll(io.LimitReader(rsp.Body, 512))
+		return nil, errors.InvalidData("%s answered %d: %s", u.Host, rsp.StatusCode, strings.TrimSpace(string(msg)))
+	}
+
+	name := "export.zip"
+	if _, params, err := mime.ParseMediaType(rsp.Header.Get("Content-Disposition")); err == nil && params["filename"] != "" {
+		name = filepath.Base(params["filename"])
+	}
+	if !Importable(name) {
+		return nil, errors.InvalidData("%s gave %s, which is not an export", u.Host, name)
+	}
+	return Open(ctx, name, &limitedBody{r: io.LimitReader(rsp.Body, exportLinkMaxSize+1)})
 }
