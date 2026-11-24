@@ -380,7 +380,7 @@ assistant:
       homeDescription: Only agents offered on Home are listed. Where an agent is offered is set in its Deployment, under Agents.
       label: Starts with
       other: The agent set now, which is not offered here
-      shipped: "{'@'}Human Assistant, as shipped"
+      shipped: "{'@'}Human Assistant"
     assistant:
       access: Who may use it is the Assistant application's access.
       accessLink: Open the Assistant application
@@ -962,7 +962,7 @@ messaging:
         description: Answers wherever a room has not chosen its own. Its prompt, tools and model are the assistant's own, set under Agents.
         label: Default assistant
         other: The assistant set now, which is not among the active assistants listed here
-        shipped: "{'@'}Human Assistant, as shipped"
+        shipped: "{'@'}Human Assistant"
       context:
         description: Between 0 and 100. With 0 it reads only the message that tags it. A room's owners can set their own where rooms may choose their assistant.
         label: Earlier messages it is given
