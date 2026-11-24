@@ -69,6 +69,7 @@ export default defineConfig({
     // teardown: they start once everything else has finished, passed or not.
     {
       name: 'setup',
+      use: { launchOptions: chromium.launchOptions },
       testMatch: /auth\.setup\.ts/,
       teardown: built ? 'alone' : undefined,
     },

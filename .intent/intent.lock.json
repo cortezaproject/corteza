@@ -432,9 +432,9 @@
       "t": "2026-11-09"
     },
     "client/web/unify/playwright.config.ts": {
-      "h": "a645e89b1f5c",
+      "h": "d6ed0f82c827",
       "doc": "client/web/unify/unify.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "client/web/unify/postcss.config.js": {
       "h": "dd2a277d042f",
