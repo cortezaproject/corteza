@@ -16,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/label"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/system/types"
@@ -82,6 +83,8 @@ type (
 		Connectors   []ProjectPackageConnector  `json:"connectors,omitempty"`
 		Connections  []ProjectPackageConnection `json:"connections,omitempty"`
 		AuthClients  []string                   `json:"authClients,omitempty"`
+		// What the roles' rules name outside the project
+		Platform []ProjectPackagePlatformRef `json:"platform,omitempty"`
 	}
 
 	ProjectPackageUser struct {
@@ -178,6 +181,9 @@ type (
 		FilesNotCarried []string `json:"filesNotCarried"`
 		// PageFilesNotCarried names each page and the file its block lost
 		PageFilesNotCarried []string `json:"pageFilesNotCarried"`
+		// RulesNotCarried names what the roles' rules named outside the
+		// project that this instance does not have
+		RulesNotCarried []string `json:"rulesNotCarried"`
 	}
 )
 
@@ -363,6 +369,9 @@ func exportProjectPackage(ctx context.Context, s store.Storer, p *types.Project)
 
 	pkg.Requires.Connections = x.connections
 	pkg.Requires.Connectors = x.connectors
+	if pkg.Requires.Platform, err = packagePlatformRefs(ctx, s, ns.ID, sets["rules"].([]*rbac.Rule)); err != nil {
+		return nil, err
+	}
 	if clients {
 		pkg.Requires.AuthClients = []string{"external forms and progressive web apps sign people in through an auth client of this instance"}
 	}
@@ -649,6 +658,12 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 		return nil, err
 	}
 
+	rules, rulesNotCarried, err := pointRulesAtThisInstance(ctx, svc.store, pkg.Requires.Platform, sets["rules"].([]*rbac.Rule))
+	if err != nil {
+		return nil, err
+	}
+	sets["rules"] = rules
+
 	if target != nil {
 		if err = keepPackageSecrets(ctx, svc.store, target, sets); err != nil {
 			return nil, err
@@ -843,7 +858,7 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 		return nil, err
 	}
 
-	return &ProjectPackageResult{Project: rev, Needs: needs, FilesNotCarried: filesNotCarried, PageFilesNotCarried: pageFilesNotCarried}, nil
+	return &ProjectPackageResult{Project: rev, Needs: needs, FilesNotCarried: filesNotCarried, PageFilesNotCarried: pageFilesNotCarried, RulesNotCarried: rulesNotCarried}, nil
 }
 
 // keepPackageSecrets gives each credential the package's workflows and TAQs

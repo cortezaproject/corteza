@@ -12,6 +12,7 @@ import (
 	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/rbac"
 	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
@@ -248,6 +249,26 @@ func encodeRbacRules(ctx context.Context, s store.Storer, nn envoyx.NodeSet) (ru
 	if err != nil {
 		return
 	}
+
+	// A project role's rules travel in its project's package, where the role
+	// is made again for the project it lands in
+	roles, _, err := store.SearchRoles(ctx, s, systemTypes.RoleFilter{Deleted: filter.StateInclusive, Archived: filter.StateInclusive})
+	if err != nil {
+		return
+	}
+	projectRoles := make(map[uint64]bool)
+	for _, r := range roles {
+		if r.ProjectID != 0 {
+			projectRoles[r.ID] = true
+		}
+	}
+	kept := rr[:0]
+	for _, r := range rr {
+		if !projectRoles[r.RoleID] {
+			kept = append(kept, r)
+		}
+	}
+	rr = kept
 
 	rules, err = envoyx.RBACRulesForNodes(rr, nn...)
 	if err != nil {
