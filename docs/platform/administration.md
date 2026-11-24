@@ -118,6 +118,15 @@ See [Moving a namespace to another instance](./namespaces.md#exporting-one-thing
 Anthropic, Mistral or OpenAI-compatible endpoint and its API key. See
 [Agents](./agents#llm-providers).
 
+**Assistant** switches the assistant on or off for everyone: off, Home has no
+Ask box, the top bar no assistant button, and the Assistant page is closed;
+conversations are kept. For **Home's Ask** and for **The Assistant and its
+drawer** it sets the agent each starts with (the @Human Assistant unless
+another is chosen) and whether people offered more than one agent may pick
+another. Where and to whom an agent is offered is set on the agent, under
+**Deployment**. Who may use the assistant at all is the Assistant
+application's access.
+
 ## Connections and data sources
 
 - **Connections** link @Human to external services. A configured connection can

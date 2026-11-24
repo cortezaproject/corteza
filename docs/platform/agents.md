@@ -43,10 +43,16 @@ agent, chatbot, project, user or role — so "this" means what the person is
 looking at.
 
 The @Human Assistant is updated with each release and cannot be edited or
-deleted. An admin can switch it off with **Status**, choose who sees it with
-**Agent Sidebar Roles** (with no roles listed, everyone signed in does), and
-pick the **LLM Provider**, **Model** and **Effort** it runs with — needed when
-there is more than one provider. To change what it does, create your own agent.
+deleted. An admin can switch it off with **Status**, choose where and to whom
+it is offered under **Deployment**, and pick the **LLM Provider**, **Model**
+and **Effort** it runs with — needed when there is more than one provider. To
+change what it does, create your own agent.
+
+Home's Ask and the Assistant each start with the @Human Assistant unless
+**Admin › AI › Assistant** names another agent for them. That page also
+switches the assistant off for everyone, and decides whether people offered
+more than one agent may pick another: beside Ask on Home, and under
+**New Chat** in the Assistant.
 
 ### The Assistant drawer
 
@@ -56,7 +62,8 @@ folds the list away, and ☰ brings it back; in a narrow window the list starts
 folded. After its first reply, a conversation gets a short title written by
 its agent's model, and the list and the drawer's header show that title. A
 row's ⋯ menu holds **Delete**. **New Chat** asks which agent to talk to when
-more than one is offered.
+more than one is offered, the one a new chat starts with first and marked
+**default**.
 
 While an agent works, one line shows the step it is on and how long it has
 taken; click it for each step and the agent's reasoning. Each reply's ⋯ menu
@@ -235,8 +242,11 @@ the text itself.
 
 ### Deployment
 
-- **Agent Sidebar Roles** decides which roles see the agent in the Assistant.
-  This is about visibility only; it grants no access.
+- **Offered in** decides where people see the agent: **Home's Ask**, and
+  **The Assistant and its drawer**. An agent left out of both is used only
+  from page blocks, chatbots and automations.
+- **Offered to** decides who sees it there: everyone signed in, or the roles
+  and people chosen. This is about visibility only; it grants no access.
 - A list of everything that uses the agent: sidebar roles, chatbots and their
   scenarios, workflows, TAQs and pages with a chat block, each linked to its
   editor. A change you save reaches all of them at once.
