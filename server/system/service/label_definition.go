@@ -39,7 +39,7 @@ func (svc *labelDefinition) guard(ctx context.Context, res *types.LabelDefinitio
 }
 
 // beforeCreate derives the key from the name when none is given, checks it is
-// free in the label's scope, and fills the colour and icon defaults.
+// free in the label's scope, and fills the colour default.
 func (svc *labelDefinition) beforeCreate(ctx context.Context, new *types.LabelDefinition) (err error) {
 	if err = svc.guard(ctx, new); err != nil {
 		return err
@@ -105,9 +105,7 @@ func (svc *labelDefinition) normalize(d *types.LabelDefinition) error {
 		return LabelDefinitionErrInvalidColor()
 	}
 
-	if d.Icon == "" {
-		d.Icon = types.LabelIconDefault
-	} else if !types.IsLabelIcon(d.Icon) {
+	if d.Icon != "" && !types.IsLabelIcon(d.Icon) {
 		return LabelDefinitionErrInvalidIcon()
 	}
 

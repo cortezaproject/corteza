@@ -1483,7 +1483,7 @@ Add a label to the catalogue. A label is a catalogue entry resources carry to be
 | `name` | string | Yes | The name people read on the pill, e.g. "High priority". |
 | `color` | string |  | The hue the pill is tinted in. Default gray. |
 | `description` | string |  | What the label means and when to use it, in a sentence. |
-| `icon` | string |  | A PrimeIcons class shown on the pill, e.g. "pi pi-flag", "pi pi-shield", "pi pi-star". Default "pi pi-tag". |
+| `icon` | string |  | A PrimeIcons class shown on the pill, e.g. "pi pi-flag", "pi pi-shield", "pi pi-star". Left out, the pill shows the name alone. |
 | `key` | string |  | The key resources store, e.g. "high-priority": lower case letters, digits, '.', '_' and '-'. Omit to derive it from the name. It cannot be changed afterwards. |
 
 ### `system_label_delete` {#system_label_delete}
@@ -2469,10 +2469,10 @@ Create a project: a new draft governed application, with its own compose namespa
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `name` | string | Yes | Display name of the project. |
-| `color` | string |  | Colour of the project's tile. Default 'blue'. |
+| `color` | string |  | Colour of the project's tile. Left out, the project has none. |
 | `description` | string |  | What the application does and for whom, in a paragraph. Markdown, shown formatted. |
 | `handle` | string |  | Optional unique handle, lower-case letters, digits, '-' and '_'. Also becomes the namespace slug, which a draft version carries as &lt;handle>-revN. Omitted, it is derived from the name (numbered when taken). |
-| `icon` | string |  | Icon of the project's tile. Default 'pi pi-folder'. |
+| `icon` | string |  | Icon of the project's tile. Left out, the project has none. |
 | `labels` | string |  | JSON array of label keys from the label catalogue, e.g. ["gdpr","high-priority"]: the labels the resource carries afterwards, replacing the ones it had. Omit to leave them as they are; [] removes them all. Only catalogue keys are accepted: system_label_lookup lists them (the global labels, and inside a project its own as well), system_label_create adds one. Bookkeeping keys the platform keeps on a resource are never changed. |
 
 ### `system_project_dpia_create` {#system_project_dpia_create}
@@ -3004,7 +3004,7 @@ Add a label to the catalogue. Scoped to a project: links what it creates to the 
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `color` | string |  | The hue the pill is tinted in. Default gray. |
 | `description` | string |  | What the label means and when to use it, in a sentence. |
-| `icon` | string |  | A PrimeIcons class shown on the pill, e.g. "pi pi-flag", "pi pi-shield", "pi pi-star". Default "pi pi-tag". |
+| `icon` | string |  | A PrimeIcons class shown on the pill, e.g. "pi pi-flag", "pi pi-shield", "pi pi-star". Left out, the pill shows the name alone. |
 | `key` | string |  | The key resources store, e.g. "high-priority": lower case letters, digits, '.', '_' and '-'. Omit to derive it from the name. It cannot be changed afterwards. |
 
 ### `system_project_label_delete` {#system_project_label_delete}

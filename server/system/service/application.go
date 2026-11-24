@@ -146,8 +146,6 @@ func (svc *application) beforeCreate(ctx context.Context, new *types.Application
 		new.Unify = &types.ApplicationUnify{}
 	}
 
-	new.SetDefaultTile()
-
 	if new.OwnerID == 0 {
 		new.OwnerID = a.GetIdentityFromContext(ctx).Identity()
 	}

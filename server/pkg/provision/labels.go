@@ -59,7 +59,6 @@ func labelCatalogue(ctx context.Context, log *zap.Logger, s store.Storer) error 
 			Key:       k,
 			Name:      k,
 			Color:     types.LabelHueDefault,
-			Icon:      types.LabelIconDefault,
 			CreatedAt: *now(),
 		}
 

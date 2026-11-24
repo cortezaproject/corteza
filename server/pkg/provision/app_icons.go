@@ -30,24 +30,15 @@ var builtinAppTiles = map[string]appTile{
 	"one":        {"pi pi-th-large", "teal"},
 }
 
-var defaultAppTile = appTile{types.DefaultApplicationIcon, types.DefaultApplicationColor}
-
 // shippedAppImage is an illustration the install shipped as an application's
 // logo, as opposed to one an admin uploaded.
 func shippedAppImage(path string) bool {
 	return path == "" || strings.HasPrefix(path, "applications/")
 }
 
-func appTileFor(app *types.Application) appTile {
-	if t, ok := builtinAppTiles[strings.Trim(strings.ToLower(app.Unify.Url), "/")]; ok {
-		return t
-	}
-	return defaultAppTile
-}
-
-// appIcons gives every application that has neither its own icon nor
-// an uploaded logo the tile of its kind, and drops the shipped illustration
-// it showed instead.
+// appIcons gives every shipped application that has neither its own icon nor
+// an uploaded logo its built-in tile, and drops the shipped illustration it
+// showed instead. Any other application keeps no icon.
 func appIcons(ctx context.Context, log *zap.Logger, s store.Storer) error {
 	aa, _, err := store.SearchApplications(ctx, s, types.ApplicationFilter{})
 	if err != nil {
@@ -66,7 +57,10 @@ func appIcons(ctx context.Context, log *zap.Logger, s store.Storer) error {
 			continue
 		}
 
-		t := appTileFor(app)
+		t, ok := builtinAppTiles[strings.Trim(strings.ToLower(app.Unify.Url), "/")]
+		if !ok {
+			continue
+		}
 		app.Meta.Icon = t.icon
 		if app.Meta.Color == "" {
 			app.Meta.Color = t.color

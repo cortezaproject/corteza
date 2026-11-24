@@ -45,7 +45,7 @@ func TestLabelCatalogue(t *testing.T) {
 	got := run()
 	require.Len(t, got, 3)
 	require.Equal(t, "gray", got["foo"].Color)
-	require.Equal(t, "pi pi-tag", got["tier"].Icon)
+	require.Empty(t, got["tier"].Icon)
 	require.NotNil(t, got["gone"].DeletedAt)
 
 	require.Len(t, run(), 3, "a second run adds nothing")

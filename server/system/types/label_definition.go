@@ -41,10 +41,7 @@ var LabelHues = []string{
 	"purple", "emerald", "green", "amber", "slate", "gray",
 }
 
-const (
-	LabelHueDefault  = "gray"
-	LabelIconDefault = "pi pi-tag"
-)
+const LabelHueDefault = "gray"
 
 var (
 	labelIcon        = regexp.MustCompile(`^pi pi-[a-z0-9-]+$`)

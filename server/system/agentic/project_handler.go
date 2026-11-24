@@ -166,11 +166,6 @@ func projectName(p *sysTypes.Project) string {
 	}
 }
 
-const (
-	defaultProjectIcon  = "pi pi-folder"
-	defaultProjectColor = "blue"
-)
-
 // projectDetail is a single project as the tools return it: identity, place in
 // its revision chain, and the namespace its build lives in.
 type projectDetail struct {
@@ -395,8 +390,6 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 		Meta: sysTypes.ProjectMeta{
 			Short:       strings.TrimSpace(name),
 			Description: strings.TrimSpace(toolkit.Str(args, "description")),
-			Icon:        defaultProjectIcon,
-			Color:       defaultProjectColor,
 		},
 	}
 	if err = tileArgs(args, &p.Meta); err != nil {

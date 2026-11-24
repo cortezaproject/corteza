@@ -48,7 +48,7 @@ func TestLabelDefinitionBeforeCreate(t *testing.T) {
 		require.NoError(t, save(d))
 		require.Equal(t, "high-priority", d.Key)
 		require.Equal(t, types.LabelHueDefault, d.Color)
-		require.Equal(t, types.LabelIconDefault, d.Icon)
+		require.Empty(t, d.Icon, "a label starts with no icon")
 	})
 
 	t.Run("refuses a hue outside the palette", func(t *testing.T) {

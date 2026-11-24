@@ -57,8 +57,8 @@ func TestAppIcons(t *testing.T) {
 		require.Equal(t, "pi pi-folder", read(slashed).Meta.Icon)
 
 		a = read(custom)
-		require.Equal(t, "pi pi-window-maximize", a.Meta.Icon)
-		require.Equal(t, "teal", a.Meta.Color)
+		require.Empty(t, a.Meta.Icon, "an application that is not shipped gets no icon")
+		require.Empty(t, a.Meta.Color)
 
 		a = read(ownColor)
 		require.Equal(t, "pi pi-sparkles", a.Meta.Icon)
@@ -74,7 +74,7 @@ func TestAppIcons(t *testing.T) {
 
 		require.Empty(t, read(linked).Meta.Icon, "a logo given by address stays the app's tile")
 
-		require.Equal(t, "pi pi-window-maximize", read(inProject).Meta.Icon)
+		require.Empty(t, read(inProject).Meta.Icon)
 	}
 }
 
@@ -113,5 +113,4 @@ func TestAppIconsMatchProvisioning(t *testing.T) {
 	for key, tile := range builtinAppTiles {
 		require.NoError(t, iconargs.Check(tile.icon, tile.color), key)
 	}
-	require.NoError(t, iconargs.Check(defaultAppTile.icon, defaultAppTile.color))
 }

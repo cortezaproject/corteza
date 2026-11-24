@@ -129,25 +129,3 @@ func (*Application) FlagResourceKind() string {
 func (a *Application) FlagResourceID() uint64 {
 	return a.ID
 }
-
-// The tile of an application that picked no icon and has no logo of its own
-// (lib/vue RESOURCE_KINDS 'system:application').
-const (
-	DefaultApplicationIcon  = "pi pi-window-maximize"
-	DefaultApplicationColor = "teal"
-)
-
-// SetDefaultTile gives an application with neither an icon nor a logo the
-// default tile; a colour it already has stays.
-func (a *Application) SetDefaultTile() {
-	if a.Meta == nil {
-		a.Meta = &ApplicationMeta{}
-	}
-	if a.Meta.Icon != "" || (a.Unify != nil && (a.Unify.Logo != "" || a.Unify.LogoID != 0)) {
-		return
-	}
-	a.Meta.Icon = DefaultApplicationIcon
-	if a.Meta.Color == "" {
-		a.Meta.Color = DefaultApplicationColor
-	}
-}

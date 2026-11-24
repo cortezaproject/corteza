@@ -167,7 +167,7 @@ func TestProjectLookupChain(t *testing.T) {
 }
 
 func TestProjectTileArgs(t *testing.T) {
-	m := sysTypes.ProjectMeta{Icon: defaultProjectIcon, Color: defaultProjectColor}
+	m := sysTypes.ProjectMeta{}
 	require.NoError(t, tileArgs(map[string]any{"icon": "pi pi-truck", "color": "Emerald"}, &m))
 	assert.Equal(t, "pi pi-truck", m.Icon)
 	assert.Equal(t, "emerald", m.Color)

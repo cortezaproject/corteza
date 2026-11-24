@@ -49,21 +49,3 @@ func TestApplyModuleTile(t *testing.T) {
 		require.ErrorContains(t, err, "not one of the palette hues")
 	})
 }
-
-func TestNewModuleTileArgs(t *testing.T) {
-	t.Run("gives the default icon when none is named", func(t *testing.T) {
-		out, err := applyModuleTile(newModuleTileArgs(map[string]any{"name": "x", "color": "teal"}), nil)
-		require.NoError(t, err)
-		require.JSONEq(t, `{"icon":"pi pi-database","color":"teal"}`, string(out))
-	})
-
-	t.Run("keeps the icon named, and an empty one means none", func(t *testing.T) {
-		out, err := applyModuleTile(newModuleTileArgs(map[string]any{"icon": "pi pi-box"}), nil)
-		require.NoError(t, err)
-		require.JSONEq(t, `{"icon":"pi pi-box"}`, string(out))
-
-		out, err = applyModuleTile(newModuleTileArgs(map[string]any{"icon": ""}), nil)
-		require.NoError(t, err)
-		require.JSONEq(t, `{}`, string(out))
-	})
-}

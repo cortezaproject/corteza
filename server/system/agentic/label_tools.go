@@ -47,7 +47,7 @@ func (h *labelHandler) register() {
 			mcp.WithString("name", mcp.Required(), mcp.Description("The name people read on the pill, e.g. \"High priority\".")),
 			mcp.WithString("key", mcp.Description("The key resources store, e.g. \"high-priority\": lower case letters, digits, '.', '_' and '-'. Omit to derive it from the name. It cannot be changed afterwards.")),
 			mcp.WithString("color", mcp.Description("The hue the pill is tinted in. Default gray."), mcp.Enum(sysTypes.LabelHues...)),
-			mcp.WithString("icon", mcp.Description("A PrimeIcons class shown on the pill, e.g. \"pi pi-flag\", \"pi pi-shield\", \"pi pi-star\". Default \"pi pi-tag\".")),
+			mcp.WithString("icon", mcp.Description("A PrimeIcons class shown on the pill, e.g. \"pi pi-flag\", \"pi pi-shield\", \"pi pi-star\". Left out, the pill shows the name alone.")),
 			mcp.WithString("description", mcp.Description("What the label means and when to use it, in a sentence.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
