@@ -447,13 +447,15 @@ func (svc attachment) extractMimetype(file io.ReadSeeker) (mimetype string, err 
 	// Make sure we rewind when we're done
 	defer file.Seek(0, 0)
 
-	// See http.DetectContentType about 512 bytes
+	// http.DetectContentType reads at most 512 bytes; it is given only those
+	// the file has, as padding zeros would read as binary
 	var buf = make([]byte, 512)
-	if _, err = file.Read(buf); err != nil {
-		return
+	n, err := io.ReadFull(file, buf)
+	if n == 0 {
+		return "", err
 	}
 
-	return http.DetectContentType(buf), nil
+	return http.DetectContentType(buf[:n]), nil
 }
 
 func (svc attachment) processImage(original io.ReadSeeker, att *types.Attachment) (err error) {
