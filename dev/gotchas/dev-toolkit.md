@@ -84,6 +84,10 @@ A session that rebases `main` on the primary gives every landed commit a new has
 
 A worktree that adds a package lands its `package.json` and lockfile, but the primary's `node_modules` stays as it was, and its vite answers the importing module with a 500 (`Failed to resolve import`). Run `pnpm install --frozen-lockfile` in the primary after landing new dependencies; it restarts nothing.
 
+### `pnpm add -w` relinks only the root
+
+On a checkout whose `node_modules` lags the lockfile (a dependency bump pulled in, never installed), `pnpm add -w <pkg>` brings the root up to the lockfile but leaves `lib/*` linked to the old versions. With a Vue bump that is two Vues: vitest mounts fail with "Missing ref owner context" and the webapp with "Cannot read properties of null (reading 'ce')". `pnpm install --frozen-lockfile --force` relinks everything (the plain install also drops `@vue/compiler-dom` from the hidden hoist), and vite still needs a restart for its dep cache. `pnpm add` also writes the lockfile unformatted; run prettier on `pnpm-lock.yaml` before diffing it.
+
 ### `land` deletes the demo with the worktree
 
 `land` without `--keep` removes the checkout and drops its database, so the screenshots `uiverify.mjs` wrote under the worktree's `dev/mcp/.state/shots/` and the records the demo showed go with it. Copy the shots to the scratchpad first, or `land --keep` until the human has seen the demo.
