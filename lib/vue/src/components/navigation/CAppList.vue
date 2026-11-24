@@ -33,7 +33,7 @@
           <!-- List and tile variants -->
           <template v-if="variant !== 'grid'">
             <img
-              v-if="!app.meta?.icon"
+              v-if="!appTile(app).icon"
               :src="getAppLogoUrl(app)"
               @error="onAppLogoError"
               :alt="app.unify?.name || app.name"
@@ -42,7 +42,7 @@
             />
             <CEntityLabel
               class="flex-1"
-              :icon="app.meta?.icon || ''"
+              :icon="appTile(app).icon"
               :hue="appHue(app)"
               :tile="
                 !appHue(app) ? 'bare' : variant !== 'grid' && isActiveApp(app) ? 'solid' : 'soft'
@@ -88,16 +88,16 @@
               ]"
             >
               <template #header>
-                <div v-if="app.meta?.icon" class="grid place-items-center pt-6 pb-2">
+                <div v-if="appTile(app).icon" class="grid place-items-center pt-6 pb-2">
                   <CIconTile
-                    :icon="app.meta.icon"
+                    :icon="appTile(app).icon"
                     :hue="appHue(app)"
                     :tile="appHue(app) ? 'soft' : 'bare'"
                     :lift="isOpenable(app)"
                     class="!w-16 !h-16 !rounded-2xl"
                     data-test-id="app-tile-icon"
                   >
-                    <i :class="[app.meta.icon, '!text-2xl']" aria-hidden="true" />
+                    <i :class="[appTile(app).icon, '!text-2xl']" aria-hidden="true" />
                   </CIconTile>
                 </div>
                 <img
@@ -170,8 +170,7 @@ import CDraggableList from '../drag/CDraggableList.vue'
 import { useRBACStore } from '../../composables/useRBAC'
 import { useInternalLink } from '../../composables/useInternalLink'
 import { useApplicationsStore } from '../../stores/useApplicationsStore'
-import { appIconFallback, resolveAppLogoUrl } from '../../utils/appIcons'
-import { isHue } from '../../utils/hues'
+import { appIconFallback, appTile, resolveAppLogoUrl } from '../../utils/appIcons'
 import CIconTile from '../card/CIconTile.vue'
 import CEntityLabel from '../card/CEntityLabel.vue'
 import { resolveAppUrl } from '../../utils/appUrl'
@@ -187,8 +186,8 @@ const $appReachable = inject('$appReachable', null)
 // the registry, with nothing saying why.
 const isOpenable = app => app.enabled && ($appReachable ? $appReachable(app) : true)
 
-// The colour an app picked for its icon; its icon is drawn bare without one.
-const appHue = app => (isHue(app.meta?.color) ? app.meta.color : '')
+// The colour of an app's tile; an icon of its own is drawn bare without one.
+const appHue = app => appTile(app).hue
 
 const props = defineProps({
   query: {

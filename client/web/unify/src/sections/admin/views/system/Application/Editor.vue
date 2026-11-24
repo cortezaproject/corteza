@@ -274,6 +274,7 @@ import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
 import {
   components,
+  hasOwnAppLogo,
   useFileUpload,
   resolveAppLogoUrl,
   useDraftGuard,
@@ -313,14 +314,16 @@ const deleting = ref(false)
 const restoring = ref(false)
 const application = ref(null)
 
-// What the app's tile shows: its own icon, or its logo when it picked none.
+// What the app's tile shows: its own icon, or its logo when it has one of its
+// own and picked no icon.
 // Switching to the logo puts the icon aside, and switching back brings it back.
 const tileMode = ref('logo')
 const asideIcon = ref('')
 watch(
   () => application.value?.applicationID,
   () => {
-    tileMode.value = application.value?.meta?.icon ? 'icon' : 'logo'
+    const app = application.value
+    tileMode.value = app?.meta?.icon || !hasOwnAppLogo(app) ? 'icon' : 'logo'
     asideIcon.value = ''
   },
 )

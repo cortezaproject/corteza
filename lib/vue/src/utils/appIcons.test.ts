@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { appIconFallback, resolveAppLogoUrl } from './appIcons'
+import { appIconFallback, appTile, resolveAppLogoUrl } from './appIcons'
+import { RESOURCE_KINDS } from './resourceKinds'
+
+const APP = RESOURCE_KINDS['system:application']
 
 const iconMap = {
   'applications/default-app.png': '/assets/default-app.png',
@@ -63,5 +66,31 @@ describe('appIconFallback', () => {
     img.src = 'https://cdn.example.com/gone.png'
     appIconFallback({})({ target: img } as unknown as Event)
     expect(img.getAttribute('src')).toBe('https://cdn.example.com/gone.png')
+  })
+})
+
+describe('appTile', () => {
+  it("draws the application kind's tile when there is neither an icon nor a logo", () => {
+    expect(appTile({ meta: {}, unify: {} })).toEqual({ icon: APP.icon, hue: APP.hue })
+    expect(appTile({ unify: { logo: 'applications/default-app.png' } }).icon).toBe(APP.icon)
+  })
+
+  it('keeps its own icon and colour', () => {
+    expect(appTile({ meta: { icon: 'pi pi-heart', color: 'rose' } })).toEqual({
+      icon: 'pi pi-heart',
+      hue: 'rose',
+    })
+    expect(appTile({ meta: { color: 'rose' } })).toEqual({
+      icon: APP.icon,
+      hue: 'rose',
+    })
+  })
+
+  it('draws no tile over a logo of its own', () => {
+    expect(appTile({ unify: { logoID: '42', logo: '/api/system/attachment/42/x.png' } })).toEqual({
+      icon: '',
+      hue: '',
+    })
+    expect(appTile({ unify: { logo: 'https://example.com/logo.png' } }).icon).toBe('')
   })
 })

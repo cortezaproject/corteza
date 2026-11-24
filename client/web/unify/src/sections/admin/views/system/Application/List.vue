@@ -83,9 +83,11 @@
       <template #body-name="{ data }">
         <div class="flex items-center gap-3">
           <ItemTile
-            :icon="data.meta?.icon"
-            :color="data.meta?.color"
-            :image="data.meta?.icon ? '' : resolveAppLogoUrl(data, $SystemAPI.baseURL, appIconMap)"
+            :icon="appTile(data).icon"
+            :color="appTile(data).hue"
+            :image="
+              appTile(data).icon ? '' : resolveAppLogoUrl(data, $SystemAPI.baseURL, appIconMap)
+            "
             kind="system:application"
           />
           <div class="flex flex-col min-w-0">
@@ -179,6 +181,7 @@ import ItemTile from '@/components/ItemTile.vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  appTile,
   changedAtText,
   changedAtField,
   components,

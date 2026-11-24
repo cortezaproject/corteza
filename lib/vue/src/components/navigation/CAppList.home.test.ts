@@ -93,9 +93,17 @@ async function pick(wrapper: Awaited<ReturnType<typeof mountList>>['wrapper'], t
 describe('CAppList home menu', () => {
   it('draws an icon picked without a colour bare, not in the application kind colour', async () => {
     const { wrapper } = await mountList({ canPick: false })
-    const tile = wrapper.find('[data-entity-part="tile"]')
-    expect(tile.find('.pi-bolt').exists()).toBe(true)
-    expect(tile.classes().some(c => c.startsWith('bg-'))).toBe(false)
+    const tile = wrapper.findAll('[data-entity-part="tile"]').find(t => t.find('.pi-bolt').exists())
+    expect(tile).toBeDefined()
+    expect(tile!.classes().some(c => c.startsWith('bg-'))).toBe(false)
+    wrapper.unmount()
+  })
+
+  it("draws the application kind's icon for an app with neither an icon nor a logo", async () => {
+    const { wrapper } = await mountList({ canPick: false })
+    const tiles = wrapper.findAll('[data-entity-part="tile"]')
+    expect(tiles.some(t => t.find('.pi-window-maximize').exists())).toBe(true)
+    expect(wrapper.findAll('img')).toHaveLength(0)
     wrapper.unmount()
   })
 

@@ -1,3 +1,6 @@
+import { isHue } from './hues'
+import { RESOURCE_KINDS } from './resourceKinds'
+
 const DEFAULT_ICON = 'applications/default-app.png'
 
 /**
@@ -43,4 +46,31 @@ export function appIconFallback(iconMap: Record<string, string> = {}) {
     img.dataset.iconFallback = '1'
     img.src = fallback
   }
+}
+
+const shippedImage = (path: string) => !path || path.startsWith('applications/')
+
+/** An application shows a logo of its own: one uploaded, or one given by address. */
+export function hasOwnAppLogo(app: any): boolean {
+  const u = app?.unify || {}
+  return (
+    (!!u.logoID && u.logoID !== '0') ||
+    (!!u.iconID && u.iconID !== '0') ||
+    !shippedImage(u.logo || '') ||
+    !shippedImage(u.icon || '')
+  )
+}
+
+/**
+ * The icon tile an application draws: its own icon and colour; with neither an
+ * icon nor a logo of its own, the application kind's; with only a logo, none
+ * (the logo is drawn instead).
+ */
+export function appTile(app: any): { icon: string; hue: string } {
+  const own = app?.meta || {}
+  const hue = isHue(own.color) ? own.color : ''
+  if (own.icon) return { icon: own.icon, hue }
+  if (hasOwnAppLogo(app)) return { icon: '', hue: '' }
+  const kind = RESOURCE_KINDS['system:application']
+  return { icon: kind.icon, hue: hue || kind.hue }
 }
