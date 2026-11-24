@@ -498,8 +498,9 @@ func platformAllowed(ctx context.Context, n *envoyx.Node, existing rbac.Resource
 }
 
 // ruleAllowed refuses a permission rule the caller may not grant, and one on
-// anything but a resource the import carries: every segment of its path has
-// to name a resource, and the last one a resource of the import. A rule on a
+// anything but a resource the import carries: every segment of its path but
+// trailing wildcards has to name a resource, and the last one a resource of
+// the import. A rule on a
 // system resource is held to the roles, applications and templates the
 // import writes.
 func (svc namespace) ruleAllowed(ctx context.Context, n *envoyx.Node, nodes envoyx.NodeSet, notWritten map[*envoyx.Node]bool) error {
@@ -524,14 +525,20 @@ func (svc namespace) ruleAllowed(ctx context.Context, n *envoyx.Node, nodes envo
 		return importNotAllowed("permission rules")
 	}
 
-	inside := len(path) > 1
-	for i := 1; inside && i < len(path); i++ {
+	// a trailing * is everything of that kind under the segment before it
+	named := len(path)
+	for named > 1 && path[named-1] == "*" {
+		named--
+	}
+
+	inside := named > 1
+	for i := 1; inside && i < named; i++ {
 		ref, has := n.References["Path."+strconv.Itoa(i-1)]
 		if !has {
 			inside = false
 			break
 		}
-		if i == len(path)-1 {
+		if i == named-1 {
 			last := envoyx.NodeForRef(ref, nodes...)
 			inside = last != nil && !last.Placeholder && !notWritten[last]
 		}

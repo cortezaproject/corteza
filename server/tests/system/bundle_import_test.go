@@ -257,6 +257,20 @@ func TestBundleImport(t *testing.T) {
 		h.a.Contains(plan.Refusals[0], "permission rule")
 	})
 
+	t.Run("a rule on everything of a kind in an imported namespace stays inside it", func(t *testing.T) {
+		role := h.MyRole()
+		helpers.AllowMe(h, composeTypes.ComponentRbacResource(), "grant")
+		inside := fmt.Sprintf("namespace:\n  ruled_ns:\n    name: Ruled\nallow:\n  %d:\n    corteza::compose:module/ruled_ns/*: [read]\n    corteza::compose:record/ruled_ns/*/*: [read]\n", role)
+		everywhere := fmt.Sprintf("namespace:\n  ruled_ns:\n    name: Ruled\nallow:\n  %d:\n    corteza::compose:module/*/*: [read]\n", role)
+
+		plan := h.bundleImportPlan(h.bundleImportUpload(inside, "inside.yaml"), nil)
+		h.a.Empty(plan.Refusals)
+
+		plan = h.bundleImportPlan(h.bundleImportUpload(everywhere, "everywhere.yaml"), nil)
+		h.a.NotEmpty(plan.Refusals, "every module of every namespace is outside the import")
+		h.a.Contains(plan.Refusals[0], "outside what it imports")
+	})
+
 	t.Run("a project package needs the right to create projects", func(t *testing.T) {
 		bb := h.bundleImportCall("POST", "/import/", nil, `{"some":"json"}`, "other.json")
 		h.a.Contains(string(bb), "not a project package")
