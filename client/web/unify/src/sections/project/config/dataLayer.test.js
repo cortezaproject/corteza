@@ -2,7 +2,6 @@ import { compose, handleFrom } from '@planetcrust/human-js'
 import yaml from 'js-yaml'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_MODULE_ICON } from '@planetcrust/human-vue'
 import { describe, expect, it } from 'vitest'
 import {
   allowsMulti,
@@ -164,7 +163,7 @@ describe('identifiers', () => {
 })
 
 describe('edits', () => {
-  it('builds a new module with one text field named after its label', () => {
+  it('builds a new module with one text field named after its label, and no icon', () => {
     const m = newModulePayload({
       namespaceID: '7',
       name: 'Module 2',
@@ -173,7 +172,8 @@ describe('edits', () => {
     })
     expect(m.handle).toBe('module_2_2')
     expect(m.fields.map(f => [f.name, f.label, f.kind])).toEqual([['name', 'Name', 'String']])
-    expect(m.meta).toEqual(expect.objectContaining({ icon: DEFAULT_MODULE_ICON, color: 'indigo' }))
+    expect(m.meta.icon).toBeUndefined()
+    expect(m.meta.color).toBeUndefined()
   })
 
   it('retypes a field keeping its key, label and id', () => {

@@ -69,13 +69,11 @@
 <script setup>
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { resourceKind } from '@planetcrust/human-vue'
 import { ref, watch } from 'vue'
 
 // The few things a new item outside the project's panes is made with: its
-// name, prefilled; its icon and colour, prefilled with its kind's, so the item
-// draws the tile its project card does; and a description when the item keeps
-// one. Create hands them on; the caller makes the item and opens its editor.
+// name, prefilled; its icon and colour, none until picked; and a description
+// when the item keeps one. Create hands them on; the caller makes the item and opens its editor.
 const props = defineProps({
   visible: { type: Boolean, default: false },
   title: { type: String, required: true },
@@ -99,11 +97,10 @@ watch(
   () => props.visible,
   open => {
     if (!open) return
-    const own = resourceKind(props.kind)
     name.value = props.defaultName
     description.value = ''
-    icon.value = own?.icon || ''
-    color.value = own?.hue || ''
+    icon.value = ''
+    color.value = ''
   },
   { immediate: true },
 )

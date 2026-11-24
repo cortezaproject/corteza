@@ -255,7 +255,6 @@ import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import {
   components,
-  resourceKind,
   useConfirmDelete,
   useHeldLoading,
   useClientPages,
@@ -293,9 +292,7 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.endUserRoles'
-// A role's tile: its own icon and colour, else the role kind's, which a new
-// role starts with.
-const ROLE_KIND = resourceKind('system:role')
+// A role's tile: its own icon and colour, else the role kind's.
 const tileOf = r => cardTile({ icon: r.icon, color: r.color, kind: 'system:role' })
 
 const {
@@ -417,8 +414,8 @@ const {
   toForm: r => ({
     name: r ? r.name : nameOfNew(nextEndUserRoleNumber(roles.value, nameOfNew)),
     description: r ? r.description || '' : '',
-    icon: r ? r.icon || '' : ROLE_KIND.icon,
-    color: r ? r.color || '' : ROLE_KIND.hue,
+    icon: r?.icon || '',
+    color: r?.color || '',
     labels: { ...(r?.labels || {}) },
   }),
   snapshot: f =>

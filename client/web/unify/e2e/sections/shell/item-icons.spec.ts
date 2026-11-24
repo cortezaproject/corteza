@@ -3,9 +3,9 @@ import { appReady, byTestId, expect, fillsOnHover, test, watchForCrashes } from 
 // A resource's own icon and colour, picked from the one preset list, drawn
 // wherever the resource is shown: an agent's in the Agents list and on its
 // project card (gray while inactive), a module's on its Data layer card, its
-// Compose drawer row and its Compose Modules list row. A module made in the
-// Data layer starts with the database icon; one made in Compose starts with
-// none. A resource that picked no icon has no tile in its section's list.
+// Compose drawer row and its Compose Modules list row. A resource starts with
+// no icon wherever it is made. A resource that picked no icon has no tile in
+// its section's list.
 //
 // Setup/teardown are hooks through the API, not tests: inside a serial block a
 // failing test skips the rest, and cleanup has to survive that.
@@ -94,7 +94,7 @@ test.describe.serial('item icons', () => {
     expect(crashes).toEqual([])
   })
 
-  test('a module made in the Data layer starts with the database icon', async ({ page, api }) => {
+  test('a module made in the Data layer starts with no icon', async ({ page, api }) => {
     await page.goto(`/projects/${projectID}/build/dataLayer`)
     await appReady(page)
     await byTestId(page, 'dl-new').click()
@@ -105,9 +105,25 @@ test.describe.serial('item icons', () => {
         moduleID = set[0]?.moduleID || ''
         return set.map((m: any) => m.meta?.icon)
       })
-      .toEqual(['pi pi-database'])
+      .toEqual([undefined])
     await byTestId(page, 'dl-tab-basics').click()
-    await expect(byTestId(page, 'dl-module-icon-database')).toHaveAttribute('aria-pressed', 'true')
+    await expect(byTestId(page, 'dl-module-icon-none')).toHaveAttribute('aria-pressed', 'true')
+    await expect(byTestId(page, 'dl-module-icon-database')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test("the project's New agent dialog starts with no icon and no colour", async ({ page }) => {
+    await page.goto(`/projects/${projectID}/build/agents`)
+    await appReady(page)
+    await byTestId(page, 'ag-new').click()
+    await expect(byTestId(page, 'ag-new-dialog-icon-none')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+      {
+        timeout: 30000,
+      },
+    )
+    await expect(byTestId(page, 'ag-new-dialog-color-none')).toHaveAttribute('aria-pressed', 'true')
+    await byTestId(page, 'ag-new-dialog-cancel').click()
   })
 
   test('an icon picked in the Data layer is drawn in Compose', async ({ page, api }) => {

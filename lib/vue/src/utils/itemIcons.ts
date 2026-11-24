@@ -68,6 +68,3 @@ export const ownTile = (
 // A module's tile, from the icon and colour in its meta.
 export const moduleTile = (module?: { meta?: { icon?: string; color?: string } } | null) =>
   ownTile(module?.meta, 'compose:module')
-
-// The icon a module is created with.
-export const DEFAULT_MODULE_ICON = RESOURCE_KINDS['compose:module'].icon

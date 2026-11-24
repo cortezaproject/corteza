@@ -1,11 +1,7 @@
 // Build › Custom apps: what a card states about a custom application of a
 // project version, and what New app and a save send for one.
 
-import { resourceKind } from '@planetcrust/human-vue'
-
 const CUSTOM = 'custom'
-
-const APP_KIND = resourceKind('system:application')
 
 export const isCustomApp = app => app?.unify?.kind === CUSTOM
 
@@ -61,13 +57,12 @@ export const nextCustomAppNumber = (apps, nameOf) => {
 }
 
 // What New app creates: an enabled custom application named `name` in the
-// version, listed in the app menu of whoever may open it, drawn with the tile
-// of its kind.
+// version, listed in the app menu of whoever may open it, with no icon.
 export const newCustomAppPayload = ({ projectID, name }) => ({
   projectID: String(projectID),
   name,
   enabled: true,
-  meta: { icon: APP_KIND.icon, color: APP_KIND.hue },
+  meta: {},
   unify: { kind: CUSTOM, name, listed: true },
 })
 

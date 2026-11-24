@@ -283,8 +283,6 @@ import StatusPill from '../components/StatusPill.vue'
 import {
   CARD_COLUMNS,
   CARD_MIN_WIDTH,
-  DEFAULT_PROJECT_COLOR,
-  DEFAULT_PROJECT_ICON,
   LIST_PT,
   lastChangeOf,
   projectColor,
@@ -441,13 +439,13 @@ const onInstalled = async (project, missing = []) => {
   })
 }
 
-// A new project starts unnamed with the default tile and opens on its Summary,
+// A new project starts unnamed and without an icon, and opens on its Summary,
 // where it is named.
 const openCreate = async () => {
   if (creating.value) return
   creating.value = true
   try {
-    const project = await store.create({ icon: DEFAULT_PROJECT_ICON, color: DEFAULT_PROJECT_COLOR })
+    const project = await store.create({})
     router.push({
       name: 'project.stage',
       params: { projectId: project.projectID, stage: 'setup', section: 'summary' },

@@ -142,7 +142,7 @@ export type { PageBlock, PageBlockKind } from './utils/pageBlocks'
 export { durationLabel, isPositiveDuration } from './components/input/duration'
 export { pageIconImage, pagePreset, presetNavIcon, withPagePreset } from './utils/pageIcons'
 export type { PageNavIcon, PagePreset } from './utils/pageIcons'
-export { DEFAULT_MODULE_ICON, ITEM_ICONS, moduleTile, ownTile } from './utils/itemIcons'
+export { ITEM_ICONS, moduleTile, ownTile } from './utils/itemIcons'
 export {
   avatarStack,
   initialsOf,

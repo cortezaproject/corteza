@@ -1,7 +1,7 @@
 import { hue, resourceKind } from '@planetcrust/human-vue'
 
 // A project's tile on the landing, the topbar and the sidebar: its own icon
-// and colour, else the project kind's, which it is created with.
+// and colour, else the project kind's.
 export const DEFAULT_PROJECT_ICON = resourceKind('system:project').icon
 export const DEFAULT_PROJECT_COLOR = resourceKind('system:project').hue
 

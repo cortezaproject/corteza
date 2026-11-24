@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_MODULE_ICON, ITEM_ICONS, moduleTile, ownTile } from './itemIcons'
+import { ITEM_ICONS, moduleTile, ownTile } from './itemIcons'
 import { HUE_NAMES } from './hues'
 
 // The editors offer these presets and the server's MCP tools refuse anything
@@ -49,14 +49,10 @@ describe('own tile', () => {
       hue: 'teal',
     })
     const contacts = { name: 'Contacts', handle: 'contacts', meta: {} }
-    expect(moduleTile(contacts)).toEqual({ icon: DEFAULT_MODULE_ICON, hue: 'indigo' })
+    expect(moduleTile(contacts)).toEqual({ icon: 'pi pi-database', hue: 'indigo' })
     expect(moduleTile({ meta: { ui: { icon: 'pi pi-user', hue: 'teal' } } } as never)).toEqual({
-      icon: DEFAULT_MODULE_ICON,
+      icon: 'pi pi-database',
       hue: 'indigo',
     })
-  })
-
-  it('creates a module with an icon the shared list offers', () => {
-    expect(ITEM_ICONS).toContain(DEFAULT_MODULE_ICON)
   })
 })

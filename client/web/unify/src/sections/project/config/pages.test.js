@@ -303,16 +303,14 @@ describe('writes', () => {
     expect(nextPageNumber([page('1', 'Page 1'), page('2', 'Page 3')], nameOf)).toBe(2)
   })
 
-  it('creates a hidden, top-level, empty page', () => {
+  it('creates a hidden, top-level, empty page with no icon', () => {
     expect(newPagePayload({ namespaceID: 900, title: 'Page 1' })).toEqual({
       namespaceID: '900',
       title: 'Page 1',
       selfID: '0',
       visible: false,
       blocks: [],
-      config: {
-        navItem: { icon: { type: 'library', src: 'pi pi-th-large', style: { hue: 'blue' } } },
-      },
+      config: {},
     })
   })
 
