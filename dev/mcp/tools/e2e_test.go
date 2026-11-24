@@ -139,13 +139,14 @@ func TestE2EArgv(t *testing.T) {
 	}
 }
 
-func TestE2EEnvBuildsOnlyForTheWholeSuite(t *testing.T) {
-	if got := e2eEnv(" all "); !reflect.DeepEqual(got, []string{"E2E_BUILD=1"}) {
-		t.Errorf("e2eEnv(all) = %q", got)
+func TestE2EWholeSuiteRunsThroughTheStackScript(t *testing.T) {
+	name, argv := e2eCommand("/repo", " all ", "")
+	if name != "/repo/dev/agent/e2e-stack.sh" || !reflect.DeepEqual(argv[:2], []string{"run", "npx"}) {
+		t.Errorf("e2eCommand(all) = %q %q, want the stack script running npx", name, argv)
 	}
 	for _, specs := range []string{"users.spec.ts", "all.spec.ts", "e2e/sections/admin"} {
-		if got := e2eEnv(specs); len(got) != 0 {
-			t.Errorf("e2eEnv(%q) = %q, want the dev server", specs, got)
+		if name, _ := e2eCommand("/repo", specs, ""); name != "npx" {
+			t.Errorf("e2eCommand(%q) runs %q, want playwright on the dev server", specs, name)
 		}
 	}
 }
@@ -179,4 +180,17 @@ func TestReachableRefusesAClosedPort(t *testing.T) {
 func asList(v any) []any {
 	l, _ := v.([]any)
 	return l
+}
+
+func TestStackWarningsReachTheReport(t *testing.T) {
+	console := "e2e-stack: up: API :1093\n" +
+		"e2e-stack: WARNING: the PDF export tests will be skipped in this run.\n" +
+		"Running 425 tests\n" +
+		"e2e-stack: WARNING: the PDF export tests will be skipped in this run.\n"
+	if got := stackWarnings(console); got != "the PDF export tests will be skipped in this run." {
+		t.Errorf("stackWarnings = %q", got)
+	}
+	if got := stackWarnings("Running 3 tests\n"); got != "" {
+		t.Errorf("stackWarnings without a warning = %q", got)
+	}
 }

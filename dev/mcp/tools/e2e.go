@@ -111,8 +111,9 @@ func registerE2ERun(reg *mcpkit.Registry, root string) {
 					"webapp and get back only what failed: each failing test with its spec line, the first "+
 					"lines of its error, and the paths of its trace and screenshot, copied out of e2e/.results "+
 					"so the next run does not delete them. Named specs run on the dev server with one worker, and "+
-					"nothing runs if it is not answering; 'all' builds the webapp and runs four workers against "+
-					"the build. Tests "+
+					"nothing runs if it is not answering; 'all' runs this checkout's code on a stack of its own "+
+					"(its API and Corredor built from the working tree, an empty database) with four workers, "+
+					"and there a test skipped for a missing service fails. Tests "+
 					"that never ran because auth.setup failed are counted apart, since that is the stack, not "+
 					"the specs. Use it rather than npx playwright test, whose output has to be scrolled and "+
 					"whose artifacts vanish on the next run.",
@@ -144,7 +145,7 @@ func registerE2ERun(reg *mcpkit.Registry, root string) {
 				return nil, err
 			}
 
-			// The whole suite is served its own build; named specs need vite.
+			// The whole suite brings its own stack up; named specs need vite.
 			if !e2eWholeSuite(specs) {
 				webapp := webappURL(at)
 				if err := reachable(ctx, webapp); err != nil {
@@ -184,14 +185,17 @@ func e2eWholeSuite(specs string) bool {
 	return strings.TrimSpace(specs) == "all"
 }
 
-// e2eEnv is what a run adds to the environment: the whole suite runs against
-// a production build with several workers (playwright.config.ts, E2E_BUILD),
-// named specs against the dev server with one.
-func e2eEnv(specs string) []string {
-	if e2eWholeSuite(specs) {
-		return []string{"E2E_BUILD=1"}
+// e2eCommand is the command a run executes in client/web/unify. Named specs
+// are playwright against the checkout's dev server. The whole suite goes
+// through dev/agent/e2e-stack.sh, which runs playwright against a build of the
+// webapp and the run's own API on an empty database.
+func e2eCommand(root, specs, grep string) (string, []string) {
+	argv := e2eArgv(specs, grep)
+	if !e2eWholeSuite(specs) {
+		return "npx", argv
 	}
-	return nil
+	stack := filepath.Join(root, "dev", "agent", "e2e-stack.sh")
+	return stack, append([]string{"run", "npx"}, argv...)
 }
 
 // e2eArgv turns the specs argument into playwright file filters.
@@ -218,10 +222,10 @@ func runE2E(ctx context.Context, root, specs, grep string) (e2eReport, error) {
 	_ = out.Close()
 	defer os.Remove(out.Name())
 
-	cmd := exec.CommandContext(ctx, "npx", e2eArgv(specs, grep)...)
+	name, argv := e2eCommand(root, specs, grep)
+	cmd := exec.CommandContext(ctx, name, argv...)
 	cmd.Dir = unify
 	cmd.Env = append(os.Environ(), "PLAYWRIGHT_JSON_OUTPUT_NAME="+out.Name())
-	cmd.Env = append(cmd.Env, e2eEnv(specs)...)
 
 	var console strings.Builder
 	cmd.Stdout = &console
@@ -239,8 +243,32 @@ func runE2E(ctx context.Context, root, specs, grep string) (e2eReport, error) {
 		return report, err
 	}
 
+	if warned := stackWarnings(console.String()); warned != "" {
+		report.Note = strings.TrimSpace(report.Note + " " + warned)
+	}
+
 	keepE2EArtifacts(root, &report)
 	return report, nil
+}
+
+// stackWarnings is what e2e-stack.sh warned about in a run's output: what it
+// could not start, and so which tests the run went without.
+func stackWarnings(console string) string {
+	const mark = "e2e-stack: WARNING: "
+	seen := map[string]bool{}
+	var out []string
+	for _, line := range strings.Split(console, "\n") {
+		i := strings.Index(line, mark)
+		if i < 0 {
+			continue
+		}
+		w := strings.TrimSpace(line[i+len(mark):])
+		if w != "" && !seen[w] {
+			seen[w] = true
+			out = append(out, w)
+		}
+	}
+	return strings.Join(out, " ")
 }
 
 // parseE2EReport reads playwright's JSON report into the tool's answer.
