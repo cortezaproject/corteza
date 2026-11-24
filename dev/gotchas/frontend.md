@@ -294,9 +294,11 @@ The API answers a refusal with HTTP 200 and an `{"error":…}` body, a file-retu
 
 `weburl` builds absolute links from the server's own base, so in a worktree a bell or email link reads `http://localhost:<api port>/…`, which serves a blank page; the webapp is on vite's port. In production both share an origin and `useOpenNotification` routes the link in place. To check where a link goes in dev, compare its path, not its origin.
 
-### A lone icon-only button in the top bar renders 46px tall
+### An icon-only button in the top bar renders too tall
 
 `CTopbar` makes every direct child of `#topbar-tools` a wrapping flex row (`.tools-wrapper > *`). A PrimeVue icon-only `Button` teleported there as a direct child wraps its hidden `::after` spacer onto a second line and grows from 33px to 46px, pushing the whole bar down. Teleport one wrapper (`<div class="flex items-center gap-2">` or a `ButtonGroup`) and put the buttons inside it.
+
+The title side has the same trap from `#topbar-title`'s `whitespace-normal break-words`: an icon-only `Button` anywhere under it stacks that spacer into a 72px column. Give the button `whitespace-nowrap`.
 
 ### The namespace list has two script blocks and no unit test that mounts it
 
