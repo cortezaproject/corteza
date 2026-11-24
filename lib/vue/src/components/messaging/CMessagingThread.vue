@@ -131,7 +131,7 @@
       <div v-show="!swapped" class="flex min-h-0 min-w-0 flex-1 flex-col">
         <div
           ref="scroller"
-          class="flex-1 min-h-0 overflow-y-auto px-3 py-2"
+          class="flex flex-1 min-h-0 flex-col overflow-y-auto px-3 py-2"
           data-testid="messaging-messages"
           @scroll.passive="onScroll"
         >
@@ -146,6 +146,8 @@
             <CEmptyState bare>{{ t('messaging.thread.empty') }}</CEmptyState>
           </div>
           <template v-else>
+            <!-- a conversation shorter than the screen sits next to the message box -->
+            <div class="mt-auto" aria-hidden="true" data-testid="messaging-messages-spacer" />
             <div v-if="th.cursor" class="flex h-6 items-center justify-center">
               <i v-if="th.loading" class="pi pi-spin pi-spinner text-xs text-muted-color" />
             </div>

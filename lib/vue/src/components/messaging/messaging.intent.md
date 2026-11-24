@@ -41,6 +41,7 @@ tests:
   - client/web/unify/e2e/sections/messaging/replies.spec.ts
   - client/web/unify/e2e/sections/messaging/receipts.spec.ts
   - lib/vue/src/components/messaging/CMessagingThread.openAt.test.ts
+  - lib/vue/src/components/messaging/CMessagingThread.layout.test.ts
 ---
 
 # messaging/
@@ -244,9 +245,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   markup arrives as text; what is shown goes through `sanitizeHtml` on top of
   the server's own sanitising.
 - A thread opens at its newest message, or at one given (`openAt`: read back
-  to, centred, lit up, then `opened-at`), and holds one page (50); the page
-  before loads near the top, keeping the reader's place. A new message
-  scrolls into view only when the reader is at the end or wrote it.
+  to, centred, lit up, `opened-at`), holds a page of 50, loads older near the
+  top keeping the reader's place, and sits by the message box when short. A
+  new message scrolls into view only when the reader is at the end or wrote it.
 - A thread on screen counts its room as read (`useChatStore.watch`), a
   message arriving in it included, while the tab is visible; a thread that
   is not mounted reads nothing.

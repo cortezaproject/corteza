@@ -92,4 +92,28 @@ test.describe.serial('messaging room details', () => {
     await expect(page.locator('[data-testid="messaging-sidebar"]')).toHaveCount(0)
     await expect(page.locator('[data-test-id="messaging"]')).toBeVisible()
   })
+
+  // A conversation shorter than the screen sits next to the message box, on
+  // the page and in the drawer, not at the top with a gap above the box.
+  test('a short conversation sits next to the message box', async ({ page }) => {
+    const gap = async (scope: ReturnType<typeof page.locator>) => {
+      const last = await scope.locator('[data-testid="messaging-message"]').last().boundingBox()
+      const box = await scope.locator('[data-testid="chat-composer-box"]').boundingBox()
+      return box!.y - (last!.y + last!.height)
+    }
+
+    await page.goto(`/messaging/${roomID}`)
+    const body = page.locator('[data-testid="messaging-body"]')
+    await expect(body.locator('[data-testid="messaging-message"]', { hasText: TEXT })).toBeVisible()
+    expect(await gap(body)).toBeLessThan(40)
+
+    await page.goto('/')
+    await page.locator('[data-testid="messaging-button"]').click()
+    const drawer = page.locator('[data-testid="messaging-sidebar"]')
+    await page.locator('[data-testid="messaging-list-panel"]').getByText(RENAMED).click()
+    await expect(
+      drawer.locator('[data-testid="messaging-message"]', { hasText: TEXT }),
+    ).toBeVisible()
+    expect(await gap(drawer)).toBeLessThan(40)
+  })
 })

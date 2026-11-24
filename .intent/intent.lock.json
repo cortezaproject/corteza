@@ -287,9 +287,9 @@
       "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/messaging/details.spec.ts": {
-      "h": "22f2cd9e7320",
+      "h": "9174028f2eca",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/messaging/emoji.spec.ts": {
       "h": "5b55b6183775",
@@ -6096,13 +6096,18 @@
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-16"
     },
+    "lib/vue/src/components/messaging/CMessagingThread.layout.test.ts": {
+      "h": "13744df0eb16",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-24"
+    },
     "lib/vue/src/components/messaging/CMessagingThread.openAt.test.ts": {
       "h": "aa0af5703b88",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-24"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "05be8c884ab8",
+      "h": "4b3c29cb2f64",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-24"
     },
