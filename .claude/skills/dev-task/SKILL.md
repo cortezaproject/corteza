@@ -236,6 +236,16 @@ Anything that fails goes back to step 8 or further.
 committed → `worktree.sh land <name>` and say so in `🔧 CHANGED`. `land`
 refuses → report its reason verbatim and stop.
 
+**Once the work has landed, its claude.ai pages are asked about**: on
+`worktree.sh land`, or the last commit of a task on the primary. List the
+pages this task published — the publish results in the conversation, else
+`Artifact` `list` back to the task's start — and ask about each in
+`AskUserQuestion`, one question per page, Delete or Keep, saying what the
+page holds. Delete the picked ones with `Artifact` `delete`. A handoff page,
+and a page a memory note or a handoff links, is kept and not asked about. A
+worktree removed without landing keeps its pages: list them and offer their
+deletion in `➡️ NEXT`.
+
 **Once the task is fully finished**, read `backlog.sh list` and offer its items
 as options in `➡️ NEXT`; never pick one for the human or reach into the global
 pool.
