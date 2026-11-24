@@ -161,14 +161,15 @@ On **Projects**, choose **Install a package** and pick the file, a bundle
 (`.zip`) or a package document (`.json`). Before anything is created, @Human shows what the package holds and what it needs
 from this instance:
 
-| The package refers to       | What happens on install                                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| An LLM provider             | Matched to a provider with the same handle. With no match, you choose one.                                                      |
-| A connector                 | Matched by handle. A connector this instance does not have stops the install; add it under **Global Admin › Connectors** first. |
-| A connection                | Installed without its credentials. Enter them after the install.                                                                |
-| A user (an owner, the DPO)  | Matched by email. With no account under that email, you stand in.                                                               |
-| The user a workflow runs as | Matched by email. With no match it is left empty for you to set.                                                                |
-| An auth client              | Left empty. Choose one on the external form or progressive web app.                                                             |
+| The package refers to                                         | What happens on install                                                                                                                                                                                                |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An LLM provider                                               | Matched to a provider with the same handle. With no match, you choose one.                                                                                                                                             |
+| A connector                                                   | Matched by handle. A connector this instance does not have stops the install; add it under **Global Admin › Connectors** first.                                                                                        |
+| A connection                                                  | Installed without its credentials. Enter them after the install.                                                                                                                                                       |
+| A user (an owner, the DPO)                                    | Matched by email. With no account under that email, you stand in.                                                                                                                                                      |
+| The user a workflow runs as                                   | Matched by email. With no match it is left empty for you to set.                                                                                                                                                       |
+| An auth client                                                | Left empty. Choose one on the external form or progressive web app.                                                                                                                                                    |
+| A resource outside the project that a role has permissions on | An application is matched by name; a namespace by slug, and a module, page, chart, field or page layout in it by handle. A permission on one this instance does not have is left out, and the install result names it. |
 
 A package always installs as a **draft**, so nothing goes live until you
 publish it through the project's gates:

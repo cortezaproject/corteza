@@ -821,14 +821,23 @@ refused, in the console and on the server.
      such as an agent a page's chat block names. Create it on the target under
      the same handle and pick the file again, or tick **Import anyway and
      keep these references as they are**;
-   * **This instance must already have**: what the file named as required.
-5. Choose **Import**. It stays unavailable while anything is refused.
+   * **This instance must already have**: what the file named as required;
+   * each resource found here by its name alone, with **Update it** and
+     **Leave it** in place of what happens to it. Nothing is chosen at first.
+5. Choose **Import**. It stays unavailable while anything is refused, and
+   until every resource found by its name has a choice.
 
 The same **Import** takes any file an export wrote: a bundle, a namespace
 `.zip` from an earlier version, or resources as YAML.
 
 Modules, pages and charts are matched by handle inside the namespace, so an
-update keeps the target's records. Agents and chatbots are not part of the
+update keeps the target's records. One without a handle is matched by its
+name (a record page by its module), and so is a namespace without a slug and
+a role without a handle. A name says less than a handle: two resources can
+share one and be different things. So the import asks for each of these
+whether it is the same thing, and runs only once every one is answered. Two
+on either side that share a name cannot be told apart, and the import is
+refused until they have handles. Agents and chatbots are not part of the
 file: a block that shows one finds it on the target by its handle.
 
 Updating a namespace needs permission to update it, and removing what the file
@@ -960,6 +969,12 @@ import: `--on-existing update` (the default), `--on-existing skip`, or
 `--on-existing copy`, which copies workflows and TAQs and updates everything
 else. `--prune`, `--allow-unresolved` and `--owner` work as described above.
 
+A namespace without a slug, a role without a handle, and a module, chart or
+page without one is found by its name when nothing else finds it. The plan
+marks each of these, and the import is refused, naming them, until
+`--name-matches update` or `--name-matches skip` says what happens to all of
+them.
+
 The target finds what it already has among the resources outside its
 projects: a role, a template, a workflow and a TAQ by handle, an application
 by name. A template's handle is unique across the instance, so a file whose
@@ -979,7 +994,11 @@ Over the API the same import is a session of three calls:
 3. `POST /api/system/import/{sessionID}/apply` runs it and closes the session.
 
 Plan and apply take `onExisting` (`update`, `skip` or `copy`), `prune` and
-`allowUnresolved`. A session belongs to whoever opened it and lasts an hour;
+`allowUnresolved`. A plan item found by its name alone has `matchedByName`,
+the `matched` resource here (its name, its namespace, when it was created and,
+for a role, how many members it has) and a `ref`. Plan and apply take
+`nameMatches`, a list of `ref=update` or `ref=skip`, in a JSON body; an apply
+that leaves one unanswered is refused, naming it. A session belongs to whoever opened it and lasts an hour;
 `DELETE /api/system/import/{sessionID}` closes it early.
 
 An import over the API writes only what the person could have written by
@@ -2202,14 +2221,15 @@ On **Projects**, choose **Install a package** and pick the file, a bundle
 (`.zip`) or a package document (`.json`). Before anything is created, @Human shows what the package holds and what it needs
 from this instance:
 
-| The package refers to       | What happens on install                                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| An LLM provider             | Matched to a provider with the same handle. With no match, you choose one.                                                      |
-| A connector                 | Matched by handle. A connector this instance does not have stops the install; add it under **Global Admin › Connectors** first. |
-| A connection                | Installed without its credentials. Enter them after the install.                                                                |
-| A user (an owner, the DPO)  | Matched by email. With no account under that email, you stand in.                                                               |
-| The user a workflow runs as | Matched by email. With no match it is left empty for you to set.                                                                |
-| An auth client              | Left empty. Choose one on the external form or progressive web app.                                                             |
+| The package refers to                                         | What happens on install                                                                                                                                                                                                |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An LLM provider                                               | Matched to a provider with the same handle. With no match, you choose one.                                                                                                                                             |
+| A connector                                                   | Matched by handle. A connector this instance does not have stops the install; add it under **Global Admin › Connectors** first.                                                                                        |
+| A connection                                                  | Installed without its credentials. Enter them after the install.                                                                                                                                                       |
+| A user (an owner, the DPO)                                    | Matched by email. With no account under that email, you stand in.                                                                                                                                                      |
+| The user a workflow runs as                                   | Matched by email. With no match it is left empty for you to set.                                                                                                                                                       |
+| An auth client                                                | Left empty. Choose one on the external form or progressive web app.                                                                                                                                                    |
+| A resource outside the project that a role has permissions on | An application is matched by name; a namespace by slug, and a module, page, chart, field or page layout in it by handle. A permission on one this instance does not have is left out, and the install result names it. |
 
 A package always installs as a **draft**, so nothing goes live until you
 publish it through the project's gates:
