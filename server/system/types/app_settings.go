@@ -177,6 +177,12 @@ type (
 			ReadReceiptsHidden bool `kv:"read-receipts-hidden" json:"readReceiptsHidden"`
 		} `kv:"messaging" json:"messaging"`
 
+		Promotion struct {
+			// Hosts an import may fetch an export link from, as host or
+			// host:port; nothing is fetched while it is empty
+			FetchHosts []string `kv:"fetch-hosts" json:"fetchHosts"`
+		} `kv:"promotion" json:"promotion"`
+
 		SMTP struct {
 			Servers []SmtpServers `json:"-" kv:"servers,final"`
 		} `json:"-" kv:"smtp"`

@@ -52,6 +52,18 @@ type (
 // and the settings that may travel. The part that comes back
 // describes the file.
 func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, w io.Writer) (part bundle.Part, err error) {
+	return exportInstanceFile(ctx, s, dl, svc, nil, w)
+}
+
+// ExportInstanceFileAs is ExportInstanceFile for a caller. One who may not
+// read a namespace, workflow, TAQ, role, application or template the
+// instance holds is refused, and the refusal names each; permissions and
+// settings are left out for one who may not read them.
+func ExportInstanceFileAs(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, access ExportAccess, w io.Writer) (part bundle.Part, err error) {
+	return exportInstanceFile(ctx, s, dl, svc, &access, w)
+}
+
+func exportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, access *ExportAccess, w io.Writer) (part bundle.Part, err error) {
 	part = bundle.Part{Path: InstanceResourcesPart, Kind: bundle.PartResources, Holds: []bundle.Item{}}
 
 	decode := func(f map[string]envoyx.ResourceFilter) (envoyx.NodeSet, error) {
@@ -67,18 +79,30 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 	if err != nil {
 		return
 	}
+	if access != nil {
+		if denied := access.denied(nodes); len(denied) > 0 {
+			return part, fmt.Errorf("you may not export everything this instance holds; reading these is not allowed to you:\n  %s", strings.Join(denied, "\n  "))
+		}
+	}
 	part.Holds = append(part.Holds, holds...)
 	part.Unportable = unportableRefs(nodes)
 
-	settings, err := decode(map[string]envoyx.ResourceFilter{systemTypes.SettingValueResourceType: {}})
-	if err != nil {
-		return
+	var settings envoyx.NodeSet
+	if access == nil || !access.NoSettings {
+		if settings, err = decode(map[string]envoyx.ResourceFilter{systemTypes.SettingValueResourceType: {}}); err != nil {
+			return
+		}
 	}
 	part.Counts = map[string]int{instanceCountSettings: len(settings)}
 
-	rules, err := encodeRbacRules(ctx, s, nodes)
-	if err != nil {
-		return
+	var rules envoyx.NodeSet
+	if access == nil || !access.NoRules {
+		if rules, err = encodeRbacRules(ctx, s, nodes); err != nil {
+			return
+		}
+		if access != nil && access.NoSystemRules {
+			rules = withoutSystemRules(rules)
+		}
 	}
 	translations, err := encodeLocale(ctx, s, nodes)
 	if err != nil {

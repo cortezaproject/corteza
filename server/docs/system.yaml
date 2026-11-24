@@ -69,6 +69,7 @@ tags:
     - name: Service desk
     - name: Project risk frameworks
     - name: Import
+    - name: Export links
     - name: Tenants
     - name: Data migration layer
 paths:
@@ -5894,6 +5895,39 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/export/link:
+        post:
+            operationId: bundleExport.link
+            summary: Write an export as the caller and give a link another instance can fetch it by, once, within 15 minutes; the whole instance (what it holds outside projects and every live project) unless select names what goes in
+            tags:
+                - Export links
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                depth:
+                                    type: string
+                                    description: How much goes in, as the namespace bundle export takes it
+                                select:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: What to export, as the namespace bundle export takes it; the whole instance when empty
+                                without:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: What to leave out even when referred to, as the namespace bundle export takes it
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/expressions/evaluate:
         post:
             operationId: expression.evaluate
@@ -5993,6 +6027,14 @@ paths:
                                 allowUnresolved:
                                     type: boolean
                                     description: Import references neither the import nor this instance holds as they are
+                                diff:
+                                    type: boolean
+                                    description: List with each update the fields it changes, as they are here and as the import writes them
+                                llmProviders:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: An LLM provider of this instance standing in for one the packages name, as the package's ref, = and the provider's handle or ID
                                 nameMatches:
                                     type: array
                                     items:
@@ -6036,6 +6078,14 @@ paths:
                                 allowUnresolved:
                                     type: boolean
                                     description: Import references neither the import nor this instance holds as they are
+                                diff:
+                                    type: boolean
+                                    description: List with each update the fields it changes, as they are here and as the import writes them
+                                llmProviders:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: An LLM provider of this instance standing in for one the packages name, as the package's ref, = and the provider's handle or ID
                                 nameMatches:
                                     type: array
                                     items:
@@ -6047,6 +6097,31 @@ paths:
                                 prune:
                                     type: boolean
                                     description: Remove what the updated namespaces hold beyond the import
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/import/fetch:
+        post:
+            operationId: bundleImport.fetch
+            summary: Fetch an export by the link another instance gave and open an import session on it; only from a host this instance's promotion.fetch-hosts setting names
+            tags:
+                - Import
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                url:
+                                    type: string
+                                    description: The export link, https:// or, for a host named with http://, http://
+                            required:
+                                - url
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

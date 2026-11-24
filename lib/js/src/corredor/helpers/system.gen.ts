@@ -3515,10 +3515,22 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.bundleImportApply(args, extra)
   }
 
+  // Fetch an export by the link another instance gave and open an import session on it; only from a host this instance's promotion.fetch-hosts setting names
+  bundleImportFetch(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.bundleImportFetch(args, extra)
+  }
+
   // Close the import session and delete its upload
   bundleImportDiscard(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'sessionID')
     return this.SystemAPI.bundleImportDiscard(args, extra)
+  }
+
+  // Write an export as the caller and give a link another instance can fetch it by, once, within 15 minutes; the whole instance (what it holds outside projects and every live project) unless select names what goes in
+  bundleExportLink(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.bundleExportLink(args, extra)
   }
 
   // List tenants

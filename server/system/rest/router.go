@@ -20,6 +20,9 @@ func MountRoutes() func(r chi.Router) {
 
 			// A special case that, we do not add this through standard request, handlers & controllers
 			// combo but directly -- we need access to r.Body
+			// an export link is its own credential, given once
+			r.Get(ExportLinkPath, ExportLinkDownload)
+
 			r.Handle(service.SinkBaseURL+"*", &Sink{
 				svc:  service.DefaultSink,
 				sign: auth.DefaultSigner,
@@ -43,6 +46,7 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewApplication(Application{}.New()).MountRoutes(r)
 			handlers.NewAutomationAttachment(AutomationAttachment{}.New()).MountRoutes(r)
 			handlers.NewTemplate(Template{}.New()).MountRoutes(r)
+			handlers.NewBundleExport(BundleExport{}.New()).MountRoutes(r)
 			handlers.NewSettings(Settings{}.New()).MountRoutes(r)
 			handlers.NewStats(Stats{}.New()).MountRoutes(r)
 			r.Group(func(r chi.Router) {

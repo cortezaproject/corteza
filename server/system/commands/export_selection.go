@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -81,6 +82,9 @@ type (
 		// NoSystemRules leaves out the permissions on roles, applications
 		// and templates
 		NoSystemRules bool
+		// NoSettings leaves the settings out of an instance export, for a
+		// caller who may not read them
+		NoSettings bool
 	}
 
 	selection struct {
@@ -291,6 +295,42 @@ func (a ExportAccess) allows(x *selection, n *envoyx.Node) bool {
 		return a.Template == nil || a.Template(r)
 	}
 	return true
+}
+
+// denied names each namespace, workflow, TAQ, role, application and
+// template among the nodes the caller may not read
+func (a ExportAccess) denied(nodes envoyx.NodeSet) (out []string) {
+	for _, n := range nodes {
+		if n.Placeholder {
+			continue
+		}
+		var (
+			ok   = true
+			name string
+		)
+		switch r := n.Resource.(type) {
+		case *composeTypes.Namespace:
+			ok, name = a.Namespace == nil || a.Namespace(r), selectionNamespace+" "+r.Slug
+		case *automationTypes.Workflow:
+			ok, name = a.Workflow == nil || a.Workflow(r), selectionWorkflow+" "+r.Handle
+		case *automationTypes.NgAutomation:
+			ok, name = a.TAQ == nil || a.TAQ(r), selectionTAQ+" "+r.Handle
+		case *systemTypes.Role:
+			ok, name = a.Role == nil || a.Role(r), selectionRole+" "+r.Handle
+		case *systemTypes.Application:
+			ok, name = a.Application == nil || a.Application(r), selectionApplication+" "+r.Name
+		case *systemTypes.Template:
+			ok, name = a.Template == nil || a.Template(r), selectionTemplate+" "+r.Handle
+		}
+		if !ok {
+			if strings.HasSuffix(name, " ") {
+				name += strconv.FormatUint(n.Resource.GetID(), 10)
+			}
+			out = append(out, name)
+		}
+	}
+	sort.Strings(out)
+	return
 }
 
 // withoutSystemRules leaves out the rules on system resources

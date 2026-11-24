@@ -483,7 +483,9 @@
       "bundleImport apply": "bundleImportApply",
       "bundleImport discard": "bundleImportDiscard",
       "chat notifications": "chatNotifications",
-      "chat markUnread": "chatMarkUnread"
+      "chat markUnread": "chatMarkUnread",
+      "bundleImport fetch": "bundleImportFetch",
+      "bundleExport link": "bundleExportLink"
     },
     "compose": {
       "namespace list": "findNamespaces",

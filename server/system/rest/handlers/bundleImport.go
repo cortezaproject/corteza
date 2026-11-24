@@ -22,6 +22,7 @@ type (
 		Upload(context.Context, *request.BundleImportUpload) (interface{}, error)
 		Plan(context.Context, *request.BundleImportPlan) (interface{}, error)
 		Apply(context.Context, *request.BundleImportApply) (interface{}, error)
+		Fetch(context.Context, *request.BundleImportFetch) (interface{}, error)
 		Discard(context.Context, *request.BundleImportDiscard) (interface{}, error)
 	}
 
@@ -30,6 +31,7 @@ type (
 		Upload  func(http.ResponseWriter, *http.Request)
 		Plan    func(http.ResponseWriter, *http.Request)
 		Apply   func(http.ResponseWriter, *http.Request)
+		Fetch   func(http.ResponseWriter, *http.Request)
 		Discard func(http.ResponseWriter, *http.Request)
 	}
 )
@@ -84,6 +86,22 @@ func NewBundleImport(h BundleImportAPI) *BundleImport {
 
 			api.Send(w, r, value)
 		},
+		Fetch: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewBundleImportFetch()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Fetch(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		Discard: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewBundleImportDiscard()
@@ -109,6 +127,7 @@ func (h BundleImport) MountRoutes(r chi.Router, middlewares ...func(http.Handler
 		r.Post("/import/", h.Upload)
 		r.Post("/import/{sessionID}/plan", h.Plan)
 		r.Post("/import/{sessionID}/apply", h.Apply)
+		r.Post("/import/fetch", h.Fetch)
 		r.Delete("/import/{sessionID}", h.Discard)
 	})
 }

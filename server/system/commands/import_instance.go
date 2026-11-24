@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/bundle"
@@ -34,9 +35,18 @@ type (
 		// copy it under a free handle
 		OnExisting string
 
-		// NameMatches and NameMatchesAll are those of the resources' import
+		// NameMatches and NameMatchesAll are those of the resources' import;
+		// they answer for the packages' LLM providers found by name as well,
+		// as llmProvider:<ref>
 		NameMatches    map[string]string
 		NameMatchesAll string
+
+		// LLMProviders stand in, by the ref the packages give them, for
+		// their LLM providers
+		LLMProviders map[uint64]uint64
+
+		// Diff is that of the resources' import
+		Diff bool
 
 		// Envoy overrides how envoy merges, for the older flags
 		Envoy envoyx.EnvoyConfig
@@ -316,6 +326,7 @@ func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal
 		CheckOnly:       checkOnly,
 		NameMatches:     opt.NameMatches,
 		NameMatchesAll:  opt.NameMatchesAll,
+		Diff:            opt.Diff,
 	}
 	in.Envoy = opt.Envoy
 	switch opt.OnExisting {
@@ -384,7 +395,29 @@ func (ex *instanceExport) hasResources() bool {
 }
 
 func (p instanceProject) install(opt InstanceImportOptions) service.ProjectPackageInstall {
-	return service.ProjectPackageInstall{Package: p.pkg, LLMProviders: map[uint64]uint64{}, Owner: opt.Owner, Files: p.files}
+	in := service.ProjectPackageInstall{Package: p.pkg, LLMProviders: map[uint64]uint64{}, ProvidersByName: map[uint64]bool{}, Owner: opt.Owner, Files: p.files}
+	for _, lp := range p.pkg.Requires.LLMProviders {
+		if id := opt.LLMProviders[lp.Ref]; id != 0 {
+			in.LLMProviders[lp.Ref] = id
+			continue
+		}
+		choice, ok := opt.NameMatches[LLMProviderRef(lp.Ref)]
+		if !ok {
+			choice = opt.NameMatchesAll
+		}
+		switch choice {
+		case NameMatchUpdate:
+			in.ProvidersByName[lp.Ref] = true
+		case NameMatchSkip:
+			in.ProvidersByName[lp.Ref] = false
+		}
+	}
+	return in
+}
+
+// LLMProviderRef is how an answer names a package's LLM provider
+func LLMProviderRef(ref uint64) string {
+	return "llmProvider:" + strconv.FormatUint(ref, 10)
 }
 
 // handle names the project of the part for a person

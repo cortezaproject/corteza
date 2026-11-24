@@ -132,6 +132,11 @@ type (
 		// The package's LLM providers, by ref, as providers of this instance
 		LLMProviders map[uint64]uint64
 
+		// ProvidersByName answers, by ref, for a provider without a handle
+		// found here by its name alone: true uses it, false leaves it to be
+		// chosen. One without an answer refuses the install.
+		ProvidersByName map[uint64]bool
+
 		// Who owns a project of its own and stands in for the users this
 		// instance does not have; whoever installs when zero
 		Owner uint64
@@ -165,6 +170,10 @@ type (
 	ProjectPackageProviderNeed struct {
 		ProjectPackageProvider
 		ResolvedID uint64 `json:"resolvedID,string"`
+
+		// MatchedID is the provider without a handle found here by its name
+		// alone, which the install uses only when told to
+		MatchedID uint64 `json:"matchedID,string,omitempty"`
 	}
 
 	ProjectPackageConnectorNeed struct {
@@ -454,6 +463,10 @@ type packageResolved struct {
 
 	// The package's refs as IDs of this instance
 	users, providers, connectors map[uint64]uint64
+
+	// leftByName are the providers found by name the install was told not
+	// to use
+	leftByName map[uint64]bool
 }
 
 func packageNotFound(err error) bool {
@@ -466,6 +479,12 @@ func resolvePackage(ctx context.Context, s store.Storer, in ProjectPackageInstal
 	r.users = make(map[uint64]uint64, len(req.Users))
 	r.providers = make(map[uint64]uint64, len(req.LLMProviders))
 	r.connectors = make(map[uint64]uint64, len(req.Connectors))
+	r.leftByName = map[uint64]bool{}
+	for ref, use := range in.ProvidersByName {
+		if !use {
+			r.leftByName[ref] = true
+		}
+	}
 
 	r.needs = ProjectPackageNeeds{
 		LLMProviders: []ProjectPackageProviderNeed{},
@@ -516,6 +535,13 @@ func resolvePackage(ctx context.Context, s store.Storer, in ProjectPackageInstal
 			} else if e != nil && !packageNotFound(e) {
 				return r, e
 			}
+		} else if strings.TrimSpace(lp.Name) != "" {
+			if need.MatchedID, err = llmProviderByName(ctx, s, lp.Name); err != nil {
+				return
+			}
+			if need.MatchedID != 0 && in.ProvidersByName[lp.Ref] {
+				need.ResolvedID = need.MatchedID
+			}
 		}
 		r.providers[lp.Ref] = need.ResolvedID
 		r.needs.LLMProviders = append(r.needs.LLMProviders, need)
@@ -540,9 +566,13 @@ func resolvePackage(ctx context.Context, s store.Storer, in ProjectPackageInstal
 
 // missing lists what has to be supplied before the package can be installed.
 func (r packageResolved) missing() error {
-	var providers, connectors []string
+	var providers, byName, connectors []string
 	for _, lp := range r.needs.LLMProviders {
-		if lp.ResolvedID == 0 {
+		switch {
+		case lp.ResolvedID != 0:
+		case lp.MatchedID != 0 && !r.leftByName[lp.Ref]:
+			byName = append(byName, fmt.Sprintf("%q (llmProvider:%d)", lp.Name, lp.Ref))
+		default:
 			providers = append(providers, fmt.Sprintf("%q (%s)", lp.Name, lp.Handle))
 		}
 	}
@@ -553,6 +583,9 @@ func (r packageResolved) missing() error {
 	}
 
 	var parts []string
+	if len(byName) > 0 {
+		parts = append(parts, "LLM providers without a handle found here by name alone, to be confirmed or given a stand-in: "+strings.Join(byName, ", "))
+	}
 	if len(providers) > 0 {
 		parts = append(parts, "LLM providers with no provider of the same handle here, to be chosen: "+strings.Join(providers, ", "))
 	}
@@ -998,4 +1031,24 @@ func kindOf[T any](
 			return nil
 		},
 	}
+}
+
+// llmProviderByName is the one active provider of no project with the name;
+// zero when there is none, or more than one
+func llmProviderByName(ctx context.Context, s store.Storer, name string) (uint64, error) {
+	set, _, err := store.SearchLlmProviders(ctx, s, types.LlmProviderFilter{})
+	if err != nil {
+		return 0, err
+	}
+	var found uint64
+	for _, lp := range set {
+		if lp.DeletedAt != nil || lp.ProjectID != 0 || !strings.EqualFold(strings.TrimSpace(lp.Meta.Short), strings.TrimSpace(name)) {
+			continue
+		}
+		if found != 0 {
+			return 0, nil
+		}
+		found = lp.ID
+	}
+	return found, nil
 }

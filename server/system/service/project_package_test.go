@@ -1073,3 +1073,48 @@ func TestProjectPackage_LeavesStepCredentials(t *testing.T) {
 		require.Nil(t, taq)
 	})
 }
+
+func TestProjectPackage_ProviderWithoutAHandleIsFoundByNameAndAskedAbout(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	_, doc := seedPackageSource(t, s)
+
+	target, ts := newPackageTargetService(t)
+	seedPackageTarget(t, ts, doc)
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+	pkg.Requires.LLMProviders[0].Handle = ""
+	ref := pkg.Requires.LLMProviders[0].Ref
+
+	here := &types.LlmProvider{ID: nextID(), Handle: "house-model", Provider: "anthropic", Status: "active", CreatedAt: *now()}
+	here.Meta.Short = " package MODEL"
+	require.NoError(t, store.CreateLlmProvider(ctx, ts, here))
+
+	check, err := target.CheckPackage(ctx, ProjectPackageInstall{Package: pkg})
+	require.NoError(t, err)
+	require.Equal(t, here.ID, check.Requires.LLMProviders[0].MatchedID, "the one provider of that name is found")
+	require.Zero(t, check.Requires.LLMProviders[0].ResolvedID, "and not used without an answer")
+
+	installer := a.SetIdentityToContext(ctx, a.Authenticated(nextID()))
+	_, err = target.InstallPackage(installer, ProjectPackageInstall{Package: pkg})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), `found here by name alone, to be confirmed or given a stand-in: "Package model" (llmProvider:`+strconv.FormatUint(ref, 10)+`)`)
+
+	_, err = target.InstallPackage(installer, ProjectPackageInstall{Package: pkg, ProvidersByName: map[uint64]bool{ref: false}})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), `to be chosen: "Package model"`, "a provider left is one to choose")
+
+	res, err := target.InstallPackage(installer, ProjectPackageInstall{Package: pkg, ProvidersByName: map[uint64]bool{ref: true}})
+	require.NoError(t, err)
+	agents, _, err := store.SearchAgents(ctx, ts, types.AgentFilter{ProjectID: res.Project.ID})
+	require.NoError(t, err)
+	require.Equal(t, here.ID, agents[0].Execution.Model.LLMProviderID)
+
+	// a name two providers share finds neither
+	twin := &types.LlmProvider{ID: nextID(), Handle: "house-model-2", Provider: "anthropic", Status: "active", CreatedAt: *now()}
+	twin.Meta.Short = "Package model"
+	require.NoError(t, store.CreateLlmProvider(ctx, ts, twin))
+	check, err = target.CheckPackage(ctx, ProjectPackageInstall{Package: pkg})
+	require.NoError(t, err)
+	require.Zero(t, check.Requires.LLMProviders[0].MatchedID)
+}

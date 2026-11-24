@@ -65,6 +65,16 @@ type (
 		//
 		// What happens to each resource found here by its name alone, as its plan line's ref, = and update or skip; an apply that leaves one unanswered is refused
 		NameMatches []string
+
+		// LlmProviders POST parameter
+		//
+		// An LLM provider of this instance standing in for one the packages name, as the package's ref, = and the provider's handle or ID
+		LlmProviders []string
+
+		// Diff POST parameter
+		//
+		// List with each update the fields it changes, as they are here and as the import writes them
+		Diff bool
 	}
 
 	BundleImportApply struct {
@@ -92,6 +102,23 @@ type (
 		//
 		// What happens to each resource found here by its name alone, as its plan line's ref, = and update or skip; an apply that leaves one unanswered is refused
 		NameMatches []string
+
+		// LlmProviders POST parameter
+		//
+		// An LLM provider of this instance standing in for one the packages name, as the package's ref, = and the provider's handle or ID
+		LlmProviders []string
+
+		// Diff POST parameter
+		//
+		// List with each update the fields it changes, as they are here and as the import writes them
+		Diff bool
+	}
+
+	BundleImportFetch struct {
+		// Url POST parameter
+		//
+		// The export link, https:// or, for a host named with http://, http://
+		Url string
 	}
 
 	BundleImportDiscard struct {
@@ -173,6 +200,8 @@ func (r BundleImportPlan) Auditable() map[string]interface{} {
 		"prune":           r.Prune,
 		"allowUnresolved": r.AllowUnresolved,
 		"nameMatches":     r.NameMatches,
+		"llmProviders":    r.LlmProviders,
+		"diff":            r.Diff,
 	}
 }
 
@@ -199,6 +228,16 @@ func (r BundleImportPlan) GetAllowUnresolved() bool {
 // Auditable returns all auditable/loggable parameters
 func (r BundleImportPlan) GetNameMatches() []string {
 	return r.NameMatches
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportPlan) GetLlmProviders() []string {
+	return r.LlmProviders
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportPlan) GetDiff() bool {
+	return r.Diff
 }
 
 // Fill processes request and fills internal variables
@@ -243,6 +282,12 @@ func (r *BundleImportPlan) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["diff"]; ok && len(val) > 0 {
+				r.Diff, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -280,6 +325,20 @@ func (r *BundleImportPlan) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		//if val, ok := req.Form["llmProviders[]"]; ok && len(val) > 0  {
+		//    r.LlmProviders, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		if val, ok := req.Form["diff"]; ok && len(val) > 0 {
+			r.Diff, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -310,6 +369,8 @@ func (r BundleImportApply) Auditable() map[string]interface{} {
 		"prune":           r.Prune,
 		"allowUnresolved": r.AllowUnresolved,
 		"nameMatches":     r.NameMatches,
+		"llmProviders":    r.LlmProviders,
+		"diff":            r.Diff,
 	}
 }
 
@@ -336,6 +397,16 @@ func (r BundleImportApply) GetAllowUnresolved() bool {
 // Auditable returns all auditable/loggable parameters
 func (r BundleImportApply) GetNameMatches() []string {
 	return r.NameMatches
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportApply) GetLlmProviders() []string {
+	return r.LlmProviders
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportApply) GetDiff() bool {
+	return r.Diff
 }
 
 // Fill processes request and fills internal variables
@@ -380,6 +451,12 @@ func (r *BundleImportApply) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["diff"]; ok && len(val) > 0 {
+				r.Diff, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -417,6 +494,20 @@ func (r *BundleImportApply) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		//if val, ok := req.Form["llmProviders[]"]; ok && len(val) > 0  {
+		//    r.LlmProviders, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		if val, ok := req.Form["diff"]; ok && len(val) > 0 {
+			r.Diff, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -429,6 +520,71 @@ func (r *BundleImportApply) Fill(req *http.Request) (err error) {
 			return err
 		}
 
+	}
+
+	return err
+}
+
+// NewBundleImportFetch request
+func NewBundleImportFetch() *BundleImportFetch {
+	return &BundleImportFetch{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportFetch) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"url": r.Url,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportFetch) GetUrl() string {
+	return r.Url
+}
+
+// Fill processes request and fills internal variables
+func (r *BundleImportFetch) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["url"]; ok && len(val) > 0 {
+				r.Url, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["url"]; ok && len(val) > 0 {
+			r.Url, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	return err

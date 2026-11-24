@@ -63,6 +63,11 @@ type (
 		NameMatches    map[string]string
 		NameMatchesAll string
 
+		// Diff adds to each update the fields it changes. A plan gets them
+		// only on a store with transactions, where the check writes
+		// everything and rolls it back; elsewhere it is refused.
+		Diff bool
+
 		// CheckOnly writes nothing and reports the leftovers. On a store
 		// with transactions the whole import runs and is rolled back, so
 		// what would refuse it refuses the check; on one without, it stops
@@ -106,6 +111,13 @@ type (
 		Ref           string         `json:"ref,omitempty"`
 		Choice        string         `json:"choice,omitempty"`
 		Matched       *ImportMatched `json:"matched,omitempty"`
+
+		// Changes are the fields an update changes, when the import was
+		// asked for them
+		Changes []ImportChange `json:"changes,omitempty"`
+
+		// stored is the ID the resource has here
+		stored uint64
 	}
 
 	// ImportMatched is the stored resource a plan line found by its name
@@ -229,6 +241,9 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		// there stops before the first one
 		rollsBack = opt.CheckOnly && transactional(ctx, s)
 	)
+	if opt.CheckOnly && opt.Diff && !rollsBack {
+		return report, errPlanDiff
+	}
 	err = store.Tx(ctx, s, func(ctx context.Context, s store.Storer) (err error) {
 		ep.Params["storer"] = s
 		if err = svc.Prepare(ctx, ep, gg); err != nil {
@@ -262,6 +277,12 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 				return
 			}
 		}
+		var before importStates
+		if opt.Diff {
+			if before, err = snapshotUpdates(ctx, s, report.Items); err != nil {
+				return
+			}
+		}
 		if opt.CheckOnly && !rollsBack {
 			checked = true
 			return errCheckOnly
@@ -271,6 +292,11 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		}
 		if err = workflows.ReplaceTriggers(ctx, s, false); err != nil {
 			return
+		}
+		if opt.Diff {
+			if err = addChanges(ctx, s, report.Items, before); err != nil {
+				return
+			}
 		}
 		if opt.CheckOnly {
 			// everything was written, so every refusal an import can meet
@@ -323,6 +349,10 @@ func transactional(ctx context.Context, s store.Storer) (yes bool) {
 	})
 	return
 }
+
+// errPlanDiff refuses a plan asked for its changes on a store that cannot
+// undo a write
+var errPlanDiff = fmt.Errorf("this database cannot undo a trial import, so a plan cannot list the fields an update changes; plan without them")
 
 // errCheckOnly rolls back the transaction of an import that only checks
 var errCheckOnly = fmt.Errorf("import checked, nothing written")
@@ -460,6 +490,7 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, refs m
 			continue
 		}
 
+		it.stored = id
 		switch {
 		case found == store.ErrNotFound:
 			it.Action = ImportActionCreate
@@ -507,7 +538,7 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, refs m
 		ImportActionSkip:   wf.Skipped,
 	} {
 		for _, w := range set {
-			it := ImportItem{Kind: selectionWorkflow, Handle: w.Handle, Name: w.Name, Action: action}
+			it := ImportItem{Kind: selectionWorkflow, Handle: w.Handle, Name: w.Name, Action: action, stored: w.WorkflowID}
 			if w.CopyOf != "" {
 				it.Reason = "next to " + w.CopyOf
 			}
@@ -516,7 +547,7 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, refs m
 	}
 
 	for _, a := range taqs {
-		it := ImportItem{Kind: selectionTAQ, Handle: a.Handle, Name: a.Name, Action: a.Action}
+		it := ImportItem{Kind: selectionTAQ, Handle: a.Handle, Name: a.Name, Action: a.Action, stored: a.ID}
 		if it.Handle == "" {
 			it.Handle = strconv.FormatUint(a.ID, 10)
 		}

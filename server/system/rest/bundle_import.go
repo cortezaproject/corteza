@@ -3,8 +3,11 @@ package rest
 import (
 	"context"
 	"io"
+	"mime"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +27,7 @@ import (
 	"github.com/crusttech/human/server/system/commands"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
+	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
 )
 
@@ -121,7 +125,47 @@ func (ctrl *BundleImport) Upload(ctx context.Context, r *request.BundleImportUpl
 		return nil, err
 	}
 	defer src.Close()
+	return openBundleImportSession(ctx, filepath.Base(r.Upload.Filename), ext, src)
+}
 
+// Fetch opens an import session on an export link of another instance
+func (ctrl *BundleImport) Fetch(ctx context.Context, r *request.BundleImportFetch) (interface{}, error) {
+	if err := signedInTo(ctx, scope.CapWrite); err != nil {
+		return nil, err
+	}
+	u, err := fetchableExportLink(r.Url, service.CurrentSettings.Promotion.FetchHosts)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	rsp, err := exportLinkClient.Do(req)
+	if err != nil {
+		return nil, errors.InvalidData("could not fetch the export from %s: %s", u.Host, err.Error())
+	}
+	defer rsp.Body.Close()
+	if rsp.StatusCode != http.StatusOK {
+		msg, _ := io.ReadAll(io.LimitReader(rsp.Body, 512))
+		return nil, errors.InvalidData("%s answered %d: %s", u.Host, rsp.StatusCode, strings.TrimSpace(string(msg)))
+	}
+
+	name := "export.zip"
+	if _, params, err := mime.ParseMediaType(rsp.Header.Get("Content-Disposition")); err == nil && params["filename"] != "" {
+		name = filepath.Base(params["filename"])
+	}
+	ext := strings.ToLower(filepath.Ext(name))
+	if !bundleImportExts[ext] {
+		return nil, errors.InvalidData("%s gave %s, which is not an export", u.Host, name)
+	}
+	return openBundleImportSession(ctx, name, ext, &limitedBody{r: io.LimitReader(rsp.Body, exportLinkMaxSize+1)})
+}
+
+// openBundleImportSession keeps what is to be imported and opens a session
+// on it
+func openBundleImportSession(ctx context.Context, name, ext string, src io.Reader) (interface{}, error) {
 	dir, err := os.MkdirTemp("", "human-import-session-")
 	if err != nil {
 		return nil, err
@@ -131,7 +175,7 @@ func (ctrl *BundleImport) Upload(ctx context.Context, r *request.BundleImportUpl
 		userID:  auth.GetIdentityFromContext(ctx).Identity(),
 		dir:     dir,
 		path:    filepath.Join(dir, "upload"+ext),
-		name:    filepath.Base(r.Upload.Filename),
+		name:    name,
 		created: time.Now(),
 	}
 
@@ -182,7 +226,11 @@ func (ctrl *BundleImport) Plan(ctx context.Context, r *request.BundleImportPlan)
 	}
 	defer ex.Close()
 
-	plan, err := ex.Plan(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerPromoter{}, bundleImportOptions(r.OnExisting, r.Prune, r.AllowUnresolved, r.NameMatches))
+	opt, err := bundleImportOptions(ctx, r.OnExisting, r.Prune, r.AllowUnresolved, r.Diff, r.NameMatches, r.LlmProviders)
+	if err != nil {
+		return nil, err
+	}
+	plan, err := ex.Plan(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerPromoter{}, opt)
 	if err != nil {
 		return nil, err
 	}
@@ -230,7 +278,11 @@ func (ctrl *BundleImport) Apply(ctx context.Context, r *request.BundleImportAppl
 	}
 	defer ex.Close()
 
-	res, err := ex.Run(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerPromoter{}, bundleImportOptions(r.OnExisting, r.Prune, r.AllowUnresolved, r.NameMatches))
+	opt, err := bundleImportOptions(ctx, r.OnExisting, r.Prune, r.AllowUnresolved, r.Diff, r.NameMatches, r.LlmProviders)
+	if err != nil {
+		return nil, err
+	}
+	res, err := ex.Run(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerPromoter{}, opt)
 	if err != nil {
 		return nil, errors.InvalidData("%s", ses.worded(err.Error()))
 	}
@@ -276,13 +328,15 @@ func (ctrl *BundleImport) Discard(ctx context.Context, r *request.BundleImportDi
 
 // bundleImportOptions are the choices of a plan or an apply, with the
 // caller's rights held on every resource
-func bundleImportOptions(onExisting string, prune, allowUnresolved bool, nameMatches []string) commands.InstanceImportOptions {
+func bundleImportOptions(ctx context.Context, onExisting string, prune, allowUnresolved, diff bool, nameMatches, llmProviders []string) (commands.InstanceImportOptions, error) {
 	opt := commands.InstanceImportOptions{
 		OnExisting:      onExisting,
 		Prune:           prune,
 		AllowUnresolved: allowUnresolved,
+		Diff:            diff,
 		Authorize:       composeService.DefaultNamespace.AuthorizeImport,
 		NameMatches:     make(map[string]string, len(nameMatches)),
+		LLMProviders:    make(map[uint64]uint64, len(llmProviders)),
 	}
 	// each is a plan line's ref, = and the answer
 	for _, m := range nameMatches {
@@ -290,7 +344,43 @@ func bundleImportOptions(onExisting string, prune, allowUnresolved bool, nameMat
 			opt.NameMatches[m[:i]] = m[i+1:]
 		}
 	}
-	return opt
+	// each is a package's ref, = and a provider of this instance
+	for _, p := range llmProviders {
+		ref, here, _ := strings.Cut(p, "=")
+		r, err := strconv.ParseUint(strings.TrimPrefix(strings.TrimSpace(ref), "llmProvider:"), 10, 64)
+		if err != nil || here == "" {
+			return opt, errors.InvalidData("%q names no stand-in: write it as the package's ref, = and a provider's handle or ID", p)
+		}
+		lp, err := llmProviderHere(ctx, strings.TrimSpace(here))
+		if err != nil {
+			return opt, err
+		}
+		opt.LLMProviders[r] = lp.ID
+	}
+	return opt, nil
+}
+
+// llmProviderHere is an active provider of this instance outside projects,
+// by its ID or handle
+func llmProviderHere(ctx context.Context, ref string) (lp *types.LlmProvider, err error) {
+	if n, e := strconv.ParseUint(ref, 10, 64); e == nil {
+		lp, err = store.LookupLlmProviderByID(ctx, service.DefaultStore, n)
+	} else {
+		lp, err = store.LookupLlmProviderByHandle(ctx, service.DefaultStore, ref)
+	}
+	if errors.IsNotFound(err) || (err == nil && (lp.DeletedAt != nil || lp.ProjectID != 0)) {
+		return nil, errors.InvalidData("no LLM provider %q here to stand in", ref)
+	}
+	return lp, err
+}
+
+// signedInTo refuses a caller who is not signed in, or whose token does not
+// allow the capability
+func signedInTo(ctx context.Context, c scope.Capability) error {
+	if !auth.GetIdentityFromContext(ctx).Valid() {
+		return errors.Unauthorized("sign in first")
+	}
+	return scope.RequireCapability(ctx, c)
 }
 
 // bundleImportSessionOf is the caller's own session

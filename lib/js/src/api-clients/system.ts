@@ -20397,7 +20397,8 @@ export default class System {
 
   // Report what the import session would do to each namespace, module, page, chart, workflow and project, and why it would be refused; writes nothing
   async bundleImportPlan(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { sessionID, onExisting, prune, allowUnresolved, nameMatches } = (a as KV) || {}
+    const { sessionID, onExisting, prune, allowUnresolved, nameMatches, llmProviders, diff } =
+      (a as KV) || {}
     if (!sessionID) {
       throw Error('field sessionID is empty')
     }
@@ -20413,6 +20414,8 @@ export default class System {
       prune,
       allowUnresolved,
       nameMatches,
+      llmProviders,
+      diff,
     }
     return this.api()
       .request(cfg)
@@ -20441,7 +20444,8 @@ export default class System {
 
   // Run the import session; everything is checked first and nothing is written when anything refuses
   async bundleImportApply(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { sessionID, onExisting, prune, allowUnresolved, nameMatches } = (a as KV) || {}
+    const { sessionID, onExisting, prune, allowUnresolved, nameMatches, llmProviders, diff } =
+      (a as KV) || {}
     if (!sessionID) {
       throw Error('field sessionID is empty')
     }
@@ -20457,6 +20461,8 @@ export default class System {
       prune,
       allowUnresolved,
       nameMatches,
+      llmProviders,
+      diff,
     }
     return this.api()
       .request(cfg)
@@ -20481,6 +20487,44 @@ export default class System {
   bundleImportApplyEndpoint(a: KV): string {
     const { sessionID } = a || {}
     return `/import/${sessionID}/apply`
+  }
+
+  // Fetch an export by the link another instance gave and open an import session on it; only from a host this instance&#x27;s promotion.fetch-hosts setting names
+  async bundleImportFetch(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { url } = (a as KV) || {}
+    if (!url) {
+      throw Error('field url is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.bundleImportFetchEndpoint(),
+    }
+    cfg.data = {
+      url,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  bundleImportFetchCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.bundleImportFetch(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  bundleImportFetchEndpoint(): string {
+    return '/import/fetch'
   }
 
   // Close the import session and delete its upload
@@ -20520,6 +20564,43 @@ export default class System {
   bundleImportDiscardEndpoint(a: KV): string {
     const { sessionID } = a || {}
     return `/import/${sessionID}`
+  }
+
+  // Write an export as the caller and give a link another instance can fetch it by, once, within 15 minutes; the whole instance (what it holds outside projects and every live project) unless select names what goes in
+  async bundleExportLink(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { select, depth, without } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.bundleExportLinkEndpoint(),
+    }
+    cfg.data = {
+      select,
+      depth,
+      without,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  bundleExportLinkCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.bundleExportLink(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  bundleExportLinkEndpoint(): string {
+    return '/export/link'
   }
 
   // List tenants

@@ -7903,6 +7903,8 @@ endpoints:
             - { type: bool, name: prune, title: 'Remove what the updated namespaces hold beyond the import' }
             - { type: bool, name: allowUnresolved, title: 'Import references neither the import nor this instance holds as they are' }
             - { type: '[]string', name: nameMatches, title: 'What happens to each resource found here by its name alone, as its plan line''s ref, = and update or skip; an apply that leaves one unanswered is refused' }
+            - { type: '[]string', name: llmProviders, title: 'An LLM provider of this instance standing in for one the packages name, as the package''s ref, = and the provider''s handle or ID' }
+            - { type: bool, name: diff, title: 'List with each update the fields it changes, as they are here and as the import writes them' }
       - name: apply
         method: POST
         title: Run the import session; everything is checked first and nothing is written when anything refuses
@@ -7915,6 +7917,15 @@ endpoints:
             - { type: bool, name: prune, title: 'Remove what the updated namespaces hold beyond the import' }
             - { type: bool, name: allowUnresolved, title: 'Import references neither the import nor this instance holds as they are' }
             - { type: '[]string', name: nameMatches, title: 'What happens to each resource found here by its name alone, as its plan line''s ref, = and update or skip; an apply that leaves one unanswered is refused' }
+            - { type: '[]string', name: llmProviders, title: 'An LLM provider of this instance standing in for one the packages name, as the package''s ref, = and the provider''s handle or ID' }
+            - { type: bool, name: diff, title: 'List with each update the fields it changes, as they are here and as the import writes them' }
+      - name: fetch
+        method: POST
+        title: Fetch an export by the link another instance gave and open an import session on it; only from a host this instance's promotion.fetch-hosts setting names
+        path: '/fetch'
+        parameters:
+          post:
+            - { type: string, name: url, required: true, title: 'The export link, https:// or, for a host named with http://, http://' }
       - name: discard
         method: DELETE
         title: Close the import session and delete its upload
@@ -7922,6 +7933,20 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: sessionID, required: true, title: Import session ID }
+  - title: Export links
+    path: '/export'
+    entrypoint: bundleExport
+    authentication: []
+    apis:
+      - name: link
+        method: POST
+        title: Write an export as the caller and give a link another instance can fetch it by, once, within 15 minutes; the whole instance (what it holds outside projects and every live project) unless select names what goes in
+        path: '/link'
+        parameters:
+          post:
+            - { type: '[]string', name: select, title: 'What to export, as the namespace bundle export takes it; the whole instance when empty' }
+            - { type: string, name: depth, title: 'How much goes in, as the namespace bundle export takes it' }
+            - { type: '[]string', name: without, title: 'What to leave out even when referred to, as the namespace bundle export takes it' }
   - title: Tenants
     path: '/tenants'
     entrypoint: tenant
