@@ -14,6 +14,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 // `expect` from here instead of from @playwright/test.
 
 export const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
+// Browser launch arguments for a spec that needs its own: the run mode's
+// arguments come first, since `launchOptions` in a spec replaces the config's.
+export const browserArgs = (...own: string[]): string[] => [
+  ...JSON.parse(process.env.E2E_BROWSER_ARGS || '[]'),
+  ...own,
+]
+
 // The e2e administrator's sign-in, one login session per worker of one run:
 // contexts of one session that sign in at the same moment break each other.
 export const STORAGE_STATE = `e2e/.auth/${process.ppid}-${process.env.TEST_PARALLEL_INDEX || 0}.json`

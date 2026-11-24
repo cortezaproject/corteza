@@ -52,9 +52,9 @@
       "t": "2026-11-23"
     },
     "client/web/unify/e2e/fixtures.ts": {
-      "h": "4f50c6729411",
+      "h": "40107e8f34a1",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/admin/admin-nav.spec.ts": {
       "h": "6ef4fdbbc84c",
@@ -207,9 +207,9 @@
       "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/compose/file-webcam.spec.ts": {
-      "h": "f1fa5db21b4f",
+      "h": "d0e0e9278985",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-10"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/compose/live-change.spec.ts": {
       "h": "04dcc232e86d",
@@ -432,7 +432,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/playwright.config.ts": {
-      "h": "d6ed0f82c827",
+      "h": "f482df5a7f46",
       "doc": "client/web/unify/unify.intent.md",
       "t": "2026-11-24"
     },

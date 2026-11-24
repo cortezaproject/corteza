@@ -35,11 +35,15 @@ const ALONE = [/admin\/event-log-chain\.spec\.ts/, /compose\/namespace-import\.s
 // the rest of the suite.
 const MESSAGING = /sections\/messaging\//
 
+// The browser arguments of this run's mode, which a spec passing arguments of
+// its own must keep (`browserArgs` in e2e/fixtures.ts).
+process.env.E2E_BROWSER_ARGS = JSON.stringify(
+  built ? [`--host-rules=MAP ${dev.host} ${dev.hostname}:${buildPort}`] : [],
+)
+
 const chromium = {
   ...devices['Desktop Chrome'],
-  launchOptions: built
-    ? { args: [`--host-rules=MAP ${dev.host} ${dev.hostname}:${buildPort}`] }
-    : undefined,
+  launchOptions: { args: JSON.parse(process.env.E2E_BROWSER_ARGS) },
 }
 
 export default defineConfig({
