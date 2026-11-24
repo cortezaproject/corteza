@@ -49,6 +49,22 @@
         data-label-form-icons
       >
         <button
+          type="button"
+          :aria-pressed="!modelValue.icon"
+          :aria-label="t('general.resourceLabels.form.noIcon')"
+          :title="t('general.resourceLabels.form.noIcon')"
+          class="h-8 rounded-md border border-dashed flex items-center justify-center focus-visible:outline-2"
+          :class="
+            !modelValue.icon
+              ? 'border-primary bg-emphasis text-color'
+              : 'border-surface text-muted-color hover:text-color'
+          "
+          data-icon-option="none"
+          @click="patch({ icon: '' })"
+        >
+          <i class="pi pi-ban" aria-hidden="true" />
+        </button>
+        <button
           v-for="i in LABEL_ICONS"
           :key="i"
           type="button"
@@ -89,8 +105,8 @@ import CLabel from './CLabel.vue'
 import { tile } from '../../utils/hues'
 import { LABEL_HUES, LABEL_ICONS } from './labels'
 
-// The fields of a label: its name, one of the label hues and an icon, with
-// the pill it makes. The parent saves it; Enter in the name asks it to.
+// The fields of a label: its name, one of the label hues and an icon or none,
+// with the pill it makes. The parent saves it; Enter in the name asks it to.
 // `compact` scrolls the icons in a short box, for a narrow popover; a
 // dialog shows them all.
 defineOptions({ name: 'CLabelForm' })

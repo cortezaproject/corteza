@@ -123,7 +123,7 @@ import { useI18n } from 'vue-i18n'
 import CLabel from '../label/CLabel.vue'
 import CLabelForm, { type LabelDraft } from '../label/CLabelForm.vue'
 import { useLabelCatalogue } from '../../composables/useLabelCatalogue'
-import { LABEL_HUE_DEFAULT, LABEL_ICON_DEFAULT } from '../label/labels'
+import { LABEL_HUE_DEFAULT } from '../label/labels'
 
 // The labels a resource carries, edited as pills: remove one with its ×, add
 // one from the catalogue through "Add label", or create one there. Only
@@ -154,7 +154,7 @@ const error = ref('')
 const draft = ref<LabelDraft>(blankDraft())
 
 function blankDraft(name = ''): LabelDraft {
-  return { name, color: LABEL_HUE_DEFAULT, icon: LABEL_ICON_DEFAULT }
+  return { name, color: LABEL_HUE_DEFAULT, icon: '' }
 }
 
 const current = computed(() => props.modelValue || {})

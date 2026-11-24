@@ -78,7 +78,7 @@ describe('CInputLabel', () => {
     await flushPromises()
 
     expect($SystemAPI.labelDefinitionCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Onboarding', color: 'teal', icon: 'pi pi-tag' }),
+      expect.objectContaining({ name: 'Onboarding', color: 'teal', icon: '' }),
     )
     expect(lastModel(w)).toEqual({ onboarding: '' })
   })

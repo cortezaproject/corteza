@@ -502,6 +502,7 @@ resourceLabels:
     icon: Icon
     name: Name
     namePlaceholder: Label name
+    noIcon: No icon, the name alone
     nameRequired: Give the label a name.
     preview: Preview
   hues:

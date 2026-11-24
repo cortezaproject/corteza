@@ -226,7 +226,7 @@ function actionItems(d) {
 // Create and edit
 const formVisible = ref(false)
 const editing = ref(null)
-const draft = ref({ name: '', color: LABEL.hue, icon: LABEL.icon })
+const draft = ref({ name: '', color: LABEL.hue, icon: '' })
 const formError = ref('')
 const saving = ref(false)
 
@@ -234,7 +234,7 @@ function openForm(d = null) {
   editing.value = d
   draft.value = d
     ? { name: d.name, color: d.color, icon: d.icon }
-    : { name: '', color: LABEL.hue, icon: LABEL.icon }
+    : { name: '', color: LABEL.hue, icon: '' }
   formError.value = ''
   formVisible.value = true
 }

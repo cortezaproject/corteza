@@ -1057,7 +1057,7 @@ labels:
     createLabel: New label
     deleteConfirm: Delete this label? Resources keep its key, but the label is no longer shown on them or offered in pickers.
     deleted: Label deleted
-    description: Labels group resources across the console. Each has a name, a colour and an icon; global labels apply everywhere, a project's labels only inside that project.
+    description: Labels group resources across the console. Each has a name and a colour, and can have an icon; global labels apply everywhere, a project's labels only inside that project.
     filterForm:
       query:
         placeholder: Search for labels

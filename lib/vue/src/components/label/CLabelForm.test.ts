@@ -20,3 +20,25 @@ describe('CLabelForm', () => {
     expect(icons(true).classes()).toEqual(expect.arrayContaining(['max-h-32', 'overflow-y-auto']))
   })
 })
+
+describe('CLabelForm icon choice', () => {
+  const form = (icon: string) =>
+    mount(CLabelForm, { props: { modelValue: { name: 'Urgent', color: 'gray', icon } } })
+
+  it('offers no icon first, picked while the label has none', () => {
+    const w = form('')
+    const first = w.find('[data-label-form-icons] button')
+    expect(first.attributes('data-icon-option')).toBe('none')
+    expect(first.attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-icon-option="pi pi-tag"]').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('takes a picked icon off when no icon is clicked', async () => {
+    const w = form('pi pi-flag')
+    expect(w.find('[data-icon-option="none"]').attributes('aria-pressed')).toBe('false')
+    await w.find('[data-icon-option="none"]').trigger('click')
+    expect(w.emitted('update:modelValue')?.at(-1)).toEqual([
+      { name: 'Urgent', color: 'gray', icon: '' },
+    ])
+  })
+})

@@ -6,9 +6,8 @@ import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 // same list (system/types/label_definition.go).
 export const LABEL_HUES: HueName[] = HUE_NAMES
 
-// A label that picked no colour or icon wears the label kind's.
+// A label that picked no colour wears the label kind's.
 export const LABEL_HUE_DEFAULT: HueName = RESOURCE_KINDS['system:label-definition'].hue
-export const LABEL_ICON_DEFAULT = RESOURCE_KINDS['system:label-definition'].icon
 
 // The PrimeIcons a label can wear.
 export const LABEL_ICONS = [

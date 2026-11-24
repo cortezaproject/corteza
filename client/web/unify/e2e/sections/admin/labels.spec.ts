@@ -77,6 +77,11 @@ test.describe.serial('labels', () => {
     await byTestId(page, 'label-create').click()
 
     await page.locator('[data-label-form-name]').fill(LABEL)
+    await expect(page.locator('[data-icon-option="none"]')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('[data-icon-option="pi pi-tag"]')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
     await page.locator('[data-hue-swatch="violet"]').click()
     await page.locator('[data-icon-option="pi pi-shield"]').click()
     await byTestId(page, 'label-save').click()

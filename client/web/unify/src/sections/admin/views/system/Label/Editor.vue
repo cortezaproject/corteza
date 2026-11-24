@@ -733,7 +733,7 @@ async function fetchDefinition() {
 }
 
 const formVisible = ref(false)
-const draft = ref({ name: '', color: LABEL.hue, icon: LABEL.icon })
+const draft = ref({ name: '', color: LABEL.hue, icon: '' })
 const formError = ref('')
 const saving = ref(false)
 
