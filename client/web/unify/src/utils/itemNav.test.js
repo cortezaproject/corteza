@@ -113,7 +113,7 @@ describe('cardTile', () => {
     expect(cardTile({ kind: 'system:chatbot' })).toEqual({
       image: '',
       icon: 'pi pi-comments',
-      hue: 'violet',
+      hue: 'blue',
     })
   })
 

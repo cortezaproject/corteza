@@ -3676,6 +3676,11 @@
       "doc": "client/web/unify/src/utils/utils.intent.md",
       "t": "2026-10-01"
     },
+    "client/web/unify/src/utils/itemNav.test.js": {
+      "h": "4032ed65840f",
+      "doc": "client/web/unify/src/utils/utils.intent.md",
+      "t": "2026-11-24"
+    },
     "client/web/unify/src/utils/spotlightPlaces.js": {
       "h": "0db02c38401d",
       "doc": "client/web/unify/src/utils/utils.intent.md",
@@ -7147,14 +7152,14 @@
       "t": "2026-11-18"
     },
     "lib/vue/src/utils/resourceKinds.test.ts": {
-      "h": "5cddd769e112",
+      "h": "31f8dbb5483c",
       "doc": "lib/vue/src/utils/utils.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "lib/vue/src/utils/resourceKinds.ts": {
-      "h": "b2a415fbb431",
+      "h": "50392ab77444",
       "doc": "lib/vue/src/utils/utils.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "lib/vue/src/utils/resourceSubject.ts": {
       "h": "19dc7693e12d",

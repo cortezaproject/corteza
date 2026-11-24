@@ -61,6 +61,13 @@ describe('resourceKind', () => {
     })
   })
 
+  it('draws chatbots among interfaces and their sessions like the event log', () => {
+    expect(resourceKind('system:chatbot')?.hue).toBe(resourceKind('system:application')?.hue)
+    expect(resourceKind('system:chatbot-session')?.hue).toBe(
+      resourceKind('console:action-log')?.hue,
+    )
+  })
+
   it('holds console destinations that list no resource', () => {
     expect(resourceKind('console:permissions')).toEqual({
       icon: 'pi pi-lock',

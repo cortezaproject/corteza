@@ -115,7 +115,7 @@ describe('what each row shows besides its cells', () => {
     })
     expect(find(rows, 'chatbot:50')).toMatchObject({
       icon: 'pi pi-comments',
-      hue: 'violet',
+      hue: 'blue',
       state: '',
     })
     expect(find(rows, 'taq:60')).toMatchObject({

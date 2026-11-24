@@ -44,8 +44,6 @@ export const RESOURCE_KINDS = {
   'system:knowledge-base': kind('pi-book', 'ai'),
   'system:project-knowledge-register': kind('pi-bookmark', 'ai'),
   'system:ai-conversation': kind('pi-comment', 'ai'),
-  'system:chatbot': kind('pi-comments', 'ai'),
-  'system:chatbot-session': kind('pi-history', 'ai'),
 
   'system:application': kind('pi-window-maximize', 'interface'),
   'system:template': kind('pi-file', 'interface'),
@@ -54,6 +52,7 @@ export const RESOURCE_KINDS = {
   'system:chat-room': kind('pi-at', 'interface'),
   'system:project-external-form': kind('pi-receipt', 'interface'),
   'system:project-pwa': kind('pi-mobile', 'interface'),
+  'system:chatbot': kind('pi-comments', 'interface'),
 
   'system:user': kind('pi-user', 'access'),
   'system:auth': kind('pi-sign-in', 'access'),
@@ -66,6 +65,7 @@ export const RESOURCE_KINDS = {
   'system:dal-connection': kind('pi-server', 'data'),
   'system:attachment': kind('pi-paperclip', 'housekeeping'),
   'system:resource-translation': kind('pi-language', 'housekeeping'),
+  'system:chatbot-session': kind('pi-history', 'housekeeping'),
 
   'system:project': kind('pi-folder', 'rules'),
   'system:project-policy': kind('pi-file-check', 'rules'),
