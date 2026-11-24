@@ -22,6 +22,10 @@ import (
 // holds; a refusal carries it
 const UnresolvedHint = " (import with --allow-unresolved to keep them as they are)"
 
+// PartialPruneHint tells the command line how to import a bundle of chosen
+// resources that was asked to prune
+const PartialPruneHint = "; import it without --prune"
+
 // NameMatchHint tells the command line how to answer for what was found by
 // its name; a refusal carries it
 const NameMatchHint = " (import with --name-matches update or --name-matches skip)"
@@ -230,7 +234,7 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		}
 		missing = append(missing, missingBlockRefs...)
 		if len(missing) > 0 {
-			return report, fmt.Errorf("references not found in the import or on this instance"+UnresolvedHint+":\n  %s", strings.Join(missing, "\n  "))
+			return report, unresolvedRefsRefusal(strings.Join(missing, "\n  "))
 		}
 	}
 
@@ -327,16 +331,34 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 	return
 }
 
-// importRefusal is a refusal worded for the person running the import
-type importRefusal struct{ msg string }
+// importRefusal is a refusal worded for the person running the import;
+// unresolved marks one for references neither the import nor this instance
+// holds
+type importRefusal struct {
+	msg        string
+	unresolved bool
+}
 
 func (r *importRefusal) Error() string { return r.msg }
+
+// unresolvedRefsRefusal refuses the references listed, which neither the
+// import nor this instance holds
+func unresolvedRefsRefusal(list string) error {
+	return &importRefusal{msg: "references not found in the import or on this instance" + UnresolvedHint + ":\n  " + list, unresolved: true}
+}
+
+// refusedForUnresolved tells whether err refuses an import for references
+// neither it nor this instance holds
+func refusedForUnresolved(err error) bool {
+	r := (*importRefusal)(nil)
+	return errors.As(err, &r) && r.unresolved
+}
 
 // unresolvedRefusal words the references a workflow or TAQ names and nothing
 // holds as a refusal; any other error is returned as it is
 func unresolvedRefusal(err error) error {
 	if un := (automationEnvoy.UnresolvedRefsError{}); errors.As(err, &un) {
-		return &importRefusal{fmt.Sprintf("references not found in the import or on this instance"+UnresolvedHint+":\n  %s: %s", un.Holder, un.List())}
+		return unresolvedRefsRefusal(un.Holder + ": " + un.List())
 	}
 	return err
 }

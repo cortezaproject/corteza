@@ -224,11 +224,11 @@ func (pi *platformImport) settle(ctx context.Context, s store.Storer, nodes envo
 
 	if len(taken) > 0 {
 		sort.Strings(taken)
-		return &importRefusal{fmt.Sprintf("handles a project's resources hold here, which only its package changes:\n  %s", strings.Join(taken, "\n  "))}
+		return &importRefusal{msg: fmt.Sprintf("handles a project's resources hold here, which only its package changes:\n  %s", strings.Join(taken, "\n  "))}
 	}
 	if len(refs.missing) > 0 && !allowUnresolved {
 		sort.Strings(refs.missing)
-		return &importRefusal{fmt.Sprintf("references not found in the import or on this instance"+UnresolvedHint+":\n  %s", strings.Join(refs.missing, "\n  "))}
+		return unresolvedRefsRefusal(strings.Join(refs.missing, "\n  "))
 	}
 	return nil
 }

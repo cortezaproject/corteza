@@ -50,7 +50,8 @@ type (
 		Items []struct {
 			Kind, Handle, Action, Reason string
 		}
-		Refusals []string
+		Refusals          []string
+		LeftoversCompared bool
 	}
 )
 
@@ -145,6 +146,7 @@ func TestBundleImport(t *testing.T) {
 		plan := h.bundleImportPlan(sessionID, nil)
 		h.a.NotEmpty(plan.Refusals)
 		h.a.Empty(plan.Items)
+		h.a.True(plan.LeftoversCompared, "a namespace file is compared for leftovers")
 
 		bb := h.bundleImportCall("POST", fmt.Sprintf("/import/%s/apply", sessionID), nil, "", "")
 		h.a.Contains(string(bb), "nothing was imported")

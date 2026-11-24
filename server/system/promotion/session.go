@@ -65,8 +65,11 @@ type (
 		Items     []commands.ImportItem `json:"items"`
 		// Refusals is everything that stops the import; empty when it can run
 		Refusals []string `json:"refusals"`
-		// Leftovers is what the updated namespaces hold beyond the import
-		Leftovers []string `json:"leftovers"`
+		// Leftovers is what the updated namespaces hold beyond the import;
+		// LeftoversCompared is false for an import of chosen resources, which
+		// is not compared for them and cannot prune
+		Leftovers         []string `json:"leftovers"`
+		LeftoversCompared bool     `json:"leftoversCompared"`
 		// Requires and UsedBy are those of the parts holding chosen resources
 		Requires []bundle.Item `json:"requires"`
 		UsedBy   []bundle.Item `json:"usedBy"`
@@ -74,11 +77,13 @@ type (
 
 	// Result is what applying a session wrote
 	Result struct {
-		Resources string                          `json:"resources"`
-		Items     []commands.ImportItem           `json:"items"`
-		Leftovers []string                        `json:"leftovers"`
-		Pruned    bool                            `json:"pruned"`
-		Installed []*service.ProjectPackageResult `json:"installed"`
+		Resources string                `json:"resources"`
+		Items     []commands.ImportItem `json:"items"`
+		Leftovers []string              `json:"leftovers"`
+		// LeftoversCompared is as for a Plan
+		LeftoversCompared bool                            `json:"leftoversCompared"`
+		Pruned            bool                            `json:"pruned"`
+		Installed         []*service.ProjectPackageResult `json:"installed"`
 	}
 
 	// callerPromoter plans and installs project packages as the caller
@@ -201,6 +206,7 @@ func (ses *Session) Plan(ctx context.Context, c Choices) (*Plan, error) {
 	for _, l := range plan.File.Leftovers {
 		out.Leftovers = append(out.Leftovers, l.Label())
 	}
+	out.LeftoversCompared = leftoversCompared(plan.Manifest)
 	for _, p := range plan.Manifest.PartsOf(bundle.PartResources) {
 		if p.Partial {
 			out.Requires = append(out.Requires, p.Requires...)
@@ -232,11 +238,12 @@ func (ses *Session) Apply(ctx context.Context, c Choices) (*Result, error) {
 	ses.Close()
 
 	out := &Result{
-		Resources: strings.ReplaceAll(res.Label, ses.path, ses.Name),
-		Items:     res.File.Items,
-		Leftovers: []string{},
-		Pruned:    res.File.Pruned,
-		Installed: res.Installed,
+		Resources:         strings.ReplaceAll(res.Label, ses.path, ses.Name),
+		Items:             res.File.Items,
+		Leftovers:         []string{},
+		LeftoversCompared: leftoversCompared(res.Manifest),
+		Pruned:            res.File.Pruned,
+		Installed:         res.Installed,
 	}
 	if out.Items == nil {
 		out.Items = []commands.ImportItem{}
@@ -248,6 +255,17 @@ func (ses *Session) Apply(ctx context.Context, c Choices) (*Result, error) {
 		out.Leftovers = append(out.Leftovers, l.Label())
 	}
 	return out, nil
+}
+
+// leftoversCompared tells whether an import is compared for what the
+// namespaces hold beyond it: a part of chosen resources is not
+func leftoversCompared(m bundle.Manifest) bool {
+	for _, p := range m.PartsOf(bundle.PartResources) {
+		if p.Partial {
+			return false
+		}
+	}
+	return true
 }
 
 // Close ends the session and deletes what it kept
@@ -263,6 +281,7 @@ func (ses *Session) Close() {
 func (ses *Session) Worded(msg string) string {
 	msg = strings.ReplaceAll(msg, ses.path, ses.Name)
 	msg = strings.ReplaceAll(msg, commands.NameMatchHint, "")
+	msg = strings.ReplaceAll(msg, commands.PartialPruneHint, ", so it cannot prune: apply it without pruning, or promote the whole instance")
 	return strings.ReplaceAll(msg, commands.UnresolvedHint, "")
 }
 

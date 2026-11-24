@@ -144,6 +144,7 @@ func TestBundleExportLink(t *testing.T) {
 		plan := h.bundleImportPlan(aux.Response.SessionID, nil)
 		h.a.Empty(plan.Refusals)
 		h.a.Contains(plan.lines(), "update namespace link_ns")
+		h.a.False(plan.LeftoversCompared, "a selection is not compared for leftovers")
 
 		h.a.Contains(string(h.exportLinkFetch(l)), "used already", "the link was fetched")
 	})

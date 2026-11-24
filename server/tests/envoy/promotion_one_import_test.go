@@ -161,3 +161,35 @@ namespace:
 	require.ErrorContains(t, err, "references not found in the import or on this instance")
 	require.ErrorContains(t, err, "corteza::compose:module [missing]")
 }
+
+func TestAPlanRefusedForUnresolvedReferencesListsItsLines(t *testing.T) {
+	ctx := context.Background()
+	cleanup(t)
+
+	path := filepath.Join(t.TempDir(), "dangling.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(`
+namespace:
+  dangling:
+    name: Dangling
+    modules:
+      holder:
+        name: Holder
+        fields:
+          other: { label: Other, kind: Record, options: { module: missing } }
+`), 0o600))
+	ex, err := commands.OpenImport(path)
+	require.NoError(t, err)
+	defer ex.Close()
+
+	plan, err := ex.Plan(ctx, defaultStore, defaultDal, defaultEnvoy, &fakePromoter{}, commands.InstanceImportOptions{})
+	require.NoError(t, err)
+	require.Len(t, plan.Refusals(), 1)
+	require.Contains(t, plan.Refusals()[0], "corteza::compose:module [missing]")
+	require.Equal(t, []string{"create module dangling/holder", "create namespace dangling"}, planLines(plan),
+		"what it would do is listed beside the refusal")
+
+	_, err = ex.Run(ctx, defaultStore, defaultDal, defaultEnvoy, &fakePromoter{}, commands.InstanceImportOptions{})
+	require.ErrorContains(t, err, "nothing was imported")
+	_, err = store.LookupComposeNamespaceBySlug(ctx, defaultStore, "dangling")
+	require.Error(t, err, "nothing was written")
+}

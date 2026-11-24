@@ -40,7 +40,9 @@ person to connect the other.
    - `nameMatches`: resources this instance found by their name alone. Nothing
      tells they are the same, so each needs the person's answer: `update`
      brings it in line with the release, `skip` leaves it.
-   - `refusals`, with what each needs. An LLM provider without a handle found
+   - `refusals`, with what each needs. A release refused for references
+     nothing holds still lists every line, so show what it would do beside
+     the refusal. An LLM provider without a handle found
      here by name appears as `llmProvider:<ref>` and is answered the same way;
      one the target lacks gets a stand-in through `llmProviders`
      (`system_llm_provider_lookup` lists the target's providers).
@@ -48,6 +50,10 @@ person to connect the other.
      version of the one with its handle. A project that already has an open
      draft, or was never published here, is refused until that is settled.
    - `leftovers`: what the target holds beyond the release. Apply keeps them.
+     A release made with `select` is not compared for them:
+     `leftoversNotCompared` says so, and the person then hears that what the
+     target holds beyond it is unknown, never that there is nothing. Only a
+     whole-instance release finds leftovers and can prune.
      Plan again with the answers until `refusals` is empty.
 4. **Target: `system_import_apply`** with the same answers, once the person
    agreed. Everything is checked first; nothing is written if anything refuses.

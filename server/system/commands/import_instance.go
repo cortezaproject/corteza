@@ -317,7 +317,7 @@ func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal
 
 	partial := ex.partial()
 	if partial && opt.Prune {
-		return ImportReport{}, fmt.Errorf("a bundle of chosen resources leaves everything else as it is; import it without --prune")
+		return ImportReport{}, fmt.Errorf("a bundle of chosen resources leaves everything else as it is" + PartialPruneHint)
 	}
 
 	in := ImportOptions{
@@ -437,16 +437,28 @@ func PlanInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService,
 		return
 	}
 	defer ex.close()
-	return planInstanceImport(ctx, s, dl, svc, pp, ex, opt)
+	return planInstanceImport(ctx, s, dl, svc, pp, ex, opt, true)
 }
 
-func planInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, pp ProjectPromoter, ex *instanceExport, opt InstanceImportOptions) (plan InstanceImportPlan, err error) {
+// planInstanceImport checks an import; with lines, the resources refused only
+// for unresolved references still list what they would do once those are
+// allowed, so the plan can be read before that is decided
+func planInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, pp ProjectPromoter, ex *instanceExport, opt InstanceImportOptions, lines bool) (plan InstanceImportPlan, err error) {
 	plan.Manifest = ex.manifest
 	plan.Label = ex.label()
 
 	if ex.hasResources() {
 		if plan.File, err = ex.importFile(ctx, s, dl, svc, opt, true); err != nil {
+			unresolved := refusedForUnresolved(err)
 			plan.FileRefusal, err = err.Error(), nil
+
+			if lines && unresolved && !opt.AllowUnresolved {
+				allowed := opt
+				allowed.AllowUnresolved = true
+				if f, ferr := ex.importFile(ctx, s, dl, svc, allowed, true); ferr == nil {
+					plan.File = f
+				}
+			}
 		}
 	}
 
@@ -462,7 +474,7 @@ func planInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService,
 
 // Plan checks an opened import against this instance and writes nothing
 func (ex *instanceExport) Plan(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, pp ProjectPromoter, opt InstanceImportOptions) (InstanceImportPlan, error) {
-	return planInstanceImport(ctx, s, dl, svc, pp, ex, opt)
+	return planInstanceImport(ctx, s, dl, svc, pp, ex, opt, true)
 }
 
 // Run imports an opened import, as RunInstanceImport does a bundle
@@ -493,7 +505,7 @@ func runInstanceImport(ctx context.Context, s store.Storer, dl dal.FullService, 
 	res.Manifest = ex.manifest
 	res.Label = ex.label()
 
-	plan, err := planInstanceImport(ctx, s, dl, svc, pp, ex, opt)
+	plan, err := planInstanceImport(ctx, s, dl, svc, pp, ex, opt, false)
 	if err != nil {
 		return
 	}

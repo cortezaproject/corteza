@@ -68,7 +68,9 @@ func (h *promotionHandler) register() {
 					"action; 'created', 'changed', 'refused', 'nameMatches' and 'projects' list the lines that "+
 					"matter in full, while an update that changes nothing is only counted ('unchanged'). "+
 					"'refusals' is everything that stops an apply; 'leftovers' is what the updated namespaces hold "+
-					"beyond the release, which an apply keeps and system_import_prune removes. Show the person the "+
+					"beyond the release, which an apply keeps and system_import_prune removes; a release of chosen "+
+					"resources is not compared for them, and 'leftoversNotCompared' then says so. A release refused "+
+					"for references nothing holds still lists every line, beside that refusal. Show the person the "+
 					"comparison and the open questions before applying.",
 			),
 			mcp.WithString("sessionID", mcp.Required(), mcp.Description(promotionSessionDoc)),
@@ -114,8 +116,9 @@ func (h *promotionHandler) register() {
 				"Apply an import session as system_import_apply does, and also remove what the updated "+
 					"namespaces hold beyond the release: the plan's 'leftovers'. Modules, pages, layouts and charts "+
 					"are marked deleted and can be restored; a module FIELD is deleted for good, with its values in "+
-					"every record. Needs the right to delete in each namespace it prunes. Only when the person asked "+
-					"for this instance to match the release exactly, after seeing the leftovers.",
+					"every record. Needs the right to delete in each namespace it prunes, and a whole-instance "+
+					"release: one of chosen resources is refused. Only when the person asked for this instance to "+
+					"match the release exactly, after seeing the leftovers.",
 			),
 			mcp.WithString("sessionID", mcp.Required(), mcp.Description(promotionSessionDoc)),
 			mcp.WithString("nameMatches", mcp.Description(promotionNameMatchesDoc)),

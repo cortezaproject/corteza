@@ -1593,7 +1593,7 @@ On the TARGET instance of a promotion (e.g. production): fetch an export by the 
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/site-promotion`.
 
-Compare an import session with this instance: what applying it would create, change (each field, as it is here and as the release writes it), leave unchanged, and refuse, and what was found by its name alone and needs an answer. Writes nothing. 'counts' tallies every line by action; 'created', 'changed', 'refused', 'nameMatches' and 'projects' list the lines that matter in full, while an update that changes nothing is only counted ('unchanged'). 'refusals' is everything that stops an apply; 'leftovers' is what the updated namespaces hold beyond the release, which an apply keeps and system_import_prune removes. Show the person the comparison and the open questions before applying.
+Compare an import session with this instance: what applying it would create, change (each field, as it is here and as the release writes it), leave unchanged, and refuse, and what was found by its name alone and needs an answer. Writes nothing. 'counts' tallies every line by action; 'created', 'changed', 'refused', 'nameMatches' and 'projects' list the lines that matter in full, while an update that changes nothing is only counted ('unchanged'). 'refusals' is everything that stops an apply; 'leftovers' is what the updated namespaces hold beyond the release, which an apply keeps and system_import_prune removes; a release of chosen resources is not compared for them, and 'leftoversNotCompared' then says so. A release refused for references nothing holds still lists every line, beside that refusal. Show the person the comparison and the open questions before applying.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1608,7 +1608,7 @@ Compare an import session with this instance: what applying it would create, cha
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/site-promotion`.
 
-Apply an import session as system_import_apply does, and also remove what the updated namespaces hold beyond the release: the plan's 'leftovers'. Modules, pages, layouts and charts are marked deleted and can be restored; a module FIELD is deleted for good, with its values in every record. Needs the right to delete in each namespace it prunes. Only when the person asked for this instance to match the release exactly, after seeing the leftovers.
+Apply an import session as system_import_apply does, and also remove what the updated namespaces hold beyond the release: the plan's 'leftovers'. Modules, pages, layouts and charts are marked deleted and can be restored; a module FIELD is deleted for good, with its values in every record. Needs the right to delete in each namespace it prunes, and a whole-instance release: one of chosen resources is refused. Only when the person asked for this instance to match the release exactly, after seeing the leftovers.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
