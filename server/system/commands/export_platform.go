@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/bundle"
@@ -44,7 +45,7 @@ func platformSystemNodes(ctx context.Context, s store.Storer) (nodes envoyx.Node
 	}
 
 	for _, r := range x.Roles() {
-		if service.BuiltinRole(r) {
+		if service.BuiltinRole(r) || unnamedRole(r) {
 			continue
 		}
 		var n *envoyx.Node
@@ -138,4 +139,10 @@ func templateRefs(n *envoyx.Node, t *systemTypes.Template) {
 			n.References[key] = envoyx.Ref{ResourceType: systemTypes.TemplateResourceType, Identifiers: envoyx.MakeIdentifiers(id)}
 		}
 	}
+}
+
+// unnamedRole is a role with neither a handle nor a name: nothing finds it on
+// another instance, so it is not exported
+func unnamedRole(r *systemTypes.Role) bool {
+	return r.Handle == "" && strings.TrimSpace(r.Name) == ""
 }

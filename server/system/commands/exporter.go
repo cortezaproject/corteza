@@ -251,20 +251,21 @@ func encodeRbacRules(ctx context.Context, s store.Storer, nn envoyx.NodeSet) (ru
 	}
 
 	// A project role's rules travel in its project's package, where the role
-	// is made again for the project it lands in
+	// is made again for the project it lands in; a role nothing names is not
+	// exported, and nor are its rules
 	roles, _, err := store.SearchRoles(ctx, s, systemTypes.RoleFilter{Deleted: filter.StateInclusive, Archived: filter.StateInclusive})
 	if err != nil {
 		return
 	}
-	projectRoles := make(map[uint64]bool)
+	leftOut := make(map[uint64]bool)
 	for _, r := range roles {
-		if r.ProjectID != 0 {
-			projectRoles[r.ID] = true
+		if r.ProjectID != 0 || unnamedRole(r) {
+			leftOut[r.ID] = true
 		}
 	}
 	kept := rr[:0]
 	for _, r := range rr {
-		if !projectRoles[r.RoleID] {
+		if !leftOut[r.RoleID] {
 			kept = append(kept, r)
 		}
 	}

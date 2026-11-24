@@ -963,6 +963,39 @@ func RoleErrInvalidHandle(mm ...*roleActionProps) *errors.Error {
 	return e
 }
 
+// RoleErrInvalidName returns "system:role.invalidName" as *errors.Error
+//
+// This function is auto-generated.
+func RoleErrInvalidName(mm ...*roleActionProps) *errors.Error {
+	var p = &roleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a role needs a name", nil),
+
+		errors.Meta("type", "invalidName"),
+		errors.Meta("resource", "system:role"),
+
+		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "role.errors.invalidName"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // RoleErrStaleData returns "system:role.staleData" as *errors.Error
 //
 // This function is auto-generated.

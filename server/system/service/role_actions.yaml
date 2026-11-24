@@ -120,6 +120,10 @@ errors:
     message: "invalid handle"
     severity: warning
 
+  - error: invalidName
+    message: "a role needs a name"
+    severity: warning
+
   - error: staleData
     message: "role was modified by someone else or by a workflow after you've opened it. Please refresh to see the latest updated version"
     severity: warning

@@ -477,6 +477,10 @@ func (svc *role) validate(ctx context.Context, new *types.Role) error {
 		return RoleErrInvalidHandle()
 	}
 
+	if strings.TrimSpace(new.Name) == "" {
+		return RoleErrInvalidName()
+	}
+
 	if new.Meta != nil && new.Meta.Context != nil {
 		if err := svc.validateContext(ctx, new.Meta.Context); err != nil {
 			return err
@@ -592,6 +596,10 @@ func (svc *role) onUpdate(ctx context.Context, _ store.Storer, upd *types.Role, 
 	// caller may touch any role.
 	if !svc.ac.CanUpdateRole(ctx, res) {
 		return RoleErrNotAllowedToUpdate()
+	}
+
+	if strings.TrimSpace(upd.Name) == "" {
+		return RoleErrInvalidName()
 	}
 
 	if svc.IsSystem(res) {

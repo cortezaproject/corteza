@@ -3,8 +3,11 @@ package envoy
 import (
 	"bytes"
 	"context"
+	"strconv"
 	"testing"
+	"time"
 
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/commands"
@@ -20,9 +23,13 @@ func TestExportLeavesProjectRoleRulesToThePackage(t *testing.T) {
 	roles, _, err := store.SearchRoles(ctx, defaultStore, systemTypes.RoleFilter{Handle: "proj_sales"})
 	req.NoError(err)
 	req.Len(roles, 1)
+	// a role stored before a role needed a name
+	unnamed := &systemTypes.Role{ID: id.Next(), CreatedAt: time.Now()}
+	req.NoError(store.CreateRole(ctx, defaultStore, unnamed))
 	req.NoError(store.CreateRbacRule(ctx, defaultStore,
 		&rbac.Rule{RoleID: roles[0].ID, Resource: f.app.RbacResource(), Operation: "access", Access: rbac.Allow},
 		&rbac.Rule{RoleID: f.role.ID, Resource: f.app.RbacResource(), Operation: "read", Access: rbac.Allow},
+		&rbac.Rule{RoleID: unnamed.ID, Resource: f.app.RbacResource(), Operation: "delete", Access: rbac.Allow},
 	))
 
 	t.Run("the instance export", func(t *testing.T) {
@@ -31,6 +38,8 @@ func TestExportLeavesProjectRoleRulesToThePackage(t *testing.T) {
 		_, err := commands.ExportInstanceFile(ctx, defaultStore, defaultDal, defaultEnvoy, &file)
 		req.NoError(err)
 		req.NotContains(file.String(), "proj_sales", "a project role's rules travel in its project's package")
+		req.NotContains(file.String(), strconv.FormatUint(unnamed.ID, 10), "a role nothing names is not exported")
+		req.NotContains(file.String(), "- delete", "nor are its rules")
 		req.Contains(file.String(), "corteza::system:application/Contacts desk")
 	})
 

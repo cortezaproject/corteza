@@ -387,6 +387,35 @@ func TestRoleCreate(t *testing.T) {
 		End()
 }
 
+func TestRoleNeedsAName(t *testing.T) {
+	h := newHelper(t)
+	helpers.AllowMe(h, types.ComponentRbacResource(), "role.create")
+	helpers.AllowMe(h, types.RoleRbacResource(0), "update")
+
+	for _, name := range []string{"", "   "} {
+		h.apiInit().
+			Post("/roles/").
+			Header("Accept", "application/json").
+			FormData("name", name).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertError("role.errors.invalidName")).
+			End()
+	}
+
+	res := h.repoMakeRole()
+	h.apiInit().
+		Put(fmt.Sprintf("/roles/%d", res.ID)).
+		Header("Accept", "application/json").
+		FormData("name", "").
+		FormData("handle", res.Handle).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("role.errors.invalidName")).
+		End()
+	h.a.Equal(res.Name, h.lookupRoleByID(res.ID).Name)
+}
+
 func TestRoleCreateWithJSON(t *testing.T) {
 	h := newHelper(t)
 	helpers.AllowMe(h, types.ComponentRbacResource(), "role.create")
@@ -615,7 +644,7 @@ func TestRoleLabels(t *testing.T) {
 
 		helpers.SetLabelsViaAPI(h.apiInit(), t,
 			"/roles/",
-			types.Role{Labels: map[string]labelTypes.LabelValue{"foo": {Val: "bar"}, "bar": {Val: "42"}}},
+			types.Role{Name: "Labelled", Labels: map[string]labelTypes.LabelValue{"foo": {Val: "bar"}, "bar": {Val: "42"}}},
 			payload,
 		)
 		req.NotZero(payload.ID)
@@ -642,7 +671,7 @@ func TestRoleLabels(t *testing.T) {
 
 		helpers.SetLabelsViaAPI(h.apiInit(), t,
 			fmt.Sprintf("PUT /roles/%d", ID),
-			&types.Role{Labels: map[string]labelTypes.LabelValue{"foo": {Val: "baz"}, "baz": {Val: "123"}}},
+			&types.Role{Name: "Labelled", Labels: map[string]labelTypes.LabelValue{"foo": {Val: "baz"}, "baz": {Val: "123"}}},
 			payload,
 		)
 		req.NotZero(payload.ID)
