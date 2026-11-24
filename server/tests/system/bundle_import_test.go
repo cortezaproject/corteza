@@ -50,8 +50,9 @@ type (
 		Items []struct {
 			Kind, Handle, Action, Reason string
 		}
-		Refusals          []string
-		LeftoversCompared bool
+		Refusals            []string
+		LeftoversCompared   bool
+		LeftoversComparedIn []string
 	}
 )
 

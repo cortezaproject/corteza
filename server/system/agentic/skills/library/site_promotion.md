@@ -25,7 +25,9 @@ person to connect the other.
 
 1. **Source: `system_export_link`.** Without `select` it exports the whole
    instance; with `select` (e.g. `["namespace:crm"]`) only what is chosen and,
-   by default, what that refers to. It returns a `url` good for one download
+   by default, what that refers to. `project:<handle>` chooses a project: its
+   live version travels as its package and arrives as a draft, as in a
+   whole-instance release, beside anything else chosen. It returns a `url` good for one download
    within 15 minutes, and what the export holds. The link is a credential:
    pass it only to the target's `system_import_fetch`, never into chat output
    the person did not ask for.
@@ -50,10 +52,13 @@ person to connect the other.
      version of the one with its handle. A project that already has an open
      draft, or was never published here, is refused until that is settled.
    - `leftovers`: what the target holds beyond the release. Apply keeps them.
-     A release made with `select` is not compared for them:
-     `leftoversNotCompared` says so, and the person then hears that what the
-     target holds beyond it is unknown, never that there is nothing. Only a
-     whole-instance release finds leftovers and can prune.
+     A release made with `select` is compared for them only in the namespaces
+     it carries whole (`namespace:<slug>` at any depth but bare, or anything at
+     `everything`, with nothing in it left out by `without`).
+     `leftoversNotCompared` names what was not compared, and the person then
+     hears that what the target holds there is unknown, never that there is
+     nothing. Only a whole-instance release, or a namespace carried whole,
+     finds leftovers and can prune, and a namespace only where it is whole.
      Plan again with the answers until `refusals` is empty.
 4. **Target: `system_import_apply`** with the same answers, once the person
    agreed. Everything is checked first; nothing is written if anything refuses.

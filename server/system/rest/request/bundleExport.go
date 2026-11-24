@@ -36,7 +36,7 @@ type (
 	BundleExportLink struct {
 		// Select POST parameter
 		//
-		// What to export, as the namespace bundle export takes it; the whole instance when empty
+		// What to export, as the namespace bundle export takes it, and project:<handle> for a project's live version as its package; the whole instance when empty
 		Select []string
 
 		// Depth POST parameter

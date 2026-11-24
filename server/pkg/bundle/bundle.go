@@ -69,6 +69,11 @@ type (
 		// it holds came along with these
 		Chosen []Item `json:"chosen,omitempty"`
 
+		// Whole names, by slug, the namespaces a partial part carries with
+		// everything in them; an import compares these, and only these, for
+		// what the target holds beyond them
+		Whole []string `json:"whole,omitempty"`
+
 		// Requires lists what the part refers to and does not carry: the
 		// target has to hold it already
 		Requires []Item `json:"requires,omitempty"`

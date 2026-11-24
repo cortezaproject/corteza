@@ -195,7 +195,7 @@ func writeInstanceLink(ctx context.Context, path string) (m bundle.Manifest, err
 }
 
 // writeSelectionLink writes the chosen resources as the namespace bundle
-// export does
+// export does, and each chosen project's live version as its package
 func writeSelectionLink(ctx context.Context, path string, sel []string, depth string, without []string) (m bundle.Manifest, name string, err error) {
 	req := commands.ExportRequest{Depth: depth}
 	if req.Select, err = commands.ParseExportSelections(sel); err != nil {
@@ -204,12 +204,63 @@ func writeSelectionLink(ctx context.Context, path string, sel []string, depth st
 	if req.Without, err = commands.ParseExportSelections(without); err != nil {
 		return m, "", errors.InvalidData("%s", err.Error())
 	}
+	projectFirst := len(req.Select) > 0 && req.Select[0].Kind == commands.SelectionProject
+	projects, rest := commands.SplitProjects(req.Select)
+	req.Select = rest
 
-	var file bytes.Buffer
-	part, err := commands.ExportSelectionFile(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), req, callerExportAccess(ctx), &file)
-	if err != nil {
-		return m, "", errors.InvalidData("%s", err.Error())
+	var (
+		file   bytes.Buffer
+		part   *bundle.Part
+		chosen []bundle.Item
+	)
+	if len(req.Select) > 0 {
+		p, err := commands.ExportSelectionFile(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), req, callerExportAccess(ctx), &file)
+		if err != nil {
+			return m, "", errors.InvalidData("%s", err.Error())
+		}
+		part, chosen = &p, p.Chosen
 	}
-	m, err = commands.WriteSelectionExport(path, file.Bytes(), part)
-	return m, commands.SelectionExportName(part), err
+
+	pkgs, err := livePackages(ctx, projects)
+	if err != nil {
+		return
+	}
+	var chosenProjects []bundle.Item
+	for _, p := range pkgs {
+		chosenProjects = append(chosenProjects, bundle.Item{Kind: commands.SelectionProject, Handle: p.Handle})
+	}
+	// the file is named after what was chosen first
+	if projectFirst {
+		chosen = append(chosenProjects, chosen...)
+	} else {
+		chosen = append(chosen, chosenProjects...)
+	}
+
+	m, err = commands.WriteReleaseExport(ctx, path, file.Bytes(), part, service.DefaultProject, pkgs)
+	return m, commands.ReleaseExportName(chosen), err
+}
+
+// livePackages are the live versions of the projects of those handles, each
+// once; the refusal names every project that cannot travel and why
+func livePackages(ctx context.Context, handles []string) (out []service.LiveProjectPackage, err error) {
+	var (
+		refused []string
+		seen    = map[string]bool{}
+	)
+	for _, h := range handles {
+		if seen[h] {
+			continue
+		}
+		seen[h] = true
+		p, err := service.DefaultProject.ExportLivePackage(ctx, h)
+		if err != nil {
+			refused = append(refused, err.Error())
+			continue
+		}
+		out = append(out, p)
+	}
+	if len(refused) > 0 {
+		return nil, errors.InvalidData("%s", strings.Join(refused, "\n"))
+	}
+	return
 }

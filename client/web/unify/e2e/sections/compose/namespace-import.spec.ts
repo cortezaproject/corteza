@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { appReady, expect, shot, test, watchForCrashes } from '../../fixtures'
 import type { Api } from '../../fixtures'
@@ -72,6 +73,7 @@ async function plan(page: Page, text: string) {
 
 test.describe.serial('namespace import into a namespace that is already here', () => {
   let targetID = ''
+  let bundle = Buffer.alloc(0)
   const file = yamlOf(TARGET, { deal: ['title'], invoice: ['total'] })
 
   test.beforeAll(async ({ api }) => {
@@ -187,6 +189,44 @@ test.describe.serial('namespace import into a namespace that is already here', (
     await page.locator(tid('export-submit')).click()
     expect((await download).suggestedFilename()).toMatch(/^namespace-.+\.zip$/)
     await expect(dialog).toBeHidden()
+    bundle = readFileSync(await (await download).path())
+  })
+
+  test('a bundle of the whole namespace lists what is here beyond it, and removes it when asked', async ({
+    page,
+    api,
+  }) => {
+    expect(bundle.length).toBeGreaterThan(0)
+    const crashes = watchForCrashes(page)
+    await api.compose('moduleCreate', {
+      namespaceID: targetID,
+      name: 'added_after',
+      handle: 'added_after',
+      meta: {},
+      fields: [field('body')],
+    })
+
+    await page.goto('/compose/namespaces')
+    await appReady(page)
+    await page.locator(tid('namespace-import')).first().click()
+    await page.locator(`${tid('import-dialog')} input[type="file"]`).setInputFiles({
+      name: 'release.zip',
+      mimeType: 'application/zip',
+      buffer: bundle,
+    })
+    await expect(page.locator(tid('import-plan-step'))).toBeVisible()
+
+    const leftovers = page.locator(tid('import-leftovers'))
+    await expect(leftovers).toContainText(`module ${TARGET}/added_after`)
+    await page.locator(tid('import-prune')).click()
+    await shot(page, 'namespace-import-bundle-prune')
+    await page.locator(tid('import-apply')).click()
+    await expect(page.locator(tid('import-result-step'))).toBeVisible({ timeout: 30000 })
+
+    await expect
+      .poll(() => held(api, targetID), { timeout: 30000 })
+      .toEqual(['deal', 'deal.title', 'invoice', 'invoice.total'].sort())
+    expect(crashes).toEqual([])
   })
 
   test('a block naming an agent that is not here holds the import until it is let through', async ({

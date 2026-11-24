@@ -25,12 +25,12 @@ func (h *promotionHandler) register() {
 				"On the SOURCE instance of a promotion (e.g. staging): write an export of this instance as the "+
 					"caller and return a link another instance fetches it by, once, within 15 minutes. Without "+
 					"'select' it is the whole instance: everything outside projects and every project's live "+
-					"version; with 'select' it is the chosen resources. Hand the 'url' to system_import_fetch on "+
+					"version; with 'select' it is the chosen resources and projects, each project as its live version. Hand the 'url' to system_import_fetch on "+
 					"the TARGET instance's own connection; never paste it anywhere else, since whoever holds it can "+
 					"download the export. A whole instance needs the right to read everything in it, and the "+
 					"refusal names what the caller may not read. Read the site_promotion skill first.",
 			),
-			mcp.WithString("select", mcp.Description(`JSON array of what to export instead of the whole instance, each "kind:handle" for a namespace, workflow, taq, role or template, "application:name", or "module|page|chart:namespace/handle", e.g. ["namespace:crm"].`)),
+			mcp.WithString("select", mcp.Description(`JSON array of what to export instead of the whole instance, each "kind:handle" for a project, namespace, workflow, taq, role or template, "application:name", or "module|page|chart:namespace/handle", e.g. ["namespace:crm"] or ["project:helpdesk"]. A project's live version travels as its package and arrives on the target as a draft; depth and without do not apply to it.`)),
 			mcp.WithString("depth", mcp.Enum("bare", "alone", "related", "everything"), mcp.Description("With 'select': how much goes in. related (the default) adds what the chosen resources refer to; alone takes them only; everything takes a namespace whole; bare a namespace without what it holds.")),
 			mcp.WithString("without", mcp.Description(`With 'select': JSON array of what to leave out even when referred to, written as 'select' is.`)),
 			hmcp.InGroup(hmcp.GroupSitePromotion),
@@ -69,7 +69,7 @@ func (h *promotionHandler) register() {
 					"matter in full, while an update that changes nothing is only counted ('unchanged'). "+
 					"'refusals' is everything that stops an apply; 'leftovers' is what the updated namespaces hold "+
 					"beyond the release, which an apply keeps and system_import_prune removes; a release of chosen "+
-					"resources is not compared for them, and 'leftoversNotCompared' then says so. A release refused "+
+					"resources is compared for them only in the namespaces it carries whole, and 'leftoversNotCompared' then says what was not compared. A release refused "+
 					"for references nothing holds still lists every line, beside that refusal. Show the person the "+
 					"comparison and the open questions before applying.",
 			),
@@ -116,8 +116,8 @@ func (h *promotionHandler) register() {
 				"Apply an import session as system_import_apply does, and also remove what the updated "+
 					"namespaces hold beyond the release: the plan's 'leftovers'. Modules, pages, layouts and charts "+
 					"are marked deleted and can be restored; a module FIELD is deleted for good, with its values in "+
-					"every record. Needs the right to delete in each namespace it prunes, and a whole-instance "+
-					"release: one of chosen resources is refused. Only when the person asked for this instance to "+
+					"every record. Needs the right to delete in each namespace it prunes. A release of chosen "+
+					"resources prunes only in the namespaces it carries whole, and one with none is refused. Only when the person asked for this instance to "+
 					"match the release exactly, after seeing the leftovers.",
 			),
 			mcp.WithString("sessionID", mcp.Required(), mcp.Description(promotionSessionDoc)),

@@ -5915,7 +5915,7 @@ paths:
                                     type: array
                                     items:
                                         type: string
-                                    description: What to export, as the namespace bundle export takes it; the whole instance when empty
+                                    description: What to export, as the namespace bundle export takes it, and project:<handle> for a project's live version as its package; the whole instance when empty
                                 without:
                                     type: array
                                     items:

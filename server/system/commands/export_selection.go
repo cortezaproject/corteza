@@ -14,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
@@ -43,6 +44,10 @@ const (
 	selectionPage      = "page"
 	selectionChart     = "chart"
 	selectionWorkflow  = "workflow"
+
+	// SelectionProject names a project by its handle: its live version
+	// travels as its package, beside the chosen resources
+	SelectionProject = "project"
 )
 
 // SelectionKinds are the kinds of resource an export can be asked for
@@ -151,6 +156,11 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 	for _, sel := range req.Select {
 		n, err := x.find(sel)
 		if err != nil {
+			if p, perr := projectOfNamespace(ctx, s, sel); perr != nil {
+				return part, perr
+			} else if p != "" {
+				return part, fmt.Errorf("%s belongs to project %s: choose %s:%s, whose live version travels as its package", sel, p, SelectionProject, p)
+			}
 			if sel.Kind == selectionTAQ {
 				if owned, perr := projectTAQ(ctx, s, sel.Handle); perr != nil {
 					return part, perr
@@ -174,6 +184,14 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 	}
 	if req.Depth == DepthRelated || req.Depth == DepthEverything {
 		x.follow()
+	}
+	if req.Depth != DepthBare {
+		for _, n := range roots {
+			if n.ResourceType == composeTypes.NamespaceResourceType && x.whole(n) {
+				part.Whole = append(part.Whole, x.item(n).Handle)
+			}
+		}
+		sort.Strings(part.Whole)
 	}
 
 	var (
@@ -375,6 +393,19 @@ func ParseExportSelections(refs []string) (out []ExportSelection, err error) {
 	return
 }
 
+// SplitProjects takes the projects out of a selection: their handles, and
+// what remains to be exported as resources
+func SplitProjects(sel []ExportSelection) (projects []string, rest []ExportSelection) {
+	for _, s := range sel {
+		if s.Kind == SelectionProject {
+			projects = append(projects, s.Handle)
+			continue
+		}
+		rest = append(rest, s)
+	}
+	return
+}
+
 // splitSelections splits a value at each comma that starts another selection
 func splitSelections(raw string) (out []string) {
 	parts := strings.Split(raw, ",")
@@ -391,7 +422,7 @@ func splitSelections(raw string) (out []string) {
 // startsSelection tells a value that opens with a kind and a colon
 func startsSelection(p string) bool {
 	p = strings.TrimSpace(p)
-	for _, k := range SelectionKinds {
+	for _, k := range append([]string{SelectionProject}, SelectionKinds...) {
 		if strings.HasPrefix(p, k+":") {
 			return true
 		}
@@ -402,12 +433,18 @@ func startsSelection(p string) bool {
 // SelectionExportName names the file of an export after what was chosen:
 // its kind and handle, and how many more when there were several
 func SelectionExportName(part bundle.Part) string {
-	if len(part.Chosen) == 0 {
+	return ReleaseExportName(part.Chosen)
+}
+
+// ReleaseExportName names the file of an export after what was chosen, as
+// SelectionExportName does
+func ReleaseExportName(chosen []bundle.Item) string {
+	if len(chosen) == 0 {
 		return "export.zip"
 	}
-	first := part.Chosen[0]
+	first := chosen[0]
 	name := first.Kind + "-" + first.Handle
-	if more := len(part.Chosen) - 1; more > 0 {
+	if more := len(chosen) - 1; more > 0 {
 		name += fmt.Sprintf("-and-%d-more", more)
 	}
 	name = strings.Map(func(r rune) rune {
@@ -620,6 +657,19 @@ func (x *selection) follow() {
 	}
 }
 
+// whole reports whether everything ns holds was taken, nothing left out
+func (x *selection) whole(ns *envoyx.Node) bool {
+	if !x.in[ns] {
+		return false
+	}
+	for _, n := range x.nodes {
+		if !n.Scope.IsEmpty() && x.namespaceOf(n) == ns && !x.in[n] {
+			return false
+		}
+	}
+	return true
+}
+
 // leftOutUsers lists what uses the chosen resources and is not among them
 func (x *selection) leftOutUsers() (out envoyx.NodeSet) {
 	seen := map[*envoyx.Node]bool{}
@@ -661,6 +711,8 @@ func (x *selection) find(sel ExportSelection) (*envoyx.Node, error) {
 		rt = systemTypes.ApplicationResourceType
 	case selectionTemplate:
 		rt = systemTypes.TemplateResourceType
+	case SelectionProject:
+		return nil, fmt.Errorf("a project travels as its package, not among chosen resources")
 	default:
 		return nil, fmt.Errorf("unknown kind %q: it is one of %s", sel.Kind, strings.Join(SelectionKinds, ", "))
 	}
@@ -766,6 +818,36 @@ func shortKind(rt string) string {
 		return rt[i+1:]
 	}
 	return rt
+}
+
+// projectOfNamespace is the handle of the project the namespace a selection
+// names or is in belongs to; "" when it belongs to none
+func projectOfNamespace(ctx context.Context, s store.Storer, sel ExportSelection) (string, error) {
+	slug := sel.Namespace
+	if sel.Kind == selectionNamespace {
+		slug = sel.Handle
+	}
+	if slug == "" {
+		return "", nil
+	}
+	ns, err := store.LookupComposeNamespaceBySlug(ctx, s, slug)
+	if errors.IsNotFound(err) {
+		return "", nil
+	} else if err != nil || ns.ProjectID == 0 {
+		return "", err
+	}
+	p, err := store.LookupProjectByID(ctx, s, ns.ProjectID)
+	if errors.IsNotFound(err) {
+		return "", nil
+	} else if err != nil {
+		return "", err
+	}
+	if p.RootProjectID() != p.ID {
+		if p, err = store.LookupProjectByID(ctx, s, p.RootProjectID()); err != nil {
+			return "", err
+		}
+	}
+	return p.Handle, nil
 }
 
 // projectTAQ tells a TAQ of that handle belongs to a project

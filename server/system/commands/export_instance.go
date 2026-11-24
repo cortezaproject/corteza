@@ -271,16 +271,30 @@ func rolePlaceholders(roles, nodes envoyx.NodeSet) (out envoyx.NodeSet) {
 // file when the name ends in .zip and a folder otherwise: the resources part,
 // one package per project under projects/ and the projects left out
 func WriteInstanceExport(ctx context.Context, path string, file []byte, resources bundle.Part, pw PackageWriter, pkgs []service.LiveProjectPackage, skipped []service.ProjectNotPackaged) (m bundle.Manifest, err error) {
+	return writeBundle(ctx, path, file, &resources, pw, pkgs, skipped)
+}
+
+// WriteReleaseExport writes chosen resources and projects as a bundle at
+// path, one zip file when the name ends in .zip and a folder otherwise: the
+// resources part when part is not nil, and one package per project under
+// projects/
+func WriteReleaseExport(ctx context.Context, path string, file []byte, part *bundle.Part, pw PackageWriter, pkgs []service.LiveProjectPackage) (bundle.Manifest, error) {
+	return writeBundle(ctx, path, file, part, pw, pkgs, nil)
+}
+
+func writeBundle(ctx context.Context, path string, file []byte, resources *bundle.Part, pw PackageWriter, pkgs []service.LiveProjectPackage, skipped []service.ProjectNotPackaged) (m bundle.Manifest, err error) {
 	w, err := bundle.Create(path)
 	if err != nil {
 		return
 	}
 	defer w.Abort()
 
-	if err = w.Put(resources.Path, file); err != nil {
-		return
+	if resources != nil {
+		if err = w.Put(resources.Path, file); err != nil {
+			return
+		}
+		m.Parts = append(m.Parts, *resources)
 	}
-	m.Parts = append(m.Parts, resources)
 
 	for _, p := range pkgs {
 		// a project without a handle is filed under its ID

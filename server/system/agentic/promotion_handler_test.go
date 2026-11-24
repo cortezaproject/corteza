@@ -49,3 +49,13 @@ func TestPromotionCompareSaysASelectionIsNotComparedForLeftovers(t *testing.T) {
 	require.Nil(t, c.Leftovers, "no leftovers is not the same as none compared")
 	require.Contains(t, c.LeftoversNotCompared, "not compared")
 }
+
+func TestPromotionCompareListsLeftoversOfANamespaceChosenWhole(t *testing.T) {
+	c := compareOf(1, &promotion.Plan{
+		Leftovers:           []string{"module crm/old"},
+		LeftoversComparedIn: []string{"crm"},
+	})
+	require.Equal(t, []string{"module crm/old"}, c.Leftovers)
+	require.Contains(t, c.LeftoversNotCompared, "compared only in namespace crm")
+	require.Contains(t, c.LeftoversNotCompared, "anywhere else")
+}

@@ -210,6 +210,7 @@ func Export(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 	for _, kind := range SelectionKinds {
 		cmd.AddCommand(exportSelection(ctx, app, storeInit, dalInit, envoyInit, kind))
 	}
+	cmd.AddCommand(exportProject(ctx, app))
 
 	return cmd
 }
@@ -387,6 +388,35 @@ func ExportFlagDepth(alone, everything bool) (string, error) {
 	return DepthRelated, nil
 }
 
+// exportProject writes the live version of one project as a bundle
+func exportProject(ctx context.Context, app serviceInitializer) *cobra.Command {
+	var out string
+
+	cmd := &cobra.Command{
+		Use:   SelectionProject + " [handle]",
+		Short: "Export the live version of one project",
+		Long: "Writes a bundle, a folder or with a .zip name one zip file, holding the live\n" +
+			"version of the project named by its handle as its package, as an instance\n" +
+			"export carries it. human import installs it as a draft.",
+		Args:    cobra.ExactArgs(1),
+		PreRunE: commandPreRunInitService(app),
+		Run: func(cmd *cobra.Command, args []string) {
+			ctx = auth.SetIdentityToContext(ctx, auth.ServiceUser())
+
+			p, err := systemService.DefaultProject.ExportLivePackage(ctx, args[0])
+			cli.HandleError(err)
+
+			m, err := WriteReleaseExport(ctx, out, nil, nil, systemService.DefaultProject, []systemService.LiveProjectPackage{p})
+			cli.HandleError(err)
+
+			cmd.PrintErrf("Exported project %s, revision %d, to %s with %d file(s)\n", p.Handle, p.Revision, out, len(m.Files))
+		},
+	}
+	cmd.Flags().StringVarP(&out, "output", "o", "", "Folder, or .zip file, to write the export to")
+	_ = cmd.MarkFlagRequired("output")
+	return cmd
+}
+
 // printSelection lists what an export of chosen resources holds and needs
 func printSelection(w io.Writer, part bundle.Part) {
 	list := func(title string, items []bundle.Item) {
@@ -399,6 +429,12 @@ func printSelection(w io.Writer, part bundle.Part) {
 		}
 	}
 	list("holds:", part.Holds)
+	if len(part.Whole) > 0 {
+		fmt.Fprintln(w, "whole, so an import compares what the target holds beyond them:")
+		for _, ns := range part.Whole {
+			fmt.Fprintf(w, "  namespace %s\n", ns)
+		}
+	}
 	list("the target has to hold:", part.Requires)
 	list("also uses these, not exported:", part.UsedBy)
 	printUnportable(w, part.Unportable)

@@ -7951,7 +7951,7 @@ endpoints:
         path: '/link'
         parameters:
           post:
-            - { type: '[]string', name: select, title: 'What to export, as the namespace bundle export takes it; the whole instance when empty' }
+            - { type: '[]string', name: select, title: 'What to export, as the namespace bundle export takes it, and project:<handle> for a project''s live version as its package; the whole instance when empty' }
             - { type: string, name: depth, title: 'How much goes in, as the namespace bundle export takes it' }
             - { type: '[]string', name: without, title: 'What to leave out even when referred to, as the namespace bundle export takes it' }
   - title: Tenants

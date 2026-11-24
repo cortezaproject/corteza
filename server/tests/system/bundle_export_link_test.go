@@ -17,6 +17,7 @@ import (
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service"
+	"github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
 )
 
@@ -144,9 +145,43 @@ func TestBundleExportLink(t *testing.T) {
 		plan := h.bundleImportPlan(aux.Response.SessionID, nil)
 		h.a.Empty(plan.Refusals)
 		h.a.Contains(plan.lines(), "update namespace link_ns")
-		h.a.False(plan.LeftoversCompared, "a selection is not compared for leftovers")
+		h.a.False(plan.LeftoversCompared, "a selection is not compared for everything")
+		h.a.Equal([]string{"link_ns"}, plan.LeftoversComparedIn, "a namespace chosen whole is compared")
 
 		h.a.Contains(string(h.exportLinkFetch(l)), "used already", "the link was fetched")
+	})
+
+	t.Run("a project travels as its live version's package", func(t *testing.T) {
+		p := &types.Project{ID: id.Next(), Handle: "link_prj_" + rs(), Status: types.ProjectStatusActive, CreatedAt: time.Now()}
+		pns := &composeTypes.Namespace{ID: id.Next(), Slug: p.Handle, Name: "Linked project", Enabled: true, ProjectID: p.ID, CreatedAt: time.Now()}
+		h.noError(store.CreateComposeNamespace(ctx, service.DefaultStore, pns))
+		p.Config.NamespaceID = pns.ID
+		h.noError(store.CreateProject(ctx, service.DefaultStore, p))
+
+		_, bb := link("project:" + p.Handle)
+		h.a.Contains(bb, "project "+p.Handle, "a project the caller may not change is refused by name")
+
+		helpers.AllowMe(h, types.ProjectRbacResource(p.ID), "read", "update")
+		var aux struct {
+			Response struct {
+				Name     string
+				Manifest struct {
+					Parts []struct{ Kind, Handle string }
+				}
+			}
+		}
+		l, bb := link("project:"+p.Handle, "namespace:link_ns")
+		h.a.NotEmpty(l, bb)
+		h.noError(json.Unmarshal([]byte(bb), &aux))
+		h.a.Equal("project-"+p.Handle+"-and-1-more.zip", aux.Response.Name)
+		var kinds []string
+		for _, part := range aux.Response.Manifest.Parts {
+			kinds = append(kinds, part.Kind+" "+part.Handle)
+		}
+		h.a.Equal([]string{"resources ", "project " + p.Handle}, kinds)
+
+		_, bb = link("namespace:" + p.Handle)
+		h.a.Contains(bb, "belongs to project "+p.Handle+": choose project:"+p.Handle)
 	})
 
 	t.Run("a stand-in names a provider this instance has", func(t *testing.T) {

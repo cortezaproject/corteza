@@ -315,14 +315,15 @@ func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal
 		}
 	}
 
-	partial := ex.partial()
-	if partial && opt.Prune {
-		return ImportReport{}, fmt.Errorf("a bundle of chosen resources leaves everything else as it is" + PartialPruneHint)
+	within := ex.leftoversWithin()
+	if within != nil && len(within) == 0 && opt.Prune {
+		return ImportReport{}, fmt.Errorf("a bundle of chosen resources with no namespace chosen whole leaves everything else as it is" + PartialPruneHint)
 	}
 
 	in := ImportOptions{
 		AllowUnresolved: opt.AllowUnresolved,
 		Prune:           opt.Prune,
+		LeftoversWithin: within,
 		CheckOnly:       checkOnly,
 		NameMatches:     opt.NameMatches,
 		NameMatchesAll:  opt.NameMatchesAll,
@@ -339,12 +340,7 @@ func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal
 		return ImportReport{}, fmt.Errorf("unknown choice %q for what is already here: it is %s, %s or %s", opt.OnExisting, OnExistingUpdate, OnExistingSkip, OnExistingCopy)
 	}
 
-	report, err := ImportNodesReport(ctx, s, dl, svc, providers, nodes, in)
-	if partial {
-		// what a namespace holds beyond chosen resources is not left over
-		report.Leftovers = nil
-	}
-	return report, err
+	return ImportNodesReport(ctx, s, dl, svc, providers, nodes, in)
 }
 
 // label names the resources the import holds
@@ -380,14 +376,29 @@ func (p InstanceImportPlan) Items() (out []ImportItem) {
 	return
 }
 
-// partial reports whether a resources part holds chosen resources only
-func (ex *instanceExport) partial() bool {
-	for _, part := range ex.manifest.PartsOf(bundle.PartResources) {
-		if part.Partial {
-			return true
+// leftoversWithin names the namespaces compared for leftovers: nil when
+// every namespace is, as for a whole instance; for chosen resources, those
+// chosen whole
+func (ex *instanceExport) leftoversWithin() map[string]bool {
+	return LeftoversWithin(ex.manifest)
+}
+
+// LeftoversWithin names, by slug, the namespaces an import of the bundle
+// compares for what they hold beyond it: nil when it compares every one it
+// updates, as for a whole instance; for chosen resources, those chosen whole
+func LeftoversWithin(m bundle.Manifest) (out map[string]bool) {
+	for _, part := range m.PartsOf(bundle.PartResources) {
+		if !part.Partial {
+			continue
+		}
+		if out == nil {
+			out = map[string]bool{}
+		}
+		for _, ns := range part.Whole {
+			out[ns] = true
 		}
 	}
-	return false
+	return
 }
 
 func (ex *instanceExport) hasResources() bool {

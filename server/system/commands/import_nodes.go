@@ -22,6 +22,28 @@ import (
 // holds; a refusal carries it
 const UnresolvedHint = " (import with --allow-unresolved to keep them as they are)"
 
+// leftoversWithin keeps the leftovers of the namespaces the import carries
+// under one of those slugs
+func leftoversWithin(ll composeEnvoy.LeftoverSet, nodes envoyx.NodeSet, slugs map[string]bool) (out composeEnvoy.LeftoverSet) {
+	ids := map[uint64]bool{}
+	for _, n := range nodes {
+		if n.ResourceType != composeTypes.NamespaceResourceType || n.Placeholder || n.Resource == nil {
+			continue
+		}
+		for _, id := range n.Identifiers.Slice {
+			if slugs[id] {
+				ids[n.Resource.GetID()] = true
+			}
+		}
+	}
+	for _, l := range ll {
+		if ids[l.NamespaceID] {
+			out = append(out, l)
+		}
+	}
+	return
+}
+
 // PartialPruneHint tells the command line how to import a bundle of chosen
 // resources that was asked to prune
 const PartialPruneHint = "; import it without --prune"
@@ -55,6 +77,10 @@ type (
 
 		// Prune removes what the namespaces the import updates hold beyond it
 		Prune bool
+
+		// LeftoversWithin, when not nil, names by slug the only namespaces
+		// compared for what they hold beyond the import, and pruned
+		LeftoversWithin map[string]bool
 
 		// CopyExistingWorkflows imports a workflow or TAQ this instance holds
 		// as a copy next to it instead of replacing it
@@ -271,6 +297,9 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		}
 		if report.Leftovers, err = composeEnvoy.Leftovers(ctx, s, gg, nodes); err != nil {
 			return
+		}
+		if opt.LeftoversWithin != nil {
+			report.Leftovers = leftoversWithin(report.Leftovers, nodes, opt.LeftoversWithin)
 		}
 		if report.Items, err = planItems(ctx, s, nodes, refs, workflows.Result(), taqs.Items(), opt.Envoy.MergeAlg == envoyx.OnConflictSkip); err != nil {
 			return

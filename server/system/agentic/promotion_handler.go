@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mark3labs/mcp-go/mcp"
@@ -41,8 +42,8 @@ type (
 		NameMatches []commands.ImportItem `json:"nameMatches"`
 		Projects    []commands.ImportItem `json:"projects"`
 		Refusals    []string              `json:"refusals"`
-		// Leftovers is nil and LeftoversNotCompared says why for a release
-		// of chosen resources
+		// LeftoversNotCompared says, for a release of chosen resources, what
+		// was not compared; Leftovers is nil when nothing was
 		Leftovers            []string      `json:"leftovers"`
 		LeftoversNotCompared string        `json:"leftoversNotCompared,omitempty"`
 		Requires             []bundle.Item `json:"requires,omitempty"`
@@ -185,9 +186,7 @@ func (h *promotionHandler) apply(ctx context.Context, req mcp.CallToolRequest, p
 		Installed: []promotionProject{},
 		Leftovers: res.Leftovers,
 	}
-	if !res.LeftoversCompared {
-		out.Leftovers, out.LeftoversNotCompared = nil, leftoversNotCompared
-	}
+	out.Leftovers, out.LeftoversNotCompared = notCompared(res.Leftovers, res.LeftoversCompared, res.LeftoversComparedIn)
 	for _, r := range res.Installed {
 		if r == nil || r.Project == nil {
 			continue
@@ -246,9 +245,7 @@ func compareOf(sessionID uint64, p *promotion.Plan) promotionCompare {
 		Leftovers:   p.Leftovers,
 		Requires:    p.Requires,
 	}
-	if !p.LeftoversCompared {
-		out.Leftovers, out.LeftoversNotCompared = nil, leftoversNotCompared
-	}
+	out.Leftovers, out.LeftoversNotCompared = notCompared(p.Leftovers, p.LeftoversCompared, p.LeftoversComparedIn)
 	for _, it := range p.Items {
 		switch {
 		case it.Kind == "project":
@@ -268,10 +265,25 @@ func compareOf(sessionID uint64, p *promotion.Plan) promotionCompare {
 	return out
 }
 
-// leftoversNotCompared is why a release of chosen resources has no leftovers
+// leftoversNotCompared is why a release of chosen resources with no
+// namespace chosen whole has no leftovers
 const leftoversNotCompared = "not compared: a release of chosen resources leaves what this instance holds beyond it as it is, " +
-	"so what is here and not in the release is unknown and nothing can be pruned; only a whole-instance release is compared " +
-	"for leftovers"
+	"so what is here and not in the release is unknown and nothing can be pruned; only a whole-instance release, or a " +
+	"namespace exported whole, is compared for leftovers"
+
+// notCompared is the leftovers as a plan or an apply gives them, and what of
+// this instance they were not compared with
+func notCompared(leftovers []string, all bool, in []string) ([]string, string) {
+	switch {
+	case all:
+		return leftovers, ""
+	case len(in) == 0:
+		return nil, leftoversNotCompared
+	}
+	return leftovers, "compared only in namespace " + strings.Join(in, ", ") + ", exported whole: 'leftovers' lists what " +
+		"this instance holds there beyond the release, and only there can it prune; anywhere else, what is here and " +
+		"not in the release is unknown"
+}
 
 func countActions(items []commands.ImportItem) map[string]int {
 	out := map[string]int{}
