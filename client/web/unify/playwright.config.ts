@@ -26,9 +26,8 @@ const dev = new URL(baseURL)
 const buildPort = Number(dev.port) + 1000
 
 // Specs nothing may run beside: one asserts on data every other spec writes to
-// (the instance's event log), one exports a namespace, which the server
-// refuses now and then while other specs write.
-const ALONE = [/admin\/event-log-chain\.spec\.ts/, /compose\/namespace-import\.spec\.ts/]
+// (the instance's event log).
+const ALONE = [/admin\/event-log-chain\.spec\.ts/]
 
 // Specs on one live list of the e2e user's (the messaging room list, which
 // every room and message of theirs redraws): one of them at a time, beside
