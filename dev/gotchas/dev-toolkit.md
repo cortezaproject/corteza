@@ -353,3 +353,7 @@ With vue at 3.5.42 or later the hovered toast deck stays stacked (`toast-stack.s
 ## Two full vitest suites at once fail timing tests
 
 When `dev_test_run` moves a long run to the background, a second full suite started meanwhile (unify and lib/vue together) fails tests that wait on timers or the DOM: `CCodeEditor.theme.test.ts`, `app/hints.test.js` (bridgeAssist), `agentic/views/Editor.test.js` (rail counts). Each passes alone. Run the full suites one after the other, and re-run a failure alone before reading anything into it.
+
+## Deleting claude.ai pages takes the human's click per page
+
+Only the `Artifact` tool's `delete` removes a claude.ai page; no script or API in the repo can, and every delete waits for the human's confirmation. Deletes sent in parallel in one reply are one batch: rejecting one cancels every call after it, and each reports as rejected by the human. Before treating a page as kept, ask whether the rejection meant it; resend the cancelled ones.
