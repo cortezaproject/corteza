@@ -19,7 +19,9 @@
         @versions="goVersions"
         @select-version="selectVersion"
         @start-version="startVersion"
-      />
+      >
+        <MoreMenu :groups="moreGroups" @select="onMore" />
+      </TopbarActions>
     </span>
   </Teleport>
 
@@ -32,7 +34,6 @@
       :problems="graphProblems"
       @toggle="graphOpen = !graphOpen"
     />
-    <MoreMenu v-if="project" :groups="moreGroups" @select="onMore" />
     <OperationsMenu v-if="project" :desk-route="deskRoute" :compliance-route="complianceRoute" />
     <ViewMenu
       v-if="project"

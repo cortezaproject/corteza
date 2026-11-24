@@ -1,11 +1,12 @@
 <template>
   <template v-if="flat.length">
+    <!-- nowrap: the topbar title wraps its text, which would stack an
+         icon-only button's spacer into a tall column -->
     <Button
-      icon="pi pi-ellipsis-h"
+      icon="pi pi-ellipsis-v"
       severity="secondary"
-      variant="text"
       size="small"
-      class="self-center"
+      class="more-menu whitespace-nowrap"
       aria-haspopup="true"
       aria-controls="topbar-more-menu"
       :aria-label="$t('project.console.topbar.more')"
@@ -32,7 +33,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-// The topbar's ⋯ More options menu, left of Operations: the groups
+// The topbar's ⋮ More options menu, after the version picker: the groups
 // moreMenuItems gives, separated by rules. A pick is emitted by the item's
 // key; nothing shows while every group is empty.
 const props = defineProps({
@@ -58,3 +59,18 @@ const flat = computed(() =>
   ]),
 )
 </script>
+
+<style scoped>
+/* The version picker's fill and border, so the two read as one row of
+   controls. */
+.more-menu {
+  background: var(--p-content-background);
+  border-color: var(--p-content-border-color);
+  color: var(--p-text-color);
+}
+.more-menu:not(:disabled):hover {
+  background: var(--p-content-hover-background);
+  border-color: var(--p-content-border-color);
+  color: var(--p-text-color);
+}
+</style>

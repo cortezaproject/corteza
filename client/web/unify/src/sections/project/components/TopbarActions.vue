@@ -9,6 +9,7 @@
       @select="$emit('select-version', $event)"
       @start="$emit('start-version')"
     />
+    <slot />
   </div>
 </template>
 
@@ -17,7 +18,7 @@ import VersionPicker from './VersionPicker.vue'
 
 // Versions, the stage bar over the draft with the version list, beside the
 // project's name. `start` offers to start
-// the chain's next draft.
+// the chain's next draft. The default slot follows the picker on its row.
 defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
