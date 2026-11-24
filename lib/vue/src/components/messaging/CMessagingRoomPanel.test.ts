@@ -138,6 +138,41 @@ describe('CMessagingRoomPanel', () => {
   // remove her, and has no menu on herself while she is the only owner; as a
   // moderator she may only remove Maja, a member, and nothing about Luka, an
   // owner; as a member she has no menu at all.
+  // TL;DR: the room's assistant picker names the instance's assistant as its
+  // default choice and does not list it twice.
+  it("names the instance's assistant as the room's default choice", async () => {
+    const agents = {
+      set: [
+        {
+          agentID: '1',
+          status: 'active',
+          handle: 'human_assistant',
+          meta: { short: '@Human Assistant' },
+        },
+        { agentID: '2', status: 'active', handle: 'guide', meta: { short: 'Guide' } },
+      ],
+    }
+    const Host = defineComponent({
+      setup: () => () =>
+        h(WithConversations, { active: true }, () => h(CMessagingRoomPanel, { roomID: '10' })),
+    })
+    const w = mount(Host, {
+      global: {
+        plugins: [createPinia(), i18n()],
+        provide: { $SystemAPI: { ...api(), agentList: vi.fn(async () => agents) } },
+      },
+    })
+    await settle()
+    useChatStore().rooms[0].canSetAssistant = true
+    await settle()
+    await w.find('[data-testid="messaging-room-row-assistant"]').trigger('click')
+    await settle()
+    const select = w
+      .find('[data-testid="messaging-room-assistant"]')
+      .findComponent({ name: 'CInputSelect' })
+    expect(select.props('options').map((o: any) => o.label)).toEqual(['@Human Assistant', 'Guide'])
+  })
+
   it("shows roles and offers what the reader's role allows", async () => {
     const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
     await settle()

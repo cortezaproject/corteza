@@ -193,7 +193,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   such emails; each saves as it is chosen (`setNotifications`), and
   `show` opens a page, or asks about leaving, from outside; @Human in this room,
   the assistant that answers here among those the person may run, or the
-  instance's default, and whether the room counts its own earlier messages
+  instance's default, shown by that assistant's name and not listed again, and whether the room counts its own earlier messages
   (0 to 100), shown only while the server says the reader may set it
   (`canSetAssistant`) and @Human is on; Name and icon, a room's name and
   tile (`CItemTileInput`), offered only to a reader who may change them

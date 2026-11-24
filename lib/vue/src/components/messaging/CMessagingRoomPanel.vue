@@ -604,13 +604,30 @@ const assistantDirty = computed(
 const agents = ref<any[]>([])
 const agentsLoading = ref(false)
 const agentsLoaded = ref(false)
+const agentName = (a: any) => a.meta?.short || a.handle || String(a.agentID)
+// The instance's assistant: the one Admin › Messaging names, else the shipped
+// one. The default choice carries its name, and it is not listed again.
+const instanceAgentID = computed(() =>
+  String($Settings?.get?.('messaging.assistant.agentID', '') || ''),
+)
+const instanceAgent = computed(() =>
+  agents.value.find(a =>
+    instanceAgentID.value
+      ? String(a.agentID) === instanceAgentID.value
+      : a.meta?.system === 'human_assistant' || a.handle === 'human_assistant',
+  ),
+)
 const agentOptions = computed(() => {
   const out = [
-    { value: DEFAULT, label: t('messaging.details.assistant.default') },
-    ...agents.value.map(a => ({
-      value: String(a.agentID),
-      label: a.meta?.short || a.handle || String(a.agentID),
-    })),
+    {
+      value: DEFAULT,
+      label: instanceAgent.value
+        ? agentName(instanceAgent.value)
+        : t('messaging.details.assistant.default'),
+    },
+    ...agents.value
+      .filter(a => a !== instanceAgent.value)
+      .map(a => ({ value: String(a.agentID), label: agentName(a) })),
   ]
   if (held.value.agentID && !out.some(o => o.value === held.value.agentID)) {
     out.push({ value: held.value.agentID, label: t('messaging.details.assistant.other') })

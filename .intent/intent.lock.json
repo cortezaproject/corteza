@@ -6052,14 +6052,14 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.test.ts": {
-      "h": "bcda7bfad0e3",
+      "h": "f739c8f2981d",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.vue": {
-      "h": "7965aea72f6a",
+      "h": "78f03f443229",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "lib/vue/src/components/messaging/CMessagingRooms.gallery.ts": {
       "h": "ae5ed195c03f",
