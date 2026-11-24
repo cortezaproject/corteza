@@ -301,3 +301,7 @@ The API answers a refusal with HTTP 200 and an `{"error":…}` body, a file-retu
 ### The namespace list has two script blocks and no unit test that mounts it
 
 `compose/views/Namespace/List.vue` opens with a plain `<script>` (module-level state) before `<script setup>`. Code appended to the first block cannot see the setup bindings; the screen then renders blank under the top bar with no console error, and the unit suite stays green because nothing mounts the list. Add to the `<script setup>` block, and open `/compose/namespaces` in the browser after any change there.
+
+### `CSegmented` puts its test ID on each button, not on its root
+
+`:test-id="x"` gives every option button `data-test-id="x-<value>"`; the root gets nothing. A spec that waits for `[data-test-id="x"]` finds no element. Pass `data-test-id` as well when the whole control has to be found.

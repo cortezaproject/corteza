@@ -357,3 +357,7 @@ When `dev_test_run` moves a long run to the background, a second full suite star
 ## Deleting claude.ai pages takes the human's click per page
 
 Only the `Artifact` tool's `delete` removes a claude.ai page; no script or API in the repo can, and every delete waits for the human's confirmation. Deletes sent in parallel in one reply are one batch: rejecting one cancels every call after it, and each reports as rejected by the human. Before treating a page as kept, ask whether the rejection meant it; resend the cancelled ones.
+
+## A Go edit in a worktree restarts its server under a running e2e suite
+
+The worktree's `make watch` rebuilds and restarts the server on any Go change. A full `dev_e2e_run` already in flight then fails a dozen specs at once with `ERR_CONNECTION_REFUSED` or `Network Error` against the API port, none of them about the change. Keep Go files untouched while a full run goes, and before starting one, wait until the server process started after the newest Go source (`find server -name '*.go' -newer server/build/dev-bin` empty, `/healthcheck` answering).
