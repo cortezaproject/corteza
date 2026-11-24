@@ -1,9 +1,11 @@
 package system
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -62,7 +64,7 @@ func TestBundleExportLink(t *testing.T) {
 		return srv.URL + u.Path[i:], string(bb)
 	}
 
-	t.Run("nobody signed in links or fetches anything", func(t *testing.T) {
+	t.Run("nobody signed in links, fetches or uploads nothing", func(t *testing.T) {
 		for _, path := range []string{"/system/export/link", "/system/import/fetch"} {
 			rsp, err := http.Post(srv.URL+path, "application/json", strings.NewReader(`{"url":"https://x.tld/a.zip"}`))
 			h.noError(err)
@@ -71,6 +73,17 @@ func TestBundleExportLink(t *testing.T) {
 			h.a.Contains(string(body), "sign in first", path)
 		}
 
+		upload := &bytes.Buffer{}
+		form := multipart.NewWriter(upload)
+		part, err := form.CreateFormFile("upload", "ns.yaml")
+		h.noError(err)
+		_, _ = part.Write([]byte(bundleImportNamespace))
+		h.noError(form.Close())
+		rsp, err := http.Post(srv.URL+"/system/import/", form.FormDataContentType(), upload)
+		h.noError(err)
+		body, _ := io.ReadAll(rsp.Body)
+		rsp.Body.Close()
+		h.a.Contains(string(body), "sign in first", "upload")
 	})
 
 	t.Run("an instance export names what the caller may not read", func(t *testing.T) {

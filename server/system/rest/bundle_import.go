@@ -109,7 +109,7 @@ func (callerPromoter) Promote(ctx context.Context, in service.ProjectPackageInst
 }
 
 func (ctrl *BundleImport) Upload(ctx context.Context, r *request.BundleImportUpload) (interface{}, error) {
-	if err := scope.RequireCapability(ctx, scope.CapWrite); err != nil {
+	if err := signedInTo(ctx, scope.CapWrite); err != nil {
 		return nil, err
 	}
 	if r.Upload == nil {
@@ -213,7 +213,7 @@ func openBundleImportSession(ctx context.Context, name, ext string, src io.Reade
 }
 
 func (ctrl *BundleImport) Plan(ctx context.Context, r *request.BundleImportPlan) (interface{}, error) {
-	if err := scope.RequireCapability(ctx, scope.CapWrite); err != nil {
+	if err := signedInTo(ctx, scope.CapWrite); err != nil {
 		return nil, err
 	}
 	ses, err := bundleImportSessionOf(ctx, r.SessionID)
@@ -265,7 +265,7 @@ func (ctrl *BundleImport) Plan(ctx context.Context, r *request.BundleImportPlan)
 }
 
 func (ctrl *BundleImport) Apply(ctx context.Context, r *request.BundleImportApply) (interface{}, error) {
-	if err := scope.RequireCapability(ctx, scope.CapWrite); err != nil {
+	if err := signedInTo(ctx, scope.CapWrite); err != nil {
 		return nil, err
 	}
 	ses, err := bundleImportSessionOf(ctx, r.SessionID)
