@@ -1,15 +1,8 @@
 import { CHANGELOG, readsSectionOf, sectionOf, stageByKey } from './stages'
 
-// The project pages the topbar's More options menu opens, each [stage,
-// section] in its group; the change log is a page of one section, named by
-// its stage alone.
-const PAGES = [
-  [
-    ['setup', 'members'],
-    ['setup', 'labels'],
-  ],
-  [[CHANGELOG.key], ['manage', 'eventLog']],
-]
+// The logs the topbar's More options menu opens, each [stage, section]; the
+// change log is a page of one section, named by its stage alone.
+const LOGS = [[CHANGELOG.key], ['manage', 'eventLog']]
 
 const page = (stageKey, sectionKey, reads) => {
   const stage = stageByKey(stageKey)
@@ -25,16 +18,12 @@ const page = (stageKey, sectionKey, reads) => {
 }
 
 // The More options menu of the open version, in groups: its export; its
-// permissions for whoever may grant them, then the project pages the
-// viewer's roles let them read; the logs. `reads` is the shell's role
-// matrix check. A group left empty is dropped.
-export const moreMenuItems = ({ version, canGrant, reads }) => {
-  const [settings, logs] = PAGES.map(group =>
-    group.map(([stageKey, sectionKey]) => page(stageKey, sectionKey, reads)).filter(Boolean),
-  )
-  return [
+// permissions for whoever may grant them; the logs the viewer's roles let
+// them read. `reads` is the shell's role matrix check. A group left empty is
+// dropped.
+export const moreMenuItems = ({ version, canGrant, reads }) =>
+  [
     version ? [{ key: 'export', icon: 'pi pi-download', version }] : [],
-    [...(canGrant ? [{ key: 'permissions', icon: 'pi pi-lock' }] : []), ...settings],
-    logs,
+    canGrant ? [{ key: 'permissions', icon: 'pi pi-lock' }] : [],
+    LOGS.map(([stageKey, sectionKey]) => page(stageKey, sectionKey, reads)).filter(Boolean),
   ].filter(g => g.length)
-}
