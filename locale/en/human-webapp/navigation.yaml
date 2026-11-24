@@ -8,6 +8,7 @@ admin:
   items:
     applications: Applications
     appearance: Appearance
+    assistant: Assistant
     authClients: Auth clients
     codeSnippets: Code snippets
     connections: Connections

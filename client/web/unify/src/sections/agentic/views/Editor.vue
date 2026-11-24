@@ -690,6 +690,21 @@
             <div class="flex flex-col gap-4">
               <div class="flex flex-col gap-3" data-testid="agent-offer">
                 <CInputChoices
+                  :model-value="offeredIn"
+                  :options="offerPlaces"
+                  :label="$t('agent.editor.offer.in.label')"
+                  :description="$t('agent.editor.offer.in.help')"
+                  :disabled="!canEdit"
+                  multiple
+                  cards
+                  layout="grid"
+                  :columns="2"
+                  input-id="offerPlaces"
+                  data-testid="agent-offer-places"
+                  @update:model-value="setOfferedIn"
+                />
+
+                <CInputChoices
                   :model-value="offerMode"
                   :options="offerModes"
                   :label="$t('agent.editor.offer.label')"
@@ -991,7 +1006,12 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
-import { CAgentChat, makeAgentChatTranslations } from '@planetcrust/human-vue'
+import {
+  ASSISTANT_PLACES,
+  CAgentChat,
+  makeAgentChatTranslations,
+  offeredIn as isOfferedIn,
+} from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -1310,6 +1330,26 @@ const offerModes = computed(() => [
 ])
 
 const offerMode = computed(() => (agent.value.meta.offer?.everyone ? 'everyone' : 'chosen'))
+
+// Where the agent is offered, stored as the places it is left out of; offered
+// everywhere stores nothing.
+const offerPlaces = computed(() =>
+  ASSISTANT_PLACES.map(place => ({
+    value: place,
+    label: t(`agent.editor.offer.in.${place}.label`),
+    hint: t(`agent.editor.offer.in.${place}.help`),
+  })),
+)
+
+const offeredIn = computed(() => ASSISTANT_PLACES.filter(place => isOfferedIn(agent.value, place)))
+
+function setOfferedIn(places) {
+  const notIn = ASSISTANT_PLACES.filter(place => !places.includes(place))
+  const offer = { ...agent.value.meta.offer }
+  if (notIn.length) offer.notIn = notIn
+  else delete offer.notIn
+  agent.value.meta = { ...agent.value.meta, offer }
+}
 
 function setOfferMode(mode) {
   agent.value.meta = {

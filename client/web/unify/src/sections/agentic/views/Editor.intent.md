@@ -31,6 +31,11 @@ screen without saving round-trips elsewhere.
 - History view (edit mode): past `aiConversation`s, row click opens one in the chat; Usage's conversation link does the same; a run made in Messaging has no conversation left to open, so its row is labelled Messaging and links to the room for someone in it, and says only that it is a conversation they are not in for anyone else.
 - Right: resizable, persisted chat column holding the Assistant's chat (`CAgentChat`) offering this agent alone (`allowedAgentIDs`), its conversation list a card beside it (`beside`), folded until ☰ (`listOpen: false`) so it never covers the form unasked; the agent's conversations are the drawer store's, but the chat keeps its own active agent, so testing here never moves the drawer. Placeholder in create mode; below a 1024px viewport it is a drawer (`CEditorAside`) opened by the toolbar's Open chat button, its conversation kept while closed.
 - Unsaved-changes guard; delete gated by `canDeleteAgent`; create redirects to the edit route.
+- Deployment opens with where and to whom the agent is offered: "Offered in"
+  ticks Home's Ask and the Assistant with its drawer, stored as the places it
+  is left out of (`meta.offer.notIn`, absent while it is offered in both, so
+  the editor opens clean), then "Offered to" (everyone signed in, or the
+  roles and people chosen). What each place starts with is Admin › Assistant.
 - Deployment carries "Show thinking in chat" (`meta.hideReasoning`) and "Show tool usage in chat" (`meta.hideToolUsage`), each stored inverted so an agent without it shows both: turning one off stores true, turning it back on removes the key. Off, the chats leave out the agent's thoughts, or its tool calls and every tool name. Every save hands the saved agent to the chat drawer's store, so an open drawer follows it without a reload.
 - A shipped agent (`meta.system`) is read-only except Status, Agent Sidebar Roles, Show reasoning in chat and the provider, model, effort and temperature it runs with: a note says so, Delete is hidden, the provider is required as on any agent, and the model is not (a shipped agent with none runs on its provider's default model). The provider field shows only what the agent names, never a stand-in for an empty one. Describes the open agent to the Assistant (`useAgentScreen`).
 

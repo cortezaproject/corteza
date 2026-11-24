@@ -180,7 +180,7 @@ instance up for someone who can, a once-only welcome for everyone else.
 
 - The Ask box never runs the assistant itself: it queues the question and
   opens the Assistant's page, whose `CAgentChat` sends it
-  (`lib/vue/src/components/agent`). Whether the assistant is offered at all is
+  (`lib/vue/src/components/agent`), to the agent picked on Home. Whether the assistant is offered at all is
   `sections/assistant/access.js`, the rule the shell's drawer follows too.
 - The wizard writes only through the admin APIs its steps' permissions already
   gate; it holds no rule of its own about what a setting means.

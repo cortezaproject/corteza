@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { loadSidebarAgents, sidebarAgents } from './sidebarAgents'
+import {
+  loadSidebarAgents,
+  offeredIn,
+  placeChoices,
+  sidebarAgents,
+  startingAgent,
+} from './sidebarAgents'
 
 const agent = (id: string, offer: any, extra: any = {}) => ({
   agentID: id,
@@ -50,6 +56,48 @@ describe('sidebarAgents', () => {
     expect(sidebarAgents(all, { userID: '1', roles: ['7'] }, true).map(a => a.agentID)).toEqual([
       'sales',
     ])
+  })
+})
+
+describe('places', () => {
+  const shipped = agent('1', { everyone: true }, { handle: 'human_assistant' })
+  const guide = agent('2', { everyone: true }, { handle: 'catalogue_guide' })
+  const homeOnly = agent('3', { everyone: true, notIn: ['assistant'] }, { handle: 'home_helper' })
+  const all = [guide, homeOnly, shipped]
+  const ids = (list: any[]) => list.map(a => a.agentID)
+
+  it('offers an agent in every place but those it is left out of', () => {
+    expect(offeredIn(guide, 'home')).toBe(true)
+    expect(offeredIn(homeOnly, 'home')).toBe(true)
+    expect(offeredIn(homeOnly, 'assistant')).toBe(false)
+  })
+
+  it('keeps an agent left out of every place out of the list', () => {
+    const nowhere = agent('4', { everyone: true, notIn: ['home', 'assistant'] })
+    expect(sidebarAgents([nowhere, guide], ana).map(a => a.agentID)).toEqual(['2'])
+  })
+
+  it("starts with the instance's agent when it is offered there", () => {
+    expect(startingAgent(all, 'home', '3')?.agentID).toBe('3')
+  })
+
+  it('starts with the shipped assistant when the chosen agent is not offered there', () => {
+    expect(startingAgent(all, 'assistant', '3')?.agentID).toBe('1')
+    expect(startingAgent(all, 'assistant')?.agentID).toBe('1')
+  })
+
+  it('starts with the first agent offered there when the shipped one is not', () => {
+    expect(startingAgent([guide, homeOnly], 'assistant')?.agentID).toBe('2')
+    expect(startingAgent([homeOnly], 'assistant')).toBeNull()
+  })
+
+  it('lists the starting agent first, then the others offered there', () => {
+    expect(ids(placeChoices(all, 'home', { agentID: '3' }))).toEqual(['3', '2', '1'])
+    expect(ids(placeChoices(all, 'assistant'))).toEqual(['1', '2'])
+  })
+
+  it('lists only the starting agent while nobody may pick', () => {
+    expect(ids(placeChoices(all, 'home', { agentID: '2', pickDisabled: true }))).toEqual(['2'])
   })
 })
 

@@ -204,6 +204,12 @@ const notificationsStore = useNotificationsStore()
 const reminderStore = useReminderStore()
 const presenceStore = usePresenceStore()
 const agentChatStore = useAgentChatStore()
+// What Home's Ask and the Assistant with its drawer start with, and whether
+// people pick another there.
+agentChatStore.setPlaces({
+  home: $Settings?.get('assistant.home', {}) || {},
+  assistant: $Settings?.get('assistant.chat', {}) || {},
+})
 const chatStore = useChatStore()
 // The configured app icon for the OS colour scheme: it is drawn on the
 // browser tab and in desktop notifications, not inside the app.

@@ -28,6 +28,11 @@ describe('assistantOpen', () => {
     expect(assistantOpen(undefined, yes)).toBe(false)
   })
 
+  it('stays shut while the assistant is switched off for the instance', () => {
+    expect(assistantOpen([app()], yes, true)).toBe(false)
+    expect(assistantOpen([app()], yes, false)).toBe(true)
+  })
+
   it('ignores whether it is listed: listing is the menu only', () => {
     expect(assistantOpen([app({ unify: { url: 'assistant/', listed: false } })], yes)).toBe(true)
   })

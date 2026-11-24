@@ -612,6 +612,9 @@ const chatMessagesRef = ref<InstanceType<typeof CChatMessages> | null>(null)
 // Every offered agent's conversations, as the list shows them.
 const list = useConversationList({
   agents: () => visibleAgents.value,
+  // The drawer and the Assistant page start new chats as the instance says;
+  // a chat scoped to its own agents offers all of them.
+  choices: usingAllowlist.value ? undefined : () => agentStore.placeAgents('assistant'),
   translations: () => props.translations,
   activeAgentID: () => activeAgentID.value,
   setActiveAgentID,

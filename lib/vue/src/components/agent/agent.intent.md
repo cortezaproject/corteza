@@ -31,8 +31,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   hover), never its agent (the chat's header names it), a spinner while its run goes, ⚠
   when its last turn did not finish, a dot for a reply nobody has seen, and an
   empty ring otherwise, all in one slot so every name starts in the same place. A ⋯ that shows on hover holds Delete, which
-  asks first. New chat on top asks which agent when there are several; a
-  chevron beside it folds the list.
+  asks first. New chat on top asks which agent when there are several, the
+  one a new chat starts with first and marked default; a chevron beside it
+  folds the list.
 - `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar
   toggle. The toggle spins a ring while any of the person's runs is going (on
   this screen or another) and shows a dot for a reply that ended while the
@@ -108,7 +109,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   notice other than `stopped`. A question sent here carries the time it was sent until
   the stored one replaces it.
 - `conversationList.ts` — `useConversationList`: the rows the list shows
-  for a set of agents, and what picking, starting and deleting one does to
+  for a set of agents, the agents New chat offers (`choices`, the Assistant's
+  `placeAgents('assistant')` for the drawer and the Assistant page; every
+  agent of a chat scoped to its own), and what picking, starting and deleting one does to
   the store, opening another agent through the chat's own active agent when
   it is given one; `firstQuestion` and `conversationName`. Exported, for Home's
   Continue.
@@ -119,7 +122,7 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   a tooltip after half a second.
 - `CConversationTabs.vue` — multi-conversation tab strip; no surface uses it.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
-- `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. The agent is chosen at New chat, never switched in the header.
+- `sidebarAgents.ts` — which agents Home's Ask and the Assistant with its drawer offer: switched on, runnable by the person, offered in at least one of the two places (`meta.offer.notIn` names the places an agent is left out of, `home` and `assistant`; empty is both), and offered to everyone signed in (`offer.everyone`), one of the person's roles or the person; a bypass role holder sees every agent offered to anyone. `startingAgent` is the agent a place starts with: the instance's (`assistant.home` / `assistant.chat`) when offered there, else the shipped @Human Assistant, else the first offered there; `placeChoices` is what a person may start with there, that one first, and only that one while the place lets nobody pick. The agent is chosen at New chat, never switched in the header.
 
 ## Contracts consumers rely on
 

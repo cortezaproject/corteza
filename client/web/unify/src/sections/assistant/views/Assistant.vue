@@ -15,10 +15,18 @@
 
 <script setup>
 import { CAgentChat, makeAgentChatTranslations } from '@planetcrust/human-vue'
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 const { t } = useI18n()
+
+// Switched off for the instance, the page sends the person Home; the section
+// gate has already refused anyone without the application.
+const $Settings = inject('$Settings', null)
+if ($Settings?.get('assistant.disabled', false)) {
+  useRouter().replace({ name: 'home', query: { denied: 'assistant' } })
+}
 const translations = computed(() => makeAgentChatTranslations(t, 'agent.sidebar.'))
 
 // Opened on its own, the page picks up the latest conversation; opened from

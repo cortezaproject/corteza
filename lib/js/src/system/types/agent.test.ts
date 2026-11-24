@@ -33,6 +33,13 @@ describe('system Agent', () => {
 })
 
 describe('Agent offer', () => {
+  it('keeps the places the agent is left out of, and nothing when it is offered in both', () => {
+    const a = new Agent({ meta: { offer: { everyone: true, notIn: ['home'] } } } as any)
+    expect(a.meta.offer).to.deep.equal({ everyone: true, roles: [], users: [], notIn: ['home'] })
+    const b = new Agent({ meta: { offer: { everyone: true, notIn: [] } } } as any)
+    expect(b.meta.offer).to.not.have.property('notIn')
+  })
+
   it('reads who the agent is offered to, and starts offered to nobody', () => {
     const blank = new Agent()
     expect(blank.meta.offer).to.deep.equal({ everyone: false, roles: [], users: [] })

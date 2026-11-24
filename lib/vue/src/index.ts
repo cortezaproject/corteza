@@ -197,7 +197,16 @@ export {
   CMessagingThread,
 } from './components'
 export { topbarToolsShown } from './components/navigation/topbarTools'
-export { sidebarAgents, loadSidebarAgents } from './components/agent/sidebarAgents'
+export {
+  sidebarAgents,
+  loadSidebarAgents,
+  offeredIn,
+  placeChoices,
+  startingAgent,
+  ASSISTANT_PLACES,
+  SHIPPED_ASSISTANT_HANDLE,
+} from './components/agent/sidebarAgents'
+export type { AssistantPlace, AssistantPlaceSettings } from './components/agent/sidebarAgents'
 
 // Expression inputs: scope building for CInputExpression / CExpressionHint,
 // both registered globally by PrimeVueComponentsPlugin.

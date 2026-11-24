@@ -117,8 +117,11 @@ The applications are in the topbar's app selector.
   every preset the person can act on in groups (`askPresets.js`). What waits
   comes first (`liveSuggestions`): summarise the most urgent request when one
   is late or near, what waits for approval, what is about to breach; random
-  presets drawn once per visit fill the rest.
-- Asking, typed or a suggestion, queues the question and opens the
+  presets drawn once per visit fill the rest. With more than one agent
+  offered to the person on Home and picking on (`placeAgents('home')`), a
+  chip before the suggestions names the agent Ask asks, the one Home starts
+  with until another is picked from its menu.
+- Asking, typed or a suggestion, makes that agent the chat's, queues the question and opens the
   Assistant's page (`/assistant`, `sections/assistant`): the box slides down
   to the foot of the page while the rest fades (at once under reduced motion),
   then the page opens on that question, whose chat sends it as a new

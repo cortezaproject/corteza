@@ -500,6 +500,13 @@ describe('What the chat shows', () => {
   })
 })
 
+// One of the Deployment's offer choices, by its input id.
+const offerChoices = (w, inputId) =>
+  w
+    .find('[data-testid="agent-offer"]')
+    .findAllComponents({ name: 'CInputChoices' })
+    .find(c => c.props('inputId') === inputId)
+
 describe('Deployment', () => {
   it('lists every surface that uses the agent, each linking to its editor', async () => {
     const w = await mountEditor({
@@ -547,7 +554,7 @@ describe('Deployment', () => {
       meta: { short: 'Helper', offer: { everyone: false, roles: ['11'], users: ['12'] } },
     })
     const w = await mountEditor({ agent })
-    const choices = w.find('[data-testid="agent-offer"]').findComponent({ name: 'CInputChoices' })
+    const choices = offerChoices(w, 'offerMode')
     expect(choices.props('modelValue')).toBe('chosen')
     expect(w.find('[data-testid="agent-offer-chosen"]').exists()).toBe(true)
     expect(guard.isDirty()).toBe(false)
@@ -563,6 +570,33 @@ describe('Deployment', () => {
     const users = w.findComponent({ name: 'CInputUser' })
     expect(roles.vm.$attrs.modelValue).toEqual(['11'])
     expect(users.vm.$attrs.modelValue).toEqual(['12'])
+  })
+
+  it('offers in both places until one is unticked, stored as the places it is left out of', async () => {
+    const agent = agentRecord({ meta: { short: 'Helper', offer: { everyone: true } } })
+    const w = await mountEditor({ agent })
+    const places = offerChoices(w, 'offerPlaces')
+    expect(places.props('modelValue')).toEqual(['home', 'assistant'])
+    expect(guard.isDirty()).toBe(false)
+
+    places.vm.$emit('update:modelValue', ['assistant'])
+    await flushPromises()
+    expect(places.props('modelValue')).toEqual(['assistant'])
+    expect(w.vm.agent.meta.offer.notIn).toEqual(['home'])
+    expect(guard.isDirty()).toBe(true)
+
+    places.vm.$emit('update:modelValue', ['assistant', 'home'])
+    await flushPromises()
+    expect(w.vm.agent.meta.offer).not.toHaveProperty('notIn')
+  })
+
+  it('opens an agent left out of Home with only the Assistant ticked, and clean', async () => {
+    const agent = agentRecord({
+      meta: { short: 'Helper', offer: { everyone: true, notIn: ['home'] } },
+    })
+    const w = await mountEditor({ agent })
+    expect(offerChoices(w, 'offerPlaces').props('modelValue')).toEqual(['assistant'])
+    expect(guard.isDirty()).toBe(false)
   })
 
   it('leaves Used by out when nothing uses the agent, whoever it is offered to', async () => {

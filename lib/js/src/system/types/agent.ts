@@ -1,11 +1,13 @@
 import { Apply, HumanID, ISO8601Date, NoID } from '../../cast'
 import { IsOf } from '../../guards'
 
-/** Who the drawer, the Assistant app and Home offer the agent to. */
+/** Who Home's Ask and the Assistant with its drawer offer the agent to. */
 export interface AgentOffer {
   everyone: boolean
   roles: string[]
   users: string[]
+  /** The places the agent is left out of ("home", "assistant"); absent is both. */
+  notIn?: string[]
 }
 
 interface AgentMeta {
@@ -177,6 +179,9 @@ export class Agent {
           everyone: !!o.meta?.offer?.everyone,
           roles: Array.isArray(o.meta?.offer?.roles) ? o.meta.offer.roles : [],
           users: Array.isArray(o.meta?.offer?.users) ? o.meta.offer.users : [],
+          ...(Array.isArray(o.meta?.offer?.notIn) && o.meta.offer.notIn.length
+            ? { notIn: o.meta.offer.notIn }
+            : {}),
         },
       }
     }

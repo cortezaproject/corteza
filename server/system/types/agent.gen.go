@@ -53,6 +53,7 @@ type (
 		Everyone bool     `json:"everyone,omitempty"`
 		Roles    []string `json:"roles,omitempty"`
 		Users    []string `json:"users,omitempty"`
+		NotIn    []string `json:"notIn,omitempty"`
 	}
 
 	AgentBehavior struct {
@@ -288,6 +289,11 @@ func (r AgentOffer) Clone() *AgentOffer {
 		copy(dup.Users, r.Users)
 	}
 
+	if r.NotIn != nil {
+		dup.NotIn = make([]string, len(r.NotIn))
+		copy(dup.NotIn, r.NotIn)
+	}
+
 	return &dup
 }
 
@@ -306,6 +312,10 @@ func (r AgentOffer) Diff(cmp *AgentOffer) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.Users, cmp.Users) {
 		out = append(out, &revisions.Change{Key: "users", Old: []any{cmp.Users}, New: []any{r.Users}})
+	}
+
+	if !reflect.DeepEqual(r.NotIn, cmp.NotIn) {
+		out = append(out, &revisions.Change{Key: "notIn", Old: []any{cmp.NotIn}, New: []any{r.NotIn}})
 	}
 
 	return out

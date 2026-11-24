@@ -33,6 +33,14 @@ type (
 		ContextMessages *int   `json:"contextMessages,omitempty"`
 	}
 
+	// AssistantPlaceSettings say what one place that asks @Human starts with:
+	// the agent (the shipped assistant when unset, or when it is not offered
+	// to the person) and whether someone offered others may pick one.
+	AssistantPlaceSettings struct {
+		AgentID      string `json:"agentID,omitempty"`
+		PickDisabled bool   `json:"pickDisabled,omitempty"`
+	}
+
 	// DeskSLASettings are the Service Desk's service levels: the standard
 	// policy's targets by priority, the percent of a target that warns, and
 	// whether each wait stops the clocks. Each unset part takes its default.
@@ -176,6 +184,20 @@ type (
 			// Keeps how far each person has read from the others in a room
 			ReadReceiptsHidden bool `kv:"read-receipts-hidden" json:"readReceiptsHidden"`
 		} `kv:"messaging" json:"messaging"`
+
+		// Asking @Human from Home, the top bar and the Assistant app.
+		Assistant struct {
+			// Turns the assistant off for the whole instance: no Ask on Home,
+			// no top bar button or drawer, no Assistant page
+			Disabled bool `kv:"disabled" json:"disabled"`
+
+			// What Home's Ask starts with and whether people pick another
+			Home AssistantPlaceSettings `kv:"home,final" json:"home"`
+
+			// What the Assistant and its drawer start a new chat with and
+			// whether New chat offers another
+			Chat AssistantPlaceSettings `kv:"chat,final" json:"chat"`
+		} `kv:"assistant" json:"assistant"`
 
 		Promotion struct {
 			// Hosts an import may fetch an export link from, as host or

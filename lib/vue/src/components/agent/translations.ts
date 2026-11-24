@@ -26,6 +26,8 @@ export interface AgentChatTranslations {
   list: {
     show: string
     close: string
+    // Marks the agent a new chat starts with in New chat's menu.
+    defaultAgent: string
     earlier: string
     newReply: string
     deleteConfirm: string
@@ -105,6 +107,7 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
     list: {
       show: k('list.show'),
       close: k('list.close'),
+      defaultAgent: k('list.defaultAgent'),
       earlier: k('list.earlier'),
       newReply: k('list.newReply'),
       deleteConfirm: k('list.deleteConfirm'),

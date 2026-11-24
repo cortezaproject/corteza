@@ -2,6 +2,12 @@ import { defineStore } from 'pinia'
 import { computed, inject, ref } from 'vue'
 import { getEventStream } from '@planetcrust/human-js'
 import { applyRunEvent, newRun, toChatMessages } from '../components/agent/chatRun'
+import {
+  placeChoices,
+  startingAgent,
+  type AssistantPlace,
+  type AssistantPlaceSettings,
+} from '../components/agent/sidebarAgents'
 import { useRightSidebarStore } from './useRightSidebarStore'
 
 export const useAgentChatStore = defineStore('agentChat', () => {
@@ -27,8 +33,31 @@ export const useAgentChatStore = defineStore('agentChat', () => {
       availableAgents.value.length > 0 &&
       (!activeAgentID.value || !availableAgents.value.find(a => a.agentID === activeAgentID.value))
     ) {
-      activeAgentID.value = availableAgents.value[0].agentID
+      activeAgentID.value = (
+        startingAgent(availableAgents.value, 'assistant', places.value.assistant.agentID) ||
+        availableAgents.value[0]
+      ).agentID
     }
+  }
+
+  // What each place starts with and whether people pick another there: the
+  // instance's assistant settings, handed over by the app before the agents
+  // are read.
+  const places = ref<Record<AssistantPlace, AssistantPlaceSettings>>({ home: {}, assistant: {} })
+
+  function setPlaces(next: Partial<Record<AssistantPlace, AssistantPlaceSettings>>) {
+    places.value = { home: next.home || {}, assistant: next.assistant || {} }
+  }
+
+  // The agents a person may start with in a place, its starting agent first.
+  function placeAgents(place: AssistantPlace): any[] {
+    return placeChoices(availableAgents.value, place, places.value[place])
+  }
+
+  // The agent a place starts with, or null when none is offered there.
+  function startingAgentID(place: AssistantPlace): string | null {
+    const agent = startingAgent(availableAgents.value, place, places.value[place].agentID)
+    return agent ? String(agent.agentID) : null
   }
 
   // updateAvailableAgent puts a saved agent in place of the one the chat has,
@@ -468,6 +497,10 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     queuePrompt,
     takeQueuedPrompt,
     availableAgents,
+    places,
+    setPlaces,
+    placeAgents,
+    startingAgentID,
     activeAgentID,
     conversations,
     activeConversationIndex,

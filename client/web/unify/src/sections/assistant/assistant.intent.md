@@ -14,6 +14,7 @@ touched-by:
 tests:
   - client/web/unify/src/sections/assistant/access.test.js
   - client/web/unify/e2e/sections/assistant/assistant-app.spec.ts
+  - client/web/unify/e2e/sections/assistant/assistant-settings.spec.ts
 ---
 
 # Assistant section
@@ -39,9 +40,18 @@ assistant and stand or fall with it.
   assistant's replies are in the surface colour (`chat-reply`). Opened on its own it picks up the latest
   conversation; opened from Home (`history.state.resume === false`) it shows
   the question asked or the conversation chosen there. The topbar's drawer
-  button is hidden here.
-- `access.js` — `assistantOpen` / `useAssistantOpen`: the application
-  exists, is switched on, and the section gate admits it (`$appReachable`).
+  button is hidden here. While the instance has switched the assistant off,
+  the page sends the person Home (`?denied=assistant`).
+- Which agent answers: each agent says where it is offered (Home's Ask, the
+  Assistant with its drawer: `meta.offer.notIn`) and to whom; the instance
+  says what each place starts with and whether people pick another
+  (`assistant.home`, `assistant.chat`), read by the shell into the agent chat
+  store (`setPlaces`). New chat offers the agents offered in the Assistant;
+  an agent offered on Home only still answers here when it was asked there.
+- `access.js` — `assistantOpen` / `useAssistantOpen`: the instance has not
+  switched the assistant off (`assistant.disabled`, Admin › Assistant), the
+  application exists, is switched on, and the section gate admits it
+  (`$appReachable`).
   Listing is the app menu's only. The shell mounts the drawer and shows its
   button only while it holds, and Home offers Ask, its presets, Continue,
   the welcome's Ask starter and the Now card's draft only while it holds.

@@ -38,6 +38,7 @@ const {
   remove,
 } = useConversationList({
   agents: () => agentStore.availableAgents,
+  choices: () => agentStore.placeAgents('assistant'),
   translations: () => props.translations,
 })
 

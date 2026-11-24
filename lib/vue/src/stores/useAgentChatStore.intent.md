@@ -19,8 +19,12 @@ section navigation.
 
 ## State owned
 
-`availableAgents` (sorted, with auto-selected `activeAgentID`;
-`updateAvailableAgent` puts a saved agent in place of the one offered), per-agent
+`availableAgents` (sorted, with an `activeAgentID` picked as the Assistant
+starts: `startingAgent` for `assistant`; `updateAvailableAgent` puts a saved
+agent in place of the one offered), `places` (what Home's Ask and the
+Assistant start with and whether people pick another, handed over by the app
+with `setPlaces` before the agents are read; `placeAgents(place)` and
+`startingAgentID(place)` read them against the agents offered), per-agent
 `conversations` tab lists + active tab index, per-agent `history` /
 `historyLoading` / `historyLoadedAt`, and `queuedPrompt`: a question asked
 somewhere else (the home page's Ask bar) waiting for the sidebar chat to send

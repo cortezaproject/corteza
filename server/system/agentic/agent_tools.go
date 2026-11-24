@@ -22,7 +22,7 @@ const agentSectionDoc = "An agent's configuration is four objects — meta, beha
 
 var (
 	agentMetaDoc = `JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","offer":{"roles":["<roleID>"],"users":["<userID>"]},"icon":"pi pi-inbox","color":"violet"}. ` +
-		`'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'offer' is who the assistant drawer, the Assistant app and Home offer the agent to: {"everyone":true} for everyone signed in, or the 'roles' and 'users' it lists; an agent with no offer is offered to nobody. ` +
+		`'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'offer' is who Home's Ask and the Assistant with its drawer offer the agent to: {"everyone":true} for everyone signed in, or the 'roles' and 'users' it lists; an agent with no offer is offered to nobody. 'offer.notIn' lists the places it is left out of: "home" (Home's Ask), "assistant" (the Assistant and its drawer); empty is both. ` +
 		`It offers, it does not authorize: a person still needs the Read and Run permissions on the agent. ` +
 		`'icon' and 'color' draw the agent's tile in the Agents navigation: 'icon' one of ` + iconargs.IconChoices +
 		`, 'color' one of ` + iconargs.ColorChoices + `. Without them the tile shows the agent icon in the AI colour.`

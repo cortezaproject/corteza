@@ -8,7 +8,8 @@ _agentDefs: {
 	AgentMeta: {name: "AgentMeta", fields: [
 				{name: "Short", type:         "string", json: "short"},
 				{name: "Description", type:   "string", json: "description,omitempty"},
-				// Who the drawer, the Assistant app and Home offer the agent to
+				// Who Home's Ask and the Assistant with its drawer offer the agent to,
+				// and which of those places leave it out
 				{name: "Offer", type:         _agentDefs.AgentOffer, json: "offer"},
 				{name: "System", type:        "string", json: "system,omitempty"},
 				// A preset icon class and a palette hue for the agent's tile; empty
@@ -25,6 +26,9 @@ _agentDefs: {
 				{name: "Everyone", type:     "bool", json:   "everyone,omitempty"},
 				{name: "Roles", slice:       true, type:     "string", json: "roles,omitempty"},
 				{name: "Users", slice:       true, type:     "string", json: "users,omitempty"},
+				// The places the agent is not offered in: "home" (Home's Ask),
+				// "assistant" (the Assistant and its drawer); empty is both.
+				{name: "NotIn", slice:       true, type:     "string", json: "notIn,omitempty"},
 	]}
 
 	AgentBehavior: {name: "AgentBehavior", fields: [

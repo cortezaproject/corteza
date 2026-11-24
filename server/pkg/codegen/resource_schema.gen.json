@@ -703,7 +703,8 @@
   "offer": {
   "everyone": "bool",
   "roles": "string",
-  "users": "string"
+  "users": "string",
+  "notIn": "string"
 },
   "system": "string",
   "icon": "string",

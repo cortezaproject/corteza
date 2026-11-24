@@ -1,5 +1,5 @@
 editor:
-  builtIn: This agent ships with {'@'}Human and is updated with each release. You can switch it off with the status switch beside its name, choose who is offered it under Deployment › Offered to, and pick the provider, model and effort it runs with under Model & limits. To change what it does, create your own agent.
+  builtIn: This agent ships with {'@'}Human and is updated with each release. You can switch it off with the status switch beside its name, choose where and to whom it is offered under Deployment, and pick the provider, model and effort it runs with under Model & limits. To change what it does, create your own agent.
   budget:
     help: How many tokens the whole conversation may spend, added up across every turn. Tokens the provider serves from its prompt cache count at a tenth, because they cost about a tenth. Once the budget is spent the agent stops. Unlimited sets no budget
     label: Conversation budget
@@ -134,7 +134,7 @@ editor:
     access: Tools & access
     accessDescription: The namespace the agent works in and the tools it may call, including the TAQs and workflows it may run.
     deployment: Deployment
-    deploymentDescription: Who is offered the agent, and everything in {'@'}Human that calls it.
+    deploymentDescription: Where and to whom the agent is offered, and everything in {'@'}Human that calls it.
     execution: Model & limits
     executionDescription: The LLM provider and model the agent runs on, with its temperature, conversation budget, response limit, iteration cap and timeout.
     general: General
@@ -152,9 +152,18 @@ editor:
       help: Only the roles and people listed below.
       label: Chosen roles and people
     everyone:
-      help: Every person who signs in sees it in the assistant drawer, the Assistant app and Home.
+      help: Every person who signs in sees it where it is offered.
       label: Everyone signed in
-    help: Who sees this agent in the assistant drawer, the Assistant app and Home. They also need permission to run it, set under the lock at the top.
+    help: Who sees this agent where it is offered. They also need permission to run it, set under the lock at the top.
+    in:
+      assistant:
+        help: Listed under New chat in the Assistant and the top bar's drawer.
+        label: The Assistant and its drawer
+      help: Where the agent is offered. What each place starts with is set in Admin › Assistant. Left out of both, it is used only from page blocks, chatbots and automations.
+      home:
+        help: Picked beside the Ask box on Home.
+        label: Home's Ask
+      label: Offered in
     label: Offered to
     roles: Roles
     users: People
@@ -453,6 +462,7 @@ sidebar:
     untitled: New conversation
   list:
     close: Hide the conversation list
+    defaultAgent: default
     deleteConfirm: Delete this conversation? It is removed from your list on every screen.
     earlier: Earlier
     failed: The last turn did not finish

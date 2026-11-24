@@ -120,7 +120,20 @@
       data-testid="agent-list-row-menu"
       @hide="menuItem = null"
     />
-    <Menu ref="agentMenu" :model="agentMenuItems" popup data-testid="agent-list-agent-menu" />
+    <Menu ref="agentMenu" :model="agentMenuItems" popup data-testid="agent-list-agent-menu">
+      <template #item="{ item, props: itemProps }">
+        <a v-bind="itemProps.action" class="flex items-center gap-3">
+          <span class="flex-1 whitespace-normal break-words">{{ item.label }}</span>
+          <span
+            v-if="item.isDefault"
+            class="text-xs text-muted-color"
+            data-testid="agent-list-agent-default"
+          >
+            {{ labels.defaultAgent }}
+          </span>
+        </a>
+      </template>
+    </Menu>
   </div>
 </template>
 
@@ -156,6 +169,8 @@ export interface ConversationListLabels {
   today: string
   yesterday: string
   earlier: string
+  // Marks the agent a new chat starts with in the agent menu.
+  defaultAgent?: string
   working: string
   newReply: string
   failed: string
@@ -179,7 +194,7 @@ const props = defineProps({
   },
   // The agents a new chat may be with; with several, New chat asks which.
   agents: {
-    type: Array as () => { id: string; label: string }[],
+    type: Array as () => { id: string; label: string; isDefault?: boolean }[],
     default: () => [],
   },
   // Each row on one line, fading out at its end, the whole name in a tooltip
@@ -257,7 +272,11 @@ const rowMenuItems = computed(() => {
 // New chat: straight away with one agent, after choosing with several.
 const agentMenu = ref<any>(null)
 const agentMenuItems = computed(() =>
-  props.agents.map(a => ({ label: a.label, command: () => emit('new', a.id) })),
+  props.agents.map(a => ({
+    label: a.label,
+    isDefault: a.isDefault,
+    command: () => emit('new', a.id),
+  })),
 )
 
 function onNew(event: Event) {

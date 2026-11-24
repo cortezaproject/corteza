@@ -271,6 +271,13 @@ export const adminRoutes = [
     component: () => import('./views/system/Email/Index.vue'),
   },
 
+  // Assistant
+  {
+    path: '/system/assistant',
+    name: 'system.assistant',
+    component: () => import('./views/system/Assistant/Index.vue'),
+  },
+
   // Messaging
   {
     path: '/system/messaging',

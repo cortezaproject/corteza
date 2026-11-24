@@ -67,6 +67,7 @@ export const adminNav = [
         'system/',
         'llm-providers.search',
       ]),
+      entry('assistant', 'system:ai-conversation', 'system.assistant', SETTINGS),
       entry('mcpHistory', 'console:mcp-history', 'system.mcpHistory', [
         'system/',
         'action-log.read',

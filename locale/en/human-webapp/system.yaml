@@ -373,6 +373,36 @@ applications:
     unlisted: Not in app selector
     unlistedHint: Users reach this application only by its link; it is left out of the app selector.
     yaml: YAML
+assistant:
+  editor:
+    agent:
+      chatDescription: Only agents offered in the Assistant are listed. Where an agent is offered is set in its Deployment, under Agents.
+      homeDescription: Only agents offered on Home are listed. Where an agent is offered is set in its Deployment, under Agents.
+      label: Starts with
+      other: The agent set now, which is not offered here
+      shipped: "{'@'}Human Assistant, as shipped"
+    assistant:
+      access: Who may use it is the Assistant application's access.
+      accessLink: Open the Assistant application
+      description: Asking {'@'}Human from Home, the top bar and the Assistant app.
+      enabled:
+        description: Everyone who may use the Assistant reaches it from Home, the top bar and the app menu.
+        label: The assistant is on
+      title: Assistant
+    chat:
+      description: The Assistant page and the top bar's drawer share their conversations.
+      pick:
+        description: New chat lists every agent offered to the person here.
+        label: New chat offers other agents
+      title: The Assistant and its drawer
+    home:
+      description: The box at the top of Home.
+      pick:
+        description: Someone offered other agents on Home chooses one beside Ask.
+        label: People pick another agent
+      title: Home's Ask
+    loadFailed: The Assistant settings could not be loaded. Nothing can be changed here until they are.
+    title: Assistant
 authclients:
   editor:
     info:

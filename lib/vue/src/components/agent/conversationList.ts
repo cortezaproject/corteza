@@ -20,6 +20,9 @@ export function conversationName(conv: any): string {
 // sidebar list are both this.
 export function useConversationList(opts: {
   agents: () => any[]
+  // The agents a new chat may be with, the one it starts with first; the
+  // chat's agents when not given.
+  choices?: () => any[]
   translations: () => AgentChatTranslations
   // The agent whose conversation is open, and how to open another's. The
   // store's own by default; a chat scoped to its agents keeps its own.
@@ -45,9 +48,14 @@ export function useConversationList(opts: {
     return agent?.meta?.short || agent?.handle || ''
   }
 
-  // The agents a new chat may be with.
+  // The agents a new chat may be with; given choices mark the first as the
+  // one a new chat starts with.
   const agentChoices = computed(() =>
-    opts.agents().map((a: any) => ({ id: String(a.agentID), label: agentLabel(a.agentID) })),
+    (opts.choices ? opts.choices() : opts.agents()).map((a: any, i: number) => ({
+      id: String(a.agentID),
+      label: agentLabel(a.agentID),
+      isDefault: !!opts.choices && i === 0,
+    })),
   )
 
   const labels = computed(() => ({
@@ -57,6 +65,7 @@ export function useConversationList(opts: {
     today: tr().run.today,
     yesterday: tr().run.yesterday,
     earlier: tr().list.earlier,
+    defaultAgent: tr().list.defaultAgent,
     working: tr().run.working,
     newReply: tr().list.newReply,
     failed: tr().list.failed,
