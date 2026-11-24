@@ -286,7 +286,7 @@ const coverageLine = s => {
   const { total, filled } = s.coverage
   return filled === total
     ? w(`list.coverageAll`, { total })
-    : w(`list.coverage`, { filled, total, gaps: total - filled })
+    : w(`list.coverage`, { filled, total, gaps: total - filled }, total - filled)
 }
 
 const day = at => formatDay(at, locale.value)

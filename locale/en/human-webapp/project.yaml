@@ -282,8 +282,12 @@ console:
       choose: Choose what happens to it
       carry: 'Carry it into "{field}"'
       drop: Let the data go
-      lostField: 'The field "{field}" in "{module}" is gone from this version. {records} records hold a value in it.'
-      lostModule: 'The module "{module}" is gone from this version, with its {records} records.'
+      lostField: 'The field "{field}" in "{module}" is gone from this version. No record holds a value in it. |
+        The field "{field}" in "{module}" is gone from this version. One record holds a value in it. |
+        The field "{field}" in "{module}" is gone from this version. {records} records hold a value in it.'
+      lostModule: 'The module "{module}" is gone from this version; it held no records. |
+        The module "{module}" is gone from this version, with its one record. |
+        The module "{module}" is gone from this version, with its {records} records.'
       automatic: 'Everything else is carried over on its own: {parts}.'
       automaticParts:
         copy: '{count} field copied as it is | {count} fields copied as they are'
@@ -445,7 +449,7 @@ console:
       signs: 'Signers: {roles} · {needs}'
   gates:
     lead: "The gates to sign before this version of {project} goes live."
-    counts: '{signed} of {total} gates signed'
+    counts: '{signed} of {total} gate signed | {signed} of {total} gates signed'
     kind:
       stage: Category gate · blocks publication
       section: Section gate · inside {stage}
@@ -1266,7 +1270,7 @@ console:
       unlinked: No governance data linked yet
     picker:
       title: Application components in this AI system
-      selected: '{selected} of {total} components selected'
+      selected: '{selected} of {total} component selected | {selected} of {total} components selected'
       all: All
       selectedOnly: Selected only
       checklist: Checklist
@@ -1479,7 +1483,7 @@ console:
       empty: Nothing has been generated for this project yet. Pick an obligation in Obligations to generate its first submission.
       noMatch: No submissions match those filters.
       toCatalogue: Open Obligations
-      coverage: '{filled} of {total} items sourced · {gaps} need a human'
+      coverage: '{filled} of {total} items sourced · one needs a human | {filled} of {total} items sourced · {gaps} need a human'
       coverageAll: All {total} items sourced
       due: Due {day}
       submittedOn: Submitted {day}
@@ -1503,7 +1507,7 @@ console:
       count: '{shown} of {total} obligation | {shown} of {total} obligations'
       noMatch: No obligations match those filters.
       never: Never generated for this project
-      rows: "{rows} items · {'@'}Human can source {sourced}"
+      rows: "One item · {'@'}Human can source {sourced} | {rows} items · {'@'}Human can source {sourced}"
       generate: Generate
       generateAgain: Generate again
       openLatest: Open latest
@@ -2205,7 +2209,7 @@ console:
       count: 'No events | 1 event | {count} events'
       categories: 'no categories | 1 category | {count} categories'
       events: 'No events | 1 event | {count} events'
-      matching: '{shown} of {count} events match'
+      matching: '{shown} of one event matches | {shown} of {count} events match'
       search: Search events, log messages or categories…
       none: No events match that search and those filters.
       filter:
@@ -3072,7 +3076,7 @@ console:
       title: Origin
       byRule: The rule action that opened this request, the logged events behind it, and everything else the same firing filed.
       byRuleByHand: Filed by hand from an action of this rule, so no firing and no logged events are behind it.
-      fired: 'Fired {count} times'
+      fired: Fired once | Fired {count} times
       lastFired: 'Last fired {when}. Evidence shows the firing that filed it; each later firing opens from the timeline.'
       createdBy: 'Created by rule · {name}'
       ruleGone: The rule that filed this request is no longer on this version.
@@ -3330,7 +3334,7 @@ console:
     narrow: Back to the side panel
     empty: This version holds no resources to draw yet.
     loadFailed: The dependency graph could not be loaded
-    aria: 'Diagram of {count} project resources and the links between them'
+    aria: Diagram of one project resource | Diagram of {count} project resources and the links between them
     search: Search resources
     access: Roles and end-users
     accessOff: Build
@@ -4438,7 +4442,7 @@ console:
           noModel: No model chosen
           temperature: temperature {n}
           temperatureOff: model's default temperature
-          tokens: '{n} tokens'
+          tokens: '{n} token | {n} tokens'
           perReply: '{n} per reply'
           perReplyDefault: model's default per reply
           prompt: '{n}-word prompt'
@@ -5076,7 +5080,7 @@ console:
         label: How the {kind} sits on {page}
         withIt: '{page} · with it on'
         parts: '1 part | {count} parts'
-        rows: '{count} rows deep'
+        rows: One row deep | {count} rows deep
       widths:
         '12': A quarter of the screen
         '24': Half the screen
@@ -6045,7 +6049,7 @@ console:
             count:
               label: Number of tabs
               options: '{count} tabs'
-              tooMany: '{count} tabs — the page has only {have} blocks to put in them'
+              tooMany: '{tabs} tabs — the page has no blocks to put in them | {tabs} tabs — the page has only one block to put in them | {tabs} tabs — the page has only {have} blocks to put in them'
               hint: One tab for each block it wraps.
             tab:
               label: Tab {n} shows
@@ -6837,7 +6841,7 @@ console:
       sec:
         met: Encrypted · all {total} controls
         noStores: No stores declared
-        plain: "{count} of {total} stores unencrypted"
+        plain: "{plain} of {total} store unencrypted | {plain} of {total} stores unencrypted"
         open: "{count} of {total} controls missing"
     gate:
       auth:

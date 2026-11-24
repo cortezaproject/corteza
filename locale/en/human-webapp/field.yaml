@@ -46,14 +46,14 @@ kind:
     outputFormat: Output format
     outputFormatFootnote: See {0} for formatting options
     relative:
-      daysAgo: '{n} days ago'
+      daysAgo: '{n} day ago | {n} days ago'
       fewSecondsAgo: a few seconds ago
-      hoursAgo: '{n} hours ago'
-      inDays: in {n} days
+      hoursAgo: '{n} hour ago | {n} hours ago'
+      inDays: in {n} day | in {n} days
       inFewSeconds: in a few seconds
-      inHours: in {n} hours
-      inMinutes: in {n} minutes
-      minutesAgo: '{n} minutes ago'
+      inHours: in {n} hour | in {n} hours
+      inMinutes: in {n} minute | in {n} minutes
+      minutesAgo: '{n} minute ago | {n} minutes ago'
     relativeOutput: 'Output Relative value (eg: 3 days ago, 15 minutes ago)'
     type:
       label: Value Type

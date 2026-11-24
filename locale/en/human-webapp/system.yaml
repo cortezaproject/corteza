@@ -227,8 +227,8 @@ apigw:
       globalEnabled: Showing routes for all incoming requests
     hit:
       body:
-        description: '{size} bytes, as received.'
-        descriptionJSON: '{size} bytes of JSON, as received.'
+        description: One byte, as received. | {size} bytes, as received.
+        descriptionJSON: One byte of JSON, as received. | {size} bytes of JSON, as received.
         none: This request had no body.
         title: Body
       columns:

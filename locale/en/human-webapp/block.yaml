@@ -1032,7 +1032,7 @@ recordList:
       label: Search query
       placeholder: Search...
     rangeBy: Set range by
-    recordCount: '{count} records ready for export'
+    recordCount: One record ready for export | {count} records ready for export
     resolveRefs: Include record selector values
     resolveRefsNote: Each record field also gets the record's label next to its ID.
     selectFields: 'Select fields you want to export:'
@@ -1366,7 +1366,7 @@ recordList:
   selectAllRecords: Select all records on all pages
   selectable: Selectable rows
   selectableDescription: Show selection checkboxes so users can select records for bulk actions.
-  selected: '{count} of {total} records selected'
+  selected: '{selected} of {total} record selected | {selected} of {total} records selected'
   selectedFromAllPages: All {count} records from all pages selected
   sort:
     reset: Reset sort
@@ -1520,7 +1520,7 @@ recordRevisions:
           label: Timestamp
         user:
           label: User
-    show-changes: '{ count } change(s)'
+    show-changes: '{count} change | {count} changes'
     show-revisions: Show record revisions ({ revision })
 report:
   element:

@@ -369,6 +369,6 @@ const readinessNote = computed(() => {
 const countsLabel = computed(() => {
   const gates = gateView.value?.gates || []
   const signed = gates.filter(g => g.state === 'signed').length
-  return t(`${BASE}.counts`, { signed, total: gates.length })
+  return t(`${BASE}.counts`, { signed, total: gates.length }, gates.length)
 })
 </script>

@@ -80,20 +80,24 @@ bucket:
   showingNewest: showing the newest {n}
 activity:
   title: Activity
-  subtitle: '{entries} logged events, {errors} of them errors'
+  subtitle: '{entries}, {errors}'
+  entryCount: One logged event | {count} logged events
+  errorCount: none of them an error | one of them an error | {count} of them errors
   entries: Entries
   errors: Errors
   ofEntries: of {n}
 signins:
   title: Sign-ins
   users: '{n} users'
-  subtitle: '{n} distinct users signed in, {live} sessions live now'
+  subtitle: '{users} signed in, {sessions} live now'
+  userCount: One distinct user | {count} distinct users
+  sessionCount: no sessions | one session | {count} sessions
   live: Live sessions
 runs:
   title: Automation runs
   workflowRuns: Workflow runs
   taqRuns: TAQ runs
-  subtitle: '{n} runs, {failed} failed'
+  subtitle: One run, {failed} failed | {n} runs, {failed} failed
   workflow: Workflow {id}
   taq: TAQ {id}
   completed: Completed

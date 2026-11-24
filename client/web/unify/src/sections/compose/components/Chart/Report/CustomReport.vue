@@ -258,10 +258,11 @@
             <small class="text-muted-color">
               {{
                 sampleRows.length
-                  ? $t('chart.edit.custom.columns.sample', {
-                      shown: sampleRows.length,
-                      total: reportRows.length,
-                    })
+                  ? $t(
+                      'chart.edit.custom.columns.sample',
+                      { shown: sampleRows.length, total: reportRows.length },
+                      reportRows.length,
+                    )
                   : $t('chart.edit.custom.columns.noSample')
               }}
             </small>

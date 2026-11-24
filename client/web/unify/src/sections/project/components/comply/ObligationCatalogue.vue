@@ -53,7 +53,7 @@
               {{ latestLine(o) }}
             </span>
             <span class="text-caption" :data-test-id="`comply-obl-rows-${o.key}`">
-              {{ w(`catalogue.rows`, { rows: o.rows, sourced: o.sourced }) }}
+              {{ w(`catalogue.rows`, { rows: o.rows, sourced: o.sourced }, o.rows) }}
             </span>
             <div class="flex flex-wrap items-center gap-2">
               <Button

@@ -230,18 +230,20 @@
     >
       <span v-if="selectedRecords.length && !selectedAllRecords" class="text-sm font-medium">
         {{
-          $t('block.recordList.selected', {
-            count: selectedRecords.length,
-            total: totalRecords,
-          })
+          $t(
+            'block.recordList.selected',
+            { selected: selectedRecords.length, total: totalRecords },
+            totalRecords,
+          )
         }}
       </span>
       <span v-else-if="selectedAllRecords" class="text-sm font-medium">
         {{
-          $t('block.recordList.selected', {
-            count: totalRecords,
-            total: totalRecords,
-          })
+          $t(
+            'block.recordList.selected',
+            { selected: totalRecords, total: totalRecords },
+            totalRecords,
+          )
         }}
       </span>
 

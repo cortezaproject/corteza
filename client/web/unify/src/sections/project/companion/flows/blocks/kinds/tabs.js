@@ -66,7 +66,7 @@ export default {
             ? { value: n, label: r.t(`${K}.fields.count.options`, { count: n }) }
             : {
                 value: n,
-                label: r.t(`${K}.fields.count.tooMany`, { count: n, have: all.length }),
+                label: r.t(`${K}.fields.count.tooMany`, { tabs: n, have: all.length }, all.length),
                 disabled: true,
               },
         ),

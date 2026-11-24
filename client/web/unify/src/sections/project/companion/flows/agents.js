@@ -849,7 +849,7 @@ export const reviewRows = (t, draft, r) => {
       label: t(`${BASE}.review.ceilings`),
       value: [
         iterationsLabel(t, r.iterations),
-        t(`${BASE}.review.values.tokens`, { n: NUMBER.format(r.budget) }),
+        t(`${BASE}.review.values.tokens`, { n: NUMBER.format(r.budget) }, r.budget),
         r.outputTokens
           ? t(`${BASE}.review.values.perReply`, { n: NUMBER.format(r.outputTokens) })
           : t(`${BASE}.review.values.perReplyDefault`),

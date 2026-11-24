@@ -37,10 +37,11 @@
       <span class="flex-1" />
       <span class="text-xs text-muted-color whitespace-nowrap" :data-test-id="`${testId}-count`">
         {{
-          $t('project.console.aiSystems.picker.selected', {
-            selected: selectedCount,
-            total: nodes.length,
-          })
+          $t(
+            'project.console.aiSystems.picker.selected',
+            { selected: selectedCount, total: nodes.length },
+            nodes.length,
+          )
         }}
       </span>
     </div>

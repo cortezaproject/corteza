@@ -412,8 +412,12 @@ const decisionOptions = c => [
 
 const lostText = c =>
   c.kind === 'field'
-    ? t(`${P}.data.lostField`, { module: c.module, field: c.name, records: c.records || 0 })
-    : t(`${P}.data.lostModule`, { module: c.name, records: c.records || 0 })
+    ? t(
+        `${P}.data.lostField`,
+        { module: c.module, field: c.name, records: c.records || 0 },
+        c.records || 0,
+      )
+    : t(`${P}.data.lostModule`, { module: c.name, records: c.records || 0 }, c.records || 0)
 
 const automaticText = computed(() => {
   if (!automatic.value.length) return t(`${P}.data.nothing`)

@@ -107,7 +107,7 @@ const metaLine = s =>
 const coverageLine = s => {
   const { total, filled, gaps } = coverOf(s)
   return gaps
-    ? word(s.regime.key, 'list.coverage', { filled, total, gaps })
+    ? word(s.regime.key, 'list.coverage', { filled, total, gaps }, gaps)
     : word(s.regime.key, 'list.coverageAll', { total })
 }
 

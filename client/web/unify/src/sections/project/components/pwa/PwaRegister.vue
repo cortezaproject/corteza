@@ -341,7 +341,7 @@ const gateRows = f =>
         : r.noStores
           ? t(`${G}.noStores`)
           : r.plain.length
-            ? t(`${G}.plain`, { count: r.plain.length, total: f.stores.length })
+            ? t(`${G}.plain`, { plain: r.plain.length, total: f.stores.length }, f.stores.length)
             : t(`${G}.open`, { count: r.missing.length, total })
     } else if (r.key === 'code') {
       value = r.met ? f.source.version : t(`${G}.open`)

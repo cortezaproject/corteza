@@ -1,4 +1,4 @@
-colorLabel: '{count} colors'
+colorLabel: One color | {count} colors
 colorScheme:
   custom:
     add: Add color scheme
@@ -76,7 +76,7 @@ edit:
       everything: All records, as one row
       metric: '{function} of {field}'
       noSample: The rows appear here once the preview has drawn the chart.
-      sample: The first {shown} of {total} rows, as the chart receives them.
+      sample: The one row, as the chart receives it. | The first {shown} of {total} rows, as the chart receives them.
       title: What the chart gets from this report
     dimension:
       column: 'The chart option reads this dimension as the "{column}" column: name it in a series'' "encode" or in a shaper.'
@@ -93,7 +93,7 @@ edit:
       missing_series: 'The chart option needs a "series" with at least one entry: the series are what the chart draws.'
       option_not_object: The chart option has to be a JSON object, not a list or a single value.
       option_too_large: The chart option is {size} bytes long; it can be at most {max} bytes.
-      report_out_of_range: 'There is no dataset {index}: this chart has {reports} report(s), read as datasets 0 and up, followed by the datasets the option defines itself.'
+      report_out_of_range: 'There is no dataset {index}: the reports of this chart ({reports}) are read as datasets 0 and up, followed by the datasets the option defines itself.'
       shaper_param_missing: 'This "{as}" shaper needs "{param}".'
       unknown_column: '"{column}" is not a column of the report read as dataset {report}. The columns it has are: {columns}.'
       unknown_shaper: '"{as}" is not a shape this chart knows. Use one of: {kinds}.'
@@ -153,7 +153,9 @@ edit:
         description: The first metric as bars on the left axis and the second (or the count) as a line on its own right axis, along the first dimension of report 1.
         label: Bar and line on two axes
       dialog:
-        description: Templates are written for the columns report 1 returns now, which has {count} dimension(s). The ones that need a different report say what they need.
+        description: Templates are written for the columns report 1 returns now, which has no dimensions. The ones that need a different report say what they need. |
+          Templates are written for the columns report 1 returns now, which has one dimension. The ones that need a different report say what they need. |
+          Templates are written for the columns report 1 returns now, which has {count} dimensions. The ones that need a different report say what they need.
         fresh: Pick what you want to build. Report 1 gets the dimensions and metrics the template reads; choose a module and their fields next, and the chart draws as you go. Close this to start from a bar chart.
         title: Choose a template
       docs: ECharts reference
@@ -187,8 +189,9 @@ edit:
         label: Horizontal bar, sorted
       label: Start from a template
       open: Choose a template…
-      needsDimensions: It needs report 1 to have {count} dimension(s).
-      atMostDimensions: It draws one item per row, so report 1 can have at most {count} dimension(s); with more, items draw over each other.
+      needsDimensions: It needs report 1 to have one dimension. | It needs report 1 to have {count} dimensions.
+      atMostDimensions: It draws one item per row, so report 1 can have at most one dimension; with more, items draw over each other. |
+        It draws one item per row, so report 1 can have at most {count} dimensions; with more, items draw over each other.
       noDimensions: This template shows a single number, so report 1 must have no dimensions; with dimensions it would draw one value per row on top of each other.
       needsValues: 'It reads {count} values: give report 1 at least {count} metrics.'
       pie:

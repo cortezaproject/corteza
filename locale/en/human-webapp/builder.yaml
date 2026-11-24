@@ -93,8 +93,8 @@ confirmDelete:
 documentReference:
   pick: Pick a document made by an earlier step, such as a rendered PDF
   remove: Remove this attachment
-  typed: 'Typed content · {count} characters'
-  typedNamed: 'Typed content · {name} · {count} characters'
+  typed: Typed content · one character | Typed content · {count} characters
+  typedNamed: Typed content · {name} · one character | Typed content · {name} · {count} characters
 documentType:
   html: HTML
   pdf: PDF

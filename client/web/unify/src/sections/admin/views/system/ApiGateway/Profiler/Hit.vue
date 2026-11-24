@@ -117,6 +117,7 @@
                 ? $t(
                     `system.apigw.profiler.hit.body.${hit.bodyIsJSON ? 'descriptionJSON' : 'description'}`,
                     { size: hit.bodySize },
+                    hit.bodySize,
                   )
                 : $t('system.apigw.profiler.hit.body.none')
             "

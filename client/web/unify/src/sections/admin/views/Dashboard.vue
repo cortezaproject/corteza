@@ -87,8 +87,8 @@
           :title="$t('dashboard.activity.title')"
           :subtitle="
             $t('dashboard.activity.subtitle', {
-              entries: d.activity.value.total.toLocaleString(),
-              errors: d.activity.value.errors.toLocaleString(),
+              entries: counted('dashboard.activity.entryCount', d.activity.value.total),
+              errors: counted('dashboard.activity.errorCount', d.activity.value.errors),
             })
           "
         >
@@ -105,8 +105,8 @@
           :title="$t('dashboard.signins.title')"
           :subtitle="
             $t('dashboard.signins.subtitle', {
-              n: d.signins.value.users,
-              live: d.signins.value.live,
+              users: counted('dashboard.signins.userCount', d.signins.value.users),
+              sessions: counted('dashboard.signins.sessionCount', d.signins.value.live),
             })
           "
         >
@@ -222,6 +222,9 @@ const $toast = inject('$toast', null)
 const { range, stats, loading, error, reload, bucketLabels, rangeLabels } = useSystemStats()
 const isDark = useIsDark()
 const d = useDashboardData(stats, isDark, bucketLabels, rangeLabels)
+
+// A message counting `n`, with the number written in the locale's digits.
+const counted = (key, n) => t(key, { count: n.toLocaleString() }, n)
 
 const runsSubtitle = computed(() => {
   const total = (d.workflows.value?.total || 0) + (d.taqs.value?.total || 0)
