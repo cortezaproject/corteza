@@ -48,6 +48,14 @@ func planPlatformImport(ctx context.Context, s store.Storer, nodes envoyx.NodeSe
 		return
 	}
 
+	// roles without a handle, by name
+	loose := map[string]int{}
+	for _, n := range nodes {
+		if r, ok := n.Resource.(*systemTypes.Role); ok && !n.Placeholder && r.Handle == "" {
+			loose[strings.ToLower(strings.TrimSpace(r.Name))]++
+		}
+	}
+
 	for _, n := range nodes {
 		if n.Placeholder || n.Resource == nil || !platform.Kinds[n.ResourceType] {
 			out = append(out, n)
@@ -57,6 +65,16 @@ func planPlatformImport(ctx context.Context, s store.Storer, nodes envoyx.NodeSe
 		e := &platformEntry{node: n, match: pi.index.Match(n)}
 		switch r := n.Resource.(type) {
 		case *systemTypes.Role:
+			if e.match == nil && r.Handle == "" {
+				m, err := pi.index.RoleByName(r.Name, loose[strings.ToLower(strings.TrimSpace(r.Name))])
+				if err != nil {
+					return nil, nil, err
+				}
+				if m != nil {
+					e.match = m
+					n.MatchByName()
+				}
+			}
 			m, _ := e.match.(*systemTypes.Role)
 			if service.BuiltinRole(r) || (m != nil && service.BuiltinRole(m)) {
 				pi.builtin = append(pi.builtin, ImportItem{Kind: selectionRole, Handle: r.Handle, Name: r.Name, Action: ImportActionSkip, Reason: "built in; this instance keeps its own"})

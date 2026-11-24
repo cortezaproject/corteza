@@ -132,6 +132,17 @@
         <span class="whitespace-pre-line break-words">{{ applyError }}</span>
       </CNotice>
 
+      <CNotice v-if="unanswered.length" tone="attention" data-test-id="import-name-matches">
+        <div class="flex flex-col gap-1">
+          <span class="font-semibold whitespace-normal break-words">
+            {{ t(`${P}.nameMatch.title`, { count: unanswered.length }, unanswered.length) }}
+          </span>
+          <span class="whitespace-normal break-words">
+            {{ t(`${P}.nameMatch.hint`, unanswered.length) }}
+          </span>
+        </div>
+      </CNotice>
+
       <div class="flex flex-col gap-2" data-test-id="import-items">
         <span class="text-caption">
           {{ t(`${P}.items`, { count: items.length }) }}
@@ -144,12 +155,22 @@
           <TransferItemRow
             v-for="item in items"
             :key="`${item.kind}:${item.handle}`"
-            :item="item"
+            :item="shownItem(item)"
             :note="noteOf(item)"
             data-part="item"
           >
             <template #end>
-              <CPill :tone="ACTION_TONES[item.action] || 'neutral'" class="shrink-0">
+              <CSegmented
+                v-if="item.matchedByName"
+                :model-value="nameMatches[item.ref]"
+                :options="nameMatchOptions"
+                :disabled="applying"
+                class="shrink-0"
+                :test-id="`import-name-match-${item.kind}`"
+                :data-test-id="`import-name-match-${item.kind}`"
+                @update:model-value="answer(item.ref, $event)"
+              />
+              <CPill v-else :tone="ACTION_TONES[item.action] || 'neutral'" class="shrink-0">
                 {{ actionLabel(item.action) }}
               </CPill>
             </template>
@@ -234,6 +255,13 @@
         <Button :label="t(`${P}.done`)" size="small" data-test-id="import-done" @click="close" />
       </template>
       <template v-else>
+        <span
+          v-if="step === 'plan' && unanswered.length"
+          class="text-description me-auto whitespace-normal break-words"
+          data-test-id="import-name-match-pending"
+        >
+          {{ t(`${P}.nameMatch.pending`, { count: unanswered.length }, unanswered.length) }}
+        </span>
         <Button
           :label="t('general.label.cancel')"
           severity="secondary"
@@ -270,7 +298,8 @@ import { sortTransferItems, transferKind } from './transferKinds'
 // shown and re-asked whenever a choice changes, and Import applies it. Closing
 // or choosing another file discards the session. `takeFile` lets a host claim
 // a file of its own before it is uploaded: it resolves true when it did.
-const { CCheckbox, CDialog, CFileDropZone, CInputChoices, CNotice, CPill, CTypeChip } = components
+const { CCheckbox, CDialog, CFileDropZone, CInputChoices, CNotice, CPill, CSegmented, CTypeChip } =
+  components
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -306,6 +335,9 @@ const session = ref(null)
 const onExisting = ref('update')
 const prune = ref(false)
 const allowUnresolved = ref(false)
+// What happens to each resource found here by its name alone, by its plan
+// line's ref: update or skip
+const nameMatches = ref({})
 const plan = ref(null)
 const planning = ref(false)
 const planError = ref('')
@@ -329,6 +361,22 @@ const leftovers = computed(() => plan.value?.leftovers || [])
 const requires = computed(() => sortTransferItems(plan.value?.requires))
 const unresolvedShown = computed(() => unresolvedSeen.value || allowUnresolved.value)
 
+const nameMatchOptions = computed(() =>
+  ['update', 'skip'].map(value => ({ value, label: t(`${P}.nameMatch.${value}`) })),
+)
+const unanswered = computed(() =>
+  items.value.filter(i => i.matchedByName && !nameMatches.value[i.ref]),
+)
+
+// A resource found by its name has no handle; what stands in for one is an ID
+const shownItem = item => (item.matchedByName ? { ...item, handle: '' } : item)
+
+function answer(ref, value) {
+  nameMatches.value = { ...nameMatches.value, [ref]: value }
+}
+
+const nameMatchList = () => Object.entries(nameMatches.value).map(([ref, v]) => `${ref}=${v}`)
+
 // What the import writes: everything it neither leaves nor refuses
 const writes = computed(
   () => items.value.filter(i => i.action !== 'skip' && i.action !== 'refuse').length,
@@ -341,18 +389,33 @@ const canApply = computed(
     !applying.value &&
     !planError.value &&
     !refusals.value.length &&
+    !unanswered.value.length &&
     (writes.value > 0 || (prune.value && leftovers.value.length > 0)),
 )
 
 // What a plan line says beside its action: the server's reason, worded here
 // for a built-in role the import leaves to this instance
 const BUILTIN_REASON = 'built in'
-const noteOf = item =>
-  item.kind === 'role' &&
-  item.action === 'skip' &&
-  String(item.reason || '').startsWith(BUILTIN_REASON)
-    ? t(`${P}.builtinRole`)
-    : item.reason || ''
+function noteOf(item) {
+  const m = item.matchedByName && item.matched
+  if (m && m.members != null) {
+    return t(`${P}.nameMatch.matchedRole`, { name: m.name, count: m.members }, m.members)
+  }
+  if (m && m.namespace) {
+    return t(`${P}.nameMatch.matchedIn`, { name: m.name, namespace: m.namespace })
+  }
+  if (m) {
+    return t(`${P}.nameMatch.matched`, { name: m.name, date: filters.locDate(m.createdAt) })
+  }
+  if (
+    item.kind === 'role' &&
+    item.action === 'skip' &&
+    String(item.reason || '').startsWith(BUILTIN_REASON)
+  ) {
+    return t(`${P}.builtinRole`)
+  }
+  return item.reason || ''
+}
 
 const actionLabel = action => (te(`${P}.actions.${action}`) ? t(`${P}.actions.${action}`) : action)
 
@@ -417,6 +480,7 @@ function reset() {
   onExisting.value = 'update'
   prune.value = false
   allowUnresolved.value = false
+  nameMatches.value = {}
   plan.value = null
   planning.value = false
   planError.value = ''
@@ -495,6 +559,7 @@ async function requestPlan() {
       onExisting: onExisting.value,
       prune: prune.value,
       allowUnresolved: allowUnresolved.value,
+      nameMatches: nameMatchList(),
     })
     if (n !== asked) return
     plan.value = out
@@ -507,7 +572,7 @@ async function requestPlan() {
   }
 }
 
-watch([onExisting, prune, allowUnresolved], () => {
+watch([onExisting, prune, allowUnresolved, nameMatches], () => {
   if (step.value === 'plan') requestPlan()
 })
 
@@ -526,6 +591,7 @@ async function apply() {
       onExisting: onExisting.value,
       prune: prune.value,
       allowUnresolved: allowUnresolved.value,
+      nameMatches: nameMatchList(),
     })
     liveSession = ''
     result.value = out || {}

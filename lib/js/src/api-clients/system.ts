@@ -20397,7 +20397,7 @@ export default class System {
 
   // Report what the import session would do to each namespace, module, page, chart, workflow and project, and why it would be refused; writes nothing
   async bundleImportPlan(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { sessionID, onExisting, prune, allowUnresolved } = (a as KV) || {}
+    const { sessionID, onExisting, prune, allowUnresolved, nameMatches } = (a as KV) || {}
     if (!sessionID) {
       throw Error('field sessionID is empty')
     }
@@ -20412,6 +20412,7 @@ export default class System {
       onExisting,
       prune,
       allowUnresolved,
+      nameMatches,
     }
     return this.api()
       .request(cfg)
@@ -20440,7 +20441,7 @@ export default class System {
 
   // Run the import session; everything is checked first and nothing is written when anything refuses
   async bundleImportApply(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { sessionID, onExisting, prune, allowUnresolved } = (a as KV) || {}
+    const { sessionID, onExisting, prune, allowUnresolved, nameMatches } = (a as KV) || {}
     if (!sessionID) {
       throw Error('field sessionID is empty')
     }
@@ -20455,6 +20456,7 @@ export default class System {
       onExisting,
       prune,
       allowUnresolved,
+      nameMatches,
     }
     return this.api()
       .request(cfg)

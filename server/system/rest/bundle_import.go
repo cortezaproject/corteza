@@ -182,7 +182,7 @@ func (ctrl *BundleImport) Plan(ctx context.Context, r *request.BundleImportPlan)
 	}
 	defer ex.Close()
 
-	plan, err := ex.Plan(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerPromoter{}, bundleImportOptions(r.OnExisting, r.Prune, r.AllowUnresolved))
+	plan, err := ex.Plan(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerPromoter{}, bundleImportOptions(r.OnExisting, r.Prune, r.AllowUnresolved, r.NameMatches))
 	if err != nil {
 		return nil, err
 	}
@@ -230,7 +230,7 @@ func (ctrl *BundleImport) Apply(ctx context.Context, r *request.BundleImportAppl
 	}
 	defer ex.Close()
 
-	res, err := ex.Run(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerPromoter{}, bundleImportOptions(r.OnExisting, r.Prune, r.AllowUnresolved))
+	res, err := ex.Run(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerPromoter{}, bundleImportOptions(r.OnExisting, r.Prune, r.AllowUnresolved, r.NameMatches))
 	if err != nil {
 		return nil, errors.InvalidData("%s", ses.worded(err.Error()))
 	}
@@ -276,13 +276,21 @@ func (ctrl *BundleImport) Discard(ctx context.Context, r *request.BundleImportDi
 
 // bundleImportOptions are the choices of a plan or an apply, with the
 // caller's rights held on every resource
-func bundleImportOptions(onExisting string, prune, allowUnresolved bool) commands.InstanceImportOptions {
-	return commands.InstanceImportOptions{
+func bundleImportOptions(onExisting string, prune, allowUnresolved bool, nameMatches []string) commands.InstanceImportOptions {
+	opt := commands.InstanceImportOptions{
 		OnExisting:      onExisting,
 		Prune:           prune,
 		AllowUnresolved: allowUnresolved,
 		Authorize:       composeService.DefaultNamespace.AuthorizeImport,
+		NameMatches:     make(map[string]string, len(nameMatches)),
 	}
+	// each is a plan line's ref, = and the answer
+	for _, m := range nameMatches {
+		if i := strings.LastIndex(m, "="); i > 0 {
+			opt.NameMatches[m[:i]] = m[i+1:]
+		}
+	}
+	return opt
 }
 
 // bundleImportSessionOf is the caller's own session
@@ -301,6 +309,7 @@ func bundleImportSessionOf(ctx context.Context, sessionID uint64) (*bundleImport
 // without the hint meant for the command line
 func (ses *bundleImportSession) worded(msg string) string {
 	msg = strings.ReplaceAll(msg, ses.path, ses.name)
+	msg = strings.ReplaceAll(msg, commands.NameMatchHint, "")
 	return strings.ReplaceAll(msg, commands.UnresolvedHint, "")
 }
 

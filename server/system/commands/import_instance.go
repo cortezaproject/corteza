@@ -34,6 +34,10 @@ type (
 		// copy it under a free handle
 		OnExisting string
 
+		// NameMatches and NameMatchesAll are those of the resources' import
+		NameMatches    map[string]string
+		NameMatchesAll string
+
 		// Envoy overrides how envoy merges, for the older flags
 		Envoy envoyx.EnvoyConfig
 
@@ -310,6 +314,8 @@ func (ex *instanceExport) importFile(ctx context.Context, s store.Storer, dl dal
 		AllowUnresolved: opt.AllowUnresolved,
 		Prune:           opt.Prune,
 		CheckOnly:       checkOnly,
+		NameMatches:     opt.NameMatches,
+		NameMatchesAll:  opt.NameMatchesAll,
 	}
 	in.Envoy = opt.Envoy
 	switch opt.OnExisting {

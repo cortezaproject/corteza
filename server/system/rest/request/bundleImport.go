@@ -60,6 +60,11 @@ type (
 		//
 		// Import references neither the import nor this instance holds as they are
 		AllowUnresolved bool
+
+		// NameMatches POST parameter
+		//
+		// What happens to each resource found here by its name alone, as its plan line's ref, = and update or skip; an apply that leaves one unanswered is refused
+		NameMatches []string
 	}
 
 	BundleImportApply struct {
@@ -82,6 +87,11 @@ type (
 		//
 		// Import references neither the import nor this instance holds as they are
 		AllowUnresolved bool
+
+		// NameMatches POST parameter
+		//
+		// What happens to each resource found here by its name alone, as its plan line's ref, = and update or skip; an apply that leaves one unanswered is refused
+		NameMatches []string
 	}
 
 	BundleImportDiscard struct {
@@ -162,6 +172,7 @@ func (r BundleImportPlan) Auditable() map[string]interface{} {
 		"onExisting":      r.OnExisting,
 		"prune":           r.Prune,
 		"allowUnresolved": r.AllowUnresolved,
+		"nameMatches":     r.NameMatches,
 	}
 }
 
@@ -183,6 +194,11 @@ func (r BundleImportPlan) GetPrune() bool {
 // Auditable returns all auditable/loggable parameters
 func (r BundleImportPlan) GetAllowUnresolved() bool {
 	return r.AllowUnresolved
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportPlan) GetNameMatches() []string {
+	return r.NameMatches
 }
 
 // Fill processes request and fills internal variables
@@ -226,6 +242,7 @@ func (r *BundleImportPlan) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
 		}
 	}
 
@@ -256,6 +273,13 @@ func (r *BundleImportPlan) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+
+		//if val, ok := req.Form["nameMatches[]"]; ok && len(val) > 0  {
+		//    r.NameMatches, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 	}
 
 	{
@@ -285,6 +309,7 @@ func (r BundleImportApply) Auditable() map[string]interface{} {
 		"onExisting":      r.OnExisting,
 		"prune":           r.Prune,
 		"allowUnresolved": r.AllowUnresolved,
+		"nameMatches":     r.NameMatches,
 	}
 }
 
@@ -306,6 +331,11 @@ func (r BundleImportApply) GetPrune() bool {
 // Auditable returns all auditable/loggable parameters
 func (r BundleImportApply) GetAllowUnresolved() bool {
 	return r.AllowUnresolved
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r BundleImportApply) GetNameMatches() []string {
+	return r.NameMatches
 }
 
 // Fill processes request and fills internal variables
@@ -349,6 +379,7 @@ func (r *BundleImportApply) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
 		}
 	}
 
@@ -379,6 +410,13 @@ func (r *BundleImportApply) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+
+		//if val, ok := req.Form["nameMatches[]"]; ok && len(val) > 0  {
+		//    r.NameMatches, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 	}
 
 	{

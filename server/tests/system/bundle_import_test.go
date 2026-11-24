@@ -102,6 +102,23 @@ func (h helper) bundleImportPlan(sessionID string, form map[string]string) (plan
 	return aux.Response
 }
 
+// bundleImportJSON plans or applies a session the way the webapp does, with
+// its choices in a JSON body
+func (h helper) bundleImportJSON(op, sessionID string, nameMatches []string) []byte {
+	body, err := json.Marshal(map[string]any{"nameMatches": nameMatches})
+	h.noError(err)
+	out := h.apiInit().
+		Post(fmt.Sprintf("/import/%s/%s", sessionID, op)).
+		Header("Accept", "application/json").
+		JSON(string(body)).
+		Expect(h.t).
+		End()
+	defer out.Response.Body.Close()
+	bb, err := io.ReadAll(out.Response.Body)
+	h.noError(err)
+	return bb
+}
+
 func (plan bundleImportPlan) lines() (out []string) {
 	out = []string{}
 	for _, it := range plan.Items {
@@ -227,6 +244,54 @@ func TestBundleImport(t *testing.T) {
 		helpers.AllowMe(h, types.ComponentRbacResource(), "settings.manage")
 		plan = h.bundleImportPlan(sessionID, nil)
 		h.a.Empty(plan.Refusals)
+	})
+
+	t.Run("what is found by its name alone waits for an answer", func(t *testing.T) {
+		ns, err := store.LookupComposeNamespaceBySlug(ctx, service.DefaultStore, "imp_ns")
+		h.noError(err)
+		here := &composeTypes.Module{ID: id.Next(), NamespaceID: ns.ID, Name: "Loose", CreatedAt: time.Now()}
+		h.noError(store.CreateComposeModule(ctx, service.DefaultStore, here))
+		sessionID := h.bundleImportUpload("module:\n  - id: 4242\n    name: Loose\n    namespaceID: imp_ns\n", "loose.yaml")
+
+		var plan struct {
+			Response struct {
+				Items []struct {
+					Kind, Handle, Action, Ref, Choice string
+					MatchedByName                     bool
+				}
+				Refusals []string
+			}
+		}
+		h.noError(json.Unmarshal(h.bundleImportJSON("plan", sessionID, nil), &plan))
+		h.a.Empty(plan.Response.Refusals)
+		h.a.Len(plan.Response.Items, 1)
+		it := plan.Response.Items[0]
+		h.a.True(it.MatchedByName)
+		h.a.Equal("module:4242", it.Ref)
+		h.a.Empty(it.Choice)
+
+		bb := h.bundleImportJSON("apply", sessionID, nil)
+		h.a.Contains(string(bb), "found here by name alone")
+		h.a.Contains(string(bb), "(Loose)")
+		h.a.NotContains(string(bb), "--name-matches", "the API is answered in nameMatches")
+
+		bb = h.bundleImportJSON("plan", sessionID, []string{it.Ref + "=skip"})
+		h.noError(json.Unmarshal(bb, &plan))
+		h.a.Equal("skip", plan.Response.Items[0].Choice, string(bb))
+		h.a.Equal("skip", plan.Response.Items[0].Action)
+
+		bb = h.bundleImportJSON("apply", sessionID, []string{it.Ref + "=update"})
+		h.a.NotContains(string(bb), `"error"`, string(bb))
+		mm, _, err := store.SearchComposeModules(ctx, service.DefaultStore, composeTypes.ModuleFilter{NamespaceID: ns.ID})
+		h.noError(err)
+		var loose int
+		for _, m := range mm {
+			if m.Name == "Loose" {
+				loose++
+				h.a.Equal(here.ID, m.ID, "the one found by name is the one updated")
+			}
+		}
+		h.a.Equal(1, loose)
 	})
 
 	t.Run("a refusal over the API does not name a command line flag", func(t *testing.T) {

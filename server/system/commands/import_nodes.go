@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	automationEnvoy "github.com/crusttech/human/server/automation/envoy"
 	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
@@ -20,6 +21,16 @@ import (
 // UnresolvedHint tells the command line how to import references nothing
 // holds; a refusal carries it
 const UnresolvedHint = " (import with --allow-unresolved to keep them as they are)"
+
+// NameMatchHint tells the command line how to answer for what was found by
+// its name; a refusal carries it
+const NameMatchHint = " (import with --name-matches update or --name-matches skip)"
+
+// What happens to a stored resource found by its name alone
+const (
+	NameMatchUpdate = "update"
+	NameMatchSkip   = "skip"
+)
 
 // What an import does with a resource it holds
 const (
@@ -44,6 +55,13 @@ type (
 		// CopyExistingWorkflows imports a workflow or TAQ this instance holds
 		// as a copy next to it instead of replacing it
 		CopyExistingWorkflows bool
+
+		// NameMatches answers, by a plan line's ref, what happens to a
+		// stored resource found by its name alone: NameMatchUpdate or
+		// NameMatchSkip. NameMatchesAll answers for every one not named.
+		// An import that writes and leaves one unanswered is refused.
+		NameMatches    map[string]string
+		NameMatchesAll string
 
 		// CheckOnly writes nothing and reports the leftovers. On a store
 		// with transactions the whole import runs and is rolled back, so
@@ -80,6 +98,25 @@ type (
 		// refusal
 		Action string `json:"action"`
 		Reason string `json:"reason,omitempty"`
+
+		// MatchedByName tells the stored resource was found by its name
+		// alone; Ref is what the import's name matches answer it by, and
+		// Choice the answer, empty while there is none
+		MatchedByName bool           `json:"matchedByName,omitempty"`
+		Ref           string         `json:"ref,omitempty"`
+		Choice        string         `json:"choice,omitempty"`
+		Matched       *ImportMatched `json:"matched,omitempty"`
+	}
+
+	// ImportMatched is the stored resource a plan line found by its name
+	ImportMatched struct {
+		Name string `json:"name"`
+		// Namespace is the name of the namespace it is in, for a module,
+		// page or chart
+		Namespace string    `json:"namespace,omitempty"`
+		CreatedAt time.Time `json:"createdAt"`
+		// Members is how many a role has here
+		Members *int `json:"members,omitempty"`
 	}
 )
 
@@ -121,8 +158,15 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 	if err != nil {
 		return
 	}
+	refs, err := answerNameMatches(nodes, opt)
+	if err != nil {
+		return
+	}
 	platform, nodes, err := planPlatformImport(ctx, s, nodes)
 	if err != nil {
+		return
+	}
+	if err = composeEnvoy.MatchNamespacesByName(ctx, s, nodes); err != nil {
 		return
 	}
 
@@ -209,10 +253,15 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		if report.Leftovers, err = composeEnvoy.Leftovers(ctx, s, gg, nodes); err != nil {
 			return
 		}
-		if report.Items, err = planItems(ctx, s, nodes, workflows.Result(), taqs.Items(), opt.Envoy.MergeAlg == envoyx.OnConflictSkip); err != nil {
+		if report.Items, err = planItems(ctx, s, nodes, refs, workflows.Result(), taqs.Items(), opt.Envoy.MergeAlg == envoyx.OnConflictSkip); err != nil {
 			return
 		}
 		report.Items = sortItems(append(report.Items, platform.builtin...))
+		if !opt.CheckOnly {
+			if err = unansweredNameMatches(report.Items); err != nil {
+				return
+			}
+		}
 		if opt.CheckOnly && !rollsBack {
 			checked = true
 			return errCheckOnly
@@ -340,7 +389,7 @@ func targetPlaceholders(ctx context.Context, s store.Storer, dl dal.FullService,
 // page, chart, role, application and template it holds, and with each
 // workflow and TAQ. A prepared node carries the ID of the stored resource it
 // was matched to.
-func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf automationEnvoy.WorkflowImportResult, taqs []automationEnvoy.TAQImportItem, skipExisting bool) (out []ImportItem, err error) {
+func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, refs map[*envoyx.Node]string, wf automationEnvoy.WorkflowImportResult, taqs []automationEnvoy.TAQImportItem, skipExisting bool) (out []ImportItem, err error) {
 	slugs := make(map[uint64]string)
 	for _, n := range nodes {
 		if ns, ok := n.Resource.(*composeTypes.Namespace); ok {
@@ -358,26 +407,49 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf aut
 			id     = n.Resource.GetID()
 			within uint64
 			found  error
+			here   *ImportMatched
+			hereNs uint64
 		)
 		switch res := n.Resource.(type) {
 		case *composeTypes.Namespace:
 			it = ImportItem{Kind: selectionNamespace, Handle: res.Slug, Name: res.Name}
-			_, found = store.LookupComposeNamespaceByID(ctx, s, id)
+			var x *composeTypes.Namespace
+			if x, found = store.LookupComposeNamespaceByID(ctx, s, id); x != nil {
+				here = &ImportMatched{Name: x.Name, CreatedAt: x.CreatedAt}
+			}
 		case *composeTypes.Module:
 			it = ImportItem{Kind: selectionModule, Handle: res.Handle, Name: res.Name}
 			within = res.NamespaceID
-			_, found = store.LookupComposeModuleByID(ctx, s, id)
+			var x *composeTypes.Module
+			if x, found = store.LookupComposeModuleByID(ctx, s, id); x != nil {
+				here, hereNs = &ImportMatched{Name: x.Name, CreatedAt: x.CreatedAt}, x.NamespaceID
+			}
 		case *composeTypes.Page:
 			it = ImportItem{Kind: selectionPage, Handle: res.Handle, Name: res.Title}
 			within = res.NamespaceID
-			_, found = store.LookupComposePageByID(ctx, s, id)
+			var x *composeTypes.Page
+			if x, found = store.LookupComposePageByID(ctx, s, id); x != nil {
+				here, hereNs = &ImportMatched{Name: x.Title, CreatedAt: x.CreatedAt}, x.NamespaceID
+			}
 		case *composeTypes.Chart:
 			it = ImportItem{Kind: selectionChart, Handle: res.Handle, Name: res.Name}
 			within = res.NamespaceID
-			_, found = store.LookupComposeChartByID(ctx, s, id)
+			var x *composeTypes.Chart
+			if x, found = store.LookupComposeChartByID(ctx, s, id); x != nil {
+				here, hereNs = &ImportMatched{Name: x.Name, CreatedAt: x.CreatedAt}, x.NamespaceID
+			}
 		case *types.Role:
 			it = ImportItem{Kind: selectionRole, Handle: res.Handle, Name: res.Name}
-			_, found = store.LookupRoleByID(ctx, s, id)
+			var x *types.Role
+			if x, found = store.LookupRoleByID(ctx, s, id); x != nil && n.MatchedByName {
+				here = &ImportMatched{Name: x.Name, CreatedAt: x.CreatedAt}
+				mm, _, err := store.SearchRoleMembers(ctx, s, types.RoleMemberFilter{RoleID: x.ID})
+				if err != nil {
+					return nil, err
+				}
+				members := len(mm)
+				here.Members = &members
+			}
 		case *types.Application:
 			it = ImportItem{Kind: selectionApplication, Handle: res.Name}
 			_, found = store.LookupApplicationByID(ctx, s, id)
@@ -393,7 +465,7 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf aut
 			it.Action = ImportActionCreate
 		case found != nil:
 			return nil, found
-		case skipExisting:
+		case skipExisting || n.Config.MergeAlg == envoyx.OnConflictSkip:
 			it.Action = ImportActionSkip
 		default:
 			it.Action = ImportActionUpdate
@@ -408,6 +480,22 @@ func planItems(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, wf aut
 		}
 		if slug != "" {
 			it.Handle = slug + "/" + it.Handle
+		}
+		if n.MatchedByName {
+			it.MatchedByName, it.Ref, it.Matched = true, refs[n], here
+			if here != nil && hereNs != 0 {
+				ns, err := store.LookupComposeNamespaceByID(ctx, s, hereNs)
+				if err != nil {
+					return nil, err
+				}
+				here.Namespace = ns.Name
+			}
+			switch n.Config.NameMatch {
+			case envoyx.OnConflictReplace:
+				it.Choice = NameMatchUpdate
+			case envoyx.OnConflictSkip:
+				it.Choice = NameMatchSkip
+			}
 		}
 		out = append(out, it)
 	}
@@ -450,4 +538,70 @@ func sortItems(out []ImportItem) []ImportItem {
 		return out[i].Handle < out[j].Handle
 	})
 	return out
+}
+
+// answerNameMatches gives each node the answer for a stored resource found by
+// its name alone, before anything is matched, and returns the ref each node
+// is answered by: its kind and the ID, or else the first name, the import
+// gives it
+func answerNameMatches(nodes envoyx.NodeSet, opt ImportOptions) (refs map[*envoyx.Node]string, err error) {
+	alg := func(choice string) (envoyx.EnvoyConfig, error) {
+		var c envoyx.EnvoyConfig
+		switch choice {
+		case "":
+		case NameMatchUpdate:
+			c.NameMatch = envoyx.OnConflictReplace
+		case NameMatchSkip:
+			c.NameMatch = envoyx.OnConflictSkip
+		default:
+			return c, fmt.Errorf("unknown answer %q for what was found by its name: it is %s or %s", choice, NameMatchUpdate, NameMatchSkip)
+		}
+		return c, nil
+	}
+
+	all, err := alg(opt.NameMatchesAll)
+	if err != nil {
+		return nil, err
+	}
+	refs = make(map[*envoyx.Node]string, len(nodes))
+	for _, n := range nodes {
+		if n.Placeholder || n.Resource == nil {
+			continue
+		}
+		ids, names := n.Identifiers.IdentsAsStrings()
+		switch {
+		case len(ids) > 0:
+			refs[n] = shortKind(n.ResourceType) + ":" + ids[0]
+		case len(names) > 0:
+			refs[n] = shortKind(n.ResourceType) + ":" + names[0]
+		default:
+			continue
+		}
+		c := all
+		if choice, ok := opt.NameMatches[refs[n]]; ok {
+			if c, err = alg(choice); err != nil {
+				return nil, err
+			}
+		}
+		n.Config.NameMatch = c.NameMatch
+	}
+	return refs, nil
+}
+
+// unansweredNameMatches refuses an import that leaves a stored resource found
+// by its name alone without an answer, naming each
+func unansweredNameMatches(items []ImportItem) error {
+	var open []string
+	for _, it := range items {
+		if it.MatchedByName && it.Choice == "" {
+			open = append(open, fmt.Sprintf("%s %s (%s)", it.Kind, it.Handle, it.Name))
+		}
+	}
+	if len(open) == 0 {
+		return nil
+	}
+	return &importRefusal{msg: fmt.Sprintf(
+		"found here by name alone, so nothing tells they are the same; answer update or skip for each"+NameMatchHint+":\n  %s",
+		strings.Join(open, "\n  "),
+	)}
 }

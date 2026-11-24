@@ -622,6 +622,15 @@ transfer:
     nothing: This import changes nothing here.
     requires: This instance must already have ({count})
     builtinRole: Built in. Every instance keeps its own, so the one here stays as it is.
+    nameMatch:
+      title: Choose for {count} resource matched by name | Choose for {count} resources matched by name
+      hint: It has no handle, so it was matched to what is here by its name. Say whether it is the same thing. | They have no handle, so they were matched to what is here by their name. Say for each whether it is the same thing.
+      update: Update it
+      skip: Leave it
+      pending: Choose Update it or Leave it for {count} resource first. | Choose Update it or Leave it for {count} resources first.
+      matched: Matched by name to {name}, here since {date}
+      matchedIn: Matched by name to {name} in {namespace}
+      matchedRole: Matched by name to {name}, no members here | Matched by name to {name}, {count} member here | Matched by name to {name}, {count} members here
     actions:
       create: Create
       update: Update

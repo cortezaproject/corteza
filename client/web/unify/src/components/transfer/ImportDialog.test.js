@@ -61,6 +61,13 @@ const CTypeChip = {
   template: '<span v-bind="$attrs" :data-resource="resource" :data-hue="hue">{{ label }}</span>',
 }
 const slotted = { template: '<div v-bind="$attrs"><slot /></div>' }
+// A segmented choice: one button per option, aria-checked on the chosen one
+const CSegmented = {
+  props: ['modelValue', 'options', 'testId', 'disabled'],
+  emits: ['update:modelValue'],
+  template:
+    '<div v-bind="$attrs"><button v-for="o in options" :key="o.value" :data-choice="o.value" :aria-checked="o.value === modelValue" @click="$emit(\'update:modelValue\', o.value)">{{ o.label }}</button></div>',
+}
 
 const zip = { name: 'release.zip' }
 
@@ -113,6 +120,7 @@ const mountDialog = (props = {}) =>
         CCheckbox,
         CPill,
         CTypeChip,
+        CSegmented,
         CNotice: slotted,
       },
     },
@@ -155,6 +163,7 @@ describe('ImportDialog', () => {
       onExisting: 'update',
       prune: false,
       allowUnresolved: false,
+      nameMatches: [],
     })
 
     const card = w.get('[data-test-id="import-file-card"]')
@@ -218,6 +227,7 @@ describe('ImportDialog', () => {
       onExisting: 'copy',
       prune: false,
       allowUnresolved: false,
+      nameMatches: [],
     })
   })
 
@@ -290,6 +300,7 @@ describe('ImportDialog', () => {
       onExisting: 'update',
       prune: false,
       allowUnresolved: false,
+      nameMatches: [],
     })
     expect(w.emitted('imported')).toHaveLength(1)
     expect(w.get('[data-test-id="import-result-create"]').text()).toContain('"count":1')
@@ -419,6 +430,119 @@ describe('ImportDialog', () => {
     const row = w.get('[data-part="item"]')
     expect(row.get('[data-part="note"]').text()).toBe('general.transfer.import.builtinRole')
     expect(row.get('[data-tone]').text()).toBe('general.transfer.import.actions.skip')
+  })
+})
+
+describe('resources matched by name', () => {
+  const matchedPlan = () =>
+    planned({
+      items: [
+        {
+          kind: 'namespace',
+          handle: '41',
+          name: 'Validation',
+          action: 'update',
+          matchedByName: true,
+          ref: 'namespace:11',
+          matched: { name: 'Validation', createdAt: '2026-03-03T10:00:00Z' },
+        },
+        {
+          kind: 'module',
+          handle: '42',
+          name: 'Test',
+          action: 'update',
+          matchedByName: true,
+          ref: 'module:12',
+          matched: { name: 'Test', namespace: 'Validation', createdAt: '2026-03-03T10:00:00Z' },
+        },
+        {
+          kind: 'role',
+          handle: '43',
+          name: 'TestRole',
+          action: 'update',
+          matchedByName: true,
+          ref: 'role:13',
+          matched: { name: 'TestRole', createdAt: '2026-03-03T10:00:00Z', members: 4 },
+        },
+        { kind: 'module', handle: 'crm/invoice', name: 'Invoice', action: 'create' },
+      ],
+    })
+
+  beforeEach(() => {
+    upload.raw = vi.fn().mockResolvedValue(session)
+    api = {
+      baseURL: 'http://api',
+      accessTokenFn: () => 'tok',
+      bundleImportUploadEndpoint: () => '/import/',
+      bundleImportPlan: vi.fn().mockImplementation(() => Promise.resolve(matchedPlan())),
+      bundleImportApply: vi.fn().mockResolvedValue({ items: [], installed: [] }),
+      bundleImportDiscard: vi.fn().mockResolvedValue({}),
+    }
+  })
+
+  it('asks for each one in place of its pill and holds the import until all are answered', async () => {
+    const w = mountDialog()
+    await choose(w)
+
+    const rows = w.findAll('[data-part="item"]')
+    const matchedRows = rows.filter(r => r.find('[data-test-id^="import-name-match-"]').exists())
+    expect(matchedRows).toHaveLength(3)
+    for (const r of matchedRows) {
+      expect(r.find('[data-tone]').exists()).toBe(false)
+      expect(r.findAll('[aria-checked="true"]')).toHaveLength(0)
+    }
+    expect(
+      rows
+        .find(r => r.text().includes('Invoice'))
+        .find('[data-tone]')
+        .exists(),
+    ).toBe(true)
+
+    expect(w.get('[data-test-id="import-name-matches"]').text()).toContain('"count":3')
+    expect(w.get('[data-test-id="import-name-match-pending"]').text()).toContain('"count":3')
+    expect(applyButton(w).attributes('disabled')).toBeDefined()
+
+    await w
+      .get('[data-test-id="import-name-match-namespace"] [data-choice="update"]')
+      .trigger('click')
+    await w.get('[data-test-id="import-name-match-module"] [data-choice="skip"]').trigger('click')
+    await flushPromises()
+    expect(api.bundleImportPlan).toHaveBeenLastCalledWith(
+      expect.objectContaining({ nameMatches: ['namespace:11=update', 'module:12=skip'] }),
+    )
+    expect(w.get('[data-test-id="import-name-match-pending"]').text()).toContain('"count":1')
+    expect(applyButton(w).attributes('disabled')).toBeDefined()
+
+    await w.get('[data-test-id="import-name-match-role"] [data-choice="update"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test-id="import-name-matches"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="import-name-match-pending"]').exists()).toBe(false)
+    expect(applyButton(w).attributes('disabled')).toBeUndefined()
+
+    await applyButton(w).trigger('click')
+    await flushPromises()
+    expect(api.bundleImportApply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nameMatches: ['namespace:11=update', 'module:12=skip', 'role:13=update'],
+      }),
+    )
+  })
+
+  it('says what each one was matched to here', async () => {
+    const w = mountDialog()
+    await choose(w)
+    const matchedRows = w
+      .findAll('[data-part="item"]')
+      .filter(r => r.find('[data-test-id^="import-name-match-"]').exists())
+    expect(matchedRows).toHaveLength(3)
+    for (const r of matchedRows) expect(r.find('[data-part="handle"]').exists()).toBe(false)
+    const notes = w.findAll('[data-part="note"]').map(n => n.text())
+    expect(notes[0]).toContain('general.transfer.import.nameMatch.matched')
+    expect(notes[0]).toContain('"name":"Validation"')
+    expect(notes).toContainEqual(expect.stringContaining('nameMatch.matchedIn'))
+    expect(notes).toContainEqual(expect.stringContaining('"namespace":"Validation"'))
+    expect(notes).toContainEqual(expect.stringContaining('nameMatch.matchedRole'))
+    expect(notes).toContainEqual(expect.stringContaining('"count":4'))
   })
 })
 

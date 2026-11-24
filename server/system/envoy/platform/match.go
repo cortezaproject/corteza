@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/envoyx"
@@ -146,4 +147,27 @@ func (x *Index) Template(ID uint64) *types.Template {
 		}
 	}
 	return nil
+}
+
+// RoleByName is the one role of no project without a handle that has the
+// name, nil when there is none. A name that two roles here, or two in the
+// import (inImport), share cannot tell them apart and refuses the import.
+func (x *Index) RoleByName(name string, inImport int) (*types.Role, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil, nil
+	}
+	var cands types.RoleSet
+	for _, r := range x.roles {
+		if r.Handle == "" && strings.EqualFold(strings.TrimSpace(r.Name), name) {
+			cands = append(cands, r)
+		}
+	}
+	switch {
+	case len(cands) == 0:
+		return nil, nil
+	case len(cands) > 1 || inImport > 1:
+		return nil, fmt.Errorf("role %q: %d without a handle here and %d in the import share this name; give them handles so a release can tell them apart", name, len(cands), inImport)
+	}
+	return cands[0], nil
 }

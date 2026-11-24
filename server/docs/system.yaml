@@ -5993,6 +5993,11 @@ paths:
                                 allowUnresolved:
                                     type: boolean
                                     description: Import references neither the import nor this instance holds as they are
+                                nameMatches:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: What happens to each resource found here by its name alone, as its plan line's ref, = and update or skip; an apply that leaves one unanswered is refused
                                 onExisting:
                                     type: string
                                     description: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ'
@@ -6031,6 +6036,11 @@ paths:
                                 allowUnresolved:
                                     type: boolean
                                     description: Import references neither the import nor this instance holds as they are
+                                nameMatches:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: What happens to each resource found here by its name alone, as its plan line's ref, = and update or skip; an apply that leaves one unanswered is refused
                                 onExisting:
                                     type: string
                                     description: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ'

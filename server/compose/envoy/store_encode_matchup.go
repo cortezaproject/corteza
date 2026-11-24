@@ -145,8 +145,9 @@ func (b *byName) add(i int, nsID uint64, name string) {
 }
 
 // match pairs each collected name with the one stored resource of its
-// namespace that has no handle, carries that name and nothing else claimed
-func match[T any](b *byName, uu map[int]T, id func(T) uint64, stored func(nsID uint64) ([]T, error), handle, name func(T) string) error {
+// namespace that has no handle, carries that name and nothing else claimed,
+// and marks the node as found by its name
+func match[T any](b *byName, nn envoyx.NodeSet, uu map[int]T, id func(T) uint64, stored func(nsID uint64) ([]T, error), handle, name func(T) string) error {
 	taken := map[uint64]bool{}
 	for _, u := range uu {
 		taken[id(u)] = true
@@ -167,6 +168,7 @@ func match[T any](b *byName, uu map[int]T, id func(T) uint64, stored func(nsID u
 		case len(cands) == 0:
 		case len(cands) == 1 && len(ii) == 1:
 			uu[ii[0]] = cands[0]
+			nn[ii[0]].MatchByName()
 		default:
 			return fmt.Errorf(
 				"%s %q: %d without a handle here and %d in the import share this name; give them handles so a release can tell them apart",
@@ -203,7 +205,7 @@ func (e StoreEncoder) matchupModulesCustom(ctx context.Context, s store.Storer, 
 		}
 	}
 
-	return match(rest, uu,
+	return match(rest, nn, uu,
 		func(m types.Module) uint64 { return m.ID },
 		func(nsID uint64) (out []types.Module, err error) {
 			mm, err := x.namespaceModules(nsID)
@@ -243,7 +245,7 @@ func (e StoreEncoder) matchupChartsCustom(ctx context.Context, s store.Storer, u
 		}
 	}
 
-	return match(rest, uu,
+	return match(rest, nn, uu,
 		func(c types.Chart) uint64 { return c.ID },
 		func(nsID uint64) (out []types.Chart, err error) {
 			cc, err := x.namespaceCharts(nsID)
@@ -357,7 +359,7 @@ func (e StoreEncoder) matchupPagesCustom(ctx context.Context, s store.Storer, uu
 	}
 
 	// a page that is not a record page goes by its title
-	return match(rest, uu,
+	return match(rest, nn, uu,
 		func(p types.Page) uint64 { return p.ID },
 		func(nsID uint64) (out []types.Page, err error) {
 			pp, err := x.namespacePages(nsID)

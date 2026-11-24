@@ -28,6 +28,7 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 		copyWorkflows     bool
 		check             bool
 		owner, onExisting string
+		nameMatches       string
 	)
 
 	cmd := &cobra.Command{
@@ -55,7 +56,13 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			"those of no project, and updated; a built-in role is skipped, as this\n" +
 			"instance keeps its own, and a role arrives without members.\n" +
 			"--copy-existing-workflows imports a workflow or TAQ this instance holds\n" +
-			"as a copy next to it, under a free handle.",
+			"as a copy next to it, under a free handle.\n" +
+			"\n" +
+			"A namespace without a slug, a role without a handle and a module, chart\n" +
+			"or page without one are found by their name when nothing else finds\n" +
+			"them. Nothing tells such a match is the same resource, so an import\n" +
+			"that finds one is refused until --name-matches says what happens to\n" +
+			"every one: update or skip.",
 
 		PreRunE: commandPreRunInitActivate(app),
 		Run: func(cmd *cobra.Command, args []string) {
@@ -74,7 +81,7 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 			if len(args) > 0 {
 				ctx = auth.SetIdentityToContext(ctx, auth.ServiceUser())
 
-				opt := InstanceImportOptions{AllowUnresolved: allowUnresolved, Prune: prune, OnExisting: onExisting}
+				opt := InstanceImportOptions{AllowUnresolved: allowUnresolved, Prune: prune, OnExisting: onExisting, NameMatchesAll: nameMatches}
 				switch {
 				case copyWorkflows:
 					opt.OnExisting = OnExistingCopy
@@ -127,7 +134,7 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 				cli.HandleError(errors.New("cannot define providers when importing from stdin"))
 			}
 
-			opt := ImportOptions{AllowUnresolved: allowUnresolved, Prune: prune, CopyExistingWorkflows: copyWorkflows}
+			opt := ImportOptions{AllowUnresolved: allowUnresolved, Prune: prune, CopyExistingWorkflows: copyWorkflows, NameMatchesAll: nameMatches}
 			if replaceOnConflict {
 				opt.Envoy.MergeAlg = envoyx.OnConflictReplace
 			}
@@ -188,6 +195,7 @@ func Import(ctx context.Context, app serviceInitializer, storeInit storeInitFnc,
 	)
 
 	cmd.Flags().BoolVar(&check, "check", false, "Report what the import would do and write nothing")
+	cmd.Flags().StringVar(&nameMatches, "name-matches", "", "What happens to what this instance holds and the import found by its name alone: update or skip")
 	cmd.Flags().StringVar(&onExisting, "on-existing", "", "What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ")
 	cmd.Flags().StringVar(&owner, "owner", "", "User (ID, email or handle) who owns the projects that are new here")
 
@@ -286,6 +294,9 @@ func printInstancePlan(w io.Writer, plan InstanceImportPlan) {
 		}
 		if it.Reason != "" {
 			line += ": " + it.Reason
+		}
+		if it.MatchedByName && it.Choice == "" {
+			line += " (found by its name alone: answer with --name-matches)"
 		}
 		fmt.Fprintln(w, line)
 	}

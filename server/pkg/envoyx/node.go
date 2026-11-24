@@ -22,6 +22,10 @@ type (
 		Placeholder bool
 		Config      EnvoyConfig
 		Evaluated   Evaluated
+
+		// MatchedByName tells the stored resource the node stands for was
+		// found by its name alone, not by an ID or a handle
+		MatchedByName bool
 	}
 
 	Evaluated struct {
@@ -29,7 +33,11 @@ type (
 	}
 
 	EnvoyConfig struct {
-		MergeAlg   mergeAlg
+		MergeAlg mergeAlg
+		// NameMatch is what happens to a stored resource found by its name
+		// alone: OnConflictReplace updates it, OnConflictSkip leaves it as it
+		// is, and the default is no answer yet
+		NameMatch  mergeAlg
 		SkipIf     string
 		SkipIfEval expr.Evaluable
 	}
@@ -347,4 +355,13 @@ func (ii Identifiers) FriendlyIdentifier() (out string) {
 	}
 
 	return
+}
+
+// MatchByName marks the node as found by its name alone; one answered with
+// OnConflictSkip leaves the stored resource as it is
+func (n *Node) MatchByName() {
+	n.MatchedByName = true
+	if n.Config.NameMatch == OnConflictSkip {
+		n.Config.MergeAlg = OnConflictSkip
+	}
 }

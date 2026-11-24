@@ -242,3 +242,75 @@ test.describe.serial('namespace import into a namespace that is already here', (
     }
   })
 })
+
+// A namespace without a slug is found by its name, and the import waits until
+// the person says whether it is the same one
+test.describe.serial('a namespace without a slug, matched by name', () => {
+  const NAME = `E2E Validation ${STAMP}`
+  let hereID = ''
+
+  test.beforeAll(async ({ api }) => {
+    const ns = await api.compose('namespaceCreate', {
+      name: NAME,
+      slug: '',
+      enabled: true,
+      meta: {},
+    })
+    hereID = ns.namespaceID
+    await api.compose('moduleCreate', {
+      namespaceID: hereID,
+      name: 'Check',
+      handle: 'check',
+      meta: {},
+      fields: [field('title')],
+    })
+  })
+
+  test.afterAll(async ({ api }) => {
+    if (hereID) await api.compose('namespaceDelete', { namespaceID: hereID }).catch(() => {})
+  })
+
+  test('asks whether it is the same one, and leaving it keeps the one here', async ({
+    page,
+    api,
+  }) => {
+    const crashes = watchForCrashes(page)
+    // the file another instance wrote names it by that instance's ID
+    await plan(
+      page,
+      [
+        'namespace:',
+        '  - id: 9123456789012345',
+        `    name: ${NAME}`,
+        '    enabled: true',
+        '    meta: { subtitle: From the file }',
+        '    module:',
+        '      - handle: check',
+        '        name: Check',
+        '        namespaceID: "9123456789012345"',
+      ].join('\n'),
+    )
+
+    const notice = page.locator(tid('import-name-matches'))
+    await expect(notice).toContainText('1 resource matched by name')
+    const choice = page.locator(tid('import-name-match-namespace'))
+    await expect(choice).toBeVisible()
+    await expect(choice.locator('[aria-checked="true"]')).toHaveCount(0)
+    await expect(page.locator(tid('import-name-match-pending'))).toBeVisible()
+    await expect(page.locator(tid('import-apply'))).toBeDisabled()
+    await shot(page, 'namespace-import-name-match')
+
+    await choice.getByText('Leave it').click()
+    await expect(notice).toBeHidden()
+    await expect(page.locator(tid('import-apply'))).toBeEnabled()
+    await page.locator(tid('import-apply')).click()
+    await expect(page.locator(tid('import-result-step'))).toBeVisible({ timeout: 30000 })
+
+    const { set } = await api.compose('namespaceList', { query: NAME })
+    const named = set.filter((ns: any) => ns.name === NAME)
+    expect(named.map((ns: any) => ns.namespaceID)).toEqual([hereID])
+    expect(named[0].meta?.subtitle || '').toBe('')
+    expect(await held(api, hereID)).toEqual(['check', 'check.title'])
+    expect(crashes).toEqual([])
+  })
+})

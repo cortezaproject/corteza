@@ -7902,6 +7902,7 @@ endpoints:
             - { type: string, name: onExisting, title: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ' }
             - { type: bool, name: prune, title: 'Remove what the updated namespaces hold beyond the import' }
             - { type: bool, name: allowUnresolved, title: 'Import references neither the import nor this instance holds as they are' }
+            - { type: '[]string', name: nameMatches, title: 'What happens to each resource found here by its name alone, as its plan line''s ref, = and update or skip; an apply that leaves one unanswered is refused' }
       - name: apply
         method: POST
         title: Run the import session; everything is checked first and nothing is written when anything refuses
@@ -7913,6 +7914,7 @@ endpoints:
             - { type: string, name: onExisting, title: 'What happens to what this instance already holds: update (the default), skip, or copy for a workflow or TAQ' }
             - { type: bool, name: prune, title: 'Remove what the updated namespaces hold beyond the import' }
             - { type: bool, name: allowUnresolved, title: 'Import references neither the import nor this instance holds as they are' }
+            - { type: '[]string', name: nameMatches, title: 'What happens to each resource found here by its name alone, as its plan line''s ref, = and update or skip; an apply that leaves one unanswered is refused' }
       - name: discard
         method: DELETE
         title: Close the import session and delete its upload
