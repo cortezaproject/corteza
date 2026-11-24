@@ -1,4 +1,4 @@
-import { appReady, browserArgs, byTestId, expect, shot, test } from '../../fixtures'
+import { appReady, byTestId, expect, shot, test } from '../../fixtures'
 
 // A File field with webcam capture on takes a photo from the camera and saves
 // it with the record. Chromium's fake camera stands in for a real one.
@@ -8,7 +8,7 @@ import { appReady, browserArgs, byTestId, expect, shot, test } from '../../fixtu
 
 test.use({
   launchOptions: {
-    args: browserArgs('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'),
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
   },
   permissions: ['camera'],
 })

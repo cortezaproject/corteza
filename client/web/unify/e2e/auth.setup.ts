@@ -23,12 +23,32 @@ setup('authenticate', async ({ page }) => {
   await expect(page.getByRole('banner')).toBeVisible()
 
   // The e2e user's own Home back to none: a run stopped inside home-app.spec
-  // leaves one set, and every page of the next run would open on it.
+  // leaves one set, and every page of the next run would open on it. And the
+  // first-run setup guide closed, as an administrator of a used instance has
+  // it: on a new instance it opens over Home by itself.
   await appReady(page)
   await page.evaluate(async () => {
     const app = (document.querySelector('#app') as any).__vue_app__.config.globalProperties
     const user = await app.$SystemAPI.userRead({ userID: app.$Auth.user.userID })
-    if (!Number(user.meta?.homeApplicationID || 0)) return
-    await app.$SystemAPI.userUpdate({ ...user, meta: { ...user.meta, homeApplicationID: '0' } })
+    const meta = { ...user.meta }
+    const hasHome = !!Number(meta.homeApplicationID || 0)
+    const guideOpen = !meta.onboarding?.wizardClosedAt
+    if (!hasHome && !guideOpen) return
+    if (hasHome) meta.homeApplicationID = '0'
+    if (guideOpen) {
+      const now = new Date().toISOString()
+      meta.onboarding = { ...meta.onboarding, wizardClosedAt: now, welcomeDismissedAt: now }
+    }
+    await app.$SystemAPI.userUpdate({ ...user, meta })
+  })
+
+  // Workflows on: a new instance ships that application switched off, and
+  // the suite covers its screens.
+  await page.evaluate(async () => {
+    const app = (document.querySelector('#app') as any).__vue_app__.config.globalProperties
+    const { set } = await app.$SystemAPI.applicationList({ limit: 200 })
+    const workflows = set.find((a: any) => a.unify?.url === 'workflow/')
+    if (workflows && !workflows.enabled)
+      await app.$SystemAPI.applicationUpdate({ ...workflows, enabled: true })
   })
 })

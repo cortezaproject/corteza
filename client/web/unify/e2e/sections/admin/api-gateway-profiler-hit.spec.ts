@@ -1,4 +1,4 @@
-import { expect, test } from '../../fixtures'
+import { expect, needs, test } from '../../fixtures'
 
 // Contract under test: sections/admin/views/system/ApiGateway/Profiler — a
 // profiled request opened from its route's list shows its method and URL, its
@@ -63,7 +63,7 @@ test.describe('profiler hit detail', () => {
   })
 
   test('shows the request, its headers and its body, and replays it', async ({ page }) => {
-    test.skip(!recorded, 'the profiler records nothing on this stack')
+    needs(recorded ? '' : 'the profiler records nothing on this stack')
 
     await page.goto(`/admin/system/api-gateway/profiler/${btoa(ENDPOINT)}`)
     await page.locator('tbody tr').first().click({ timeout: 30000 })

@@ -14,13 +14,6 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 // `expect` from here instead of from @playwright/test.
 
 export const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-// Browser launch arguments for a spec that needs its own: the run mode's
-// arguments come first, since `launchOptions` in a spec replaces the config's.
-export const browserArgs = (...own: string[]): string[] => [
-  ...JSON.parse(process.env.E2E_BROWSER_ARGS || '[]'),
-  ...own,
-]
-
 // The e2e administrator's sign-in, one login session per worker of one run:
 // contexts of one session that sign in at the same moment break each other.
 export const STORAGE_STATE = `e2e/.auth/${process.ppid}-${process.env.TEST_PARALLEL_INDEX || 0}.json`
@@ -36,6 +29,52 @@ function authBase(): string {
     : undefined
   if (!api) throw new Error('no window.HumanAPI in public/config.js — set E2E_AUTH_URL')
   return api.replace(/\/api\/?$/, '') + '/auth'
+}
+
+// Skips the test when something it needs is `missing` (the reason, '' when
+// nothing is). The whole-suite run starts everything a spec can need, so
+// there a missing piece fails the test instead; the one exception is a
+// `kind` the run was told it may go without (E2E_ALLOW_SKIP).
+export function needs(missing: string, kind = ''): void {
+  if (!missing) return
+  const allowed = (process.env.E2E_ALLOW_SKIP || '').split(',').includes(kind)
+  if (process.env.E2E_STRICT === '1' && !(kind && allowed))
+    throw new Error(`the whole-suite run does not skip: ${missing}`)
+  test.skip(true, missing)
+}
+
+// Saves `value` so that the server's stamp differs from `first`'s. The stamp
+// is to the second, and waiting a second by the wall clock does not promise a
+// new one: a clock that is stepped back repeats it. A save that changes
+// nothing is not stamped, so a retry goes through another value first.
+export async function savedLater<T extends { updatedAt?: string }>(
+  first: { updatedAt?: string },
+  save: (value: string) => Promise<T>,
+  value: string,
+): Promise<T> {
+  for (let tries = 0; ; tries++) {
+    const saved = await save(value)
+    if (saved.updatedAt !== first.updatedAt) return saved
+    if (tries === 9) throw new Error('ten saves in a row carried the same updatedAt')
+    await new Promise(r => setTimeout(r, 400))
+    await save(`${value} …`)
+  }
+}
+
+// An LLM provider of the spec's own, for an agent that has to name one. It
+// answers nothing; `removeLlmProvider` in `afterAll` takes it away again.
+export async function anLlmProvider(api: Api): Promise<{ llmProviderID: string }> {
+  return api.system('llmProviderCreate', {
+    handle: `e2e_provider_${Date.now()}_${process.env.TEST_PARALLEL_INDEX || 0}`,
+    provider: 'other',
+    status: 'active',
+    meta: { short: `E2E provider ${Date.now()}`, description: '' },
+    config: { promptURL: 'http://127.0.0.1:9/', model: 'e2e-stub' },
+  })
+}
+
+export async function removeLlmProvider(api: Api, provider?: { llmProviderID: string }) {
+  if (provider) await api.system('llmProviderDelete', provider).catch(() => {})
 }
 
 // Why a PDF cannot be exported, or '' when it can: the server renders one

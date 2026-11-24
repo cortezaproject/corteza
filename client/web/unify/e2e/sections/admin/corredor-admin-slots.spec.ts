@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test, watchForCrashes, type Api } from '../../fixtures'
+import { expect, needs, test, type Api, watchForCrashes } from '../../fixtures'
 
 // Contract under test:
 // - views/system/User/Editor.intent.md: `system:user` manual scripts render in
@@ -67,8 +67,12 @@ async function listHasRows(page: Page, listPath: string): Promise<boolean> {
 
 /** Opens the first row of an already-loaded admin list; the id is never assumed. */
 async function openFirstRow(page: Page, listPath: string) {
-  await page.locator('tbody tr').first().click()
-  await page.waitForURL(new RegExp(`${listPath}/\\d+`), { timeout: 30000 })
+  // A list that reloads as it is clicked loses the click, so it is clicked
+  // again until the editor opens.
+  await expect(async () => {
+    await page.locator('tbody tr').first().click({ timeout: 2000 })
+    await page.waitForURL(new RegExp(`${listPath}/\\d+`), { timeout: 3000 })
+  }).toPass({ timeout: 30000 })
 }
 
 /** Clicks a slot button and asserts the dispatch left no wreckage: a script that
@@ -90,7 +94,7 @@ test.describe('corredor manual script slots in admin', () => {
   })
 
   test('the admin dashboard renders its toolbar script', async ({ page }) => {
-    test.skip(!!bundleMissing, bundleMissing)
+    needs(bundleMissing)
     const errors = watchForCrashes(page)
 
     await page.goto('/admin')
@@ -102,7 +106,7 @@ test.describe('corredor manual script slots in admin', () => {
   })
 
   test('the user editor puts each script in the slot it asked for', async ({ page }) => {
-    test.skip(!!bundleMissing, bundleMissing)
+    needs(bundleMissing)
     const errors = watchForCrashes(page)
 
     expect(await listHasRows(page, '/admin/system/users')).toBe(true)
@@ -124,7 +128,7 @@ test.describe('corredor manual script slots in admin', () => {
   })
 
   test('the user create form carries no slot buttons', async ({ page }) => {
-    test.skip(!!bundleMissing, bundleMissing)
+    needs(bundleMissing)
 
     await page.goto('/admin/system/users/new')
     await expect(page.locator('input[name="email"]')).toBeVisible({ timeout: 30000 })
@@ -141,7 +145,7 @@ test.describe('corredor manual script slots in admin', () => {
     ['Template list hello (client)', '/admin/system/templates'],
   ]) {
     test(`${path} renders its toolbar script`, async ({ page }) => {
-      test.skip(!!bundleMissing, bundleMissing)
+      needs(bundleMissing)
       const errors = watchForCrashes(page)
 
       await page.goto(path)
@@ -152,7 +156,7 @@ test.describe('corredor manual script slots in admin', () => {
   }
 
   test("the user editor's toolbar renders its script above the panels", async ({ page }) => {
-    test.skip(!!bundleMissing, bundleMissing)
+    needs(bundleMissing)
     const errors = watchForCrashes(page)
 
     expect(await listHasRows(page, '/admin/system/users')).toBe(true)
@@ -170,7 +174,7 @@ test.describe('corredor manual script slots in admin', () => {
   })
 
   test("the template editor's toolbar hands its script the template", async ({ page }) => {
-    test.skip(!!bundleMissing, bundleMissing)
+    needs(bundleMissing)
     const errors = watchForCrashes(page)
 
     expect(await listHasRows(page, '/admin/system/templates')).toBe(true)
@@ -184,7 +188,7 @@ test.describe('corredor manual script slots in admin', () => {
   })
 
   test("the role editor's toolbar renders its script", async ({ page }) => {
-    test.skip(!!bundleMissing, bundleMissing)
+    needs(bundleMissing)
     const errors = watchForCrashes(page)
 
     expect(await listHasRows(page, '/admin/system/roles')).toBe(true)
@@ -204,7 +208,7 @@ test.describe('corredor manual script slots in admin', () => {
   })
 
   test('the user group editor renders its script under the basic information', async ({ page }) => {
-    test.skip(!!bundleMissing, bundleMissing)
+    needs(bundleMissing)
     const errors = watchForCrashes(page)
 
     const hasGroups = await listHasRows(page, '/admin/system/user-groups')

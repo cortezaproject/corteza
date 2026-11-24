@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test, watchForCrashes } from '../../fixtures'
+import { expect, needs, test, watchForCrashes } from '../../fixtures'
 
 // Contract under test:
 // - components/Translator/Translator.intent.md: one dialog serves the whole
@@ -107,7 +107,7 @@ test.describe.serial('compose resource translations', () => {
   })
 
   test.beforeEach(() => {
-    test.skip(oneLanguage, 'resource translations are off on this stack (one language)')
+    needs(oneLanguage ? 'resource translations are off on this stack (one language)' : '')
   })
 
   // One load of the module editor: the field row's dialog first, then a save

@@ -64,9 +64,13 @@ API = stack.api()
 if not urllib.parse.urlparse(API).hostname in ("localhost", "127.0.0.1", "::1"):
     sys.exit(f"pagebuild is local-only; refusing to touch {API}")
 
-TOKEN = subprocess.run(
-    [os.path.join(AGENT_DIR, "token.sh")], capture_output=True, text=True, check=True
-).stdout.strip()
+# HUMAN_TOKEN is a token for a server that is not this checkout's own.
+TOKEN = (
+    os.environ.get("HUMAN_TOKEN")
+    or subprocess.run(
+        [os.path.join(AGENT_DIR, "token.sh")], capture_output=True, text=True, check=True
+    ).stdout.strip()
+)
 
 
 def api(method, path, body=None):

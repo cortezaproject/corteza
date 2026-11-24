@@ -1,4 +1,6 @@
-import { BASE_URL, expect, shot, test } from '../../fixtures'
+import { anLlmProvider, BASE_URL, expect, removeLlmProvider, shot, test } from '../../fixtures'
+
+let provider: { llmProviderID: string } | undefined
 
 type Page = import('@playwright/test').Page
 const testId = (page: Page, id: string) => page.locator(`[data-test-id="${id}"]`)
@@ -20,9 +22,7 @@ test.describe.serial('agent knowledge', () => {
   let knowledgeBaseID: string
 
   test.beforeAll(async ({ api }) => {
-    const { set: providers } = await api.system('llmProviderList', {})
-    const provider = providers.find((p: any) => p.status === 'active') ?? providers[0]
-    expect(provider, 'the dev stack needs an LLM provider').toBeTruthy()
+    provider = await anLlmProvider(api)
 
     const kb = await api.system('knowledgeBaseCreate', {
       title: `Returns ${STAMP}`,
@@ -35,7 +35,7 @@ test.describe.serial('agent knowledge', () => {
       meta: { short: `E2E knowledge ${STAMP}`, description: '' },
       behavior: { systemPrompt: 'Answer briefly.', knowledgeBases: [knowledgeBaseID] },
       execution: {
-        model: { llmProviderID: provider.llmProviderID, model: 'mistral-small-latest' },
+        model: { llmProviderID: provider!.llmProviderID, model: 'mistral-small-latest' },
       },
     })
     agentID = agent.agentID
@@ -46,6 +46,7 @@ test.describe.serial('agent knowledge', () => {
     if (knowledgeBaseID) {
       await api.system('knowledgeBaseDelete', { knowledgeBaseID }).catch(() => {})
     }
+    await removeLlmProvider(api, provider)
   })
 
   test('a file added to a topic is searched', async ({ page }) => {

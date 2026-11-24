@@ -1,4 +1,15 @@
-import { BASE_URL, closeToastsInTheWay, contextAs, expect, splashGone, test } from '../../fixtures'
+import {
+  anLlmProvider,
+  BASE_URL,
+  closeToastsInTheWay,
+  contextAs,
+  expect,
+  removeLlmProvider,
+  splashGone,
+  test,
+} from '../../fixtures'
+
+let provider: { llmProviderID: string } | undefined
 
 type Page = import('@playwright/test').Page
 const testId = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`)
@@ -16,16 +27,14 @@ test.describe.serial('agent usage', () => {
   let roleID: string
 
   test.beforeAll(async ({ api }) => {
-    const { set: providers } = await api.system('llmProviderList', {})
-    const provider = providers.find((p: any) => p.status === 'active') ?? providers[0]
-    expect(provider, 'the dev stack needs an LLM provider').toBeTruthy()
+    provider = await anLlmProvider(api)
 
     const agent = await api.system('agentCreate', {
       handle: `e2e_usage_${STAMP}`,
       meta: { short: `E2E usage ${STAMP}`, description: '' },
       behavior: { systemPrompt: 'Answer briefly.' },
       execution: {
-        model: { llmProviderID: provider.llmProviderID, model: 'mistral-small-latest' },
+        model: { llmProviderID: provider!.llmProviderID, model: 'mistral-small-latest' },
       },
     })
     agentID = agent.agentID
@@ -60,6 +69,7 @@ test.describe.serial('agent usage', () => {
     if (agentID) await api.system('agentDelete', { agentID }).catch(() => {})
     if (roleID) await api.system('roleDelete', { roleID }).catch(() => {})
     if (userID) await api.system('userDelete', { userID }).catch(() => {})
+    await removeLlmProvider(api, provider)
   })
 
   test('an editor sees the totals, the chart and the tables', async ({ page }) => {

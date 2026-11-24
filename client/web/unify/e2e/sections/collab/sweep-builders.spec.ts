@@ -1,5 +1,18 @@
 import type { Browser, Page } from '@playwright/test'
-import { BASE_URL, byTestId, clientsOn, contextAs, expect, test, type Api } from '../../fixtures'
+import {
+  anLlmProvider,
+  BASE_URL,
+  byTestId,
+  clientsOn,
+  contextAs,
+  expect,
+  removeLlmProvider,
+  savedLater,
+  test,
+  type Api,
+} from '../../fixtures'
+
+let provider: { llmProviderID: string } | undefined
 
 // The three collaboration behaviours — the presence pill, the live change
 // strip and the save conflict dialog — on every builder and automation editor,
@@ -20,7 +33,7 @@ type Sweep = {
   // The word the strip and the dialog call the thing: "workflow", "TAQ", "agent".
   subject: string
   // Bo's save, through the API as himself.
-  boSave: (_bo: Api, _name: string) => Promise<unknown>
+  boSave: (_bo: Api, _name: string) => Promise<{ updatedAt?: string }>
   // What the screen shows once it holds the version named `name`.
   shows: (_p: Page, _name: string) => Promise<unknown>
   // The first user's own edit and Save on the screen.
@@ -52,7 +65,7 @@ async function sweep(s: Sweep) {
     // Bo saves: the strip names him on the first user's screen, not on his.
     const bo = clientsOn(boPage)
     const first = `Renamed by Bo ${STAMP}`
-    await s.boSave(bo, first)
+    const firstSave = await s.boSave(bo, first)
     await expect(strip).toBeVisible({ timeout: 10000 })
     await expect(byTestId(page, 'live-change-body')).toContainText(
       `${BO.name} saved changes to this ${s.subject}`,
@@ -65,11 +78,9 @@ async function sweep(s: Sweep) {
     await ready(page)
     await s.shows(page, first)
 
-    // Bo saves again; the first user's own Save now meets a newer version.
-    // The stamp the server compares has one-second resolution, so his second
-    // save must land in a later second than the one the screen just loaded.
-    await page.waitForTimeout(1100)
-    await s.boSave(bo, `Bo again ${STAMP}`)
+    // Bo saves again, with a later stamp than the one the screen just loaded;
+    // the first user's own Save now meets a newer version.
+    await savedLater(firstSave, name => s.boSave(bo, name), `Bo again ${STAMP}`)
     await expect(strip).toBeVisible({ timeout: 10000 })
     await s.edit(page, `Mine ${STAMP}`)
     await s.save(page)
@@ -89,7 +100,7 @@ async function sweep(s: Sweep) {
 const saveButton = (p: Page) => p.getByRole('button', { name: 'Save', exact: true }).click()
 
 test.describe.serial('collaboration on the builders and automation editors', () => {
-  // Every test boots the app three times and waits out a second boundary.
+  // Every test boots the app three times.
   test.describe.configure({ timeout: 90000 })
 
   let boID: string
@@ -116,6 +127,7 @@ test.describe.serial('collaboration on the builders and automation editors', () 
 
   test.afterAll(async ({ api }) => {
     if (boID) await api.system('userDelete', { userID: boID }).catch(() => {})
+    await removeLlmProvider(api, provider)
   })
 
   // ── Workflows ──────────────────────────────────────────────────────────
@@ -135,7 +147,7 @@ test.describe.serial('collaboration on the builders and automation editors', () 
 
   async function boRenamesWorkflow(bo: Api, workflowID: string, name: string) {
     const wf = await bo.automation('workflowRead', { workflowID })
-    await bo.automation('workflowUpdate', {
+    return bo.automation('workflowUpdate', {
       ...wf,
       meta: { ...wf.meta, name },
       runAs: wf.runAs || '0',
@@ -233,7 +245,7 @@ test.describe.serial('collaboration on the builders and automation editors', () 
 
   async function boRenamesTaq(bo: Api, automationID: string, name: string) {
     const taq = await bo.automation('ngAutomationRead', { automationID })
-    await bo.automation('ngAutomationUpdate', { ...taq, meta: { ...taq.meta, short: name } })
+    return bo.automation('ngAutomationUpdate', { ...taq, meta: { ...taq.meta, short: name } })
   }
 
   test('TAQ builder', async ({ page, browser, api }) => {
@@ -286,19 +298,14 @@ test.describe.serial('collaboration on the builders and automation editors', () 
   test('agent editor', async ({ page, browser, api }) => {
     // The editor's Save validates a provider and a model, so the agent names
     // the instance's own provider rather than relying on the sole-provider fallback.
-    const { set: providers } = await api.system('llmProviderList', {})
-    const provider = providers.find((p: any) => p.status === 'active') ?? providers[0]
-    expect(
-      provider,
-      'the dev stack needs an LLM provider for the agent editor to save',
-    ).toBeTruthy()
+    provider = await anLlmProvider(api)
 
     const agent = await api.system('agentCreate', {
       handle: `e2e_sweep_agent_${STAMP}`,
       meta: { short: `E2E sweep agent ${STAMP}`, description: '' },
       behavior: { systemPrompt: 'Answer briefly.' },
       execution: {
-        model: { llmProviderID: provider.llmProviderID, model: 'mistral-small-latest' },
+        model: { llmProviderID: provider!.llmProviderID, model: 'mistral-small-latest' },
       },
     })
     const agentID = agent.agentID as string
@@ -312,7 +319,7 @@ test.describe.serial('collaboration on the builders and automation editors', () 
         shows: (p, name) => expect(p.locator('#name')).toHaveValue(name),
         boSave: async (bo, name) => {
           const current = await bo.system('agentRead', { agentID })
-          await bo.system('agentUpdate', { ...current, meta: { ...current.meta, short: name } })
+          return bo.system('agentUpdate', { ...current, meta: { ...current.meta, short: name } })
         },
         edit: (p, name) => p.locator('#name').fill(name),
         save: saveButton,

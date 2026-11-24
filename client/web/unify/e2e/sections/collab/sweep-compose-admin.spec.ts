@@ -6,6 +6,7 @@ import {
   clientsOn,
   contextAs,
   expect,
+  savedLater,
   test,
   type Api,
 } from '../../fixtures'
@@ -46,10 +47,6 @@ test.describe.serial('collaboration sweep: compose and admin editors', () => {
 
   // Stamps are whole seconds, so a second save inside the same second as the
   // first is not stale to the server. Waits until that second has passed.
-  const nextSecondAfter = async ({ updatedAt }: Stamped) => {
-    const wait = updatedAt ? Date.parse(updatedAt) + 1100 - Date.now() : 0
-    if (wait > 0) await new Promise(r => setTimeout(r, wait))
-  }
   const nsPath = (tail: string) => `/compose/namespace/${SLUG}/admin/${tail}`
 
   test.beforeAll(async ({ api }) => {
@@ -132,8 +129,7 @@ test.describe.serial('collaboration sweep: compose and admin editors', () => {
 
     // Bo saves again; my save over his version opens the conflict instead of
     // a toast, and Reload shows his second value.
-    await nextSecondAfter(first)
-    await s.saveAs(bo, 'Bo again')
+    await savedLater(first, value => s.saveAs(bo, value), 'Bo again')
     await expect(byTestId(page, 'live-change-strip')).toBeVisible({ timeout: 10000 })
     await field.fill('Mine')
     await saveButton(page).click()
@@ -219,8 +215,7 @@ test.describe.serial('collaboration sweep: compose and admin editors', () => {
 
     // The stale check needs no local edit: Save over Bo's second version
     // opens the conflict.
-    await nextSecondAfter(first)
-    await retitle(bo, 'Bo again')
+    await savedLater(first, title => retitle(bo, title), 'Bo again')
     await expect(byTestId(page, 'live-change-strip')).toBeVisible({ timeout: 10000 })
     await saveButton(page).click()
     const dialog = byTestId(page, 'save-conflict-dialog')

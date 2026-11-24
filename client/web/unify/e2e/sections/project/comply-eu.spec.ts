@@ -3,6 +3,7 @@ import {
   byTestId,
   contextAs,
   expect,
+  needs,
   openApi,
   pdfRendererDown,
   shot,
@@ -195,7 +196,7 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
   test('the report exports as a PDF named by its ref', async ({ page }) => {
     test.skip(!submissionID, 'nothing was generated')
     const down = await pdfRendererDown()
-    test.skip(!!down, down)
+    needs(down, 'pdf')
     await open(page, record(), 'comply-report')
     const download = page.waitForEvent('download', { timeout: 30000 })
     await byTestId(page, 'comply-export').click()

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from '../../fixtures'
+import { expect, needs, test } from '../../fixtures'
 
 // Contract under test: sections/admin/views/federation/Node — a deleted node is
 // listed under the Deleted status and restored from its row or its editor, and
@@ -49,7 +49,7 @@ test.describe('federation nodes', () => {
     page,
     api,
   }) => {
-    test.skip(!nodeID, 'federation is disabled on this stack')
+    needs(nodeID ? '' : 'federation is disabled on this stack')
     await federation(api.page, 'nodeDelete', { nodeID })
 
     await page.goto('/admin/federation/nodes')
@@ -74,7 +74,7 @@ test.describe('federation nodes', () => {
   })
 
   test('a deleted node is restored from its editor', async ({ page, api }) => {
-    test.skip(!nodeID, 'federation is disabled on this stack')
+    needs(nodeID ? '' : 'federation is disabled on this stack')
     await federation(api.page, 'nodeDelete', { nodeID })
 
     await page.goto(`/admin/federation/nodes/${nodeID}`)
@@ -90,7 +90,7 @@ test.describe('federation nodes', () => {
   })
 
   test("the pairing link is emailed to the node's contact", async ({ page }) => {
-    test.skip(!nodeID, 'federation is disabled on this stack')
+    needs(nodeID ? '' : 'federation is disabled on this stack')
 
     // The preview is the server's own render; the send is answered here,
     // since whether this stack has mail set up is not what the screen decides.

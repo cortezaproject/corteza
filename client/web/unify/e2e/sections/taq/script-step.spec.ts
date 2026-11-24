@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { byTestId, expect, test } from '../../fixtures'
+import { byTestId, expect, needs, test } from '../../fixtures'
 
 // Contract under test (components/builder/form/inputs/registry.ts and the
 // Script input it maps):
@@ -84,7 +84,7 @@ test('a script written and tested in the editor is applied to the step and saved
   await expect(page.locator('.vue-flow__node-trigger')).toHaveCount(1, { timeout: 30000 })
 
   const unavailable = await addScriptStep(page)
-  test.skip(!!unavailable, unavailable)
+  needs(unavailable)
 
   // An empty step: a hint and the button to the editor
   const input = byTestId(page, 'taq-script-input')

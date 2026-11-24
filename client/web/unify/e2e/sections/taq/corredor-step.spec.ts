@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { BASE_URL, expect, STORAGE_STATE, test } from '../../fixtures'
+import { BASE_URL, expect, needs, STORAGE_STATE, test } from '../../fixtures'
 
 // Contract under test:
 // - components/builder/builder.intent.md: `NodePicker.vue` lists the catalog's
@@ -90,7 +90,7 @@ test.describe.serial('the corredor step in the TAQ builder', () => {
   })
 
   test('the step picker offers Run Corredor script in the Script group', async () => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
 
     const step = page.getByRole('dialog').locator('.node-item').filter({ hasText: CORREDOR_STEP })
     await expect(step).toHaveCount(1)
@@ -101,7 +101,7 @@ test.describe.serial('the corredor step in the TAQ builder', () => {
   })
 
   test('adding the step asks for a script and offers the deployed ones', async () => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
 
     await page.getByRole('dialog').getByText(CORREDOR_STEP, { exact: true }).click()
 
@@ -120,7 +120,7 @@ test.describe.serial('the corredor step in the TAQ builder', () => {
   })
 
   test('a script name typed by hand survives reopening the step', async () => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
 
     // The step added above, its script list closed and nothing picked.
     await scriptField(page).press('Escape')

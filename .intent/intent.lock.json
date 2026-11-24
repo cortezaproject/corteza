@@ -47,12 +47,12 @@
       "t": "2026-07-23"
     },
     "client/web/unify/e2e/auth.setup.ts": {
-      "h": "91823631e58b",
+      "h": "14b04a2ccd9b",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/fixtures.ts": {
-      "h": "40107e8f34a1",
+      "h": "4dcc84a77de5",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-24"
     },
@@ -60,6 +60,11 @@
       "h": "6ef4fdbbc84c",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-23"
+    },
+    "client/web/unify/e2e/sections/admin/api-gateway-profiler-hit.spec.ts": {
+      "h": "36949fa1cee7",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/admin/application-custom.spec.ts": {
       "h": "8f1144022baa",
@@ -82,19 +87,19 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/admin/corredor-admin-slots.spec.ts": {
-      "h": "2be557a1576f",
+      "h": "b0e2ff5737c9",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/admin/corredor-script-page.spec.ts": {
-      "h": "6901441e4de7",
+      "h": "7d7c61ea858a",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/admin/corredor-scripts.spec.ts": {
-      "h": "f839651ec7cc",
+      "h": "cae5b2aac27f",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/admin/data-sources.spec.ts": {
       "h": "cdd2d8584c47",
@@ -105,6 +110,16 @@
       "h": "19083ae05153",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-02"
+    },
+    "client/web/unify/e2e/sections/admin/federation-node.spec.ts": {
+      "h": "b15cb8c79548",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-24"
+    },
+    "client/web/unify/e2e/sections/admin/labels.spec.ts": {
+      "h": "27b33397f3f2",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/admin/role-export.spec.ts": {
       "h": "eff3c74e8800",
@@ -120,6 +135,16 @@
       "h": "a17f01abb59e",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-27"
+    },
+    "client/web/unify/e2e/sections/agentic/knowledge.spec.ts": {
+      "h": "fce3187fc1b6",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-24"
+    },
+    "client/web/unify/e2e/sections/agentic/usage.spec.ts": {
+      "h": "8bf691bcee35",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/app/app.spec.ts": {
       "h": "a2afc11630e1",
@@ -162,14 +187,14 @@
       "t": "2026-10-26"
     },
     "client/web/unify/e2e/sections/collab/sweep-builders.spec.ts": {
-      "h": "97e209f26b65",
+      "h": "83c0b23a1c51",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/collab/sweep-compose-admin.spec.ts": {
-      "h": "ed5511a7c1bc",
+      "h": "bf42d1f4d793",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/compose/chart-color-scheme.spec.ts": {
       "h": "e70cd92a5b55",
@@ -187,9 +212,9 @@
       "t": "2026-10-23"
     },
     "client/web/unify/e2e/sections/compose/corredor-record-scripts.spec.ts": {
-      "h": "98fb372aa35d",
+      "h": "952e04d5e595",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/compose/custom-block.spec.ts": {
       "h": "08db5d627e07",
@@ -207,7 +232,7 @@
       "t": "2026-11-23"
     },
     "client/web/unify/e2e/sections/compose/file-webcam.spec.ts": {
-      "h": "d0e0e9278985",
+      "h": "f1fa5db21b4f",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-24"
     },
@@ -227,9 +252,9 @@
       "t": "2026-10-20"
     },
     "client/web/unify/e2e/sections/compose/translations.spec.ts": {
-      "h": "ee15d5d01a22",
+      "h": "6be6db70026f",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/home/home-app.spec.ts": {
       "h": "58a918ac82d3",
@@ -317,19 +342,19 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/project/comply-eu.spec.ts": {
-      "h": "e3b9af44cae3",
+      "h": "f59fe06f46a0",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/project/comply-gdpr.spec.ts": {
-      "h": "1cc4c9eba32f",
+      "h": "1fc8e2b11b2c",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/project/comply-iso.spec.ts": {
-      "h": "dd5cfb6ff85e",
+      "h": "e5daf38fcb5a",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/project/connections.spec.ts": {
       "h": "9810323c184c",
@@ -361,6 +386,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-28"
     },
+    "client/web/unify/e2e/sections/project/manage-incidents.spec.ts": {
+      "h": "7884eb878889",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-24"
+    },
     "client/web/unify/e2e/sections/project/service-desk.spec.ts": {
       "h": "fe9ab2074f2b",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -375,6 +405,11 @@
       "h": "9bfe59bc2d05",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-09"
+    },
+    "client/web/unify/e2e/sections/shell/item-drawers.spec.ts": {
+      "h": "77597ba928bd",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/shell/reminders.spec.ts": {
       "h": "4558a700d075",
@@ -407,9 +442,14 @@
       "t": "2026-10-22"
     },
     "client/web/unify/e2e/sections/taq/corredor-step.spec.ts": {
-      "h": "27dd53df21f8",
+      "h": "18c8c457f59a",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-24"
+    },
+    "client/web/unify/e2e/sections/taq/script-step.spec.ts": {
+      "h": "6d19658104c8",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/taq/taq-import.spec.ts": {
       "h": "54b0b0a344ed",
@@ -432,7 +472,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/playwright.config.ts": {
-      "h": "f482df5a7f46",
+      "h": "639a45af9cb1",
       "doc": "client/web/unify/unify.intent.md",
       "t": "2026-11-24"
     },

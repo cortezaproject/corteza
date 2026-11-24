@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
-import { byTestId, expect, test } from '../../fixtures'
+import { anLlmProvider, byTestId, expect, removeLlmProvider, test } from '../../fixtures'
+
+let provider: { llmProviderID: string } | undefined
 
 // Contract under test: the drawers of the agent, chatbot, TAQ and workflow
 // sections list their items under the kind's heading with a count, each row
@@ -51,14 +53,13 @@ test.beforeAll(async ({ api }) => {
     })
   ).automationID
   // The agent editor's Save validates a provider and a model.
-  const { set: providers } = await api.system('llmProviderList', {})
-  const provider = providers.find((p: any) => p.status === 'active') ?? providers[0]
+  provider = await anLlmProvider(api)
   agentID = (
     await api.system('agentCreate', {
       meta: { short: `E2E drawer agent ${STAMP}`, description: '' },
       behavior: { systemPrompt: 'Answer briefly.' },
       execution: {
-        model: { llmProviderID: provider.llmProviderID, model: 'mistral-small-latest' },
+        model: { llmProviderID: provider!.llmProviderID, model: 'mistral-small-latest' },
       },
     })
   ).agentID
@@ -78,6 +79,7 @@ test.afterAll(async ({ api }) => {
   }
   if (chatbotID) await api.system('chatbotDelete', { chatbotID }).catch(() => {})
   if (agentID) await api.system('agentDelete', { agentID }).catch(() => {})
+  await removeLlmProvider(api, provider)
 })
 
 test('a workflow without an icon has no tile; one picked shows after Save', async ({

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { BASE_URL, expect, STORAGE_STATE, test, watchForCrashes } from '../../fixtures'
+import { BASE_URL, expect, needs, STORAGE_STATE, test, watchForCrashes } from '../../fixtures'
 
 // Contract under test:
 // - components/PageBlocks/PageBlocks.intent.md: a page button naming a `script`
@@ -133,7 +133,7 @@ test.describe.serial('corredor scripts on a compose record page', () => {
   })
 
   test('the client script greets the contact and leaves the record viewer open', async () => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
     const page = viewer
     const seen = errors.length
 
@@ -149,7 +149,7 @@ test.describe.serial('corredor scripts on a compose record page', () => {
       unavailable =
         "the contact page's Automation block has no fixture script buttons — Corredor is off, or dev/fixtures/agent-sandbox predates the block"
     }
-    test.skip(!wired, unavailable)
+    needs(wired ? '' : unavailable)
     await greet.click()
 
     const toast = page.getByRole('alert')
@@ -163,7 +163,7 @@ test.describe.serial('corredor scripts on a compose record page', () => {
   })
 
   test('the server script activates the lead on the page without storing it', async () => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
     const page = viewer
     const seen = errors.length
 
@@ -185,7 +185,7 @@ test.describe.serial('corredor scripts on a compose record page', () => {
   })
 
   test('the client script normalises the email the form submits', async ({ page }) => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
     const crashes = watchForCrashes(page)
 
     await page.goto(`${recordPath}?edit=1`)

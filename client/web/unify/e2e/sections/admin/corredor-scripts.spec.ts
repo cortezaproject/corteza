@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, test, type Api } from '../../fixtures'
+import { expect, needs, test, type Api } from '../../fixtures'
 
 // Contract under test:
 // - views/automation/Script/Index.intent.md: the read-only Corredor inventory —
@@ -102,7 +102,7 @@ test.describe('corredor script inventory', () => {
   // One load of the inventory: each step leaves the full list as it found it,
   // and the filters are put back before the next narrows it.
   test('the banner, the rows, the search box and the filters', async ({ page }) => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
     await openScriptList(page)
 
     await test.step('the connected banner names the last refresh and Refresh keeps the rows', async () => {

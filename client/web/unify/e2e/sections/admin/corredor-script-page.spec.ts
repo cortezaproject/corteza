@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, shot, test, type Api } from '../../fixtures'
+import { expect, needs, shot, test, type Api } from '../../fixtures'
 
 // Contract under test:
 // - views/automation/Script/Index.vue: each script row shows its last run (the
@@ -52,8 +52,13 @@ async function gate(api: Api): Promise<string> {
       return `${name} is not deployed on this stack — the dev/fixtures/corredor extension is missing`
     }
   }
-  const { set: runs } = await api.system('automationRuns', { script: HEARTBEAT_NAME, limit: 1 })
-  if (!runs?.length) {
+  // The heartbeat first runs a minute after the stack starts.
+  let runs: unknown[] = []
+  for (let waited = 0; waited < 90 && !runs.length; waited += 3) {
+    runs = (await api.system('automationRuns', { script: HEARTBEAT_NAME, limit: 1 })).set || []
+    if (!runs.length) await api.page.waitForTimeout(3000)
+  }
+  if (!runs.length) {
     return 'the heartbeat script has not run yet on this stack — wait a minute for its interval'
   }
   return ''
@@ -81,6 +86,7 @@ test.describe.serial('the Corredor script page', () => {
   let moduleName = ''
 
   test.beforeAll(async ({ api }) => {
+    test.setTimeout(150000)
     unavailable = await gate(api)
     if (unavailable) return
 
@@ -111,7 +117,7 @@ test.describe.serial('the Corredor script page', () => {
   })
 
   test('the list shows each script’s last run and opens a script', async ({ page }) => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
 
     await page.goto('/admin/automation/scripts')
     const row = scriptRow(page, HEARTBEAT)
@@ -145,7 +151,7 @@ test.describe.serial('the Corredor script page', () => {
   })
 
   test('testing a system script shows its log lines at once', async ({ page }) => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
 
     await page.goto(scriptPath(HEARTBEAT_NAME))
     const panel = byTest(page, 'script-run-panel')
@@ -178,7 +184,7 @@ test.describe.serial('the Corredor script page', () => {
     page,
     api,
   }) => {
-    test.skip(!!unavailable, unavailable)
+    needs(unavailable)
 
     await page.goto(scriptPath(ACTIVATE_NAME))
     const panel = byTest(page, 'script-run-panel')

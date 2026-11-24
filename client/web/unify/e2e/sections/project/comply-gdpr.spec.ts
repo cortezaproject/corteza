@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test'
-import { byTestId, contextAs, expect, openApi, pdfRendererDown, shot, test } from '../../fixtures'
+import {
+  byTestId,
+  contextAs,
+  expect,
+  needs,
+  openApi,
+  pdfRendererDown,
+  shot,
+  test,
+} from '../../fixtures'
 
 // Comply › GDPR (sections/project/components/comply): the owner of a
 // published project generates its Art. 30 record of processing in the
@@ -103,7 +112,7 @@ test.describe.serial('a GDPR record generated from the project', () => {
   test('the record exports as a PDF named by its ref', async ({ page }) => {
     test.skip(!recordID, 'nothing was generated')
     const down = await pdfRendererDown()
-    test.skip(!!down, down)
+    needs(down, 'pdf')
     await open(page, record(), 'comply-record-status')
     const download = page.waitForEvent('download', { timeout: 30000 })
     await byTestId(page, 'comply-export').click()

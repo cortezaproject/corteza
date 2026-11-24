@@ -173,7 +173,12 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await byTestId(page, 'request-regulatory-serious_incident_art73-no').click()
     await expect(byTestId(page, 'request-regulatory-serious_incident_case-death')).toHaveCount(0)
     await expect(byTestId(page, 'request-action-resolve')).toBeEnabled()
-    await byTestId(page, 'request-resolution').fill('')
+    // Under load the clear has been seen to leave the note selected and in
+    // place, so it is repeated until the field is empty.
+    await expect(async () => {
+      await byTestId(page, 'request-resolution').fill('')
+      await expect(byTestId(page, 'request-resolution')).toHaveText('', { timeout: 1000 })
+    }).toPass({ timeout: 15000 })
     await expect(byTestId(page, 'request-action-resolve')).toBeDisabled()
     await byTestId(page, 'request-resolution').fill('Retrained the reviewers on the policy.')
     await byTestId(page, 'request-action-resolve').click()

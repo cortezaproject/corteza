@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
-import { byTestId, expect, test } from '../../fixtures'
+import { anLlmProvider, byTestId, expect, removeLlmProvider, test } from '../../fixtures'
+
+let provider: { llmProviderID: string } | undefined
 
 // Contract under test: a label made in Admin › Labels, with a name, a colour
 // and an icon, is added to an agent and to a role in their editors, shows as
@@ -47,18 +49,13 @@ test.describe.serial('labels', () => {
 
   test.beforeAll(async ({ api }) => {
     // The editor's Save validates a provider and a model.
-    const { set: providers } = await api.system('llmProviderList', {})
-    const provider = providers.find((p: any) => p.status === 'active') ?? providers[0]
-    expect(
-      provider,
-      'the dev stack needs an LLM provider for the agent editor to save',
-    ).toBeTruthy()
+    provider = await anLlmProvider(api)
 
     const agent = await api.system('agentCreate', {
       meta: { short: AGENT, description: '' },
       behavior: { systemPrompt: 'Answer briefly.' },
       execution: {
-        model: { llmProviderID: provider.llmProviderID, model: 'mistral-small-latest' },
+        model: { llmProviderID: provider!.llmProviderID, model: 'mistral-small-latest' },
       },
     })
     agentID = agent.agentID
@@ -70,6 +67,7 @@ test.describe.serial('labels', () => {
     if (labelDefinitionID) {
       await api.system('labelDefinitionDelete', { labelDefinitionID }).catch(() => {})
     }
+    await removeLlmProvider(api, provider)
   })
 
   test('a label is made in Admin › Labels with its colour and icon', async ({ page, api }) => {
