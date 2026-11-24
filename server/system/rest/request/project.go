@@ -528,6 +528,13 @@ type (
 		ProjectID uint64 `json:",string"`
 	}
 
+	ProjectDeleteVersion struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
 	ProjectExportPackage struct {
 		// ProjectID PATH parameter
 		//
@@ -3330,6 +3337,41 @@ func (r ProjectCreateRevision) GetProjectID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ProjectCreateRevision) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectDeleteVersion request
+func NewProjectDeleteVersion() *ProjectDeleteVersion {
+	return &ProjectDeleteVersion{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectDeleteVersion) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectDeleteVersion) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectDeleteVersion) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

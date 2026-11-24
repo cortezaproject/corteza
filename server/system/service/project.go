@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/pkg/revisions"
@@ -100,6 +101,7 @@ type (
 		ResetRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole) (*types.ProjectRole, error)
 
 		CreateRevision(ctx context.Context, projectID uint64) (*types.Project, error)
+		DeleteVersion(ctx context.Context, projectID uint64) (*types.Project, error)
 		ListRevisions(ctx context.Context, projectID uint64) (types.ProjectSet, error)
 		DeploymentPlan(ctx context.Context, projectID uint64) (*types.ProjectDeploymentPlan, error)
 		Publish(ctx context.Context, projectID uint64, req types.PublishRequest) (*types.Project, error)
@@ -480,6 +482,68 @@ func (svc *project) onDelete(ctx context.Context, s store.Storer, p *types.Proje
 
 	store.AfterCommit(ctx, func() { afterChainCascade(ctx, c) })
 	return nil
+}
+
+// DeleteVersion deletes one version of a project: a draft that is not the
+// chain's first version, with everything it owns, or the whole project when
+// the version is its only one. It returns the version the draft was made
+// from, or nil when the project went.
+func (svc *project) DeleteVersion(ctx context.Context, projectID uint64) (next *types.Project, err error) {
+	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
+	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
+		p, err := loadProject(ctx, s, projectID)
+		if err != nil {
+			return err
+		}
+		aProps.setProject(p)
+
+		versions, err := chainVersions(ctx, s, p.RootProjectID())
+		if err != nil {
+			return err
+		}
+		if len(versions) <= 1 {
+			return svc.onDelete(ctx, s, p, aProps)
+		}
+
+		if !svc.ac.CanDeleteProject(ctx, p) {
+			return ProjectErrNotAllowedToDelete()
+		}
+		if p.Status != types.ProjectStatusDraft || p.ID == p.RootProjectID() {
+			return ProjectErrVersionNotDeletable()
+		}
+		defer forgetProjectAccess(p.ID)
+
+		linked, _, err := store.SearchComposeNamespaces(ctx, s, composeTypes.NamespaceFilter{Deleted: filter.StateInclusive})
+		if err != nil {
+			return err
+		}
+		var nsIDs []uint64
+		for _, ns := range linked {
+			if ns.ProjectID == p.ID {
+				nsIDs = append(nsIDs, ns.ID)
+			}
+		}
+
+		var c chainCascade
+		at := now()
+		if err = cascadeVersion(ctx, s, p, nsIDs, at, nil, &c); err != nil {
+			return err
+		}
+		p.DeletedAt, p.DeletedBy = at, a.GetIdentityFromContext(ctx).Identity()
+		if err = store.UpdateProject(ctx, s, p); err != nil {
+			return err
+		}
+		c.versions = types.ProjectSet{p}
+
+		if next, err = store.LookupProjectByID(ctx, s, p.ParentRevisionID); err != nil {
+			return err
+		}
+
+		store.AfterCommit(ctx, func() { afterChainCascade(ctx, c) })
+		return nil
+	})
+
+	return next, svc.recordAction(ctx, aProps, ProjectActionDeleteVersion, err)
 }
 
 // releaseChainGroups puts the members of the chain's live user groups back in

@@ -793,6 +793,14 @@ console:
     start: New draft
     started: 'Draft {version} is started. Your changes go into it until it is published.'
     startFailed: The new draft version could not be started
+    delete: 'Delete {version}'
+    deleteProject: Delete project
+    deleteHeader: 'Delete version {version}'
+    deleteConfirm: 'Delete draft {version} of "{name}", with everything changed in it: its data model, pages, automations, policies and registers. {next} opens next.'
+    deleteProjectConfirm: '{version} is the only version of "{name}", so the whole project is deleted: its app, data model, pages, automations, roles, members and registers. Records stay in their modules.'
+    deleted: 'Version {version} is deleted.'
+    projectDeleted: 'Project "{name}" is deleted.'
+    deleteFailed: The version could not be deleted
   topbar:
     more: More options
     operations: Operations

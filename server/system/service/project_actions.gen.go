@@ -766,6 +766,25 @@ func ProjectActionCreateRevision(props ...*projectActionProps) *projectAction {
 	return a
 }
 
+// ProjectActionDeleteVersion returns "system:project.deleteVersion" action
+//
+// This function is auto-generated.
+func ProjectActionDeleteVersion(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "deleteVersion",
+		log:       "deleted a draft of {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // ProjectActionPublish returns "system:project.publish" action
 //
 // This function is auto-generated.
@@ -1279,6 +1298,41 @@ func ProjectErrNotAllowedToManageMembers(mm ...*projectActionProps) *errors.Erro
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToManageMembers"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrVersionNotDeletable returns "system:project.versionNotDeletable" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrVersionNotDeletable(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only a draft version, or the only version of a project, can be deleted", nil),
+
+		errors.Meta("type", "versionNotDeletable"),
+		errors.Meta("resource", "system:project"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectLogMetaKey{}, "failed to delete version {{project.handle}}; not a draft"),
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.versionNotDeletable"),
 
 		errors.StackSkip(1),
 	)

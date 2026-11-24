@@ -19,11 +19,23 @@ const page = (stageKey, sectionKey, reads) => {
 
 // The More options menu of the open version, in groups: its export; its
 // permissions for whoever may grant them; the logs the viewer's roles let
-// them read. `reads` is the shell's role matrix check. A group left empty is
-// dropped.
-export const moreMenuItems = ({ version, canGrant, reads }) =>
+// them read; its delete, where `deletes` is 'version' (a draft) or 'project'
+// (the chain's only version). `reads` is the shell's role matrix check. A
+// group left empty is dropped.
+export const moreMenuItems = ({ version, canGrant, reads, deletes = '' }) =>
   [
     version ? [{ key: 'export', icon: 'pi pi-download', version }] : [],
     canGrant ? [{ key: 'permissions', icon: 'pi pi-lock' }] : [],
     LOGS.map(([stageKey, sectionKey]) => page(stageKey, sectionKey, reads)).filter(Boolean),
+    deletes
+      ? [
+          {
+            key: 'delete',
+            icon: 'pi pi-trash',
+            version,
+            project: deletes === 'project',
+            danger: true,
+          },
+        ]
+      : [],
   ].filter(g => g.length)

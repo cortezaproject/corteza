@@ -114,6 +114,7 @@ type (
 		Unarchive(ctx context.Context, projectID uint64) (*types.Project, error)
 
 		CreateRevision(ctx context.Context, projectID uint64) (*types.Project, error)
+		DeleteVersion(ctx context.Context, projectID uint64) (*types.Project, error)
 		ExportPackage(ctx context.Context, projectID uint64) (*service.ProjectPackage, error)
 		WritePackage(ctx context.Context, w *bundle.Writer, dir string, pkg *service.ProjectPackage) (bundle.Part, error)
 		CheckPackage(ctx context.Context, in service.ProjectPackageInstall) (*service.ProjectPackageCheck, error)
@@ -362,6 +363,16 @@ func (ctrl *Project) Graph(ctx context.Context, r *request.ProjectGraph) (interf
 func (ctrl *Project) CreateRevision(ctx context.Context, r *request.ProjectCreateRevision) (interface{}, error) {
 	p, err := ctrl.svc.CreateRevision(ctx, r.ProjectID)
 	return ctrl.makePayload(ctx, p, err)
+}
+
+// DeleteVersion answers with the version that opens next, or OK when the
+// project itself was deleted.
+func (ctrl *Project) DeleteVersion(ctx context.Context, r *request.ProjectDeleteVersion) (interface{}, error) {
+	next, err := ctrl.svc.DeleteVersion(ctx, r.ProjectID)
+	if err != nil || next == nil {
+		return api.OK(), err
+	}
+	return ctrl.makePayload(ctx, next, nil)
 }
 
 func (ctrl *Project) ExportPackage(ctx context.Context, r *request.ProjectExportPackage) (interface{}, error) {

@@ -44,4 +44,25 @@ describe('moreMenuItems', () => {
       ['changelog', 'eventLog'],
     ])
   })
+
+  it('ends with the delete of a draft, named by its version', () => {
+    const groups = moreMenuItems({ version: 'v2', canGrant: true, reads: all, deletes: 'version' })
+    expect(keys(groups).at(-1)).toEqual(['delete'])
+    expect(groups.at(-1)[0]).toMatchObject({ version: 'v2', project: false, danger: true })
+  })
+
+  it('deletes the project from its only version', () => {
+    const [del] = moreMenuItems({
+      version: 'v1',
+      canGrant: false,
+      reads: all,
+      deletes: 'project',
+    }).at(-1)
+    expect(del).toMatchObject({ key: 'delete', project: true })
+  })
+
+  it('offers no delete where the version may not go', () => {
+    const groups = moreMenuItems({ version: 'v1', canGrant: true, reads: all, deletes: '' })
+    expect(keys(groups).flat()).not.toContain('delete')
+  })
 })

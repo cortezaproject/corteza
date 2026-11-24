@@ -485,7 +485,8 @@
       "chat notifications": "chatNotifications",
       "chat markUnread": "chatMarkUnread",
       "bundleImport fetch": "bundleImportFetch",
-      "bundleExport link": "bundleExportLink"
+      "bundleExport link": "bundleExportLink",
+      "project deleteVersion": "projectDeleteVersion"
     },
     "compose": {
       "namespace list": "findNamespaces",

@@ -52,6 +52,7 @@ type (
 		CreateEndUser(context.Context, *request.ProjectCreateEndUser) (interface{}, error)
 		Graph(context.Context, *request.ProjectGraph) (interface{}, error)
 		CreateRevision(context.Context, *request.ProjectCreateRevision) (interface{}, error)
+		DeleteVersion(context.Context, *request.ProjectDeleteVersion) (interface{}, error)
 		ExportPackage(context.Context, *request.ProjectExportPackage) (interface{}, error)
 		ExportPackageBundle(context.Context, *request.ProjectExportPackageBundle) (interface{}, error)
 		CheckPackage(context.Context, *request.ProjectCheckPackage) (interface{}, error)
@@ -111,6 +112,7 @@ type (
 		CreateEndUser          func(http.ResponseWriter, *http.Request)
 		Graph                  func(http.ResponseWriter, *http.Request)
 		CreateRevision         func(http.ResponseWriter, *http.Request)
+		DeleteVersion          func(http.ResponseWriter, *http.Request)
 		ExportPackage          func(http.ResponseWriter, *http.Request)
 		ExportPackageBundle    func(http.ResponseWriter, *http.Request)
 		CheckPackage           func(http.ResponseWriter, *http.Request)
@@ -666,6 +668,22 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
+		DeleteVersion: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectDeleteVersion()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.DeleteVersion(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		ExportPackage: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewProjectExportPackage()
@@ -1057,6 +1075,7 @@ func (h Project) MountRoutes(r chi.Router, middlewares ...func(http.Handler) htt
 		r.Post("/projects/{projectID}/end-users", h.CreateEndUser)
 		r.Get("/projects/{projectID}/graph", h.Graph)
 		r.Post("/projects/{projectID}/revision", h.CreateRevision)
+		r.Delete("/projects/{projectID}/version", h.DeleteVersion)
 		r.Get("/projects/{projectID}/package", h.ExportPackage)
 		r.Get("/projects/{projectID}/package/bundle", h.ExportPackageBundle)
 		r.Post("/projects/package/check", h.CheckPackage)

@@ -14096,6 +14096,45 @@ export default class System {
     return `/projects/${projectID}/revision`
   }
 
+  // Delete a draft version of the project, or the whole project when it is the only version
+  async projectDeleteVersion(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectDeleteVersionEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectDeleteVersionCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectDeleteVersion(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectDeleteVersionEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/version`
+  }
+
   // Export this version of the project as a package
   async projectExportPackage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID } = (a as KV) || {}

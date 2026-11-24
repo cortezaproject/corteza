@@ -160,3 +160,54 @@ func TestProject_DeleteCascades(t *testing.T) {
 	req.NoError(err)
 	req.NotNil(back.DeletedAt, "what was deleted before stays deleted")
 }
+
+// TL;DR: deleting a version takes a draft and what it owns and hands back the
+// version it was made from; the live version of a chain with a draft is
+// refused; a project's only version takes the project.
+func TestProject_DeleteVersion(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	req := require.New(t)
+
+	parent := seedRevisionProject(t, s, "version-parent")
+	seedProjectHoldings(t, s, parent, "vp")
+	draft, err := svc.CreateRevision(ctx, parent.ID)
+	req.NoError(err)
+
+	parentBefore := projectHoldings(t, s, parent)
+	draftBefore := projectHoldings(t, s, draft)
+	req.NotZero(draftBefore["namespace"], "the draft has its own namespace")
+	req.NotZero(draftBefore["module"], "and its own copy of the data model")
+
+	_, err = svc.DeleteVersion(ctx, parent.ID)
+	req.ErrorIs(err, ProjectErrVersionNotDeletable(), "the live version stays while the chain has a draft")
+
+	next, err := svc.DeleteVersion(ctx, draft.ID)
+	req.NoError(err)
+	req.NotNil(next)
+	req.Equal(parent.ID, next.ID, "the version the draft was made from opens next")
+
+	gone, err := store.LookupProjectByID(ctx, s, draft.ID)
+	req.NoError(err)
+	req.NotNil(gone.DeletedAt, "the draft is deleted")
+	for kind, n := range projectHoldings(t, s, draft) {
+		req.Zero(n, "the draft's %s is left alive", kind)
+	}
+
+	kept, err := store.LookupProjectByID(ctx, s, parent.ID)
+	req.NoError(err)
+	req.Nil(kept.DeletedAt, "the live version stays")
+	req.Equal(parentBefore, projectHoldings(t, s, parent), "and keeps everything it holds")
+
+	head, _, err := store.SearchProjects(ctx, s, types.ProjectFilter{ProjectID: []string{idStr(parent.ID)}, HeadsOnly: true})
+	req.NoError(err)
+	req.Len(head, 1, "the live version is the chain's head again")
+
+	only := seedRevisionProject(t, s, "version-only")
+	next, err = svc.DeleteVersion(ctx, only.ID)
+	req.NoError(err)
+	req.Nil(next, "nothing opens after the project went")
+	onlyGone, err := store.LookupProjectByID(ctx, s, only.ID)
+	req.NoError(err)
+	req.NotNil(onlyGone.DeletedAt, "a project's only version takes the project")
+}

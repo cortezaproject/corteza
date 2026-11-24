@@ -125,6 +125,10 @@ actions:
     title: "Create Project Draft Version"
     log: 'created a new draft of {{project}}'
 
+  - action: deleteVersion
+    title: "Delete Project Draft Version"
+    log: 'deleted a draft of {{project}}'
+
   - action: publish
     title: "Publish Project Version"
     log: 'published {{project}}'
@@ -190,6 +194,10 @@ errors:
   - error: notAllowedToManageMembers
     message: 'not allowed to manage members of this project'
     log: 'failed to manage members of {{project.handle}}; insufficient permissions'
+
+  - error: versionNotDeletable
+    message: 'only a draft version, or the only version of a project, can be deleted'
+    log: 'failed to delete version {{project.handle}}; not a draft'
 
   - error: notAllowedToRevise
     message: 'not allowed to create a revision of this project'

@@ -5340,6 +5340,13 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: deleteVersion
+        method: DELETE
+        title: Delete a draft version of the project, or the whole project when it is the only version
+        path: '/{projectID}/version'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
       # Packages: one version of a project as a document, and its install
       # as a draft -- a project of its own, or the next version of one.
       - name: exportPackage

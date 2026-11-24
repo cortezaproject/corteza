@@ -15158,6 +15158,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/version:
+        delete:
+            operationId: project.deleteVersion
+            summary: Delete a draft version of the project, or the whole project when it is the only version
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/package/bundle/check:
         post:
             operationId: project.checkPackageBundle

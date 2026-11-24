@@ -2435,6 +2435,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectCreateRevision(args, extra)
   }
 
+  // Delete a draft version of the project, or the whole project when it is the only version
+  async projectDeleteVersion(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectDeleteVersion(args, extra)
+  }
+
   // Export this version of the project as a package
   async projectExportPackage(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

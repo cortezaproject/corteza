@@ -19,9 +19,14 @@
         <a
           v-bind="itemProps.action"
           class="flex items-center gap-2"
+          :class="{ 'text-red-600 dark:text-red-400': item.danger }"
           :data-test-id="`topbar-more-${item.key}`"
         >
-          <i :class="item.icon" class="w-5 text-center text-muted-color" aria-hidden="true" />
+          <i
+            :class="[item.icon, item.danger ? '' : 'text-muted-color']"
+            class="w-5 text-center"
+            aria-hidden="true"
+          />
           <span class="whitespace-normal break-words">{{ item.label }}</span>
         </a>
       </template>
@@ -45,12 +50,15 @@ const emit = defineEmits(['select'])
 const { t } = useI18n()
 const menu = ref(null)
 
-const labelOf = item =>
-  item.key === 'export'
-    ? t('project.console.version.export', { version: item.version })
-    : item.key === 'permissions'
-      ? t('project.console.topbar.permissions')
-      : t(item.labelKey)
+const labelOf = item => {
+  if (item.key === 'export') return t('project.console.version.export', { version: item.version })
+  if (item.key === 'delete')
+    return item.project
+      ? t('project.console.version.deleteProject')
+      : t('project.console.version.delete', { version: item.version })
+  if (item.key === 'permissions') return t('project.console.topbar.permissions')
+  return t(item.labelKey)
+}
 
 const flat = computed(() =>
   props.groups.flatMap((group, i) => [

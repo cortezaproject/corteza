@@ -973,6 +973,27 @@ export const useConsoleStore = defineStore('project-console', () => {
     return draft
   }
 
+  // Deletes a draft version, or the project when the version is its chain's
+  // only one. Gives back the version that opens next, or null when the
+  // project went.
+  async function deleteVersion(project) {
+    const id = String(project.projectID)
+    const root = rootOf(project)
+    const next = await $SystemAPI.projectDeleteVersion({ projectID: id })
+    delete byId.value[id]
+    delete draftsByRoot.value[root]
+    heads.value = heads.value.filter(p => String(p.projectID) !== id)
+    if (!next?.projectID) {
+      heads.value = heads.value.filter(p => rootOf(p) !== root)
+      delete revisionsByRoot.value[root]
+      return null
+    }
+    revisionsByRoot.value[root] = (revisionsByRoot.value[root] || []).filter(
+      p => String(p.projectID) !== id,
+    )
+    return absorb(next)
+  }
+
   // The icon and colour a project is shown with, when they were chosen.
   const look = (icon, color) => ({ ...(icon ? { icon } : {}), ...(color ? { color } : {}) })
 
@@ -1080,6 +1101,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     scopeCounts,
     orgMembers,
     versionsFor,
+    deleteVersion,
     draftFor,
     hasVersions,
     manageCounts,
