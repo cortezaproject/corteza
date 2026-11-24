@@ -230,6 +230,16 @@ func (d *auxYamlDoc) postProcessNestedModuleNodes(nn envoyx.NodeSet) (out envoyx
 
 		n.References = envoyx.MergeRefs(n.References, refs)
 	}
+
+	// A module's fields keep the order the document lists them in.
+	place := 0
+	for _, n := range nn {
+		if f, ok := n.Resource.(*types.ModuleField); ok {
+			f.Place = place
+			place++
+		}
+	}
+
 	out = nn
 	return
 }
