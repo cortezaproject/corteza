@@ -897,7 +897,7 @@ console:
       rules: '{count} permission rule | {count} permission rules'
       labels: '{count} label | {count} labels'
   card:
-    noDescription: No description yet.
+    actions: More options for {name}
     withDraft: '{version} · {draft} in draft'
     draftInProgress: '{draft} in draft'
     members: '0 members | 1 member | {count} members'

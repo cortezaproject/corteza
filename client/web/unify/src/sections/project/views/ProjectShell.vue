@@ -201,18 +201,10 @@
 </template>
 
 <script setup>
-import {
-  components,
-  hue,
-  useAgentScreen,
-  useConfirmDelete,
-  usePermissions,
-  useRBACStore,
-} from '@planetcrust/human-vue'
+import { components, hue, useAgentScreen } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { saveAs } from 'file-saver'
 import BuildGraphPanel from '../components/BuildGraphPanel.vue'
 import GraphButton from '../components/GraphButton.vue'
 import PaneHeader from '../components/PaneHeader.vue'
@@ -227,6 +219,7 @@ import OperationsMenu from '../components/OperationsMenu.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CompanionModal from '../companion/CompanionModal.vue'
 import SectionGate from '../components/gates/SectionGate.vue'
+import { useProjectActions } from '../composables/useProjectActions'
 import { useViewMode } from '../composables/useViewMode'
 import {
   itemIsOpen,
@@ -639,43 +632,6 @@ const selectVersion = v => {
   if (v.id !== projectId.value) go(stageKey.value, sectionKey.value, false, v.id)
 }
 
-// Deletes the open draft, or the project when it is its only version, once
-// confirmed; then opens the version the draft was made from, or the list.
-const { confirmDelete } = useConfirmDelete()
-const deleteVersion = () => {
-  const p = project.value
-  if (!p || !deletes.value) return
-  const whole = deletes.value === 'project'
-  const label = versionLabel(p)
-  const name = projectName(p, t)
-  const parent = store.projectById(p.parentRevisionID)
-  confirmDelete({
-    header: whole
-      ? t('project.console.version.deleteProject')
-      : t('project.console.version.deleteHeader', { version: label }),
-    message: whole
-      ? t('project.console.version.deleteProjectConfirm', { version: label, name })
-      : t('project.console.version.deleteConfirm', {
-          version: label,
-          name,
-          next: parent ? versionLabel(parent) : t('project.console.version.current'),
-        }),
-    onConfirm: async () => {
-      try {
-        const next = await store.deleteVersion(p)
-        if (!next) {
-          $toast?.toastSuccess?.(t('project.console.version.projectDeleted', { name }))
-          return router.push({ name: 'project.list' })
-        }
-        $toast?.toastSuccess?.(t('project.console.version.deleted', { version: label }))
-        await go(stageKey.value, sectionKey.value, false, String(next.projectID))
-      } catch (err) {
-        $toast?.toastErrorHandler(t('project.console.version.deleteFailed'))(err)
-      }
-    },
-  })
-}
-
 // Starts the chain's next draft and opens it on the section shown.
 const starting = ref(false)
 const startVersion = async () => {
@@ -693,62 +649,29 @@ const startVersion = async () => {
   }
 }
 
-// The open version, saved as a bundle (.zip) named by handle and version: the
-// project package and the files it reads. A failed export comes back as JSON.
-const exportVersion = async () => {
-  const p = project.value
-  if (!p) return
-  try {
-    const res = await $SystemAPI.api().request({
-      method: 'get',
-      responseType: 'blob',
-      url: $SystemAPI.projectExportPackageBundleEndpoint({ projectID: String(p.projectID) }),
-    })
-    const blob = res.data
-    if ((blob.type || '').includes('json')) {
-      const body = JSON.parse(await blob.text())
-      throw new Error(body?.error?.message || t('project.console.version.exportFailed'))
-    }
-    const base = `${p.handle || 'project'}-v${(Number(p.revision) || 0) + 1}`
-    saveAs(blob, `${base.replace(/[/\\?%*:|"<>]/g, '')}.zip`)
-  } catch (err) {
-    $toast?.toastErrorHandler(t('project.console.version.exportFailed'))(err)
-  }
-}
-
 // The topbar's More options: the open version's export, its permissions for
-// whoever may grant them, and the project pages the viewer's roles read.
-const rbac = useRBACStore()
-const { open: openPermissions } = usePermissions()
-// What the open version's Delete takes, for whoever may delete the project:
-// the project when the version is its chain's only one, else a draft (the
-// chain's first version is never one once there are more).
-const deletes = computed(() => {
-  const p = project.value
-  if (!p?.canDeleteProject || !store.hasVersions(store.rootOf(p))) return ''
-  if (versions.value.length <= 1) return 'project'
-  return isDraft.value ? 'version' : ''
-})
-
+// whoever may grant them, the project pages the viewer's roles read, and its
+// delete; a deleted draft opens the version it was made from, a deleted
+// project the list.
+const actions = useProjectActions()
 const moreGroups = computed(() =>
   moreMenuItems({
     version: version.value?.label || '',
-    canGrant: rbac.can('system/', 'grant'),
+    canGrant: actions.canGrant.value,
     reads,
-    deletes: deletes.value,
+    deletes: actions.deletesOf(project.value),
   }),
 )
 const onMore = item => {
-  if (item.key === 'export') return exportVersion()
-  if (item.key === 'delete') return deleteVersion()
-  if (item.key === 'permissions') {
-    const name = projectName(project.value, t)
-    return openPermissions({
-      resource: `corteza::system:project/${projectId.value}`,
-      title: name,
-      target: name,
-    })
-  }
+  const p = project.value
+  if (item.key === 'export') return actions.exportVersion(p)
+  if (item.key === 'permissions') return actions.permissionsOf(p)
+  if (item.key === 'delete')
+    return actions.deleteVersion(p, next =>
+      next
+        ? go(stageKey.value, sectionKey.value, false, String(next.projectID))
+        : router.push({ name: 'project.list' }),
+    )
   return go(item.stage, item.section)
 }
 

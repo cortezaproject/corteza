@@ -106,7 +106,6 @@
                     :icon="projectIcon(p)"
                     :hue="projectColor(p)"
                     :title="projectName(p, $t)"
-                    :subtitle="$t('project.console.card.noDescription')"
                     :data-test-id="`project-row-${p.projectID}`"
                   >
                     <template #title>
@@ -214,6 +213,7 @@
               :last-action="store.lastActionOf(p)"
               :draft="store.draftFor(p)"
               @open="openProject"
+              @select="openLog"
             />
           </CCardGrid>
         </div>
@@ -291,6 +291,7 @@ import {
   projectStatus,
 } from '../config/projects'
 import { textMatches } from '../config/registerFilters'
+import { sectionParam } from '../config/stages'
 import { useConsoleStore, versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
 
@@ -414,6 +415,14 @@ const people = project => memberPeople(store.membersFor(project))
 
 const openProject = project =>
   router.push({ name: 'project.open', params: { projectId: project.projectID } })
+
+// A log picked from a card's ⋮ menu, opened in that version's shell.
+const openLog = (project, { stage, section }) => {
+  const params = { projectId: project.projectID, stage }
+  const param = sectionParam(stage, section)
+  if (param) params.section = param
+  router.push({ name: 'project.stage', params })
+}
 
 const creating = ref(false)
 const installing = ref(false)

@@ -3,12 +3,14 @@ import {
   createTestPinia,
   mountWithContext,
 } from '@planetcrust/human-test-utils'
-import { useRBACStore } from '@planetcrust/human-vue'
+import { PermissionsKey, useRBACStore } from '@planetcrust/human-vue'
 import { flushPromises } from '@vue/test-utils'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
 import PrimeVue from 'primevue/config'
+import ConfirmationService from 'primevue/confirmationservice'
 import DataTable from 'primevue/datatable'
+import Menu from 'primevue/menu'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RegisterToolbar from '../components/shared/RegisterToolbar.vue'
 import { useConsoleStore } from '../stores/console'
@@ -34,9 +36,10 @@ const mountList = api =>
     {
       attachTo: document.body,
       global: {
-        plugins: [[PrimeVue, { unstyled: true }]],
-        components: { Button, Column, DataTable },
+        plugins: [[PrimeVue, { unstyled: true }], ConfirmationService],
+        components: { Button, Column, DataTable, Menu },
         directives: { tooltip: {} },
+        provide: { [PermissionsKey]: { open: vi.fn() } },
       },
     },
   )
@@ -102,6 +105,51 @@ describe('ProjectList', () => {
     await flushPromises()
     expect(list.find('[data-test-id="project-draft-10"]').text()).toContain('card.draftInProgress')
     expect(list.find('[data-test-id="project-draft-2"]').exists()).toBe(false)
+  })
+
+  it('shows nothing under a card or row title when a project has no description', async () => {
+    api.projectList = vi.fn().mockResolvedValue({ set: [project('4', 'Delta', { meta: {} })] })
+    const w = mountList(api)
+    await flushPromises()
+    const card = w.find('[data-test-id="project-card-4"]')
+    expect(card.find('.line-clamp-2').exists()).toBe(false)
+    expect(card.text()).not.toContain('noDescription')
+
+    window.localStorage.setItem('project.console.views', JSON.stringify({ landing: 'list' }))
+    const list = mountList(api)
+    await flushPromises()
+    const row = list.find('[data-test-id="project-row-4"]')
+    expect(row.find('[data-entity-part="subtitle"]').exists()).toBe(false)
+  })
+
+  // The card's ⋮ is the top bar's More options for the version shown; it
+  // lists the chain and its roles first, since Delete and the logs read them.
+  it("opens a card's menu with what the viewer may do to the version shown", async () => {
+    api.projectList = vi.fn().mockResolvedValue({
+      set: [project('5', 'Echo', { canDeleteProject: true })],
+    })
+    api.projectListRevisions = vi.fn().mockResolvedValue({
+      set: [project('5', 'Echo', { canDeleteProject: true })],
+    })
+    api.projectListRoles = vi.fn().mockResolvedValue({ set: [] })
+    const w = mountList(api)
+    await flushPromises()
+
+    await w.find('[data-test-id="project-menu-5"]').trigger('click')
+    await flushPromises()
+    expect(api.projectListRevisions).toHaveBeenCalledWith({ projectID: '5' })
+    expect(api.projectListRoles).toHaveBeenCalledWith({ projectID: '5' })
+    const items = [...document.body.querySelectorAll('[data-test-id^="project-menu-5-"]')].map(e =>
+      e.getAttribute('data-test-id'),
+    )
+    expect(items).toEqual([
+      'project-menu-5-export',
+      'project-menu-5-changelog',
+      'project-menu-5-eventLog',
+      'project-menu-5-delete',
+    ])
+    expect(w.emitted()).not.toHaveProperty('open')
+    w.unmount()
   })
 
   it('lists the filtered projects as rows in the list view, and searches both', async () => {
