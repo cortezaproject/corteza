@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { applyPageDirection } from '../plugins/page-direction'
-import { useRightSidebarResize } from './useRightSidebarResize'
+import { DRAWER_WIDTH_KEY, useRightSidebarResize } from './useRightSidebarResize'
 
 // The sidebar sits on the page's end side, so dragging its handle sets its
 // width to the pointer's distance from that edge.
@@ -53,5 +53,50 @@ describe('useRightSidebarResize', () => {
     scope.stop()
     expect(document.body.style.userSelect).toBe('')
     expect(r.isResizingDrawer.value).toBe(false)
+  })
+})
+
+describe('the topbar drawers’ shared width', () => {
+  // the shared width is read once per page load; each test loads afresh
+  const fresh = async () => {
+    vi.resetModules()
+    return (await import('./useRightSidebarResize')).useRightSidebarResize
+  }
+  const dragTo = (r: ReturnType<typeof useRightSidebarResize>, clientX: number) => {
+    r.startDrawerResize()
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX }))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    applyPageDirection('ltr')
+  })
+
+  it('is one width for every drawer, kept for the next page load', async () => {
+    const use = await fresh()
+    const messaging = use(440, { shared: true })
+    const assistant = use(440, { shared: true })
+    dragTo(messaging, window.innerWidth - 600)
+    expect(assistant.drawerWidth.value).toBe(600)
+    expect(localStorage.getItem(DRAWER_WIDTH_KEY)).toBe('600')
+
+    const again = await fresh()
+    expect(again(440, { shared: true }).drawerWidth.value).toBe(600)
+  })
+
+  it('leaves a panel of its own out of it', async () => {
+    const use = await fresh()
+    const drawer = use(440, { shared: true })
+    const editor = use()
+    dragTo(editor, window.innerWidth - 700)
+    expect(drawer.drawerWidth.value).toBe(440)
+    expect(localStorage.getItem(DRAWER_WIDTH_KEY)).toBeNull()
+  })
+
+  it('keeps a stored width between 280 and 800', async () => {
+    localStorage.setItem(DRAWER_WIDTH_KEY, '5000')
+    const use = await fresh()
+    expect(use(440, { shared: true }).drawerWidth.value).toBe(800)
   })
 })

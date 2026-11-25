@@ -61,7 +61,7 @@ const translations = computed(() => makeAgentChatTranslations(t, 'agent.sidebar.
 
 const agentStore = useAgentChatStore()
 const rightSidebarStore = useRightSidebarStore()
-const { drawerWidth, startDrawerResize } = useRightSidebarResize()
+const { drawerWidth, startDrawerResize } = useRightSidebarResize(440, { shared: true })
 
 const isVisible = computed({
   get: () => rightSidebarStore.isOpen('agent'),

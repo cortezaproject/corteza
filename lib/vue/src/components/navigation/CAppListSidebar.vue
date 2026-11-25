@@ -78,7 +78,7 @@ defineProps({
 
 const rightSidebarStore = useRightSidebarStore()
 const query = ref('')
-const { drawerWidth, startDrawerResize } = useRightSidebarResize()
+const { drawerWidth, startDrawerResize } = useRightSidebarResize(440, { shared: true })
 
 const close = () => {
   rightSidebarStore.close('app-list')
