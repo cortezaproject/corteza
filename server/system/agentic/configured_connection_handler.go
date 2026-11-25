@@ -129,7 +129,9 @@ func chosenAuth(cc *sysTypes.ConfiguredConnection) sysTypes.ConnectionAuth {
 // value.
 func progressOf(cc *sysTypes.ConfiguredConnection) connectionProgress {
 	auth := chosenAuth(cc)
-	p := connectionProgress{method: auth.Method, signedIn: cc.Config.CredentialID != 0}
+	// A stored credential is the token a browser sign-in left; it signs in
+	// only the method that made it.
+	p := connectionProgress{method: auth.Method, signedIn: auth.Method == authMethodOAuthCode && cc.Config.CredentialID != 0}
 
 	held := make(map[string]string, len(cc.Config.Params))
 	for _, param := range cc.Config.Params {
@@ -141,8 +143,6 @@ func progressOf(cc *sysTypes.ConfiguredConnection) connectionProgress {
 		if !p.signedIn {
 			p.secrets = append(p.secrets, missingSignIn)
 		}
-	case cc.Config.CredentialID != 0:
-		// A stored credential stands in for the secret values.
 	default:
 		for _, name := range authPlaceholders(auth) {
 			if held[name] == "" {

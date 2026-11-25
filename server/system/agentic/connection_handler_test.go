@@ -753,7 +753,8 @@ func TestConfiguredConnectionFollowsTheProjectOnTheContext(t *testing.T) {
 
 // TL;DR: what a person completes at the url and what a tool sets are told
 // apart, so a setting the screen hides under a browser sign-in is set by the
-// tool; a stored credential stands in for the secret values.
+// tool; a stored credential, the token of a browser sign-in, stands in for no
+// other method's secret values.
 func TestConfiguredConnectionTellsSecretsFromSettings(t *testing.T) {
 	connectionFixture(t)
 	reg := connectionTools(t)
@@ -770,8 +771,9 @@ func TestConfiguredConnectionTellsSecretsFromSettings(t *testing.T) {
 
 	out, err = reg.call(t, "system_configured_connection_lookup", map[string]any{"configuredConnection": "45"})
 	require.NoError(t, err)
-	assert.Equal(t, connectionStateReady, out["state"], "a stored credential stands in for the secret values")
-	assert.Nil(t, out["missing"])
+	assert.Equal(t, connectionStateIncomplete, out["state"], "a sign-in left from another method enters no secret")
+	assert.Equal(t, []any{"apiKey"}, out["missing"])
+	assert.Equal(t, false, out["signedIn"])
 }
 
 // TL;DR: a connection lacking a secret, the sign-in or a required setting is
@@ -789,8 +791,12 @@ func TestConfiguredConnectionEnableRefusesAnIncompleteOne(t *testing.T) {
 	assert.Empty(t, configured.enabled)
 
 	_, err = reg.call(t, "system_configured_connection_enable", map[string]any{"configuredConnection": "45"})
+	require.ErrorContains(t, err, `connection "Stored desk" lacks apiKey`)
+	assert.Empty(t, configured.enabled)
+
+	_, err = reg.call(t, "system_configured_connection_enable", map[string]any{"configuredConnection": "40"})
 	require.NoError(t, err)
-	assert.Equal(t, []uint64{45}, configured.enabled)
+	assert.Equal(t, []uint64{40}, configured.enabled)
 }
 
 // TL;DR: instance tools act on the instance's connections only; a project's is
