@@ -525,6 +525,7 @@ func attachSkills(results []types.AiConversationMessage, calls []ToolCall, reg s
 			continue
 		}
 		if c.Name == skillLookupName {
+			r.Data = stubHeldSkills(r.Data, active)
 			for _, name := range lookedUpSkills(r.Data) {
 				active[name] = true
 			}
@@ -596,6 +597,51 @@ func lookedUpSkills(data string) []string {
 		}
 	}
 	return out
+}
+
+// heldSkillNote stands in for the text of a skill a lookup returns again.
+const heldSkillNote = "Already in this conversation, in an earlier result; not repeated."
+
+// stubHeldSkills is a system_skill_lookup result with the text of each skill
+// in held taken out and heldSkillNote in its place. A stub has no body, so
+// lookedUpSkills does not count it: once a summary drops the earlier text, the
+// next lookup carries it in full.
+func stubHeldSkills(data string, held map[string]bool) string {
+	dec := json.NewDecoder(strings.NewReader(data))
+	dec.UseNumber()
+	var res map[string]any
+	if dec.Decode(&res) != nil {
+		return data
+	}
+
+	stubbed := false
+	stub := func(sk map[string]any) {
+		name, _ := sk["name"].(string)
+		body, _ := sk["body"].(string)
+		if name == "" || strings.TrimSpace(body) == "" || !held[name] {
+			return
+		}
+		delete(sk, "body")
+		sk["note"] = heldSkillNote
+		stubbed = true
+	}
+	stub(res)
+	if list, ok := res["skills"].([]any); ok {
+		for _, it := range list {
+			if sk, ok := it.(map[string]any); ok {
+				stub(sk)
+			}
+		}
+	}
+	if !stubbed {
+		return data
+	}
+
+	out, err := json.Marshal(res)
+	if err != nil {
+		return data
+	}
+	return string(out) + data[dec.InputOffset():]
 }
 
 // canaryFor is the conversation's canary token. It is derived from the

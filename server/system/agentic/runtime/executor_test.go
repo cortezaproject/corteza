@@ -461,6 +461,72 @@ func TestRun_SkillLookedUpIsNotAttachedAgain(t *testing.T) {
 	assert.NotContains(t, historyText(llm.captured[1]), skillHeader+"demo_skill", "later turn")
 }
 
+// A lookup that returns a skill the conversation already holds carries a
+// stub in its place; a skill new to the conversation keeps its text.
+func TestRun_SkillLookupStubsAHeldSkill(t *testing.T) {
+	agent := activeAgent()
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: skillLookupName, Permission: "always"})
+	both := map[string]any{"tool": "page_create", "skills": []any{
+		map[string]any{"name": "app_setup", "body": "APP_SETUP_BODY"},
+		map[string]any{"name": "page_building", "body": "PAGE_BUILDING_BODY"},
+	}}
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "2", Name: skillLookupName, Args: map[string]any{"tool": "page_create"}}}},
+		{Text: "final answer"},
+	}}
+	store := &historyStore{conv: &types.AiConversation{ID: 9, Messages: types.AiConversationMessages{
+		{Role: "user", Content: "earlier"},
+		{Role: "assistant", ToolCalls: []types.AiConversationToolCall{{CallID: "1", Name: skillLookupName}}},
+		{Role: "tool", ToolResults: []types.AiConversationToolResult{{CallID: "1", Data: `{"tool":"namespace_create","skills":[{"name":"app_setup","body":"APP_SETUP_BODY"}]}`}}},
+		{Role: "assistant", Content: "done"},
+	}}}
+	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, &mockMCP{result: both}, store)
+	rt.SetSkillRegistry(&mockSkillRegistry{})
+
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "pages now"})
+	require.NoError(t, err)
+	seen := historyText(llm.captured[1])
+	assert.Equal(t, 1, strings.Count(seen, "APP_SETUP_BODY"), "held skill not repeated")
+	assert.Contains(t, seen, heldSkillNote)
+	assert.Contains(t, seen, "PAGE_BUILDING_BODY", "a new skill keeps its text")
+}
+
+// After a summary the earlier text is gone, and the next lookup carries it.
+func TestRun_SkillLookupAfterASummaryIsWhole(t *testing.T) {
+	agent := activeAgent()
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: skillLookupName, Permission: "always"})
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "2", Name: skillLookupName, Args: map[string]any{"skill": "app_setup"}}}},
+		{Text: "final answer"},
+	}}
+	store := &historyStore{conv: &types.AiConversation{ID: 9, Messages: types.AiConversationMessages{
+		{Role: "user", Content: "earlier"},
+		{Role: "assistant", ToolCalls: []types.AiConversationToolCall{{CallID: "1", Name: skillLookupName}}},
+		{Role: "tool", ToolResults: []types.AiConversationToolResult{{CallID: "1", Data: `{"name":"app_setup","body":"APP_SETUP_BODY"}`}}},
+		{Role: "assistant", Content: "done"},
+	}}}
+	store.conv.Messages = append(store.conv.Messages, types.AiConversationMessage{Role: roleSummary, Content: "Built the app."})
+	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm,
+		&mockMCP{result: map[string]any{"name": "app_setup", "body": "APP_SETUP_BODY"}}, store)
+	rt.SetSkillRegistry(&mockSkillRegistry{})
+
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "again"})
+	require.NoError(t, err)
+	assert.NotContains(t, historyText(llm.captured[1]), heldSkillNote)
+	assert.Contains(t, historyText(llm.captured[1]), "APP_SETUP_BODY")
+}
+
+func TestStubHeldSkills(t *testing.T) {
+	held := map[string]bool{"a": true}
+	assert.JSONEq(t, `{"name":"a","note":"`+heldSkillNote+`"}`, stubHeldSkills(`{"name":"a","body":"rules"}`, held), "asked for by name")
+	assert.Equal(t, `{"name":"b","body":"x"}`, stubHeldSkills(`{"name":"b","body":"x"}`, held), "untouched when nothing is held")
+	assert.Equal(t, `{"skill":"a","file":"refs","body":"ref"}`, stubHeldSkills(`{"skill":"a","file":"refs","body":"ref"}`, held), "a reference file is not the skill")
+	got := stubHeldSkills(`{"skills":[{"name":"a","body":"x"}]}`+"\n\ntrailer", held)
+	assert.True(t, strings.HasSuffix(got, "\n\ntrailer"), got)
+	assert.Empty(t, lookedUpSkills(got), "a stub does not count as read")
+	assert.Equal(t, "not json", stubHeldSkills("not json", held))
+}
+
 func TestLookedUpSkills(t *testing.T) {
 	assert.Equal(t, []string{"a"}, lookedUpSkills(`{"name":"a","description":"d","body":"rules"}`))
 	assert.Equal(t, []string{"a", "b"}, lookedUpSkills(`{"skills":[{"name":"a","body":"x"},{"name":"b","body":"y"}]}`+"\n\n## SKILL: c\n\nbody"))
