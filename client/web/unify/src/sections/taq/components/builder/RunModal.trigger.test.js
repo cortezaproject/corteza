@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
-// The run's trigger sits on a line above the inputs: a namespace and module
+// The run's trigger is a labelled line above the inputs, plain text with no
+// tile: a namespace and module
 // it fixes are named there and still sent, and each of the trigger's own
 // values says whether a step reads it.
 
@@ -34,7 +35,6 @@ const stubs = {
       '<button :disabled="disabled" v-bind="$attrs" @click="$emit(\'click\')">{{ label }}</button>',
   },
   InputText: { template: '<input />' },
-  TaqTile: { template: '<span />' },
 }
 
 const ComposeAPI = {
@@ -68,7 +68,7 @@ const properties = [
 
 async function mountModal(runTrigger) {
   const wrapper = mount(RunModal, {
-    props: { visible: false, properties, runTrigger, name: 'Triage new ticket' },
+    props: { visible: false, properties, runTrigger },
     global: {
       components: { CDialog, CCheckbox, CInputChoices },
       stubs,
@@ -91,9 +91,10 @@ const fixing = {
 describe('run modal — the trigger line', () => {
   it('names the trigger and the module and namespace it fixes', async () => {
     const wrapper = await mountModal(fixing)
-    expect(wrapper.find('[data-test-id="taq-run-trigger"]').text()).toContain(
-      'Ticket created · After Record Create',
-    )
+    const line = wrapper.find('[data-test-id="taq-run-trigger"]')
+    expect(line.find('b').text()).toBe('builder.runModal.trigger')
+    expect(line.text()).toContain('Ticket created · After Record Create')
+    expect(line.find('[data-taq-tile]').exists()).toBe(false)
     expect(wrapper.find('[data-test-id="taq-run-trigger-scope"]').text()).toBe(
       'builder.runModal.triggerScope:{"module":"Ticket","namespace":"Support Desk demo"}',
     )
@@ -101,7 +102,7 @@ describe('run modal — the trigger line', () => {
 
   it('asks only for the record, which a step reads, and keeps Run off until it is picked', async () => {
     const wrapper = await mountModal(fixing)
-    const groups = wrapper.findAll('.group')
+    const groups = wrapper.findAll('.group:not([data-test-id="taq-run-trigger"])')
     expect(groups.map(g => g.find('b').text())).toEqual(['Created record'])
     expect(groups[0].attributes('data-required')).toBe('yes')
     expect(groups[0].find('small').text()).toBe(
@@ -126,11 +127,11 @@ describe('run modal — the trigger line', () => {
   it('keeps the pickers when the trigger leaves the module open', async () => {
     const wrapper = await mountModal({ ...fixing, moduleID: null })
     expect(wrapper.find('[data-test-id="taq-run-trigger-scope"]').exists()).toBe(false)
-    expect(wrapper.findAll('.group').map(g => g.find('b').text())).toEqual([
-      'Namespace',
-      'Module',
-      'Created record',
-    ])
-    expect(wrapper.findAll('.group')[0].find('small').text()).toBe('builder.runModal.notRead')
+    expect(
+      wrapper.findAll('.group:not([data-test-id="taq-run-trigger"])').map(g => g.find('b').text()),
+    ).toEqual(['Namespace', 'Module', 'Created record'])
+    expect(
+      wrapper.findAll('.group:not([data-test-id="taq-run-trigger"])')[0].find('small').text(),
+    ).toBe('builder.runModal.notRead')
   })
 })

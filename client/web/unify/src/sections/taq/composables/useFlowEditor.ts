@@ -2016,7 +2016,7 @@ export function useFlowEditor() {
   }
 
   // The trigger a run starts from, for the Run dialog's line above its inputs:
-  // its label, its event, its tile, and the namespace and module its
+  // its label, its event, and the namespace and module its
   // constraints fix by ID (null when it leaves either open or names it by
   // handle, and the dialog offers pickers instead)
   function getRunTrigger(entryPoint?: string) {
@@ -2040,8 +2040,6 @@ export function useFlowEditor() {
     return {
       label: node.data?.label || triggerDef?.meta?.short || eventType || '',
       event: triggerDef?.meta?.short || eventType || '',
-      icon: node.data?.icon || triggerDef?.meta?.icon,
-      ...triggerTile(eventType, resourceType, store.triggers),
       namespaceID: constraintID('namespace'),
       moduleID: constraintID('module'),
     }

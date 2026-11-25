@@ -321,14 +321,14 @@ replaceTrigger: Replace Trigger
 run: Run
 runModal:
   description: 'Fill in what the trigger would hand the run. The steps run for real: records they create or change stay that way.'
-  header: Run {name}
+  header: Run
   notRead: No step reads it.
   pageIdPlaceholder: Enter the ID of the page to pass into this execution
   readBy: 'Required: read by {steps}.'
   startFrom: Start from
   startFromHint: The trigger this run starts from. The run follows that trigger's lane, and its inputs are the ones that trigger provides.
+  trigger: Trigger
   triggerScope: '{module} in {namespace}'
-  unnamed: this TAQ
 save: Save
 saveAndRun: Save & Run
 script:

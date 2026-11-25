@@ -1,7 +1,7 @@
 <template>
   <CDialog
     :visible="visible"
-    :title="$t('builder.runModal.header', { name: name || $t('builder.runModal.unnamed') })"
+    :title="$t('builder.runModal.header')"
     @update:visible="emit('update:visible', $event)"
     size="lg"
   >
@@ -24,22 +24,13 @@
         />
       </CFormGroup>
 
-      <div
+      <CFormGroup
         v-if="runTrigger"
-        class="flex items-center gap-3 rounded-lg bg-surface-100 dark:bg-surface-800 px-3 py-2.5"
+        :label="$t('builder.runModal.trigger')"
         data-test-id="taq-run-trigger"
       >
-        <TaqTile
-          :icon="runTrigger.icon"
-          :fallback="DEFAULT_ICONS.TRIGGER"
-          :hue="runTrigger.hue"
-          :connector="runTrigger.connector"
-          size="sm"
-        />
-        <div class="min-w-0">
-          <div class="font-semibold text-sm whitespace-normal break-words">
-            {{ triggerTitle }}
-          </div>
+        <div class="text-sm">
+          <div class="font-medium whitespace-normal break-words">{{ triggerTitle }}</div>
           <div
             v-if="fixedScope"
             class="text-xs text-muted-color whitespace-normal break-words"
@@ -48,7 +39,7 @@
             {{ $t('builder.runModal.triggerScope', fixedScopeNames) }}
           </div>
         </div>
-      </div>
+      </CFormGroup>
 
       <CFormGroup
         v-for="prop in shownProperties"
@@ -143,8 +134,6 @@ import {
 } from '@planetcrust/human-vue/src/components/input'
 
 import InputText from 'primevue/inputtext'
-import TaqTile from '@/sections/taq/components/common/TaqTile.vue'
-import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -154,8 +143,6 @@ const props = defineProps({
   entryPoint: { type: String, default: '' },
   // The trigger the run starts from, from useFlowEditor's getRunTrigger
   runTrigger: { type: Object, default: null },
-  // The TAQ's name, for the title
-  name: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:visible', 'update:entryPoint', 'run'])

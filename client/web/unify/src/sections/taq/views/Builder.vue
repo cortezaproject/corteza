@@ -570,7 +570,6 @@
       :properties="runProperties"
       :triggers="editor.triggerChoices.value"
       :run-trigger="runTrigger"
-      :name="editor.name.value"
       @run="onRunConfirm"
     />
 
