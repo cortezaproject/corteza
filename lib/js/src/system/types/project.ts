@@ -86,6 +86,12 @@ const defaultMeta = (): Meta => ({
   description: '',
 })
 
+export interface ProjectViewer {
+  deletes: '' | 'project' | 'version'
+  readsAll: boolean
+  reads: string[]
+}
+
 interface PartialProject extends Partial<Omit<Project, 'createdAt' | 'updatedAt' | 'deletedAt'>> {
   createdAt?: string | number | Date
   updatedAt?: string | number | Date
@@ -117,6 +123,11 @@ export class Project {
   // deployment can grant "may edit the draft" without "may put it live".
   public canReviseProject = false
   public canPublishProject = false
+
+  // What the caller may do from the project's menu, on rows listed with
+  // incViewer: which delete applies ('project', 'version' or ''), and the
+  // sections they read ("manage.eventLog"), or all of them.
+  public viewer?: ProjectViewer = undefined
 
   public createdBy = NoID
   // Stamped by the backend on every update, including the one that publishes a
@@ -183,6 +194,14 @@ export class Project {
 
     if (IsOf(p, 'labels')) {
       this.labels = { ...p.labels }
+    }
+
+    if (IsOf(p, 'viewer')) {
+      this.viewer = {
+        deletes: p.viewer?.deletes || '',
+        readsAll: !!p.viewer?.readsAll,
+        reads: [...(p.viewer?.reads || [])],
+      }
     }
   }
 
