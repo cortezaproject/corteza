@@ -129,7 +129,10 @@ in CI; `check --changed` is the scoped form.
   shape for both.
 - **A card's top right is its status**: the one status every card in the
   register has (status, state, stage) sits top right in `CCard`'s `aside`,
-  and a register without one leaves it empty. The item's own facts sit
+  and a register without one leaves it empty. An item's ⋮ menu (`menu`)
+  shares that spot: the status at rest, the ⋮ on hover or focus and while
+  its menu is open (its button `aria-expanded`), both side by side on touch;
+  without a status the ⋮ shows alone. The item's own facts sit
   bottom left: kind and counts as square chips, priority, severity and level
   as rounded tone pills.
 - **A register item opens in the pane**: through `useOpenPanel`, and the
