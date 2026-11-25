@@ -15,6 +15,7 @@ Traps in TAQs (Trigger Action Queries) and workflows: triggers, expressions, the
 ## Runs and triggers
 
 - **Automation `input` takes only typed envelopes** (`{"@type":…,"@value":…}`); one bare value rejects the whole request as an HTTP 200 `cannot unmarshal … into expr.typedValueWrap`. A list is `{"@type":"Array","@value":[…]}` with raw items.
+- **Delete and undelete events hand over their record as `oldRecord`**, with `record` empty (`compose/service/record.go`); user delete does the same with `oldUser`. The catalog (`legacy_triggers.go`) lists each event's own values, so a step on a delete trigger reads `oldRecord`.
 - **The manual trigger's namespace and module decide nothing at run time.** A page button runs the TAQ by ID with an `input` built from the page; the constraints only scope the builder's Run modal and Reference panel (`useFlowEditor.ts`). When a manual TAQ lacks its module, read the button component.
 - **Every manual TAQ is typed `compose:record`**: the builder's one Manual trigger (`legacy_triggers.go`) carries that resource type with every value optional, so a TAQ button's `resourceType` says nothing about whether it needs a record. Never gate or filter a TAQ on it; `AutomationButtons.vue` skips the record check for `automationID` buttons.
 - **A multi-value argument is repeated Exprs sharing one `target`** with ascending `Place` (`compose/automation/ng_record_handlers.go`); keeping one Expr per target loses all but the last value. The values given for a field replace all of its values.
