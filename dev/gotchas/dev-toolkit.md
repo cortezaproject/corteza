@@ -370,3 +370,7 @@ The worktree's `make watch` rebuilds and restarts the server on any Go change. A
 ## `dev_ui_verify` can fail with a result in hand
 
 It may return `the browser driver produced no result (<nil>)` and still carry the whole run in the error text: every step `ok: true`, no console errors and a `screenshot` path that opens. Read that JSON and the screenshot before treating the check as failed; only a step with `ok: false`, or no screenshot, is a real failure.
+
+## `api.sh` gives up after 30 seconds
+
+`api.sh` runs curl with `-m 30`, so `POST /system/agents/{id}/exec` on anything past a short question exits 28 with no body. Pass a later `-m` among the curl arguments (`api.sh --json POST … -d '…' -m 900`); curl takes the last one.
