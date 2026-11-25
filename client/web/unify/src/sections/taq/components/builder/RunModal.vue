@@ -1,7 +1,7 @@
 <template>
   <CDialog
     :visible="visible"
-    :title="$t('builder.runModal.header')"
+    :title="$t('builder.runModal.header', { name: name || $t('builder.runModal.unnamed') })"
     @update:visible="emit('update:visible', $event)"
     size="lg"
   >
@@ -24,12 +24,39 @@
         />
       </CFormGroup>
 
+      <div
+        v-if="runTrigger"
+        class="flex items-center gap-3 rounded-lg bg-surface-100 dark:bg-surface-800 px-3 py-2.5"
+        data-test-id="taq-run-trigger"
+      >
+        <TaqTile
+          :icon="runTrigger.icon"
+          :fallback="DEFAULT_ICONS.TRIGGER"
+          :hue="runTrigger.hue"
+          :connector="runTrigger.connector"
+          size="sm"
+        />
+        <div class="min-w-0">
+          <div class="font-semibold text-sm whitespace-normal break-words">
+            {{ triggerTitle }}
+          </div>
+          <div
+            v-if="fixedScope"
+            class="text-xs text-muted-color whitespace-normal break-words"
+            data-test-id="taq-run-trigger-scope"
+          >
+            {{ $t('builder.runModal.triggerScope', fixedScopeNames) }}
+          </div>
+        </div>
+      </div>
+
       <CFormGroup
-        v-for="prop in filteredProperties"
+        v-for="prop in shownProperties"
         :key="prop.name"
         :required="!!prop.required"
         :label="capitalize(prop.meta?.short || prop.name)"
-        :description="prop.meta?.description"
+        :description="hint(prop)"
+        :data-test-id="`taq-run-input-${prop.name}`"
       >
         <CInputRecord
           v-if="prop.type === 'ComposeRecord'"
@@ -116,6 +143,8 @@ import {
 } from '@planetcrust/human-vue/src/components/input'
 
 import InputText from 'primevue/inputtext'
+import TaqTile from '@/sections/taq/components/common/TaqTile.vue'
+import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -123,6 +152,10 @@ const props = defineProps({
   // The triggers a run can start from, as { handle, label }
   triggers: { type: Array, default: () => [] },
   entryPoint: { type: String, default: '' },
+  // The trigger the run starts from, from useFlowEditor's getRunTrigger
+  runTrigger: { type: Object, default: null },
+  // The TAQ's name, for the title
+  name: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:visible', 'update:entryPoint', 'run'])
@@ -153,6 +186,51 @@ const supportedTypes = [
 const filteredProperties = computed(() => {
   return props.properties.filter(p => supportedTypes.includes(p.type))
 })
+
+// A namespace and module the trigger fixes are shown on its line, not as
+// inputs; their values still go to the run
+const fixedScope = computed(() => !!(props.runTrigger?.namespaceID && props.runTrigger?.moduleID))
+
+const shownProperties = computed(() =>
+  fixedScope.value
+    ? filteredProperties.value.filter(p => !['namespace', 'module'].includes(p.name))
+    : filteredProperties.value,
+)
+
+const triggerTitle = computed(() => {
+  const { label, event } = props.runTrigger || {}
+  return label && event && label !== event ? `${label} · ${event}` : label || event || ''
+})
+
+const fixedScopeNames = ref({ module: '', namespace: '' })
+
+async function loadScopeNames() {
+  if (!fixedScope.value) return
+  const { namespaceID, moduleID } = props.runTrigger
+  fixedScopeNames.value = { module: moduleID, namespace: namespaceID }
+  try {
+    const [ns, mod] = await Promise.all([
+      $ComposeAPI.namespaceRead({ namespaceID }),
+      $ComposeAPI.moduleRead({ namespaceID, moduleID }),
+    ])
+    fixedScopeNames.value = {
+      module: mod?.name || mod?.handle || moduleID,
+      namespace: ns?.name || ns?.slug || namespaceID,
+    }
+  } catch {
+    // the IDs stay on the line
+  }
+}
+
+// What the input is, and for a trigger's own value whether a step reads it
+function hint(prop) {
+  const desc = prop.meta?.description || ''
+  if (!Array.isArray(prop.readBy)) return desc
+  const read = prop.readBy.length
+    ? t('builder.runModal.readBy', { steps: prop.readBy.join(', ') })
+    : t('builder.runModal.notRead')
+  return desc ? `${desc}. ${read}` : read
+}
 
 // Run waits until every required input has a value; a switch left off counts.
 const missingRequired = computed(() =>
@@ -186,6 +264,13 @@ watch(
   isVisible => {
     if (isVisible) resetScope()
   },
+)
+watch(
+  () => [props.visible, props.runTrigger?.namespaceID, props.runTrigger?.moduleID],
+  () => {
+    if (props.visible) loadScopeNames()
+  },
+  { immediate: true },
 )
 watch(
   () => props.properties,

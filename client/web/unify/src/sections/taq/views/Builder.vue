@@ -569,6 +569,8 @@
       v-model:entryPoint="runEntryPoint"
       :properties="runProperties"
       :triggers="editor.triggerChoices.value"
+      :run-trigger="runTrigger"
+      :name="editor.name.value"
       @run="onRunConfirm"
     />
 
@@ -793,6 +795,9 @@ const showRunModal = ref(false)
 const runEntryPoint = ref('')
 const runProperties = computed(() =>
   showRunModal.value ? editor.getTriggerProperties(runEntryPoint.value || undefined) : [],
+)
+const runTrigger = computed(() =>
+  showRunModal.value ? editor.getRunTrigger(runEntryPoint.value || undefined) : null,
 )
 const showUnsavedDialog = ref(false)
 

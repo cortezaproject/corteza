@@ -14,6 +14,7 @@ import { useRouter } from 'vue-router'
 
 import { useAutomationStore } from '@planetcrust/human-vue'
 import { hueOfHeading, stepTile, triggerTile } from '@/sections/taq/config/categories'
+import { triggerReads } from '@/sections/taq/utils/trigger-reads'
 import {
   ANY_TRIGGER_SCOPE,
   rebindArguments,
@@ -1972,9 +1973,12 @@ export function useFlowEditor() {
         }
 
         if (triggerDef?.properties) {
+          // A catalog value is required when a step on this trigger's lane reads it
+          const reads = triggerReads(nodes.value, edges.value, node.data?.ref as string)
           triggerDef.properties.forEach((p: any) => {
             // Store by name to deduplicate overlapping properties across triggers
             if (!allProperties.has(p.name)) {
+              const readBy = reads.get(p.name) || []
               const prop: any = {
                 name: p.name,
                 type: p.type || 'String',
@@ -1982,6 +1986,8 @@ export function useFlowEditor() {
                   ? getTriggerConstraintID(node.data, p.name)
                   : getTriggerConstraintValue(node.data, p.name),
                 meta: p.meta || {},
+                required: readBy.length > 0,
+                readBy,
               }
 
               // Extract namespace and module if it's a ComposeRecord
@@ -2007,6 +2013,38 @@ export function useFlowEditor() {
 
       return a.name.localeCompare(b.name)
     })
+  }
+
+  // The trigger a run starts from, for the Run dialog's line above its inputs:
+  // its label, its event, its tile, and the namespace and module its
+  // constraints fix by ID (null when it leaves either open or names it by
+  // handle, and the dialog offers pickers instead)
+  function getRunTrigger(entryPoint?: string) {
+    const store = useAutomationStore()
+    const node = nodes.value.find(
+      n => n.type === 'trigger' && (!entryPoint || n.data?.ref === entryPoint),
+    )
+    if (!node) return null
+
+    const eventType = node.data?.nodeType
+    const resourceType = node.data?.resourceType
+    const triggerDef = store.triggers.find(
+      t => t.eventType === eventType && (!resourceType || t.resourceType === resourceType),
+    )
+    const constraintID = (name: string) => {
+      const c = (node.data?.constraints || []).find((cc: any) => cc.name === name)
+      const v = c?.values?.[0]?.['@value']
+      return v && /^\d+$/.test(String(v)) ? String(v) : null
+    }
+
+    return {
+      label: node.data?.label || triggerDef?.meta?.short || eventType || '',
+      event: triggerDef?.meta?.short || eventType || '',
+      icon: node.data?.icon || triggerDef?.meta?.icon,
+      ...triggerTile(eventType, resourceType, store.triggers),
+      namespaceID: constraintID('namespace'),
+      moduleID: constraintID('module'),
+    }
   }
 
   return {
@@ -2063,6 +2101,7 @@ export function useFlowEditor() {
     saveToHistory,
     getUpstreamResults,
     getTriggerProperties,
+    getRunTrigger,
     triggerChoices,
   }
 }
