@@ -165,7 +165,7 @@
               </div>
             </div>
           </div>
-          <div class="flex gap-2 justify-end">
+          <div class="flex flex-wrap gap-2 justify-end">
             <Button
               :label="translations.approval.deny"
               size="small"
@@ -178,13 +178,26 @@
               size="small"
               severity="secondary"
               outlined
-              @click="onApprove(false)"
+              @click="onApprove('once')"
             />
             <Button
-              :label="translations.approval.allowChat"
+              :label="translations.approval.allowChat(pending.label)"
               size="small"
-              @click="onApprove(true)"
+              :severity="pending.allChanges ? 'secondary' : undefined"
+              :outlined="pending.allChanges"
+              data-testid="agent-approval-tool"
+              @click="onApprove('tool')"
             />
+            <Button
+              v-if="pending.allChanges"
+              :label="translations.approval.allowAll"
+              size="small"
+              data-testid="agent-approval-all"
+              @click="onApprove('all')"
+            />
+          </div>
+          <div v-if="pending.allChanges" class="text-xs text-muted-color text-end">
+            {{ translations.approval.allowAllNote }}
           </div>
         </div>
       </template>
@@ -198,7 +211,7 @@ import { postEventStream, renderMarkdown } from '@planetcrust/human-js'
 import { routerKey } from 'vue-router'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
-import { useAgentTurn } from '../../composables/useAgentTurn'
+import { useAgentTurn, type ApprovalScope } from '../../composables/useAgentTurn'
 import CChatMessages from './CChatMessages.vue'
 import CIconTile from '../card/CIconTile.vue'
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
@@ -823,10 +836,10 @@ watch(
 // around it — is its own.
 const { pending, deny: onDeny } = turn
 
-async function onApprove(forChat: boolean) {
+async function onApprove(scope: ApprovalScope) {
   turnPrompt = ''
   startRun()
-  await turn.approve(forChat)
+  await turn.approve(scope)
 }
 
 async function onSend(input: string) {

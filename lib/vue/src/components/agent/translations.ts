@@ -18,7 +18,9 @@ export interface AgentChatTranslations {
     body: (tool: string) => string
     destructive: string
     allow: string
-    allowChat: string
+    allowChat: (tool: string) => string
+    allowAll: string
+    allowAllNote: string
     deny: string
     denied: string
   }
@@ -100,7 +102,9 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       body: (tool: string) => k('approval.body', { tool }),
       destructive: k('approval.destructive'),
       allow: k('approval.allow'),
-      allowChat: k('approval.allowChat'),
+      allowChat: (tool: string) => k('approval.allowChat', { tool }),
+      allowAll: k('approval.allowAll'),
+      allowAllNote: k('approval.allowAllNote'),
       deny: k('approval.deny'),
       denied: k('approval.denied'),
     },

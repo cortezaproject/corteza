@@ -19,7 +19,11 @@ beforeAll(() => {
   })
 })
 
-const translations = makeAgentChatTranslations((k: string) => k, 'x.')
+// A key, followed by the values it was given.
+const translations = makeAgentChatTranslations(
+  (k: string, p?: Record<string, unknown>) => [k, ...Object.values(p || {})].join(' '),
+  'x.',
+)
 
 function mountChat(agentExec: ReturnType<typeof vi.fn>) {
   setActivePinia(createPinia())
@@ -92,7 +96,7 @@ describe('CAgentChat approvals', () => {
     await vm.$.setupState.onSend('change it')
     await flushPromises()
 
-    await vm.$.setupState.onApprove(true)
+    await vm.$.setupState.onApprove('tool')
     await flushPromises()
 
     expect(exec).toHaveBeenCalledTimes(2)
@@ -126,7 +130,7 @@ describe('CAgentChat approvals', () => {
     vm.$.setupState.agentStore.setActiveAgentID('1')
     await vm.$.setupState.onSend('change it')
     await flushPromises()
-    await vm.$.setupState.onApprove(false)
+    await vm.$.setupState.onApprove('once')
     await flushPromises()
 
     expect(exec.mock.calls[1][0].approvedTools).toEqual(['compose_record_update'])
@@ -134,5 +138,35 @@ describe('CAgentChat approvals', () => {
     await vm.$.setupState.onSend('change it again')
     await flushPromises()
     expect(exec.mock.calls[2][0].approvedTools).toBeUndefined()
+  })
+
+  // "Allow all changes" shows only where it would cover the waiting call, and
+  // never on a delete.
+  it('offers all changes only when the server says it covers the call', async () => {
+    for (const [pendingApproval, offered] of [
+      [
+        { tool: 'compose_module_create', title: 'Create module', risk: 'write', allChanges: true },
+        true,
+      ],
+      [{ tool: 'compose_module_delete', title: 'Delete module', risk: 'destructive' }, false],
+    ] as const) {
+      const w = mountChat(
+        vi.fn().mockResolvedValue({
+          conversationID: '9',
+          output: '',
+          status: 'awaiting_approval',
+          pendingApproval,
+        }),
+      )
+      await flushPromises()
+      const vm = w.vm as any
+      vm.$.setupState.agentStore.setActiveAgentID('1')
+      await vm.$.setupState.onSend('build it')
+      await flushPromises()
+
+      expect(w.find('[data-testid="agent-approval-all"]').exists()).toBe(offered)
+      expect(w.find('[data-testid="agent-approval-tool"]').text()).toContain(pendingApproval.title)
+      w.unmount()
+    }
   })
 })

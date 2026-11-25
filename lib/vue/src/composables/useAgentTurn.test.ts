@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { useAgentTurn } from './useAgentTurn'
+import { useAgentTurn, ALL_CHANGES } from './useAgentTurn'
 
 function setup(exec: any, over: Partial<any> = {}) {
   const replies: string[] = []
@@ -60,7 +60,7 @@ describe('useAgentTurn', () => {
     const { turn, replies } = setup(exec)
 
     await turn.send('add a card')
-    await turn.approve(false)
+    await turn.approve('once')
 
     expect(replies).toEqual(['Added it.'])
     expect(turn.pending.value).toBeNull()
@@ -74,7 +74,7 @@ describe('useAgentTurn', () => {
     const { turn } = setup(exec)
 
     await turn.send('add a card')
-    await turn.approve(false)
+    await turn.approve('once')
     await turn.send('add another')
 
     expect(exec.mock.calls[1][0]).toMatchObject({
@@ -93,10 +93,31 @@ describe('useAgentTurn', () => {
     const { turn } = setup(exec)
 
     await turn.send('add a card')
-    await turn.approve(true)
+    await turn.approve('tool')
     await turn.send('add another')
 
     expect(exec.mock.calls[2][0].approvedTools).toEqual(['compose_record_create'])
+  })
+
+  // "Allow all changes" is remembered as the server's name for it, sent on the
+  // resume and on every later run in the chat.
+  it('remembers an approval of all changes for every later call', async () => {
+    const exec = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ...paused,
+        pendingApproval: { ...paused.pendingApproval, allChanges: true },
+      })
+      .mockResolvedValue({ conversationID: '9', output: 'ok', status: 'complete' })
+    const { turn } = setup(exec)
+
+    await turn.send('build it')
+    expect(turn.pending.value?.allChanges).toBe(true)
+    await turn.approve('all')
+    await turn.send('add another')
+
+    expect(exec.mock.calls[1][0].approvedTools).toEqual([ALL_CHANGES])
+    expect(exec.mock.calls[2][0].approvedTools).toEqual([ALL_CHANGES])
   })
 
   // The memory is keyed by conversation, so a new one asks again.

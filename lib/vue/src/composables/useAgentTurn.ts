@@ -13,8 +13,17 @@ export type PendingApproval = {
   tool: string
   label: string
   risk?: string
+  // Approving all changes would cover this call.
+  allChanges: boolean
   agentID: string
 }
+
+// What an approval covers: this call, this tool for the chat, or every change
+// that deletes nothing for the chat.
+export type ApprovalScope = 'once' | 'tool' | 'all'
+
+// The server's name for every tool that deletes nothing.
+export const ALL_CHANGES = '*changes'
 
 export type AgentTurnOptions = {
   // The agent this turn runs, read at call time: one chat switches agents.
@@ -121,6 +130,7 @@ export function useAgentTurn(opts: AgentTurnOptions) {
               tool: res.pendingApproval.tool,
               label: res.pendingApproval.title || res.pendingApproval.tool,
               risk: res.pendingApproval.risk,
+              allChanges: !!res.pendingApproval.allChanges,
               agentID,
             }
           : null
@@ -147,15 +157,15 @@ export function useAgentTurn(opts: AgentTurnOptions) {
     return run(input)
   }
 
-  async function approve(forChat: boolean) {
+  async function approve(scope: ApprovalScope) {
     const p = pending.value
     if (!p) return
 
-    if (forChat) {
+    if (scope !== 'once') {
       const key = approvalKey(p.agentID)
       approvedTools.value = {
         ...approvedTools.value,
-        [key]: [...(approvedTools.value[key] || []), p.tool],
+        [key]: [...(approvedTools.value[key] || []), scope === 'all' ? ALL_CHANGES : p.tool],
       }
     }
 
@@ -163,7 +173,7 @@ export function useAgentTurn(opts: AgentTurnOptions) {
 
     // A one-off approval is sent with the call and not remembered, so the next
     // use of the same tool asks again.
-    return run('', forChat ? [] : [p.tool])
+    return run('', scope === 'once' ? [p.tool] : [])
   }
 
   function deny() {

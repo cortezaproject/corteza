@@ -417,7 +417,9 @@ sources:
 sidebar:
   approval:
     allow: Allow once
-    allowChat: Allow for this chat
+    allowAll: Allow all changes for this chat
+    allowAllNote: Deletes still ask every time.
+    allowChat: Allow {tool} for this chat
     body: The agent wants to use {tool}. It has not run yet.
     denied: I did not run that tool. Tell me what you would like to do instead.
     deny: Don't allow
