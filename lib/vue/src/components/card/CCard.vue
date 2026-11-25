@@ -130,13 +130,22 @@ defineOptions({ name: 'CCard' })
 
 export type CardTile = 'solid' | 'soft'
 
-// The shared top-right spot: both parts in one grid cell, crossfading.
+// The shared top-right spot: both parts in one grid cell. The one leaving
+// fades out first and the other fades in after it, so they never show
+// through each other. Written out per state, since Tailwind reads only
+// literal class names.
 const CORNER_CELL =
-  'col-start-1 row-start-1 transition-opacity motion-reduce:transition-none [@media(hover:none)]:!opacity-100'
+  'col-start-1 row-start-1 transition-opacity duration-[120ms] motion-reduce:transition-none [@media(hover:none)]:!opacity-100'
 const CORNER_REST =
-  'group-hover/card:opacity-0 group-focus-within/card:opacity-0 group-has-[[aria-expanded=true]]/card:opacity-0'
+  'ease-out delay-[120ms] ' +
+  'group-hover/card:opacity-0 group-hover/card:ease-in group-hover/card:delay-0 ' +
+  'group-focus-within/card:opacity-0 group-focus-within/card:ease-in group-focus-within/card:delay-0 ' +
+  'group-has-[[aria-expanded=true]]/card:opacity-0 group-has-[[aria-expanded=true]]/card:ease-in group-has-[[aria-expanded=true]]/card:delay-0'
 const CORNER_MENU =
-  'opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 group-has-[[aria-expanded=true]]/card:opacity-100'
+  'opacity-0 ease-out ' +
+  'group-hover/card:opacity-100 group-hover/card:duration-[160ms] group-hover/card:delay-[110ms] ' +
+  'group-focus-within/card:opacity-100 group-focus-within/card:duration-[160ms] group-focus-within/card:delay-[110ms] ' +
+  'group-has-[[aria-expanded=true]]/card:opacity-100 group-has-[[aria-expanded=true]]/card:duration-[160ms] group-has-[[aria-expanded=true]]/card:delay-[110ms]'
 
 const props = withDefaults(
   defineProps<{

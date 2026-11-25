@@ -280,7 +280,12 @@ describe('CCard', () => {
     ]) {
       expect(aside.classList).toContain(`${state}:opacity-0`)
       expect(menuPart.classList).toContain(`${state}:opacity-100`)
+      // The leaving part goes first, the arriving one waits for it.
+      expect(aside.classList).toContain(`${state}:delay-0`)
+      expect(menuPart.classList).toContain(`${state}:delay-[110ms]`)
     }
+    expect(aside.classList).toContain('delay-[120ms]')
+    expect(menuPart.classList).not.toContain('delay-[120ms]')
     expect(menuPart.classList).toContain('opacity-0')
     await part(w, 'menu').find('[data-test-id="menu"]').trigger('click')
     expect(w.emitted('click')).toBeUndefined()
