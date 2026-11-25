@@ -111,6 +111,7 @@
     <CChatMessages
       v-else
       ref="chatMessagesRef"
+      :draft-key="draftKey"
       :messages="filteredMessages"
       :executing="executing"
       :run="activeRun"
@@ -206,6 +207,7 @@ import CConversationList from './CConversationList.vue'
 import type { AgentChatTranslations } from './translations'
 import { applyRunEvent, newRun, noticeMessage, toChatMessages } from './chatRun'
 import { conversationName, useConversationList } from './conversationList'
+import { finePointer } from '../../utils/chatDrafts'
 
 const props = defineProps({
   translations: {
@@ -632,6 +634,27 @@ const {
 watch(activeConversationIndex, () => {
   nextTick(() => chatMessagesRef.value?.scrollToBottom())
 })
+
+// What is typed and not sent stays with its conversation: the person's, per
+// agent; every new chat of an agent shares one, since opening a conversation
+// can take over the new chat's tab.
+const draftKey = computed(() => {
+  const conv = activeConversation.value as any
+  const me = String($Auth?.user?.userID || '')
+  if (!conv || !me || !activeAgentID.value) return ''
+  return `assistant.${me}.${activeAgentID.value}.${conv.conversationID || 'new'}`
+})
+
+// The drawer and the Assistant page put the caret in the box as they open and
+// as another conversation is picked; a chat on a page leaves focus alone, and
+// so does a touch screen.
+watch(
+  () => [mounted.value, draftKey.value],
+  () => {
+    if (!mounted.value || usingAllowlist.value || !finePointer()) return
+    nextTick(() => chatMessagesRef.value?.focus())
+  },
+)
 
 const activeAgentLabel = computed(() => agentLabel(activeAgentID.value))
 

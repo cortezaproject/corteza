@@ -229,6 +229,8 @@
     <!-- Input row -->
     <CChatComposer
       v-if="!readonly"
+      ref="composerRef"
+      :draft-key="draftKey"
       :placeholder="placeholder"
       :disabled="disabled || executing"
       :loading="executing"
@@ -336,6 +338,11 @@ const defaultLabels: Required<ChatRunLabels> = {
 }
 
 const props = defineProps({
+  // The composer keeps what is typed and not sent under this key (CChatComposer).
+  draftKey: {
+    type: String,
+    default: '',
+  },
   messages: {
     type: Array as () => ChatMessage[],
     default: () => [],
@@ -762,7 +769,10 @@ watch(
   },
 )
 
-defineExpose({ scrollToBottom })
+const composerRef = ref<InstanceType<typeof CChatComposer> | null>(null)
+const focus = () => composerRef.value?.focus()
+
+defineExpose({ scrollToBottom, focus })
 </script>
 
 <style scoped>

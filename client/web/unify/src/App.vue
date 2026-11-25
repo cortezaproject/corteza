@@ -139,6 +139,7 @@ import {
   useAgentChatStore,
   useApplicationsStore,
   useChatStore,
+  forgetDrafts,
   useNotificationsStore,
   usePresenceStore,
   useRBACStore,
@@ -237,6 +238,8 @@ const assistantOpen = useAssistantOpen(appReachable)
 const messagingOpen = useMessagingOpen(appReachable)
 watch(messagingOpen, open => open && chatStore.loadRooms().catch(() => {}), { immediate: true })
 const offSignOut = forgetOnSignOut($Auth, chatStore)
+// What was typed and not sent stays on this device only while signed in.
+const offDrafts = $Auth?.onLogout?.(forgetDrafts) || (() => {})
 
 const route = useRoute()
 const router = useRouter()
@@ -597,5 +600,6 @@ onBeforeUnmount(() => {
   realtimeClient?.disconnect?.()
   reminderStore.dispose()
   offSignOut()
+  offDrafts()
 })
 </script>

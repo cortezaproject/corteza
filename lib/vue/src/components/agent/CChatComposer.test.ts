@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import CChatComposer from './CChatComposer.vue'
+import { forgetDrafts, readDraft, writeDraft } from '../../utils/chatDrafts'
 
 const TextareaStub = {
   props: ['modelValue'],
@@ -255,5 +256,71 @@ describe('CChatComposer', () => {
       await type(w, ':smile')
       expect(w.find('[data-testid="chat-emoji-list"]').exists()).toBe(false)
     })
+  })
+})
+
+describe('CChatComposer drafts', () => {
+  const people = [{ userID: '11', label: 'Ana Novak', handle: 'ana' }]
+  const box = (w: ReturnType<typeof render>) =>
+    (w.find('textarea').element as HTMLTextAreaElement).value
+
+  beforeEach(() => localStorage.clear())
+
+  it('keeps each conversation its own draft, picks included, and drops it once sent', async () => {
+    const w = render({ draftKey: 'room.1', mentionable: people })
+    const ta = w.find('textarea')
+    await ta.setValue('hi @a')
+    await ta.trigger('input')
+    await ta.trigger('keydown', { key: 'Enter' })
+    expect(box(w)).toBe('hi @Ana Novak ')
+
+    await w.setProps({ draftKey: 'room.2' })
+    expect(box(w)).toBe('')
+    await ta.setValue('other room')
+    await flushPromises()
+
+    await w.setProps({ draftKey: 'room.1' })
+    expect(box(w)).toBe('hi @Ana Novak ')
+    await ta.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('send')?.[0]).toEqual([
+      'hi @Ana Novak ',
+      [{ userID: '11', label: 'Ana Novak' }],
+    ])
+    await flushPromises()
+    expect(readDraft('room.1')).toBeNull()
+    expect(readDraft('room.2')?.text).toBe('other room')
+  })
+
+  it('keeps the last keystroke when the conversation changes in the same moment', async () => {
+    const w = render({ draftKey: 'room.1' })
+    const ta = w.find('textarea').element as HTMLTextAreaElement
+    ta.value = 'typed just before the switch'
+    ta.dispatchEvent(new Event('input'))
+    await w.setProps({ draftKey: 'room.2' })
+    expect(readDraft('room.1')?.text).toBe('typed just before the switch')
+    expect(readDraft('room.2')).toBeNull()
+  })
+
+  it('finds a kept draft again after a reload', async () => {
+    writeDraft('room.3', { text: 'left over', picks: [] })
+    const w = render({ draftKey: 'room.3' })
+    expect(box(w)).toBe('left over')
+  })
+
+  it('keeps nothing without a key', async () => {
+    const w = render()
+    await w.find('textarea').setValue('passing thought')
+    await flushPromises()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('lets every draft go on sign-out', () => {
+    writeDraft('a', { text: 'one', picks: [] })
+    writeDraft('b', { text: 'two', picks: [] })
+    localStorage.setItem('rightSidebar.width', '600')
+    forgetDrafts()
+    expect(readDraft('a')).toBeNull()
+    expect(readDraft('b')).toBeNull()
+    expect(localStorage.getItem('rightSidebar.width')).toBe('600')
   })
 })

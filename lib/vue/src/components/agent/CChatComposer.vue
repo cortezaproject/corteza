@@ -206,6 +206,7 @@ import { useMentionPicker, type Mentionable } from '../../composables/useMention
 import { useEmojiShortcodes } from '../../composables/useEmojiShortcodes'
 import { type MentionPick } from '../../utils/mentions'
 import { insertEmoji, type EmojiEntry } from '../../utils/emoji'
+import { readDraft, writeDraft } from '../../utils/chatDrafts'
 
 // A file picked for the message: its upload's progress (0 to 1) and, for a
 // picture, a preview from the device.
@@ -224,7 +225,13 @@ export interface ComposerFile {
 // `mentionable` opens an @ list over those people; `send` then also carries the picks still
 // named in the text, for the host to turn into mentions. `emojiPicker` offers an emoji button
 // that puts the pick in at the caret; `emojiShortcodes` opens a ":" list as ":word" is typed.
+// `draftKey` keeps what is typed and not sent under that key in this browser: each
+// conversation its own, back when its key comes back, gone once sent.
 const props = defineProps({
+  draftKey: {
+    type: String,
+    default: '',
+  },
   placeholder: {
     type: String,
     default: '',
@@ -330,6 +337,26 @@ const mentions = useMentionPicker({
   textarea: () => taRef.value?.$el as HTMLTextAreaElement | undefined,
   candidates: () => props.mentionable,
 })
+
+// The draft of the conversation on screen: kept as it is typed, put back when
+// the key changes.
+// The key the text in the box belongs to.
+let textKey = ''
+function keep() {
+  if (textKey) writeDraft(textKey, { text: text.value, picks: mentions.picks.value })
+}
+watch(
+  () => props.draftKey,
+  key => {
+    keep()
+    const draft = readDraft(key)
+    textKey = key
+    text.value = draft?.text || ''
+    mentions.reset(draft?.picks || [])
+  },
+  { immediate: true },
+)
+watch([text, () => mentions.picks.value], keep)
 
 // The emoji list, loaded only by a composer that offers emoji.
 const emojiData = shallowRef<EmojiEntry[]>([])
@@ -468,6 +495,16 @@ function onUp(e: KeyboardEvent) {
   e.preventDefault()
   emit('up')
 }
+
+// Puts the caret at the end of the box, without scrolling the page to it.
+function focus() {
+  const box = taRef.value?.$el as HTMLTextAreaElement | undefined
+  if (!box || props.disabled) return
+  box.focus({ preventScroll: true })
+  box.setSelectionRange(text.value.length, text.value.length)
+}
+
+defineExpose({ focus })
 
 function submit() {
   if (!canSend.value || props.disabled) return

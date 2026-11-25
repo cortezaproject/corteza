@@ -163,6 +163,16 @@
               >
                 {{ row.day }}
               </div>
+              <!-- Where the messages the reader has not seen begin -->
+              <div
+                v-if="row.newLine"
+                class="new-line flex items-center gap-2 pt-2 text-xs font-semibold"
+                role="separator"
+                :aria-label="t('messaging.thread.newLineLabel')"
+                data-testid="messaging-new-line"
+              >
+                {{ t('messaging.thread.newLine') }}
+              </div>
               <!-- A run of one person's messages names them once; the ones
                  after it show their time at the end of the row on hover -->
               <div
@@ -577,6 +587,7 @@
         <CChatComposer
           v-else
           ref="composer"
+          :draft-key="room ? `messaging.${me}.${roomID}` : ''"
           inline
           attachable
           :files="uploads"
@@ -714,6 +725,7 @@ import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
 import { isEmojiOnly } from '../../utils/emoji'
+import { finePointer } from '../../utils/chatDrafts'
 import {
   ASSISTANT,
   ASSISTANT_PICK,
@@ -939,6 +951,16 @@ function askSeen(event: Event, row: { key: string }) {
   if (moving) nextTick(() => seenPop.value?.alignOverlay?.())
 }
 
+// Where the reader had read up to when the conversation opened: the line goes
+// above the first message after it. A conversation never read before has none.
+const newFrom = ref<{ roomID: string; after: number } | null>(null)
+const firstNewID = computed(() => {
+  const from = newFrom.value
+  if (!from || from.roomID !== props.roomID) return ''
+  const m = (th.value?.messages || []).find((x: any) => !x.pending && (x.seq || 0) > from.after)
+  return m ? String(m.messageID) : ''
+})
+
 const rows = computed(() => {
   let lastDay = ''
   let before: any = null
@@ -951,9 +973,11 @@ const rows = computed(() => {
     const deleted = !!m.deletedAt
     // an answer nobody wrote: always a row of its own
     const assistant = !deleted && m.meta?.assistant ? m.meta.assistant : null
+    // the first message not read starts a run, so the line names its writer
     const grouped =
       !assistant &&
       !newDay &&
+      String(m.messageID) !== firstNewID.value &&
       !!before &&
       !before.meta?.assistant &&
       String(before.createdBy) === String(m.createdBy) &&
@@ -965,6 +989,7 @@ const rows = computed(() => {
       askedBy: assistant?.askedBy ? personName(String(assistant.askedBy)) : '',
       key: String(m.messageID),
       day: newDay && m.createdAt ? dayLabel(m.createdAt) : '',
+      newLine: String(m.messageID) === firstNewID.value,
       createdBy: String(m.createdBy),
       createdAt: m.createdAt,
       mine,
@@ -1270,12 +1295,47 @@ async function load() {
   if (roomID === props.roomID) arrive()
 }
 
-// Shows the room at the message asked for, else at its newest.
+// Shows the room at the message asked for, else where the unread messages
+// begin, else at its newest; then the box takes the caret.
 async function arrive() {
   const at = props.openAt
-  if (!at) return toEnd()
-  if (!(await jumpTo(at, 'auto'))) toEnd()
-  emit('opened-at', at)
+  if (at) {
+    if (!(await jumpTo(at, 'auto'))) toEnd()
+    emit('opened-at', at)
+  } else if (!(await toNew())) {
+    toEnd()
+  }
+  focusBox()
+}
+
+// How much of what was read stays above the line, for context.
+const NEW_CONTEXT = 72
+
+// Scrolls the line to near the top, reading older pages to reach it.
+async function toNew(): Promise<boolean> {
+  const roomID = props.roomID
+  const from = newFrom.value
+  if (!from || from.roomID !== roomID) return false
+  for (let i = 0; i < 10; i++) {
+    const state = chat.thread(roomID)
+    const oldest = state.messages[0]?.seq || 0
+    if (!state.cursor || (oldest && oldest <= from.after + 1)) break
+    if (!(await chat.loadOlder(roomID).catch(() => false))) break
+  }
+  if (roomID !== props.roomID) return false
+  await nextTick()
+  const el = scroller.value
+  const line = el?.querySelector('[data-testid="messaging-new-line"]') as HTMLElement | null
+  if (!el || !line) return false
+  el.scrollTop += line.getBoundingClientRect().top - el.getBoundingClientRect().top - NEW_CONTEXT
+  atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_END
+  return true
+}
+
+// On a device with a mouse, the box takes the caret as a conversation opens.
+function focusBox() {
+  if (!may.value.send || !finePointer()) return
+  nextTick(() => composer.value?.focus?.())
 }
 
 watch(
@@ -1284,7 +1344,12 @@ watch(
     release?.()
     release = null
     if (props.detailsSwap) detailsOpen.value = false
+    newFrom.value = null
     if (!roomID) return
+    // read before opening marks the room read
+    const opened = chat.findRoom(roomID)
+    const seen = opened?.lastReadSeq || 0
+    if (seen > 0 && (opened?.lastSeq || 0) > seen) newFrom.value = { roomID, after: seen }
     const state = chat.thread(roomID)
     release = chat.watch(roomID)
     if (state.loaded) arrive()
@@ -1649,6 +1714,15 @@ watch(
 
 <style scoped>
 /* A day's label, ruled on both sides across the thread. */
+.new-line {
+  color: var(--p-red-500);
+}
+.new-line::before {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--p-red-500);
+}
 .day-line::before,
 .day-line::after {
   content: '';

@@ -159,6 +159,8 @@ thread:
   empty: No messages yet. Write the first one below.
   inactive: "{name}'s account is no longer active. You can still write here, but they will not see new messages."
   inactivePeople: '{names} no longer have an active account. You can still write here, but they will not see new messages.'
+  newLine: New
+  newLineLabel: Messages you have not read start here
   none: Pick a conversation from the list, or start a new one.
   noneNoStart: Pick a conversation from the list.
   notSent: This message was not sent.
