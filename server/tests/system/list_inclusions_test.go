@@ -1,9 +1,13 @@
 package system
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -60,6 +64,72 @@ func TestProjectList_incMembers(t *testing.T) {
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
 		Assert(jsonpath.NotPresent(members(root) + "[0]")).
+		End()
+}
+
+// TL;DR: a project list asked for incViewer carries, per row, what the
+// caller may do from its menu: which delete applies and which sections they
+// read.
+// Example: a chain's only version deletes the project, a draft after a live
+// version deletes itself and the live version nothing; a member reads only
+// what their role's matrix allows, a non-member every section; without the
+// flag there is no viewer.
+func TestProjectList_incViewer(t *testing.T) {
+	h := newHelper(t)
+	ctx := context.Background()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "projects.search")
+	helpers.AllowMe(h, types.ProjectRbacResource(0), "read")
+	helpers.AllowMe(h, types.ProjectRbacResource(0), "delete")
+
+	lone := &types.Project{ID: id.Next(), Handle: "lone_" + rs(), Status: types.ProjectStatusDraft, CreatedAt: time.Now()}
+	single := &types.Project{ID: id.Next(), Handle: "single_" + rs(), Status: types.ProjectStatusActive, CreatedAt: time.Now()}
+	live := &types.Project{ID: id.Next(), Handle: "live_" + rs(), Status: types.ProjectStatusActive, CreatedAt: time.Now()}
+	live.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{
+		types.ProjectMemberRoleBuilder: {"manage": {types.ProjectCapabilityRead}},
+	}
+	draft := &types.Project{
+		ID: id.Next(), ProjectID: live.ID, ParentRevisionID: live.ID, Revision: 1,
+		Handle: "draft_" + rs(), Status: types.ProjectStatusDraft, CreatedAt: time.Now(),
+	}
+	h.noError(store.CreateProject(ctx, service.DefaultStore, lone, single, live, draft))
+	// Through the API, so the server's cache of who works on what hears it.
+	helpers.AllowMe(h, types.ProjectRbacResource(0), "members.manage")
+	h.apiInit().
+		Post(fmt.Sprintf("/projects/%d/members", live.ID)).
+		JSON(fmt.Sprintf(`{"userID":"%d","role":"builder"}`, h.cUser.ID)).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	viewer := func(p *types.Project, key string) string {
+		return fmt.Sprintf(`$.response.set[?(@.projectID=="%d")].viewer.%s`, p.ID, key)
+	}
+
+	h.apiInit().
+		Get("/projects/").
+		Query("incViewer", "true").
+		Query("limit", "1000").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Contains(viewer(lone, "deletes"), "project")).
+		Assert(jsonpath.Contains(viewer(single, "deletes"), "project")).
+		Assert(jsonpath.NotPresent(viewer(live, "deletes"))).
+		Assert(jsonpath.Contains(viewer(draft, "deletes"), "version")).
+		Assert(jsonpath.Contains(viewer(lone, "readsAll"), true)).
+		Assert(jsonpath.NotPresent(viewer(live, "readsAll"))).
+		Assert(jsonpath.Contains(viewer(live, "reads")+"[*]", "manage.eventLog")).
+		Assert(readsNot(live.ID, "context.policies")).
+		End()
+
+	h.apiInit().
+		Get("/projects/").
+		Query("limit", "1000").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.NotPresent(fmt.Sprintf(`$.response.set[?(@.projectID=="%d")].viewer`, lone.ID))).
 		End()
 }
 
@@ -167,4 +237,34 @@ func TestRoleList_incMembers(t *testing.T) {
 		Assert(helpers.AssertNoErrors).
 		Assert(jsonpath.NotPresent(ids(r.ID) + "[0]")).
 		End()
+}
+
+// readsNot asserts that the listed project's viewer does not read area.
+func readsNot(projectID uint64, area string) func(*http.Response, *http.Request) error {
+	return func(res *http.Response, _ *http.Request) error {
+		var body struct {
+			Response struct {
+				Set []struct {
+					ProjectID string `json:"projectID"`
+					Viewer    struct {
+						Reads []string `json:"reads"`
+					} `json:"viewer"`
+				} `json:"set"`
+			} `json:"response"`
+		}
+		raw, err := io.ReadAll(res.Body)
+		if err != nil {
+			return err
+		}
+		res.Body = io.NopCloser(bytes.NewReader(raw))
+		if err = json.Unmarshal(raw, &body); err != nil {
+			return err
+		}
+		for _, p := range body.Response.Set {
+			if p.ProjectID == fmt.Sprint(projectID) && slices.Contains(p.Viewer.Reads, area) {
+				return fmt.Errorf("project %d reads %s", projectID, area)
+			}
+		}
+		return nil
+	}
 }

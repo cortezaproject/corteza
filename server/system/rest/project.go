@@ -38,6 +38,20 @@ type (
 		// Members and LastActionAt are the chain's, listed when asked for.
 		Members      types.ProjectMemberSet `json:"members,omitempty"`
 		LastActionAt *time.Time             `json:"lastActionAt,omitempty"`
+
+		// Viewer is what the caller may do from the project's menu, listed
+		// when asked for.
+		Viewer *projectViewer `json:"viewer,omitempty"`
+	}
+
+	// projectViewer is what a project's menu offers the caller. Deletes is
+	// "project" when the version is its chain's only one, "version" for a
+	// draft with an earlier version, else empty; ReadsAll, or the Reads
+	// areas ("manage.eventLog"), are the sections they read.
+	projectViewer struct {
+		Deletes  string   `json:"deletes,omitempty"`
+		ReadsAll bool     `json:"readsAll,omitempty"`
+		Reads    []string `json:"reads,omitempty"`
 	}
 
 	projectSetPayload struct {
@@ -69,6 +83,7 @@ type (
 		SearchMembers(ctx context.Context, filter types.ProjectMemberFilter) (types.ProjectMemberSet, types.ProjectMemberFilter, error)
 		MembersOf(ctx context.Context, pp types.ProjectSet) (map[uint64]types.ProjectMemberSet, error)
 		LastActionsOf(ctx context.Context, pp types.ProjectSet) (actionlog.LastActions, error)
+		ChainHeads(ctx context.Context, pp types.ProjectSet) (map[uint64]bool, error)
 		AddMember(ctx context.Context, m *types.ProjectMember) (*types.ProjectMember, error)
 		RemoveMember(ctx context.Context, projectID, userID uint64, role types.ProjectMemberRole) error
 
@@ -172,6 +187,7 @@ func (ctrl *Project) makeFilter(ctx context.Context, r *request.ProjectList) (ty
 	f.IncTotal = r.IncTotal
 	f.IncMembers = r.IncMembers
 	f.IncLastAction = r.IncLastAction
+	f.IncViewer = r.IncViewer
 
 	if f.Sorting, err = filter.NewSorting(r.Sort); err != nil {
 		return f, err
@@ -605,9 +621,20 @@ func (ctrl *Project) makeFilterPayload(ctx context.Context, nn types.ProjectSet,
 		}
 	}
 
+	var heads map[uint64]bool
+	if f.IncViewer {
+		if heads, err = ctrl.svc.ChainHeads(ctx, nn); err != nil {
+			return nil, err
+		}
+	}
+
 	msp := &projectSetPayload{Filter: f, Set: make([]*projectPayload, len(nn))}
 	for i := range nn {
 		msp.Set[i], _ = ctrl.makePayload(ctx, nn[i], nil)
+
+		if f.IncViewer {
+			msp.Set[i].Viewer = viewerOf(ctx, msp.Set[i], heads[nn[i].ID])
+		}
 
 		root := nn[i].RootProjectID()
 		if f.IncMembers {
@@ -623,4 +650,20 @@ func (ctrl *Project) makeFilterPayload(ctx context.Context, nn types.ProjectSet,
 	}
 
 	return msp, nil
+}
+
+// viewerOf is what the project's menu offers the caller; head says whether
+// the version heads its chain.
+func viewerOf(ctx context.Context, p *projectPayload, head bool) *projectViewer {
+	v := &projectViewer{}
+	if p.CanDeleteProject {
+		switch {
+		case p.ParentRevisionID == 0 && head:
+			v.Deletes = "project"
+		case p.Status == types.ProjectStatusDraft && p.ParentRevisionID != 0:
+			v.Deletes = "version"
+		}
+	}
+	v.ReadsAll, v.Reads = service.ProjectSectionsRead(ctx, p.ID)
+	return v
 }

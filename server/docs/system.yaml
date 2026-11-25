@@ -8214,6 +8214,12 @@ paths:
                   description: Include when an action was last logged on each project (needs action log read access)
                   schema:
                     type: boolean
+                - name: incViewer
+                  in: query
+                  required: false
+                  description: 'Include what the caller may do from each project''s menu: which delete applies and which sections they read'
+                  schema:
+                    type: boolean
                 - name: deleted
                   in: query
                   required: false

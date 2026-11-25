@@ -4970,6 +4970,11 @@ endpoints:
                 title: 'Include when an action was last logged on each project (needs action log read access)',
               }
             - {
+                type: bool,
+                name: incViewer,
+                title: "Include what the caller may do from each project's menu: which delete applies and which sections they read",
+              }
+            - {
                 type: uint,
                 name: deleted,
                 title: 'Exclude (0, default), include (1) or return only (2) deleted projects',

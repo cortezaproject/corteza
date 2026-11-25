@@ -805,6 +805,31 @@ func (svc *project) MembersOf(ctx context.Context, pp types.ProjectSet) (map[uin
 	return out, nil
 }
 
+// ChainHeads answers which of the projects head their revision chain: no
+// other row names them as its parent.
+func (svc *project) ChainHeads(ctx context.Context, pp types.ProjectSet) (map[uint64]bool, error) {
+	out := make(map[uint64]bool, len(pp))
+	if len(pp) == 0 {
+		return out, nil
+	}
+	ids := make([]string, len(pp))
+	for i, p := range pp {
+		ids[i] = strconv.FormatUint(p.ID, 10)
+	}
+	set, _, err := store.SearchProjects(ctx, svc.store, types.ProjectFilter{
+		ProjectID: ids,
+		HeadsOnly: true,
+		Archived:  filter.StateInclusive,
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range set {
+		out[p.ID] = true
+	}
+	return out, nil
+}
+
 // LastActionsOf answers when an action was last logged on each readable
 // project's chain, by the chain's root ID.
 func (svc *project) LastActionsOf(ctx context.Context, pp types.ProjectSet) (actionlog.LastActions, error) {

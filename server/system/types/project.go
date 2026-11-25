@@ -28,6 +28,10 @@ type (
 		IncMembers    bool `json:"incMembers,omitempty"`
 		IncLastAction bool `json:"incLastAction,omitempty"`
 
+		// IncViewer adds what the caller may do from each project's menu:
+		// which delete applies and which sections they read.
+		IncViewer bool `json:"incViewer,omitempty"`
+
 		Deleted filter.State `json:"deleted"`
 		// Archived is a shelf state, independent of the lifecycle Status: an
 		// archived project keeps whatever status it had. Defaults to

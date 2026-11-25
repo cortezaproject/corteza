@@ -97,6 +97,28 @@ func ReadsProjectChainSection(ctx context.Context, projectID uint64, areas ...st
 	return readsSection(ctx, projectID, acc.Members, acc.ChainReaders, areas)
 }
 
+// ProjectSectionsRead answers which sections of the project the current user
+// reads, by the same rule as ReadsProjectSection: every one (all) for an
+// organisation owner or anyone reaching it without being a member, else the
+// areas their roles' matrices on this version allow.
+func ProjectSectionsRead(ctx context.Context, projectID uint64) (all bool, areas []string) {
+	if projectID == 0 {
+		return false, nil
+	}
+	acc := projectaccess.Of(projectID)
+	ident := a.GetIdentityFromContext(ctx)
+	if holdsBypassRole(ident.Roles()) || !slices.Contains(acc.Members, ident.Identity()) {
+		return true, nil
+	}
+	areas = []string{}
+	for _, area := range types.ProjectSectionAreas() {
+		if slices.Contains(acc.SectionReaders[area], ident.Identity()) {
+			areas = append(areas, area)
+		}
+	}
+	return false, areas
+}
+
 func readsSection(ctx context.Context, projectID uint64, members []uint64, readers map[string][]uint64, areas []string) bool {
 	if projectID == 0 {
 		return false

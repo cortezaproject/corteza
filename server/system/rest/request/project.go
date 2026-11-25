@@ -73,6 +73,11 @@ type (
 		// Include when an action was last logged on each project (needs action log read access)
 		IncLastAction bool
 
+		// IncViewer GET parameter
+		//
+		// Include what the caller may do from each project's menu: which delete applies and which sections they read
+		IncViewer bool
+
 		// Deleted GET parameter
 		//
 		// Exclude (0, default), include (1) or return only (2) deleted projects
@@ -965,6 +970,7 @@ func (r ProjectList) Auditable() map[string]interface{} {
 		"liveOrHead":    r.LiveOrHead,
 		"incMembers":    r.IncMembers,
 		"incLastAction": r.IncLastAction,
+		"incViewer":     r.IncViewer,
 		"deleted":       r.Deleted,
 		"archived":      r.Archived,
 		"labels":        r.Labels,
@@ -1008,6 +1014,11 @@ func (r ProjectList) GetIncMembers() bool {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectList) GetIncLastAction() bool {
 	return r.IncLastAction
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectList) GetIncViewer() bool {
+	return r.IncViewer
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1090,6 +1101,12 @@ func (r *ProjectList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["incLastAction"]; ok && len(val) > 0 {
 			r.IncLastAction, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["incViewer"]; ok && len(val) > 0 {
+			r.IncViewer, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}
