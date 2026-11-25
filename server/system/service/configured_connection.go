@@ -1719,7 +1719,6 @@ func connectionWebhookResourceType(connectionID uint64) string {
 	return fmt.Sprintf("corteza::system:connection-webhook/%d", connectionID)
 }
 
-// provisionWebhooks creates an routes and processors for webhook defs
 // WebhookURLs maps each event of cc to the address its provider delivers it
 // to: the gateway route enabling made for it. cc is a connection the caller
 // has read; a draft has none.
@@ -1743,6 +1742,7 @@ func (svc *configuredConnection) WebhookURLs(ctx context.Context, cc *types.Conf
 	return out, nil
 }
 
+// provisionWebhooks creates the routes and processors for webhook defs
 func (svc *configuredConnection) provisionWebhooks(ctx context.Context, resolved *types.Connection, cc *types.ConfiguredConnection) error {
 	var (
 		routes  []*types.ApigwRoute
