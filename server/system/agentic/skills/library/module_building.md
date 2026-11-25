@@ -37,6 +37,9 @@ Checkbox, Date and Time, Dropdown, Location); the kind is the word above.
   records compare the **value**, never the text.
 - Record: `{"moduleID": "<module>", "labelField": "name"}` — the module the
   field points at and the field shown for it.
+- String: no options for a single line — names, titles, codes stay so. Only a
+  field the person calls long text, notes or a description is
+  `{"multiLine": true}`; formatted text is `{"useRichTextEditor": true}`.
 - Number: `precision`, `format`; DateTime: `onlyDate`, `onlyTime`.
 - A multi-value field is `isMulti: true`; its values are arrays on records.
 
