@@ -615,3 +615,83 @@ func TestPendingApprovalDescribesAMintedAutomation(t *testing.T) {
 	assert.Equal(t, "Refresh every holding's totals", ts.title("taq_510775573053898753"))
 	assert.Empty(t, ts.title("compose_record_create"), "no title is better than an invented one")
 }
+
+// AllChanges approves every call that deletes nothing, and nothing else: a
+// delete, and a TAQ or workflow tool whose effect is its own, still wait.
+func TestRun_AllChangesApprovesWhatDeletesNothing(t *testing.T) {
+	ask := func(names ...string) *types.Agent {
+		a := activeAgent()
+		a.Access.Tools = nil
+		for _, n := range names {
+			a.Access.Tools = append(a.Access.Tools, types.AgentAccessTool{Name: n, Permission: "ask"})
+		}
+		return a
+	}
+	groups := map[string][]string{
+		"configuring/read":  {"compose_module_lookup"},
+		"configuring/write": {"compose_module_lookup", "compose_module_create"},
+	}
+	calling := func(name string) *mockLLM {
+		return &mockLLM{responses: []LLMResponse{
+			{ToolCalls: []ToolCall{{ID: "1", Name: name, Args: map[string]any{}}}},
+			{Text: "done"},
+		}}
+	}
+
+	for _, tc := range []struct {
+		tool string
+		runs bool
+	}{
+		{"compose_module_create", true},
+		{"compose_module_lookup", true},
+		{"compose_module_delete", false},
+		{"taq_510775573053898753", false},
+		{"workflow_510775573053898753", false},
+	} {
+		t.Run(tc.tool, func(t *testing.T) {
+			mcp := &mockMCP{inGroup: groups, result: "ok"}
+			rt := newRuntime(&mockRegistry{agent: ask(tc.tool)}, calling(tc.tool), mcp)
+
+			// Asked without it, the prompt says whether it would cover the call.
+			first, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "go"})
+			require.NoError(t, err)
+			require.NotNil(t, first.PendingApproval)
+			assert.Equal(t, tc.runs, first.PendingApproval.AllChanges)
+
+			rt = newRuntime(&mockRegistry{agent: ask(tc.tool)}, calling(tc.tool), mcp)
+			resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "go", ApprovedTools: []string{AllChanges}})
+			require.NoError(t, err)
+			if tc.runs {
+				assert.Equal(t, StatusComplete, resp.Status)
+				assert.Len(t, mcp.executed, 1)
+			} else {
+				assert.Equal(t, StatusAwaitingApproval, resp.Status)
+				assert.Empty(t, mcp.executed)
+			}
+		})
+	}
+}
+
+// An unattended run carrying AllChanges still refuses a delete.
+func TestRun_UnattendedAllChangesRefusesADelete(t *testing.T) {
+	a := activeAgent()
+	a.Access.Tools = []types.AgentAccessTool{{Name: "compose_module_delete", Permission: "ask"}}
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "compose_module_delete", Args: map[string]any{}}}},
+		{Text: "done"},
+	}}
+	mcp := &mockMCP{}
+	rt := newRuntime(&mockRegistry{agent: a}, llm, mcp)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "go", Unattended: true, ApprovedTools: []string{AllChanges}})
+	require.NoError(t, err)
+	assert.Empty(t, mcp.executed)
+	assert.Contains(t, resp.ToolCalls[0].Error, "nobody to ask")
+}
+
+// A resume with nothing waiting tells the agent what was approved in words,
+// never the reserved name.
+func TestApprovalNames(t *testing.T) {
+	assert.Equal(t, []string{"test_tool", "all changes that delete nothing"},
+		approvalNames([]string{"test_tool", AllChanges}))
+}

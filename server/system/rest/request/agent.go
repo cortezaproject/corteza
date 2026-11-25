@@ -258,7 +258,7 @@ type (
 
 		// ApprovedTools POST parameter
 		//
-		// Tools the user has approved this agent to use in this conversation
+		// Tools the user has approved this agent to use in this conversation; *changes approves every tool that deletes nothing
 		ApprovedTools []string
 	}
 
@@ -285,7 +285,7 @@ type (
 
 		// ApprovedTools POST parameter
 		//
-		// Tools the user has approved this agent to use in this conversation
+		// Tools the user has approved this agent to use in this conversation; *changes approves every tool that deletes nothing
 		ApprovedTools []string
 	}
 )

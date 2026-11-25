@@ -3977,7 +3977,7 @@ endpoints:
                 type: '[]string',
                 name: approvedTools,
                 required: false,
-                title: Tools the user has approved this agent to use in this conversation,
+                title: 'Tools the user has approved this agent to use in this conversation; *changes approves every tool that deletes nothing',
               }
       - name: execStream
         method: POST
@@ -4011,7 +4011,7 @@ endpoints:
                 type: '[]string',
                 name: approvedTools,
                 required: false,
-                title: Tools the user has approved this agent to use in this conversation,
+                title: 'Tools the user has approved this agent to use in this conversation; *changes approves every tool that deletes nothing',
               }
 
   - title: LLM Providers

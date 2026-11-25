@@ -78,6 +78,9 @@ type (
 		// caller that sends an approval it was never given has done nothing it
 		// could not have done by clicking the prompt. Keeping them out of the
 		// database also means an approval never quietly becomes policy.
+		//
+		// AllChanges among them approves every tool that deletes nothing;
+		// see approves.
 		ApprovedTools []string `json:"approvedTools,omitempty"`
 
 		// Unattended says there is nobody to put an approval to — a chatbot
@@ -173,6 +176,8 @@ type (
 		// Risk is the tool's own classification — "write" or "destructive" —
 		// so a prompt can say how much is being asked for.
 		Risk string `json:"risk,omitempty"`
+		// AllChanges says approving AllChanges would cover this call.
+		AllChanges bool `json:"allChanges,omitempty"`
 	}
 
 	DecisionInfo struct {
@@ -423,4 +428,9 @@ func (r *runtime) SetRunAccess(a RunAccess) {
 const (
 	StatusComplete         = "complete"
 	StatusAwaitingApproval = "awaiting_approval"
+
+	// AllChanges, among a request's ApprovedTools, approves every tool that
+	// deletes nothing, TAQ and workflow tools aside. It is no tool's name: a
+	// "*" is in none.
+	AllChanges = "*changes"
 )

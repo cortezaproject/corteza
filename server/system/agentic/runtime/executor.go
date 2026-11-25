@@ -138,7 +138,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// back to telling the agent in words.
 	resume := req.Input == "" && len(req.ApprovedTools) > 0 && len(waitingCalls(conversation.Messages)) > 0
 	if req.Input == "" && len(req.ApprovedTools) > 0 && !resume {
-		req.Input = "I approved " + strings.Join(req.ApprovedTools, ", ") + ". Go ahead."
+		req.Input = "I approved " + strings.Join(approvalNames(req.ApprovedTools), ", ") + ". Go ahead."
 	}
 
 	tc := newTraceCtx(ctx, agent.ID, conversation.ID)
@@ -1286,7 +1286,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		// come back with an answer, and stalling it produces no output and no
 		// error. Saying which setting would let it run makes the refusal fixable.
 		if decision.Allowed && decision.Permission == policy.PermissionAsk &&
-			unattended && !approved[call.Name] {
+			unattended && !r.approves(approved, call.Name) {
 			decision = policy.Decision{
 				Allowed: false,
 				Reason: fmt.Sprintf(
@@ -1401,7 +1401,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		// A tool the operator marked "ask" runs only once the user has said so.
 		// Stopping here rather than refusing is the whole point: the run is
 		// resumable, and the caller re-sends with the tool approved.
-		if decision.Permission == policy.PermissionAsk && !approved[call.Name] {
+		if decision.Permission == policy.PermissionAsk && !r.approves(approved, call.Name) {
 			r.record().ToolHeld(ctx, agent, call.Name, r.toolRisk(call.Name))
 			r.emitEvent(observability.AgentEvent{
 				ID:             sid(),
@@ -1434,6 +1434,8 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				Title: toolset.title(call.Name),
 				Args:  r.approvalArgs(ctx, decision.SanitizedArgs),
 				Risk:  r.toolRisk(call.Name),
+
+				AllChanges: r.approves(map[string]bool{AllChanges: true}, call.Name),
 			}
 		}
 
@@ -1642,6 +1644,35 @@ func approvedSet(names []string) map[string]bool {
 	out := make(map[string]bool, len(names))
 	for _, n := range names {
 		out[n] = true
+	}
+	return out
+}
+
+// approves says whether the person approved a call to tool name: by its
+// name, or through AllChanges when it reads or writes and deletes nothing. A TAQ or
+// workflow tool is never covered by AllChanges: what it does is its own
+// configuration's, deletes included.
+func (r *runtime) approves(approved map[string]bool, name string) bool {
+	if approved[name] {
+		return true
+	}
+	if !approved[AllChanges] {
+		return false
+	}
+	if _, minted := types.ParseAgentMintedTool(name); minted {
+		return false
+	}
+	return r.toolRisk(name) != "destructive"
+}
+
+// approvalNames are approved tools as the agent is told them.
+func approvalNames(approved []string) []string {
+	out := make([]string, len(approved))
+	for i, n := range approved {
+		if n == AllChanges {
+			n = "all changes that delete nothing"
+		}
+		out[i] = n
 	}
 	return out
 }
