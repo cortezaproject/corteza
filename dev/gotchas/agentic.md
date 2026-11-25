@@ -131,3 +131,11 @@ The assistant is given the room's earlier messages (`messaging.assistant.context
 ## An agent's offer is read in three places, and the webapp drops keys it does not know
 
 Who sees an agent in Home's Ask and the Assistant is `meta.offer` (`everyone`, `roles`, `users`, and `notIn`, the places it is left out of), generated from `server/system/agent.cue`. The webapp reads it through lib/js's `Agent` (`lib/js/src/system/types/agent.ts`), whose constructor rebuilds `offer` from the keys it names: a key added to the cue alone round-trips through the API and is gone in the agent editor, which then saves without it. Add it there too. Which agent a place starts with is not on the agent: it is the instance's `assistant.home` / `assistant.chat`, which the shell hands to the agent chat store (`setPlaces`) at boot, so a change on Admin › Assistant shows after a reload. Home and the top bar's assistant button both read the agent list on boot, so a menu built from it (Home's agent chip) redraws once; an e2e pick from it retries until it lands (`assistant-settings.spec.ts`).
+
+## A big tool result is cut for the model, whole for people
+
+The model reads at most a 32nd of its context window of one tool result, never under 32 KiB (`resultLimitFor`; about 125 KB on a 1M-window Claude). Over that, the result's longest list keeps its first whole items, `nextPageCursor` is dropped (it would page past what was left out) and a `[PARTIAL DATA: … returned N items; only the first K are below …]` note leads; a result with no list is cut on a whole character. The run's `toolCalls` keep the full result. A skill attached to that result comes after the cut, so the stored text can exceed the limit.
+
+## MCP answers an unknown tool name as a failed call
+
+Over `/api/mcp` a call to a name the server lacks never reaches mcp-go's "tool not found": a before-call hook runs an old name (`ToolAliases`) as its current tool and sends any other name to the unlisted `_unknown_tool`, which answers `{"error":{"code":"unknown_tool", …"did you mean"…}}`. `dev/agent/mcp.py` shows it as `TOOL ERROR`, not an rpc error.
