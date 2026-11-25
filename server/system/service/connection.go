@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
+	"maps"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -318,24 +320,34 @@ func (svc *connection) beforeDelete(ctx context.Context, res *types.Connection) 
 	return nil
 }
 
-// permittingProjects names the projects whose live version, or newest one
-// when none is live, permits the connector.
+// permittingProjects names, once each, the projects whose live version or
+// newest version permits the connector.
 func (svc *connection) permittingProjects(ctx context.Context, connectionID uint64) ([]string, error) {
-	pp, _, err := store.SearchProjects(ctx, svc.store, types.ProjectFilter{LiveOrHead: true, Deleted: filter.StateExcluded})
+	live, _, err := store.SearchProjects(ctx, svc.store, types.ProjectFilter{LiveOrHead: true, Deleted: filter.StateExcluded})
+	if err != nil {
+		return nil, err
+	}
+	heads, _, err := store.SearchProjects(ctx, svc.store, types.ProjectFilter{HeadsOnly: true, Deleted: filter.StateExcluded})
 	if err != nil {
 		return nil, err
 	}
 
-	var names []string
-	for _, p := range pp {
-		if permittedConnectors(p)[connectionID] != nil {
-			name := p.Meta.Short
-			if name == "" {
-				name = p.Handle
-			}
-			names = append(names, name)
+	byChain := map[uint64]string{}
+	for _, p := range append(live, heads...) {
+		if permittedConnectors(p)[connectionID] == nil {
+			continue
 		}
+		if _, ok := byChain[p.RootProjectID()]; ok {
+			continue
+		}
+		name := p.Meta.Short
+		if name == "" {
+			name = p.Handle
+		}
+		byChain[p.RootProjectID()] = name
 	}
+
+	names := slices.Collect(maps.Values(byChain))
 	sort.Strings(names)
 	return names, nil
 }
