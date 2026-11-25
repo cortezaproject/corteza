@@ -106,6 +106,8 @@ type toolSet struct {
 	loaded   map[string]bool
 	native   bool
 	active   bool
+	// resultLimit is the most of one tool result the model reads, in bytes.
+	resultLimit int
 }
 
 // planTools decides which of tools are callable up front, given the model's
@@ -115,7 +117,7 @@ func planTools(tools []Tool, caps Capabilities, history []types.AiConversationMe
 	sorted := append([]Tool(nil), tools...)
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
 
-	ts := &toolSet{all: make(map[string]Tool, len(sorted)), loaded: map[string]bool{}}
+	ts := &toolSet{all: make(map[string]Tool, len(sorted)), loaded: map[string]bool{}, resultLimit: resultLimitFor(caps.ContextWindow)}
 	for _, t := range sorted {
 		if _, dup := ts.all[t.Name]; dup {
 			continue

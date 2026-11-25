@@ -1513,17 +1513,17 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			Details:        map[string]any{"tool": call.Name, "durationMs": duration},
 		})
 
-		resultData, _ := json.Marshal(sanitizeToolResult(result))
+		sanitized := sanitizeToolResult(result)
+		resultData, _ := json.Marshal(sanitized)
 
-		// Annotate empty or truncated results so the LLM cannot treat silence as
-		// an invitation to fabricate. This runs on the success path only; error
-		// results are handled below.
+		// An empty result says so, so the model cannot treat silence as an
+		// invitation to fabricate; one too big for the conversation is cut and
+		// says what was left out. Success path only; errors are handled below.
 		if execErr == nil {
-			if annotation := annotateToolResult(result, call.Name, resultData); annotation != "" {
-				if len(resultData) > maxToolResultBytes {
-					resultData = resultData[:maxToolResultBytes]
-				}
+			if annotation := annotateToolResult(result, call.Name); annotation != "" {
 				resultData = []byte(annotation + "\n" + string(resultData))
+			} else if len(resultData) > toolset.resultBytes() {
+				resultData = []byte(fitToolResult(sanitized, resultData, call.Name, toolset.resultBytes(), toolset.takesLimit(call.Name)))
 			}
 		}
 
@@ -1777,15 +1777,9 @@ func sanitizeToolResult(v any) any {
 	}
 }
 
-// maxToolResultBytes is the size limit for a serialized tool result before it
-// is truncated and annotated as partial data.
-const maxToolResultBytes = 32 * 1024 // 32 KiB
-
 // annotateToolResult returns a structured annotation prefix when a tool result
-// is empty (so the LLM cannot fill gaps) or when the serialized payload exceeds
-// maxToolResultBytes (so the LLM doesn't treat a partial dataset as complete).
-// Returns "" when no annotation is needed.
-func annotateToolResult(result any, toolName string, serialized []byte) string {
+// is empty, so the LLM does not fill the gap; "" when it is not.
+func annotateToolResult(result any, toolName string) string {
 	if result == nil {
 		return fmt.Sprintf(`[NO DATA: Tool %q returned no results. No matching data exists.]`, toolName)
 	}
@@ -1802,10 +1796,6 @@ func annotateToolResult(result any, toolName string, serialized []byte) string {
 		if v == "" || v == "null" || v == "[]" || v == "{}" {
 			return fmt.Sprintf(`[NO DATA: Tool %q returned no results. No matching data exists.]`, toolName)
 		}
-	}
-	if len(serialized) > maxToolResultBytes {
-		return fmt.Sprintf(`[PARTIAL DATA: Tool %q result was truncated to %d bytes. The response is incomplete.]`,
-			toolName, maxToolResultBytes)
 	}
 	return ""
 }
