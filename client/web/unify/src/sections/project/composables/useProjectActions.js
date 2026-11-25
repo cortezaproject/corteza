@@ -62,9 +62,9 @@ export function useProjectActions() {
 
   // Deletes the draft, or the project when it is its only version, once
   // confirmed. `onDeleted` gets the version that opens next, or null when the
-  // project went.
-  const deleteVersion = (p, onDeleted = () => {}) => {
-    const deletes = deletesOf(p)
+  // project went. `deletes` is what the delete takes, when known otherwise
+  // than from the chain's listed versions.
+  const deleteVersion = (p, onDeleted = () => {}, deletes = deletesOf(p)) => {
     if (!p || !deletes) return
     const whole = deletes === 'project'
     const label = versionLabel(p)

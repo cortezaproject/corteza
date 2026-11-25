@@ -833,6 +833,7 @@ console:
       status: Status
       members: Members
       updated: Updated
+      actions: Actions
     showing: 'Showing {count} project | Showing {count} projects'
     empty: No project matches this scope. Start a new one, or widen the scope.
     emptyCannotCreate: No project matches this scope. Widen the scope to see more.
@@ -898,7 +899,6 @@ console:
       labels: '{count} label | {count} labels'
   card:
     actions: More options for {name}
-    withDraft: '{version} · {draft} in draft'
     draftInProgress: '{draft} in draft'
     members: '0 members | 1 member | {count} members'
     updated: Updated {when}

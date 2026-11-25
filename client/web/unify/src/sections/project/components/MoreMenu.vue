@@ -8,14 +8,13 @@
       severity="secondary"
       size="small"
       :text="card"
-      :loading="preparing"
       :class="card ? '' : 'more-menu whitespace-nowrap'"
       aria-haspopup="true"
       :aria-expanded="open ? 'true' : 'false'"
       :aria-controls="`${testId}-menu`"
       :aria-label="buttonLabel"
       :data-test-id="testId"
-      @click="toggle"
+      @click="menu.toggle($event)"
     />
     <Menu
       :id="`${testId}-menu`"
@@ -52,13 +51,11 @@ import { useI18n } from 'vue-i18n'
 // separated by rules. A pick is emitted by the item's key; nothing shows
 // while every group is empty. The topbar's sits after the version picker in
 // its fill; a `card` one is a text button in a register card's corner.
-// `prepare` runs before the menu opens, to load what its groups read.
 const props = defineProps({
   groups: { type: Array, required: true },
   testId: { type: String, default: 'topbar-more' },
   card: { type: Boolean, default: false },
   label: { type: String, default: '' },
-  prepare: { type: Function, default: null },
 })
 
 const emit = defineEmits(['select'])
@@ -66,21 +63,8 @@ const emit = defineEmits(['select'])
 const { t } = useI18n()
 const menu = ref(null)
 const open = ref(false)
-const preparing = ref(false)
 
 const buttonLabel = computed(() => props.label || t('project.console.topbar.more'))
-
-const toggle = async event => {
-  if (open.value || !props.prepare) return menu.value?.toggle(event)
-  const target = event.currentTarget
-  preparing.value = true
-  try {
-    await props.prepare()
-  } finally {
-    preparing.value = false
-  }
-  menu.value?.show(event, target)
-}
 
 const labelOf = item => {
   if (item.key === 'export') return t('project.console.version.export', { version: item.version })

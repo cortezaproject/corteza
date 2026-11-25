@@ -917,6 +917,7 @@ export const useConsoleStore = defineStore('project-console', () => {
         liveOrHead: true,
         incMembers: true,
         incLastAction: true,
+        incViewer: true,
         limit: 500,
         sort: 'createdAt DESC',
       }),

@@ -90,13 +90,17 @@ test.describe.serial('Setup › Project Summary', () => {
     await removeProject(api, liveID, userIDs)
   })
 
-  test('the landing shows the live version, its draft and no Edit', async ({ page }) => {
+  test('the landing shows the live version, its draft on the List view and no Edit', async ({
+    page,
+  }) => {
     await page.goto('/projects')
     await expect(card(page)).toBeVisible({ timeout: 30000 })
     await expect(card(page)).toContainText(V1)
     await expect(card(page)).toContainText('Live v1')
-    await expect(card(page)).toContainText('v1 · v2 in draft')
+    await expect(card(page)).not.toContainText('in draft')
     await expect(page.locator('[data-test-id^="project-edit-"]')).toHaveCount(0)
+    await byTestId(page, 'landing-view-list').click()
+    await expect(byTestId(page, `project-draft-${liveID}`)).toHaveText('v2 in draft')
   })
 
   test('a version edits only itself', async ({ page }) => {
@@ -116,6 +120,7 @@ test.describe.serial('Setup › Project Summary', () => {
     await page.goto('/projects')
     await expect(card(page)).toContainText(V1)
     await expect(card(page)).not.toContainText(`${V1} v2`)
+    await expect(card(page)).not.toContainText('Procurement · ERP')
 
     // The live version reads only: the version's lock, no Save, no rights notice.
     await open(page, liveID)

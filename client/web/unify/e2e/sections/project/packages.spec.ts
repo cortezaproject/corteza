@@ -174,13 +174,13 @@ test.describe.serial('Project packages', () => {
     expect(draft.parentRevisionID).toBe(targetID)
     expect(await policyTitles(api, id)).toEqual([POLICY])
 
-    // The live version is as it was, and the landing shows its draft.
+    // The live version is as it was, and the landing's List view shows its draft.
     const live = await api.system('projectRead', { projectID: targetID })
     expect(live.status).toBe('active')
     expect(await policyTitles(api, targetID)).toEqual([])
     await page.goto('/projects')
-    await expect(byTestId(page, `project-card-${targetID}`)).toContainText('v1 · v2 in draft', {
-      timeout: 30000,
-    })
+    await expect(byTestId(page, `project-card-${targetID}`)).toBeVisible({ timeout: 30000 })
+    await byTestId(page, 'landing-view-list').click()
+    await expect(byTestId(page, `project-draft-${targetID}`)).toHaveText('v2 in draft')
   })
 })

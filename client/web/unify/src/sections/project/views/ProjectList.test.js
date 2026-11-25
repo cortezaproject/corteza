@@ -84,21 +84,32 @@ describe('ProjectList', () => {
     expect(shownIDs(w, 'project-card-')).toEqual(['project-card-1', 'project-card-2'])
   })
 
-  // A live card names the draft being worked on beside it; a draft does not.
-  it('names the draft in progress of a live project on its card and its row', async () => {
+  // A card says its version only through its status pill and shows the
+  // project's domain under its name; the List view names the draft in progress.
+  it('shows the domain under a card title, and the draft in progress only on its row', async () => {
     api.projectList = vi.fn(({ headsOnly }) =>
       Promise.resolve({
         set: headsOnly
           ? [project('11', 'Alpha', { rootProjectID: '10', revision: 1 }), project('2', 'Bravo')]
-          : [project('10', 'Alpha', { status: 'active' }), project('2', 'Bravo')],
+          : [
+              project('10', 'Alpha', {
+                status: 'active',
+                meta: { description: 'A', domain: 'Procurement · ERP' },
+              }),
+              project('2', 'Bravo'),
+            ],
       }),
     )
     const w = mountList(api)
     await flushPromises()
 
+    const alpha = w.find('[data-test-id="project-card-10"]')
+    expect(alpha.find('[data-entity-part="subtitle"]').text()).toBe('Procurement · ERP')
     // Messages render as their keys here.
-    expect(w.find('[data-test-id="project-card-10"]').text()).toContain('card.withDraft')
-    expect(w.find('[data-test-id="project-card-2"]').text()).not.toContain('withDraft')
+    expect(alpha.text()).not.toContain('draft')
+    expect(w.find('[data-test-id="project-card-2"] [data-entity-part="subtitle"]').exists()).toBe(
+      false,
+    )
 
     window.localStorage.setItem('project.console.views', JSON.stringify({ landing: 'list' }))
     const list = mountList(api)
@@ -122,33 +133,68 @@ describe('ProjectList', () => {
     expect(row.find('[data-entity-part="subtitle"]').exists()).toBe(false)
   })
 
-  // The card's ⋮ is the top bar's More options for the version shown; it
-  // lists the chain and its roles first, since Delete and the logs read them.
-  it("opens a card's menu with what the viewer may do to the version shown", async () => {
+  // The ⋮ is the top bar's More options for the version shown, built from
+  // what the list says the viewer may do (incViewer): nothing is fetched on
+  // click, on the card or on the List view row.
+  it('opens the menu from what the list says, on a card and on a row', async () => {
     api.projectList = vi.fn().mockResolvedValue({
-      set: [project('5', 'Echo', { canDeleteProject: true })],
+      set: [
+        project('5', 'Echo', {
+          viewer: { deletes: 'project', readsAll: false, reads: ['manage.eventLog'] },
+        }),
+        project('6', 'Foxtrot', { viewer: { deletes: '', readsAll: true, reads: [] } }),
+      ],
     })
-    api.projectListRevisions = vi.fn().mockResolvedValue({
-      set: [project('5', 'Echo', { canDeleteProject: true })],
-    })
-    api.projectListRoles = vi.fn().mockResolvedValue({ set: [] })
+    api.projectListRevisions = vi.fn()
+    api.projectListRoles = vi.fn()
     const w = mountList(api)
     await flushPromises()
+    expect(api.projectList).toHaveBeenCalledWith(expect.objectContaining({ incViewer: true }))
+
+    const itemsOf = id =>
+      [...document.body.querySelectorAll(`[data-test-id^="project-menu-${id}-"]`)].map(e =>
+        e.getAttribute('data-test-id'),
+      )
 
     await w.find('[data-test-id="project-menu-5"]').trigger('click')
     await flushPromises()
-    expect(api.projectListRevisions).toHaveBeenCalledWith({ projectID: '5' })
-    expect(api.projectListRoles).toHaveBeenCalledWith({ projectID: '5' })
-    const items = [...document.body.querySelectorAll('[data-test-id^="project-menu-5-"]')].map(e =>
-      e.getAttribute('data-test-id'),
-    )
-    expect(items).toEqual([
+    expect(itemsOf(5)).toEqual([
       'project-menu-5-export',
       'project-menu-5-changelog',
       'project-menu-5-eventLog',
       'project-menu-5-delete',
     ])
     expect(w.emitted()).not.toHaveProperty('open')
+    w.unmount()
+
+    window.localStorage.setItem('project.console.views', JSON.stringify({ landing: 'list' }))
+    const list = mountList(api)
+    await flushPromises()
+    await list.find('[data-test-id="project-menu-6"]').trigger('click')
+    await flushPromises()
+    expect(itemsOf(6)).toEqual([
+      'project-menu-6-export',
+      'project-menu-6-changelog',
+      'project-menu-6-eventLog',
+    ])
+    expect(api.projectListRevisions).not.toHaveBeenCalled()
+    expect(api.projectListRoles).not.toHaveBeenCalled()
+    list.unmount()
+  })
+
+  it("shows a member's menu only the logs their roles read", async () => {
+    api.projectList = vi.fn().mockResolvedValue({
+      set: [project('7', 'Golf', { viewer: { deletes: '', readsAll: false, reads: [] } })],
+    })
+    const w = mountList(api)
+    await flushPromises()
+    await w.find('[data-test-id="project-menu-7"]').trigger('click')
+    await flushPromises()
+    const items = [...document.body.querySelectorAll('[data-test-id^="project-menu-7-"]')].map(e =>
+      e.getAttribute('data-test-id'),
+    )
+    // The change log is always read; the event log is a Manage section.
+    expect(items).toEqual(['project-menu-7-export', 'project-menu-7-changelog'])
     w.unmount()
   })
 
@@ -225,7 +271,8 @@ describe('ProjectList', () => {
       const w = mountList(api)
       await flushPromises()
 
-      expect(headers(w)).toHaveLength(4)
+      // Project, Status, Members, Updated and the ⋮ menu.
+      expect(headers(w)).toHaveLength(5)
       expect(w.find('[data-test-id="project-table"] [data-table-part="skeleton"]').exists()).toBe(
         true,
       )
@@ -256,7 +303,8 @@ describe('ProjectList', () => {
       const w = mountList(api)
       await flushPromises()
 
-      expect(headers(w)).toHaveLength(4)
+      // Project, Status, Members, Updated and the ⋮ menu.
+      expect(headers(w)).toHaveLength(5)
       const empty = w.find('[data-test-id="project-table"] [data-test-id="landing-empty"]')
       expect(empty.exists()).toBe(true)
       expect(empty.find('[data-test-id="landing-empty-add"]').exists()).toBe(true)

@@ -159,6 +159,16 @@
                   </span>
                 </template>
               </Column>
+              <Column class="w-px">
+                <template #header>
+                  <span class="sr-only">{{ $t('project.console.landing.columns.actions') }}</span>
+                </template>
+                <template #body="{ data: p }">
+                  <span class="flex justify-end" @click.stop @keydown.stop>
+                    <ProjectMenu :project="p" @select="openLog" />
+                  </span>
+                </template>
+              </Column>
               <template #empty>
                 <CTableSkeleton v-if="pending" />
                 <CEmptyState v-else bare data-test-id="landing-empty">
@@ -211,7 +221,6 @@
               :project="p"
               :members="store.membersFor(p)"
               :last-action="store.lastActionOf(p)"
-              :draft="store.draftFor(p)"
               @open="openProject"
               @select="openLog"
             />
@@ -273,6 +282,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PaneHeader from '../components/PaneHeader.vue'
 import ProjectCard from '../components/ProjectCard.vue'
+import ProjectMenu from '../components/ProjectMenu.vue'
 import InstallPackageDialog from '../components/packages/InstallPackageDialog.vue'
 import RegisterToolbar from '../components/shared/RegisterToolbar.vue'
 import SectionLead from '../components/shared/SectionLead.vue'
