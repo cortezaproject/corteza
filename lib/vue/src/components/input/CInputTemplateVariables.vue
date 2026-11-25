@@ -13,15 +13,29 @@
       @toggle-row-reference="$emit('toggleRowReference', $event)"
     />
 
-    <p v-for="name in listNames" :key="name" class="text-description m-0">
-      {{ t('builder.templateVariables.listNote', { name }) }}
-    </p>
+    <CFormGroup
+      v-for="name in listNames"
+      :key="name"
+      :description="
+        t('builder.templateVariables.listNote', {
+          fields: detected.lists[name].join(', ') || '—',
+        })
+      "
+      class="min-w-0"
+    >
+      <template #label>
+        <span class="font-mono normal-case tracking-normal whitespace-normal break-words">
+          {{ name }}
+        </span>
+      </template>
+    </CFormGroup>
   </div>
 </template>
 
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CFormGroup from './CFormGroup.vue'
 import CInputTaqInputMap from './CInputTaqInputMap.vue'
 import { loadIncludes, templateVariables, withoutServerFilled } from './templateVariables'
 

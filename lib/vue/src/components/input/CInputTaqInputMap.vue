@@ -1,15 +1,25 @@
 <template>
   <div class="flex flex-col gap-3">
-    <div v-for="(row, index) in rows" :key="row.field" class="flex flex-col gap-1">
-      <label class="text-sm font-medium font-mono whitespace-normal break-words">
-        {{ row.label || row.field }}
-      </label>
+    <CFormGroup
+      v-for="(row, index) in rows"
+      :key="row.field"
+      :label="row.label || ''"
+      :input-id="`${uid}-${row.field}`"
+      class="min-w-0"
+    >
+      <!-- A row without a label is a variable path, shown as written -->
+      <template v-if="!row.label" #label>
+        <span class="font-mono normal-case tracking-normal whitespace-normal break-words">
+          {{ row.field }}
+        </span>
+      </template>
 
       <!-- Reference chip mode -->
       <div v-if="row.ref" class="flex items-center gap-1">
         <IconField class="flex-1">
           <InputIcon class="pi pi-link" />
           <InputText
+            :id="`${uid}-${row.field}`"
             :model-value="row.ref.source"
             :disabled="disabled"
             class="w-full"
@@ -33,6 +43,7 @@
       <div v-else class="flex items-center gap-1">
         <Select
           v-if="row.options"
+          :input-id="`${uid}-${row.field}`"
           :model-value="row.value"
           :options="row.options"
           option-label="label"
@@ -46,6 +57,7 @@
         />
         <InputText
           v-else
+          :id="`${uid}-${row.field}`"
           :model-value="row.value"
           :placeholder="row.placeholder"
           :disabled="disabled"
@@ -63,22 +75,24 @@
           @click.stop="toggleRowReference(row)"
         />
       </div>
-    </div>
+    </CFormGroup>
   </div>
 </template>
 
 <script setup>
-import { inject, ref, watch } from 'vue'
+import { inject, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Button from 'primevue/button'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
+import CFormGroup from './CFormGroup.vue'
 
 defineOptions({ inheritAttrs: false })
 
 const { t } = useI18n()
+const uid = useId()
 
 const props = defineProps({
   modelValue: {

@@ -309,10 +309,12 @@ referencePanel:
   title: Step Results
   whole: (whole)
 renderOptions:
-  contentScale: Content scale (e.g. 1.0)
+  contentScale: Content scale
+  contentScaleExample: e.g. 1.0
   documentSize: Document size
   landscape: Landscape
-  margin: Margin (e.g. 0.3in)
+  margin: Margin
+  marginExample: e.g. 0.3in
   orientation: Orientation
   portrait: Portrait
   value: Value
@@ -415,7 +417,7 @@ sheetRow:
   pickSheet: Pick a spreadsheet and tab to load its columns.
   removeColumn: Remove this column
 templateVariables:
-  listNote: '{name} is a list — set it on the rendered record or in an earlier step.'
+  listNote: 'A list; each item has: {fields}. Set it on the rendered record or in an earlier step.'
   none: Select a template to load its variables, or it uses none.
 timezone:
   pick: Select a time zone

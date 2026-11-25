@@ -110,12 +110,12 @@ const fields = computed(() => [
   {
     field: 'margin',
     label: t('builder.renderOptions.margin'),
-    placeholder: t('builder.renderOptions.value'),
+    placeholder: t('builder.renderOptions.marginExample'),
   },
   {
     field: 'contentScale',
     label: t('builder.renderOptions.contentScale'),
-    placeholder: t('builder.renderOptions.value'),
+    placeholder: t('builder.renderOptions.contentScaleExample'),
   },
 ])
 </script>
