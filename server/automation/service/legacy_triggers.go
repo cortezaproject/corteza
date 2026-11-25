@@ -23,15 +23,61 @@ func recordConstraints() []types.ConstructTriggerConstraint {
 	}
 }
 
-func recordProperties() []types.ConstructTriggerProperty {
-	return []types.ConstructTriggerProperty{
-		{Name: "record", Type: "ComposeRecord"},
-		{Name: "oldRecord", Type: "ComposeRecord"},
-		{Name: "module", Type: "ComposeModule"},
-		{Name: "namespace", Type: "ComposeNamespace"},
-		{Name: "recordValueErrors", Type: "ComposeRecordValueErrorSet"},
-		{Name: "selected", Type: ""},
+func triggerProperty(name, typ, short, desc string) types.ConstructTriggerProperty {
+	return types.ConstructTriggerProperty{
+		Name: name,
+		Type: typ,
+		Meta: types.ConstructTriggerPropertyMeta{Short: short, Description: desc},
 	}
+}
+
+// recordProperties are what a record event hands the run (compose/service/record.go):
+// create sends the record, update the record and its values before the change,
+// and delete and undelete send their record as oldRecord, with record empty.
+// Value errors come only with create and update.
+func recordProperties(action string, before bool) []types.ConstructTriggerProperty {
+	var pp []types.ConstructTriggerProperty
+
+	switch action {
+	case "create":
+		desc := "The record that was just created"
+		if before {
+			desc = "The record as it is about to be saved"
+		}
+		pp = append(pp, triggerProperty("record", "ComposeRecord", "Created record", desc))
+	case "update":
+		desc := "The record with the changes saved"
+		if before {
+			desc = "The record with the changes about to be saved"
+		}
+		pp = append(pp,
+			triggerProperty("record", "ComposeRecord", "Updated record", desc),
+			triggerProperty("oldRecord", "ComposeRecord", "Record before the update", "The record's values before the change"),
+		)
+	case "delete":
+		desc := "The record that was deleted"
+		if before {
+			desc = "The record about to be deleted"
+		}
+		pp = append(pp, triggerProperty("oldRecord", "ComposeRecord", "Deleted record", desc))
+	case "undelete":
+		desc := "The record that was restored"
+		if before {
+			desc = "The record about to be restored"
+		}
+		pp = append(pp, triggerProperty("oldRecord", "ComposeRecord", "Restored record", desc))
+	}
+
+	pp = append(pp,
+		triggerProperty("module", "ComposeModule", "Module", "The module the record belongs to"),
+		triggerProperty("namespace", "ComposeNamespace", "Namespace", "The namespace the module is in"),
+	)
+
+	if action == "create" || action == "update" {
+		pp = append(pp, triggerProperty("recordValueErrors", "ComposeRecordValueErrorSet", "Value errors", "The field values that failed validation"))
+	}
+
+	return pp
 }
 
 // manualProperties are what a page's automation button puts in scope: the
@@ -142,11 +188,31 @@ func userConstraints() []types.ConstructTriggerConstraint {
 	}
 }
 
-func userProperties() []types.ConstructTriggerProperty {
-	return []types.ConstructTriggerProperty{
-		{Name: "user", Type: "User"},
-		{Name: "oldUser", Type: "User"},
+// userProperties are what a user event hands the run (system/service/user.go):
+// create sends the user, update and suspend the user and its values before the
+// change, and delete sends its user as oldUser, with user empty.
+func userProperties(action string) []types.ConstructTriggerProperty {
+	switch action {
+	case "create":
+		return []types.ConstructTriggerProperty{
+			triggerProperty("user", "User", "Created user", "The user account that was created"),
+		}
+	case "update":
+		return []types.ConstructTriggerProperty{
+			triggerProperty("user", "User", "Updated user", "The user account with the changes saved"),
+			triggerProperty("oldUser", "User", "User before the update", "The user account's values before the change"),
+		}
+	case "suspend":
+		return []types.ConstructTriggerProperty{
+			triggerProperty("user", "User", "Suspended user", "The user account that is suspended"),
+			triggerProperty("oldUser", "User", "User before the suspension", "The user account's values before it was suspended"),
+		}
+	case "delete":
+		return []types.ConstructTriggerProperty{
+			triggerProperty("oldUser", "User", "Deleted user", "The user account that was deleted"),
+		}
 	}
+	return nil
 }
 
 func userSegments() []types.ConstructSegment {
@@ -280,7 +346,7 @@ func init() {
 				Description: "Triggered before record is created",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "plus"},
 			},
-			Properties:  recordProperties(),
+			Properties:  recordProperties("create", true),
 			Segments:    recordSegments(),
 			Constraints: recordConstraints(),
 		},
@@ -293,7 +359,7 @@ func init() {
 				Description: "Triggered after record is created",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "plus"},
 			},
-			Properties:  recordProperties(),
+			Properties:  recordProperties("create", false),
 			Segments:    recordSegments(),
 			Constraints: recordConstraints(),
 		},
@@ -306,7 +372,7 @@ func init() {
 				Description: "Triggered before record is updated",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "pencil"},
 			},
-			Properties:  recordProperties(),
+			Properties:  recordProperties("update", true),
 			Segments:    recordSegments(),
 			Constraints: recordConstraints(),
 		},
@@ -319,7 +385,7 @@ func init() {
 				Description: "Triggered after record is updated",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "pencil"},
 			},
-			Properties:  recordProperties(),
+			Properties:  recordProperties("update", false),
 			Segments:    recordSegments(),
 			Constraints: recordConstraints(),
 		},
@@ -332,7 +398,7 @@ func init() {
 				Description: "Triggered before record is deleted",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "trash"},
 			},
-			Properties:  recordProperties(),
+			Properties:  recordProperties("delete", true),
 			Segments:    recordSegments(),
 			Constraints: recordConstraints(),
 		},
@@ -345,7 +411,7 @@ func init() {
 				Description: "Triggered after record is deleted",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "trash"},
 			},
-			Properties:  recordProperties(),
+			Properties:  recordProperties("delete", false),
 			Segments:    recordSegments(),
 			Constraints: recordConstraints(),
 		},
@@ -358,7 +424,7 @@ func init() {
 				Description: "Triggered before record is undeleted",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "undo"},
 			},
-			Properties:  recordProperties(),
+			Properties:  recordProperties("undelete", true),
 			Segments:    recordSegments(),
 			Constraints: recordConstraints(),
 		},
@@ -371,7 +437,7 @@ func init() {
 				Description: "Triggered after record is undeleted",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "undo"},
 			},
-			Properties:  recordProperties(),
+			Properties:  recordProperties("undelete", false),
 			Segments:    recordSegments(),
 			Constraints: recordConstraints(),
 		},
@@ -384,7 +450,7 @@ func init() {
 				Description: "Triggered before user is created",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-plus"},
 			},
-			Properties:  userProperties(),
+			Properties:  userProperties("create"),
 			Segments:    userSegments(),
 			Constraints: userConstraints(),
 		},
@@ -397,7 +463,7 @@ func init() {
 				Description: "Triggered after user is created",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-plus"},
 			},
-			Properties:  userProperties(),
+			Properties:  userProperties("create"),
 			Segments:    userSegments(),
 			Constraints: userConstraints(),
 		},
@@ -410,7 +476,7 @@ func init() {
 				Description: "Triggered before user is updated",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-edit"},
 			},
-			Properties:  userProperties(),
+			Properties:  userProperties("update"),
 			Segments:    userSegments(),
 			Constraints: userConstraints(),
 		},
@@ -423,7 +489,7 @@ func init() {
 				Description: "Triggered after user is updated",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-edit"},
 			},
-			Properties:  userProperties(),
+			Properties:  userProperties("update"),
 			Segments:    userSegments(),
 			Constraints: userConstraints(),
 		},
@@ -436,7 +502,7 @@ func init() {
 				Description: "Triggered before user is deleted",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-minus"},
 			},
-			Properties:  userProperties(),
+			Properties:  userProperties("delete"),
 			Segments:    userSegments(),
 			Constraints: userConstraints(),
 		},
@@ -449,7 +515,7 @@ func init() {
 				Description: "Triggered after user is deleted",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-minus"},
 			},
-			Properties:  userProperties(),
+			Properties:  userProperties("delete"),
 			Segments:    userSegments(),
 			Constraints: userConstraints(),
 		},
@@ -462,7 +528,7 @@ func init() {
 				Description: "Triggered before user is suspended",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "ban"},
 			},
-			Properties:  userProperties(),
+			Properties:  userProperties("suspend"),
 			Segments:    userSegments(),
 			Constraints: userConstraints(),
 		},
@@ -475,7 +541,7 @@ func init() {
 				Description: "Triggered after user is suspended",
 				Icon:        &types.NgAutomationIcon{Type: "name", Value: "ban"},
 			},
-			Properties:  userProperties(),
+			Properties:  userProperties("suspend"),
 			Segments:    userSegments(),
 			Constraints: userConstraints(),
 		},

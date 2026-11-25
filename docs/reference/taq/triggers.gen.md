@@ -93,14 +93,12 @@ Triggered after record is created.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `record` | `ComposeRecord` |
-| `oldRecord` | `ComposeRecord` |
-| `module` | `ComposeModule` |
-| `namespace` | `ComposeNamespace` |
-| `recordValueErrors` | `ComposeRecordValueErrorSet` |
-| `selected` | Any |
+| Value | Type | Description |
+| --- | --- | --- |
+| `record` | `ComposeRecord` | The record that was just created |
+| `module` | `ComposeModule` | The module the record belongs to |
+| `namespace` | `ComposeNamespace` | The namespace the module is in |
+| `recordValueErrors` | `ComposeRecordValueErrorSet` | The field values that failed validation |
 
 ### After Record Delete {#after-record-delete}
 
@@ -121,14 +119,11 @@ Triggered after record is deleted.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `record` | `ComposeRecord` |
-| `oldRecord` | `ComposeRecord` |
-| `module` | `ComposeModule` |
-| `namespace` | `ComposeNamespace` |
-| `recordValueErrors` | `ComposeRecordValueErrorSet` |
-| `selected` | Any |
+| Value | Type | Description |
+| --- | --- | --- |
+| `oldRecord` | `ComposeRecord` | The record that was deleted |
+| `module` | `ComposeModule` | The module the record belongs to |
+| `namespace` | `ComposeNamespace` | The namespace the module is in |
 
 ### After Record Undelete {#after-record-undelete}
 
@@ -149,14 +144,11 @@ Triggered after record is undeleted.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `record` | `ComposeRecord` |
-| `oldRecord` | `ComposeRecord` |
-| `module` | `ComposeModule` |
-| `namespace` | `ComposeNamespace` |
-| `recordValueErrors` | `ComposeRecordValueErrorSet` |
-| `selected` | Any |
+| Value | Type | Description |
+| --- | --- | --- |
+| `oldRecord` | `ComposeRecord` | The record that was restored |
+| `module` | `ComposeModule` | The module the record belongs to |
+| `namespace` | `ComposeNamespace` | The namespace the module is in |
 
 ### After Record Update {#after-record-update}
 
@@ -177,14 +169,13 @@ Triggered after record is updated.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `record` | `ComposeRecord` |
-| `oldRecord` | `ComposeRecord` |
-| `module` | `ComposeModule` |
-| `namespace` | `ComposeNamespace` |
-| `recordValueErrors` | `ComposeRecordValueErrorSet` |
-| `selected` | Any |
+| Value | Type | Description |
+| --- | --- | --- |
+| `record` | `ComposeRecord` | The record with the changes saved |
+| `oldRecord` | `ComposeRecord` | The record's values before the change |
+| `module` | `ComposeModule` | The module the record belongs to |
+| `namespace` | `ComposeNamespace` | The namespace the module is in |
+| `recordValueErrors` | `ComposeRecordValueErrorSet` | The field values that failed validation |
 
 ### Before Record Create {#before-record-create}
 
@@ -205,14 +196,12 @@ Triggered before record is created.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `record` | `ComposeRecord` |
-| `oldRecord` | `ComposeRecord` |
-| `module` | `ComposeModule` |
-| `namespace` | `ComposeNamespace` |
-| `recordValueErrors` | `ComposeRecordValueErrorSet` |
-| `selected` | Any |
+| Value | Type | Description |
+| --- | --- | --- |
+| `record` | `ComposeRecord` | The record as it is about to be saved |
+| `module` | `ComposeModule` | The module the record belongs to |
+| `namespace` | `ComposeNamespace` | The namespace the module is in |
+| `recordValueErrors` | `ComposeRecordValueErrorSet` | The field values that failed validation |
 
 ### Before Record Delete {#before-record-delete}
 
@@ -233,14 +222,11 @@ Triggered before record is deleted.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `record` | `ComposeRecord` |
-| `oldRecord` | `ComposeRecord` |
-| `module` | `ComposeModule` |
-| `namespace` | `ComposeNamespace` |
-| `recordValueErrors` | `ComposeRecordValueErrorSet` |
-| `selected` | Any |
+| Value | Type | Description |
+| --- | --- | --- |
+| `oldRecord` | `ComposeRecord` | The record about to be deleted |
+| `module` | `ComposeModule` | The module the record belongs to |
+| `namespace` | `ComposeNamespace` | The namespace the module is in |
 
 ### Before Record Undelete {#before-record-undelete}
 
@@ -261,14 +247,11 @@ Triggered before record is undeleted.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `record` | `ComposeRecord` |
-| `oldRecord` | `ComposeRecord` |
-| `module` | `ComposeModule` |
-| `namespace` | `ComposeNamespace` |
-| `recordValueErrors` | `ComposeRecordValueErrorSet` |
-| `selected` | Any |
+| Value | Type | Description |
+| --- | --- | --- |
+| `oldRecord` | `ComposeRecord` | The record about to be restored |
+| `module` | `ComposeModule` | The module the record belongs to |
+| `namespace` | `ComposeNamespace` | The namespace the module is in |
 
 ### Before Record Update {#before-record-update}
 
@@ -289,14 +272,13 @@ Triggered before record is updated.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `record` | `ComposeRecord` |
-| `oldRecord` | `ComposeRecord` |
-| `module` | `ComposeModule` |
-| `namespace` | `ComposeNamespace` |
-| `recordValueErrors` | `ComposeRecordValueErrorSet` |
-| `selected` | Any |
+| Value | Type | Description |
+| --- | --- | --- |
+| `record` | `ComposeRecord` | The record with the changes about to be saved |
+| `oldRecord` | `ComposeRecord` | The record's values before the change |
+| `module` | `ComposeModule` | The module the record belongs to |
+| `namespace` | `ComposeNamespace` | The namespace the module is in |
+| `recordValueErrors` | `ComposeRecordValueErrorSet` | The field values that failed validation |
 
 ## System
 
@@ -374,10 +356,9 @@ Triggered after user is created.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `user` | `User` |
-| `oldUser` | `User` |
+| Value | Type | Description |
+| --- | --- | --- |
+| `user` | `User` | The user account that was created |
 
 ### After User Delete {#after-user-delete}
 
@@ -391,10 +372,9 @@ Triggered after user is deleted.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `user` | `User` |
-| `oldUser` | `User` |
+| Value | Type | Description |
+| --- | --- | --- |
+| `oldUser` | `User` | The user account that was deleted |
 
 ### After User Suspend {#after-user-suspend}
 
@@ -408,10 +388,10 @@ Triggered after user is suspended.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `user` | `User` |
-| `oldUser` | `User` |
+| Value | Type | Description |
+| --- | --- | --- |
+| `user` | `User` | The user account that is suspended |
+| `oldUser` | `User` | The user account's values before it was suspended |
 
 ### After User Update {#after-user-update}
 
@@ -425,10 +405,10 @@ Triggered after user is updated.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `user` | `User` |
-| `oldUser` | `User` |
+| Value | Type | Description |
+| --- | --- | --- |
+| `user` | `User` | The user account with the changes saved |
+| `oldUser` | `User` | The user account's values before the change |
 
 ### Before User Create {#before-user-create}
 
@@ -442,10 +422,9 @@ Triggered before user is created.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `user` | `User` |
-| `oldUser` | `User` |
+| Value | Type | Description |
+| --- | --- | --- |
+| `user` | `User` | The user account that was created |
 
 ### Before User Delete {#before-user-delete}
 
@@ -459,10 +438,9 @@ Triggered before user is deleted.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `user` | `User` |
-| `oldUser` | `User` |
+| Value | Type | Description |
+| --- | --- | --- |
+| `oldUser` | `User` | The user account that was deleted |
 
 ### Before User Suspend {#before-user-suspend}
 
@@ -476,10 +454,10 @@ Triggered before user is suspended.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `user` | `User` |
-| `oldUser` | `User` |
+| Value | Type | Description |
+| --- | --- | --- |
+| `user` | `User` | The user account that is suspended |
+| `oldUser` | `User` | The user account's values before it was suspended |
 
 ### Before User Update {#before-user-update}
 
@@ -493,7 +471,7 @@ Triggered before user is updated.
 
 **Provides**
 
-| Value | Type |
-| --- | --- |
-| `user` | `User` |
-| `oldUser` | `User` |
+| Value | Type | Description |
+| --- | --- | --- |
+| `user` | `User` | The user account with the changes saved |
+| `oldUser` | `User` | The user account's values before the change |
