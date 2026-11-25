@@ -366,3 +366,7 @@ Only the `Artifact` tool's `delete` removes a claude.ai page; no script or API i
 ## A Go edit in a worktree restarts its server under a running e2e suite
 
 The worktree's `make watch` rebuilds and restarts the server on any Go change. A full `dev_e2e_run` already in flight then fails a dozen specs at once with `ERR_CONNECTION_REFUSED` or `Network Error` against the API port, none of them about the change. Keep Go files untouched while a full run goes, and before starting one, wait until the server process started after the newest Go source (`find server -name '*.go' -newer server/build/dev-bin` empty, `/healthcheck` answering).
+
+## `dev_ui_verify` can fail with a result in hand
+
+It may return `the browser driver produced no result (<nil>)` and still carry the whole run in the error text: every step `ok: true`, no console errors and a `screenshot` path that opens. Read that JSON and the screenshot before treating the check as failed; only a step with `ok: false`, or no screenshot, is a real failure.
