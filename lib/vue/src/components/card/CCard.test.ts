@@ -230,25 +230,60 @@ describe('CCard', () => {
     w.unmount()
   })
 
-  it('puts a menu at the top right, after the pills, as a div card whose menu clicks stay its own', async () => {
+  it('puts a menu at the top right as a div card whose menu clicks stay its own', async () => {
     const w = mount(CCard, {
       props: { title: 'Sales', clickable: true },
       slots: {
-        aside: () => h('span', { 'data-test-id': 'pill' }, 'Suspended'),
         menu: () => h('button', { 'data-test-id': 'menu' }, '⋮'),
       },
       attachTo: document.body,
     })
     expect(w.element.tagName).toBe('DIV')
     expect(w.attributes('role')).toBe('button')
-    const header = w.find('[data-test-id="pill"]').element.parentElement
-    expect(header?.lastElementChild?.getAttribute('data-card-part')).toBe('menu')
+    expect(w.find('[data-card-part="corner"]').exists()).toBe(false)
+    expect(part(w, 'menu').classes()).not.toContain('opacity-0')
     const menu = part(w, 'menu').find('[data-test-id="menu"]')
     await menu.trigger('click')
     await menu.trigger('keydown', { key: 'Enter' })
     expect(w.emitted('click')).toBeUndefined()
     await w.trigger('click')
     expect(w.emitted('click')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('shares the top right between the status at rest and the menu on hover or focus', async () => {
+    const w = mount(CCard, {
+      props: { title: 'Sales', clickable: true },
+      slots: {
+        aside: () => h('span', { 'data-test-id': 'pill' }, 'Draft'),
+        menu: () => h('button', { 'data-test-id': 'menu' }, '⋮'),
+      },
+      attachTo: document.body,
+    })
+    expect(w.classes()).toContain('group/card')
+    const corner = w.find('[data-card-part="corner"]')
+    expect(corner.element.parentElement?.lastElementChild).toBe(corner.element)
+    const [aside, menuPart] = corner.element.children
+    expect(aside.getAttribute('data-card-part')).toBe('aside')
+    expect(menuPart.getAttribute('data-card-part')).toBe('menu')
+    // One grid cell for both, so the corner is as wide as the wider of them.
+    for (const el of [aside, menuPart]) {
+      expect(el.classList).toContain('col-start-1')
+      expect(el.classList).toContain('row-start-1')
+      expect(el.classList).toContain('[@media(hover:none)]:!opacity-100')
+    }
+    expect(aside.classList).not.toContain('opacity-0')
+    for (const state of [
+      'group-hover/card',
+      'group-focus-within/card',
+      'group-has-[[aria-expanded=true]]/card',
+    ]) {
+      expect(aside.classList).toContain(`${state}:opacity-0`)
+      expect(menuPart.classList).toContain(`${state}:opacity-100`)
+    }
+    expect(menuPart.classList).toContain('opacity-0')
+    await part(w, 'menu').find('[data-test-id="menu"]').trigger('click')
+    expect(w.emitted('click')).toBeUndefined()
     w.unmount()
   })
 

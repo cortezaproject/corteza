@@ -1,7 +1,7 @@
 <template>
   <CardRoot
     :tag="tag"
-    class="bg-surface border rounded-xl p-4 flex flex-col gap-3 text-start shadow-sm"
+    class="group/card bg-surface border rounded-xl p-4 flex flex-col gap-3 text-start shadow-sm"
     :class="[
       active ? 'border-primary ring-1 ring-primary' : 'border-surface',
       clickable
@@ -29,16 +29,35 @@
         <template v-if="$slots.title" #title><slot name="title" /></template>
         <template v-if="$slots.subtitle" #subtitle><slot name="subtitle" /></template>
       </CEntityLabel>
-      <slot name="aside" />
       <div
-        v-if="$slots.menu"
-        class="shrink-0 -my-1 -me-1"
-        data-card-part="menu"
-        @click.stop
-        @keydown.stop
+        v-if="$slots.aside && $slots.menu"
+        class="shrink-0 grid items-center justify-items-end [@media(hover:none)]:flex [@media(hover:none)]:gap-1"
+        data-card-part="corner"
       >
-        <slot name="menu" />
+        <div :class="[CORNER_CELL, CORNER_REST]" data-card-part="aside">
+          <slot name="aside" />
+        </div>
+        <div
+          :class="[CORNER_CELL, CORNER_MENU, '-my-1 -me-1']"
+          data-card-part="menu"
+          @click.stop
+          @keydown.stop
+        >
+          <slot name="menu" />
+        </div>
       </div>
+      <template v-else>
+        <slot name="aside" />
+        <div
+          v-if="$slots.menu"
+          class="shrink-0 -my-1 -me-1"
+          data-card-part="menu"
+          @click.stop
+          @keydown.stop
+        >
+          <slot name="menu" />
+        </div>
+      </template>
     </div>
 
     <div
@@ -99,14 +118,25 @@ import CEntityLabel from './CEntityLabel.vue'
 // button role instead, since a button cannot hold other controls; the actions'
 // own clicks and keys do not reach the card. A `buttons` slot is a
 // right-aligned row of controls above the footer and makes it a div the same
-// way, and so does a `menu` slot: a control at the top right, after the
-// pills, typically a three-dot button opening the item's menu. A clickable
-// card ends its footer with a chevron, after the actions and after a footer
-// of its own. The icon tile is soft at rest, fading to solid while a
-// clickable card is hovered, and solid on the active card.
+// way, and so does a `menu` slot: a control at the top right, typically a
+// three-dot button opening the item's menu. With an `aside` too, the two share
+// that spot: the aside at rest, the menu while the card is hovered or holds
+// focus, or while the menu's button is `aria-expanded`; with no hover (touch)
+// they sit side by side. A clickable card ends its footer with a chevron,
+// after the actions and after a footer of its own. The icon tile is soft at
+// rest, fading to solid while a clickable card is hovered, and solid on the
+// active card.
 defineOptions({ name: 'CCard' })
 
 export type CardTile = 'solid' | 'soft'
+
+// The shared top-right spot: both parts in one grid cell, crossfading.
+const CORNER_CELL =
+  'col-start-1 row-start-1 transition-opacity motion-reduce:transition-none [@media(hover:none)]:!opacity-100'
+const CORNER_REST =
+  'group-hover/card:opacity-0 group-focus-within/card:opacity-0 group-has-[[aria-expanded=true]]/card:opacity-0'
+const CORNER_MENU =
+  'opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 group-has-[[aria-expanded=true]]/card:opacity-100'
 
 const props = withDefaults(
   defineProps<{

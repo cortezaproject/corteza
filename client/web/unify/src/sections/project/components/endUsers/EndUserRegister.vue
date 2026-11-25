@@ -194,6 +194,8 @@
             severity="secondary"
             text
             size="small"
+            aria-haspopup="true"
+            :aria-expanded="menuFor === u ? 'true' : 'false'"
             :aria-label="$t(`${BASE}.menu.open`, { name: u.name })"
             data-test-id="eu-card-menu"
             @click="showMenu($event, u)"
@@ -251,7 +253,7 @@
 
     <RegisterPager :pages="pages" test-id="eu" />
 
-    <Menu ref="menuRef" :model="menuModel" popup data-test-id="eu-menu">
+    <Menu ref="menuRef" :model="menuModel" popup data-test-id="eu-menu" @hide="menuFor = null">
       <template #item="{ item, props: menuProps }">
         <a v-bind="menuProps.action" :class="item.class" :data-test-id="`eu-menu-${item.key}`">
           <span :class="item.icon" />
@@ -455,6 +457,8 @@ const MENU_ICONS = {
 // clicked rather than closing it.
 const menuRef = ref(null)
 const menuModel = ref([])
+// The end user whose menu is open, so their card keeps its ⋮ shown.
+const menuFor = ref(null)
 const showMenu = (event, u) => {
   const run = {
     actAs: e => actAs(e, u),
@@ -469,6 +473,7 @@ const showMenu = (event, u) => {
     class: key === 'remove' ? 'text-red-600' : undefined,
     command: ({ originalEvent }) => run[key](originalEvent),
   }))
+  menuFor.value = u
   menuRef.value?.show(event, event.currentTarget)
 }
 
