@@ -522,6 +522,12 @@ func attachSkills(results []types.AiConversationMessage, calls []ToolCall, reg s
 		if r == nil || r.Error != "" {
 			continue
 		}
+		if c.Name == skillLookupName {
+			for _, name := range lookedUpSkills(r.Data) {
+				active[name] = true
+			}
+			continue
+		}
 		for _, sk := range reg.ForTool(c.Name) {
 			if active[sk.Name] {
 				continue
@@ -542,13 +548,49 @@ func attachSkills(results []types.AiConversationMessage, calls []ToolCall, reg s
 // summarised, and is attached again when next needed.
 func skillsIn(history []types.AiConversationMessage) map[string]bool {
 	out := map[string]bool{}
+	lookups := map[string]bool{}
 	for _, m := range sinceSummary(history) {
+		for _, c := range m.ToolCalls {
+			if c.Name == skillLookupName {
+				lookups[c.CallID] = true
+			}
+		}
 		for _, r := range m.ToolResults {
+			if lookups[r.CallID] && r.Error == "" {
+				for _, name := range lookedUpSkills(r.Data) {
+					out[name] = true
+				}
+			}
 			for _, line := range strings.Split(r.Data, "\n") {
 				if name, ok := strings.CutPrefix(line, skillHeader); ok {
 					out[strings.TrimSpace(name)] = true
 				}
 			}
+		}
+	}
+	return out
+}
+
+// lookedUpSkills names the skills a system_skill_lookup result carries the
+// text of: one skill, or the skills of a tool. A reference file or a
+// catalogue without bodies is not a skill read.
+func lookedUpSkills(data string) []string {
+	type skill struct {
+		Name string `json:"name"`
+		Body string `json:"body"`
+	}
+	var res struct {
+		skill
+		Skills []skill `json:"skills"`
+	}
+	if json.NewDecoder(strings.NewReader(data)).Decode(&res) != nil {
+		return nil
+	}
+
+	var out []string
+	for _, sk := range append([]skill{res.skill}, res.Skills...) {
+		if sk.Name != "" && strings.TrimSpace(sk.Body) != "" {
+			out = append(out, sk.Name)
 		}
 	}
 	return out

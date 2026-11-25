@@ -420,6 +420,55 @@ func TestRun_SkillNotRepeatedOnALaterTurn(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(historyText(llm.captured[1]), "DEMO_SKILL_BODY_MARKER"))
 }
 
+// A skill the model already read with system_skill_lookup is not attached
+// again to the first call that needs it, in the same turn or a later one.
+func TestRun_SkillLookedUpIsNotAttachedAgain(t *testing.T) {
+	agent := activeAgent()
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: skillLookupName, Permission: "always"})
+	registry := &mockSkillRegistry{skills: map[string][]*skills.Skill{
+		"test_tool": {{Name: "demo_skill", Triggers: []string{"test_tool"}, Body: "DEMO_SKILL_BODY_MARKER"}},
+	}}
+	looked := map[string]any{"name": "demo_skill", "body": "DEMO_SKILL_BODY_MARKER"}
+
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: skillLookupName, Args: map[string]any{"skill": "demo_skill"}}}},
+		{ToolCalls: []ToolCall{{ID: "2", Name: "test_tool", Args: map[string]any{}}}},
+		{Text: "final answer"},
+	}}
+	rt := newRuntime(&mockRegistry{agent: agent}, llm, &mockMCP{result: looked})
+	rt.SetSkillRegistry(registry)
+
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+	require.Len(t, llm.captured, 3)
+	assert.NotContains(t, historyText(llm.captured[2]), skillHeader+"demo_skill", "same turn")
+
+	llm = &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "2", Name: "test_tool", Args: map[string]any{}}}},
+		{Text: "final answer"},
+	}}
+	store := &historyStore{conv: &types.AiConversation{ID: 9, Messages: types.AiConversationMessages{
+		{Role: "user", Content: "earlier"},
+		{Role: "assistant", ToolCalls: []types.AiConversationToolCall{{CallID: "1", Name: skillLookupName}}},
+		{Role: "tool", ToolResults: []types.AiConversationToolResult{{CallID: "1", Data: `{"name":"demo_skill","body":"DEMO_SKILL_BODY_MARKER"}`}}},
+		{Role: "assistant", Content: "done"},
+	}}}
+	rt = newRuntimeWithStore(&mockRegistry{agent: agent}, llm, &mockMCP{result: "ok"}, store)
+	rt.SetSkillRegistry(registry)
+
+	_, err = rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "again"})
+	require.NoError(t, err)
+	assert.NotContains(t, historyText(llm.captured[1]), skillHeader+"demo_skill", "later turn")
+}
+
+func TestLookedUpSkills(t *testing.T) {
+	assert.Equal(t, []string{"a"}, lookedUpSkills(`{"name":"a","description":"d","body":"rules"}`))
+	assert.Equal(t, []string{"a", "b"}, lookedUpSkills(`{"skills":[{"name":"a","body":"x"},{"name":"b","body":"y"}]}`+"\n\n## SKILL: c\n\nbody"))
+	assert.Empty(t, lookedUpSkills(`{"skill":"a","file":"refs","body":"reference text"}`), "a reference file is not the skill")
+	assert.Empty(t, lookedUpSkills(`{"skills":[{"name":"a","description":"catalogue only"}]}`), "no body, not read")
+	assert.Empty(t, lookedUpSkills(`not json`))
+}
+
 func TestRun_HappyPath(t *testing.T) {
 	rt := newRuntime(
 		&mockRegistry{agent: activeAgent()},
