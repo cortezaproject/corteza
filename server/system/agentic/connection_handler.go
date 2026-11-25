@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -208,13 +209,9 @@ func (h *connectionHandler) lookup(ctx context.Context, req mcp.CallToolRequest)
 		return connectorResult(ctx, c, nil)
 	}
 
-	f := sysTypes.ConnectionFilter{Query: toolkit.Str(args, "query"), Deleted: filter.StateExcluded}
-	page := toolkit.Page(args)
-	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
-		return nil, fmt.Errorf("invalid pageCursor: %w", err)
-	}
-
-	set, out, err := connectorService().Search(ctx, f)
+	// The service merges the app store's connectors into the installed ones
+	// outside its own paging, so the whole list is read and paged here.
+	set, _, err := connectorService().Search(ctx, sysTypes.ConnectionFilter{Query: toolkit.Str(args, "query"), Deleted: filter.StateExcluded})
 	if err != nil {
 		return nil, toolkit.Errf("connector search", err)
 	}
@@ -223,11 +220,41 @@ func (h *connectionHandler) lookup(ctx context.Context, req mcp.CallToolRequest)
 	for _, c := range set {
 		items = append(items, connectorItemOf(c))
 	}
+	sort.SliceStable(items, func(i, j int) bool {
+		a, b := strings.ToLower(items[i].Name), strings.ToLower(items[j].Name)
+		if a != b {
+			return a < b
+		}
+		return items[i].Handle < items[j].Handle
+	})
+
+	items, next, err := offsetPage(items, toolkit.Page(args))
+	if err != nil {
+		return nil, err
+	}
 
 	return toolkit.JSONResult(map[string]any{
 		"connections":    items,
-		"nextPageCursor": out.NextPage,
+		"nextPageCursor": next,
 	})
+}
+
+// offsetPage is the page of items a list tool returns: the cursor is the
+// offset of the first item, and the next cursor is empty on the last page.
+func offsetPage[T any](items []T, page toolkit.Paging) ([]T, string, error) {
+	from := 0
+	if page.Cursor != "" {
+		var err error
+		if from, err = strconv.Atoi(page.Cursor); err != nil || from < 0 {
+			return nil, "", fmt.Errorf("invalid pageCursor: %q", page.Cursor)
+		}
+	}
+	from = min(from, len(items))
+	to := from + int(page.Limit)
+	if to >= len(items) {
+		return items[from:], "", nil
+	}
+	return items[from:to], strconv.Itoa(to), nil
 }
 
 func (h *connectionHandler) install(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

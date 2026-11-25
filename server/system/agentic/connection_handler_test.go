@@ -851,3 +851,58 @@ func TestProjectConnectionPermitReplacesAMissingConnectorsPermit(t *testing.T) {
 	require.Len(t, *sets, 1)
 	assert.Equal(t, []string{pid(sheetsConnectorID), "888"}, (*sets)[0], "the stale permit 777 is gone")
 }
+
+// pagelessConnectors returns every connector whatever page is asked for, as
+// the service's first page does once the app store's are merged in.
+type pagelessConnectors struct {
+	fakeConnectors
+	all sysTypes.ConnectionSet
+}
+
+func (f *pagelessConnectors) Search(context.Context, sysTypes.ConnectionFilter) (sysTypes.ConnectionSet, sysTypes.ConnectionFilter, error) {
+	return f.all, sysTypes.ConnectionFilter{}, nil
+}
+
+// TL;DR: listing connectors holds to 'limit', and walking the pages shows
+// each connector once, by name.
+func TestConnectorLookupPagesHoldToTheLimit(t *testing.T) {
+	connectionFixture(t)
+	reg := connectionTools(t)
+
+	fake := &pagelessConnectors{}
+	for i, name := range []string{"zulu", "Alpha", "mail", "Mail", "bravo"} {
+		fake.all = append(fake.all, &sysTypes.Connection{
+			ID: uint64(900 + i), Handle: fmt.Sprintf("h%d", i), Meta: sysTypes.ConnectionMeta{Short: name},
+		})
+	}
+	connectorService = func() connectorSvc { return fake }
+
+	var (
+		names  []string
+		sizes  []int
+		cursor string
+	)
+	for range 5 {
+		args := map[string]any{"limit": "2"}
+		if cursor != "" {
+			args["pageCursor"] = cursor
+		}
+		out, err := reg.call(t, "system_connection_lookup", args)
+		require.NoError(t, err)
+		page := out["connections"].([]any)
+		sizes = append(sizes, len(page))
+		for _, c := range page {
+			names = append(names, c.(map[string]any)["name"].(string))
+		}
+		cursor, _ = out["nextPageCursor"].(string)
+		if cursor == "" {
+			break
+		}
+	}
+
+	assert.Equal(t, []int{2, 2, 1}, sizes)
+	assert.Equal(t, []string{"Alpha", "bravo", "mail", "Mail", "zulu"}, names)
+
+	_, err := reg.call(t, "system_connection_lookup", map[string]any{"pageCursor": "x"})
+	require.ErrorContains(t, err, "invalid pageCursor")
+}

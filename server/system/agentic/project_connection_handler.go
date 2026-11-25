@@ -111,28 +111,14 @@ func (h *projectHandler) connectionLookup(ctx context.Context, req mcp.CallToolR
 		items = append(items, projectConnectorItemOf(pc))
 	}
 
-	// The service lists the connectors whole; the cursor is the offset of the
-	// next one.
-	page := toolkit.Page(args)
-	from := 0
-	if page.Cursor != "" {
-		if from, err = strconv.Atoi(page.Cursor); err != nil || from < 0 {
-			return nil, fmt.Errorf("invalid pageCursor: %q", page.Cursor)
-		}
-	}
-	if from > len(items) {
-		from = len(items)
-	}
-	to := from + int(page.Limit)
-	next := ""
-	if to < len(items) {
-		next = strconv.Itoa(to)
-	} else {
-		to = len(items)
+	// The service lists the connectors whole.
+	items, next, err := offsetPage(items, toolkit.Page(args))
+	if err != nil {
+		return nil, err
 	}
 
 	return toolkit.JSONResultWith(map[string]any{
-		"connections":    items[from:to],
+		"connections":    items,
 		"nextPageCursor": next,
 	}, map[string]string{
 		"url": weburl.ProjectConnectionPermits(projectID),
