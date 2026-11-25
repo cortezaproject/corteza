@@ -133,6 +133,14 @@ func progressOf(cc *sysTypes.ConfiguredConnection) connectionProgress {
 	// only the method that made it.
 	p := connectionProgress{method: auth.Method, signedIn: auth.Method == authMethodOAuthCode && cc.Config.CredentialID != 0}
 
+	def := connectorDefinition(&cc.Connection)
+	derived := make(map[string]sysTypes.ConnectionDerivedParam, len(def.DerivedParams))
+	for _, dp := range def.DerivedParams {
+		if _, ok := derived[dp.Name]; !ok {
+			derived[dp.Name] = dp
+		}
+	}
+
 	held := make(map[string]string, len(cc.Config.Params))
 	for _, param := range cc.Config.Params {
 		held[param.Name] = param.Value
@@ -145,24 +153,31 @@ func progressOf(cc *sysTypes.ConfiguredConnection) connectionProgress {
 		}
 	default:
 		for _, name := range authPlaceholders(auth) {
-			if held[name] == "" {
+			if held[name] == "" && valueRequired(name, derived) {
 				p.secrets = append(p.secrets, name)
 			}
 		}
 	}
 
-	def := connectorDefinition(&cc.Connection)
 	credentials := sysTypes.ConfiguredConnection{Connection: *def}.CredentialParams()
 	for _, dp := range def.DerivedParams {
 		if credentials[dp.Name] || len(dp.Scope) == 0 || dp.Scope[0] != "service" {
 			continue
 		}
-		if dp.Required && dp.Default == "" && held[dp.Name] == "" {
+		if held[dp.Name] == "" && valueRequired(dp.Name, derived) {
 			p.settings = append(p.settings, dp.Name)
 		}
 	}
 
 	return p
+}
+
+// valueRequired reports whether a connection must hold the value name: one
+// the connector declares is required when it says so and gives no default,
+// one it does not declare always is.
+func valueRequired(name string, derived map[string]sysTypes.ConnectionDerivedParam) bool {
+	dp, ok := derived[name]
+	return !ok || (dp.Required && dp.Default == "")
 }
 
 func connectionState(cc *sysTypes.ConfiguredConnection, p connectionProgress) string {

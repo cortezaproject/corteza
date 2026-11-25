@@ -912,3 +912,30 @@ func TestConnectorLookupPagesHoldToTheLimit(t *testing.T) {
 	_, err := reg.call(t, "system_connection_lookup", map[string]any{"pageCursor": "x"})
 	require.ErrorContains(t, err, "invalid pageCursor")
 }
+
+// TL;DR: a sign-in value the connector marks optional, such as a service
+// account's impersonated user, is not missing when left empty; a required one
+// is.
+func TestConnectionProgressSkipsOptionalSignInValues(t *testing.T) {
+	c := sysTypes.Connection{
+		ID: 990, Handle: "mail",
+		Service: sysTypes.ConnectionService{
+			Auth: sysTypes.ConnectionAuth{
+				Method: "google_service_account",
+				Params: map[string]sysTypes.ConnectionTemplate{
+					"key": {Value: "{{serviceAccountJSON}}", Placeholders: []sysTypes.ConnectionPlaceholder{{Name: "serviceAccountJSON", Type: "string", Required: true}}},
+					"sub": {Value: "{{subject}}", Placeholders: []sysTypes.ConnectionPlaceholder{{Name: "subject", Type: "string"}}},
+				},
+			},
+		},
+	}
+
+	empty := &sysTypes.ConfiguredConnection{Connection: c, Status: "draft"}
+	assert.Equal(t, []string{"serviceAccountJSON"}, progressOf(empty).missing())
+
+	keyed := &sysTypes.ConfiguredConnection{Connection: c, Status: "draft", Config: sysTypes.ConfiguredConnectionConfig{
+		Params: []sysTypes.ConfiguredConnectionParam{{Scope: []string{"service", "auth"}, Name: "serviceAccountJSON", Value: "{}"}},
+	}}
+	assert.Empty(t, progressOf(keyed).missing())
+	assert.Equal(t, connectionStateReady, connectionState(keyed, progressOf(keyed)))
+}
