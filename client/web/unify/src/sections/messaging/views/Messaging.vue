@@ -34,11 +34,20 @@ watch(
 )
 
 // The address names the conversation: opening /messaging/<id> shows it, and
-// picking another one moves the address along.
+// picking another one moves the address along. Arriving at /messaging with
+// nothing shown starts on the conversation the store names, once the rooms
+// have landed; a conversation closed later leaves the page empty.
+let arriving = true
 watch(
-  () => String(route.params.roomID || ''),
-  roomID => {
-    if (roomID) chat.activeRoomID = roomID
+  () => [String(route.params.roomID || ''), chat.loaded],
+  ([roomID, loaded]) => {
+    if (roomID) {
+      arriving = false
+      chat.activeRoomID = roomID
+    } else if (arriving && loaded) {
+      arriving = false
+      chat.openStart()
+    }
   },
   { immediate: true },
 )

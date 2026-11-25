@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import { createApp } from 'vue'
+import { createApp, nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { mergeMessages, quoteOf, safeFileType, useChatStore, withReaction } from './useChatStore'
+import {
+  LAST_ROOM_KEY,
+  mergeMessages,
+  quoteOf,
+  safeFileType,
+  useChatStore,
+  withReaction,
+} from './useChatStore'
 
 const ME = '1'
 const OTHER = '2'
@@ -1020,5 +1027,59 @@ describe('naming links', () => {
     store.nameLinks(['https://h.example/projects/1'])
     await settle()
     expect(store.linkPreview('https://h.example/projects/1')?.kind).toBe('system:project')
+  })
+})
+
+describe('the conversation to start on', () => {
+  beforeEach(() => localStorage.clear())
+
+  const rooms = () => [
+    room({ roomID: '10', name: 'Launch', lastMessageID: '102' }),
+    room({ roomID: '11', name: 'Hiring', lastMessageID: '305' }),
+    room({ roomID: '12', kind: 'direct', name: '', lastMessageID: '201' }),
+  ]
+
+  async function listed() {
+    const store = storeWith({ chatRoomList: vi.fn(async () => ({ set: rooms() })) })
+    await store.loadRooms()
+    return store
+  }
+
+  it('is the one most recently written in while nothing is remembered', async () => {
+    const store = await listed()
+    store.openStart()
+    expect(store.activeRoomID).toBe('11')
+  })
+
+  it('is the one the person last had open, remembered per person', async () => {
+    const store = await listed()
+    store.activeRoomID = '12'
+    await nextTick()
+    expect(localStorage.getItem(LAST_ROOM_KEY + ME)).toBe('12')
+
+    const again = await listed()
+    again.openStart()
+    expect(again.activeRoomID).toBe('12')
+  })
+
+  it('falls back when the remembered one is no longer theirs', async () => {
+    localStorage.setItem(LAST_ROOM_KEY + ME, '99')
+    const store = await listed()
+    store.openStart()
+    expect(store.activeRoomID).toBe('11')
+  })
+
+  it('leaves a conversation already shown in place', async () => {
+    const store = await listed()
+    store.activeRoomID = '10'
+    store.openStart()
+    expect(store.activeRoomID).toBe('10')
+  })
+
+  it('stays empty for someone with no conversations', async () => {
+    const store = storeWith({ chatRoomList: vi.fn(async () => ({ set: [] })) })
+    await store.loadRooms()
+    store.openStart()
+    expect(store.activeRoomID).toBe('')
   })
 })

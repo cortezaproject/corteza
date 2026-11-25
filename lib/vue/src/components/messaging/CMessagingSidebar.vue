@@ -179,14 +179,32 @@ function settle() {
   settleTimer = null
 }
 
+// Opened with nothing shown, the drawer starts on the conversation the store
+// names; before the rooms have landed it waits for them.
+const startPending = ref(false)
+
+watch(
+  () => chat.loaded,
+  loaded => {
+    if (!loaded || !startPending.value) return
+    startPending.value = false
+    if (!isVisible.value) return
+    chat.openStart()
+    if (chat.activeRoomID && !roomBeside()) listOpen.value = false
+  },
+)
+
 // Opening shows the list when there is room for it, or nothing is picked yet.
 watch(
   isVisible,
   async open => {
     settle()
     besideReady.value = false
+    startPending.value = false
     if (!open) return
     if (!chat.loaded && !chat.loading) chat.loadRooms().catch(() => {})
+    if (chat.loaded) chat.openStart()
+    else if (!chat.activeRoomID) startPending.value = true
     listOpen.value = roomBeside() || !chat.activeRoomID
     await nextTick()
     if (typeof ResizeObserver !== 'undefined' && host.value) {

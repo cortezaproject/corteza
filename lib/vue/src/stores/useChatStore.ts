@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch as watchValue } from 'vue'
 import type { LinkPreview } from '../utils/links'
 
 // A room's messages as a screen holds them: oldest first, with the cursor to
@@ -16,6 +16,10 @@ const PAGE = 50
 
 // The most links the server names in one call.
 const LINK_BATCH = 50
+
+// Where the conversation a person last had open is kept in this browser,
+// followed by their user ID.
+export const LAST_ROOM_KEY = 'messaging.lastRoom.'
 
 // Message and room IDs are 64-bit numbers sent as strings.
 function compareIDs(a: any, b: any): number {
@@ -169,6 +173,37 @@ export const useChatStore = defineStore('chat', () => {
   const findRoom = (roomID: string) => rooms.value.find(r => String(r.roomID) === String(roomID))
 
   const activeRoom = computed(() => (activeRoomID.value ? findRoom(activeRoomID.value) : undefined))
+
+  const lastRoomKey = () => (me() ? LAST_ROOM_KEY + me() : '')
+
+  watchValue(activeRoomID, roomID => {
+    const key = lastRoomKey()
+    if (!roomID || !key) return
+    try {
+      localStorage.setItem(key, roomID)
+    } catch {
+      // storage refused: nothing is remembered
+    }
+  })
+
+  // The conversation to start on: the one last open, while it is still one of
+  // the person's, else the one most recently written in.
+  function startRoomID(): string {
+    let last = ''
+    try {
+      const key = lastRoomKey()
+      if (key) last = localStorage.getItem(key) || ''
+    } catch {
+      // storage refused: nothing is remembered
+    }
+    if (last && findRoom(last)) return last
+    return String(sortedRooms.value[0]?.roomID || '')
+  }
+
+  // Shows the conversation to start on, when none is shown.
+  function openStart() {
+    if (!activeRoomID.value) activeRoomID.value = startRoomID()
+  }
 
   function putRoom(room: any) {
     if (!room?.roomID) return
@@ -801,6 +836,8 @@ export const useChatStore = defineStore('chat', () => {
     loading,
     threads,
     activeRoomID,
+    startRoomID,
+    openStart,
     activeRoom,
     unread,
     findRoom,

@@ -2,13 +2,16 @@ import type { Page } from '@playwright/test'
 import { BASE_URL, appReady, contextAs, expect, test } from '../../fixtures'
 
 // Two people in a room: one types "@" and the other's name, picks them from
-// the list and sends. The other, looking at the room list, sees an @ on the
-// room and a bell with "… mentioned you in …"; opening the room shows the
-// message tinted with their own chip, and clears both the @ and the bell.
+// the list and sends. The other, looking at another room, sees an @ on that
+// room in the list and a bell with "… mentioned you in …"; opening the room
+// shows the message tinted with their own chip, and clears both the @ and the
+// bell.
 const STAMP = Date.now().toString(36)
 const PASSWORD = 'E2e-Strong-Passw0rd!'
 const BO = { name: `Bo ${STAMP}`, email: `e2e-mentions-${STAMP}@local.dev` }
 const ROOM = `e2e-mentions-${STAMP}`
+// Where Bo waits, so the room the mention lands in is not on Bo's screen.
+const ELSEWHERE = `e2e-mentions-elsewhere-${STAMP}`
 const TEXT = `can you check the banner ${STAMP}?`
 
 const message = (page: Page) => page.locator('[data-testid="messaging-message"]', { hasText: TEXT })
@@ -18,6 +21,7 @@ const bellBadge = (page: Page) =>
 
 test.describe.serial('messaging mentions', () => {
   let roomID: string
+  let elsewhereID: string
   let boID: string
 
   test.beforeAll(async ({ api }) => {
@@ -30,16 +34,21 @@ test.describe.serial('messaging mentions', () => {
     const room = await api.system('chatRoomCreate', { kind: 'room', name: ROOM })
     roomID = room.roomID
     await api.system('chatMemberAdd', { roomID, userID: boID })
+
+    const elsewhere = await api.system('chatRoomCreate', { kind: 'room', name: ELSEWHERE })
+    elsewhereID = elsewhere.roomID
+    await api.system('chatMemberAdd', { roomID: elsewhereID, userID: boID })
   })
 
   test.afterAll(async ({ api }) => {
-    if (roomID) {
-      const room = await api.system('chatRoomRead', { roomID }).catch(() => null)
+    for (const id of [roomID, elsewhereID]) {
+      if (!id) continue
+      const room = await api.system('chatRoomRead', { roomID: id }).catch(() => null)
       if (room?.members?.some((m: any) => m.userID === boID))
-        await api.system('chatMemberRemove', { roomID, userID: boID }).catch(() => {})
+        await api.system('chatMemberRemove', { roomID: id, userID: boID }).catch(() => {})
       const owner = room?.members?.find((m: any) => m.role === 'owner')
       if (owner)
-        await api.system('chatMemberRemove', { roomID, userID: owner.userID }).catch(() => {})
+        await api.system('chatMemberRemove', { roomID: id, userID: owner.userID }).catch(() => {})
     }
     if (boID) await api.system('userDelete', { userID: boID }).catch(() => {})
   })
@@ -48,10 +57,10 @@ test.describe.serial('messaging mentions', () => {
     page,
     browser,
   }) => {
-    // Bo waits on the room list, with no room open.
+    // Bo waits in another room, the list beside it.
     const boContext = await contextAs(browser, BO.email, PASSWORD)
     const boPage = await boContext.newPage()
-    await boPage.goto(`${BASE_URL}/messaging`)
+    await boPage.goto(`${BASE_URL}/messaging/${elsewhereID}`)
     await appReady(boPage)
     await expect(roomRow(boPage)).toBeVisible()
     await expect(roomRow(boPage).locator('[data-testid="messaging-room-mentioned"]')).toHaveCount(0)
@@ -110,7 +119,7 @@ test.describe.serial('messaging mentions', () => {
 
     const boContext = await contextAs(browser, BO.email, PASSWORD)
     const boPage = await boContext.newPage()
-    await boPage.goto(`${BASE_URL}/messaging`)
+    await boPage.goto(`${BASE_URL}/messaging/${elsewhereID}`)
     await appReady(boPage)
     await expect(roomRow(boPage)).toBeVisible()
     await expect(bellBadge(boPage)).toBeVisible({ timeout: 15000 })
