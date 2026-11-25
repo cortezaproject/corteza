@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -109,13 +110,60 @@ func sinceSummary(history []sysTypes.AiConversationMessage) []sysTypes.AiConvers
 	return history
 }
 
-// toolArgs decodes the arguments a stored tool call was made with.
+// toolArgs decodes the arguments a tool call was made with.
 func toolArgs(data string) map[string]any {
 	args := map[string]any{}
 	if data != "" {
-		_ = json.Unmarshal([]byte(data), &args)
+		if v, err := decodeArgs(data); err == nil {
+			if m, ok := v.(map[string]any); ok {
+				args = m
+			}
+		}
 	}
 	return args
+}
+
+// decodeArgs decodes a tool call's arguments, passing an integer a float64
+// cannot hold exactly on as its digits: in practice an ID sent unquoted, which
+// a plain decode rounds into a different ID.
+func decodeArgs(data string) (any, error) {
+	dec := json.NewDecoder(strings.NewReader(data))
+	dec.UseNumber()
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return nil, err
+	}
+	return exactNumbers(v), nil
+}
+
+// maxExactInt is 2^53, the first integer a float64 cannot tell from its
+// neighbour.
+const maxExactInt = 1 << 53
+
+func exactNumbers(v any) any {
+	switch t := v.(type) {
+	case json.Number:
+		if i, err := t.Int64(); err == nil {
+			if i >= maxExactInt || i <= -maxExactInt {
+				return t.String()
+			}
+			return float64(i)
+		}
+		if _, err := strconv.ParseUint(t.String(), 10, 64); err == nil {
+			return t.String()
+		}
+		f, _ := t.Float64()
+		return f
+	case map[string]any:
+		for k, e := range t {
+			t[k] = exactNumbers(e)
+		}
+	case []any:
+		for i, e := range t {
+			t[i] = exactNumbers(e)
+		}
+	}
+	return v
 }
 
 // toolResultText is what a stored tool result says to a model.

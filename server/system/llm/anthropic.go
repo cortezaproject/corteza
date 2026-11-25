@@ -416,8 +416,7 @@ func anthropicRoundTrip(ctx context.Context, c call, req map[string]any, t *turn
 		case "content_block_stop":
 			idx := int(num(data["index"]))
 			if b := block(idx); b != nil && partial[idx] != nil && partial[idx].Len() > 0 {
-				var input any
-				if err := json.Unmarshal([]byte(partial[idx].String()), &input); err == nil {
+				if input, err := decodeArgs(partial[idx].String()); err == nil {
 					b["input"] = input
 				}
 			}
