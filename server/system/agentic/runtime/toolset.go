@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/system/agentic/skills"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -204,6 +205,28 @@ func (ts *toolSet) markLoaded(name string) bool {
 	ts.loaded[name] = true
 	ts.order = append(ts.order, name)
 	return true
+}
+
+// unknownToolMessage answers a call to a name the agent holds no tool by,
+// naming the granted tool it most likely meant.
+func (ts *toolSet) unknownToolMessage(name string) string {
+	names := make([]string, 0, len(ts.all)+1)
+	for n := range ts.all {
+		names = append(names, n)
+	}
+	if ts.offersLoading() {
+		names = append(names, loadToolsName)
+	}
+	sort.Strings(names)
+
+	msg := fmt.Sprintf("Not run: no tool is named %q.", name)
+	if near := mcpkit.NearestName(name, names); near != "" {
+		return msg + fmt.Sprintf(" Did you mean %q? Call it by its exact name.", near)
+	}
+	if ts.offersLoading() {
+		return msg + " Find the tool you need with " + loadToolsName + " and call it by its exact name."
+	}
+	return msg + " Call one of your tools by its exact name."
 }
 
 // loadTool describes load_tools, naming every deferred tool so the model knows

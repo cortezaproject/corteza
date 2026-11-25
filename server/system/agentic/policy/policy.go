@@ -63,6 +63,9 @@ type (
 		// of its own.
 		Permission    string
 		SanitizedArgs map[string]any
+		// MissingArg marks a denial for an argument the call left out: a slip
+		// the caller fixes by calling again, not a refusal of access.
+		MissingArg bool
 	}
 )
 
@@ -732,7 +735,7 @@ func checkAllow(allow []types.AgentAccessAllow, resource, whose string) Decision
 		// The executor already errors out early when the LLM provides an invalid namespace,
 		// so reaching "*" here means no namespace was provided at all.
 		// Deny — when an explicit allow-list is present a namespace must be specified.
-		return Decision{Allowed: false, Reason: "namespace is required but was not specified"}
+		return Decision{Allowed: false, MissingArg: true, Reason: "namespace is required but was not specified"}
 	}
 	modStr := ""
 	if len(parts) > 2 {
@@ -749,7 +752,7 @@ func checkAllow(allow []types.AgentAccessAllow, resource, whose string) Decision
 			return Decision{Allowed: true}
 		}
 		if modStr == "" || modStr == "*" {
-			return Decision{Allowed: false, Reason: "module is required but was not specified"}
+			return Decision{Allowed: false, MissingArg: true, Reason: "module is required but was not specified"}
 		}
 		for _, mid := range a.ModuleIDs {
 			if fmt.Sprintf("%d", mid) == modStr {

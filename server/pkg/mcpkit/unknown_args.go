@@ -28,37 +28,45 @@ import (
 func (m *MCPServer) rejectUnknownArguments() server.ToolHandlerMiddleware {
 	return func(next server.ToolHandlerFunc) server.ToolHandlerFunc {
 		return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			args, ok := req.Params.Arguments.(map[string]any)
-			if !ok || len(args) == 0 {
-				return next(ctx, req)
+			args, _ := req.Params.Arguments.(map[string]any)
+			if err := m.reg.CheckArguments(req.Params.Name, args); err != nil {
+				return nil, err
 			}
-
-			t, ok := m.reg.tools[ResolveToolAlias(req.Params.Name)]
-			if !ok {
-				return next(ctx, req)
-			}
-
-			declared := t.Tool.InputSchema.Properties
-			if len(declared) == 0 {
-				// A tool that declares no properties takes whatever it is
-				// given; there is nothing to check it against.
-				return next(ctx, req)
-			}
-
-			var unknown []string
-			for k := range args {
-				if _, ok := declared[k]; !ok {
-					unknown = append(unknown, k)
-				}
-			}
-			if len(unknown) == 0 {
-				return next(ctx, req)
-			}
-			sort.Strings(unknown)
-
-			return nil, unknownArgumentError(req.Params.Name, unknown, declared)
+			return next(ctx, req)
 		}
 	}
+}
+
+// CheckArguments refuses arguments the named tool does not declare. A tool
+// the registry does not know, or one that declares no properties, takes
+// whatever it is given.
+func (r *Registry) CheckArguments(tool string, args map[string]any) error {
+	if len(args) == 0 {
+		return nil
+	}
+
+	t, ok := r.tools[ResolveToolAlias(tool)]
+	if !ok {
+		return nil
+	}
+
+	declared := t.Tool.InputSchema.Properties
+	if len(declared) == 0 {
+		return nil
+	}
+
+	var unknown []string
+	for k := range args {
+		if _, ok := declared[k]; !ok {
+			unknown = append(unknown, k)
+		}
+	}
+	if len(unknown) == 0 {
+		return nil
+	}
+	sort.Strings(unknown)
+
+	return unknownArgumentError(tool, unknown, declared)
 }
 
 func unknownArgumentError(tool string, unknown []string, declared map[string]any) error {
@@ -80,7 +88,7 @@ func unknownArgumentError(tool string, unknown []string, declared map[string]any
 		fmt.Fprintf(&b, "%s does not take the parameters %s", tool, strings.Join(quoted, ", "))
 	}
 
-	if near := nearestArgument(unknown[0], names); near != "" {
+	if near := NearestName(unknown[0], names); near != "" {
 		fmt.Fprintf(&b, "; did you mean %q", near)
 	}
 
@@ -88,10 +96,10 @@ func unknownArgumentError(tool string, unknown []string, declared map[string]any
 	return toolkit.WithCode(fmt.Errorf("%s", b.String()), toolkit.CodeUnknownArgument, "")
 }
 
-// nearestArgument picks the declared name a misspelling most likely meant.
+// NearestName picks the name a misspelling most likely meant.
 // Case first, then a prefix, then one or two wrong characters — beyond that a
 // suggestion is a guess, and a wrong guess costs more than none.
-func nearestArgument(given string, names []string) string {
+func NearestName(given string, names []string) string {
 	lower := strings.ToLower(given)
 
 	for _, n := range names {

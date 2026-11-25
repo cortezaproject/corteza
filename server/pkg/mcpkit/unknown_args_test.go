@@ -20,7 +20,7 @@ func TestNearestArgument(t *testing.T) {
 
 	for given, want := range cases {
 		t.Run(given, func(t *testing.T) {
-			require.Equal(t, want, nearestArgument(given, names))
+			require.Equal(t, want, NearestName(given, names))
 		})
 	}
 }

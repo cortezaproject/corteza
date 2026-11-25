@@ -29,7 +29,7 @@ import (
 var humanSystemContext string
 
 const (
-	defaultMaxIterations = 25
+	defaultMaxIterations = 50
 )
 
 func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentResponse, err error) {
@@ -1148,7 +1148,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				messages = append(messages, types.AiConversationMessage{
 					Role: "tool",
 					ToolResults: []types.AiConversationToolResult{
-						{CallID: call.ID, Data: errMsg, Error: errMsg},
+						{CallID: call.ID, Data: r.errorData(nsErr, call.Name), Error: errMsg},
 					},
 				})
 				continue
@@ -1163,7 +1163,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 					messages = append(messages, types.AiConversationMessage{
 						Role: "tool",
 						ToolResults: []types.AiConversationToolResult{
-							{CallID: call.ID, Data: errMsg, Error: errMsg},
+							{CallID: call.ID, Data: r.errorData(resolveErr, call.Name), Error: errMsg},
 						},
 					})
 					continue
@@ -1314,6 +1314,22 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		}
 		r.emitSpan(policySpan)
 
+		// A name the agent holds no tool by, or an argument the call left out,
+		// is a slip the model fixes by calling again; only a refusal of access
+		// tells it to stop.
+		if !decision.Allowed && (decision.MissingArg || !toolset.grants(call.Name) && !r.toolExists(ctx, call.Name)) {
+			errMsg := "Not run: " + decision.Reason + ". Call it again with it."
+			if !decision.MissingArg {
+				errMsg = toolset.unknownToolMessage(call.Name)
+			}
+			infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
+			messages = append(messages, types.AiConversationMessage{
+				Role:        "tool",
+				ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: errMsg, Error: errMsg}},
+			})
+			continue
+		}
+
 		if !decision.Allowed {
 			r.record().ToolRefused(ctx, agent, call.Name, decision.Reason)
 			r.emitEvent(observability.AgentEvent{
@@ -1363,6 +1379,20 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				messages = append(messages, types.AiConversationMessage{
 					Role:        "tool",
 					ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: errMsg, Error: errMsg}},
+				})
+				continue
+			}
+		}
+
+		// So does an argument the tool does not take: run without it, the call
+		// answers a question nobody asked. Checked against what the model sent,
+		// not the IDs the policy check added.
+		if checker, ok := r.mcp.(ArgumentChecker); ok {
+			if err := checker.CheckArguments(call.Name, sent); err != nil {
+				infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: err.Error()})
+				messages = append(messages, types.AiConversationMessage{
+					Role:        "tool",
+					ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: r.errorData(err, call.Name), Error: err.Error()}},
 				})
 				continue
 			}
@@ -1532,7 +1562,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				toolResult.Error = "Tool timed out"
 				info.Error = "Tool timed out"
 			} else {
-				toolResult.Data = "Error: " + execErr.Error()
+				toolResult.Data = r.errorData(execErr, call.Name)
 				toolResult.Error = execErr.Error()
 				info.Error = execErr.Error()
 			}
@@ -1548,6 +1578,28 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 	}
 
 	return messages, infos, nil
+}
+
+// errorData is what the model reads for a failed call: the same
+// {"error":{code,message,next}} an MCP client gets, where the registry can
+// name the code.
+func (r *runtime) errorData(err error, tool string) string {
+	d, ok := r.mcp.(ErrorDescriber)
+	if !ok {
+		return "Error: " + err.Error()
+	}
+	code, next := d.DescribeError(err, tool)
+	body, _ := json.Marshal(map[string]any{"error": map[string]string{"code": code, "message": err.Error(), "next": next}})
+	return string(body)
+}
+
+// toolExists reports whether the registry has a tool by name, granted or not.
+func (r *runtime) toolExists(ctx context.Context, name string) bool {
+	if _, minted := types.ParseAgentMintedTool(name); minted {
+		return true
+	}
+	_, err := r.mcp.GetTools(ctx, []string{name})
+	return err == nil
 }
 
 // runHooks are the caller's ears on a run as it happens.

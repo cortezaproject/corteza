@@ -338,6 +338,18 @@ type (
 		ToolNamesIn(group, maxRisk string) []string
 	}
 
+	// ArgumentChecker is an MCPClient that refuses arguments a tool does not
+	// take, the same check its HTTP transport makes.
+	ArgumentChecker interface {
+		CheckArguments(tool string, args map[string]any) error
+	}
+
+	// ErrorDescriber is an MCPClient that names a failed call's kind and the
+	// move that follows it, as its HTTP transport does.
+	ErrorDescriber interface {
+		DescribeError(err error, tool string) (code, next string)
+	}
+
 	Tool struct {
 		Name        string         `json:"name"`
 		Title       string         `json:"title,omitempty"`

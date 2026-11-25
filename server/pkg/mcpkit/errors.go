@@ -68,6 +68,12 @@ func (r *Registry) classifyError(err error, tool string) ToolError {
 	return te
 }
 
+// DescribeError is the code and next move a failed call of tool carries.
+func (r *Registry) DescribeError(err error, tool string) (code, next string) {
+	te := r.classifyError(err, tool)
+	return te.Code, te.Next
+}
+
 // ErrorResult renders a ToolError as the isError tool result.
 func ErrorResult(te ToolError) *mcp.CallToolResult {
 	body, _ := json.Marshal(map[string]ToolError{"error": te})
@@ -79,7 +85,8 @@ func ErrorResult(te ToolError) *mcp.CallToolResult {
 // errorsAsResults is the outermost tool middleware: whatever fails inside it,
 // including the risk ceiling and the unknown-argument check, reaches the client
 // as a result rather than a protocol error. The in-process runtime does not
-// pass through here and keeps Go errors (Registry.ExecuteTool).
+// pass through here and keeps Go errors (Registry.ExecuteTool); it names them
+// through DescribeError and checks arguments through CheckArguments.
 func (m *MCPServer) errorsAsResults() server.ToolHandlerMiddleware {
 	return func(next server.ToolHandlerFunc) server.ToolHandlerFunc {
 		return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

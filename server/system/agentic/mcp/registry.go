@@ -28,6 +28,13 @@ type Registry struct {
 	*mcpkit.Registry
 }
 
+// The runtime reaches the transport's argument check and error codes through
+// these; a signature that drifts would quietly switch them off.
+var (
+	_ rt.ArgumentChecker = (*Registry)(nil)
+	_ rt.ErrorDescriber  = (*Registry)(nil)
+)
+
 // NewRegistry builds the @Human registry.
 func NewRegistry() *Registry {
 	r := &Registry{Registry: mcpkit.NewRegistry()}

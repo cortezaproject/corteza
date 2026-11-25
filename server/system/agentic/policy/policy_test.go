@@ -228,6 +228,24 @@ func TestEvaluate(t *testing.T) {
 
 // TestStaticAutomationToolsAreNotReadAsTAQIDs pins that the static automation
 // tools are never mistaken for a TAQ or workflow grant.
+// Under an allow list, a compose call that names no namespace or module is a
+// missing argument, which the caller fixes by sending it.
+func TestCheckAllowMarksAMissingArgument(t *testing.T) {
+	allow := []types.AgentAccessAllow{{NamespaceID: 7, ModuleIDs: []uint64{8}}}
+
+	d := checkAllow(allow, "corteza::compose:record/*/*/*", "the agent's scope")
+	assert.False(t, d.Allowed)
+	assert.True(t, d.MissingArg)
+
+	d = checkAllow(allow, "corteza::compose:record/7/*/*", "the agent's scope")
+	assert.False(t, d.Allowed)
+	assert.True(t, d.MissingArg)
+
+	d = checkAllow(allow, "corteza::compose:record/9/8/*", "the agent's scope")
+	assert.False(t, d.Allowed)
+	assert.False(t, d.MissingArg, "a namespace outside the list is a refusal")
+}
+
 func TestStaticAutomationToolsAreNotReadAsTAQIDs(t *testing.T) {
 	ctx := context.Background()
 
