@@ -2232,14 +2232,14 @@
       "t": "2026-10-05"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Shared/AutomationButtons.test.js": {
-      "h": "9431b962bfa3",
+      "h": "b0859544e49c",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-11-25"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Shared/AutomationButtons.vue": {
-      "h": "98ee7bd4646a",
+      "h": "6dc6e60e70b5",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-11-25"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Shared/AutomationButtonsEditor.test.js": {
       "h": "feb12d41c599",

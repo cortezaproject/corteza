@@ -249,9 +249,11 @@ describe('AutomationButtons unrunnable script', () => {
   }
 
   let toastWarning
+  let taqExec
 
   function mountFlagged(props, uiHooks) {
     toastWarning = vi.fn()
+    taqExec = vi.fn(() => Promise.resolve({}))
     dispatch = vi.fn(() => Promise.resolve(null))
 
     return mount(AutomationButtons, {
@@ -260,7 +262,7 @@ describe('AutomationButtons unrunnable script', () => {
         stubs: { Button: buttonStub },
         directives: { tooltip },
         provide: {
-          $AutomationAPI: { ngAutomationExec: vi.fn(), workflowExec: vi.fn() },
+          $AutomationAPI: { ngAutomationExec: taqExec, workflowExec: vi.fn() },
           $ScriptBus: { Dispatch: dispatch },
           $Auth: { user: { userID: '42' } },
           $toast: { toastWarning },
@@ -343,25 +345,50 @@ describe('AutomationButtons unrunnable script', () => {
     expect(wrapper.find('button').attributes('data-tooltip')).toBeUndefined()
   })
 
-  // A workflow or TAQ bound to a record needs one the same as a script does.
-  for (const [kind, run] of [
-    ['workflow', { workflowID: 'W1' }],
-    ['TAQ', { automationID: 'A1' }],
-  ]) {
-    it(`flags a record-bound ${kind} button on a page carrying no record, and runs nothing`, async () => {
-      const wrapper = mountFlagged(
-        { buttons: [{ label: 'Go', resourceType: 'compose:record', ...run }] },
-        registry([]),
-      )
+  // A workflow bound to a record needs one the same as a script does.
+  it('flags a record-bound workflow button on a page carrying no record, and runs nothing', async () => {
+    const wrapper = mountFlagged(
+      { buttons: [{ label: 'Go', resourceType: 'compose:record', workflowID: 'W1' }] },
+      registry([]),
+    )
 
-      const button = wrapper.find('button')
-      expect(button.attributes('data-severity')).toBe('danger')
-      expect(button.attributes('data-tooltip')).toBe('block.automation.noRecord')
+    const button = wrapper.find('button')
+    expect(button.attributes('data-severity')).toBe('danger')
+    expect(button.attributes('data-tooltip')).toBe('block.automation.noRecord')
 
-      await press(wrapper)
-      expect(toastWarning).toHaveBeenCalledWith('block.automation.noRecord')
-    })
-  }
+    await press(wrapper)
+    expect(toastWarning).toHaveBeenCalledWith('block.automation.noRecord')
+  })
+
+  // A TAQ's Manual trigger is typed compose:record with every value optional.
+  it('runs a TAQ button on a page carrying no record, with what the page has', async () => {
+    const wrapper = mountFlagged(
+      {
+        buttons: [
+          {
+            label: 'Go',
+            resourceType: 'compose:record',
+            automationID: 'A1',
+            triggerHandle: 'trigger_1',
+          },
+        ],
+      },
+      registry([]),
+    )
+
+    const button = wrapper.find('button')
+    expect(button.attributes('data-severity')).toBeUndefined()
+    expect(button.attributes('data-tooltip')).toBeUndefined()
+
+    await press(wrapper)
+    expect(toastWarning).not.toHaveBeenCalled()
+    expect(taqExec).toHaveBeenCalledTimes(1)
+
+    const { automationID, entryPoint, input } = taqExec.mock.calls[0][0]
+    expect(automationID).toBe('A1')
+    expect(entryPoint).toBe('trigger_1')
+    expect(Object.keys(input).sort()).toEqual(['namespace', 'page'])
+  })
 
   it('flags a module-bound workflow button on a page with no module', async () => {
     const wrapper = mountFlagged(

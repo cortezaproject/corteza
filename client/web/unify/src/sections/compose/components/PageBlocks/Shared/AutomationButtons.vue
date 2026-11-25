@@ -156,9 +156,13 @@ function evaluatedLabel(btn) {
 // script that is not in it has been renamed, removed or refused to this user.
 // Without the registry nothing is judged: an app that installed no hooks knows
 // of no scripts at all. A resource the page does not carry is the other half,
-// for every button: the run would have nothing to act on.
+// for script and workflow buttons: the run would have nothing to act on.
 function problemOf(btn) {
   if (btn.script && $UIHooks && !$UIHooks.FindByScript(btn.script)) return 'scriptNotLoaded'
+
+  // A TAQ's Manual trigger is typed compose:record, but every value it takes
+  // is optional: the run gets what the page has.
+  if (btn.automationID) return ''
 
   if (btn.resourceType === 'compose:record' && !(props.record && props.module)) return 'noRecord'
   if (btn.resourceType === 'compose:module' && !props.module) return 'noModule'
