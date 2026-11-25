@@ -23,7 +23,7 @@
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CInputTaqInputMap from './CInputTaqInputMap.vue'
-import { templateVariables } from './templateVariables'
+import { loadIncludes, templateVariables, withoutServerFilled } from './templateVariables'
 
 defineOptions({ inheritAttrs: false })
 
@@ -54,12 +54,26 @@ const detected = ref({ fields: [], lists: {} })
 const fields = computed(() => detected.value.fields.map(field => ({ field })))
 const listNames = computed(() => Object.keys(detected.value.lists))
 
+// The template whose variables are loading; an older load that finishes later is dropped
+let loading = null
+
+// The variables of everything the template renders: its own source, the
+// partials it calls and its Header and Footer templates.
 async function loadVariables(id) {
+  loading = id
   detected.value = { fields: [], lists: {} }
   if (!id || id === '0' || !$SystemAPI) return
   try {
     const tpl = await $SystemAPI.templateRead({ templateID: String(id) })
-    detected.value = templateVariables(tpl?.template || '')
+    const { partials, header, footer } = await loadIncludes($SystemAPI, {
+      templateID: tpl?.templateID,
+      headerTemplateID: tpl?.meta?.headerTemplateID,
+      footerTemplateID: tpl?.meta?.footerTemplateID,
+    })
+    if (loading !== id) return
+    detected.value = withoutServerFilled(
+      templateVariables([tpl?.template || '', header, footer], { partials }),
+    )
   } catch {
     // Template not readable — leave the variable list empty.
   }

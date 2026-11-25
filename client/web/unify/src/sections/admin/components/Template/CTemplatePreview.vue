@@ -288,7 +288,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
-import { fillMissing, getPath, setPath, templateVariables } from './previewVariables'
+import { fillMissing, getPath, loadIncludes, setPath, templateVariables } from './previewVariables'
 
 const { CCodeEditor, CFieldMessage, CInputSelect, CNotice, CSegmented, CTypeChip } = components
 
@@ -446,7 +446,30 @@ const orientations = computed(() => [
   { value: 'landscape', label: t('system.templates.editor.content.preview.pdf.landscape') },
 ])
 
-const detected = computed(() => templateVariables(props.template.template || ''))
+// The partials and the Header and Footer sources the draft renders with
+const includes = ref({ partials: {}, header: '', footer: '' })
+
+watch(
+  () => [
+    props.template.templateID,
+    props.template.meta?.headerTemplateID,
+    props.template.meta?.footerTemplateID,
+  ],
+  async ([templateID, headerTemplateID, footerTemplateID]) => {
+    const next = await loadIncludes($SystemAPI, { templateID, headerTemplateID, footerTemplateID })
+    const now = props.template
+    if (
+      now.templateID === templateID &&
+      now.meta?.headerTemplateID === headerTemplateID &&
+      now.meta?.footerTemplateID === footerTemplateID
+    ) {
+      includes.value = next
+    }
+  },
+  { immediate: true },
+)
+
+const detected = computed(() => templateVariables(props.template.template || '', includes.value))
 const listNames = computed(() => Object.keys(detected.value.lists))
 const hasVariables = computed(() => detected.value.fields.length > 0 || listNames.value.length > 0)
 

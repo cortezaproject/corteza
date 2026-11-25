@@ -4,32 +4,26 @@
 import {
   templateVariables as scanTemplateVariables,
   getPath,
+  loadIncludes,
+  serverFilled,
   setPath,
+  withoutServerFilled,
 } from '@planetcrust/human-vue/src/components/input/templateVariables'
 
-export { getPath, setPath }
+export { getPath, loadIncludes, serverFilled, setPath }
 
-// Filled by the server on every render from the current settings: `.System`
-// and the older flat names the general email layout read before it.
+// The fields the server sets on `.System` on every render
 export const SYSTEM_VARIABLES = ['Name', 'Email', 'URL', 'Logo', 'Icon', 'PrimaryColor']
-const SERVER_FILLED = new Set(['Logo', 'BaseURL', 'SignatureName', 'SignatureEmail'])
-
-export function serverFilled(path) {
-  return path === 'System' || path.startsWith('System.') || SERVER_FILLED.has(path)
-}
 
 // The snippet that includes a partial, passing it the template's data
 export function partialSnippet(handle) {
   return `{{template "${handle}" .}}`
 }
 
-// Scan a template for its variables, dropping the ones the server fills itself.
-export function templateVariables(source = '') {
-  const { fields, lists } = scanTemplateVariables(source)
-  return {
-    fields: fields.filter(f => !serverFilled(f)),
-    lists: Object.fromEntries(Object.entries(lists).filter(([k]) => !serverFilled(k))),
-  }
+// Scan a template and what it includes, dropping the variables the server
+// fills itself.
+export function templateVariables(source = '', { partials = {}, header = '', footer = '' } = {}) {
+  return withoutServerFilled(scanTemplateVariables([source, header, footer], { partials }))
 }
 
 // Fills every detected variable that has no value yet with its own name, so
