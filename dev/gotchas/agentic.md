@@ -139,3 +139,7 @@ The model reads at most a 32nd of its context window of one tool result, never u
 ## MCP answers an unknown tool name as a failed call
 
 Over `/api/mcp` a call to a name the server lacks never reaches mcp-go's "tool not found": a before-call hook runs an old name (`ToolAliases`) as its current tool and sends any other name to the unlisted `_unknown_tool`, which answers `{"error":{"code":"unknown_tool", …"did you mean"…}}`. `dev/agent/mcp.py` shows it as `TOOL ERROR`, not an rpc error.
+
+## A skill lookup returns a skill the conversation holds as a stub
+
+`system_skill_lookup` through the agent runtime gives a skill whose text is already in view (attached, or returned by an earlier lookup) as `{"name":…,"note":"Already in this conversation…"}` with no `body` (`stubHeldSkills`); after a summary the next lookup carries it in full. The run's `toolCalls[].result` shows the lookup as the tool returned it, full text included, so check what the model saw in the stored conversation: `api.sh GET /system/ai-conversations/<id>`, the `toolResults` of the lookup's `callID`. MCP clients get the full text every time.
