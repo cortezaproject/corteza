@@ -74,6 +74,7 @@ func NewMCPServer(reg *Registry, name, version string) *MCPServer {
 		server.WithToolCapabilities(true),
 		server.WithResourceCapabilities(true, false),
 		server.WithToolFilter(m.listFilter()),
+		server.WithHooks(m.redirectUnknownTools()),
 		// First registered is outermost: mcp-go wraps in reverse. The
 		// recorder sees each call as the client gets it, and errorsAsResults
 		// every error the ones below it produce.
@@ -97,6 +98,7 @@ func NewMCPServer(reg *Registry, name, version string) *MCPServer {
 	}
 
 	m.registerMetaTools()
+	m.registerUnknownTool()
 
 	m.httpServer = server.NewStreamableHTTPServer(m.server,
 		server.WithHTTPContextFunc(func(ctx context.Context, r *http.Request) context.Context {
@@ -120,6 +122,9 @@ func (m *MCPServer) listFilter() server.ToolFilterFunc {
 
 		out := make([]mcp.Tool, 0, len(tools))
 		for _, tool := range tools {
+			if tool.Name == unknownToolName {
+				continue
+			}
 			if t, ok := m.reg.tools[tool.Name]; ok && t.Available != nil && !t.Available() {
 				continue
 			}

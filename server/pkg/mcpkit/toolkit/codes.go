@@ -9,6 +9,7 @@ const (
 	CodeFailed          = "failed"           // nothing more specific is known
 	CodeInvalidArgument = "invalid_argument" // a declared parameter is missing or malformed
 	CodeUnknownArgument = "unknown_argument" // a parameter the tool does not declare
+	CodeUnknownTool     = "unknown_tool"     // no tool by the name called
 	CodeRiskCapped      = "risk_capped"      // the session's risk ceiling refused the call
 	CodeNotFound        = "not_found"        // a referenced resource does not exist or is deleted
 	CodeForbidden       = "forbidden"        // the caller's roles do not allow it

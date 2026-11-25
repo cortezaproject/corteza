@@ -61,7 +61,8 @@ func Available(fn func() bool) RegisterOption {
 // names by value, so a rename would otherwise strand them. Remote MCP clients
 // list tools live and never hold a stale name, which is why aliases are
 // deliberately not registered with the mcp-go server — doing so would
-// advertise every historical name to every client.
+// advertise every historical name to every client. A remote call by one still
+// runs as the tool it names (redirectUnknownTools).
 //
 // Keep in sync with server/system/agentic/policy/policy.go; the structural
 // test asserts the two maps agree.
