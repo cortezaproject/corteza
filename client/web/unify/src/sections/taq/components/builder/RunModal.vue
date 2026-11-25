@@ -31,11 +31,7 @@
       >
         <div class="text-sm">
           <div class="font-medium whitespace-normal break-words">{{ triggerTitle }}</div>
-          <div
-            v-if="fixedScope"
-            class="text-xs text-muted-color whitespace-normal break-words"
-            data-test-id="taq-run-trigger-scope"
-          >
+          <div v-if="fixedScope" class="text-caption" data-test-id="taq-run-trigger-scope">
             {{ $t('builder.runModal.triggerScope', fixedScopeNames) }}
           </div>
         </div>
