@@ -68,6 +68,20 @@
             <span class="text-xs text-muted-color">{{ updatedLine(s) }}</span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: s }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(s)"
+                :label="menuLabel(s)"
+                :test-id="`ais-row-menu-${s.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -97,6 +111,9 @@
       <CCard
         v-for="s in paged"
         :key="s.id"
+        :items="menuOf(s)"
+        :menu-label="menuLabel(s)"
+        :menu-test-id="`ais-menu-${s.id}`"
         :title="s.name || $t('project.console.aiSystems.untitled')"
         :subtitle="componentsLine(s)"
         :icon="ownOver(s, AI_SYSTEM).icon"
@@ -449,6 +466,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useProjectModules } from '../../composables/useProjectModules'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { relativeTime } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -490,8 +508,16 @@ const readsScenarios = useSectionRead(() => props.project, REGISTER_SECTIONS.ris
 const readsRegister = useSectionRead(() => props.project, REGISTER_SECTIONS.knowledgeRegister)
 const readsData = useSectionRead(() => props.project, REGISTER_SECTIONS.sensitiveData)
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CSaveConflictDialog, CTableSkeleton } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CItemMenu,
+  CEmptyState,
+  CPanel,
+  CPill,
+  CSaveConflictDialog,
+  CTableSkeleton,
+} = components
 
 const AI_SYSTEM = resourceKind('system:project-ai-system')
 const KB = resourceKind('system:knowledge-base')
@@ -867,4 +893,15 @@ const remove = () =>
       }
     },
   })
+
+// An AI system's ⋮: Permissions, then Delete on an editable version.
+const itemMenu = useItemMenu()
+const nameOf = s => s.name || t('project.console.aiSystems.untitled')
+const menuLabel = s => itemMenu.label(nameOf(s))
+const menuOf = itemMenu.recordsMenu(records, {
+  type: 'corteza::system:project-ai-system',
+  nameOf,
+  editable,
+  message: name => t('project.console.aiSystems.deleteConfirm', { name }),
+})
 </script>

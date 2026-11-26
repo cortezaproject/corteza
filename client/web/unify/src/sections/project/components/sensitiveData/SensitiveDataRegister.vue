@@ -96,6 +96,20 @@
             <StatusPill :tone="STATUS_TONE[e.status]">{{ label('statuses', e.status) }}</StatusPill>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: e }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(e)"
+                :label="menuLabel(e)"
+                :test-id="`sdr-row-menu-${e.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -125,6 +139,9 @@
       <CCard
         v-for="e in paged"
         :key="e.id"
+        :items="menuOf(e)"
+        :menu-label="menuLabel(e)"
+        :menu-test-id="`sdr-menu-${e.id}`"
         :title="e.name || $t('project.console.sensitiveData.untitled')"
         :subtitle="label('categories', e.category)"
         :icon="ownOver(e, { icon: categoryIcon(e.category), hue: 'teal' }).icon"
@@ -588,6 +605,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useProjectModules } from '../../composables/useProjectModules'
 import { useRecords } from '../../composables/useRecords'
+import { useItemMenu } from '../../composables/useItemMenu'
 import {
   blankEntry,
   blankLocation,
@@ -640,6 +658,7 @@ const editable = computed(() => props.editable && (mayEditContext.value || mayEd
 const {
   CCard,
   CCardGrid,
+  CItemMenu,
   CEmptyState,
   CEntityLabel,
   CInputSelect,
@@ -880,4 +899,15 @@ const remove = () =>
       }
     },
   })
+
+// A sensitive data entry's ⋮: Permissions, then Delete on an editable version.
+const itemMenu = useItemMenu()
+const nameOf = e => e.name || t('project.console.sensitiveData.untitled')
+const menuLabel = e => itemMenu.label(nameOf(e))
+const menuOf = itemMenu.recordsMenu(records, {
+  type: 'corteza::system:project-sensitive-data',
+  nameOf,
+  editable,
+  message: name => t('project.console.sensitiveData.deleteConfirm', { name }),
+})
 </script>

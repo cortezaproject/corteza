@@ -77,6 +77,20 @@
             </span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: r }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(r)"
+                :label="menuLabel(r)"
+                :test-id="`eur-row-menu-${r.roleID}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -110,6 +124,9 @@
       <CCard
         v-for="r in paged"
         :key="r.roleID"
+        :items="menuOf(r)"
+        :menu-label="menuLabel(r)"
+        :menu-test-id="`eur-menu-${r.roleID}`"
         :icon="tileOf(r).icon"
         :hue="tileOf(r).hue"
         clickable
@@ -267,6 +284,7 @@ import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUser
 import { roleHolderIDs } from '../../config/userGroups'
 import { textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { usePaneForm } from '../../composables/usePaneForm'
 import { useConsoleStore } from '../../stores/console'
 import PanelBody from '../shared/PanelBody.vue'
@@ -298,6 +316,7 @@ const tileOf = r => cardTile({ icon: r.icon, color: r.color, kind: 'system:role'
 const {
   CCard,
   CCardGrid,
+  CItemMenu,
   CEmptyState,
   CEntityLabel,
   CInputLabel,
@@ -459,4 +478,16 @@ const remove = r =>
       }
     },
   })
+
+// An end-user role's ⋮: Permissions, then Delete as its rights allow.
+const itemMenu = useItemMenu()
+const menuLabel = r => itemMenu.label(r.name)
+const menuOf = itemMenu.registerMenu({
+  type: 'corteza::system:role',
+  idOf: r => r.roleID,
+  nameOf: r => r.name,
+  editable: true,
+  canDelete,
+  onDelete: remove,
+})
 </script>

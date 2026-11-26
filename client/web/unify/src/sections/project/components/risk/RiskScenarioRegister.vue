@@ -174,6 +174,20 @@
             </span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: s }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(s)"
+                :label="menuLabel(s)"
+                :test-id="`risk-row-menu-${s.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -203,6 +217,9 @@
       <CCard
         v-for="s in paged"
         :key="s.id"
+        :items="menuOf(s)"
+        :menu-label="menuLabel(s)"
+        :menu-test-id="`risk-menu-${s.id}`"
         :title="s.title || $t('project.console.risk.untitled')"
         :icon="scenarioTile(s).icon"
         :hue="scenarioTile(s).hue"
@@ -591,6 +608,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAreaCapability, useSectionRead } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { useRecords } from '../../composables/useRecords'
 import { aiSystemFromApi } from '../../config/aiSystems'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
@@ -654,6 +672,7 @@ const editable = computed(() => props.editable && (mayEditContext.value || mayEd
 const {
   CCard,
   CCardGrid,
+  CItemMenu,
   CCount,
   CEmptyState,
   CEntityLabel,
@@ -1058,4 +1077,15 @@ const remove = () =>
       }
     },
   })
+
+// A risk scenario's ⋮: Permissions, then Delete on an editable version.
+const itemMenu = useItemMenu()
+const nameOf = s => s.title || t('project.console.risk.untitled')
+const menuLabel = s => itemMenu.label(nameOf(s))
+const menuOf = itemMenu.recordsMenu(scenarios, {
+  type: 'corteza::system:project-fria-scenario',
+  nameOf,
+  editable,
+  message: title => t('project.console.risk.deleteConfirm', { title }),
+})
 </script>

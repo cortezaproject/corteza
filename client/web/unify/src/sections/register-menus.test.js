@@ -21,27 +21,11 @@ const NOT_ITEMS = {
   'project/components/gates/GateRegister.vue': 'a stage gate, signed off, not deleted',
   'project/components/mcpHistory/McpHistory.vue': 'a log of sessions',
   'project/components/comply/SubmissionList.vue': 'generated submissions, kept as filed',
+  'project/components/roles/RoleRegister.vue': 'the fixed role presets, none deleted or granted on',
 }
 
 // Registers that do not have their menu yet. The list only shrinks.
-const PENDING = [
-  'project/components/agents/AgentRegister.vue',
-  'project/components/aiSystems/AiSystemRegister.vue',
-  'project/components/authClients/AuthClientRegister.vue',
-  'project/components/cdns/CdnRegister.vue',
-  'project/components/chatbots/ChatbotRegister.vue',
-  'project/components/dataLayer/DataLayerRegister.vue',
-  'project/components/dpia/DpiaRegister.vue',
-  'project/components/endUserRoles/EndUserRoleRegister.vue',
-  'project/components/externalForms/ExternalFormRegister.vue',
-  'project/components/knowledgeBases/KnowledgeBaseRegister.vue',
-  'project/components/policies/PolicyRegister.vue',
-  'project/components/pwa/PwaRegister.vue',
-  'project/components/risk/RiskScenarioRegister.vue',
-  'project/components/roles/RoleRegister.vue',
-  'project/components/sensitiveData/SensitiveDataRegister.vue',
-  'project/components/userGroups/UserGroupRegister.vue',
-]
+const PENDING = []
 
 // The opening tag of each clickable card drawn for every item of a list.
 const itemCards = text =>

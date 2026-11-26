@@ -55,6 +55,20 @@
             <span class="text-xs text-muted-color">{{ updatedLine(p) }}</span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: p }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(p)"
+                :label="menuLabel(p)"
+                :test-id="`policy-row-menu-${p.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -84,6 +98,9 @@
       <CCard
         v-for="p in paged"
         :key="p.id"
+        :items="menuOf(p)"
+        :menu-label="menuLabel(p)"
+        :menu-test-id="`policy-menu-${p.id}`"
         :title="p.title || $t('project.console.policies.untitled')"
         :subtitle="categoryLine(p)"
         :icon="policyTile(p).icon"
@@ -339,6 +356,7 @@ import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { useRecords } from '../../composables/useRecords'
 import {
   blankPolicy,
@@ -382,6 +400,7 @@ const editable = computed(() => props.editable && mayEdit.value)
 const {
   CCard,
   CCardGrid,
+  CItemMenu,
   CEmptyState,
   CEntityLabel,
   CInputSelect,
@@ -590,4 +609,15 @@ const remove = () =>
       }
     },
   })
+
+// A policy's ⋮: Permissions, then Delete on an editable version.
+const itemMenu = useItemMenu()
+const nameOf = p => p.title || t('project.console.policies.untitled')
+const menuLabel = p => itemMenu.label(nameOf(p))
+const menuOf = itemMenu.recordsMenu(records, {
+  type: 'corteza::system:project-policy',
+  nameOf,
+  editable,
+  message: title => t('project.console.policies.deleteConfirm', { title }),
+})
 </script>

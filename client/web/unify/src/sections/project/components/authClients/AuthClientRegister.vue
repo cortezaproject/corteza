@@ -87,6 +87,20 @@
             <span class="text-sm whitespace-normal break-words">{{ c.where }}</span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: c }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(c)"
+                :label="menuLabel(c)"
+                :test-id="`ac-row-menu-${c.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else bare data-test-id="ac-none">
@@ -112,6 +126,9 @@
       <CCard
         v-for="c in paged"
         :key="c.id"
+        :items="menuOf(c)"
+        :menu-label="menuLabel(c)"
+        :menu-test-id="`ac-menu-${c.id}`"
         :icon="c.tile.icon"
         :hue="c.tile.hue"
         :clickable="!c.shared"
@@ -211,6 +228,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useAuthClientsStore } from '../../stores/authClients'
 import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
 import { stampOf } from '../../composables/usePaneForm'
+import { useItemMenu } from '../../composables/useItemMenu'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -234,8 +252,17 @@ defineOptions({ inheritAttrs: false })
 const BASE = 'project.console.authClients'
 const TONES = { enabled: 'positive', disabled: 'neutral', scheduled: 'info', expired: 'attention' }
 
-const { CCard, CCardGrid, CEmptyState, CLabelList, CPanel, CPill, CTableSkeleton, CTypeChip } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CItemMenu,
+  CEmptyState,
+  CLabelList,
+  CPanel,
+  CPill,
+  CTableSkeleton,
+  CTypeChip,
+} = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useAuthClientsStore()
@@ -387,7 +414,7 @@ const remove = c =>
     onConfirm: async () => {
       try {
         await store.remove(props.project, c.id)
-        close()
+        if (openId.value === c.id) close()
       } catch (err) {
         $toast?.toastErrorHandler(t(`${BASE}.deleteFailed`))(err)
       }
@@ -408,4 +435,17 @@ const regenerate = c =>
       }
     },
   })
+
+// An auth client's ⋮: Permissions, then Delete as its rights allow. The
+// shared built-in client has none.
+const itemMenu = useItemMenu()
+const menuLabel = c => itemMenu.label(c.name)
+const clientMenu = itemMenu.registerMenu({
+  type: 'corteza::system:auth-client',
+  nameOf: c => c.name,
+  editable: true,
+  canDelete: c => !!c.canDelete,
+  onDelete: remove,
+})
+const menuOf = c => (c.shared ? [] : clientMenu(c))
 </script>

@@ -101,6 +101,20 @@
               <span class="text-sm whitespace-normal break-words">{{ f.gates[0].value }}</span>
             </template>
           </Column>
+          <Column class="w-px">
+            <template #header>
+              <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+            </template>
+            <template #body="{ data: f }">
+              <span class="flex justify-end">
+                <CItemMenu
+                  :items="menuOf(f)"
+                  :label="menuLabel(f)"
+                  :test-id="`pwa-row-menu-${f.id}`"
+                />
+              </span>
+            </template>
+          </Column>
           <template #empty>
             <CTableSkeleton v-if="pending" />
             <CEmptyState v-else bare data-test-id="pwa-none">
@@ -126,6 +140,9 @@
         <CCard
           v-for="f in paged"
           :key="f.id"
+          :items="menuOf(f)"
+          :menu-label="menuLabel(f)"
+          :menu-test-id="`pwa-menu-${f.id}`"
           :icon="KIND.icon"
           :hue="KIND.hue"
           clickable
@@ -238,6 +255,7 @@ import { useAuthClientsStore } from '../../stores/authClients'
 import { useConsoleStore } from '../../stores/console'
 import { usePwasStore } from '../../stores/pwas'
 import { stampOf } from '../../composables/usePaneForm'
+import { useItemMenu } from '../../composables/useItemMenu'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -270,8 +288,17 @@ const RULE_ICONS = {
 const MET = hue('green').text
 const OPEN = hue('red').text
 
-const { CCard, CCardGrid, CEmptyState, CNotice, CPanel, CPill, CTableSkeleton, CTypeChip } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CItemMenu,
+  CEmptyState,
+  CNotice,
+  CPanel,
+  CPill,
+  CTableSkeleton,
+  CTypeChip,
+} = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = usePwasStore()
@@ -429,10 +456,22 @@ const remove = f =>
     onConfirm: async () => {
       try {
         await store.remove(props.project, f.id)
-        close()
+        if (openId.value === f.id) close()
       } catch (err) {
         $toast?.toastErrorHandler(t(`${BASE}.deleteFailed`))(err)
       }
     },
   })
+
+// A PWA's ⋮: Permissions, then Delete on an editable version.
+const itemMenu = useItemMenu()
+const menuLabel = f => itemMenu.label(f.name)
+const menuOf = itemMenu.registerMenu({
+  type: 'corteza::system:project-pwa',
+  idOf: f => f.id,
+  nameOf: f => f.name,
+  editable,
+  canDelete: f => !!f.canDelete,
+  onDelete: remove,
+})
 </script>

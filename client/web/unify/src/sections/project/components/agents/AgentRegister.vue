@@ -98,6 +98,20 @@
             <span class="text-sm text-color whitespace-nowrap">{{ toolsOf(a.facts) }}</span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: a }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(a)"
+                :label="menuLabel(a)"
+                :test-id="`ag-row-menu-${a.agentID}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -131,6 +145,9 @@
       <CCard
         v-for="a in paged"
         :key="a.agentID"
+        :items="menuOf(a)"
+        :menu-label="menuLabel(a)"
+        :menu-test-id="`ag-menu-${a.agentID}`"
         :icon="a.tile.icon"
         :hue="a.tile.hue"
         :subtitle="$t('project.console.agents.agent')"
@@ -207,10 +224,12 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, useHeldLoading, useClientPages } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
   agentFacts,
+  agentName,
   agentState,
   newAgentPayload,
   nextAgentNumber,
@@ -248,6 +267,7 @@ const FLOW = '3.4'
 const {
   CCard,
   CCardGrid,
+  CItemMenu,
   CEmptyState,
   CEntityLabel,
   CLabelList,
@@ -275,6 +295,9 @@ const projectID = computed(() => String(props.project.projectID))
 const all = computed(() =>
   agents.value.map(a => ({
     agentID: String(a.agentID),
+    name: agentName(a),
+    canGrant: !!a.canGrant,
+    canDelete: !!a.canDeleteAgent,
     facts: agentFacts(a, providers.value),
     tile: cardTile({
       icon: a.meta?.icon,
@@ -434,4 +457,20 @@ const createAgent = async ({ name, description, icon, color }) => {
     creating.value = false
   }
 }
+
+// An agent's ⋮: Permissions and Delete, each by the agent's own rights.
+const itemMenu = useItemMenu()
+const menuLabel = a => itemMenu.label(a.name)
+const menuOf = itemMenu.registerMenu({
+  type: 'corteza::system:agent',
+  idOf: a => a.agentID,
+  nameOf: a => a.name,
+  editable,
+  canGrant: a => a.canGrant,
+  canDelete: a => a.canDelete,
+  remove: async a => {
+    await $SystemAPI.agentDelete({ agentID: a.agentID })
+    agents.value = agents.value.filter(x => String(x.agentID) !== a.agentID)
+  },
+})
 </script>

@@ -7470,6 +7470,7 @@ console:
     RecordRevisions: Change history
     Tabs: Tabs
   dataLayer:
+    deleteConfirm: 'Delete “{name}”? Its fields and the records kept in it go with it.'
     sensitivity:
       byDefault: '{level} · default'
       fromEntry: 'From the Sensitive Data Registry · {name}. Open the entry.'

@@ -114,4 +114,13 @@ describe('useItemMenu', () => {
     await run(items, 'delete')
     expect(errors).toHaveBeenCalled()
   })
+  it('hands Delete to a register’s own confirming delete', async () => {
+    const { api } = setup()
+    const onDelete = vi.fn()
+    const items = api.registerMenu({ type: 't', nameOf: i => i.name, editable: true, onDelete })(
+      item,
+    )
+    await run(items, 'delete')
+    expect(onDelete).toHaveBeenCalledWith(item)
+  })
 })

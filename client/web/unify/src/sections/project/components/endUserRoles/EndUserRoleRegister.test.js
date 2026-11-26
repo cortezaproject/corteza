@@ -3,6 +3,7 @@ import {
   createTestPinia,
   mountWithContext,
 } from '@planetcrust/human-test-utils'
+import { PermissionsKey } from '@planetcrust/human-vue'
 import { flushPromises } from '@vue/test-utils'
 import Column from 'primevue/column'
 import PrimeVue from 'primevue/config'
@@ -41,6 +42,7 @@ const mountRegister = api =>
       props: { project: { projectID: '11', name: 'P' }, editable: true },
       global: {
         plugins: [ConfirmationService],
+        provide: { [PermissionsKey]: { open: () => {} } },
         components: { Button, InputText },
         directives: { tooltip: {} },
         stubs: { MarkdownTextarea: true, MarkdownText: true, EndUserRoleHolders: true },
@@ -113,6 +115,7 @@ describe('EndUserRoleRegister', () => {
           props: { project: { projectID: '11', name: 'P' }, editable: true, view: 'list' },
           global: {
             plugins: [[PrimeVue, { unstyled: true }], ConfirmationService],
+            provide: { [PermissionsKey]: { open: () => {} } },
             components: { Button, InputText, Column, DataTable },
             directives: { tooltip: {} },
             stubs: { MarkdownTextarea: true, MarkdownText: true, EndUserRoleHolders: true },
@@ -126,7 +129,7 @@ describe('EndUserRoleRegister', () => {
       const w = mountList()
       await flushPromises()
 
-      expect(headers(w)).toHaveLength(3)
+      expect(headers(w)).toHaveLength(4)
       expect(w.find('[data-test-id="eur-table"] [data-table-part="skeleton"]').exists()).toBe(true)
       expect(w.find('[data-card-part="skeleton"]').exists()).toBe(false)
     })
@@ -136,7 +139,7 @@ describe('EndUserRoleRegister', () => {
       const w = mountList()
       await flushPromises()
 
-      expect(headers(w)).toHaveLength(3)
+      expect(headers(w)).toHaveLength(4)
       expect(w.find('[data-test-id="eur-table"] [data-test-id="eur-empty"]').exists()).toBe(true)
       expect(w.find('[data-table-part="skeleton"]').exists()).toBe(false)
     })

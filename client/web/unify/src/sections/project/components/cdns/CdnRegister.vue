@@ -70,6 +70,20 @@
               <span class="text-sm whitespace-normal break-words">{{ c.usedLabel }}</span>
             </template>
           </Column>
+          <Column class="w-px">
+            <template #header>
+              <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+            </template>
+            <template #body="{ data: c }">
+              <span class="flex justify-end">
+                <CItemMenu
+                  :items="menuOf(c)"
+                  :label="menuLabel(c)"
+                  :test-id="`cdn-row-menu-${c.id}`"
+                />
+              </span>
+            </template>
+          </Column>
           <template #empty>
             <CTableSkeleton v-if="pending" />
           </template>
@@ -145,6 +159,9 @@
         <CCard
           v-for="c in paged"
           :key="c.id"
+          :items="menuOf(c)"
+          :menu-label="menuLabel(c)"
+          :menu-test-id="`cdn-menu-${c.id}`"
           :icon="CDN.icon"
           :hue="CDN.hue"
           clickable
@@ -234,6 +251,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useCdnsStore } from '../../stores/cdns'
 import { useConsoleStore } from '../../stores/console'
 import { stampOf } from '../../composables/usePaneForm'
+import { useItemMenu } from '../../composables/useItemMenu'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -259,8 +277,17 @@ const BASE = 'project.console.cdns'
 const TONES = { approved: 'positive', awaiting: 'attention', declined: 'negative' }
 const CDN = resourceKind('system:project-cdn')
 
-const { CCard, CCardGrid, CEmptyState, CNotice, CPanel, CPill, CTableSkeleton, CTypeChip } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CItemMenu,
+  CEmptyState,
+  CNotice,
+  CPanel,
+  CPill,
+  CTableSkeleton,
+  CTypeChip,
+} = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const $SystemAPI = inject('$SystemAPI')
@@ -466,10 +493,22 @@ const remove = c =>
     onConfirm: async () => {
       try {
         await store.remove(props.project, c.id)
-        close()
+        if (openId.value === c.id) close()
       } catch (err) {
         $toast?.toastErrorHandler(t(`${BASE}.deleteFailed`))(err)
       }
     },
   })
+
+// A CDN's ⋮: Permissions, then Delete on an editable version.
+const itemMenu = useItemMenu()
+const menuLabel = c => itemMenu.label(c.name)
+const menuOf = itemMenu.registerMenu({
+  type: 'corteza::system:project-cdn',
+  idOf: c => c.id,
+  nameOf: c => c.name,
+  editable,
+  canDelete: c => !!c.canDelete,
+  onDelete: remove,
+})
 </script>

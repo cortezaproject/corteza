@@ -81,6 +81,20 @@
             </span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: g }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(g)"
+                :label="menuLabel(g)"
+                :test-id="`ug-row-menu-${g.userGroupID}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -114,6 +128,9 @@
       <CCard
         v-for="g in paged"
         :key="g.userGroupID"
+        :items="menuOf(g)"
+        :menu-label="menuLabel(g)"
+        :menu-test-id="`ug-menu-${g.userGroupID}`"
         :icon="TILE.icon"
         :hue="TILE.hue"
         clickable
@@ -353,6 +370,7 @@ import { useI18n } from 'vue-i18n'
 import { heldByAll, nextUserGroupNumber, rolesGivenBy } from '../../config/userGroups'
 import { textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { usePaneForm } from '../../composables/usePaneForm'
 import { useConsoleStore } from '../../stores/console'
 import PanelBody from '../shared/PanelBody.vue'
@@ -387,6 +405,7 @@ const TILE = cardTile({ kind: 'system:user-group' })
 const {
   CCard,
   CCardGrid,
+  CItemMenu,
   CEmptyState,
   CEntityLabel,
   CInputLabel,
@@ -639,4 +658,16 @@ const setMember = (userID, member) => {
       ),
   )
 }
+
+// A user group's ⋮: Permissions, then Delete as its rights allow.
+const itemMenu = useItemMenu()
+const menuLabel = g => itemMenu.label(g.name)
+const menuOf = itemMenu.registerMenu({
+  type: 'corteza::system:user-group',
+  idOf: g => g.userGroupID,
+  nameOf: g => g.name,
+  editable: true,
+  canDelete: g => !!g.canDelete,
+  onDelete: remove,
+})
 </script>

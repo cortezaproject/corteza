@@ -80,6 +80,20 @@
             <span class="text-xs text-muted-color">{{ updatedLine(d) }}</span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: d }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(d)"
+                :label="menuLabel(d)"
+                :test-id="`dpia-row-menu-${d.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -109,6 +123,9 @@
       <CCard
         v-for="d in paged"
         :key="d.id"
+        :items="menuOf(d)"
+        :menu-label="menuLabel(d)"
+        :menu-test-id="`dpia-menu-${d.id}`"
         :title="d.name || $t('project.console.dpia.untitled')"
         :subtitle="componentsLine(d)"
         :icon="ownOver(d, DPIA).icon"
@@ -306,6 +323,7 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { useRecords } from '../../composables/useRecords'
 import { relativeTime } from '../../utils/time'
 import ComponentPicker from '../aiSystems/ComponentPicker.vue'
@@ -340,8 +358,16 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.dpia', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CSaveConflictDialog, CTableSkeleton } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CItemMenu,
+  CEmptyState,
+  CPanel,
+  CPill,
+  CSaveConflictDialog,
+  CTableSkeleton,
+} = components
 
 const AGENT = resourceKind('system:agent')
 
@@ -530,4 +556,16 @@ const remove = () =>
       }
     },
   })
+
+// A DPIA's ⋮: Permissions, then Delete on an editable version.
+const itemMenu = useItemMenu()
+const nameOf = d => d.name || t(`${T}.untitled`)
+const menuLabel = d => itemMenu.label(nameOf(d))
+const menuOf = itemMenu.recordsMenu(records, {
+  type: 'corteza::system:project-dpia',
+  nameOf,
+  editable,
+  header: () => t(`${T}.deleteHeader`),
+  message: name => t(`${T}.deleteConfirm`, { name }),
+})
 </script>

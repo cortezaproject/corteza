@@ -89,6 +89,20 @@
             </StatusPill>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: e }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(e)"
+                :label="menuLabel(e)"
+                :test-id="`kr-row-menu-${e.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -118,6 +132,9 @@
       <CCard
         v-for="e in paged"
         :key="e.id"
+        :items="menuOf(e)"
+        :menu-label="menuLabel(e)"
+        :menu-test-id="`kr-menu-${e.id}`"
         :title="e.name || $t(`${T}.untitled`)"
         :subtitle="cardSubtitle(e)"
         :icon="ownOver(e, KB).icon"
@@ -603,6 +620,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useProjectModules } from '../../composables/useProjectModules'
 import { useRecords } from '../../composables/useRecords'
+import { useItemMenu } from '../../composables/useItemMenu'
 import {
   blankEntry,
   blankReview,
@@ -656,6 +674,7 @@ const editable = computed(() => props.editable && mayEdit.value)
 const {
   CCard,
   CCardGrid,
+  CItemMenu,
   CEmptyState,
   CEntityLabel,
   CInputChoices,
@@ -955,4 +974,15 @@ const remove = () =>
       }
     },
   })
+
+// A knowledge base's ⋮: Permissions, then Delete on an editable version.
+const itemMenu = useItemMenu()
+const nameOf = e => e.name || t(`${T}.untitled`)
+const menuLabel = e => itemMenu.label(nameOf(e))
+const menuOf = itemMenu.recordsMenu(records, {
+  type: 'corteza::system:project-knowledge-register',
+  nameOf,
+  editable,
+  message: name => t(`${T}.deleteConfirm`, { name }),
+})
 </script>

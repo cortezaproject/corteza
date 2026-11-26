@@ -94,6 +94,20 @@
             </span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: c }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(c)"
+                :label="menuLabel(c)"
+                :test-id="`cb-row-menu-${c.chatbotID}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -127,6 +141,9 @@
       <CCard
         v-for="c in paged"
         :key="c.chatbotID"
+        :items="menuOf(c)"
+        :menu-label="menuLabel(c)"
+        :menu-test-id="`cb-menu-${c.chatbotID}`"
         :icon="c.tile.icon"
         :hue="c.tile.hue"
         clickable
@@ -209,6 +226,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
   chatbotFacts,
+  chatbotName,
   newChatbotPayload,
   nextChatbotNumber,
   sortChatbots,
@@ -218,6 +236,7 @@ import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useCompanionStore } from '../../stores/companion'
 import { useAreaCapability, useSectionRead } from '../../composables/useAreaCapability'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -248,6 +267,7 @@ const BASE = 'project.console.chatbots'
 const {
   CCard,
   CCardGrid,
+  CItemMenu,
   CEmptyState,
   CEntityLabel,
   CLabelList,
@@ -273,6 +293,9 @@ const projectID = computed(() => String(props.project.projectID))
 const all = computed(() =>
   chatbots.value.map(c => ({
     chatbotID: String(c.chatbotID),
+    name: chatbotName(c),
+    canGrant: !!c.canGrant,
+    canDelete: !!c.canDeleteChatbot,
     facts: chatbotFacts(c, agents.value),
     tile: cardTile({ icon: c.icon, color: c.color, kind: 'system:chatbot', active: !!c.enabled }),
   })),
@@ -424,4 +447,20 @@ const createChatbot = async ({ name, description, icon, color }) => {
     creating.value = false
   }
 }
+
+// A chatbot's ⋮: Permissions and Delete, each by the chatbot's own rights.
+const itemMenu = useItemMenu()
+const menuLabel = c => itemMenu.label(c.name)
+const menuOf = itemMenu.registerMenu({
+  type: 'corteza::system:chatbot',
+  idOf: c => c.chatbotID,
+  nameOf: c => c.name,
+  editable,
+  canGrant: c => c.canGrant,
+  canDelete: c => c.canDelete,
+  remove: async c => {
+    await $SystemAPI.chatbotDelete({ chatbotID: c.chatbotID })
+    chatbots.value = chatbots.value.filter(x => String(x.chatbotID) !== c.chatbotID)
+  },
+})
 </script>

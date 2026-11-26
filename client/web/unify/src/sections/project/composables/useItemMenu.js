@@ -8,7 +8,8 @@ import { useI18n } from 'vue-i18n'
 //
 // `registerMenu` builds a register's `menuOf(item)` from what it knows: its
 // resource type, how to name and delete an item, whether the version can be
-// edited and its own actions. `recordsMenu` does the same for a register
+// edited and its own actions; a register whose delete already asks first
+// passes it as `onDelete` instead of `remove`. `recordsMenu` does the same for a register
 // loaded through useRecords, whose `destroy` deletes. `tail` is the closing
 // Permissions and Delete alone, for a register that builds its own list.
 export function useItemMenu() {
@@ -68,29 +69,32 @@ export function useItemMenu() {
       editable,
       canGrant = null,
       canDelete = () => true,
-      remove,
+      remove = null,
+      onDelete = null,
       header = () => '',
       message = () => '',
       actions = () => [],
     }) =>
     item => {
       const name = nameOf(item)
-      const deletes = unref(editable) && canDelete(item) && !!remove
+      const deletes = unref(editable) && canDelete(item) && !!(remove || onDelete)
       return [
         ...actions(item),
         ...tail({
           resource: `${type}/${idOf(item)}`,
           name,
           canGrant: canGrant ? canGrant(item) : mayGrant.value,
-          onDelete: deletes
-            ? () =>
-                confirmRemove({
-                  name,
-                  header: header(name),
-                  message: message(name),
-                  remove: () => remove(item),
-                })
-            : null,
+          onDelete: !deletes
+            ? null
+            : onDelete
+              ? () => onDelete(item)
+              : () =>
+                  confirmRemove({
+                    name,
+                    header: header(name),
+                    message: message(name),
+                    remove: () => remove(item),
+                  }),
         }),
       ]
     }

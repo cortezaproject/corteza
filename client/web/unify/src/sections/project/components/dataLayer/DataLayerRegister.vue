@@ -97,6 +97,20 @@
             </span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: m }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(m)"
+                :label="menuLabel(m)"
+                :test-id="`dl-row-menu-${m.moduleID}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -130,6 +144,9 @@
       <CCard
         v-for="m in paged"
         :key="m.moduleID"
+        :items="menuOf(m)"
+        :menu-label="menuLabel(m)"
+        :menu-test-id="`dl-menu-${m.moduleID}`"
         :icon="identityOf(m).icon"
         :hue="identityOf(m).hue"
         clickable
@@ -202,6 +219,7 @@ import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { useRecords } from '../../composables/useRecords'
 import { sensitiveDataFromApi } from '../../config/sensitiveData'
 import { relativeTime } from '../../utils/time'
@@ -247,6 +265,7 @@ const FLOW = '3.1'
 const {
   CCard,
   CCardGrid,
+  CItemMenu,
   CEmptyState,
   CEntityLabel,
   CLabelList,
@@ -406,4 +425,21 @@ const createModule = async () => {
     creating.value = false
   }
 }
+
+// A module's ⋮: Permissions and Delete, each by the module's own rights.
+const itemMenu = useItemMenu()
+const menuLabel = m => itemMenu.label(m.name)
+const menuOf = itemMenu.registerMenu({
+  type: 'corteza::compose:module',
+  idOf: m => `${namespaceID.value}/${m.moduleID}`,
+  nameOf: m => m.name,
+  editable,
+  canGrant: m => !!m.canGrant,
+  canDelete: m => !!m.canDeleteModule,
+  message: name => t('project.console.dataLayer.deleteConfirm', { name }),
+  remove: async m => {
+    await $ComposeAPI.moduleDelete({ namespaceID: namespaceID.value, moduleID: m.moduleID })
+    modules.value = modules.value.filter(x => x.moduleID !== m.moduleID)
+  },
+})
 </script>
