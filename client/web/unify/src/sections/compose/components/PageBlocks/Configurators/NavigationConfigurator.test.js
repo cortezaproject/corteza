@@ -12,6 +12,7 @@ const stub = (name, props = []) => ({ name, props, template: '<div><slot /></div
 
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
+    CInputExpression: { name: 'CInputExpression', template: '<div />' },
     CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CInputColorPicker: { name: 'CInputColorPicker', props: ['modelValue'], template: '<div />' },
     CInputToggleCard: {

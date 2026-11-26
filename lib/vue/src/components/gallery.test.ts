@@ -18,12 +18,17 @@ const entries = Object.entries(
   import.meta.glob<GalleryEntry>('./**/*.gallery.ts', { eager: true, import: 'default' }),
 )
 
-// The public components: exported from a barrel, or registered globally.
+// The public components: exported from a barrel (directly or loaded on
+// demand), or registered globally.
 const registry = readFileSync(join(here, '../plugins/primevue-components.ts'), 'utf8')
 const exported = [
   ...new Set([
     ...sources(here, ['index.ts']).flatMap(s =>
-      [...s.text.matchAll(/default as (C[A-Z][A-Za-z0-9]+)/g)].map(m => m[1]),
+      [
+        ...s.text.matchAll(
+          /default as (C[A-Z][A-Za-z0-9]+)|export const (C[A-Z][A-Za-z0-9]+) = defineAsyncComponent/g,
+        ),
+      ].map(m => m[1] || m[2]),
     ),
     ...[...registry.matchAll(/app\.component\('(C[A-Z][A-Za-z0-9]+)'/g)].map(m => m[1]),
   ]),

@@ -146,7 +146,7 @@ import { useI18n } from 'vue-i18n'
 import { components, useModuleStore } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
-const { CInputSelect } = components
+const { CInputExpression, CInputSelect } = components
 
 const { t } = useI18n()
 

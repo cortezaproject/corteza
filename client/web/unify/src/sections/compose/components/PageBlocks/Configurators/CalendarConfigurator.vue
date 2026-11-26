@@ -254,7 +254,14 @@ import { useI18n } from 'vue-i18n'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import { sourceIdentity, sourceOffer } from '@/sections/compose/lib/calendar-feed-identity'
 
-const { CInputColorPicker, CInputSelect, CInputToggleCard, CSegmented, CTypeChip } = components
+const {
+  CInputColorPicker,
+  CInputExpression,
+  CInputSelect,
+  CInputToggleCard,
+  CSegmented,
+  CTypeChip,
+} = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

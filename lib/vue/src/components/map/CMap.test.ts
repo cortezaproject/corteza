@@ -184,8 +184,8 @@ describe('CMap geosearch', () => {
 
     const input = wrapper.find('input[name="c-map-geosearch"]')
     await input.setValue('Ljubljana')
-    await new Promise(r => setTimeout(r, 350))
-    await flushPromises()
+    // The provider's library loads on the first search, so the request waits on it.
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalled(), { timeout: 5000 })
 
     const url = String(fetchSpy.mock.calls[0]?.[0] ?? '')
     fetchSpy.mockRestore()

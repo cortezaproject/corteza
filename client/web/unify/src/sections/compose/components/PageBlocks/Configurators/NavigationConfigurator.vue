@@ -270,7 +270,7 @@ import { usePageLayoutStore, usePageStore } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
-const { CInputColorPicker, CInputSelect, CInputToggleCard } = components
+const { CInputColorPicker, CInputExpression, CInputSelect, CInputToggleCard } = components
 
 const { t } = useI18n()
 

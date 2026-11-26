@@ -272,7 +272,7 @@ import { useI18n } from 'vue-i18n'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import { NoID } from '@planetcrust/human-js'
 
-const { CInputColorPicker, CInputSelect } = components
+const { CInputColorPicker, CInputExpression, CInputSelect } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

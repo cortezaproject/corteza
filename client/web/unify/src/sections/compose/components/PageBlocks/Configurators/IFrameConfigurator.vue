@@ -34,6 +34,9 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
+import { components } from '@planetcrust/human-vue'
+
+const { CInputExpression } = components
 
 const props = defineProps({
   namespace: { type: Object, default: () => ({}) },

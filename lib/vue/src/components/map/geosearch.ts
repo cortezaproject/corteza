@@ -1,15 +1,5 @@
 import { computed, inject } from 'vue'
 import type { ComputedRef } from 'vue'
-import {
-  EsriProvider,
-  GeoapifyProvider,
-  GeocodeEarthProvider,
-  GoogleProvider,
-  LocationIQProvider,
-  MapBoxProvider,
-  OpenCageProvider,
-  OpenStreetMapProvider,
-} from 'leaflet-geosearch'
 
 /** Anything that answers a place query the way leaflet-geosearch providers do. */
 export interface GeoSearchProvider {
@@ -23,23 +13,38 @@ export interface GeoSearchSetting {
 
 const MAPBOX_SEARCH_URL = 'https://api.mapbox.com/geocoding/v5/mapbox.places/'
 
-const providers: Record<string, (_apiKey: string) => GeoSearchProvider> = {
-  openstreetmap: () => new OpenStreetMapProvider(),
-  opencage: key => new OpenCageProvider({ params: { key } }),
-  esri: () => new EsriProvider(),
-  geoapify: apiKey => new GeoapifyProvider({ params: { apiKey } }),
-  geocodeearth: key => new GeocodeEarthProvider({ params: { api_key: key } }),
-  google: apiKey => new GoogleProvider({ apiKey }),
-  locationiq: key => new LocationIQProvider({ params: { key } }),
-  mapbox: key =>
-    new MapBoxProvider({ searchUrl: MAPBOX_SEARCH_URL, params: { access_token: key } }),
+type GeoSearchModule = typeof import('leaflet-geosearch')
+
+const providers: Record<string, (_m: GeoSearchModule, _apiKey: string) => GeoSearchProvider> = {
+  openstreetmap: m => new m.OpenStreetMapProvider(),
+  opencage: (m, key) => new m.OpenCageProvider({ params: { key } }),
+  esri: m => new m.EsriProvider(),
+  geoapify: (m, apiKey) => new m.GeoapifyProvider({ params: { apiKey } }),
+  geocodeearth: (m, key) => new m.GeocodeEarthProvider({ params: { api_key: key } }),
+  google: (m, apiKey) => new m.GoogleProvider({ apiKey }),
+  locationiq: (m, key) => new m.LocationIQProvider({ params: { key } }),
+  mapbox: (m, key) =>
+    new m.MapBoxProvider({ searchUrl: MAPBOX_SEARCH_URL, params: { access_token: key } }),
 }
 
-/** The provider named by the `ui.location` setting; OpenStreetMap when it names none we know. */
-export function geoSearchProvider(setting?: GeoSearchSetting | null): GeoSearchProvider {
+/** The leaflet-geosearch provider named by the `ui.location` setting; OpenStreetMap when it names none we know. */
+export async function loadGeoSearchProvider(
+  setting?: GeoSearchSetting | null,
+): Promise<GeoSearchProvider> {
   const name = (setting?.geoSearchProvider || '').toLowerCase()
   const make = providers[name] || providers.openstreetmap
-  return make(setting?.geoSearchApiKey || '')
+  return make(await import('leaflet-geosearch'), setting?.geoSearchApiKey || '')
+}
+
+/**
+ * The provider named by the `ui.location` setting, built on its first search:
+ * leaflet-geosearch, and the leaflet it imports, load only when a place is looked up.
+ */
+export function geoSearchProvider(setting?: GeoSearchSetting | null): GeoSearchProvider {
+  let made: Promise<GeoSearchProvider> | undefined
+  return {
+    search: options => (made ??= loadGeoSearchProvider(setting)).then(p => p.search(options)),
+  }
 }
 
 /** The configured place-search provider, following `ui.location` as settings reload. */

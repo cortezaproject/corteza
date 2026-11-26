@@ -347,7 +347,7 @@ import { components, useModuleStore } from '@planetcrust/human-vue'
 import ProgressBlock from '../Blocks/ProgressBlock.vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
-const { CInputSelect } = components
+const { CInputExpression, CInputSelect } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

@@ -130,7 +130,7 @@ const props = defineProps({
 
 const emit = defineEmits(['edit', 'cancel', 'save', 'delete'])
 
-const { CPill } = components
+const { CInputExpression, CPill } = components
 const { t } = useI18n()
 
 const label = f => f.label || f.name

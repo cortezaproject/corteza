@@ -546,7 +546,8 @@ import { useResourceTranslations } from '@/sections/compose/composables/useResou
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { applyPageTranslations, pageKeyLabel } from '@/sections/compose/lib/resource-translations'
 
-const { CEmptyState, CInputSelect, CLoadingState, CSaveConflictDialog } = components
+const { CEmptyState, CInputExpression, CInputSelect, CLoadingState, CSaveConflictDialog } =
+  components
 
 const { t } = useI18n()
 const confirm = useConfirm()

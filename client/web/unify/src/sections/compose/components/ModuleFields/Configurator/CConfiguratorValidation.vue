@@ -97,6 +97,9 @@
 import { computed, inject, onMounted, ref } from 'vue'
 import { buildFieldExprScope } from '@planetcrust/human-vue'
 import { isBlankExpressionRow as isBlank } from './expressionRows'
+import { components } from '@planetcrust/human-vue'
+
+const { CInputExpression } = components
 
 const field = inject('fieldDraft')
 

@@ -210,16 +210,26 @@
 </template>
 
 <script setup>
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  inject,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
 import CInputNamespace from './CInputNamespace.vue'
 import CInputDelete from './CInputDelete.vue'
 import CFormList from './CFormList.vue'
-import CMarkdownEditor from './CMarkdownEditor.vue'
 import CMarkdownLine from '../CMarkdownLine.vue'
 import CInputSelect from './CInputSelect.vue'
 import CInputToggleCard from './CInputToggleCard.vue'
 import CKnowledgeSources from '../agent/CKnowledgeSources.vue'
 import { useI18n } from 'vue-i18n'
+
+const CMarkdownEditor = defineAsyncComponent(() => import('./CMarkdownEditor.vue'))
 
 defineOptions({ inheritAttrs: false })
 

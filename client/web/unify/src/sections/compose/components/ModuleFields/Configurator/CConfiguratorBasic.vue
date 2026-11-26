@@ -114,7 +114,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { compose } from '@planetcrust/human-js'
 import { buildFieldExprScope, components } from '@planetcrust/human-vue'
 
-const { CFieldEditor } = components
+const { CFieldEditor, CInputExpression } = components
 
 defineProps({
   namespace: {

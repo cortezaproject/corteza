@@ -209,8 +209,8 @@ export {
 } from './components/agent/sidebarAgents'
 export type { AssistantPlace, AssistantPlaceSettings } from './components/agent/sidebarAgents'
 
-// Expression inputs: scope building for CInputExpression / CExpressionHint,
-// both registered globally by PrimeVueComponentsPlugin.
+// Expression inputs: scope building for CInputExpression (exported from
+// components) and CExpressionHint (registered globally by PrimeVueComponentsPlugin).
 export {
   buildScope,
   buildExprScope,

@@ -209,7 +209,15 @@ import { useI18n } from 'vue-i18n'
 import { components, constraintChips } from '@planetcrust/human-vue'
 import { pageFitsResourceType, triggerCanApply } from '@/sections/compose/lib/script-events'
 
-const { CFieldMessage, CInputSelect, CLoadingState, CMarkdownLine, CPill, CTypeChip } = components
+const {
+  CFieldMessage,
+  CInputExpression,
+  CInputSelect,
+  CLoadingState,
+  CMarkdownLine,
+  CPill,
+  CTypeChip,
+} = components
 
 const { t } = useI18n()
 

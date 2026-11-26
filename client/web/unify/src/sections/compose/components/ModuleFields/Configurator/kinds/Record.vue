@@ -105,7 +105,7 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { buildScope, components, useModuleStore } from '@planetcrust/human-vue'
 
-const { CInputSelect } = components
+const { CInputExpression, CInputSelect } = components
 
 const { t } = useI18n()
 

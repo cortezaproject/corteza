@@ -287,7 +287,7 @@ import {
   newCustomDimension,
 } from '../../../lib/custom-chart'
 
-const { CInputSelect } = components
+const { CInputExpression, CInputSelect } = components
 
 const { t } = useI18n()
 

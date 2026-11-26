@@ -220,7 +220,7 @@ import { components } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
 const { t } = useI18n()
-const { CInputSelect, CResourceTable } = components
+const { CInputExpression, CInputSelect, CResourceTable } = components
 
 const props = defineProps({
   namespace: { type: Object, default: () => ({}) },

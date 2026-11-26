@@ -18,7 +18,6 @@ import CDialog from '../components/dialog/CDialog.vue'
 import CFieldPicker from '../components/input/CFieldPicker.vue'
 import CInputModule from '../components/input/CInputModule.vue'
 import CInputModuleField from '../components/input/CInputModuleField.vue'
-import CInputExpression from '../components/expression/CInputExpression.vue'
 import CExpressionHint from '../components/expression/CExpressionHint.vue'
 import CPermissionsButton from '../components/permissions/CPermissionsButton.vue'
 import CPermissionsDialog from '../components/permissions/CPermissionsDialog.vue'
@@ -168,7 +167,6 @@ export const PrimeVueComponentsPlugin: Plugin = {
     app.component('CFieldPicker', CFieldPicker)
     app.component('CInputModule', CInputModule)
     app.component('CInputModuleField', CInputModuleField)
-    app.component('CInputExpression', CInputExpression)
     app.component('CExpressionHint', CExpressionHint)
     app.component('CPermissionsButton', CPermissionsButton)
     app.component('CPermissionsDialog', CPermissionsDialog)

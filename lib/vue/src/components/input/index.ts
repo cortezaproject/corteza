@@ -1,4 +1,5 @@
-export { default as CCodeEditor } from './CCodeEditor.vue'
+import { defineAsyncComponent } from 'vue'
+
 export { default as CInputSearch } from './CInputSearch.vue'
 export { default as CInputSelect } from './CInputSelect.vue'
 export { default as CInputTags } from './CInputTags.vue'
@@ -25,7 +26,6 @@ export { default as CInputColorPicker } from './CInputColorPicker.vue'
 export { default as CInputIconColor } from './CInputIconColor.vue'
 export { default as CItemTileInput } from './CItemTileInput.vue'
 export { default as CInputKnowledgeBase } from './CInputKnowledgeBase.vue'
-export { default as CRichTextInput } from './CRichTextInput.vue'
 export { default as CInputFile } from './CInputFile.vue'
 export { default as CFileDropZone } from './CFileDropZone.vue'
 export { default as CFieldMessage } from './CFieldMessage.vue'
@@ -46,5 +46,9 @@ export { default as CInputDuration } from './CInputDuration.vue'
 export { default as CInputSchedule } from './CInputSchedule.vue'
 export { default as CInputChart } from './CInputChart.vue'
 export { default as CInputLabel } from './CInputLabel.vue'
-export { default as CInputLocation } from './CInputLocation.vue'
-export { default as CMarkdownEditor } from './CMarkdownEditor.vue'
+
+// CodeMirror, tiptap and leaflet load with the first of these drawn, never with the app.
+export const CCodeEditor = defineAsyncComponent(() => import('./CCodeEditor.vue'))
+export const CRichTextInput = defineAsyncComponent(() => import('./CRichTextInput.vue'))
+export const CInputLocation = defineAsyncComponent(() => import('./CInputLocation.vue'))
+export const CMarkdownEditor = defineAsyncComponent(() => import('./CMarkdownEditor.vue'))

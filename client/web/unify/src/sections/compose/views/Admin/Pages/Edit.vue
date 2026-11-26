@@ -739,6 +739,7 @@ const {
   CEditorToolbar,
   CFieldMessage,
   CInputDelete,
+  CInputExpression,
   CInputLabel,
   CInputSelect,
   CInputToggleCard,

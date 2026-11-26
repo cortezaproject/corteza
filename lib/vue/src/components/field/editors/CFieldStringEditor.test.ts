@@ -1,7 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { beforeAll, describe, it, expect } from 'vitest'
 import { defineComponent } from 'vue'
 import { mount } from '@vue/test-utils'
 import CFieldStringEditor from './CFieldStringEditor.vue'
+import { CRichTextInput } from '../../input'
+
+// The editor loads on demand; loaded once here, it renders on the first pass.
+beforeAll(() => (CRichTextInput as any).__asyncLoader())
 
 const RichTextStub = defineComponent({
   name: 'CRichTextInput',

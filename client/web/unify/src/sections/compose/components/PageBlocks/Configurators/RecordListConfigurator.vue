@@ -540,7 +540,7 @@ import { useExpressionScope } from '@/sections/compose/composables/useExpression
 import { parseSortExpression } from '@/sections/compose/lib/record-sort'
 import { pathPickerFields } from '@/sections/compose/lib/record-paths'
 
-const { CInputSelect } = components
+const { CInputExpression, CInputSelect } = components
 
 const { t } = useI18n()
 

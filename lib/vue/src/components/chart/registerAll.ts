@@ -1,5 +1,3 @@
-import { use } from 'echarts/core'
-
 let registered: Promise<void> | undefined
 
 /**
@@ -8,8 +6,8 @@ let registered: Promise<void> | undefined
  * the built-in chart types never downloads them.
  */
 export function registerAllEchartsModules(): Promise<void> {
-  registered ??= import('./echartsModules')
-    .then(({ allEchartsModules }) => use(allEchartsModules as Parameters<typeof use>[0]))
+  registered ??= Promise.all([import('echarts/core'), import('./echartsModules')])
+    .then(([{ use }, { allEchartsModules }]) => use(allEchartsModules as Parameters<typeof use>[0]))
     .catch(e => {
       registered = undefined
       throw e

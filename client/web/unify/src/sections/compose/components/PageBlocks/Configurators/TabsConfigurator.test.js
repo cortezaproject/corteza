@@ -10,6 +10,7 @@ const SCOPE = [{ name: 'recordID' }]
 
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
+    CInputExpression: { name: 'CInputExpression', template: '<div />' },
     CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CResourceTable: {
       name: 'CResourceTable',

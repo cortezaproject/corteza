@@ -287,7 +287,7 @@ import { components } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import { missingChartInputs } from '../../../lib/charts'
 
-const { CEditorSection, CInputSelect, CPill } = components
+const { CEditorSection, CInputExpression, CInputSelect, CPill } = components
 
 const { t } = useI18n()
 

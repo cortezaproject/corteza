@@ -5,7 +5,11 @@
 </template>
 
 <script>
+import { components } from '@planetcrust/human-vue'
+
 export default {
+  components: { CInputExpression: components.CInputExpression },
+
   // The scope comes from the workflow's triggers, provided by WorkflowEditor:
   // this component sits at five different depths and none of its parents would
   // otherwise carry it.

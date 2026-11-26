@@ -303,6 +303,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputExpression,
   CInputLabel,
   CInputToggleCard,
   CLoadingState,
