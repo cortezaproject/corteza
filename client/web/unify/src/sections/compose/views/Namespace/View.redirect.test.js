@@ -32,6 +32,7 @@ const moduleStore = emptyStore()
 const pageStore = emptyStore()
 const chartStore = emptyStore()
 const pageLayoutStore = emptyStore()
+const recordStore = { clearAll: vi.fn() }
 
 vi.mock('@planetcrust/human-vue', () => ({
   useNamespaceStore: () => namespaceStore,
@@ -39,6 +40,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   usePageStore: () => pageStore,
   useChartStore: () => chartStore,
   usePageLayoutStore: () => pageLayoutStore,
+  useRecordStore: () => recordStore,
   // The real one delays for the spinner floor; tests want the work, not the wait.
   useMinDuration: () => ({ loading: ref(false), run: fn => fn() }),
   components: { CLoadingState: { name: 'CLoadingState', template: '<div />' } },
@@ -89,6 +91,7 @@ beforeEach(() => {
   router.push.mockClear()
   router.replace.mockClear()
   namespaceStore.load.mockClear()
+  recordStore.clearAll.mockClear()
 })
 
 afterEach(() => {
@@ -196,5 +199,36 @@ describe('Namespace View admin guard', () => {
     await mountView()
 
     expect(router.replace).not.toHaveBeenCalled()
+  })
+})
+
+// Records cached while working in one namespace are emptied on leaving it, so
+// the next namespace starts without them and a long session does not keep
+// every record it has seen.
+describe('Namespace View record cache', () => {
+  beforeEach(() => {
+    namespaces = [
+      { namespaceID: 'N1', slug: 'ns', enabled: true },
+      { namespaceID: 'N2', slug: 'other', enabled: true },
+    ]
+  })
+
+  it('empties the record cache on switching to another namespace', async () => {
+    await mountView('ns')
+    expect(recordStore.clearAll).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ slug: 'other' })
+    await flushPromises()
+
+    expect(recordStore.clearAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('empties the record cache on leaving the namespace', async () => {
+    await mountView('ns')
+
+    wrapper.unmount()
+    wrapper = null
+
+    expect(recordStore.clearAll).toHaveBeenCalledTimes(1)
   })
 })

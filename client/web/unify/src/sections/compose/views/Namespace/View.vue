@@ -33,9 +33,10 @@ import { useModuleStore } from '@planetcrust/human-vue'
 import { useNamespaceStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
+import { useRecordStore } from '@planetcrust/human-vue'
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, useMinDuration } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, provide, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import RecordModal from '@/sections/compose/components/Record/RecordModal.vue'
@@ -58,6 +59,7 @@ const $toast = inject('$toast')
 // Stores
 const namespaceStore = useNamespaceStore()
 const moduleStore = useModuleStore()
+const recordStore = useRecordStore()
 const pageStore = usePageStore()
 const chartStore = useChartStore()
 const pageLayoutStore = usePageLayoutStore()
@@ -186,9 +188,13 @@ onMounted(() => {
 watch(
   () => props.slug,
   () => {
+    recordStore.clearAll()
     loadNamespace()
   },
 )
+
+// The records cached in a namespace are emptied on leaving it.
+onBeforeUnmount(() => recordStore.clearAll())
 
 // The server's `manage` op is what opens the admin panel; a user without it is
 // put back on the namespace's pages however they arrived — a bookmark, a stale
