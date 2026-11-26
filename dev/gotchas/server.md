@@ -370,3 +370,7 @@ Taking a resource out of its `.cue` and a group out of `rest.yaml` and running `
 ## A list parameter of a REST endpoint is read only from a JSON body
 
 Codegen comments out the form parsing for `[]string` parameters (`select`, `nameMatches`, `llmProviders`, …). Sent as form fields or a query string they are silently empty: an export link without `select` becomes a whole-instance export, a plan ignores its answers. Send the call with a JSON body (`Content-Type: application/json`). A test that sends them as form fields can pass by luck on an instance where the empty value happens to give the same result.
+
+## An API path that reads like analytics is blocked in the browser
+
+Ad and tracking blockers (uBlock Origin, AdBlock, Brave) apply EasyPrivacy's generic rules to the webapp's XHRs. A path containing `/stats/events` (rule `/stats/events$xmlhttprequest`) or `/event-log?` (rule `/event-log?`) never leaves the browser: devtools shows `net::ERR_BLOCKED_BY_CLIENT`, axios reports `Network Error`, the server logs nothing, and curl, `api.sh` and e2e all pass. Other generic rules in the same family: `/track/event/*`, `/tracking/events/*`, `/beacon/event/*`, `/stat/event/*`, `/api/event/collect|`. Name a new `rest.yaml` path clear of them; check against `https://easylist.to/easylist/easyprivacy.txt`. In playwright, `page.route(<pattern>, r => r.abort('blockedbyclient'))` reproduces the block.
