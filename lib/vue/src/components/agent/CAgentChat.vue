@@ -112,6 +112,7 @@
       v-else
       ref="chatMessagesRef"
       :draft-key="draftKey"
+      :conversation-key="conversationKey"
       :messages="filteredMessages"
       :executing="executing"
       :run="activeRun"
@@ -424,11 +425,6 @@ const conversations = computed(() => {
   return agentStore.getAllConversations(activeAgentID.value) || []
 })
 
-const activeConversationIndex = computed(() => {
-  if (!activeAgentID.value) return 0
-  return agentStore.activeConversationIndex[activeAgentID.value] || 0
-})
-
 const filteredMessages = computed(() => {
   if (!activeConversation.value) return []
   return (activeConversation.value as any).messages.filter(
@@ -644,8 +640,11 @@ const {
   items: listItems,
 } = list
 
-watch(activeConversationIndex, () => {
-  nextTick(() => chatMessagesRef.value?.scrollToBottom())
+// The open conversation's tab: it outlives a refresh and the first reply's
+// stored ID, and changes when another conversation opens.
+const conversationKey = computed(() => {
+  const conv = activeConversation.value as any
+  return conv ? `${activeAgentID.value}:${conv.id}` : ''
 })
 
 // What is typed and not sent stays with its conversation: the person's, per

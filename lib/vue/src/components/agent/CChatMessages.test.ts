@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import CChatMessages from './CChatMessages.vue'
 import { applyRunEvent, newRun } from './chatRun'
 
@@ -260,6 +260,90 @@ describe('CChatMessages', () => {
       const w = mountFailure({ code: 'stopped', content: '' })
       expect(w.find('[data-test-id="chat-failure"]').exists()).toBe(false)
       expect(w.find('[data-test-id="chat-stopped"]').text()).toBe('Stopped before finishing.')
+    })
+  })
+
+  // TL;DR: a conversation opens on its newest message, read from its start.
+  // Example: opened from Home's Continue list, a long conversation showed its
+  // first question, and the latest reply was a scroll away.
+  describe('where a conversation opens', () => {
+    const scrolled = new WeakMap<Element, number>()
+    const entryTop = (el: Element) =>
+      [...(el.parentElement?.querySelectorAll('[data-chat-entry]') || [])].indexOf(el) * 100
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        const top = this.hasAttribute('data-chat-entry') ? entryTop(this) : 0
+        return { top, bottom: top, left: 0, right: 0, width: 0, height: 0, x: 0, y: top } as DOMRect
+      })
+      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+        configurable: true,
+        get: () => 1000,
+      })
+      Object.defineProperty(HTMLElement.prototype, 'scrollTop', {
+        configurable: true,
+        get(this: Element) {
+          return scrolled.get(this) || 0
+        },
+        set(this: Element, v: number) {
+          scrolled.set(this, v)
+        },
+      })
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+      delete (HTMLElement.prototype as any).scrollHeight
+      delete (HTMLElement.prototype as any).scrollTop
+    })
+
+    const talk = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        role: i % 2 ? 'assistant' : 'user',
+        content: `message ${i}`,
+      }))
+    const open = (messages: any[], conversationKey = 'agent:1') =>
+      mount(CChatMessages, {
+        props: { messages, conversationKey },
+        global: { stubs: { CChatComposer: true } },
+        attachTo: document.body,
+      })
+    const box = (w: ReturnType<typeof open>) => w.find('.overflow-y-auto').element
+
+    it('opens with the newest message at the top', async () => {
+      const w = open(talk(4))
+      await flushPromises()
+      expect(box(w).scrollTop).toBe(300)
+      w.unmount()
+    })
+
+    it('follows a new message to the bottom', async () => {
+      const w = open(talk(4))
+      await flushPromises()
+      await w.setProps({ messages: talk(5) })
+      await flushPromises()
+      expect(box(w).scrollTop).toBe(1000)
+      w.unmount()
+    })
+
+    it('stays put when the open conversation is read again', async () => {
+      const w = open(talk(4))
+      await flushPromises()
+      box(w).scrollTop = 120
+      await w.setProps({ messages: talk(4) })
+      await flushPromises()
+      expect(box(w).scrollTop).toBe(120)
+      w.unmount()
+    })
+
+    it('opens another conversation on its newest message', async () => {
+      const w = open(talk(4))
+      await flushPromises()
+      box(w).scrollTop = 0
+      await w.setProps({ messages: talk(3), conversationKey: 'agent:2' })
+      await flushPromises()
+      expect(box(w).scrollTop).toBe(200)
+      w.unmount()
     })
   })
 })

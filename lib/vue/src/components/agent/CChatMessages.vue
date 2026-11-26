@@ -15,6 +15,7 @@
           <div
             class="flex flex-col gap-1"
             :class="msg.role === 'user' ? 'items-end' : 'items-start'"
+            :data-chat-entry="msg.role"
           >
             <!-- A run that was stopped: a quiet line -->
             <div
@@ -343,6 +344,11 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Which conversation is shown; a new key is a conversation opened.
+  conversationKey: {
+    type: String,
+    default: '',
+  },
   messages: {
     type: Array as () => ChatMessage[],
     default: () => [],
@@ -614,10 +620,37 @@ async function scrollToBottom() {
   }
 }
 
-// Scroll when new messages arrive
+// The newest message, with the day line above it, at the top of the view;
+// one shorter than the view ends at the bottom.
+async function scrollToNewest() {
+  await nextTick()
+  const box = chatContainer.value
+  if (!box) return
+  const entries = box.querySelectorAll('[data-chat-entry]:not([data-chat-entry="notice"])')
+  let el = entries[entries.length - 1] as HTMLElement | undefined
+  if (!el) return scrollToBottom()
+  const day = el.previousElementSibling as HTMLElement | null
+  if (day?.matches('[data-test-id="chat-day"]')) el = day
+  const pad = parseFloat(getComputedStyle(box).paddingTop) || 0
+  box.scrollTop =
+    el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - pad
+}
+
+// A conversation opened shows its newest message from the start; what
+// arrives in an open one, and a run going on, follow at the bottom.
+let shown = { key: '', count: 0 }
 watch(
-  () => props.messages.length,
-  () => scrollToBottom(),
+  () => [props.conversationKey, visibleMessages.value.length] as const,
+  ([key, count]) => {
+    const live = props.executing || !!props.run
+    const opened = key !== shown.key || (shown.count === 0 && !live)
+    const grew = count !== shown.count
+    shown = { key, count }
+    if (!count) return
+    if (opened && !live) scrollToNewest()
+    else if (opened || grew) scrollToBottom()
+  },
+  { immediate: true },
 )
 
 // Keep the run in view when it starts.
