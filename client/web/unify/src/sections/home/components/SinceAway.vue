@@ -59,10 +59,6 @@ const heading = computed(() => {
     null,
   )
   const since = sinceLabel(oldest, props.now) || { key: 'today' }
-  if (since.key === 'weekday')
-    return t('home.today.since.weekday', {
-      day: since.at.toLocaleDateString(locale.value, { weekday: 'long' }),
-    })
   if (since.key === 'date')
     return t('home.today.since.date', {
       date: since.at.toLocaleDateString(locale.value, { day: 'numeric', month: 'long' }),

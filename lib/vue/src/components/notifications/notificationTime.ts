@@ -1,5 +1,5 @@
 // When a notification arrived, said the short way: "Now", "4 minutes ago",
-// "2 hours ago" today, "Yesterday", a weekday within the week, else the date.
+// "2 hours ago" today, "Yesterday", else the date.
 // The day it falls in heads its part of the list.
 
 export type NotificationDay = 'today' | 'yesterday' | 'earlier'
@@ -48,7 +48,6 @@ export function notificationWhen(
       : rtf.format(-Math.floor(ago / HOUR), 'hour')
   }
   if (day === 'yesterday') return capital(rtf.format(-1, 'day'))
-  if (ago < 7 * 24 * HOUR) return new Date(t).toLocaleDateString(locale, { weekday: 'short' })
   const sameYear = new Date(t).getFullYear() === new Date(now).getFullYear()
   return new Date(t).toLocaleDateString(locale, {
     month: 'short',

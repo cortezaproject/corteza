@@ -230,7 +230,7 @@ describe('sinceLabel', () => {
     expect(sinceLabel(null, NOW)).toBe(null)
     expect(sinceLabel(new Date(2026, 10, 9, 7, 0), NOW).key).toBe('morning')
     expect(sinceLabel(new Date(2026, 10, 8, 20, 0), NOW).key).toBe('yesterday')
-    expect(sinceLabel(new Date(2026, 10, 6, 17, 40), NOW).key).toBe('weekday')
+    expect(sinceLabel(new Date(2026, 10, 6, 17, 40), NOW).key).toBe('date')
     expect(sinceLabel(new Date(2026, 9, 20), NOW).key).toBe('date')
   })
 })

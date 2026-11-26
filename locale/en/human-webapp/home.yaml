@@ -255,7 +255,6 @@ today:
     date: Since {date}
     morning: Since this morning
     today: Since earlier today
-    weekday: Since {day}
     yesterday: Since yesterday
   sinceAll: See all
   sinceEmpty: No new updates on your work.

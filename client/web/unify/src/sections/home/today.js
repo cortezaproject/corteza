@@ -196,13 +196,12 @@ export function sentence({ items = [], doneCount = 0, now = Date.now(), names = 
 }
 
 // How far back the unread updates go, for the heading over them: today,
-// yesterday, a weekday within the week, else a date.
+// yesterday, else a date.
 export function sinceLabel(oldest, now = Date.now()) {
   if (!oldest) return null
   const days = Math.round((startOfDay(now) - startOfDay(oldest)) / DAY)
   if (days <= 0) return { key: new Date(oldest).getHours() < 12 ? 'morning' : 'today' }
   if (days === 1) return { key: 'yesterday' }
-  if (days < 7) return { key: 'weekday', at: new Date(oldest) }
   return { key: 'date', at: new Date(oldest) }
 }
 
