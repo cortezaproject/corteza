@@ -706,6 +706,11 @@
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-11-26"
     },
+    "client/web/unify/src/sections/admin/components/Dashboard/useActors.js": {
+      "h": "336af2ad5c23",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-11-26"
+    },
     "client/web/unify/src/sections/admin/components/Dashboard/useDashboardData.js": {
       "h": "0b4fce4582a3",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
@@ -731,10 +736,20 @@
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-11-23"
     },
-    "client/web/unify/src/sections/admin/components/Role/RoleMembers.vue": {
-      "h": "4a70461ce51d",
+    "client/web/unify/src/sections/admin/components/readByIDs.js": {
+      "h": "7464f48487a6",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-26"
+    },
+    "client/web/unify/src/sections/admin/components/readByIDs.test.js": {
+      "h": "6ce64eb67097",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-11-26"
+    },
+    "client/web/unify/src/sections/admin/components/Role/RoleMembers.vue": {
+      "h": "fbe495d85182",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-11-26"
     },
     "client/web/unify/src/sections/admin/components/Role/RolePermissionClone.vue": {
       "h": "6595bc9e5ca8",
@@ -792,9 +807,9 @@
       "t": "2026-10-15"
     },
     "client/web/unify/src/sections/admin/components/User/UserRoles.vue": {
-      "h": "6065cef50555",
+      "h": "db3e1818b294",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-26"
     },
     "client/web/unify/src/sections/admin/components/User/UserSecurity.vue": {
       "h": "178ed2ae6fd8",
@@ -822,9 +837,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/components/UserGroup/UserGroupMembers.vue": {
-      "h": "c95b361cf0e8",
+      "h": "6c5708ee36c6",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-26"
     },
     "client/web/unify/src/sections/admin/components/UserGroup/UserGroupRoles.test.js": {
       "h": "5cfaa3d6451b",
@@ -1047,9 +1062,9 @@
       "t": "2026-11-26"
     },
     "client/web/unify/src/sections/admin/views/system/AuthClient/Editor.vue": {
-      "h": "3532fd3e1579",
+      "h": "25c29643d32b",
       "doc": "client/web/unify/src/sections/admin/views/system/AuthClient/Editor.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-26"
     },
     "client/web/unify/src/sections/admin/views/system/AuthClient/List.vue": {
       "h": "996743ae457b",

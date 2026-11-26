@@ -40,6 +40,7 @@ import { ref, inject, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
 import { components } from '@planetcrust/human-vue'
+import { readUsers } from '../readByIDs'
 
 const { CUserAvatar, CInputUser } = components
 
@@ -76,10 +77,7 @@ async function loadData() {
   try {
     const ids = Array.from(memberIDs.value)
     if (ids.length > 0) {
-      const users = await Promise.all(
-        ids.map(id => $SystemAPI.userRead({ userID: id }).catch(() => null)),
-      )
-      currentMembers.value = users.filter(Boolean).map(u => new system.User(u))
+      currentMembers.value = (await readUsers($SystemAPI, ids)).map(u => new system.User(u))
     }
   } catch (e) {
     $toast.toastErrorHandler(t('notification.role.members.error'))(e)

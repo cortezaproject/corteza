@@ -1,7 +1,8 @@
 import { ref } from 'vue'
+import { readUsers } from '../readByIDs'
 
 // Resolves actor IDs to user names on demand. The admin app has no user
-// store, so each unknown ID is read once and kept for the page's lifetime.
+// store, so unknown IDs are read together and kept for the page's lifetime.
 export function useActors($SystemAPI) {
   const cache = ref(new Map())
 
@@ -9,11 +10,10 @@ export function useActors($SystemAPI) {
     const missing = [...new Set(ids.filter(id => id && id !== '0' && !cache.value.has(id)))]
     if (!missing.length) return
 
-    const users = await Promise.all(
-      missing.map(id => $SystemAPI.userRead({ userID: id }).catch(() => null)),
-    )
+    const users = await readUsers($SystemAPI, missing)
     const next = new Map(cache.value)
-    users.forEach((u, i) => next.set(missing[i], u))
+    missing.forEach(id => next.set(id, null))
+    users.forEach(u => next.set(String(u.userID), u))
     cache.value = next
   }
 

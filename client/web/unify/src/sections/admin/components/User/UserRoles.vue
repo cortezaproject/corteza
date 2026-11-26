@@ -34,6 +34,7 @@ import { ref, inject, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
 import { components } from '@planetcrust/human-vue'
+import { readRoles } from '../readByIDs'
 
 const { CInputRole, CMarkdownLine } = components
 
@@ -68,12 +69,9 @@ async function loadData() {
   try {
     const ids = Array.from(membershipIDs.value)
     if (ids.length > 0) {
-      const roles = await Promise.all(
-        ids.map(id => $SystemAPI.roleRead({ roleID: id }).catch(() => null)),
-      )
+      const roles = await readRoles($SystemAPI, ids)
       const systemHandles = ['authenticated', 'anonymous', 'everyone']
       currentRoles.value = roles
-        .filter(Boolean)
         .filter(r => !systemHandles.includes((r.handle || '').toLowerCase()))
         .filter(r => !(r.meta?.context?.expr || r.meta?.context?.resourceTypes?.length > 0))
         .map(r => new system.Role(r))

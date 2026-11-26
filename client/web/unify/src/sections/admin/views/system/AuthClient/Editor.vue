@@ -482,6 +482,7 @@ import {
   usePresence,
 } from '@planetcrust/human-vue'
 import axios from 'axios'
+import { readRoles } from '../../../components/readByIDs'
 
 // A value shown for reading and copying, styled apart from the editable fields.
 const READONLY_FIELD = '!bg-emphasis font-mono text-sm cursor-default'
@@ -753,10 +754,7 @@ function removeRoleFromList(listName, role) {
 
 async function loadRolesForList(ids, targetRef) {
   if (!ids || ids.length === 0) return
-  const roles = await Promise.all(
-    ids.map(id => $SystemAPI.roleRead({ roleID: id }).catch(() => null)),
-  )
-  targetRef.value = roles.filter(Boolean).map(r => new system.Role(r))
+  targetRef.value = (await readRoles($SystemAPI, ids)).map(r => new system.Role(r))
 }
 
 async function fetchDefaultUserGroup() {

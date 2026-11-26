@@ -106,6 +106,7 @@ import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { system } from '@planetcrust/human-js'
 import { components } from '@planetcrust/human-vue'
+import { readUsers } from '../readByIDs'
 
 const { CUserAvatar, CInputUser, CInputUserGroup } = components
 
@@ -176,10 +177,7 @@ async function loadMembers() {
     })
     const ids = result?.set || result || []
     if (ids.length > 0) {
-      const users = await Promise.all(
-        ids.map(id => $SystemAPI.userRead({ userID: id }).catch(() => null)),
-      )
-      members.value = users.filter(Boolean).map(u => new system.User(u))
+      members.value = (await readUsers($SystemAPI, ids)).map(u => new system.User(u))
     } else {
       members.value = []
     }
