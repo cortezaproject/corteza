@@ -311,3 +311,7 @@ The title side has the same trap from `#topbar-title`'s `whitespace-normal break
 ### `CSegmented` puts its test ID on each button, not on its root
 
 `:test-id="x"` gives every option button `data-test-id="x-<value>"`; the root gets nothing. A spec that waits for `[data-test-id="x"]` finds no element. Pass `data-test-id` as well when the whole control has to be found.
+
+### A Markdown link already opens in a new tab; a click handler decides
+
+`renderMarkdown` (`lib/js/src/markdown.ts`) gives every Markdown link `target="_blank"` and the purifier adds `rel="noopener noreferrer"`; a raw HTML `<a>` keeps no target. Where a link opens in place despite that, a click handler is cancelling it (`handleInternalAnchorClick` pushes the router for this app's routes). A test asserting `target="_blank"` on a Markdown link passes either way: assert the click is not cancelled and the router not pushed, or use a raw `<a>`.
