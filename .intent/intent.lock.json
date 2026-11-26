@@ -6321,11 +6321,6 @@
       "doc": "lib/vue/src/components/notifications/notifications.intent.md",
       "t": "2026-11-06"
     },
-    "lib/vue/src/components/notifications/NotificationItem.vue": {
-      "h": "6aa10b33e08f",
-      "doc": "lib/vue/src/components/notifications/notifications.intent.md",
-      "t": "2026-08-13"
-    },
     "lib/vue/src/components/notifications/NotificationList.vue": {
       "h": "59fb407d1b14",
       "doc": "lib/vue/src/components/notifications/notifications.intent.md",
@@ -6941,10 +6936,15 @@
       "doc": "lib/vue/src/libs/libs.intent.md",
       "t": "2026-08-13"
     },
-    "lib/vue/src/libs/websocket.ts": {
-      "h": "64115ca206a4",
+    "lib/vue/src/libs/websocket.test.ts": {
+      "h": "155183b52d2b",
       "doc": "lib/vue/src/libs/libs.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-26"
+    },
+    "lib/vue/src/libs/websocket.ts": {
+      "h": "a552fe2770e2",
+      "doc": "lib/vue/src/libs/libs.intent.md",
+      "t": "2026-11-26"
     },
     "lib/vue/src/plugins/auth.ts": {
       "h": "15f81e9e82e3",

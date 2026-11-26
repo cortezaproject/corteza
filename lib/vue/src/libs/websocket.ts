@@ -8,8 +8,13 @@ export interface RealtimeClientOptions {
   onOpen?: (_socket: WebSocket) => void
   onClose?: (_event: CloseEvent) => void
   reconnect?: boolean
+  // How many times in a row a lost connection is tried again; without one it
+  // is tried for as long as the client lives.
   reconnectAttempts?: number
+  // The wait before the first retry, doubled for each one after it up to
+  // reconnectMaxDelay.
   reconnectDelay?: number
+  reconnectMaxDelay?: number
 }
 
 export function endpoint(): string {
@@ -42,12 +47,28 @@ export class RealtimeClient {
   private readonly reconnect: boolean
   private readonly reconnectAttempts: number
   private readonly reconnectDelay: number
+  private readonly reconnectMaxDelay: number
   private readonly authOff?: () => void
+  private listening = false
+
+  // The network is back, or the tab is looked at again: a retry that is
+  // waiting runs now.
+  private readonly wake = (): void => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      return
+    }
+    if (this.closedManually || !this.reconnect || this.alive()) {
+      return
+    }
+    this.clearReconnectTimer()
+    this.connect()
+  }
 
   constructor(private readonly options: RealtimeClientOptions) {
     this.reconnect = options.reconnect ?? true
-    this.reconnectAttempts = options.reconnectAttempts ?? 5
-    this.reconnectDelay = options.reconnectDelay ?? 3000
+    this.reconnectAttempts = options.reconnectAttempts ?? Infinity
+    this.reconnectDelay = options.reconnectDelay ?? 1000
+    this.reconnectMaxDelay = options.reconnectMaxDelay ?? 30000
 
     this.authOff = this.options.auth.on?.('auth-token-processed', ({ accessToken }) => {
       this.sendCredentials(accessToken)
@@ -56,36 +77,37 @@ export class RealtimeClient {
 
   connect(): WebSocket {
     this.closedManually = false
-    this.socket = new WebSocket(endpoint())
+    this.listen(true)
 
-    this.socket.addEventListener('open', () => {
+    const socket = new WebSocket(endpoint())
+    this.socket = socket
+
+    socket.addEventListener('open', () => {
       this.reconnectCount = 0
       this.sendCredentials(this.options.auth.accessTokenFn())
-      this.options.onOpen?.(this.socket as WebSocket)
+      this.options.onOpen?.(socket)
     })
 
-    this.socket.addEventListener('message', this.options.onMessage)
-    this.socket.addEventListener('error', event => {
+    socket.addEventListener('message', this.options.onMessage)
+    socket.addEventListener('error', event => {
       this.options.onError?.(event)
     })
 
-    this.socket.addEventListener('close', event => {
+    socket.addEventListener('close', event => {
       this.options.onClose?.(event)
-      if (!this.closedManually) {
+      // A socket already replaced has nothing to retry.
+      if (!this.closedManually && this.socket === socket) {
         this.scheduleReconnect()
       }
     })
 
-    return this.socket
+    return socket
   }
 
   disconnect(): void {
     this.closedManually = true
-
-    if (this.reconnectTimer) {
-      window.clearTimeout(this.reconnectTimer)
-      this.reconnectTimer = undefined
-    }
+    this.listen(false)
+    this.clearReconnectTimer()
 
     if (this.socket) {
       this.socket.close()
@@ -118,9 +140,45 @@ export class RealtimeClient {
     }
 
     this.reconnectCount += 1
+    this.clearReconnectTimer()
     this.reconnectTimer = window.setTimeout(() => {
+      this.reconnectTimer = undefined
       this.connect()
-    }, this.reconnectDelay)
+    }, this.retryDelay(this.reconnectCount))
+  }
+
+  // The wait before the nth retry in a row: doubled each time up to the
+  // ceiling, then shortened by up to half so the tabs a restart dropped
+  // together do not all return in the same instant.
+  private retryDelay(attempt: number): number {
+    const full = Math.min(this.reconnectMaxDelay, this.reconnectDelay * 2 ** (attempt - 1))
+    return Math.round(full * (0.5 + Math.random() / 2))
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer) {
+      window.clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = undefined
+    }
+  }
+
+  private alive(): boolean {
+    const state = this.socket?.readyState
+    return state === WebSocket.OPEN || state === WebSocket.CONNECTING
+  }
+
+  private listen(on: boolean): void {
+    if (on === this.listening || typeof window === 'undefined') {
+      return
+    }
+    this.listening = on
+    if (on) {
+      window.addEventListener('online', this.wake)
+      document.addEventListener('visibilitychange', this.wake)
+    } else {
+      window.removeEventListener('online', this.wake)
+      document.removeEventListener('visibilitychange', this.wake)
+    }
   }
 
   private sendCredentials(accessToken?: string): void {
