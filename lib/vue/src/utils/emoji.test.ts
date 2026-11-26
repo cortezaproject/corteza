@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emojiQueryAt, insertEmoji, isEmojiOnly, matchEmoji } from './emoji'
+import { emojiQueryAt, insertEmoji, isEmojiOnly, loadEmojiData, matchEmoji } from './emoji'
 
 const list = [
   { emoji: '😄', name: 'smile', shortcodes: ['smile'], tags: ['happy'] },
@@ -48,5 +48,14 @@ describe('isEmojiOnly', () => {
     expect(isEmojiOnly('1')).toBe(false)
     expect(isEmojiOnly('')).toBe(false)
     expect(isEmojiOnly('   ')).toBe(false)
+  })
+})
+
+describe('loadEmojiData', () => {
+  it('loads the emoji list once, however often it is asked', async () => {
+    expect(loadEmojiData()).toBe(loadEmojiData())
+    const list = await loadEmojiData()
+    expect(list.length).toBeGreaterThan(1000)
+    expect(list.find(e => e.name === 'rocket')?.emoji).toBe('🚀')
   })
 })

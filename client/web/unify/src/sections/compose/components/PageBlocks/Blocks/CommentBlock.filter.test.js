@@ -25,7 +25,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     CFieldViewer: { template: '<span />' },
   },
   CEmojiPicker: { template: '<div />' },
-  emojiData: [],
+  loadEmojiData: () => Promise.resolve([]),
   useModuleStore: () => ({ getByID: () => mod }),
   useUserStore: () => ({ findByID: () => null, resolveUsers: () => Promise.resolve() }),
   useRecordStore: () => ({ findByID: () => Promise.resolve(null), getByID: () => null }),

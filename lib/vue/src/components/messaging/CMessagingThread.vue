@@ -708,7 +708,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
 import { sanitizeHtml } from '@planetcrust/human-js'
@@ -724,7 +724,7 @@ import CAvatarStack from '../avatar/CAvatarStack.vue'
 import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
-import { isEmojiOnly } from '../../utils/emoji'
+import { isEmojiOnly, loadEmojiData, type EmojiEntry } from '../../utils/emoji'
 import { finePointer } from '../../utils/chatDrafts'
 import {
   ASSISTANT,
@@ -751,7 +751,6 @@ import CMessagingAttachments from './CMessagingAttachments.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomPanel from './CMessagingRoomPanel.vue'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
-import { emojis as emojiData } from '@tiptap/extension-emoji'
 import {
   dayKey,
   dayOf,
@@ -1681,10 +1680,17 @@ async function confirmDelete() {
 const reactPop = ref<any>(null)
 const picker = ref<any>(null)
 const reactingID = ref('')
+// The emoji to react with, loaded the first time React is opened.
+const emojiData = shallowRef<EmojiEntry[]>([])
 
 function askReact(event: Event, row: { key: string }) {
   reactingID.value = row.key
   reactPop.value?.show(event)
+  if (!emojiData.value.length) {
+    loadEmojiData().then(list => {
+      emojiData.value = list
+    })
+  }
 }
 
 function onReactShow() {

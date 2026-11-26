@@ -176,7 +176,8 @@ export * as components from './components'
 export { CEmojiPicker } from './components'
 export { registerAllEchartsModules } from './components'
 export { CManualScriptButtons } from './components'
-export { emojiData } from './components'
+export { loadEmojiData } from './utils/emoji'
+export type { EmojiEntry } from './utils/emoji'
 export { CChatbotInbox, makeChatbotInboxTranslations } from './components'
 export {
   CAgentChat,

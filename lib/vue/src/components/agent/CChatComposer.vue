@@ -205,7 +205,7 @@ import CEmojiPicker from '../CEmojiPicker.vue'
 import { useMentionPicker, type Mentionable } from '../../composables/useMentionPicker'
 import { useEmojiShortcodes } from '../../composables/useEmojiShortcodes'
 import { type MentionPick } from '../../utils/mentions'
-import { insertEmoji, type EmojiEntry } from '../../utils/emoji'
+import { insertEmoji, loadEmojiData, type EmojiEntry } from '../../utils/emoji'
 import { readDraft, writeDraft } from '../../utils/chatDrafts'
 
 // A file picked for the message: its upload's progress (0 to 1) and, for a
@@ -364,8 +364,8 @@ watch(
   () => props.emojiPicker || props.emojiShortcodes,
   on => {
     if (!on || emojiData.value.length) return
-    import('@tiptap/extension-emoji').then(m => {
-      emojiData.value = m.emojis as unknown as EmojiEntry[]
+    loadEmojiData().then(list => {
+      emojiData.value = list
     })
   },
   { immediate: true },

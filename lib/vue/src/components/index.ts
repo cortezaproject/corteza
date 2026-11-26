@@ -27,6 +27,7 @@ export * from './editor'
 export * from './page'
 export * from './dialog'
 export * from './expression'
+export { default as CEmojiPicker } from './CEmojiPicker.vue'
 export { default as CEmptyState } from './CEmptyState.vue'
 export { default as CErrorState } from './CErrorState.vue'
 export { default as CLoadingState } from './CLoadingState.vue'
@@ -35,8 +36,6 @@ export { default as CNotice } from './CNotice.vue'
 export { default as CValueUnset } from './CValueUnset.vue'
 export { default as CResizeHandle } from './CResizeHandle.vue'
 export { default as CViewContainer } from './CViewContainer.vue'
-export { emojis as emojiData } from '@tiptap/extension-emoji'
 
-// leaflet and the emoji grid load with the first map or picker drawn.
+// leaflet loads with the first map drawn.
 export const CMap = defineAsyncComponent(() => import('./map/CMap.vue'))
-export const CEmojiPicker = defineAsyncComponent(() => import('./CEmojiPicker.vue'))

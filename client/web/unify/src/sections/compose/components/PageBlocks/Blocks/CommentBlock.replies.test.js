@@ -39,7 +39,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     CUserAvatar: { template: '<span />' },
   },
   CEmojiPicker: { template: '<div />' },
-  emojiData: [],
+  loadEmojiData: () => Promise.resolve([]),
   useModuleStore: () => ({ getByID: () => mod }),
   useUserStore: () => ({
     findByID: id => people.known.get(id),

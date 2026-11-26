@@ -175,9 +175,9 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, shallowRef } from 'vue'
 import CommentReply from './CommentReply.vue'
-import { components, CEmojiPicker, emojiData } from '@planetcrust/human-vue'
+import { components, CEmojiPicker, loadEmojiData } from '@planetcrust/human-vue'
 
 const { CUserAvatar, CRichTextInput, CFieldViewer } = components
 
@@ -209,7 +209,8 @@ const editContent = ref('')
 const emojiPopoverRef = ref(null)
 const emojiPickerComp = ref(null)
 
-const allEmojis = computed(() => emojiData || [])
+// The emoji list, loaded the first time the picker is opened.
+const allEmojis = shallowRef([])
 
 const authorName = computed(() => props.comment?.author?.name || '')
 const authorID = computed(() => props.comment?.author?.userID || '')
@@ -286,6 +287,11 @@ function reactionTooltip(emoji, userIDs) {
 
 function toggleEmojiPicker(event) {
   emojiPopoverRef.value?.toggle(event)
+  if (!allEmojis.value.length) {
+    loadEmojiData().then(list => {
+      allEmojis.value = list
+    })
+  }
 }
 
 function onEmojiPopoverShow() {

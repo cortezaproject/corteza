@@ -1,5 +1,6 @@
 // Emoji in plain text: the ":word" being typed, the emoji it may stand for,
-// putting one into the text, and whether a text is nothing but emoji.
+// putting one into the text, and whether a text is nothing but emoji; and the
+// emoji list itself, loaded on demand.
 
 // An emoji as the lists offer it: the character and the names it goes by.
 export interface EmojiEntry {
@@ -81,4 +82,18 @@ function graphemes(s: string): string[] {
       (x: any) => x.segment,
     )
   return Array.from(s)
+}
+
+let emojiList: Promise<EmojiEntry[]> | undefined
+
+// tiptap's emoji list (half a megabyte), loaded on the first call and kept; a
+// failed load is retried on the next.
+export function loadEmojiData(): Promise<EmojiEntry[]> {
+  emojiList ??= import('@tiptap/extension-emoji')
+    .then(m => m.emojis as unknown as EmojiEntry[])
+    .catch(e => {
+      emojiList = undefined
+      throw e
+    })
+  return emojiList
 }
