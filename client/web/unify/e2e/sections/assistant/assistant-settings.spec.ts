@@ -2,10 +2,10 @@ import type { Page } from '@playwright/test'
 import { appReady, expect, test } from '../../fixtures'
 
 // Where an agent is offered (its offer's notIn), what Home's Ask and the
-// Assistant start with, whether people pick another, and the instance's
-// switch (contract: sections/assistant/assistant.intent.md). The settings and
-// the extra agents are served to this page only; nothing instance-wide is
-// written.
+// Assistant start with, whether people pick another in the Assistant, and the
+// instance's switch (contract: sections/assistant/assistant.intent.md). The
+// settings and the extra agents are served to this page only; nothing
+// instance-wide is written.
 
 const GUIDE = '900000000000000001'
 const HOME_HELPER = '900000000000000002'
@@ -86,26 +86,18 @@ async function askOnHome(page: Page, question: string) {
   await expect(page).toHaveURL(/\/assistant$/, { timeout: 20000 })
 }
 
-test('an agent offered on Home only is picked beside Ask, and New chat leaves it out', async ({
+test("Home's Ask asks the agent Home starts with, offering no other, and New chat leaves a Home-only agent out", async ({
   page,
 }) => {
   await setupClosed(page)
   await withAgents(page)
-  await assistantSettings(page, {})
+  await assistantSettings(page, { home: { agentID: HOME_HELPER } })
   const asked = runsOn(page)
 
   await page.goto('/?stay=1')
-  await expect(chip(page)).toContainText('@Human Assistant', { timeout: 20000 })
-  // The menu redraws when the agent list is read again on boot; the pick is
-  // made again until it lands.
-  const menu = page.locator('[data-test-id="home-ask-agent-menu"]')
-  await expect(async () => {
-    await page.keyboard.press('Escape')
-    await chip(page).click()
-    await expect(menu).toContainText('E2E guide', { timeout: 2000 })
-    await menu.getByText('E2E home helper').click({ timeout: 2000 })
-    await expect(chip(page)).toContainText('E2E home helper', { timeout: 2000 })
-  }).toPass({ timeout: 20000 })
+  await expect(page.locator('#home-ask-input')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('[data-test-id="home-ask-suggestions"]')).toBeVisible()
+  await expect(chip(page)).toHaveCount(0)
 
   await askOnHome(page, 'What is on today?')
   await expect.poll(() => asked).toContain(HOME_HELPER)
@@ -143,21 +135,6 @@ test("each place starts with the instance's agent; with picking off there is no 
   await page.locator('[data-test-id="assistant-list"] [data-testid="agent-list-new"]').click()
   await expect(page.locator('[data-testid="agent-list-agent-menu"]')).toBeHidden()
   await expect(page.locator('#topbar-title')).toContainText('E2E guide')
-})
-
-test('with picking on, Home starts with the chosen agent and still offers the others', async ({
-  page,
-}) => {
-  await setupClosed(page)
-  await withAgents(page)
-  await assistantSettings(page, { home: { agentID: HOME_HELPER } })
-
-  await page.goto('/?stay=1')
-  await expect(chip(page)).toContainText('E2E home helper', { timeout: 20000 })
-  await chip(page).click()
-  await expect(page.locator('[data-test-id="home-ask-agent-menu"]')).toContainText(
-    '@Human Assistant',
-  )
 })
 
 test('switched off, the assistant leaves Home, the top bar and its page', async ({ page }) => {

@@ -17,8 +17,9 @@ tests:
 ## Intention
 
 The assistant for the whole instance, on one page: whether it is on, and for
-each place that asks @Human, the agent it starts with and whether people may
-pick another. Where and to whom an agent is offered stays on the agent.
+each place that asks @Human, the agent it starts with, and for the Assistant
+whether people may pick another. Where and to whom an agent is offered stays
+on the agent.
 
 ## UX capabilities
 
@@ -31,10 +32,12 @@ pick another. Where and to whom an agent is offered stays on the agent.
   kept. Under it, a line saying who may use the assistant is the Assistant
   application's access, with a link to that application.
 - A Home's Ask section and an Assistant and its drawer section, each one
-  object setting (`assistant.home`, `assistant.chat`): Starts with, the
+  object setting (`assistant.home`, `assistant.chat`): Default agent, the
   instance's active agents offered to someone and offered in that place, the
-  shipped assistant as the empty choice (`agentID`), half a row wide; and a
-  switch for picking another (`pickDisabled`, shown on when not true). An
+  shipped assistant as the empty choice (`agentID`), half a row wide. The
+  Assistant's section has beside it, in the same row, a switch for letting
+  people choose another agent (`pickDisabled`, shown on when not true); Home's
+  has none, and a `pickDisabled` already stored for Home is kept as it is. An
   agent the setting holds that is no longer offered there stays listed as
   the agent set now. Both are held while the assistant is off.
 - The page opens clean and Save writes only the settings that changed, a

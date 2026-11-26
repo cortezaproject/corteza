@@ -378,7 +378,7 @@ assistant:
     agent:
       chatDescription: Only agents offered in the Assistant are listed. Where an agent is offered is set in its Deployment, under Agents.
       homeDescription: Only agents offered on Home are listed. Where an agent is offered is set in its Deployment, under Agents.
-      label: Starts with
+      label: Default agent
       other: The agent set now, which is not offered here
       shipped: "{'@'}Human Assistant"
     assistant:
@@ -392,14 +392,11 @@ assistant:
     chat:
       description: The Assistant page and the top bar's drawer share their conversations.
       pick:
-        description: New chat lists every agent offered to the person here.
-        label: New chat offers other agents
+        description: Off, every new chat uses the default agent; on, New chat lists every agent offered here.
+        label: Let people choose another agent
       title: The Assistant and its drawer
     home:
       description: The box at the top of Home.
-      pick:
-        description: Someone offered other agents on Home chooses one beside Ask.
-        label: People pick another agent
       title: Home's Ask
     loadFailed: The Assistant settings could not be loaded. Nothing can be changed here until they are.
     title: Assistant

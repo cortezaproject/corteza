@@ -98,6 +98,17 @@ describe('Admin › Assistant', () => {
     expect(save(wrapper).attributes('disabled')).toBeDefined()
   })
 
+  it("offers the switch for picking another agent in the Assistant only, in its agent's row", async () => {
+    const { wrapper } = await mountPage()
+    expect(wrapper.find('[data-testid="admin-assistant-home-pick"]').exists()).toBe(false)
+    const pick = wrapper.find('[data-testid="admin-assistant-chat-pick"]')
+    expect(pick.exists()).toBe(true)
+    // The agent picker sits in a form group; the switch beside it in the same row.
+    expect(pick.element.parentElement).toBe(
+      select(wrapper, 'chat').element.parentElement.parentElement,
+    )
+  })
+
   it('lists for each place only the agents offered there and to someone', async () => {
     const { wrapper } = await mountPage()
     const ids = key =>

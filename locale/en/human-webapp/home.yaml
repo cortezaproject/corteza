@@ -22,8 +22,6 @@ apps:
   homeUnavailableUnnamed: Your home page application could not be opened, so the application list is shown instead. It may be switched off, deleted, or no longer available to you.
   noResults: No applications found
 ask:
-  agent: 'Ask with {agent}. Choose another agent'
-  agentMenu: Ask with
   groups:
     around: Get around
     automate: Automate

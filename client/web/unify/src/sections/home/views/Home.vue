@@ -110,9 +110,7 @@
               v-model="question"
               :hero="idle"
               :suggestions="shownSuggestions"
-              v-model:agent="askAgentID"
               :more-items="moreItems"
-              :agents="homeAgents"
               :slide="slide"
               @ask="ask"
             />
@@ -373,22 +371,8 @@ function slideDown() {
   return new Promise(resolve => setTimeout(resolve, 320))
 }
 
-// The agents Home's Ask offers this person, the one it starts with first,
-// and the one picked; a pick no longer offered falls back to the first.
-const homeAgents = computed(() =>
-  agentStore.placeAgents('home').map(a => ({
-    id: String(a.agentID),
-    label: a.meta?.short || a.handle || String(a.agentID),
-  })),
-)
-const pickedAgentID = ref('')
-const askAgentID = computed({
-  get: () =>
-    homeAgents.value.some(a => a.id === pickedAgentID.value)
-      ? pickedAgentID.value
-      : homeAgents.value[0]?.id || '',
-  set: id => (pickedAgentID.value = id),
-})
+// The agent Home's Ask asks: the one Home starts with.
+const askAgentID = computed(() => agentStore.startingAgentID('home') || '')
 
 async function ask(text = question.value) {
   const prompt = (text || '').trim()

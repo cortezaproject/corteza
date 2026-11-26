@@ -56,7 +56,7 @@
           :title="$t(`system.assistant.editor.${place.key}.title`)"
           :description="$t(`system.assistant.editor.${place.key}.description`)"
         >
-          <div class="flex flex-col gap-4" :data-testid="`admin-assistant-${place.key}`">
+          <div :data-testid="`admin-assistant-${place.key}`">
             <CFormSection :columns="2">
               <CFormGroup
                 :label="$t('system.assistant.editor.agent.label')"
@@ -74,15 +74,16 @@
                   @update:model-value="v => (draft[place.key].agentID = v === SHIPPED ? '' : v)"
                 />
               </CFormGroup>
+              <CInputToggleCard
+                v-if="place.pick"
+                :model-value="!draft[place.key].pickDisabled"
+                :label="$t(`system.assistant.editor.${place.key}.pick.label`)"
+                :description="$t(`system.assistant.editor.${place.key}.pick.description`)"
+                :disabled="!draft.enabled"
+                :data-testid="`admin-assistant-${place.key}-pick`"
+                @update:model-value="v => (draft[place.key].pickDisabled = !v)"
+              />
             </CFormSection>
-            <CInputToggleCard
-              :model-value="!draft[place.key].pickDisabled"
-              :label="$t(`system.assistant.editor.${place.key}.pick.label`)"
-              :description="$t(`system.assistant.editor.${place.key}.pick.description`)"
-              :disabled="!draft.enabled"
-              :data-testid="`admin-assistant-${place.key}-pick`"
-              @update:model-value="v => (draft[place.key].pickDisabled = !v)"
-            />
           </div>
         </CEditorSection>
       </CEditorSections>
@@ -128,10 +129,17 @@ const rbac = useRBACStore()
 const DISABLED = 'assistant.disabled'
 
 // Each place: its key in the form and the strings, the setting it is stored
-// as, and the place an agent's offer names.
+// as, the place an agent's offer names, and whether people may pick another
+// agent there.
 const PLACES = [
-  { key: 'home', setting: 'assistant.home', place: 'home', icon: 'pi pi-home' },
-  { key: 'chat', setting: 'assistant.chat', place: 'assistant', icon: 'pi pi-comments' },
+  { key: 'home', setting: 'assistant.home', place: 'home', icon: 'pi pi-home', pick: false },
+  {
+    key: 'chat',
+    setting: 'assistant.chat',
+    place: 'assistant',
+    icon: 'pi pi-comments',
+    pick: true,
+  },
 ]
 
 // The select holds SHIPPED for the shipped assistant: an empty value shows as

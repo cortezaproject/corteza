@@ -44,8 +44,8 @@ assistant and stand or fall with it.
   the page sends the person Home (`?denied=assistant`).
 - Which agent answers: each agent says where it is offered (Home's Ask, the
   Assistant with its drawer: `meta.offer.notIn`) and to whom; the instance
-  says what each place starts with and whether people pick another
-  (`assistant.home`, `assistant.chat`), read by the shell into the agent chat
+  says what each place starts with and whether people pick another in the
+  Assistant (`assistant.home`, `assistant.chat`), read by the shell into the agent chat
   store (`setPlaces`). New chat offers the agents offered in the Assistant;
   an agent offered on Home only still answers here when it was asked there.
 - `access.js` — `assistantOpen` / `useAssistantOpen`: the instance has not
