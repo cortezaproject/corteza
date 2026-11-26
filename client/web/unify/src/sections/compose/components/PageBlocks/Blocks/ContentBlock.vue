@@ -8,6 +8,7 @@
 
 <script setup>
 import { computed, inject } from 'vue'
+import { sanitizeHtml } from '@planetcrust/human-js'
 import PageBlock from './PageBlock.vue'
 import { evaluatePrefilter } from '../../../lib/record-filter'
 
@@ -36,15 +37,17 @@ const contentBody = computed(() => {
     const record = props.record
     const user = $Auth?.user || {}
 
-    return evaluatePrefilter(body, {
-      record,
-      user,
-      recordID: record?.recordID || '0',
-      ownerID: record?.ownedBy || '0',
-      userID: user?.userID || '0',
-    })
+    return sanitizeHtml(
+      evaluatePrefilter(body, {
+        record,
+        user,
+        recordID: record?.recordID || '0',
+        ownerID: record?.ownedBy || '0',
+        userID: user?.userID || '0',
+      }),
+    )
   } catch {
-    return body
+    return sanitizeHtml(body)
   }
 })
 </script>
