@@ -23,7 +23,7 @@
         @mousedown.prevent
         @click="a.run()"
       >
-        <template #icon><FontAwesomeIcon :icon="a.icon" /></template>
+        <template #icon><EditorToolbarIcon :name="a.icon" /></template>
       </Button>
     </div>
 
@@ -75,16 +75,7 @@ import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Markdown } from '@tiptap/markdown'
 import { KeepCharacters } from './keepCharacters'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import {
-  faBold,
-  faHeading,
-  faItalic,
-  faLink,
-  faListOl,
-  faListUl,
-  faQuoteRight,
-} from '@fortawesome/free-solid-svg-icons'
+import EditorToolbarIcon from './EditorToolbarIcon.vue'
 
 // A long text people write formatted — headings, bold, italic, lists, quotes
 // and links from the toolbar or the usual shortcuts — and that is kept as
@@ -188,41 +179,41 @@ function setLink() {
   }
 }
 
-type Action = { key: string; icon: typeof faBold; active: () => boolean; run: () => void }
+type Action = { key: string; icon: string; active: () => boolean; run: () => void }
 
 const ACTIONS: Action[] = [
   {
     key: 'heading',
-    icon: faHeading,
+    icon: 'heading',
     active: () => is('heading'),
     run: () => chain().toggleHeading({ level: 2 }).run(),
   },
-  { key: 'bold', icon: faBold, active: () => is('bold'), run: () => chain().toggleBold().run() },
+  { key: 'bold', icon: 'bold', active: () => is('bold'), run: () => chain().toggleBold().run() },
   {
     key: 'italic',
-    icon: faItalic,
+    icon: 'italic',
     active: () => is('italic'),
     run: () => chain().toggleItalic().run(),
   },
   {
     key: 'bulletList',
-    icon: faListUl,
+    icon: 'listUl',
     active: () => is('bulletList'),
     run: () => chain().toggleBulletList().run(),
   },
   {
     key: 'numberedList',
-    icon: faListOl,
+    icon: 'listOl',
     active: () => is('orderedList'),
     run: () => chain().toggleOrderedList().run(),
   },
   {
     key: 'quote',
-    icon: faQuoteRight,
+    icon: 'quote',
     active: () => is('blockquote'),
     run: () => chain().toggleBlockquote().run(),
   },
-  { key: 'link', icon: faLink, active: () => is('link'), run: () => void toggleLink() },
+  { key: 'link', icon: 'link', active: () => is('link'), run: () => void toggleLink() },
 ]
 </script>
 

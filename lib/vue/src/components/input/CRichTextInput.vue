@@ -16,7 +16,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().toggleBold().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faBold" /></template>
+        <template #icon><EditorToolbarIcon name="bold" /></template>
       </Button>
       <!-- Italic -->
       <Button
@@ -27,7 +27,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().toggleItalic().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faItalic" /></template>
+        <template #icon><EditorToolbarIcon name="italic" /></template>
       </Button>
       <!-- Underline -->
       <Button
@@ -38,7 +38,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().toggleUnderline().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faUnderline" /></template>
+        <template #icon><EditorToolbarIcon name="underline" /></template>
       </Button>
       <!-- Strikethrough -->
       <Button
@@ -49,7 +49,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().toggleStrike().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faStrikethrough" /></template>
+        <template #icon><EditorToolbarIcon name="strike" /></template>
       </Button>
 
       <!-- Text color -->
@@ -111,7 +111,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().toggleBlockquote().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faQuoteRight" /></template>
+        <template #icon><EditorToolbarIcon name="quote" /></template>
       </Button>
       <!-- Code block -->
       <Button
@@ -122,7 +122,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().toggleCodeBlock().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faCode" /></template>
+        <template #icon><EditorToolbarIcon name="code" /></template>
       </Button>
 
       <div class="rt-toolbar-separator" />
@@ -161,7 +161,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().setParagraph().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faParagraph" /></template>
+        <template #icon><EditorToolbarIcon name="paragraph" /></template>
       </Button>
 
       <div class="rt-toolbar-separator" />
@@ -175,7 +175,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().toggleOrderedList().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faListOl" /></template>
+        <template #icon><EditorToolbarIcon name="listOl" /></template>
       </Button>
       <!-- Bullet list -->
       <Button
@@ -186,7 +186,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().toggleBulletList().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faListUl" /></template>
+        <template #icon><EditorToolbarIcon name="listUl" /></template>
       </Button>
       <!-- Task list -->
       <Button
@@ -197,7 +197,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().toggleTaskList().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faListCheck" /></template>
+        <template #icon><EditorToolbarIcon name="listCheck" /></template>
       </Button>
 
       <div class="rt-toolbar-separator" />
@@ -212,7 +212,7 @@
           class="rt-toolbar-btn"
           @click="toggleAlignMenu"
         >
-          <template #icon><FontAwesomeIcon :icon="activeAlignIcon" /></template>
+          <template #icon><EditorToolbarIcon :name="activeAlignIcon" /></template>
         </Button>
         <div v-if="showAlignMenu" class="rt-dropdown">
           <button
@@ -222,7 +222,7 @@
             :class="{ 'rt-active': editor.isActive({ textAlign: a.value }) }"
             @click="applyAlign(a.value)"
           >
-            <FontAwesomeIcon :icon="a.icon" />
+            <EditorToolbarIcon :name="a.icon" />
           </button>
         </div>
       </div>
@@ -239,7 +239,7 @@
           class="rt-toolbar-btn"
           @click="toggleTableMenu"
         >
-          <template #icon><FontAwesomeIcon :icon="faTable" /></template>
+          <template #icon><EditorToolbarIcon name="table" /></template>
         </Button>
         <div v-if="showTableMenu" class="rt-dropdown rt-dropdown-wide">
           <button
@@ -265,7 +265,7 @@
           class="rt-toolbar-btn"
           @click="toggleLinkInput"
         >
-          <template #icon><FontAwesomeIcon :icon="faLink" /></template>
+          <template #icon><EditorToolbarIcon name="link" /></template>
         </Button>
         <div v-if="showLinkInput" class="rt-dropdown rt-link-dropdown">
           <input
@@ -333,7 +333,7 @@
         class="rt-toolbar-btn"
         @click="editor.chain().focus().unsetAllMarks().run()"
       >
-        <template #icon><FontAwesomeIcon :icon="faTextSlash" /></template>
+        <template #icon><EditorToolbarIcon name="clear" /></template>
       </Button>
     </div>
 
@@ -369,27 +369,7 @@ import MentionNode from './CRichTextInput/mention/MentionNode.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CInputColorPicker from './CInputColorPicker.vue'
 
-// Font Awesome — on-demand imports (tree-shaken)
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import {
-  faBold,
-  faItalic,
-  faUnderline,
-  faStrikethrough,
-  faQuoteRight,
-  faCode,
-  faParagraph,
-  faListOl,
-  faListUl,
-  faListCheck,
-  faAlignLeft,
-  faAlignCenter,
-  faAlignRight,
-  faAlignJustify,
-  faTable,
-  faLink,
-  faTextSlash,
-} from '@fortawesome/free-solid-svg-icons'
+import EditorToolbarIcon from './EditorToolbarIcon.vue'
 
 const props = defineProps({
   modelValue: {
@@ -468,18 +448,18 @@ const displayBgColor = computed(() => {
 
 // Alignment config
 const alignments = [
-  { value: 'left', icon: faAlignLeft },
-  { value: 'center', icon: faAlignCenter },
-  { value: 'right', icon: faAlignRight },
-  { value: 'justify', icon: faAlignJustify },
+  { value: 'left', icon: 'alignLeft' },
+  { value: 'center', icon: 'alignCenter' },
+  { value: 'right', icon: 'alignRight' },
+  { value: 'justify', icon: 'alignJustify' },
 ]
 
 const activeAlignIcon = computed(() => {
-  if (!editor.value) return faAlignLeft
+  if (!editor.value) return 'alignLeft'
   for (const a of alignments) {
     if (editor.value.isActive({ textAlign: a.value })) return a.icon
   }
-  return faAlignLeft
+  return 'alignLeft'
 })
 
 // Table operations
