@@ -298,6 +298,44 @@ function safeColor(color, fallback) {
   return String(color || fallback).replace(/[^#\w(),.%\s-]/g, '')
 }
 
+// A cluster holding markers of different colours is drawn in a neutral grey
+// that no feed starts with, and a count on a light colour is drawn dark.
+const MIXED_COLOR_TOKEN = ['--p-surface-700', '#3f3f46']
+const DARK_TEXT_TOKEN = ['--p-surface-900', '#18181b']
+// Above this WCAG relative luminance a cluster's count is drawn dark.
+const LIGHT_COLOR_LUMINANCE = 0.4
+
+function themeColor([name, fallback]) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
+
+/**
+ * WCAG relative luminance of a #rgb, #rgba, #rrggbb or #rrggbbaa colour, any
+ * transparency laid over white as the map's tiles are light; null for anything
+ * else.
+ */
+function luminance(color) {
+  let hex = String(color || '')
+    .trim()
+    .replace(/^#/, '')
+  if (!/^([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex)) return null
+  if (hex.length <= 4) hex = [...hex].map(c => c + c).join('')
+  const byte = i => parseInt(hex.slice(i, i + 2), 16) / 255
+  const alpha = hex.length === 8 ? byte(6) : 1
+  const [r, g, b] = [0, 2, 4].map(i => {
+    const v = byte(i) * alpha + (1 - alpha)
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+let mixedColor = MIXED_COLOR_TOKEN[1]
+let darkText = DARK_TEXT_TOKEN[1]
+
+function countColor(color) {
+  return (luminance(color) ?? 0) > LIGHT_COLOR_LUMINANCE ? darkText : '#ffffff'
+}
+
 // Build a colored teardrop pin via divIcon. Same silhouette as leaflet's
 // default marker, just recolored. Used when a consumer supplies `color`, and
 // with a count badge for markers sharing one spot.
@@ -326,7 +364,8 @@ function teardropIcon(color, count) {
 
 function clusterCircleIcon(color, count) {
   const size = count < 10 ? 34 : count < 100 ? 40 : 46
-  const html = `<span style="--c-map-cluster:${safeColor(color, DEFAULT_PIN_COLOR)}">${Number(count)}</span>`
+  const fill = safeColor(color, DEFAULT_PIN_COLOR)
+  const html = `<span style="--c-map-cluster:${fill};--c-map-cluster-text:${safeColor(countColor(fill), '#ffffff')}">${Number(count)}</span>`
   return L.divIcon({
     html,
     className: 'c-map-cluster',
@@ -343,7 +382,7 @@ function isSameSpot(markers) {
 function clusterIcon(cluster) {
   const children = cluster.getAllChildMarkers()
   const colors = new Set(children.map(m => m.options.pinColor || DEFAULT_PIN_COLOR))
-  const color = colors.size === 1 ? [...colors][0] : DEFAULT_PIN_COLOR
+  const color = colors.size === 1 ? [...colors][0] : mixedColor
   const count = cluster.getChildCount()
   return isSameSpot(children) ? teardropIcon(color, count) : clusterCircleIcon(color, count)
 }
@@ -368,6 +407,8 @@ function clusterTooltip(e) {
 function makeClusterGroup() {
   const map = leafletMap.value
   const maxZoom = map ? map.getMaxZoom() : 18
+  mixedColor = themeColor(MIXED_COLOR_TOKEN)
+  darkText = themeColor(DARK_TEXT_TOKEN)
   const group = L.markerClusterGroup({
     maxClusterRadius: zoom => (zoom >= maxZoom ? PIN_OVERLAP_RADIUS : CLUSTER_RADIUS),
     showCoverageOnHover: false,
@@ -668,7 +709,7 @@ watch(effectiveMaxBounds, bounds => {
   box-shadow:
     0 0 0 6px color-mix(in srgb, var(--c-map-cluster) 30%, transparent),
     0 1px 3px rgba(0, 0, 0, 0.35);
-  color: #ffffff;
+  color: var(--c-map-cluster-text, #ffffff);
   font-size: 0.85rem;
   font-weight: 600;
 }

@@ -265,4 +265,77 @@ describe('CMap clustering', () => {
     expect(zoomed).toBe(1)
     expect(group._spiderfied).toBeNull()
   })
+
+  /** The circle's fill and count colour, as its icon writes them. */
+  function circleColors(layer: Cluster) {
+    const style = layer.getElement()?.querySelector('span')?.getAttribute('style') || ''
+    return {
+      fill: style.match(/--c-map-cluster:([^;]+)/)?.[1],
+      text: style.match(/--c-map-cluster-text:([^;]+)/)?.[1],
+    }
+  }
+
+  it('draws a cluster of mixed feed colours in the neutral grey', async () => {
+    const map = await mountMap({
+      cluster: true,
+      markers: [
+        { value: SPOT, title: 'Office', color: '#E56B5B' },
+        { value: NEAR, title: 'Visit', color: '#3B82F6' },
+        { value: FAR, title: 'Same spot, red', color: '#E56B5B' },
+        { value: FAR, title: 'Same spot, blue', color: '#3B82F6' },
+      ],
+    })
+    const view = shown(clusterGroup(map)!)
+    const circle = view.find(s => s.kind === 'circle')!
+    const stack = view.find(s => s.kind === 'stack')!
+
+    expect(circleColors(circle.layer)).toEqual({ fill: '#3f3f46', text: '#ffffff' })
+    expect(stack.layer.getElement()?.innerHTML).toContain('fill="#3f3f46"')
+  })
+
+  it('takes the mixed grey and the dark count from the theme', async () => {
+    const root = document.documentElement.style
+    root.setProperty('--p-surface-700', '#444455')
+    root.setProperty('--p-surface-900', '#101010')
+    try {
+      const map = await mountMap({
+        cluster: true,
+        markers: [
+          { value: SPOT, color: '#FFD700' },
+          { value: NEAR, color: '#FFD700' },
+          { value: FAR, color: '#E56B5B' },
+          { value: FAR, color: '#3B82F6' },
+        ],
+      })
+      const view = shown(clusterGroup(map)!)
+      expect(circleColors(view.find(s => s.kind === 'circle')!.layer).text).toBe('#101010')
+      expect(view.find(s => s.kind === 'stack')!.layer.getElement()?.innerHTML).toContain(
+        'fill="#444455"',
+      )
+    } finally {
+      root.removeProperty('--p-surface-700')
+      root.removeProperty('--p-surface-900')
+    }
+  })
+
+  it.each([
+    ['the default red', '#E56B5B', '#ffffff'],
+    ['a mid blue', '#3B82F6', '#ffffff'],
+    ['yellow', '#FFD700', '#18181b'],
+    ['yellow as the colour picker saves it', '#FFD700FF', '#18181b'],
+    ['light green, short form', '#9e9', '#18181b'],
+    ['navy at 20% opacity, pale over the map', '#1E3A8A33', '#18181b'],
+    ['a colour that is not hex', 'rgb(255, 215, 0)', '#ffffff'],
+  ])('draws the count on %s in the readable colour', async (_, color, text) => {
+    const map = await mountMap({
+      cluster: true,
+      markers: [
+        { value: SPOT, color },
+        { value: NEAR, color },
+      ],
+    })
+    const [circle] = shown(clusterGroup(map)!)
+    expect(circle.kind).toBe('circle')
+    expect(circleColors(circle.layer).text).toBe(text)
+  })
 })
