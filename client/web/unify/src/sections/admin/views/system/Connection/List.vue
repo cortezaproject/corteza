@@ -164,6 +164,13 @@
                   <CTypeChip v-for="tag in tagsOf(c)" :key="tag" :label="tagLabel(tag)" />
                 </span>
               </span>
+              <template v-if="isInstalled(c) && cardMenuOf(c).length" #menu>
+                <CItemMenu
+                  :items="cardMenuOf(c)"
+                  :label="menuLabel(c)"
+                  :test-id="`connection-menu-${c.connectionID}`"
+                />
+              </template>
               <template #meta>
                 <span data-test-id="connection-meta">{{ metaOf(c) }}</span>
               </template>
@@ -217,12 +224,11 @@
                   </CPill>
                 </template>
                 <CMarkdownLine v-if="c.meta?.description" :source="c.meta.description" />
-                <template v-if="c.canDeleteConnection" #buttons>
-                  <CInputDelete
-                    :message="$t('system.connections.list.deleteConfirm')"
-                    :header="nameOf(c)"
-                    size="small"
-                    @confirm="handleDelete(c)"
+                <template v-if="cardMenuOf(c).length" #menu>
+                  <CItemMenu
+                    :items="cardMenuOf(c)"
+                    :label="menuLabel(c)"
+                    :test-id="`connection-menu-${c.connectionID}`"
                   />
                 </template>
               </CCard>
@@ -301,6 +307,7 @@ import {
   components,
   resourceKind,
   useConfirmDelete,
+  usePermissions,
   useResourceList,
   useRBACStore,
 } from '@planetcrust/human-vue'
@@ -320,8 +327,8 @@ const {
   CCard,
   CCardGrid,
   CEmptyState,
-  CInputDelete,
   CInputSelect,
+  CItemMenu,
   CLabelFilter,
   CLabelList,
   CLoadingState,
@@ -346,6 +353,7 @@ const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'connection.create'))
 
 const { confirmDelete } = useConfirmDelete()
+const { open: openPermissions } = usePermissions()
 
 const search = ref('')
 const installing = ref(null)
@@ -511,52 +519,100 @@ const stateOf = c => {
 }
 
 // The row's menu carries what a card shows as buttons, plus where its click leads.
+// A connection's ⋮ on its card: Permissions, then Uninstall for an installed
+// library connector, or Edit, Permissions and Delete for a custom one. Install
+// and Update stay as the card's buttons, and Configure is the card's click.
+const permissionsItem = c =>
+  canGrant.value
+    ? [
+        {
+          key: 'permissions',
+          label: t('general.label.permissions'),
+          icon: 'pi pi-lock',
+          command: () =>
+            openPermissions({
+              resource: `corteza::system:connection/${c.connectionID}`,
+              title: nameOf(c),
+              target: nameOf(c),
+            }),
+        },
+      ]
+    : []
+
+const removeItem = c => {
+  if (!c.canDeleteConnection) return []
+  const catalog = isCatalog(c)
+  return [
+    {
+      key: catalog ? 'uninstall' : 'delete',
+      label: catalog ? t('system.connections.list.uninstall') : t('general.label.delete'),
+      icon: 'pi pi-trash',
+      danger: true,
+      command: () =>
+        confirmDelete({
+          message: catalog
+            ? t('system.connections.list.uninstallConfirm')
+            : t('system.connections.list.deleteConfirm'),
+          header: nameOf(c),
+          onConfirm: () => handleDelete(c),
+        }),
+    },
+  ]
+}
+
+const cardMenuOf = c => {
+  if (isCatalog(c)) return isInstalled(c) ? [...permissionsItem(c), ...removeItem(c)] : []
+  return [
+    ...(c.canUpdateConnection
+      ? [
+          {
+            key: 'edit',
+            label: t('general.label.edit'),
+            icon: 'pi pi-pencil',
+            command: () => handleCustomClick(c),
+          },
+        ]
+      : []),
+    ...permissionsItem(c),
+    ...removeItem(c),
+  ]
+}
+
+const menuLabel = c => t('system.connections.list.itemActions', { name: nameOf(c) })
+
+// The row's ⋮: a library connector's Install or Update and Configure first,
+// then what its card's ⋮ holds.
 const rowActions = c => {
+  const lead = []
   if (isCatalog(c)) {
-    const items = []
     if (!isInstalled(c)) {
-      items.push({
+      lead.push({
         label: t('system.connections.list.install'),
         icon: 'pi pi-download',
         command: () => handleInstall(c),
       })
     } else if (c.updateAvailable) {
-      items.push({
+      lead.push({
         label: t('system.connections.list.update'),
         icon: 'pi pi-refresh',
         command: () => confirmUpdate(c),
       })
     }
-    items.push({
+    lead.push({
       label: t('system.connections.list.configure'),
       icon: 'pi pi-cog',
       command: () => goConfigure(c.connectionID),
     })
-    return items
   }
-
-  const items = []
-  if (c.canUpdateConnection) {
-    items.push({
-      label: t('general.label.edit'),
-      icon: 'pi pi-pencil',
-      command: () => handleCustomClick(c),
-    })
-  }
-  if (c.canDeleteConnection) {
-    items.push({
-      label: t('general.label.delete'),
-      icon: 'pi pi-trash',
-      class: 'text-red-500',
-      command: () =>
-        confirmDelete({
-          message: t('system.connections.list.deleteConfirm'),
-          header: nameOf(c),
-          onConfirm: () => handleDelete(c),
-        }),
-    })
-  }
-  return items
+  return [
+    ...lead,
+    ...cardMenuOf(c).map(({ label, icon, danger, command }) => ({
+      label,
+      icon,
+      command,
+      ...(danger ? { class: 'text-red-500' } : {}),
+    })),
+  ]
 }
 
 function handleRowClick({ data }) {

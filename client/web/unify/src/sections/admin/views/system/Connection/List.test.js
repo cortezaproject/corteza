@@ -3,11 +3,13 @@ import {
   createTestPinia,
   mountWithContext,
 } from '@planetcrust/human-test-utils'
+import { PermissionsKey, useRBACStore } from '@planetcrust/human-vue'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import List from './List.vue'
 
 const confirmRequire = vi.fn()
+const openPermissions = vi.fn()
 const toast = { toastSuccess: vi.fn(), toastDanger: vi.fn(), toastErrorHandler: () => () => {} }
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
 
@@ -45,7 +47,10 @@ const catalogue = (id, short, extra = {}) => ({
 const mountList = api =>
   mountWithContext(
     List,
-    { systemAPI: api, additionalProvides: { $toast: toast } },
+    {
+      systemAPI: api,
+      additionalProvides: { $toast: toast, [PermissionsKey]: { open: openPermissions } },
+    },
     {
       global: {
         stubs: {
@@ -69,13 +74,19 @@ describe('Connection List', () => {
   let api
 
   beforeEach(() => {
+    toast.toastSuccess.mockClear()
+    toast.toastDanger.mockClear()
     api = createMockSystemAPI()
     createTestPinia({ $SystemAPI: api })
     api.connectionListCancellable = vi.fn().mockReturnValue({
       response: () =>
         Promise.resolve({
           set: [
-            catalogue('1', 'Gmail', { status: 'active', updateAvailable: true }),
+            catalogue('1', 'Gmail', {
+              status: 'active',
+              updateAvailable: true,
+              canDeleteConnection: true,
+            }),
             catalogue('2', 'Drive', { status: 'active' }),
             catalogue('3', 'Tasks', { meta: { short: 'Tasks', tags: ['tasks', 'microsoft'] } }),
             {
@@ -120,6 +131,56 @@ describe('Connection List', () => {
       'system.connections.list.installed',
     )
     expect(card('3').find('[data-test-id="connection-state"]').exists()).toBe(false)
+  })
+
+  it("keeps Install and Update as buttons and puts the rest in each card's ⋮", async () => {
+    vi.spyOn(useRBACStore(), 'can').mockImplementation((_, op) => op === 'grant')
+    const w = mountList(api)
+    await flushPromises()
+
+    const { cardMenuOf, rowActions, listItems } = w.vm.$.setupState
+    const byID = id => listItems.find(c => c.connectionID === id)
+    const keys = id => cardMenuOf(byID(id)).map(i => i.key)
+    expect(keys('1')).toEqual(['permissions', 'uninstall'])
+    expect(keys('2')).toEqual(['permissions'])
+    expect(keys('3')).toEqual([])
+    expect(keys('9')).toEqual(['edit', 'permissions', 'delete'])
+    expect(w.find('[data-test-id="connection-menu-1"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="connection-menu-3"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="connection-custom-9"] [data-card-part="buttons"]').exists()).toBe(
+      false,
+    )
+
+    const labels = id => rowActions(byID(id)).map(i => i.label)
+    expect(labels('1')).toEqual([
+      'system.connections.list.update',
+      'system.connections.list.configure',
+      'general.label.permissions',
+      'system.connections.list.uninstall',
+    ])
+    expect(labels('3')).toEqual([
+      'system.connections.list.install',
+      'system.connections.list.configure',
+    ])
+  })
+
+  it('uninstalls a library connector from its ⋮ only once confirmed', async () => {
+    api.connectionDelete = vi.fn().mockResolvedValue({})
+    const w = mountList(api)
+    await flushPromises()
+
+    const gmail = w.vm.$.setupState.listItems.find(c => c.connectionID === '1')
+    confirmRequire.mockClear()
+    w.vm.$.setupState
+      .cardMenuOf(gmail)
+      .find(i => i.key === 'uninstall')
+      .command()
+    expect(confirmRequire).toHaveBeenCalledTimes(1)
+    expect(confirmRequire.mock.calls[0][0].message).toBe('system.connections.list.uninstallConfirm')
+    expect(api.connectionDelete).not.toHaveBeenCalled()
+    confirmRequire.mock.calls[0][0].accept()
+    await flushPromises()
+    expect(api.connectionDelete).toHaveBeenCalledWith({ connectionID: '1' })
   })
 
   it('names the provider under the connector and leaves it out of the type chips', async () => {
@@ -219,6 +280,7 @@ describe('Connection List', () => {
     expect(labels(0)).toEqual([
       'system.connections.list.update',
       'system.connections.list.configure',
+      'system.connections.list.uninstall',
     ])
     expect(labels(1)).toEqual(['system.connections.list.configure'])
     expect(labels(2)).toEqual([

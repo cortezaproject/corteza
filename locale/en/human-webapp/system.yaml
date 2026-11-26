@@ -770,6 +770,7 @@ connections:
         label: Including
     install: Install
     installed: Installed
+    itemActions: More options for {name}
     update: Update
     updateAvailable: Update available
     uninstall: Uninstall
