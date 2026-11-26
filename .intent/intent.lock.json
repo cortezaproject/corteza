@@ -4661,6 +4661,11 @@
       "doc": "lib/test-utils/test-utils.intent.md",
       "t": "2026-08-13"
     },
+    "lib/test-utils/src/clock/index.ts": {
+      "h": "f5e6d5d7bbfa",
+      "doc": "lib/test-utils/test-utils.intent.md",
+      "t": "2026-11-26"
+    },
     "lib/test-utils/src/fixtures/index.ts": {
       "h": "39aadcfe0247",
       "doc": "lib/test-utils/test-utils.intent.md",
@@ -7197,9 +7202,14 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/test/setup.ts": {
-      "h": "ffd2c3b98b7c",
+      "h": "291113ec614a",
       "doc": "lib/vue/src/test/test.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-26"
+    },
+    "lib/vue/src/test/steadyClock.test.ts": {
+      "h": "c5bfaddd0c7a",
+      "doc": "lib/vue/src/test/test.intent.md",
+      "t": "2026-11-26"
     },
     "lib/vue/src/test/uiRules.ts": {
       "h": "c2cdf286b369",

@@ -3,6 +3,10 @@ import { createI18n } from 'vue-i18n'
 import PrimeVue from 'primevue/config'
 import { PrimeVueComponentsPlugin } from '../plugins/primevue-components'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { useSteadyClock } from '@planetcrust/human-test-utils/src/clock/index'
+
+// The system clock may step back under a test; see the helper.
+useSteadyClock()
 
 const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: {} } })
 
