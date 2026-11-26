@@ -33,7 +33,9 @@
             class="flex items-center gap-2 text-sm text-muted-color hover:text-color w-fit"
             @click="toggleAdvanced(section.key)"
           >
-            <span :class="isAdvancedOpen(section.key) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" />
+            <span
+              :class="isAdvancedOpen(section.key) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+            />
             {{ $t('builder.form.advanced', 'Advanced options') }}
           </button>
 

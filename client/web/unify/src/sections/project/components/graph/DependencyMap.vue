@@ -99,7 +99,7 @@ import {
   nodeHeight,
   routeKey,
 } from '../../utils/graphLayout'
-import { isAccessKind, linkCounts } from '../../config/resourceGraph'
+import { isAccessKind, linkCounts as countLinks } from '../../config/resourceGraph'
 import DependencyNode from './DependencyNode.vue'
 import GraphKey from './GraphKey.vue'
 import RoutedEdge from './RoutedEdge.vue'
@@ -191,7 +191,7 @@ const isShown = id => !props.shown || props.shown.has(id)
 const drawnNodes = computed(() => props.nodes.filter(n => isShown(n.id)))
 
 const ownCounts = computed(() =>
-  linkCounts(props.edges.filter(e => isShown(e.source) && isShown(e.target))),
+  countLinks(props.edges.filter(e => isShown(e.source) && isShown(e.target))),
 )
 const countOf = id => props.linkCounts?.get(id) || ownCounts.value.get(id) || { uses: 0, usedBy: 0 }
 

@@ -83,7 +83,7 @@ import { computed, h, type FunctionalComponent } from 'vue'
 import { RouterLink } from 'vue-router'
 import CTypeChip from '../chip/CTypeChip.vue'
 import type { GroupedNavItem } from './CGroupedNav.vue'
-import { hue, tile } from '../../utils/hues'
+import { hue as hueOf, tile } from '../../utils/hues'
 
 // One row of a CGroupedNav and the rows nested under it, drawn as the project
 // sidebar draws its rows: a 28 px tile in the item's hue, else the one it
@@ -132,7 +132,7 @@ const tileClass = computed(() => {
   if (props.item.image) return 'bg-emphasis'
   if (props.item.bare) return current.value ? 'text-primary' : 'text-muted-color'
   if (current.value) return tile(tint.value)
-  const h = hue(tint.value)
+  const h = hueOf(tint.value)
   return props.item.disabled ? h.tint : `${h.tint} ${h.lift} transition-colors duration-150`
 })
 </script>

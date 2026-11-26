@@ -13,7 +13,16 @@ export default [
 
   {
     name: 'shared/files-to-ignore',
-    ignores: ['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/node_modules/**'],
+    ignores: [
+      '**/dist/**',
+      '**/dist-ssr/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      // Playwright's built webapp, report and traces
+      '**/e2e/.build/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
+    ],
   },
 
   {
@@ -102,7 +111,10 @@ export default [
       'vue/no-reserved-component-names': 'off',
 
       // Code quality rules
-      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
+      'no-unused-vars': [
+        'warn',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
       'no-console': 'off',
     },
   },

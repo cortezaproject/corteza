@@ -687,7 +687,9 @@ describe('CEditorSections views', () => {
     Object.defineProperty(el, 'scrollLeft', {
       configurable: true,
       get: () => scrollLeft,
-      set: v => (scrollLeft = v),
+      set: v => {
+        scrollLeft = v
+      },
     })
     el.getBoundingClientRect = () => ({ ...rect(0, 57), left: 0, right: 300, width: 300 })
     const item = w.find(`[data-editor-sections-item="${id}"]`).element as HTMLElement

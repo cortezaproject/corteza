@@ -1440,7 +1440,7 @@ function startReply(row: any) {
 
 // Scrolls to a message, reading older pages to reach it, and lights it up.
 const flashed = ref('')
-async function jumpTo(messageID: string, behavior: ScrollBehavior = 'smooth') {
+async function jumpTo(messageID: string, behavior: 'auto' | 'instant' | 'smooth' = 'smooth') {
   if (!(await chat.loadUntil(props.roomID, messageID).catch(() => false))) return false
   await nextTick()
   const el = scroller.value?.querySelector(`[data-message-id="${CSS.escape(messageID)}"]`)
