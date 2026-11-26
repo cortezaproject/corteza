@@ -339,3 +339,7 @@ FullCalendar 7's `@full-ui/headless-calendar` imports `temporal-polyfill/fns/*` 
 ### Moment loads on demand; a DateTime field formats as null until it has
 
 `fmt.*` and the DateTime field read dates through `formatting/parse.ts`, which reads input as `moment(input)` did. Moment is fetched by `import()` only for a field with a stored `format`, `outputRelative`, or a value in none of the stored shapes: `field.needsMoment(value)` says which, `formatValue` returns null until `field.loadMoment()` resolves, and `CFieldDateTimeViewer` re-renders when it does. A new static `import moment` reachable from `lib/js/src/index.ts` fails `boot-imports.test.ts`.
+
+## A test's click is lost when the system clock steps back
+
+Vue ignores an event stamped earlier than its listener was attached, and `@vue/test-utils` stamps a triggered event with `Date.now() + 1`. Where the wall clock is corrected by stepping back (WSL2 does it by about 0.6 s every half minute), a `trigger('click')` right after `mount` does nothing: the handler never runs and the test fails on whatever the click should have changed. It shows as a different unit test failing in each full run and passing alone. Both test setups call `useSteadyClock()` from `lib/test-utils/src/clock`, which keeps `Date.now` from going back; a test that replaces `Date.now` itself (`vi.spyOn(Date, 'now')`) is outside it. To see whether a machine does this, compare `Date.now()` against `performance.now()` in a loop for a minute.
