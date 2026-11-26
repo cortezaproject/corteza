@@ -98,7 +98,7 @@
           resizableColumns
           columnResizeMode="expand"
           tableStyle="min-width: 50rem"
-          :row-class="rowClass"
+          :row-class="rowClasses"
           :class="{ 'select-none': reorderableRows }"
           :pt="{
             root: { class: 'flex-1 flex flex-col min-h-0 max-w-full' },
@@ -266,6 +266,11 @@ const emit = defineEmits([
 ])
 
 const props = defineProps({
+  // Classes a row adds to the list's own, from the row's data
+  rowClass: {
+    type: Function,
+    default: undefined,
+  },
   primaryKey: {
     type: String,
     required: true,
@@ -513,12 +518,15 @@ function clearFilters(keys) {
 
 // A clickable row is a `group`, so the icon tile in it fills on hover as a
 // card's does.
-const rowClass = row => {
-  return {
-    'cursor-pointer': props.clickable,
-    group: props.clickable,
-    '[&>td]:text-muted-color': resourceState(row) === 'deleted',
-  }
+const rowClasses = row => {
+  return [
+    {
+      'cursor-pointer': props.clickable,
+      group: props.clickable,
+      '[&>td]:text-muted-color': resourceState(row) === 'deleted',
+    },
+    props.rowClass?.(row),
+  ]
 }
 </script>
 

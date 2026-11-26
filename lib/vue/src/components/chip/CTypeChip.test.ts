@@ -34,4 +34,13 @@ describe('CTypeChip', () => {
     const plain = mount(CTypeChip, { props: { icon: 'pi pi-code' } })
     expect(plain.find('i').classes()).toContain('text-muted-color')
   })
+
+  it("fills a brand chip in the theme's primary, its glyph with it", () => {
+    const w = mount(CTypeChip, {
+      props: { brand: true, icon: 'pi pi-verified', label: 'By @Human' },
+    })
+    expect(w.classes()).toEqual(expect.arrayContaining(['bg-primary/10', 'text-primary']))
+    expect(w.find('i').classes()).not.toContain('text-muted-color')
+    expect(mount(CTypeChip, { props: { label: 'Plain' } }).classes()).not.toContain('bg-primary/10')
+  })
 })

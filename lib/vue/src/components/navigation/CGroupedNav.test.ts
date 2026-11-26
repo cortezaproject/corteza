@@ -13,7 +13,13 @@ const groups = [
     items: [
       { key: 'users', label: 'Users', icon: 'pi pi-user', to: { name: 'users' } },
       { key: 'roles', label: 'Roles', icon: 'pi pi-id-card', to: { name: 'roles' } },
-      { key: 'special', label: 'Special', icon: 'pi pi-star', hue: 'violet' },
+      {
+        key: 'special',
+        label: 'Special',
+        icon: 'pi pi-star',
+        hue: 'violet',
+        brand: { label: 'By @Human', icon: 'pi pi-verified' },
+      },
     ],
   },
 ]
@@ -50,6 +56,15 @@ describe('CGroupedNav', () => {
     expect(plain).not.toContain('bg-emphasis')
     expect(plain).toContain('text-muted-color')
     expect(tileOf(at('plain'), 'plain')).toContain('text-primary')
+  })
+
+  it('puts the brand chip after the label of the row that has one, and no other', () => {
+    const w = render()
+    const chips = w.findAll('[data-nav-part="brand"]')
+    expect(chips).toHaveLength(1)
+    expect(w.find('[data-nav-item="special"] [data-nav-part="label"]').text()).toBe(
+      'Special By @Human',
+    )
   })
 
   it('heads a group that has a label, and only that one', () => {

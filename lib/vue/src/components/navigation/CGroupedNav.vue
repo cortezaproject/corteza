@@ -95,6 +95,8 @@ export interface GroupedNavItem {
   disabled?: boolean
   /** Text the search matches besides the label, a handle say. */
   search?: string
+  /** A square chip after the label in the theme's primary: what @Human itself provides. */
+  brand?: { label: string; icon?: string }
   children?: GroupedNavItem[]
 }
 

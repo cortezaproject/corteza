@@ -30,6 +30,14 @@
           data-nav-part="label"
         >
           {{ item.label }}
+          <CTypeChip
+            v-if="item.brand"
+            brand
+            :icon="item.brand.icon"
+            :label="item.brand.label"
+            class="ms-1 align-middle"
+            data-nav-part="brand"
+          />
         </span>
       </component>
       <button
@@ -73,6 +81,7 @@
 <script setup lang="ts">
 import { computed, h, type FunctionalComponent } from 'vue'
 import { RouterLink } from 'vue-router'
+import CTypeChip from '../chip/CTypeChip.vue'
 import type { GroupedNavItem } from './CGroupedNav.vue'
 import { hue, tile } from '../../utils/hues'
 

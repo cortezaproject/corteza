@@ -214,4 +214,12 @@ describe('CResourceList count without a total', () => {
   it('keeps the count of a list that has one', () => {
     expect(footer({ total: 4, limit: 10, page: 1 })).toContain('1 - 4 of 4')
   })
+
+  it('adds the classes rowClass gives a row to that row only', () => {
+    const rows = mountList({
+      rowClass: (row: { name: string }) => (row.name === 'live' ? 'bg-primary/5' : ''),
+    }).findAll('tbody tr')
+    expect(rows[0].classes()).toContain('bg-primary/5')
+    expect(rows[1].classes()).not.toContain('bg-primary/5')
+  })
 })
