@@ -319,3 +319,11 @@ The title side has the same trap from `#topbar-title`'s `whitespace-normal break
 ### Playwright turns the back/forward cache off; Chrome names what blocks it
 
 Playwright launches Chromium with `--disable-back-forward-cache`, so a page never comes back from the cache in a spec. To see whether it could, launch with `ignoreDefaultArgs: ['--disable-back-forward-cache']`, listen to `Page.backForwardCacheNotUsed` on a CDP session, leave for another origin and `goBack()`: `notRestoredExplanations` lists the reasons. `BackForwardCacheDisabledForDelegate` and `BrowsingInstanceNotSwapped` come from the harness. The webapp's open realtime `WebSocket` keeps every page out (backlog `bc880d758`).
+
+### A `compose.Record` refuses a module with no fields
+
+`new compose.Record(module, raw)` throws `invalid module used to initialize a record` unless the module has a non-empty `fields` array (`isModule` in `lib/js/src/compose/types/record.ts`). A store test that seeds the module store with `fields: []` sees every `recordStore.list()` fail; give the fixture module one field.
+
+### `new URL('./x', import.meta.url)` is not a file URL in unify's unit suite
+
+A unify test reading a source file with `readFileSync(new URL('./App.vue', import.meta.url))` fails to load with `The URL must be of scheme file` and reports "no tests". Resolve the path as `ui-ratchet.test.js` does: `join(dirname(fileURLToPath(import.meta.url)), 'App.vue')`.
