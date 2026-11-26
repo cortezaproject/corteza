@@ -365,7 +365,7 @@ comment:
     description: Let people type {'@'} in a comment to mention someone who can read it.
     hint: Everyone mentioned gets a notification that opens this comment.
     emails:
-      description: Also email each mentioned person. The email is sent only if they have not read the notification within a few minutes, and everyone can turn these emails off in their profile.
+      description: Also email each mentioned person. The email is sent only if they have not read the notification within a few minutes.
       disabled: Turn on mentions first; only mentioned people can be emailed.
       label: Email mentioned people
     label: Mentions

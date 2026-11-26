@@ -929,7 +929,7 @@ email:
       delay:
         description: How long a comment mention may stay unread before the mentioned person is also emailed. Reading the notification first cancels the email.
         label: Minutes before emailing an unread mention
-      description: Sent about comment mentions, only from comment blocks set up to email and only to people who have not turned them off in their profile. Mentions in Messaging are emailed by Admin under Messaging.
+      description: Sent about comment mentions, only from comment blocks set up to email. Mentions in Messaging are emailed by Admin under Messaging.
       title: Mention emails
     server:
       description: 'Where outgoing email is sent: host, port, credentials, sender address and TLS options.'
