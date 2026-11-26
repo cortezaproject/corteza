@@ -122,7 +122,7 @@ importers:
         specifier: ^3
         version: 3.4.19(tsx@4.21.0)
       tailwindcss-primeui:
-        specifier: latest
+        specifier: ^0.6.1
         version: 0.6.1(tailwindcss@3.4.19(tsx@4.21.0))
       vue:
         specifier: ^3.5.46
