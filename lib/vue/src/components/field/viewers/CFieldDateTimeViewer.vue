@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -44,13 +44,28 @@ const value = computed(() => {
   return props.record?.values?.[props.field.name]
 })
 
+// Bumped once moment has loaded for a value that needs it (a stored format,
+// relative output); the field formats such a value as null until then.
+const momentReady = ref(0)
+
+watchEffect(() => {
+  const f = props.field
+  const v = value.value
+  if (!f.needsMoment || (!v && v !== 0)) return
+  const values = f.isMulti && Array.isArray(v) ? v : [v]
+  if (values.some(val => f.needsMoment(val))) {
+    f.loadMoment().then(() => momentReady.value++)
+  }
+})
+
 const formatted = computed(() => {
+  momentReady.value
   const v = value.value
   if (!v && v !== 0) return null
 
   const delimiter = props.field.options?.multiDelimiter || ', '
 
-  // Delegate to field.formatValue if available (handles moment-based formatting)
+  // Delegate to field.formatValue if available
   if (props.field.formatValue) {
     if (props.field.isMulti && Array.isArray(v)) {
       return v.map(val => props.field.formatValue(val)).join(delimiter)

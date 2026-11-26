@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { compose } from '@planetcrust/human-js'
 import CFieldDateTimeViewer from './CFieldDateTimeViewer.vue'
 
 function field(overrides: Record<string, unknown> = {}) {
@@ -128,6 +129,28 @@ describe('CFieldDateTimeViewer', () => {
       const rec: any = { createdAt: '2024-06-15T12:00:00Z', values: {} }
       const wrapper = mountViewer({ field: field({ isSystem: true }), record: rec })
       expect(wrapper.find('span').exists()).toBe(true)
+    })
+  })
+
+  describe('a DateTime field', () => {
+    const dateTimeField = (options: Record<string, unknown> = {}) =>
+      new compose.ModuleFieldDateTime({ name: 'when', options } as never)
+
+    it('shows a stored value at once, without loading moment', () => {
+      const f = dateTimeField()
+      const spy = vi.spyOn(f, 'loadMoment')
+      const wrapper = mountViewer({ field: f, record: record({ when: '2021-09-08T09:41:00Z' }) })
+      expect(wrapper.text()).toBe(f.formatValue('2021-09-08T09:41:00Z'))
+      expect(wrapper.text()).toContain('2021')
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    it('shows a value in a stored format once moment has loaded', async () => {
+      const f = dateTimeField({ format: 'DD.MM.YYYY HH:mm' })
+      const wrapper = mountViewer({ field: f, record: record({ when: '2021-09-08 09:41' }) })
+      await f.loadMoment()
+      await flushPromises()
+      expect(wrapper.text()).toBe('08.09.2021 09:41')
     })
   })
 })

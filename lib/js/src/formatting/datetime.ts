@@ -1,24 +1,15 @@
-import moment, { MomentInput } from 'moment'
 import { currentLanguage } from './locale'
+import { parseDateTime } from './parse'
 
-declare type DateTimeInput = unknown | MomentInput
+declare type DateTimeInput = unknown
 
 declare type DateTimeFormatOptions = Intl.DateTimeFormatOptions & {
   dateStyle?: 'full' | 'long' | 'medium' | 'short'
   timeStyle?: 'full' | 'long' | 'medium' | 'short'
 }
 
-/**
- * Parses input into Date using Moment library
- *
- * @param input
- */
-function parse(input: DateTimeInput): Date {
-  return moment(input as MomentInput).toDate()
-}
-
 function format(input: DateTimeInput, options: DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(currentLanguage(), options).format(parse(input))
+  return new Intl.DateTimeFormat(currentLanguage(), options).format(parseDateTime(input))
 }
 
 /**
