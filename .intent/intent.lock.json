@@ -631,10 +631,20 @@
       "doc": "client/web/unify/src/reminders/reminders.intent.md",
       "t": "2026-11-11"
     },
-    "client/web/unify/src/router/index.js": {
-      "h": "54a2e89fa7c8",
+    "client/web/unify/src/router/chunkReload.js": {
+      "h": "fe6b3e30bc17",
       "doc": "client/web/unify/src/router/router.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-26"
+    },
+    "client/web/unify/src/router/chunkReload.test.js": {
+      "h": "ec910ccb9d94",
+      "doc": "client/web/unify/src/router/router.intent.md",
+      "t": "2026-11-26"
+    },
+    "client/web/unify/src/router/index.js": {
+      "h": "d743b0d8a8ea",
+      "doc": "client/web/unify/src/router/router.intent.md",
+      "t": "2026-11-26"
     },
     "client/web/unify/src/router/sectionAccess.js": {
       "h": "19b0dfccb68d",

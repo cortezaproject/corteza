@@ -2,6 +2,7 @@ import { isAppUrlLocal, resolveAppUrl, useApplicationsStore } from '@planetcrust
 import { createRouter, createWebHistory } from 'vue-router'
 import { routes, sectionById } from '../sections'
 import { appReachable } from '../utils/appReachable'
+import { installChunkReload } from './chunkReload'
 import { makeHomeEntryGuard, resolveHome } from './homeEntry'
 import { makeSectionAccessGuard } from './sectionAccess'
 
@@ -48,5 +49,7 @@ router.beforeEach(
   }),
 )
 router.beforeEach(makeSectionAccessGuard({ useApplications: useApplicationsStore, sectionById }))
+
+if (typeof window !== 'undefined') installChunkReload(router)
 
 export default router

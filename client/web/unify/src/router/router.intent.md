@@ -6,7 +6,8 @@ depends-on:
   - client/web/unify/src/sections/index.js
 touched-by:
   - client/web/unify/src/plugins/index.js
-tests: []
+tests:
+  - client/web/unify/src/router/chunkReload.test.js
 ---
 
 # Router
@@ -22,6 +23,7 @@ declarations — the router itself owns no feature routes.
 - Unknown paths redirect to `/` (home section) — never a 404 page.
 - One `beforeEach` gate (`sectionAccess.js`) decides entry: the user must hold `access` on the section's registry application. A `perApp` section names none, and the gate reads the application in `to.params.applicationID` instead, admitting it only if it is `kind: custom` and the user may access it. Either refusal redirects to home with `?denied=<section>`.
 - History mode with `BASE_URL`; deep links must survive the async boot in `main.js`.
+- A screen file the server no longer has (a tab older than the last deploy) reloads the page once at the screen being opened (`chunkReload.js`): a failed navigation through `router.onError`, any other lazy import through `vite:preloadError`. A second failure within 10 s does not reload again.
 
 ## When changing this
 
