@@ -106,8 +106,6 @@ export const SettingsPlugin = {
       app.config.globalProperties.$Settings = settings
 
       app.provide('$Settings', settings)
-
-      console.log('Settings plugin configured successfully')
     } catch (error) {
       console.error('Failed to install Settings plugin:', error)
       throw error

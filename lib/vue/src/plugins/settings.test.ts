@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { computed } from 'vue'
-import { Settings } from './settings'
+import { Settings, SettingsPlugin } from './settings'
 
 function makeApi(payload: Record<string, any>) {
   return {
@@ -71,5 +71,18 @@ describe('Settings.fetch', () => {
     await s.fetch()
 
     expect(logo.value).toBe('default')
+  })
+})
+
+describe('SettingsPlugin', () => {
+  it('installs without writing to the console', () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const app = { config: { globalProperties: {} as Record<string, any> }, provide: vi.fn() }
+
+    SettingsPlugin.install(app as any, { api: makeApi({}) })
+
+    expect(app.config.globalProperties.$Settings).toBeInstanceOf(Settings)
+    expect(log).not.toHaveBeenCalled()
+    log.mockRestore()
   })
 })
