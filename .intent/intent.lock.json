@@ -6956,10 +6956,15 @@
       "doc": "lib/vue/src/libs/libs.intent.md",
       "t": "2026-11-26"
     },
-    "lib/vue/src/plugins/auth.ts": {
-      "h": "15f81e9e82e3",
+    "lib/vue/src/plugins/auth.test.ts": {
+      "h": "604eb4ed0f8f",
       "doc": "lib/vue/src/plugins/plugins.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-26"
+    },
+    "lib/vue/src/plugins/auth.ts": {
+      "h": "e264bf069214",
+      "doc": "lib/vue/src/plugins/plugins.intent.md",
+      "t": "2026-11-26"
     },
     "lib/vue/src/plugins/event-bus.ts": {
       "h": "4bef04a29b54",

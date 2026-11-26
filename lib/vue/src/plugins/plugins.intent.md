@@ -11,6 +11,7 @@ touched-by:
 tests:
   - lib/vue/src/plugins/primevue-locale.test.ts
   - lib/vue/src/plugins/settings.test.ts
+  - lib/vue/src/plugins/auth.test.ts
 ---
 
 # App bootstrap plugins
@@ -25,7 +26,7 @@ registry. Together they define the injection surface (`$Auth`, `$SystemAPI`,
 
 ## Map
 
-- auth.ts — OAuth2 default-client flow + refresh-token lifecycle; provides `$Auth` with `accessTokenFn` and the authenticated user; derives auth/callback URLs from `window.HumanAPI`/base tag.
+- auth.ts — OAuth2 default-client flow + refresh-token lifecycle (the scheduled refresh and `refresh()` share one exchange, since the server retires a refresh token as it is used; a server that cannot be reached is asked again after 30 s and the person stays on the page, only a refused or missing token starts the sign-in flow); provides `$Auth` with `accessTokenFn` and the authenticated user; derives auth/callback URLs from `window.HumanAPI`/base tag.
 - event-bus.ts — minimal typed pub/sub; provides `$eventBus` (used e.g. for realtime message re-broadcast).
 - human-api.ts — one install-plugin per API client (System/Compose/Automation/Federation/Discovery); base URL from `window.HumanAPI` per service, token from `$Auth`. Discovery is the exception: a separate service, so it reads `window.HumanDiscoveryAPI` and falls back to localhost.
 - i18n.ts — creates vue-i18n (Composition mode) from a pre-loaded translations bundle, `en` fallback.

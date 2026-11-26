@@ -24,6 +24,14 @@ const storeKeyImpersonation = 'auth.impersonation'
 
 const maxStartAttempts = 5
 
+// The wait before a refresh that could not reach the server is tried again.
+const refreshRetryMs = 30000
+
+// How an exchange of the refresh token ended: a new token (ok), the server
+// turned the token down (refused), the server could not be asked (failed), or
+// there was no token to exchange (none).
+type RefreshOutcome = 'ok' | 'refused' | 'failed' | 'none'
+
 // signature copied from dom definition
 
 type eventListenerSignature = <K extends keyof WindowEventMap>(
@@ -197,9 +205,11 @@ export class Auth {
   private logoutListeners: Array<() => void> = []
 
   /**
-   * The refresh exchange in flight, shared by every caller of refresh()
+   * The refresh exchange in flight, shared by every caller of refresh() and
+   * by the scheduled refresh: the server retires a refresh token as it is
+   * used, so a second exchange of the same one is refused
    */
-  private refreshing?: Promise<boolean>
+  private refreshing?: Promise<RefreshOutcome>
 
   private $emit?: (_event: string, ..._args: unknown[]) => unknown
   private listeners = new Map<string, Set<(..._args: unknown[]) => void>>()
@@ -405,21 +415,27 @@ export class Auth {
    * exchange failed.
    */
   refresh(): Promise<boolean> {
+    return this.exchangeOnce().then(outcome => outcome === 'ok')
+  }
+
+  private exchangeOnce(): Promise<RefreshOutcome> {
     if (this.refreshing) {
       return this.refreshing
     }
 
     const refreshToken = this.sessionStorage.getItem(storeKeyRefreshToken)
     if (this.impersonation || !refreshToken) {
-      return Promise.resolve(false)
+      return Promise.resolve('none')
     }
 
     this.refreshing = this.exchangeRefresh(refreshToken)
       .then(
-        () => true,
-        err => {
+        (): RefreshOutcome => 'ok',
+        (err): RefreshOutcome => {
           this.log.error('refresh token exchange failed', err)
-          return false
+          const status = err?.response?.status
+          const refused = err?.message === 'Unauthenticated' || (status >= 400 && status < 500)
+          return refused ? 'refused' : 'failed'
         },
       )
       .finally(() => {
@@ -427,6 +443,25 @@ export class Auth {
       })
 
     return this.refreshing
+  }
+
+  /**
+   * The refresh the token's own timer asks for. A server that could not be
+   * reached is asked again later and the person stays where they are; only a
+   * token the server turned down, or none to offer, starts the sign-in flow.
+   */
+  private async scheduledRefresh(): Promise<void> {
+    const outcome = await this.exchangeOnce()
+    if (outcome === 'ok') {
+      return
+    }
+
+    if (outcome === 'failed') {
+      this.refreshTimeout = window.setTimeout(() => this.scheduledRefresh(), refreshRetryMs)
+      return
+    }
+
+    this.startAuthenticationFlow()
   }
 
   /**
@@ -743,13 +778,7 @@ export class Auth {
     })
 
     // Schedule next refresh
-    this.refreshTimeout = window.setTimeout(async () => {
-      const tkn = this.sessionStorage.getItem(storeKeyRefreshToken) || ''
-      await this.exchangeRefresh(tkn).catch(err => {
-        this.log.error('refresh token exchange failed', err)
-        this.startAuthenticationFlow()
-      })
-    }, 1000 * timeout)
+    this.refreshTimeout = window.setTimeout(() => this.scheduledRefresh(), 1000 * timeout)
 
     this.sessionStorage.setItem(storeKeyRefreshToken, oa2tkn.refresh_token)
 
