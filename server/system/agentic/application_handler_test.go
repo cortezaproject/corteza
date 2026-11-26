@@ -271,17 +271,30 @@ func TestSourceGetDeclaresItsRangeArguments(t *testing.T) {
 	}
 }
 
-func TestApplyApplicationTile(t *testing.T) {
+func TestApplyApplicationMeta(t *testing.T) {
 	app := &sysTypes.Application{}
-	require.NoError(t, applyApplicationTile(app, map[string]any{"icon": "pi pi-box", "color": "teal"}))
+	require.NoError(t, applyApplicationMeta(app, map[string]any{"icon": "pi pi-box", "color": "teal", "description": "Guides for **readers**"}))
 	require.Equal(t, "pi pi-box", app.Meta.Icon)
 	require.Equal(t, "teal", app.Meta.Color)
+	require.Equal(t, "Guides for **readers**", app.Meta.Description)
 
-	app.Meta.Description = "kept"
-	require.NoError(t, applyApplicationTile(app, map[string]any{"icon": ""}))
+	require.NoError(t, applyApplicationMeta(app, map[string]any{"icon": ""}))
 	require.Empty(t, app.Meta.Icon)
 	require.Equal(t, "teal", app.Meta.Color)
-	require.Equal(t, "kept", app.Meta.Description)
+	require.Equal(t, "Guides for **readers**", app.Meta.Description, "a description not given is kept")
 
-	require.Error(t, applyApplicationTile(app, map[string]any{"color": "not-a-hue"}))
+	require.NoError(t, applyApplicationMeta(app, map[string]any{"description": ""}))
+	require.Empty(t, app.Meta.Description, "an empty description clears it")
+
+	require.Error(t, applyApplicationMeta(app, map[string]any{"color": "not-a-hue"}))
+}
+
+func TestApplicationToolsTakeADescription(t *testing.T) {
+	reg := &stubRegistrar{}
+	ApplicationHandler(reg)
+	for _, name := range []string{"system_application_create", "system_application_update"} {
+		tool, ok := reg.byName(name)
+		require.True(t, ok, name)
+		assert.Containsf(t, tool.InputSchema.Properties, "description", "%s must declare description", name)
+	}
 }

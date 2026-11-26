@@ -154,7 +154,7 @@ func (h *applicationHandler) create(ctx context.Context, req mcp.CallToolRequest
 			app.Unify.Kind = sysService.ApplicationKindCustom
 		}
 	}
-	if err = applyApplicationTile(app, args); err != nil {
+	if err = applyApplicationMeta(app, args); err != nil {
 		return nil, err
 	}
 	if app.Labels, err = labelargs.Apply(ctx, args, app.ProjectID, app); err != nil {
@@ -224,7 +224,7 @@ func (h *applicationHandler) update(ctx context.Context, req mcp.CallToolRequest
 	if customApplicationNeedsURL(app) {
 		app.Unify.Url = sysService.CustomApplicationPath(app.ID)
 	}
-	if err = applyApplicationTile(app, args); err != nil {
+	if err = applyApplicationMeta(app, args); err != nil {
 		return nil, err
 	}
 	if app.Labels, err = labelargs.Apply(ctx, args, app.ProjectID, app); err != nil {
@@ -921,11 +921,15 @@ func quoteAll(ss []string) []string {
 	return out
 }
 
-// applyApplicationTile sets the application's tile from a tool's `icon` and
-// `color` arguments; one not given is left as it is.
-func applyApplicationTile(app *sysTypes.Application, args map[string]any) error {
+// applyApplicationMeta sets the application's description and tile from a
+// tool's `description`, `icon` and `color` arguments; one not given is left as
+// it is.
+func applyApplicationMeta(app *sysTypes.Application, args map[string]any) error {
 	if app.Meta == nil {
 		app.Meta = &sysTypes.ApplicationMeta{}
+	}
+	if v, ok := toolkit.OptStr(args, "description"); ok {
+		app.Meta.Description = v
 	}
 	return iconargs.Apply(args, &app.Meta.Icon, &app.Meta.Color)
 }

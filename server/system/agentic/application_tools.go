@@ -65,6 +65,7 @@ func (h *applicationHandler) register() {
 					"working unify block looks like on this instance.",
 			),
 			mcp.WithString("name", mcp.Required(), mcp.Description("Administrative name of the application, shown in admin listings.")),
+			mcp.WithString("description", mcp.Description("What the application is for, in a sentence or two. Markdown, shown formatted under its name in the console.")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the application is active. Defaults to false, which hides it from every user regardless of the unify block.")),
 			mcp.WithString("unify", mcp.Description(
 				`App selector configuration, as a JSON object. Keys: "name" (label in the selector, falls back `+
@@ -100,6 +101,7 @@ func (h *applicationHandler) register() {
 			),
 			mcp.WithString("application", mcp.Required(), mcp.Description("Exact application name, or an application ID as a string to prevent precision loss.")),
 			mcp.WithString("name", mcp.Description("New administrative name. Omit to leave unchanged; it cannot be set to an empty string.")),
+			mcp.WithString("description", mcp.Description("New description. Markdown, shown formatted. Omit to leave unchanged; pass an empty string to clear it.")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the application is active. Omit to leave unchanged.")),
 			mcp.WithString("unify", mcp.Description(
 				`App selector configuration to merge in, as a JSON object. Same keys as `+
