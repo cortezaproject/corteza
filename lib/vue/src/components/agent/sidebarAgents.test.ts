@@ -119,6 +119,20 @@ describe('loadSidebarAgents', () => {
     )
   })
 
+  it('reads once for callers that ask together, and again afterwards', async () => {
+    const agentList = vi.fn().mockResolvedValue(agents)
+    const roleList = vi.fn().mockResolvedValue({ set: [{ roleID: '7', isBypass: true }] })
+    const api = { agentList, roleList }
+
+    const [a, b] = await Promise.all([loadSidebarAgents(api, user), loadSidebarAgents(api, user)])
+    expect(a).toEqual(b)
+    expect(agentList).toHaveBeenCalledTimes(1)
+    expect(roleList).toHaveBeenCalledTimes(1)
+
+    await loadSidebarAgents(api, user)
+    expect(agentList).toHaveBeenCalledTimes(2)
+  })
+
   it('takes someone who may not list roles as holding no bypass role', async () => {
     const roleList = async () => {
       throw new Error('not allowed to list roles')

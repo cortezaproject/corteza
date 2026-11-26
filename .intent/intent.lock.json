@@ -4822,14 +4822,14 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/sidebarAgents.test.ts": {
-      "h": "1e98745f00bd",
+      "h": "2f49280e47da",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-24"
+      "t": "2026-11-26"
     },
     "lib/vue/src/components/agent/sidebarAgents.ts": {
-      "h": "e7c758bed50b",
+      "h": "8a18358bb5a5",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-24"
+      "t": "2026-11-26"
     },
     "lib/vue/src/components/agent/translations.ts": {
       "h": "434cb1a389d7",
@@ -7031,15 +7031,20 @@
       "doc": "lib/vue/src/plugins/plugins.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/stores/useAgentChatStore.history.test.ts": {
+      "h": "4c5d5672c4fc",
+      "doc": "lib/vue/src/stores/stores.intent.md",
+      "t": "2026-11-26"
+    },
     "lib/vue/src/stores/useAgentChatStore.runs.test.ts": {
       "h": "1d20f18ba29c",
       "doc": "lib/vue/src/stores/stores.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/stores/useAgentChatStore.ts": {
-      "h": "b2f9d4536ae7",
+      "h": "aa07f1845323",
       "doc": "lib/vue/src/stores/useAgentChatStore.intent.md",
-      "t": "2026-11-24"
+      "t": "2026-11-26"
     },
     "lib/vue/src/stores/useAgentStore.js": {
       "h": "3de26d636753",

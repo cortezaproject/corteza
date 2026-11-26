@@ -168,8 +168,21 @@ export const useAgentChatStore = defineStore('agentChat', () => {
 
   // --- History (server-persisted) ---
 
-  async function loadHistory(agentID: string) {
-    if (!agentID) return
+  // The history reads under way, per agent
+  const historyReads = new Map<string, Promise<void>>()
+
+  // Callers that ask for an agent's history while it is being read share that read.
+  function loadHistory(agentID: string): Promise<void> {
+    if (!agentID) return Promise.resolve()
+    let read = historyReads.get(agentID)
+    if (!read) {
+      read = readHistory(agentID).finally(() => historyReads.delete(agentID))
+      historyReads.set(agentID, read)
+    }
+    return read
+  }
+
+  async function readHistory(agentID: string) {
     historyLoading.value = { ...historyLoading.value, [agentID]: true }
     try {
       const res = await $SystemAPI.aiConversationList({

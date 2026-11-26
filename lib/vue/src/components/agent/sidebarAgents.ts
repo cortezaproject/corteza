@@ -94,14 +94,25 @@ async function holdsBypassRole(api: any, userID?: string): Promise<boolean> {
   }
 }
 
-// The agents the drawer offers the signed-in person.
-export async function loadSidebarAgents(
+// The reads under way, per API client and person
+const reading = new WeakMap<object, Map<string, Promise<any[]>>>()
+
+// The agents the drawer offers the signed-in person. Callers that ask while a
+// read is under way share it.
+export function loadSidebarAgents(
   api: any,
   user?: { userID?: string; roles?: string[] },
 ): Promise<any[]> {
-  const [res, bypass] = await Promise.all([
-    api.agentList({ limit: 0 }),
-    holdsBypassRole(api, user?.userID),
-  ])
-  return sidebarAgents(res?.set || [], user || {}, bypass)
+  const key = user?.userID || ''
+  let perPerson = reading.get(api)
+  if (!perPerson) reading.set(api, (perPerson = new Map()))
+
+  let read = perPerson.get(key)
+  if (!read) {
+    read = Promise.all([api.agentList({ limit: 0 }), holdsBypassRole(api, user?.userID)])
+      .then(([res, bypass]) => sidebarAgents(res?.set || [], user || {}, bypass))
+      .finally(() => perPerson.delete(key))
+    perPerson.set(key, read)
+  }
+  return read
 }
