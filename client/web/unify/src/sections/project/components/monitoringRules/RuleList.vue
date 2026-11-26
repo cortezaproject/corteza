@@ -116,6 +116,20 @@
             </span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: r }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(r)"
+                :label="menuLabel(r)"
+                :test-id="`mr-row-menu-${r.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -185,16 +199,8 @@
           </span>
         </template>
 
-        <template v-if="editable" #actions>
-          <Button
-            :label="$t(`${T}.duplicate`)"
-            icon="pi pi-copy"
-            size="small"
-            severity="secondary"
-            outlined
-            :data-test-id="`mr-duplicate-${r.id}`"
-            @click="duplicate(r)"
-          />
+        <template #menu>
+          <CItemMenu :items="menuOf(r)" :label="menuLabel(r)" :test-id="`mr-menu-${r.id}`" />
         </template>
       </CCard>
     </CCardGrid>
@@ -214,9 +220,11 @@ import {
   PATTERN_KEYS,
   ruleLive,
   ruleMatches,
+  RULE_RESOURCE,
   STATUS_TONE,
 } from '../../config/monitoringRules'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { useItemMenu } from '../../composables/useItemMenu'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -231,7 +239,7 @@ defineProps({
   view: { type: String, default: 'cards' },
 })
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CTableSkeleton, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CItemMenu, CPanel, CTableSkeleton, CTypeChip } = components
 
 const RULE = resourceKind('system:project-monitoring-rule')
 
@@ -251,6 +259,7 @@ const {
   filter,
   startEvent,
   duplicate,
+  remove,
   scenarioLabel,
   scenarioName,
   scenarioSystem,
@@ -307,6 +316,28 @@ const shown = computed(() =>
     )
     .sort((a, b) => (a.name || '').localeCompare(b.name || '')),
 )
+
+// A rule's ⋮: Duplicate on an editable version, then Permissions and Delete.
+const itemMenu = useItemMenu()
+const nameOf = r => r.name || t(`${T}.untitled`)
+const menuLabel = r => itemMenu.label(nameOf(r))
+const menuOf = r => [
+  ...(editable.value
+    ? [
+        {
+          key: 'duplicate',
+          label: t(`${T}.duplicate`),
+          icon: 'pi pi-copy',
+          command: () => duplicate(r),
+        },
+      ]
+    : []),
+  ...itemMenu.tail({
+    resource: `${RULE_RESOURCE}/${r.id}`,
+    name: nameOf(r),
+    onDelete: editable.value ? () => remove(r) : null,
+  }),
+]
 
 const pages = useClientPages(shown, { resetOn: () => [query.value, filter.value] })
 const paged = pages.rows

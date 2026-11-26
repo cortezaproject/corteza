@@ -132,6 +132,20 @@
             </span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: e }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(e)"
+                :label="menuLabel(e)"
+                :test-id="`rte-row-menu-${e.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -227,16 +241,8 @@
             {{ $t(`${T}.ruleWatching`, { count: watching(e).length }, watching(e).length) }}
           </span>
         </template>
-        <template v-if="editable" #actions>
-          <Button
-            :label="$t(`${T}.duplicate`)"
-            icon="pi pi-copy"
-            size="small"
-            severity="secondary"
-            outlined
-            :data-test-id="`rte-duplicate-${e.id}`"
-            @click="duplicate(e)"
-          />
+        <template #menu>
+          <CItemMenu :items="menuOf(e)" :label="menuLabel(e)" :test-id="`rte-menu-${e.id}`" />
         </template>
       </CCard>
     </CCardGrid>
@@ -879,6 +885,7 @@ import {
   rulesWatching,
 } from '../../config/monitoringRules'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import {
   actionsFor,
@@ -945,6 +952,7 @@ const {
   CInputChoices,
   CInputSelect,
   CInputUser,
+  CItemMenu,
   CPanel,
   CSaveConflictDialog,
   CSegmented,
@@ -1427,18 +1435,47 @@ const detach = () => {
   draft.value.fileName = ''
 }
 
-const remove = () =>
+// Deletes an enforcement once confirmed; `onDeleted` runs after.
+const removeOf = (e, onDeleted = () => {}) =>
   confirmDelete({
     header: t(`${T}.deleteHeader`),
-    message: t(`${T}.deleteConfirm`, { name: draft.value.title || t(`${T}.untitled`) }),
+    message: t(`${T}.deleteConfirm`, { name: e.title || t(`${T}.untitled`) }),
     onConfirm: async () => {
       try {
-        await records.destroy(draft.value.id)
-        saving.reset()
-        close()
+        await records.destroy(e.id)
+        onDeleted()
       } catch (err) {
         $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
       }
     },
   })
+
+const remove = () =>
+  removeOf(draft.value, () => {
+    saving.reset()
+    close()
+  })
+
+// An enforcement's ⋮: Duplicate on an editable version, then Permissions and
+// Delete.
+const itemMenu = useItemMenu()
+const nameOf = e => e.title || t(`${T}.untitled`)
+const menuLabel = e => itemMenu.label(nameOf(e))
+const menuOf = e => [
+  ...(editable.value
+    ? [
+        {
+          key: 'duplicate',
+          label: t(`${T}.duplicate`),
+          icon: 'pi pi-copy',
+          command: () => duplicate(e),
+        },
+      ]
+    : []),
+  ...itemMenu.tail({
+    resource: `${RESOURCE_TYPE}/${e.id}`,
+    name: nameOf(e),
+    onDelete: editable.value ? () => removeOf(e) : null,
+  }),
+]
 </script>

@@ -4,6 +4,7 @@ import {
   createMockSystemAPI,
   createTestPinia,
 } from '@planetcrust/human-test-utils'
+import { PermissionsKey } from '@planetcrust/human-vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
@@ -79,6 +80,7 @@ const mountWith = async (component, matrix) => {
     $auth: auth,
     $toast: { add: () => {}, remove: () => {}, toastErrorHandler: () => () => {} },
     $eventBus: { emit: () => {}, on: () => () => {}, off: () => {} },
+    [PermissionsKey]: { open: () => {} },
   }
   const w = mount(component, {
     props: { project: { projectID: '11', handle: 'p', meta: {} }, editable: true },

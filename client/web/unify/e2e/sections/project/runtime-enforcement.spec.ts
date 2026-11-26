@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { byTestId, expect, shot, signIn, SIGNED_OUT, test, type Api } from '../../fixtures'
+import { menuItem } from './_menu'
 import { addOwnerAndBuilder, removeProject } from './_members'
 
 // Govern › Runtime Enforcement (sections/project/components/runtimeEnforcement):
@@ -149,8 +150,9 @@ test.describe.serial('a blacklist written in Govern › Runtime Enforcement', ()
     await expect(card).toContainText('Active')
     await shot(page, 'runtime-enforcement-list')
 
-    // A duplicate is a new draft with the same blacklist, opened at once.
-    await page.locator('[data-test-id^="rte-duplicate-"]').first().click()
+    // A duplicate, from the card's ⋮, is a new draft with the same blacklist,
+    // opened at once.
+    await menuItem(page, card, 'duplicate')
     await expect(byTestId(page, 'rte-title')).toHaveValue(`${TITLE} (copy)`)
     await expect(byTestId(page, 'rte-panel-status')).toHaveText('Draft')
     await expect(byTestId(page, 'rte-term-count')).toHaveText('2 terms on this blacklist')
@@ -161,6 +163,20 @@ test.describe.serial('a blacklist written in Govern › Runtime Enforcement', ()
     await page.locator('.p-confirmdialog-accept-button').click()
     await expect(page.locator('[data-test-id^="rte-card-"]')).toHaveCount(1)
     await expect(byTestId(page, 'rte-counts')).toHaveText('1 enforcement')
+
+    // A list row has the card's ⋮: it duplicates without opening the row, and
+    // deletes once confirmed.
+    await byTestId(page, 'view-list').click()
+    const row = page.locator('[data-test-id="rte-table"] tbody tr', { hasText: TITLE }).first()
+    await menuItem(page, row, 'duplicate')
+    await expect(byTestId(page, 'rte-title')).toHaveValue(`${TITLE} (copy)`)
+    await byTestId(page, 'panel-back').click()
+    const copy = page.locator('[data-test-id="rte-table"] tbody tr', { hasText: `${TITLE} (copy)` })
+    await menuItem(page, copy, 'delete')
+    await page.locator('.p-confirmdialog-accept-button').click()
+    await expect(copy).toHaveCount(0)
+    await expect(byTestId(page, 'rte-counts')).toHaveText('1 enforcement')
+    await byTestId(page, 'view-cards').click()
   })
 
   test('a builder sees the enforcement and cannot change it', async ({ page }) => {
@@ -169,7 +185,8 @@ test.describe.serial('a blacklist written in Govern › Runtime Enforcement', ()
     const card = page.locator('[data-test-id^="rte-card-"]').first()
     await expect(card).toContainText(TITLE)
     await expect(byTestId(page, 'rte-new')).toHaveCount(0)
-    await expect(page.locator('[data-test-id^="rte-duplicate-"]')).toHaveCount(0)
+    // Nothing in the ⋮ is theirs to use: no Duplicate or Delete, and no grant.
+    await expect(page.locator('[data-test-id^="rte-menu-"]')).toHaveCount(0)
 
     await card.click()
     await expect(byTestId(page, 'rte-panel')).toBeVisible()

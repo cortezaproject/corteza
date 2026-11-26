@@ -8,6 +8,7 @@ import {
   SIGNED_OUT,
   test,
 } from '../../fixtures'
+import { menuItem } from './_menu'
 
 // Build › Custom apps (sections/project/components/customApps): a builder of
 // a project, who is no administrator, creates a custom app in the draft,
@@ -128,13 +129,31 @@ test.describe.serial('a custom app built in a project', () => {
     await expect(card).toBeVisible()
     await expect(byTestId(page, 'ca-link')).toHaveCount(0)
 
-    await card.locator('[data-test-id="ca-card-toggle"]').click()
+    await menuItem(page, card, 'toggle')
     await expect(card.locator('[data-test-id="ca-card-status"]')).toHaveText('Disabled')
     expect((await api.system('applicationRead', { applicationID })).enabled).toBe(false)
 
-    await card.locator('[data-test-id="ca-card-toggle"]').click()
+    await menuItem(page, card, 'toggle')
     await expect(card.locator('[data-test-id="ca-card-status"]')).toHaveText('Enabled')
     expect((await api.system('applicationRead', { applicationID })).enabled).toBe(true)
+  })
+
+  test("a builder deletes an app from its card's ⋮ once confirmed", async ({ page, api }) => {
+    test.skip(!applicationID, 'the application was not created')
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await page.goto(`/projects/${projectID}/build/customApp`)
+    await appReady(page)
+
+    await byTestId(page, 'ca-new').first().click()
+    await expect(page).toHaveURL(/[?&]panel=\d+/)
+    const spareID = new URL(page.url()).searchParams.get('panel') || ''
+    await byTestId(page, 'panel-back').click()
+    const spare = byTestId(page, `ca-card-${spareID}`)
+    await menuItem(page, spare, 'delete')
+    await page.locator('.p-confirmdialog-accept-button').click()
+    await expect(spare).toHaveCount(0)
+    await expect(byTestId(page, `ca-card-${applicationID}`)).toBeVisible()
+    expect((await api.system('applicationRead', { applicationID: spareID })).deletedAt).toBeTruthy()
   })
 
   test('the list shows the app as a row that opens its editor', async ({ page }) => {
@@ -150,6 +169,15 @@ test.describe.serial('a custom app built in a project', () => {
       'Enabled',
     )
     await expect(byTestId(page, 'ca-grid')).toHaveCount(0)
+
+    // The row's ⋮ acts on the app without opening it.
+    const status = byTestId(page, 'ca-table').locator('[data-test-id="ca-row-status"]')
+    const line = byTestId(page, 'ca-table').locator('tbody tr', { has: row })
+    await menuItem(page, line, 'toggle')
+    await expect(status).toHaveText('Disabled')
+    await expect(page).not.toHaveURL(/[?&]panel=/)
+    await menuItem(page, line, 'toggle')
+    await expect(status).toHaveText('Enabled')
 
     await row.click()
     await expect(page).toHaveURL(new RegExp(`[?&]panel=${applicationID}`))
@@ -181,7 +209,14 @@ test.describe.serial('a custom app built in a project', () => {
     await page.reload()
     await expect(byTestId(page, `ca-card-${applicationID}`)).toBeVisible()
     await expect(byTestId(page, 'ca-new')).toHaveCount(0)
-    await expect(byTestId(page, 'ca-card-toggle')).toHaveCount(0)
+    // The ⋮ keeps Open app and leaves out Enable or Disable and Delete.
+    const live = byTestId(page, `ca-card-${applicationID}`)
+    await live.hover()
+    await byTestId(page, `ca-menu-${applicationID}`).click()
+    await expect(byTestId(page, `ca-menu-${applicationID}-open`)).toBeVisible()
+    await expect(byTestId(page, `ca-menu-${applicationID}-toggle`)).toHaveCount(0)
+    await expect(byTestId(page, `ca-menu-${applicationID}-delete`)).toHaveCount(0)
+    await page.mouse.click(5, 5)
 
     await byTestId(page, `ca-card-${applicationID}`).click()
     await expect(byTestId(page, 'ca-panel')).toBeVisible()

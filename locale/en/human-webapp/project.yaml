@@ -949,6 +949,8 @@ console:
     none: Nothing matches these filters.
     created: Created {when}
     updated: Updated {when} by {who}
+    itemActions: More options for {name}
+    actionsColumn: Actions
   policies:
     new: New policy
     search: Search policies…
@@ -6170,6 +6172,7 @@ console:
     disableHint: Take this app out of the members' app menu and stop members from opening it. It stays in the project version.
     enableHint: Put this app back in the app menu of every member of the project.
     openHint: Opens the app in a new tab
+    openApp: Open app
     reads: 'Reads these modules:'
     noModules: Reads no module of this version.
     writes: '{name} (reads and changes)'
@@ -7331,7 +7334,8 @@ console:
     untitled: Untitled automation
     loadFailed: The automations of this project version could not be loaded
     refresh: Reload the automations, to show what was changed in their editors
-    openEditor: Opens in the automation builder, in a new tab
+    deleteConfirm: 'Delete “{name}”? It stops running and leaves this project version.'
+    deleteFailed: The automation could not be deleted
     allTypes: All types
     types:
       taq: TAQ
@@ -7385,7 +7389,6 @@ console:
       newName: Workflow {n}
       createFailed: The workflow could not be created
       untitled: Untitled workflow
-      openEditor: Opens in the workflow editor, in a new tab
       excerpt:
         unattended: Runs unattended when its trigger fires. Open it in the workflow editor to see the trigger, the steps and what each one does.
         manual: Runs when someone presses its button on a page. Open it in the workflow editor to see its steps.

@@ -113,32 +113,18 @@
             <span v-else class="text-sm text-muted-color">{{ $t(`${BASE}.noModules`) }}</span>
           </template>
         </Column>
-        <Column class="w-0 whitespace-nowrap">
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
           <template #body="{ data: c }">
-            <div class="flex items-center justify-end gap-1">
-              <Button
-                v-if="editable"
-                v-tooltip.bottom="$t(`${BASE}.${c.facts.enabled ? 'disableHint' : 'enableHint'}`)"
-                :label="$t(`${BASE}.${c.facts.enabled ? 'disable' : 'enable'}`)"
-                :icon="c.facts.enabled ? 'pi pi-eye-slash' : 'pi pi-eye'"
-                severity="secondary"
-                text
-                size="small"
-                :loading="busy === c.applicationID"
-                data-test-id="ca-row-toggle"
-                @click.stop="toggle(c)"
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(c)"
+                :label="menuLabel(c)"
+                :test-id="`ca-row-menu-${c.applicationID}`"
               />
-              <Button
-                v-tooltip.bottom="$t(`${BASE}.openHint`)"
-                icon="pi pi-external-link"
-                severity="secondary"
-                text
-                size="small"
-                :aria-label="$t(`${BASE}.openHint`)"
-                data-test-id="ca-row-open"
-                @click.stop="openApp(c)"
-              />
-            </div>
+            </span>
           </template>
         </Column>
       </DataTable>
@@ -190,28 +176,11 @@
         <template #meta>
           <span data-test-id="ca-card-updated">{{ updatedOf(c.facts) }}</span>
         </template>
-        <template #actions>
-          <Button
-            v-if="editable"
-            v-tooltip.bottom="$t(`${BASE}.${c.facts.enabled ? 'disableHint' : 'enableHint'}`)"
-            :label="$t(`${BASE}.${c.facts.enabled ? 'disable' : 'enable'}`)"
-            :icon="c.facts.enabled ? 'pi pi-eye-slash' : 'pi pi-eye'"
-            severity="secondary"
-            text
-            size="small"
-            :loading="busy === c.applicationID"
-            data-test-id="ca-card-toggle"
-            @click.stop="toggle(c)"
-          />
-          <Button
-            v-tooltip.bottom="$t(`${BASE}.openHint`)"
-            icon="pi pi-external-link"
-            severity="secondary"
-            text
-            size="small"
-            :aria-label="$t(`${BASE}.openHint`)"
-            data-test-id="ca-card-open"
-            @click.stop="openApp(c)"
+        <template #menu>
+          <CItemMenu
+            :items="menuOf(c)"
+            :label="menuLabel(c)"
+            :test-id="`ca-menu-${c.applicationID}`"
           />
         </template>
       </CCard>
@@ -223,7 +192,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, useClientPages } from '@planetcrust/human-vue'
+import { components, useClientPages, useConfirmDelete } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useAreaCapability } from '../../composables/useAreaCapability'
@@ -237,6 +206,7 @@ import {
   nextCustomAppNumber,
   sortCustomApps,
 } from '../../config/customApps'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { relativeTime } from '../../utils/time'
@@ -265,12 +235,14 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.customApps'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CLabelList, CPanel, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CItemMenu, CLabelList, CPanel, CPill } =
+  components
 const { t, locale } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
+const { confirmDelete } = useConfirmDelete()
 
 const apps = ref([])
 const modules = ref([])
@@ -288,6 +260,8 @@ const all = computed(() =>
   sortCustomApps(apps.value).map(a => ({
     applicationID: String(a.applicationID),
     facts: customAppFacts(a, modules.value),
+    canGrant: !!a.canGrant,
+    canDelete: !!a.canDeleteApplication,
     tile: cardTile({
       icon: a.meta?.icon,
       color: a.meta?.color,
@@ -397,6 +371,56 @@ const createApp = async () => {
   } finally {
     creating.value = false
   }
+}
+
+// Deletes an app from its card or row once confirmed.
+const removeOf = c =>
+  confirmDelete({
+    message: t(`${BASE}.editor.deleteConfirm`, {
+      name: c.facts.name || t(`${BASE}.editor.untitled`),
+    }),
+    onConfirm: async () => {
+      try {
+        await $SystemAPI.applicationDelete({ applicationID: c.applicationID })
+        apps.value = apps.value.filter(a => String(a.applicationID) !== c.applicationID)
+      } catch (err) {
+        $toast?.toastErrorHandler(t(`${BASE}.editor.deleteFailed`))(err)
+      }
+    },
+  })
+
+// An app's ⋮: Enable or Disable on an editable version and Open app, then
+// Permissions and Delete.
+const itemMenu = useItemMenu()
+const menuLabel = c => itemMenu.label(c.facts.name || t(`${BASE}.editor.untitled`))
+const menuOf = c => {
+  const on = c.facts.enabled
+  return [
+    ...(editable.value
+      ? [
+          {
+            key: 'toggle',
+            label: t(`${BASE}.${on ? 'disable' : 'enable'}`),
+            icon: on ? 'pi pi-eye-slash' : 'pi pi-eye',
+            hint: t(`${BASE}.${on ? 'disableHint' : 'enableHint'}`),
+            command: () => toggle(c),
+          },
+        ]
+      : []),
+    {
+      key: 'open',
+      label: t(`${BASE}.openApp`),
+      icon: 'pi pi-external-link',
+      hint: t(`${BASE}.openHint`),
+      command: () => openApp(c),
+    },
+    ...itemMenu.tail({
+      resource: `corteza::system:application/${c.applicationID}`,
+      name: c.facts.name || t(`${BASE}.editor.untitled`),
+      canGrant: c.canGrant,
+      onDelete: editable.value && c.canDelete ? () => removeOf(c) : null,
+    }),
+  ]
 }
 
 const onDeleted = () => {

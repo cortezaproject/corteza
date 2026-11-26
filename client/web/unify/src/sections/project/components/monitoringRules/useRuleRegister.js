@@ -1,4 +1,4 @@
-import { useHeldLoading } from '@planetcrust/human-vue'
+import { useConfirmDelete, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, provide, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -223,6 +223,23 @@ export function useRuleRegister(props) {
     }
   }
 
+  const { confirmDelete } = useConfirmDelete()
+
+  // Deletes a rule once confirmed; `onDeleted` runs after.
+  const remove = (r, onDeleted = () => {}) =>
+    confirmDelete({
+      header: t(`${T}.deleteHeader`),
+      message: t(`${T}.deleteConfirm`, { name: r.name || t(`${T}.untitled`) }),
+      onConfirm: async () => {
+        try {
+          await records.destroy(r.id)
+          onDeleted()
+        } catch (err) {
+          $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
+        }
+      },
+    })
+
   const register = {
     project,
     projectID,
@@ -249,6 +266,7 @@ export function useRuleRegister(props) {
     filter,
     startEvent,
     duplicate,
+    remove,
     scenarioOf,
     scenarioLabel,
     scenarioName,

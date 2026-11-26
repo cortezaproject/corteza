@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { byTestId, expect, shot, signIn, SIGNED_OUT, test, type Api } from '../../fixtures'
+import { menuItem } from './_menu'
 import { addOwnerAndBuilder, removeProject } from './_members'
 
 // Govern › Monitoring Rules (sections/project/components/monitoringRules): a
@@ -193,8 +194,9 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     )
     await shot(page, 'monitoring-rules-list')
 
-    // A duplicate is a new draft with the same pattern, opened at once.
-    await page.locator('[data-test-id^="mr-duplicate-"]').first().click()
+    // A duplicate, from the card's ⋮, is a new draft with the same pattern,
+    // opened at once.
+    await menuItem(page, card, 'duplicate')
     await expect(byTestId(page, 'mr-name')).toHaveValue(`${NAME} (copy)`)
     await expect(byTestId(page, 'mr-panel-status')).toHaveText('Draft')
     await expect(byTestId(page, 'mr-step-1')).toBeVisible()
@@ -202,6 +204,16 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     expect((await stored(api, page)).status).toBe('draft')
 
     await byTestId(page, 'panel-delete').click()
+    await page.locator('.p-confirmdialog-accept-button').click()
+    await expect(page.locator('[data-test-id^="mr-card-"]')).toHaveCount(1)
+    await expect(byTestId(page, 'mr-counts')).toHaveText('1 rule')
+
+    // A card's ⋮ deletes it once confirmed.
+    await menuItem(page, card, 'duplicate')
+    await expect(byTestId(page, 'mr-name')).toHaveValue(`${NAME} (copy)`)
+    await byTestId(page, 'panel-back').click()
+    const copy = page.locator('[data-test-id^="mr-card-"]', { hasText: `${NAME} (copy)` })
+    await menuItem(page, copy, 'delete')
     await page.locator('.p-confirmdialog-accept-button').click()
     await expect(page.locator('[data-test-id^="mr-card-"]')).toHaveCount(1)
     await expect(byTestId(page, 'mr-counts')).toHaveText('1 rule')
@@ -262,7 +274,8 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     const card = page.locator('[data-test-id^="mr-card-"]').first()
     await expect(card).toContainText(NAME)
     await expect(byTestId(page, 'mr-new')).toHaveCount(0)
-    await expect(page.locator('[data-test-id^="mr-duplicate-"]')).toHaveCount(0)
+    // Nothing in the ⋮ is theirs to use: no Duplicate or Delete, and no grant.
+    await expect(page.locator('[data-test-id^="mr-menu-"]')).toHaveCount(0)
 
     await card.click()
     await expect(byTestId(page, 'mr-panel')).toBeVisible()

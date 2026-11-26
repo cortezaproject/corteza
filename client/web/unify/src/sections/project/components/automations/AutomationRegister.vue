@@ -141,6 +141,20 @@
             </span>
           </template>
         </Column>
+        <Column class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
+          <template #body="{ data: a }">
+            <span class="flex justify-end">
+              <CItemMenu
+                :items="menuOf(a)"
+                :label="menuLabel(a)"
+                :test-id="`au-row-menu-${a.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <template #empty>
           <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
@@ -222,18 +236,8 @@
         <template #meta>
           <span data-test-id="au-card-meta">{{ runsAsOf(a.facts) }}</span>
         </template>
-        <template #actions>
-          <Button
-            v-if="editorOpen[a.kind]"
-            v-tooltip.bottom="$t(own(a.kind, 'openEditor'))"
-            icon="pi pi-external-link"
-            severity="secondary"
-            text
-            size="small"
-            :aria-label="$t(own(a.kind, 'openEditor'))"
-            data-test-id="au-card-open"
-            @click="openEditor(a)"
-          />
+        <template #menu>
+          <CItemMenu :items="menuOf(a)" :label="menuLabel(a)" :test-id="`au-menu-${a.id}`" />
         </template>
       </CCard>
     </CCardGrid>
@@ -261,11 +265,13 @@ import {
   components,
   resourceKind,
   useApplicationsStore,
+  useConfirmDelete,
   useHeldLoading,
   useClientPages,
 } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useItemMenu } from '../../composables/useItemMenu'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -311,6 +317,7 @@ const {
   CCardGrid,
   CEmptyState,
   CEntityLabel,
+  CItemMenu,
   CLabelList,
   CMarkdownLine,
   CPanel,
@@ -344,6 +351,8 @@ const ADAPTERS = {
     editRoute: id => ({ name: 'taq.builder-edit', params: { id } }),
     nameOf: taqName,
     create: args => $AutomationAPI.ngAutomationCreate(newTaqPayload({ ...args, taqs: args.items })),
+    remove: automationID => $AutomationAPI.ngAutomationDelete({ automationID }),
+    canDelete: x => !!x.canDeleteNgAutomation,
   },
   workflow: {
     keys: `${BASE}.workflows`,
@@ -365,6 +374,8 @@ const ADAPTERS = {
       $AutomationAPI.workflowCreate(
         newWorkflowPayload({ ...args, ownedBy: store.currentUserID, workflows: args.items }),
       ),
+    remove: workflowID => $AutomationAPI.workflowDelete({ workflowID }),
+    canDelete: x => !!x.canDeleteWorkflow,
   },
 }
 
@@ -391,6 +402,8 @@ const all = computed(() =>
       id: `${kind}-${x[ADAPTERS[kind].idKey]}`,
       kind,
       rawID: String(x[ADAPTERS[kind].idKey]),
+      canGrant: !!x.canGrant,
+      canDelete: ADAPTERS[kind].canDelete(x),
       facts: ADAPTERS[kind].facts(x, { triggers: triggers.value, modules: modules.value }),
       tile: cardTile({
         icon: x.meta?.icon,
@@ -464,6 +477,36 @@ const countsLabel = computed(() => {
 })
 
 const nameOf = r => r.facts.name || t(own(r.kind, 'untitled'))
+
+// Deletes an automation or workflow once confirmed.
+const { confirmDelete } = useConfirmDelete()
+const removeOf = a =>
+  confirmDelete({
+    message: t(`${BASE}.deleteConfirm`, { name: nameOf(a) }),
+    onConfirm: async () => {
+      try {
+        await ADAPTERS[a.kind].remove(a.rawID)
+        const key = ADAPTERS[a.kind].idKey
+        items.value = {
+          ...items.value,
+          [a.kind]: items.value[a.kind].filter(x => String(x[key]) !== a.rawID),
+        }
+      } catch (err) {
+        $toast?.toastErrorHandler(t(`${BASE}.deleteFailed`))(err)
+      }
+    },
+  })
+
+// An automation's ⋮: Permissions and Delete. The card itself opens the editor.
+const itemMenu = useItemMenu()
+const menuLabel = a => itemMenu.label(nameOf(a))
+const menuOf = a =>
+  itemMenu.tail({
+    resource: `corteza::${ADAPTERS[a.kind].kind}/${a.rawID}`,
+    name: nameOf(a),
+    canGrant: a.canGrant,
+    onDelete: editable.value && a.canDelete ? () => removeOf(a) : null,
+  })
 
 const statusOf = facts => t(`${BASE}.status.${facts.enabled ? 'enabled' : 'disabled'}`)
 

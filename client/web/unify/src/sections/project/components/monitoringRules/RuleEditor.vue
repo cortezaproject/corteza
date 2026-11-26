@@ -268,13 +268,7 @@
 <script setup>
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import { ownOver } from '@/utils/itemNav'
-import {
-  components,
-  hue,
-  resourceKind,
-  useConfirmDelete,
-  usePresence,
-} from '@planetcrust/human-vue'
+import { components, hue, resourceKind, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -311,7 +305,6 @@ const BLUE = hue('blue')
 
 const { t } = useI18n()
 const $toast = inject('$toast', null)
-const { confirmDelete } = useConfirmDelete()
 const {
   project,
   projectID,
@@ -328,6 +321,7 @@ const {
   filter,
   startEvent,
   duplicate,
+  remove: removeRule,
   scenarioLabel,
   scenarioName,
   scenarioSystem,
@@ -456,17 +450,8 @@ const pickPattern = p => {
 }
 
 const remove = () =>
-  confirmDelete({
-    header: t(`${T}.deleteHeader`),
-    message: t(`${T}.deleteConfirm`, { name: draft.value.name || t(`${T}.untitled`) }),
-    onConfirm: async () => {
-      try {
-        await records.destroy(draft.value.id)
-        saving.reset()
-        close()
-      } catch (err) {
-        $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
-      }
-    },
+  removeRule(draft.value, () => {
+    saving.reset()
+    close()
   })
 </script>
