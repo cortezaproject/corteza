@@ -137,6 +137,7 @@ var (
 		fix_2026_11_19_addRelChatRoomOnLlmUsages,
 		fix_2026_11_20_removeReporter,
 		fix_2026_11_26_addSourceOnNotifications,
+		fix_2026_11_26_dropRelAiSystemOnProjectFriaScenarios,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -3146,4 +3147,10 @@ func classifyMeta(m map[string]any, priority string) bool {
 		delete(raw, "urgency")
 	}
 	return true
+}
+
+// fix_2026_11_26_dropRelAiSystemOnProjectFriaScenarios removes the single AI
+// system column of risk scenarios; a scenario's systems are a list in its meta.
+func fix_2026_11_26_dropRelAiSystemOnProjectFriaScenarios(ctx context.Context, s *Store) error {
+	return dropColumns(ctx, s, "project_fria_scenarios", "rel_ai_system")
 }

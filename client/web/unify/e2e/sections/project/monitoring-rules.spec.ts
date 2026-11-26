@@ -70,7 +70,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     })
     const scenario = await api.system('projectFriaScenarioCreate', {
       projectID,
-      aiSystemID: system.projectAiSystemID,
+      aiSystemIDs: [system.projectAiSystemID],
       title: SCENARIO,
       severity: 'high',
     })
@@ -536,7 +536,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     })
     await api.system('projectFriaScenarioCreate', {
       projectID,
-      aiSystemID: other.projectAiSystemID,
+      aiSystemIDs: [other.projectAiSystemID],
       title: `Overcharge ${STAMP}`,
       severity: 'high',
     })

@@ -18,12 +18,12 @@ func testProjectFriaScenarios(t *testing.T, s store.ProjectFriaScenarios) {
 
 		makeNew = func(projectID uint64) *types.ProjectFriaScenario {
 			return &types.ProjectFriaScenario{
-				ID:         id.Next(),
-				ProjectID:  projectID,
-				AiSystemID: id.Next(),
-				Title:      "test scenario",
-				Severity:   "high",
-				CreatedAt:  time.Now(),
+				ID:        id.Next(),
+				ProjectID: projectID,
+				Title:     "test scenario",
+				Severity:  "high",
+				Meta:      types.ProjectFriaScenarioMeta{AiSystemIDs: id.Uint64s{id.Next()}},
+				CreatedAt: time.Now(),
 			}
 		}
 

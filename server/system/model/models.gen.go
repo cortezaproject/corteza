@@ -5555,17 +5555,6 @@ var ProjectFriaScenario = &dal.Model{
 		},
 
 		&dal.Attribute{
-			Ident: "AiSystemID", Sortable: true,
-			Type: &dal.TypeRef{
-				RefAttribute: "id",
-				RefModel: &dal.ModelRef{
-					ResourceType: "corteza::system:project-ai-system",
-				},
-			},
-			Store: &dal.CodecAlias{Ident: "rel_ai_system"},
-		},
-
-		&dal.Attribute{
 			Ident: "Title", Sortable: true,
 			Type:  &dal.TypeText{Length: 255},
 			Store: &dal.CodecAlias{Ident: "title"},

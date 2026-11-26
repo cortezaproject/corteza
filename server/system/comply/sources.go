@@ -341,15 +341,15 @@ func oversightText(o *types.ProjectAiSystemOversight) string {
 
 // The registers.
 
-// scenariosOf are f's risk scenarios about its AI system, all when it names
-// none.
+// scenariosOf are f's risk scenarios considered against its AI system, all
+// when it names none.
 func scenariosOf(f *Facts) []*types.ProjectFriaScenario {
 	if f.AiSystem == nil {
 		return f.Scenarios
 	}
 	var out []*types.ProjectFriaScenario
 	for _, s := range f.Scenarios {
-		if s.AiSystemID == 0 || s.AiSystemID == f.AiSystem.ID {
+		if s.LinksAiSystem(f.AiSystem.ID) {
 			out = append(out, s)
 		}
 	}

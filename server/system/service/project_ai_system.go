@@ -102,15 +102,19 @@ func (svc *projectAiSystem) beforeCreate(ctx context.Context, new *types.Project
 
 // guard keeps a non-draft project's AI systems read-only.
 // beforeDelete clears the AI system, and the agent it scoped, from the
-// version's runtime enforcements.
+// version's runtime enforcements, and unlinks it from its risk scenarios.
 func (svc *projectAiSystem) beforeDelete(ctx context.Context, res *types.ProjectAiSystem) error {
-	return detachRuntimeEnforcements(ctx, svc.store, res.ProjectID, func(r *types.ProjectRuntimeEnforcement) bool {
+	err := detachRuntimeEnforcements(ctx, svc.store, res.ProjectID, func(r *types.ProjectRuntimeEnforcement) bool {
 		if r.AiSystemID != res.ID {
 			return false
 		}
 		r.AiSystemID, r.ResourceRef = 0, ""
 		return true
 	})
+	if err != nil {
+		return err
+	}
+	return unlinkAiSystem(ctx, svc.store, res.ProjectID, res.ID)
 }
 
 func (svc *projectAiSystem) guard(ctx context.Context, res *types.ProjectAiSystem) error {

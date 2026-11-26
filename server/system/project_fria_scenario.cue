@@ -39,6 +39,10 @@ _project_fria_scenarioDefs: {
 		{name: "HarmVectors", slice: true, type: "string", json: "harmVectors,omitempty"},
 		{name: "HarmVectorsDescription", type: "string", json: "harmVectorsDescription,omitempty"},
 
+		// The project's AI systems the scenario is considered against; none
+		// means every system, current and future.
+		{name: "AiSystemIDs", goType: "id.Uint64s", json: "aiSystemIDs,omitempty"},
+
 		// 6. assessment framework the scenario was written under, and whether
 		// it records a harm or a benefit (harm | benefit)
 		{name: "Framework", type: "string", json: "framework,omitempty"},
@@ -55,8 +59,9 @@ project_fria_scenario: {
 	}
 
 	types: {
-		gen:  true
-		defs: _project_fria_scenarioDefs
+		gen:     true
+		imports: ["github.com/crusttech/human/server/pkg/id"]
+		defs:    _project_fria_scenarioDefs
 	}
 
 	model: {
@@ -66,19 +71,6 @@ project_fria_scenario: {
 			project_id: schema.ProjectRefField & {
 				// hand-written tag has no omitempty (owning project ref)
 				json: {field: "projectID", string: true}
-			}
-			// The AI system this scenario assesses. Art. 27 attaches the FRIA
-			// to a specific high-risk AI SYSTEM, not to a project, and a project
-			// can hold several — so this is a real, filterable, sortable column
-			// rather than a meta key: every scenario list is scoped by it.
-			ai_system_id: {
-				ident:      "aiSystemID"
-				goType:     "uint64"
-				storeIdent: "rel_ai_system"
-				dal: {type: "Ref", refModelResType: "corteza::system:project-ai-system"}
-				// hand-written tag has no omitempty
-				json: {field: "aiSystemID", string: true}
-				sortable: true
 			}
 			title: {
 				goType:   "string"
@@ -109,8 +101,7 @@ project_fria_scenario: {
 		}
 
 		// No unique-handle index: a scenario has no handle. It is identified by
-		// ID and titled in prose — two scenarios on the same AI system may
-		// legitimately carry the same title.
+		// ID and titled in prose, and two scenarios may carry the same title.
 		indexes: {
 			"primary": {attribute: "id"}
 		}
@@ -121,12 +112,11 @@ project_fria_scenario: {
 			project_fria_scenario_id: {goType: "[]uint64", ident: "projectFriaScenarioID", storeIdent: "id"}
 			tenant_id:                schema.TenantFilterField
 			project_id:               schema.ProjectFilterField
-			ai_system_id:             {goType: "uint64", ident: "aiSystemID", storeIdent: "rel_ai_system"}
 			severity:                 {goType: "string"}
 			deleted:                  {goType: "filter.State", storeIdent: "deleted_at"}
 		}
 		query: ["title"]
-		byValue: ["project_fria_scenario_id", "project_id", "ai_system_id", "severity"]
+		byValue: ["project_fria_scenario_id", "project_id", "severity"]
 		byNilState: ["deleted"]
 	}
 
@@ -154,7 +144,7 @@ project_fria_scenario: {
 
 		undelete: false
 
-		updateFields: ["AiSystemID", "Title", "Severity", "UpdatedBy"]
+		updateFields: ["Title", "Severity", "UpdatedBy"]
 
 		hooks: {
 			beforeCreate: true

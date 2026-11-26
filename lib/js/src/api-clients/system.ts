@@ -15528,7 +15528,7 @@ export default class System {
   async projectFriaScenarioCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {
       projectID,
-      aiSystemID,
+      aiSystemIDs,
       title,
       severity,
       description,
@@ -15556,7 +15556,7 @@ export default class System {
       }),
     }
     cfg.data = {
-      aiSystemID,
+      aiSystemIDs,
       title,
       severity,
       description,
@@ -15646,7 +15646,7 @@ export default class System {
     const {
       projectID,
       projectFriaScenarioID,
-      aiSystemID,
+      aiSystemIDs,
       title,
       severity,
       description,
@@ -15679,7 +15679,7 @@ export default class System {
       }),
     }
     cfg.data = {
-      aiSystemID,
+      aiSystemIDs,
       title,
       severity,
       description,

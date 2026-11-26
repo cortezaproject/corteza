@@ -248,6 +248,14 @@
           >
             {{ severityLabel(s.kind, s.severity) }}
           </StatusPill>
+          <CTypeChip
+            v-if="readsAiSystems"
+            :icon="AI_SYSTEM.icon"
+            :hue="AI_SYSTEM.hue"
+            data-test-id="risk-card-systems"
+          >
+            {{ systemsLine(s) }}
+          </CTypeChip>
         </template>
       </CCard>
     </CCardGrid>
@@ -335,7 +343,7 @@
             data-test-id="risk-description"
           />
         </CFormGroup>
-        <CFormGroup input-id="risk-ai-system" :label="$t('project.console.risk.fields.aiSystem')">
+        <CFormGroup :label="$t('project.console.risk.fields.aiSystems')">
           <p
             v-if="!readsAiSystems"
             class="text-sm text-muted-color flex items-center gap-2"
@@ -344,16 +352,33 @@
             <i class="pi pi-lock" />
             {{ $t('project.console.restricted.inline') }}
           </p>
-          <CInputSelect
-            v-else
-            v-model="draft.aiSystemID"
-            input-id="risk-ai-system"
-            :options="aiSystemChoices"
-            option-label="label"
-            option-value="value"
-            :disabled="!editable"
-            data-test-id="risk-ai-system"
-          />
+          <template v-else>
+            <CInputChoices
+              v-if="aiSystemChoices.length"
+              v-model="draft.aiSystemIDs"
+              :options="aiSystemChoices"
+              buttons
+              multiple
+              layout="grid"
+              :columns="3"
+              option-hint="hint"
+              :disabled="!editable"
+              data-test-id="risk-ai-system"
+            />
+            <p
+              class="text-xs text-muted-color flex items-start gap-2"
+              data-test-id="risk-ai-system-hint"
+            >
+              <i class="pi pi-info-circle mt-0.5" />
+              {{
+                $t(
+                  aiSystemChoices.length
+                    ? 'project.console.risk.fields.aiSystemsNone'
+                    : 'project.console.risk.fields.aiSystemsEmpty',
+                )
+              }}
+            </p>
+          </template>
         </CFormGroup>
         <CInputChoices
           :label="$t(`project.console.risk.fields.severity.${draft.kind}`)"
@@ -595,6 +620,7 @@ import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import {
   components,
+  resourceKind,
   tile,
   useConfirmDelete,
   usePresence,
@@ -610,7 +636,8 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useItemMenu } from '../../composables/useItemMenu'
 import { useRecords } from '../../composables/useRecords'
-import { aiSystemFromApi } from '../../config/aiSystems'
+import { classify } from '../../config/aiClassification'
+import { aiSystemFromApi, componentCount } from '../../config/aiSystems'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import {
   blankScenario,
@@ -678,7 +705,6 @@ const {
   CEntityLabel,
   CFilterChips,
   CInputChoices,
-  CInputSelect,
   CPanel,
   CSaveConflictDialog,
   CStepNumber,
@@ -694,6 +720,7 @@ const { confirmDelete } = useConfirmDelete()
 const { openId, open } = useOpenPanel()
 
 const PARTS = ['drafted', 'reevaluated', 'shared']
+const AI_SYSTEM = resourceKind('system:project-ai-system')
 
 const inContext = computed(() => route.params.stage === 'context')
 
@@ -729,7 +756,7 @@ const frameworks = useRecords(project, {
 const loading = computed(() => scenarios.loading.value || frameworks.loading.value)
 const pending = useHeldLoading(loading)
 
-// The project's AI systems, one of which a scenario is attributed to.
+// The project's AI systems, any of which a scenario is linked to.
 const aiSystems = ref([])
 const loadAiSystems = async () => {
   const { set = [] } = await $SystemAPI.projectAiSystemList({
@@ -739,13 +766,31 @@ const loadAiSystems = async () => {
   aiSystems.value = (set || []).map(aiSystemFromApi)
 }
 
-const aiSystemChoices = computed(() => [
-  { value: '', label: t('project.console.risk.fields.aiSystemNone') },
-  ...aiSystems.value.map(s => ({
-    value: s.id,
-    label: s.name || t('project.console.aiSystems.untitled'),
-  })),
-])
+// Each system as a toggle card: its name, then its risk class once
+// classified and how many components it includes.
+const aiSystemChoices = computed(() =>
+  aiSystems.value.map(s => {
+    const { riskClass } = classify(s.classification)
+    const count = componentCount(s.entries)
+    return {
+      value: s.id,
+      label: s.name || t('project.console.aiSystems.untitled'),
+      hint: [
+        riskClass && t(`project.console.aiSystems.classification.short.${riskClass}`),
+        t('project.console.aiSystems.componentsIncluded', { count }, count),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      testId: `risk-ai-system-${s.id}`,
+    }
+  }),
+)
+
+// "2 AI systems" on a card, or "Every AI system" for one linked to none.
+const systemsLine = s =>
+  s.aiSystemIDs.length
+    ? t('project.console.risk.systemsCount', { count: s.aiSystemIDs.length }, s.aiSystemIDs.length)
+    : t('project.console.risk.systemsEvery')
 
 onMounted(() =>
   Promise.all([scenarios.load(), frameworks.load(), loadAiSystems()]).catch(err =>
@@ -1010,7 +1055,7 @@ watch(
             String(route.query.framework || RIGHTS),
             route.query.kind === 'benefit' ? 'benefit' : 'harm',
           ),
-          aiSystemID: String(route.query.aiSystem || ''),
+          aiSystemIDs: route.query.aiSystem ? [String(route.query.aiSystem)] : [],
         }
         saving.reset()
       }

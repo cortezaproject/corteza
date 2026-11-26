@@ -170,7 +170,7 @@ func TestProhibitedPracticeScreening(t *testing.T) {
 
 func TestSourcesKeepToTheAiSystem(t *testing.T) {
 	f := fullFacts()
-	f.Scenarios = append(f.Scenarios, &types.ProjectFriaScenario{AiSystemID: 99, Title: "Other system's"})
+	f.Scenarios = append(f.Scenarios, &types.ProjectFriaScenario{Title: "Other system's", Meta: types.ProjectFriaScenarioMeta{AiSystemIDs: []uint64{99}}})
 	f.Requests = append(f.Requests, &types.ProjectRequest{Type: types.ProjectRequestIncident, RefNo: 9, AiSystemID: 99, Title: "Other system's"})
 	require.NotContains(t, Resolve("riskScenarios", f), "Other system's")
 	require.NotContains(t, Resolve("incidents", f), "Other system's")
@@ -338,7 +338,7 @@ func fullFacts() *Facts {
 			{Revision: 1, Status: types.ProjectStatusDraft, CreatedAt: d(2026, 10, 1)},
 		},
 		AiSystem: sys,
-		Scenarios: []*types.ProjectFriaScenario{{AiSystemID: 1, Title: "Unfair refusal", Severity: "high", Meta: types.ProjectFriaScenarioMeta{
+		Scenarios: []*types.ProjectFriaScenario{{Title: "Unfair refusal", Severity: "high", Meta: types.ProjectFriaScenarioMeta{AiSystemIDs: []uint64{1},
 			ImpactedParties: []string{"applicants"}, VulnerableGroups: []string{"olderPersons"},
 			Rights: []string{"equalityBeforeTheLaw", "nonDiscrimination"}, HarmVectors: []string{"biasedOutcome"},
 		}}},

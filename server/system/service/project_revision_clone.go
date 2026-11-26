@@ -1188,10 +1188,14 @@ func (svc *project) cloneProjectFriaScenarios(ctx context.Context, s store.Store
 
 		cp.ID = nextID()
 		cp.ProjectID = c.draft.ID
-		// A scenario is an assessment OF an AI system; left pointing at the
-		// parent's it would be filed under the live revision's system and vanish
-		// from the draft's own FRIA.
-		cp.AiSystemID, _ = c.ids.get(kindProjectAiSystem, src.AiSystemID)
+		// The draft's copies of the systems it is linked to; a system the
+		// draft has no copy of drops out.
+		cp.Meta.AiSystemIDs = nil
+		for _, sysID := range src.Meta.AiSystemIDs {
+			if mapped, ok := c.ids.get(kindProjectAiSystem, sysID); ok {
+				cp.Meta.AiSystemIDs = append(cp.Meta.AiSystemIDs, mapped)
+			}
+		}
 		cp.CreatedAt = *now()
 		cp.CreatedBy = invoker
 		cp.UpdatedAt, cp.UpdatedBy = nil, 0

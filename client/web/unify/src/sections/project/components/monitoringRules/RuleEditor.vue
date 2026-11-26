@@ -324,7 +324,7 @@ const {
   remove: removeRule,
   scenarioLabel,
   scenarioName,
-  scenarioSystem,
+  scenarioSystems,
   summary,
   firesLine,
   updatedLine,
@@ -408,10 +408,14 @@ const notCurrentNote = computed(() =>
     : '',
 )
 
+// The AI system a filed request inherits: the scenario's, when it is linked
+// to exactly one.
 const systemLabel = computed(() => {
-  const id = scenarioSystem(draft.value?.riskScenarioID)
-  if (!id) return ''
-  return systems.value.find(s => s.id === id)?.name || t(`${T}.untitledSystem`)
+  const ids = scenarioSystems(draft.value?.riskScenarioID)
+  if (ids.length > 1)
+    return t('project.console.monitoringRules.actions.inherited.several', { count: ids.length })
+  if (!ids.length) return ''
+  return systems.value.find(s => s.id === ids[0])?.name || t(`${T}.untitledSystem`)
 })
 
 const shape = computed(() => PATTERNS[draft.value?.pattern] || PATTERNS.single)

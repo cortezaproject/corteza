@@ -314,8 +314,9 @@ func (svc *projectRequest) filesOn(ctx context.Context, versionID uint64) (test,
 	return test, ok, nil
 }
 
-// ruleScenario is the rule's scenario and the AI system it names, each while
-// it is the version's own and not deleted.
+// ruleScenario is the rule's scenario and the one AI system it is linked to
+// (0 for none or several), each while it is the version's own and not
+// deleted.
 func (svc *projectRequest) ruleScenario(ctx context.Context, p *types.Project, scenarioID uint64) (uint64, uint64, error) {
 	if scenarioID == 0 {
 		return 0, 0, nil
@@ -327,11 +328,11 @@ func (svc *projectRequest) ruleScenario(ctx context.Context, p *types.Project, s
 	if scn == nil || scn.DeletedAt != nil || scn.ProjectID != p.ID {
 		return 0, 0, nil
 	}
-	if scn.AiSystemID == 0 {
+	if scn.SoleAiSystemID() == 0 {
 		return scn.ID, 0, nil
 	}
 
-	sys, err := store.LookupProjectAiSystemByID(ctx, svc.store, scn.AiSystemID)
+	sys, err := store.LookupProjectAiSystemByID(ctx, svc.store, scn.SoleAiSystemID())
 	if err != nil && !errors.IsNotFound(err) {
 		return 0, 0, err
 	}

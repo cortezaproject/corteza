@@ -37,7 +37,7 @@ func TestMonitoringEvidence_Related(t *testing.T) {
 		&types.ProjectAiSystemEntry{ID: nextID(), ProjectAiSystemID: sys.ID, ResourceRef: modRef, CreatedAt: time.Now()},
 		&types.ProjectAiSystemEntry{ID: nextID(), ProjectAiSystemID: sys.ID, ResourceRef: wfRef, CreatedAt: time.Now()},
 	))
-	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, AiSystemID: sys.ID, Title: "Intrusion", CreatedAt: time.Now()}
+	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, Title: "Intrusion", Meta: types.ProjectFriaScenarioMeta{AiSystemIDs: []uint64{sys.ID}}, CreatedAt: time.Now()}
 	require.NoError(t, store.CreateProjectFriaScenario(ctx, s, scn))
 
 	rule := &types.ProjectMonitoringRule{ID: nextID(), ProjectID: rev.ID, RiskScenarioID: scn.ID, Status: "active", Pattern: "single", CreatedAt: time.Now()}

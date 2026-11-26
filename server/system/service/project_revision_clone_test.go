@@ -449,13 +449,13 @@ func seedEveryProjectKind(t *testing.T, s store.Storer, handle string) everyKind
 		CreatedAt:         time.Now(),
 	}))
 	require.NoError(t, store.CreateProjectFriaScenario(ctx, s, &types.ProjectFriaScenario{
-		ID:         nextID(),
-		ProjectID:  parent.ID,
-		AiSystemID: aiSystem.ID,
-		Title:      "Wrongful refusal",
-		Severity:   "high",
-		Meta:       types.ProjectFriaScenarioMeta{Framework: "kinds-framework", Kind: "harm"},
-		CreatedAt:  time.Now(),
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Title:     "Wrongful refusal",
+		Severity:  "high",
+		// The second ID is no system of the parent's, so the draft has no copy.
+		Meta:      types.ProjectFriaScenarioMeta{Framework: "kinds-framework", Kind: "harm", AiSystemIDs: []uint64{aiSystem.ID, nextID()}},
+		CreatedAt: time.Now(),
 	}))
 	parentScenarios, _, scnErr := store.SearchProjectFriaScenarios(ctx, s, types.ProjectFriaScenarioFilter{ProjectID: parent.ID})
 	require.NoError(t, scnErr)
@@ -706,7 +706,7 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	draftScenarios, _, err := store.SearchProjectFriaScenarios(ctx, s, types.ProjectFriaScenarioFilter{ProjectID: rev.ID})
 	require.NoError(t, err)
 	require.Len(t, draftScenarios, 1)
-	require.Equal(t, draftSystem.ID, draftScenarios[0].AiSystemID)
+	require.Equal(t, []uint64{draftSystem.ID}, []uint64(draftScenarios[0].Meta.AiSystemIDs))
 	require.Equal(t, "kinds-framework", draftScenarios[0].Meta.Framework)
 
 	// Runtime enforcement: per revision, checking the draft's copy of the agent

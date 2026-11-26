@@ -52,7 +52,7 @@ type (
 
 		// AiSystemID GET parameter
 		//
-		// Filter by the assessed AI system
+		// Only the scenarios linked to this AI system
 		AiSystemID uint64 `json:",string"`
 
 		// Severity GET parameter
@@ -92,10 +92,10 @@ type (
 		// Project ID
 		ProjectID uint64 `json:",string"`
 
-		// AiSystemID POST parameter
+		// AiSystemIDs POST parameter
 		//
-		// AI system this scenario assesses
-		AiSystemID uint64 `json:",string"`
+		// The project's AI systems it is linked to; none for every system
+		AiSystemIDs []string
 
 		// Title POST parameter
 		//
@@ -196,10 +196,10 @@ type (
 		// FRIA risk scenario ID
 		ProjectFriaScenarioID uint64 `json:",string"`
 
-		// AiSystemID POST parameter
+		// AiSystemIDs POST parameter
 		//
-		// AI system this scenario assesses
-		AiSystemID uint64 `json:",string"`
+		// The project's AI systems it is linked to; none for every system
+		AiSystemIDs []string
 
 		// Title POST parameter
 		//
@@ -458,7 +458,7 @@ func NewProjectFriaScenarioCreate() *ProjectFriaScenarioCreate {
 func (r ProjectFriaScenarioCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"projectID":              r.ProjectID,
-		"aiSystemID":             r.AiSystemID,
+		"aiSystemIDs":            r.AiSystemIDs,
 		"title":                  r.Title,
 		"severity":               r.Severity,
 		"description":            r.Description,
@@ -483,8 +483,8 @@ func (r ProjectFriaScenarioCreate) GetProjectID() uint64 {
 }
 
 // Auditable returns all auditable/loggable parameters
-func (r ProjectFriaScenarioCreate) GetAiSystemID() uint64 {
-	return r.AiSystemID
+func (r ProjectFriaScenarioCreate) GetAiSystemIDs() []string {
+	return r.AiSystemIDs
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -583,13 +583,6 @@ func (r *ProjectFriaScenarioCreate) Fill(req *http.Request) (err error) {
 		} else if err == nil {
 			// Multipart params
 
-			if val, ok := req.MultipartForm.Value["aiSystemID"]; ok && len(val) > 0 {
-				r.AiSystemID, err = payload.ParseUint64(val[0]), nil
-				if err != nil {
-					return err
-				}
-			}
-
 			if val, ok := req.MultipartForm.Value["title"]; ok && len(val) > 0 {
 				r.Title, err = val[0], nil
 				if err != nil {
@@ -669,12 +662,12 @@ func (r *ProjectFriaScenarioCreate) Fill(req *http.Request) (err error) {
 
 		// POST params
 
-		if val, ok := req.Form["aiSystemID"]; ok && len(val) > 0 {
-			r.AiSystemID, err = payload.ParseUint64(val[0]), nil
-			if err != nil {
-				return err
-			}
-		}
+		//if val, ok := req.Form["aiSystemIDs[]"]; ok && len(val) > 0  {
+		//    r.AiSystemIDs, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 
 		if val, ok := req.Form["title"]; ok && len(val) > 0 {
 			r.Title, err = val[0], nil
@@ -854,7 +847,7 @@ func (r ProjectFriaScenarioUpdate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"projectID":              r.ProjectID,
 		"projectFriaScenarioID":  r.ProjectFriaScenarioID,
-		"aiSystemID":             r.AiSystemID,
+		"aiSystemIDs":            r.AiSystemIDs,
 		"title":                  r.Title,
 		"severity":               r.Severity,
 		"description":            r.Description,
@@ -885,8 +878,8 @@ func (r ProjectFriaScenarioUpdate) GetProjectFriaScenarioID() uint64 {
 }
 
 // Auditable returns all auditable/loggable parameters
-func (r ProjectFriaScenarioUpdate) GetAiSystemID() uint64 {
-	return r.AiSystemID
+func (r ProjectFriaScenarioUpdate) GetAiSystemIDs() []string {
+	return r.AiSystemIDs
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -990,13 +983,6 @@ func (r *ProjectFriaScenarioUpdate) Fill(req *http.Request) (err error) {
 		} else if err == nil {
 			// Multipart params
 
-			if val, ok := req.MultipartForm.Value["aiSystemID"]; ok && len(val) > 0 {
-				r.AiSystemID, err = payload.ParseUint64(val[0]), nil
-				if err != nil {
-					return err
-				}
-			}
-
 			if val, ok := req.MultipartForm.Value["title"]; ok && len(val) > 0 {
 				r.Title, err = val[0], nil
 				if err != nil {
@@ -1083,12 +1069,12 @@ func (r *ProjectFriaScenarioUpdate) Fill(req *http.Request) (err error) {
 
 		// POST params
 
-		if val, ok := req.Form["aiSystemID"]; ok && len(val) > 0 {
-			r.AiSystemID, err = payload.ParseUint64(val[0]), nil
-			if err != nil {
-				return err
-			}
-		}
+		//if val, ok := req.Form["aiSystemIDs[]"]; ok && len(val) > 0  {
+		//    r.AiSystemIDs, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 
 		if val, ok := req.Form["title"]; ok && len(val) > 0 {
 			r.Title, err = val[0], nil

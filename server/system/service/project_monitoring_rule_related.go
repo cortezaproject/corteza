@@ -294,7 +294,8 @@ func (svc *projectMonitoringRule) monitoringRun(ctx context.Context, tr string, 
 	return run, nil
 }
 
-// ruleAiSystem is the AI system the rule's scenario names, nil for none.
+// ruleAiSystem is the one AI system the rule's scenario is linked to, nil
+// when it is linked to none or to several.
 func (svc *projectMonitoringRule) ruleAiSystem(ctx context.Context, r *types.ProjectMonitoringRule) (*types.ProjectAiSystem, error) {
 	if r.RiskScenarioID == 0 {
 		return nil, nil
@@ -303,11 +304,11 @@ func (svc *projectMonitoringRule) ruleAiSystem(ctx context.Context, r *types.Pro
 	if err != nil && !errors.IsNotFound(err) {
 		return nil, err
 	}
-	if scn == nil || scn.DeletedAt != nil || scn.ProjectID != r.ProjectID || scn.AiSystemID == 0 {
+	if scn == nil || scn.DeletedAt != nil || scn.ProjectID != r.ProjectID || scn.SoleAiSystemID() == 0 {
 		return nil, nil
 	}
 
-	sys, err := store.LookupProjectAiSystemByID(ctx, svc.store, scn.AiSystemID)
+	sys, err := store.LookupProjectAiSystemByID(ctx, svc.store, scn.SoleAiSystemID())
 	if err != nil && !errors.IsNotFound(err) {
 		return nil, err
 	}

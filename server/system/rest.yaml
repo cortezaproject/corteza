@@ -5819,8 +5819,9 @@ endpoints:
               }
 
   # FRIA (EU AI Act Art. 27 Fundamental Rights Impact Assessment) risk
-  # scenarios. A scenario assesses exactly one AI system (aiSystemID); it is
-  # built up incrementally, so only the scope ids are ever required.
+  # scenarios. A scenario is linked to any of the project's AI systems
+  # (aiSystemIDs), none meaning every system; it is built up incrementally,
+  # so only the scope ids are ever required.
   - title: Project FRIA risk scenarios
     path: '/projects/{projectID}/fria-scenarios'
     entrypoint: projectFriaScenario
@@ -5846,7 +5847,7 @@ endpoints:
                 name: projectFriaScenarioID,
                 title: Filter by FRIA risk scenario IDs,
               }
-            - { type: uint64, name: aiSystemID, title: Filter by the assessed AI system }
+            - { type: uint64, name: aiSystemID, title: Only the scenarios linked to this AI system }
             - { type: string, name: severity, title: 'Severity filter (low|medium|high|critical)' }
             - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
             - { type: uint, name: limit, title: Limit }
@@ -5860,7 +5861,7 @@ endpoints:
         # than plain struct fields, so they are genHook:true and filled by the
         # companion beforeCreate. projectID is a scope id the endpoint drops
         # under compound:false; beforeCreate also assigns it onto res from r.
-        # aiSystemID and severity are plain fields assigned directly.
+        # title and severity are plain fields assigned directly.
         title: Create FRIA risk scenario
         path: '/'
         parameters:
@@ -5872,7 +5873,12 @@ endpoints:
             # makes the GENERATED CLIENT reject the call before it is sent, so
             # marking title or severity required would break the very flow this
             # endpoint exists for.
-            - { type: uint64, name: aiSystemID, title: AI system this scenario assesses }
+            - {
+                type: '[]string',
+                name: aiSystemIDs,
+                title: The project's AI systems it is linked to; none for every system,
+                genHook: true,
+              }
             - { type: string, name: title, title: Scenario title }
             - {
                 type: string,
@@ -5951,8 +5957,8 @@ endpoints:
         method: PUT
         # As with create: the meta-backed params are genHook:true and filled by
         # the companion beforeUpdate, which replaces the meta blob wholesale so
-        # a taxonomy selection can be cleared. aiSystemID, title and severity
-        # are plain fields assigned directly.
+        # a taxonomy selection can be cleared. title and severity are plain
+        # fields assigned directly.
         title: Update FRIA risk scenario
         path: '/{projectFriaScenarioID}'
         parameters:
@@ -5965,7 +5971,12 @@ endpoints:
                 title: FRIA risk scenario ID,
               }
           post:
-            - { type: uint64, name: aiSystemID, title: AI system this scenario assesses }
+            - {
+                type: '[]string',
+                name: aiSystemIDs,
+                title: The project's AI systems it is linked to; none for every system,
+                genHook: true,
+              }
             - { type: string, name: title, title: Scenario title }
             - {
                 type: string,

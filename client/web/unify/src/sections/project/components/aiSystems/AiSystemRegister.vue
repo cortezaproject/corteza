@@ -380,39 +380,107 @@
           </template>
         </template>
         <p
-          v-if="!draft.id || !related.length"
+          v-if="!draft.id || !readsScenarios"
           class="rounded-lg border border-surface bg-emphasis/40 p-3.5 text-xs text-muted-color"
           data-test-id="ais-scenarios-empty"
         >
           {{
             readsScenarios
-              ? $t(`project.console.aiSystems.scenarios.${draft.id ? 'empty' : 'saveFirst'}`)
+              ? $t('project.console.aiSystems.scenarios.saveFirst')
               : $t('project.console.restricted.inline')
           }}
         </p>
-        <ul v-else class="flex flex-col gap-2">
-          <li v-for="s in related" :key="s.id">
-            <RouterLink
-              :to="scenarioLink(s)"
-              class="flex flex-col gap-1 rounded-lg border border-surface px-3 py-2.5 transition-colors hover:bg-emphasis"
-              :data-test-id="`ais-scenario-${s.id}`"
+        <template v-else>
+          <section class="flex flex-col gap-2" data-test-id="ais-scenarios-linked">
+            <h3 class="text-xs font-semibold text-muted-color">
+              {{ $t('project.console.aiSystems.scenarios.linked') }}
+            </h3>
+            <p
+              v-if="!related.length"
+              class="rounded-lg border border-surface bg-emphasis/40 p-3.5 text-xs text-muted-color"
+              data-test-id="ais-scenarios-none-linked"
             >
-              <span class="flex items-center gap-2">
-                <span class="flex-1 min-w-0 text-item-title">
-                  {{ s.title || $t('project.console.risk.untitled') }}
-                </span>
+              {{ $t('project.console.aiSystems.scenarios.empty') }}
+            </p>
+            <ul v-else class="flex flex-col gap-2">
+              <li v-for="s in related" :key="s.id">
+                <RouterLink
+                  :to="scenarioLink(s)"
+                  class="flex flex-col gap-1 rounded-lg border border-surface px-3 py-2.5 transition-colors hover:bg-emphasis"
+                  :data-test-id="`ais-scenario-${s.id}`"
+                >
+                  <span class="flex items-center gap-2">
+                    <span class="flex-1 min-w-0 text-item-title">
+                      {{ s.title || $t('project.console.risk.untitled') }}
+                    </span>
+                    <CPill
+                      :tone="s.kind === 'benefit' ? 'green' : 'red'"
+                      :icon="s.kind === 'benefit' ? 'pi pi-arrow-up' : 'pi pi-arrow-down'"
+                    >
+                      {{ $t(`project.console.risk.kinds.${s.kind}`) }}
+                    </CPill>
+                    <i class="pi pi-chevron-right text-xs text-muted-color" />
+                  </span>
+                  <span class="text-xs text-muted-color">{{ linkedLine(s) }}</span>
+                </RouterLink>
+              </li>
+            </ul>
+          </section>
+          <section
+            v-if="unlinked.length"
+            class="flex flex-col gap-2"
+            data-test-id="ais-scenarios-unlinked"
+          >
+            <h3 class="flex items-center gap-2 text-xs font-semibold text-muted-color">
+              {{ $t('project.console.aiSystems.scenarios.unlinked') }}
+              <span class="rounded-full bg-emphasis px-2 py-0.5 text-xs font-bold">
+                {{ unlinked.length }}
+              </span>
+            </h3>
+            <ul class="flex flex-col gap-2">
+              <li
+                v-for="s in unlinked"
+                :key="s.id"
+                class="flex items-center gap-2 rounded-lg border border-dashed border-surface px-3 py-2.5 transition-colors hover:bg-emphasis"
+              >
+                <RouterLink
+                  :to="scenarioLink(s)"
+                  class="flex flex-1 min-w-0 flex-col gap-1"
+                  :data-test-id="`ais-unlinked-${s.id}`"
+                >
+                  <span class="text-item-title whitespace-normal break-words">
+                    {{ s.title || $t('project.console.risk.untitled') }}
+                  </span>
+                  <span class="text-xs text-muted-color">{{ scenarioLine(s) }}</span>
+                </RouterLink>
                 <CPill
                   :tone="s.kind === 'benefit' ? 'green' : 'red'"
                   :icon="s.kind === 'benefit' ? 'pi pi-arrow-up' : 'pi pi-arrow-down'"
                 >
                   {{ $t(`project.console.risk.kinds.${s.kind}`) }}
                 </CPill>
-                <i class="pi pi-chevron-right text-xs text-muted-color" />
-              </span>
-              <span class="text-xs text-muted-color">{{ scenarioLine(s) }}</span>
-            </RouterLink>
-          </li>
-        </ul>
+                <Button
+                  v-if="mayLink"
+                  :label="$t('project.console.aiSystems.scenarios.linkHere')"
+                  size="small"
+                  severity="secondary"
+                  variant="outlined"
+                  :loading="linking === s.id"
+                  :disabled="!!linking"
+                  :data-test-id="`ais-link-${s.id}`"
+                  @click="linkHere(s)"
+                />
+                <RouterLink
+                  :to="scenarioLink(s)"
+                  :aria-label="s.title || $t('project.console.risk.untitled')"
+                  tabindex="-1"
+                >
+                  <i class="pi pi-chevron-right text-xs text-muted-color" />
+                </RouterLink>
+              </li>
+            </ul>
+          </section>
+        </template>
       </CPanel>
     </PanelBody>
   </div>
@@ -460,7 +528,7 @@ import {
 } from '../../config/aiSystems'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
-import { scenarioFromApi, scenarioKindIcon } from '../../config/riskFrameworks'
+import { scenarioFromApi, scenarioKindIcon, scenarioPayload } from '../../config/riskFrameworks'
 import { useAreaCapability, useSectionRead } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useProjectModules } from '../../composables/useProjectModules'
@@ -817,9 +885,61 @@ const krLabel = (group, key) => {
 const tab = ref('components')
 watch(openId, () => (tab.value = 'components'))
 
+// The scenarios linked to this system by name, and those linked to none,
+// which are considered against every system.
 const related = computed(() =>
-  draft.value?.id ? scenarios.value.filter(s => s.aiSystemID === draft.value.id) : [],
+  draft.value?.id ? scenarios.value.filter(s => s.aiSystemIDs.includes(draft.value.id)) : [],
 )
+const unlinked = computed(() =>
+  draft.value?.id ? scenarios.value.filter(s => !s.aiSystemIDs.length) : [],
+)
+
+// A linked scenario's line, naming the other systems it is linked to.
+const linkedLine = s => {
+  const others = s.aiSystemIDs
+    .filter(id => id !== draft.value?.id)
+    .map(id => items.value.find(x => x.id === id)?.name || t('project.console.aiSystems.untitled'))
+  return [
+    scenarioLine(s),
+    others.length && t('project.console.aiSystems.scenarios.also', { names: others.join(', ') }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+// Linking writes the scenario itself, so it takes the right to edit the Risk
+// Registry on a draft.
+const mayEditContextScenarios = useAreaCapability(
+  () => props.project,
+  'context.riskScenarios',
+  'edit',
+)
+const mayEditGovernScenarios = useAreaCapability(
+  () => props.project,
+  'govern.riskScenarios',
+  'edit',
+)
+const mayLink = computed(
+  () => props.editable && (mayEditContextScenarios.value || mayEditGovernScenarios.value),
+)
+
+const linking = ref('')
+const linkHere = async s => {
+  linking.value = s.id
+  try {
+    const saved = await $SystemAPI.projectFriaScenarioUpdate({
+      projectID: projectID.value,
+      projectFriaScenarioID: s.id,
+      ...scenarioPayload({ ...s, aiSystemIDs: [draft.value.id] }),
+    })
+    const next = scenarioFromApi(saved)
+    scenarios.value = scenarios.value.map(x => (x.id === next.id ? next : x))
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.aiSystems.scenarios.linkFailed'))(err)
+  } finally {
+    linking.value = ''
+  }
+}
 
 // The classification tab's badge: the result once settled, in its tone,
 // otherwise how many of the questions that apply are answered.

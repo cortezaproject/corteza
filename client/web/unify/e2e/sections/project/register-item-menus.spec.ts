@@ -55,7 +55,7 @@ test.describe.serial('register item menus', () => {
     ids.scenario = (
       await api.system('projectFriaScenarioCreate', {
         ...p,
-        aiSystemID: parent.projectAiSystemID,
+        aiSystemIDs: [parent.projectAiSystemID],
         title: 'Spare scenario',
         severity: 'low',
       })

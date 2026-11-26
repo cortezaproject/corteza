@@ -83,7 +83,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     aiSystemID = system.projectAiSystemID
     const scenario = await api.system('projectFriaScenarioCreate', {
       projectID,
-      aiSystemID,
+      aiSystemIDs: [aiSystemID],
       title: SCENARIO,
       severity: 'high',
     })

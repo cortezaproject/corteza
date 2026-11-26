@@ -341,10 +341,11 @@ describe('goneSteps', () => {
 describe('ruleMatches', () => {
   const r = ruleFromApi(raw)
   it('filters by scenario, pattern, the scenario’s AI system and text', () => {
-    const sys = id => (id === '31' ? '5' : '')
+    const sys = id => (id === '31' ? ['5', '7'] : [])
     expect(
       ruleMatches(r, { riskScenarioID: '31', pattern: 'strict-seq', aiSystemID: '5' }, '', sys),
     ).toBe(true)
+    expect(ruleMatches(r, { aiSystemID: '7' }, '', sys)).toBe(true)
     expect(ruleMatches(r, { aiSystemID: '6' }, '', sys)).toBe(false)
     expect(ruleMatches(r, { pattern: 'count' })).toBe(false)
     expect(ruleMatches(r, {}, 'claims', sys, 'claims edited')).toBe(true)

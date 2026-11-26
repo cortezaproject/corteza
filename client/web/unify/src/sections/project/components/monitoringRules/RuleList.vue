@@ -261,7 +261,7 @@ const {
   remove,
   scenarioLabel,
   scenarioName,
-  scenarioSystem,
+  scenarioSystems,
   summary,
   goneLine,
   firesLine,
@@ -275,7 +275,7 @@ const filters = computed(() => [
     options: systems.value.map(s => ({
       value: s.id,
       label: s.name || t(`${T}.untitledSystem`),
-      count: items.value.filter(r => scenarioSystem(r.riskScenarioID) === s.id).length,
+      count: items.value.filter(r => scenarioSystems(r.riskScenarioID).includes(s.id)).length,
     })),
   },
   {
@@ -283,7 +283,7 @@ const filters = computed(() => [
     label: t(`${T}.fields.scenario`),
     all: t(`${T}.allScenarios`),
     options: scenarios.value
-      .filter(s => !filter.value.aiSystemID || s.aiSystemID === filter.value.aiSystemID)
+      .filter(s => !filter.value.aiSystemID || s.aiSystemIDs.includes(filter.value.aiSystemID))
       .map(s => ({
         value: s.id,
         label: scenarioLabel(s),
@@ -309,7 +309,7 @@ const shown = computed(() =>
         r,
         filter.value,
         query.value,
-        scenarioSystem,
+        scenarioSystems,
         `${summary(r)} ${scenarioName(r.riskScenarioID)}`,
       ),
     )

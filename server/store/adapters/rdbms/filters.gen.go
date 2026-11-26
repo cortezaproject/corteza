@@ -2363,10 +2363,6 @@ func ProjectFriaScenarioFilter(d drivers.Dialect, f systemType.ProjectFriaScenar
 		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
 	}
 
-	if f.AiSystemID > 0 {
-		ee = append(ee, goqu.C("rel_ai_system").Eq(f.AiSystemID))
-	}
-
 	if val := strings.TrimSpace(f.Severity); len(val) > 0 {
 		ee = append(ee, goqu.C("severity").Eq(f.Severity))
 	}

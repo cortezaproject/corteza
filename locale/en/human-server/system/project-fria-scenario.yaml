@@ -10,3 +10,4 @@ errors:
   notFound: This FRIA risk scenario doesn't exist or has been deleted.
   staleData: Someone else changed this FRIA risk scenario after you opened it. Refresh to see the latest version.
   unknownFramework: The risk framework this scenario names doesn't exist in this project.
+  unknownAiSystem: One of the AI systems this scenario is linked to doesn't exist in this project.

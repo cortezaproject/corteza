@@ -4,6 +4,9 @@ import (
 	"context"
 
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -60,6 +63,9 @@ func (svc *projectFriaScenario) beforeCreate(ctx context.Context, new *types.Pro
 	if err = svc.checkFramework(ctx, new.ProjectID, new.Meta.Framework); err != nil {
 		return err
 	}
+	if new.Meta.AiSystemIDs, err = svc.checkAiSystems(ctx, new.ProjectID, new.Meta.AiSystemIDs); err != nil {
+		return err
+	}
 
 	new.TenantID = p.TenantID
 	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
@@ -75,10 +81,13 @@ func (svc *projectFriaScenario) beforeCreate(ctx context.Context, new *types.Pro
 // consistent with how the plain columns are copied.
 //
 // The generated Update has already loaded `existing`, run the access check and
-// the stale-data guard, and copies AiSystemID / Title / Severity / UpdatedBy
+// the stale-data guard, and copies Title / Severity / UpdatedBy
 // from `upd` afterwards.
-func (svc *projectFriaScenario) beforeUpdate(ctx context.Context, upd, existing *types.ProjectFriaScenario) error {
-	if err := svc.checkFramework(ctx, existing.ProjectID, upd.Meta.Framework); err != nil {
+func (svc *projectFriaScenario) beforeUpdate(ctx context.Context, upd, existing *types.ProjectFriaScenario) (err error) {
+	if err = svc.checkFramework(ctx, existing.ProjectID, upd.Meta.Framework); err != nil {
+		return err
+	}
+	if upd.Meta.AiSystemIDs, err = svc.checkAiSystems(ctx, existing.ProjectID, upd.Meta.AiSystemIDs); err != nil {
 		return err
 	}
 
@@ -113,6 +122,60 @@ func (svc *projectFriaScenario) beforeDelete(ctx context.Context, res *types.Pro
 		}
 		return true
 	})
+}
+
+// checkAiSystems refuses an AI system that is not one of the project's own
+// and drops repeats; none links the scenario to every system.
+func (svc *projectFriaScenario) checkAiSystems(ctx context.Context, projectID uint64, ids id.Uint64s) (id.Uint64s, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	out := make(id.Uint64s, 0, len(ids))
+	seen := make(map[uint64]bool, len(ids))
+	for _, sysID := range ids {
+		if seen[sysID] {
+			continue
+		}
+		seen[sysID] = true
+		sys, err := store.LookupProjectAiSystemByID(ctx, svc.store, sysID)
+		if err != nil && !errors.IsNotFound(err) {
+			return nil, err
+		}
+		if sys == nil || sys.DeletedAt != nil || sys.ProjectID != projectID {
+			return nil, ProjectFriaScenarioErrUnknownAiSystem()
+		}
+		out = append(out, sysID)
+	}
+	return out, nil
+}
+
+// unlinkAiSystem takes a deleted AI system out of the version's scenarios.
+func unlinkAiSystem(ctx context.Context, s store.Storer, projectID, aiSystemID uint64) error {
+	set, _, err := store.SearchProjectFriaScenarios(ctx, s, types.ProjectFriaScenarioFilter{ProjectID: projectID})
+	if err != nil {
+		return err
+	}
+	for _, scn := range set {
+		kept := make(id.Uint64s, 0, len(scn.Meta.AiSystemIDs))
+		for _, v := range scn.Meta.AiSystemIDs {
+			if v != aiSystemID {
+				kept = append(kept, v)
+			}
+		}
+		if len(kept) == len(scn.Meta.AiSystemIDs) {
+			continue
+		}
+		if len(kept) == 0 {
+			kept = nil
+		}
+		scn.Meta.AiSystemIDs = kept
+		scn.UpdatedAt = now()
+		scn.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
+		if err = store.UpdateProjectFriaScenario(ctx, s, scn); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // checkFramework refuses a meta.framework handle that names neither the

@@ -9,6 +9,7 @@ package types
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/revisions"
 	"github.com/crusttech/human/server/pkg/sql"
 	"reflect"
@@ -17,35 +18,35 @@ import (
 
 type (
 	ProjectFriaScenario struct {
-		ID         uint64                  `json:"projectFriaScenarioID,string"`
-		TenantID   uint64                  `json:"tenantID,string,omitempty"`
-		ProjectID  uint64                  `json:"projectID,string"`
-		AiSystemID uint64                  `json:"aiSystemID,string"`
-		Title      string                  `json:"title"`
-		Severity   string                  `json:"severity"`
-		Meta       ProjectFriaScenarioMeta `json:"meta"`
-		CreatedAt  time.Time               `json:"createdAt,omitempty"`
-		UpdatedAt  *time.Time              `json:"updatedAt,omitempty"`
-		DeletedAt  *time.Time              `json:"deletedAt,omitempty"`
-		CreatedBy  uint64                  `json:"createdBy,string"`
-		UpdatedBy  uint64                  `json:"updatedBy,string,omitempty"`
-		DeletedBy  uint64                  `json:"deletedBy,string,omitempty"`
+		ID        uint64                  `json:"projectFriaScenarioID,string"`
+		TenantID  uint64                  `json:"tenantID,string,omitempty"`
+		ProjectID uint64                  `json:"projectID,string"`
+		Title     string                  `json:"title"`
+		Severity  string                  `json:"severity"`
+		Meta      ProjectFriaScenarioMeta `json:"meta"`
+		CreatedAt time.Time               `json:"createdAt,omitempty"`
+		UpdatedAt *time.Time              `json:"updatedAt,omitempty"`
+		DeletedAt *time.Time              `json:"deletedAt,omitempty"`
+		CreatedBy uint64                  `json:"createdBy,string"`
+		UpdatedBy uint64                  `json:"updatedBy,string,omitempty"`
+		DeletedBy uint64                  `json:"deletedBy,string,omitempty"`
 	}
 
 	ProjectFriaScenarioMeta struct {
-		Description            string   `json:"description,omitempty"`
-		TriggerTypes           []string `json:"triggerTypes,omitempty"`
-		TriggerDescription     string   `json:"triggerDescription,omitempty"`
-		ImpactedParties        []string `json:"impactedParties,omitempty"`
-		VulnerableGroups       []string `json:"vulnerableGroups,omitempty"`
-		VulnerableGroupsNotes  string   `json:"vulnerableGroupsNotes,omitempty"`
-		Rights                 []string `json:"rights,omitempty"`
-		HarmVectors            []string `json:"harmVectors,omitempty"`
-		HarmVectorsDescription string   `json:"harmVectorsDescription,omitempty"`
-		Framework              string   `json:"framework,omitempty"`
-		Kind                   string   `json:"kind,omitempty"`
-		Icon                   string   `json:"icon,omitempty"`
-		Color                  string   `json:"color,omitempty"`
+		Description            string     `json:"description,omitempty"`
+		TriggerTypes           []string   `json:"triggerTypes,omitempty"`
+		TriggerDescription     string     `json:"triggerDescription,omitempty"`
+		ImpactedParties        []string   `json:"impactedParties,omitempty"`
+		VulnerableGroups       []string   `json:"vulnerableGroups,omitempty"`
+		VulnerableGroupsNotes  string     `json:"vulnerableGroupsNotes,omitempty"`
+		Rights                 []string   `json:"rights,omitempty"`
+		HarmVectors            []string   `json:"harmVectors,omitempty"`
+		HarmVectorsDescription string     `json:"harmVectorsDescription,omitempty"`
+		AiSystemIDs            id.Uint64s `json:"aiSystemIDs,omitempty"`
+		Framework              string     `json:"framework,omitempty"`
+		Kind                   string     `json:"kind,omitempty"`
+		Icon                   string     `json:"icon,omitempty"`
+		Color                  string     `json:"color,omitempty"`
 	}
 )
 
@@ -81,10 +82,6 @@ func (r ProjectFriaScenario) Diff(cmp *ProjectFriaScenario) []*revisions.Change 
 
 	if r.ProjectID != cmp.ProjectID {
 		out = append(out, &revisions.Change{Key: "projectID", Old: []any{cmp.ProjectID}, New: []any{r.ProjectID}})
-	}
-
-	if r.AiSystemID != cmp.AiSystemID {
-		out = append(out, &revisions.Change{Key: "aiSystemID", Old: []any{cmp.AiSystemID}, New: []any{r.AiSystemID}})
 	}
 
 	if r.Title != cmp.Title {
@@ -196,6 +193,10 @@ func (r ProjectFriaScenarioMeta) Diff(cmp *ProjectFriaScenarioMeta) []*revisions
 
 	if r.HarmVectorsDescription != cmp.HarmVectorsDescription {
 		out = append(out, &revisions.Change{Key: "harmVectorsDescription", Old: []any{cmp.HarmVectorsDescription}, New: []any{r.HarmVectorsDescription}})
+	}
+
+	if !reflect.DeepEqual(r.AiSystemIDs, cmp.AiSystemIDs) {
+		out = append(out, &revisions.Change{Key: "aiSystemIDs", Old: []any{cmp.AiSystemIDs}, New: []any{r.AiSystemIDs}})
 	}
 
 	if r.Framework != cmp.Framework {

@@ -358,12 +358,12 @@ export const ruleMatches = (
   r,
   { riskScenarioID = '', pattern = '', aiSystemID = '' } = {},
   query = '',
-  scenarioSystem = () => '',
+  scenarioSystems = () => [],
   text = '',
 ) =>
   (!riskScenarioID || r.riskScenarioID === riskScenarioID) &&
   (!pattern || r.pattern === pattern) &&
-  (!aiSystemID || scenarioSystem(r.riskScenarioID) === aiSystemID) &&
+  (!aiSystemID || scenarioSystems(r.riskScenarioID).includes(aiSystemID)) &&
   textMatches(query, r.name, text)
 
 // The windows the Evidence modal widens to, in minutes either side of a firing.

@@ -9956,7 +9956,7 @@ paths:
                 - name: aiSystemID
                   in: query
                   required: false
-                  description: Filter by the assessed AI system
+                  description: Only the scenarios linked to this AI system
                   schema:
                     type: string
                     format: uint64
@@ -10025,10 +10025,11 @@ paths:
                         schema:
                             type: object
                             properties:
-                                aiSystemID:
-                                    type: string
-                                    format: uint64
-                                    description: AI system this scenario assesses
+                                aiSystemIDs:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: The project's AI systems it is linked to; none for every system
                                 color:
                                     type: string
                                     description: Palette colour of its tile
@@ -10179,10 +10180,11 @@ paths:
                         schema:
                             type: object
                             properties:
-                                aiSystemID:
-                                    type: string
-                                    format: uint64
-                                    description: AI system this scenario assesses
+                                aiSystemIDs:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: The project's AI systems it is linked to; none for every system
                                 color:
                                     type: string
                                     description: Palette colour of its tile

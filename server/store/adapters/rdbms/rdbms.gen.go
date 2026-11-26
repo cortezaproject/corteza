@@ -41432,17 +41432,15 @@ func (s *Store) LookupProjectFriaScenarioByID(ctx context.Context, id uint64) (_
 // This function is auto-generated
 func (Store) sortableProjectFriaScenarioFields() map[string]string {
 	return map[string]string{
-		"ai_system_id": "rel_ai_system",
-		"aisystemid":   "rel_ai_system",
-		"created_at":   "created_at",
-		"createdat":    "created_at",
-		"deleted_at":   "deleted_at",
-		"deletedat":    "deleted_at",
-		"id":           "id",
-		"severity":     "severity",
-		"title":        "title",
-		"updated_at":   "updated_at",
-		"updatedat":    "updated_at",
+		"created_at": "created_at",
+		"createdat":  "created_at",
+		"deleted_at": "deleted_at",
+		"deletedat":  "deleted_at",
+		"id":         "id",
+		"severity":   "severity",
+		"title":      "title",
+		"updated_at": "updated_at",
+		"updatedat":  "updated_at",
 	}
 }
 
@@ -41473,8 +41471,6 @@ func (s *Store) collectProjectFriaScenarioCursorValues(res *systemType.ProjectFr
 				case "id":
 					pkID = true
 					return res.ID
-				case "aisystemid", "ai_system_id":
-					return res.AiSystemID
 				case "title":
 					return res.Title
 				case "severity":

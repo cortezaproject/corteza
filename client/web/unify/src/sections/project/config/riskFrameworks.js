@@ -46,8 +46,6 @@ export const SEVERITY_TONE = {
   benefit: { low: 'minimal', medium: 'live', high: 'live', critical: 'live' },
 }
 
-const id = v => (v && v !== '0' ? String(v) : '')
-
 const fromKeys = (list, t, blurbKey = 'descriptionKey') =>
   list.map(o => ({
     key: o.key,
@@ -277,7 +275,7 @@ export const scenarioMatches = (s, { kind = '', severity = [] } = {}, query = ''
 
 export const blankScenario = (framework = RIGHTS, kind = 'harm') => ({
   id: null,
-  aiSystemID: '',
+  aiSystemIDs: [],
   title: '',
   description: '',
   severity: '',
@@ -299,7 +297,7 @@ export const scenarioFromApi = raw => {
   const m = raw.meta || {}
   return {
     id: String(raw.projectFriaScenarioID),
-    aiSystemID: id(raw.aiSystemID),
+    aiSystemIDs: (m.aiSystemIDs || []).map(String),
     title: raw.title || '',
     description: m.description || '',
     severity: raw.severity || '',
@@ -322,7 +320,7 @@ export const scenarioFromApi = raw => {
 
 // Every field, never a sparse patch: the update replaces meta wholesale.
 export const scenarioPayload = s => ({
-  aiSystemID: s.aiSystemID || '0',
+  aiSystemIDs: [...(s.aiSystemIDs || [])],
   title: s.title.trim(),
   severity: s.severity,
   description: s.description,

@@ -65,6 +65,10 @@ errors:
     message: "risk framework does not exist in this project"
     severity: warning
 
+  - error: unknownAiSystem
+    message: "AI system does not exist in this project"
+    severity: warning
+
   - error: staleData
     message: "FRIA risk scenario was modified by someone else after you've opened it. Please refresh to see the latest updated version"
     severity: warning

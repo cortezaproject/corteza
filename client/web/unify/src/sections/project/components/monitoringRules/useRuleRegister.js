@@ -127,7 +127,8 @@ export function useRuleRegister(props) {
     const s = scenarioOf(id)
     return s ? scenarioLabel(s) : t(`${T}.scenarioGone`)
   }
-  const scenarioSystem = id => scenarioOf(id)?.aiSystemID || ''
+  // The AI systems a scenario is linked to, [] for none.
+  const scenarioSystems = id => scenarioOf(id)?.aiSystemIDs || []
 
   const targetName = target => {
     const id = targetID(target)
@@ -202,7 +203,7 @@ export function useRuleRegister(props) {
     () => filter.value.aiSystemID,
     id => {
       const sc = filter.value.riskScenarioID
-      if (id && sc && scenarioSystem(sc) !== id)
+      if (id && sc && !scenarioSystems(sc).includes(id))
         filter.value = { ...filter.value, riskScenarioID: '' }
     },
   )
@@ -270,7 +271,7 @@ export function useRuleRegister(props) {
     scenarioOf,
     scenarioLabel,
     scenarioName,
-    scenarioSystem,
+    scenarioSystems,
     targetName,
     fieldLabel,
     summary,

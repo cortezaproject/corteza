@@ -27,9 +27,8 @@ func (ctrl *ProjectFriaScenario) List(ctx context.Context, r *request.ProjectFri
 
 func (ctrl *ProjectFriaScenario) Create(ctx context.Context, r *request.ProjectFriaScenarioCreate) (interface{}, error) {
 	res := &types.ProjectFriaScenario{
-		AiSystemID: r.AiSystemID,
-		Title:      r.Title,
-		Severity:   r.Severity,
+		Title:    r.Title,
+		Severity: r.Severity,
 	}
 
 	if err := ctrl.beforeCreate(ctx, res, r); err != nil {
@@ -47,11 +46,10 @@ func (ctrl *ProjectFriaScenario) Read(ctx context.Context, r *request.ProjectFri
 
 func (ctrl *ProjectFriaScenario) Update(ctx context.Context, r *request.ProjectFriaScenarioUpdate) (interface{}, error) {
 	res := &types.ProjectFriaScenario{
-		ID:         r.ProjectFriaScenarioID,
-		AiSystemID: r.AiSystemID,
-		Title:      r.Title,
-		Severity:   r.Severity,
-		UpdatedAt:  r.UpdatedAt,
+		ID:        r.ProjectFriaScenarioID,
+		Title:     r.Title,
+		Severity:  r.Severity,
+		UpdatedAt: r.UpdatedAt,
 	}
 
 	if err := ctrl.beforeUpdate(ctx, res, r); err != nil {

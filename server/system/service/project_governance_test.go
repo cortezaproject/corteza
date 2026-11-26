@@ -142,7 +142,7 @@ func TestProjectRuntimeEnforcement_ReferencesAreTheVersionsOwn(t *testing.T) {
 	require.NoError(t, store.CreateProjectAiSystemEntry(ctx, s, &types.ProjectAiSystemEntry{
 		ID: nextID(), ProjectAiSystemID: sys.ID, ResourceRef: agentRef, CreatedAt: time.Now(),
 	}))
-	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, AiSystemID: sys.ID, Title: "Disclosure", CreatedAt: time.Now()}
+	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, Title: "Disclosure", Meta: types.ProjectFriaScenarioMeta{AiSystemIDs: []uint64{sys.ID}}, CreatedAt: time.Now()}
 	require.NoError(t, store.CreateProjectFriaScenario(ctx, s, scn))
 	elsewhere := &types.ProjectAiSystem{ID: nextID(), ProjectID: nextID(), Handle: "other", CreatedAt: time.Now()}
 	require.NoError(t, store.CreateProjectAiSystem(ctx, s, elsewhere))

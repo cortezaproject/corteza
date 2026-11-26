@@ -1091,19 +1091,18 @@ type (
 
 	// auxProjectFriaScenario is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectFriaScenario struct {
-		ID         uint64                             `db:"id"`
-		TenantID   uint64                             `db:"tenant_id"`
-		ProjectID  uint64                             `db:"project_id"`
-		AiSystemID uint64                             `db:"ai_system_id"`
-		Title      string                             `db:"title"`
-		Severity   string                             `db:"severity"`
-		Meta       systemType.ProjectFriaScenarioMeta `db:"meta"`
-		CreatedAt  time.Time                          `db:"created_at"`
-		UpdatedAt  *time.Time                         `db:"updated_at"`
-		DeletedAt  *time.Time                         `db:"deleted_at"`
-		CreatedBy  uint64                             `db:"created_by"`
-		UpdatedBy  uint64                             `db:"updated_by"`
-		DeletedBy  uint64                             `db:"deleted_by"`
+		ID        uint64                             `db:"id"`
+		TenantID  uint64                             `db:"tenant_id"`
+		ProjectID uint64                             `db:"project_id"`
+		Title     string                             `db:"title"`
+		Severity  string                             `db:"severity"`
+		Meta      systemType.ProjectFriaScenarioMeta `db:"meta"`
+		CreatedAt time.Time                          `db:"created_at"`
+		UpdatedAt *time.Time                         `db:"updated_at"`
+		DeletedAt *time.Time                         `db:"deleted_at"`
+		CreatedBy uint64                             `db:"created_by"`
+		UpdatedBy uint64                             `db:"updated_by"`
+		DeletedBy uint64                             `db:"deleted_by"`
 	}
 
 	// auxProjectKnowledgeRegister is an auxiliary structure used for transporting to/from RDBMS store
@@ -5488,7 +5487,6 @@ func (aux *auxProjectFriaScenario) encode(res *systemType.ProjectFriaScenario) (
 	aux.ID = res.ID
 	aux.TenantID = res.TenantID
 	aux.ProjectID = res.ProjectID
-	aux.AiSystemID = res.AiSystemID
 	aux.Title = res.Title
 	aux.Severity = res.Severity
 	aux.Meta = res.Meta
@@ -5509,7 +5507,6 @@ func (aux auxProjectFriaScenario) decode() (res *systemType.ProjectFriaScenario,
 	res.ID = aux.ID
 	res.TenantID = aux.TenantID
 	res.ProjectID = aux.ProjectID
-	res.AiSystemID = aux.AiSystemID
 	res.Title = aux.Title
 	res.Severity = aux.Severity
 	res.Meta = aux.Meta
@@ -5530,7 +5527,6 @@ func (aux *auxProjectFriaScenario) scan(row scanner) error {
 		&aux.ID,
 		&aux.TenantID,
 		&aux.ProjectID,
-		&aux.AiSystemID,
 		&aux.Title,
 		&aux.Severity,
 		&aux.Meta,

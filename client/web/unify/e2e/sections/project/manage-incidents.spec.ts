@@ -80,7 +80,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     })
     const scenario = await api.system('projectFriaScenarioCreate', {
       projectID,
-      aiSystemID: system.projectAiSystemID,
+      aiSystemIDs: [system.projectAiSystemID],
       title: SCENARIO,
       severity: 'high',
     })

@@ -16,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/pkg/weburl"
@@ -1615,7 +1616,7 @@ type riskScenarioDetail struct {
 	Framework              string     `json:"framework"`
 	Kind                   string     `json:"kind"`
 	Severity               string     `json:"severity,omitempty"`
-	AiSystemID             string     `json:"aiSystemID,omitempty"`
+	AiSystemIDs            id.Uint64s `json:"aiSystemIDs"`
 	Description            string     `json:"description,omitempty"`
 	TriggerTypes           []string   `json:"triggerTypes"`
 	TriggerDescription     string     `json:"triggerDescription,omitempty"`
@@ -1637,7 +1638,7 @@ func newRiskScenarioDetail(s *sysTypes.ProjectFriaScenario) riskScenarioDetail {
 		Framework:              scenarioFramework(s),
 		Kind:                   scenarioKind(s),
 		Severity:               s.Severity,
-		AiSystemID:             optIDStr(s.AiSystemID),
+		AiSystemIDs:            scenarioSystems(s),
 		Description:            s.Meta.Description,
 		TriggerTypes:           nonNil(s.Meta.TriggerTypes),
 		TriggerDescription:     s.Meta.TriggerDescription,
@@ -1669,12 +1670,21 @@ func scenarioKind(s *sysTypes.ProjectFriaScenario) string {
 }
 
 type riskScenarioItem struct {
-	RiskScenarioID string `json:"riskScenarioID"`
-	Title          string `json:"title"`
-	Framework      string `json:"framework"`
-	Kind           string `json:"kind"`
-	Severity       string `json:"severity,omitempty"`
-	AiSystemID     string `json:"aiSystemID,omitempty"`
+	RiskScenarioID string     `json:"riskScenarioID"`
+	Title          string     `json:"title"`
+	Framework      string     `json:"framework"`
+	Kind           string     `json:"kind"`
+	Severity       string     `json:"severity,omitempty"`
+	AiSystemIDs    id.Uint64s `json:"aiSystemIDs"`
+}
+
+// scenarioSystems are the AI systems a scenario is linked to, [] for none,
+// which means every system.
+func scenarioSystems(s *sysTypes.ProjectFriaScenario) id.Uint64s {
+	if s.Meta.AiSystemIDs == nil {
+		return id.Uint64s{}
+	}
+	return s.Meta.AiSystemIDs
 }
 
 func (h *projectHandler) riskScenarioLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -1713,14 +1723,14 @@ func (h *projectHandler) riskScenarioLookup(ctx context.Context, req mcp.CallToo
 	}
 
 	items := make([]riskScenarioItem, 0, len(set))
-	for _, s := range set {
+	for _, s := range set.LinkedTo(f.AiSystemID) {
 		items = append(items, riskScenarioItem{
 			RiskScenarioID: idStr(s.ID),
 			Title:          s.Title,
 			Framework:      scenarioFramework(s),
 			Kind:           scenarioKind(s),
 			Severity:       s.Severity,
-			AiSystemID:     optIDStr(s.AiSystemID),
+			AiSystemIDs:    scenarioSystems(s),
 		})
 	}
 
@@ -1847,7 +1857,7 @@ func applyRiskScenarioArgs(s *sysTypes.ProjectFriaScenario, args map[string]any)
 	if err = setEnum(args, "severity", riskSeverities, true, &s.Severity); err != nil {
 		return
 	}
-	if err = setID(args, "aiSystemID", &s.AiSystemID); err != nil {
+	if err = setIDList(args, "aiSystemIDs", &s.Meta.AiSystemIDs); err != nil {
 		return
 	}
 	setText(args, "description", &s.Meta.Description)
@@ -2614,6 +2624,18 @@ func setID(args map[string]any, key string, dst *uint64) error {
 		return err
 	}
 	*dst = id
+	return nil
+}
+
+// setIDList overlays a list of string-encoded IDs, sent as a JSON array or
+// the JSON text of one. The list replaces what was stored; [] or "" clears it.
+func setIDList(args map[string]any, key string, dst *id.Uint64s) error {
+	var out id.Uint64s
+	present, err := decodeJSONArg(args, key, "a JSON array of ID strings", &out)
+	if err != nil || !present {
+		return err
+	}
+	*dst = out
 	return nil
 }
 

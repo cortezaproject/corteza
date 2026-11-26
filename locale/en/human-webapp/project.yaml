@@ -1295,10 +1295,15 @@ console:
       noneSelected: No components are included yet.
     scenarios:
       title: Risk scenarios for this AI system
-      intro: Harm and benefit scenarios attributed to this system. They are assessed under Govern › Risk Registry.
+      intro: Harm and benefit scenarios linked to this system, then the ones linked to no system, which apply to every system. They are assessed under Govern › Risk Registry.
       rights: 'No rights | 1 right | {count} rights'
-      empty: No scenarios attributed to this system yet.
-      saveFirst: Create the system first, then attribute scenarios to it.
+      empty: No scenarios linked to this system yet.
+      saveFirst: Create the system first, then link scenarios to it.
+      linked: Linked to this system
+      unlinked: For every AI system · not linked
+      also: 'also {names}'
+      linkHere: Link here
+      linkFailed: Could not link the scenario to this system
   dpia:
     new: New process
     search: Search processes…
@@ -2456,6 +2461,7 @@ console:
         none: None
         scenarioNote: Inherited from this rule — change it on the Rule tab.
         systemNote: Inherited from the risk scenario — it cannot be changed here.
+        several: None — the risk scenario is linked to {count} AI systems, so the request is filed without one and triage picks it
       record: The record
       recordNote: These are the canonical request fields — the same names the Manage sections use.
       allFields: 'All canonical fields ({count} more)'
@@ -3754,6 +3760,8 @@ console:
     emptyReadOnly: No scenarios under this framework on this version.
     back: All scenarios
     count: No scenarios | 1 scenario | {count} scenarios
+    systemsCount: 'No AI systems | 1 AI system | {count} AI systems'
+    systemsEvery: Every AI system
     untitled: Untitled scenario
     delete: Delete scenario
     deleteConfirm: Delete the scenario “{title}”?
@@ -3783,8 +3791,9 @@ console:
     fields:
       title: Scenario title
       description: Scenario description
-      aiSystem: AI system
-      aiSystemNone: Not attributed to a system
+      aiSystems: AI systems
+      aiSystemsNone: Tick none to keep it for every AI system, current and future.
+      aiSystemsEmpty: This project has no AI systems yet, so the scenario is kept for every AI system it records later.
       severity:
         harm: Potential severity
         benefit: Potential magnitude

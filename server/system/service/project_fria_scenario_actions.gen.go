@@ -595,6 +595,39 @@ func ProjectFriaScenarioErrUnknownFramework(mm ...*projectFriaScenarioActionProp
 	return e
 }
 
+// ProjectFriaScenarioErrUnknownAiSystem returns "system:project-fria-scenario.unknownAiSystem" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectFriaScenarioErrUnknownAiSystem(mm ...*projectFriaScenarioActionProps) *errors.Error {
+	var p = &projectFriaScenarioActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("AI system does not exist in this project", nil),
+
+		errors.Meta("type", "unknownAiSystem"),
+		errors.Meta("resource", "system:project-fria-scenario"),
+
+		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-fria-scenario.errors.unknownAiSystem"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectFriaScenarioErrStaleData returns "system:project-fria-scenario.staleData" as *errors.Error
 //
 // This function is auto-generated.

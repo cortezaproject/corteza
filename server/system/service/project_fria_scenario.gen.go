@@ -158,7 +158,6 @@ func (svc *projectFriaScenario) Update(ctx context.Context, upd *types.ProjectFr
 		if err = svc.beforeUpdate(ctx, upd, res); err != nil {
 			return err
 		}
-		res.AiSystemID = upd.AiSystemID
 		res.Title = upd.Title
 		res.Severity = upd.Severity
 		res.UpdatedBy = upd.UpdatedBy

@@ -2547,8 +2547,6 @@ func (r *ProjectFriaScenario) GetValue(name string, pos uint) (any, error) {
 	}
 
 	switch name {
-	case "aiSystemID", "AiSystemID":
-		return r.AiSystemID, nil
 	case "createdAt", "CreatedAt":
 		return r.CreatedAt, nil
 	case "createdBy", "CreatedBy":
@@ -2582,8 +2580,6 @@ func (r *ProjectFriaScenario) SetValue(name string, pos uint, value any) (err er
 	}
 
 	switch name {
-	case "aiSystemID", "AiSystemID":
-		return cast2.Uint64(value, &r.AiSystemID)
 	case "createdAt", "CreatedAt":
 		return cast2.Time(value, &r.CreatedAt)
 	case "createdBy", "CreatedBy":

@@ -4187,7 +4187,7 @@ Create a risk scenario in a draft project. Every scenario sits under a framework
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `title` | string | Yes | Short statement of the scenario. |
-| `aiSystemID` | string |  | ID of the project AI system the scenario concerns, as a string, when one exists. |
+| `aiSystemIDs` | string |  | The project AI systems the scenario is considered against, as ID strings. None means every system, current and future. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the icon is then drawn bare, with no tile behind it. |
 | `description` | string |  | What happens, to whom, and how. Markdown, shown formatted. |
 | `framework` | string |  | Handle of the framework the scenario is written under: "rights" — the built-in fundamental-rights framework (EU Charter; the FRIA taxonomy) — or the handle of one of this project's custom frameworks from system_project_risk_framework_lookup. A handle, never a name or an ID; an unknown handle is refused. Defaults to "rights". |
@@ -4223,7 +4223,7 @@ Look up a project's risk scenarios — what the application could do to people (
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
-| `aiSystemID` | string |  | List filter: only scenarios linked to this AI system, ID as a string. |
+| `aiSystemID` | string |  | List filter: only scenarios linked to this AI system, ID as a string; scenarios linked to none, which apply to every system, are left out. |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `query` | string |  | List filter: matches the title. |
@@ -4240,7 +4240,7 @@ Change a risk scenario of a draft project. Only the arguments you send change; e
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `riskScenarioID` | string | Yes | Risk scenario ID as a string. |
-| `aiSystemID` | string |  | AI system ID as a string. Empty unlinks it. |
+| `aiSystemIDs` | string |  | The project AI systems the scenario is considered against, as ID strings. None means every system, current and future. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the icon is then drawn bare, with no tile behind it. |
 | `description` | string |  | What happens, to whom, and how. Markdown, shown formatted. Empty clears it. |
 | `framework` | string |  | Handle of the framework the scenario is written under: "rights" — the built-in fundamental-rights framework (EU Charter; the FRIA taxonomy) — or the handle of one of this project's custom frameworks from system_project_risk_framework_lookup. A handle, never a name or an ID; an unknown handle is refused. |

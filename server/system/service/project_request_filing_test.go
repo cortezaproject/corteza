@@ -73,7 +73,7 @@ func TestProjectRequest_FiledByARule(t *testing.T) {
 
 	sys := &types.ProjectAiSystem{ID: nextID(), ProjectID: rev.ID, CreatedAt: time.Now()}
 	require.NoError(t, store.CreateProjectAiSystem(ctx, s, sys))
-	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, AiSystemID: sys.ID, Title: "Unfair refusals", CreatedAt: time.Now()}
+	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, Title: "Unfair refusals", Meta: types.ProjectFriaScenarioMeta{AiSystemIDs: []uint64{sys.ID}}, CreatedAt: time.Now()}
 	require.NoError(t, store.CreateProjectFriaScenario(ctx, s, scn))
 
 	id := func(v uint64) string { return strconv.FormatUint(v, 10) }

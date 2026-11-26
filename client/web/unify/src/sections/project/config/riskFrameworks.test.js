@@ -110,11 +110,11 @@ describe('scenarios', () => {
   it('round-trips every field and names its framework and kind', () => {
     const s = scenarioFromApi({
       projectFriaScenarioID: '2',
-      aiSystemID: '9',
       title: 'Habitat scored low',
       severity: 'high',
       updatedAt: 'U',
       meta: {
+        aiSystemIDs: ['9', '12'],
         kind: 'benefit',
         framework: 'biodiversity',
         triggerTypes: ['Weekly detection'],
@@ -123,7 +123,7 @@ describe('scenarios', () => {
       },
     })
     expect(scenarioPayload(s)).toMatchObject({
-      aiSystemID: '9',
+      aiSystemIDs: ['9', '12'],
       title: 'Habitat scored low',
       severity: 'high',
       kind: 'benefit',

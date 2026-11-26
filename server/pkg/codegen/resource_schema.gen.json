@@ -1160,7 +1160,6 @@
   "projectFriaScenarioID": "uint64",
   "tenantID": "uint64",
   "projectID": "uint64",
-  "aiSystemID": "uint64",
   "title": "string",
   "severity": "string",
   "meta": {
@@ -1173,6 +1172,7 @@
   "rights": "string",
   "harmVectors": "string",
   "harmVectorsDescription": "string",
+  "aiSystemIDs": "id.Uint64s",
   "framework": "string",
   "kind": "string",
   "icon": "string",
