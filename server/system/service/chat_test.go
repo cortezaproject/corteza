@@ -201,12 +201,20 @@ func TestChat_PrivateConversationIsItsPeoples(t *testing.T) {
 		require.Equal(t, room.ID, again.ID)
 	})
 
-	t.Run("it needs two to eight people who can sign in", func(t *testing.T) {
-		_, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", nil, "", "")
-		require.Error(t, err)
-		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{ana}, "", "")
-		require.Error(t, err)
-		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{nextID()}, "", "")
+	t.Run("one person alone has one conversation of their own", func(t *testing.T) {
+		alone, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", nil, "", "")
+		require.NoError(t, err)
+		require.NotEqual(t, room.ID, alone.ID)
+		require.Len(t, alone.Members, 1)
+		require.Equal(t, ana, alone.Members[0].UserID)
+
+		again, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{ana}, "", "")
+		require.NoError(t, err)
+		require.Equal(t, alone.ID, again.ID)
+	})
+
+	t.Run("it takes only people who can sign in", func(t *testing.T) {
+		_, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{nextID()}, "", "")
 		require.Error(t, err)
 	})
 }

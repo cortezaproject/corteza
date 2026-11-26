@@ -71,7 +71,7 @@ func (h *chatHandler) register() {
 			),
 			mcp.WithString("kind", mcp.Required(), mcp.Description("room (named, people can be added later) or direct (a private conversation).")),
 			mcp.WithString("name", mcp.Description("The room's name; required for a room, not taken by a private conversation.")),
-			mcp.WithString("people", mcp.Description("The people to start it with besides the caller, as a JSON array or a comma-separated list; each "+chatPersonDoc+" At least one for a private conversation.")),
+			mcp.WithString("people", mcp.Description("The people to start it with besides the caller, as a JSON array or a comma-separated list; each "+chatPersonDoc+" None for a private conversation with only the caller.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

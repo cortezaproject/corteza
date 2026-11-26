@@ -15,6 +15,7 @@ assistant:
 button: 'Messaging | Messaging, {count} unread message | Messaging, {count} unread messages'
 details:
   add: Add a person
+  addPeople: Add people
   assistant:
     agent: Assistant that answers here
     agentHelp: Who answers when someone tags {'@'}Human in this room. You can pick among the assistants you may run.
@@ -112,7 +113,7 @@ list:
   empty: You are not in any conversation yet. Start one with New conversation.
   emptyNoStart: You are not in any conversation yet. When someone adds you to one, it shows here.
   hide: Hide the list of conversations
-  onlyYou: Only you
+  you: '{name} (you)'
   private: Private
   rooms: Rooms
   show: Show the list of conversations
@@ -133,8 +134,10 @@ new:
   action: New conversation
   create: Start conversation
   direct: Private conversation
-  directHelp: A private conversation is between you and up to {max} other people, and nobody can be added to it later.
+  directHelp: A private conversation is between you and up to {max} other people. Pick nobody for a conversation with only you. Its people never change, so adding someone starts a new conversation.
   failed: The conversation could not be started. Try again.
+  fromHelp: Starts a new private conversation with these people. The one with {name} stays as it is.
+  fromSelfHelp: Starts a new private conversation with these people. Your conversation with only you stays as it is.
   name: Room name
   people: People
   peoplePlaceholder: Search for a person

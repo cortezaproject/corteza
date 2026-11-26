@@ -6205,7 +6205,7 @@ Start a Messaging room the caller owns, or a private conversation between the ca
 | --- | --- | --- | --- |
 | `kind` | string | Yes | room (named, people can be added later) or direct (a private conversation). |
 | `name` | string |  | The room's name; required for a room, not taken by a private conversation. |
-| `people` | string |  | The people to start it with besides the caller, as a JSON array or a comma-separated list; each A person: user ID, handle or email. At least one for a private conversation. |
+| `people` | string |  | The people to start it with besides the caller, as a JSON array or a comma-separated list; each A person: user ID, handle or email. None for a private conversation with only the caller. |
 
 ### `system_chat_room_lookup` {#system\_chat\_room\_lookup}
 

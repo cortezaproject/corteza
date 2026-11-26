@@ -1475,7 +1475,7 @@ func ChatErrInvalidPeople(mm ...*chatActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("a private conversation holds between 2 and 8 people, yourself included", nil),
+		p.Format("a private conversation holds between 1 and 8 people, yourself included", nil),
 
 		errors.Meta("type", "invalidPeople"),
 		errors.Meta("resource", "system:chat-room"),

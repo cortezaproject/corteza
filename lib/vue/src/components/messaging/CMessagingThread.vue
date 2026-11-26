@@ -763,6 +763,7 @@ import {
   quoteExcerpt,
   readReceipts,
   readTimes,
+  ownName,
   roomTitle,
   textToHTML,
 } from './rooms'
@@ -815,6 +816,12 @@ const $Auth = inject<any>('$Auth', null)
 const $Settings = inject<any>('$Settings', null)
 const $SystemAPI = inject<any>('$SystemAPI', null)
 const me = computed(() => String($Auth?.user?.userID || ''))
+// The reader's conversation with only themselves, by their name.
+const ownTitle = computed(() =>
+  t('messaging.list.you', {
+    name: ownName(me.value, users.findByID, $Auth?.user) || t('messaging.you'),
+  }),
+)
 
 const room = computed(() => (props.roomID ? chat.findRoom(props.roomID) : undefined))
 // What the person's access lets them do here, as the room was sent; a room
@@ -828,7 +835,7 @@ const direct = computed(() => isDirect(room.value))
 const th = computed(() => (props.roomID ? chat.threads[props.roomID] : undefined))
 const title = computed(
   () =>
-    roomTitle(room.value, me.value, users.findByID, t('messaging.list.onlyYou'), locale.value) ||
+    roomTitle(room.value, me.value, users.findByID, ownTitle.value, locale.value) ||
     t('messaging.list.unnamed'),
 )
 

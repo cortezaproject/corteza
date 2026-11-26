@@ -150,6 +150,19 @@
            people and removes members, an owner gives roles and removes
            anyone -->
       <div v-else-if="page === 'people'" class="flex flex-col gap-3 p-3">
+        <!-- A private conversation keeps its people: Add people starts a new
+             one with them and whoever is added -->
+        <Button
+          v-if="direct && starts.direct.value"
+          :label="t('messaging.details.addPeople')"
+          icon="pi pi-plus"
+          severity="primary"
+          variant="outlined"
+          size="small"
+          class="self-start"
+          data-testid="messaging-direct-add"
+          @click="startOpen = true"
+        />
         <CFormGroup v-if="room.canManageMembers" :label="t('messaging.details.add')">
           <CInputUser
             :model-value="null"
@@ -365,6 +378,13 @@
         />
       </template>
     </CDialog>
+
+    <CMessagingNewDialog
+      v-if="startOpen && room"
+      v-model:visible="startOpen"
+      :from="{ roomID: String(room.roomID), title }"
+      :people="startPeople"
+    />
   </section>
 </template>
 
@@ -381,9 +401,11 @@ import CInputToggleCard from '../input/CInputToggleCard.vue'
 import CPill from '../chip/CPill.vue'
 import CInputUser from '../input/CInputUser.vue'
 import CItemTileInput from '../input/CItemTileInput.vue'
+import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
-import { isDirect } from './rooms'
+import { isDirect, otherMemberIDs } from './rooms'
+import { useMessagingStarts } from './starts'
 
 // A conversation's details as a panel: what it is and a row for each of its
 // pages — the people in it, the assistant that answers @Human in it, a room's
@@ -422,6 +444,17 @@ const me = computed(() => String($Auth?.user?.userID || ''))
 
 const room = computed(() => (props.roomID ? chat.findRoom(props.roomID) : undefined))
 const direct = computed(() => isDirect(room.value))
+
+// Starting a new private conversation from this one, with its other people
+// who can still be reached.
+const starts = useMessagingStarts()
+const startOpen = ref(false)
+const startPeople = computed(() => {
+  const gone = new Set(
+    (room.value?.members || []).filter((m: any) => m.inactive).map((m: any) => String(m.userID)),
+  )
+  return otherMemberIDs(room.value, me.value).filter(id => !gone.has(id))
+})
 
 // A role's pill: an owner in the primary hue, a moderator in violet.
 const ROLE_TONES: Record<string, string> = { owner: 'info', moderator: 'violet' }

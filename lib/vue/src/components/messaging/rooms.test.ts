@@ -11,6 +11,7 @@ import {
   quoteExcerpt,
   readReceipts,
   readTimes,
+  ownName,
   roomTitle,
   textToHTML,
 } from './rooms'
@@ -41,10 +42,18 @@ describe('roomTitle', () => {
     expect(roomTitle(gone, '1', find, 'Only you')).toBe('Bor Novak')
   })
 
-  it('says so when nobody else is left in a private conversation', () => {
-    expect(roomTitle({ kind: 'direct', members: members('1') }, '1', find, 'Only you')).toBe(
-      'Only you',
-    )
+  it("calls the reader's conversation with only themselves by its given name", () => {
+    expect(
+      roomTitle({ kind: 'direct', members: members('2') }, '2', find, 'Maja Kovač (you)'),
+    ).toBe('Maja Kovač (you)')
+  })
+})
+
+describe('ownName', () => {
+  it('names the reader from the people read, else from their account', () => {
+    expect(ownName('2', find)).toBe('Maja Kovač')
+    expect(ownName('9', find, { userID: '9', name: 'Ana Horvat' })).toBe('Ana Horvat')
+    expect(ownName('9', find)).toBe('')
   })
 })
 

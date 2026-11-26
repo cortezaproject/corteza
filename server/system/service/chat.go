@@ -152,8 +152,9 @@ func (svc *chat) Unread(ctx context.Context) (int, error) {
 }
 
 // CreateRoom starts a room the caller owns, or a private conversation between
-// the caller and userIDs. A private conversation between the same people
-// exists once: asking for it again returns it. Only a room takes an icon and
+// the caller and userIDs, or the caller alone with none. A private
+// conversation between the same people exists once: asking for it again
+// returns it. Only a room takes an icon and
 // a colour, both optional.
 func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []uint64, icon, color string) (res *types.ChatRoomView, err error) {
 	var (
@@ -198,7 +199,7 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 			if icon != "" || color != "" {
 				return ChatErrDirectHasNoTile()
 			}
-			if len(people) < 2 || len(people) > types.ChatDirectMaxMembers {
+			if len(people) < 1 || len(people) > types.ChatDirectMaxMembers {
 				return ChatErrInvalidPeople()
 			}
 			r.DirectKey = chatDirectKey(people)

@@ -117,3 +117,77 @@ test.describe.serial('messaging room details', () => {
     expect(await gap(drawer)).toBeLessThan(40)
   })
 })
+
+// A private conversation keeps its people. Started with nobody picked it is
+// the person's own, named after them with "(you)"; Add people on a private
+// conversation's People page starts a new one with its people and whoever is
+// added, and the first stays as it was.
+test.describe.serial('messaging private conversations', () => {
+  const PASSWORD = 'E2e-Strong-Passw0rd!'
+  const BO = { name: `Bo ${STAMP}`, email: `e2e-msgsolo-bo-${STAMP}@local.dev` }
+  const CENE = { name: `Cene ${STAMP}`, email: `e2e-msgsolo-cene-${STAMP}@local.dev` }
+  const userIDs: string[] = []
+
+  test.beforeEach(({ page }) => closeToastsInTheWay(page))
+
+  test.beforeAll(async ({ api }) => {
+    for (const person of [BO, CENE]) {
+      const user = await api.system('userCreate', { ...person, userGroupID: '0' })
+      await api.system('userSetPassword', { userID: user.userID, password: PASSWORD })
+      userIDs.push(user.userID)
+    }
+  })
+
+  test.afterAll(async ({ api }) => {
+    for (const userID of userIDs) await api.system('userDelete', { userID }).catch(() => {})
+  })
+
+  test('starts with nobody picked as your own conversation', async ({ page }) => {
+    await page.goto('/messaging')
+    await page.getByRole('button', { name: 'New conversation' }).first().click()
+    const dialog = page.locator('[data-testid="messaging-new-dialog"]')
+    await expect(dialog).toBeVisible()
+    await dialog.locator('[data-test-id="messaging-new-kind-direct"]').click()
+    await page.locator('[data-testid="messaging-new-create"]').click()
+    await expect(dialog).toHaveCount(0)
+
+    await expect(page).toHaveURL(/\/messaging\/\d+/)
+    await expect(page.locator('[data-testid="messaging-thread-title"]')).toHaveText(/\(you\)$/)
+    await expect(page.locator('[aria-current="true"]', { hasText: '(you)' })).toBeVisible()
+  })
+
+  test('Add people starts a new private conversation and keeps the first', async ({
+    page,
+    api,
+  }) => {
+    const first = await api.system('chatRoomCreate', { kind: 'direct', userID: [userIDs[0]] })
+    await page.goto(`/messaging/${first.roomID}`)
+    await page.getByRole('button', { name: 'Conversation details' }).click()
+    const panel = page.locator('[data-testid="messaging-room-panel"]')
+    await panel.locator('[data-testid="messaging-room-row-people"]').click()
+    await panel.locator('[data-testid="messaging-direct-add"]').click()
+
+    const dialog = page.locator('[data-testid="messaging-new-dialog"]')
+    await expect(dialog).toContainText(BO.name)
+    await expect(dialog).toContainText(`The one with ${BO.name} stays as it is.`)
+    await expect(page.locator('[data-test-id^="messaging-new-kind"]')).toHaveCount(0)
+
+    await dialog.locator('[data-testid="messaging-new-people"]').click()
+    await page.locator('.p-multiselect-filter').fill(CENE.name)
+    await page.getByRole('option', { name: CENE.name }).click()
+    await page.getByRole('dialog').getByText('New conversation').click()
+    await expect(page.locator('.p-multiselect-overlay')).toHaveCount(0)
+    await page.locator('[data-testid="messaging-new-create"]').click()
+    await expect(dialog).toHaveCount(0)
+
+    await expect(page).not.toHaveURL(new RegExp(`/messaging/${first.roomID}$`))
+    const second = page.url().split('/').pop()!
+    const room = await api.system('chatRoomRead', { roomID: second })
+    expect(room.kind).toBe('direct')
+    expect(room.members.map((m: any) => m.userID).sort()).toEqual(
+      [...userIDs, room.createdBy].sort(),
+    )
+    const kept = await api.system('chatRoomRead', { roomID: first.roomID })
+    expect(kept.members).toHaveLength(2)
+  })
+})

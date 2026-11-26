@@ -9,7 +9,7 @@ errors:
   invalidKind: A conversation is either a room or a private conversation.
   notAllowedToCreateRoom: Your access does not include creating rooms.
   notAllowedToStartDirect: Your access does not include starting private conversations.
-  invalidPeople: A private conversation holds between 2 and 8 people, yourself included.
+  invalidPeople: A private conversation holds between 1 and 8 people, yourself included.
   unknownPerson: One of these people doesn't exist or can't sign in.
   privateIsFixed: The people in a private conversation can't be changed. Start a new conversation instead.
   messageEmpty: A message needs some text or a file.

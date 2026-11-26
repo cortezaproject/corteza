@@ -34,8 +34,14 @@ export function inactiveName(room: any, userID: string): string {
   return m?.inactive ? String(m.name || '') : ''
 }
 
+// The reader's own name, from the people read, else from their account.
+export function ownName(me: string, findUser: FindUser, account?: any): string {
+  return userDisplayName(findUser(me)) || userDisplayName(account) || ''
+}
+
 // What a conversation is called: a room by its name, a private conversation
-// by the people in it other than the reader.
+// by the people in it other than the reader. The reader's conversation with
+// only themselves is `alone`.
 export function roomTitle(
   room: any,
   me: string,

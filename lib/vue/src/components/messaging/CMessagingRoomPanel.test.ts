@@ -283,6 +283,42 @@ describe('CMessagingRoomPanel', () => {
     expect(dialog().props('visible')).toBe(false)
   })
 
+  // TL;DR: a private conversation's People page starts a new private
+  // conversation with its people; the one it started from stays as it is.
+  // Example: in the conversation with Luka, Add people opens New conversation
+  // with Luka picked and no kind switch; Start asks for a private one with
+  // Luka. A room's People page has no such button.
+  it("starts a new private conversation from a private conversation's people", async () => {
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '11', title: 'Luka' }))
+    await settle()
+    const chat = useChatStore()
+    const createRoom = vi
+      .spyOn(chat, 'createRoom')
+      .mockResolvedValue({ roomID: '12', kind: 'direct', members: [] } as any)
+    await w.find('[data-testid="messaging-room-row-people"]').trigger('click')
+    await settle()
+    expect(w.findComponent({ name: 'CMessagingNewDialog' }).exists()).toBe(false)
+
+    await w.find('[data-testid="messaging-direct-add"]').trigger('click')
+    await settle()
+    const dialog = w.findComponent({ name: 'CMessagingNewDialog' })
+    expect(dialog.props('from')).toEqual({ roomID: '11', title: 'Luka' })
+    expect(dialog.props('people')).toEqual(['3'])
+    expect(document.querySelector('[data-test-id^="messaging-new-kind"]')).toBeNull()
+    expect(document.body.textContent).toContain('messaging.new.fromHelp')
+    ;(document.querySelector('[data-testid="messaging-new-create"]') as HTMLElement).click()
+    await settle()
+    expect(createRoom).toHaveBeenCalledWith('direct', '', ['3'], '', '')
+    expect(chat.activeRoomID).toBe('12')
+    expect(chat.findRoom('11')?.members).toHaveLength(2)
+
+    const room = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
+    await settle()
+    await room.find('[data-testid="messaging-room-row-people"]').trigger('click')
+    await settle()
+    expect(room.find('[data-testid="messaging-direct-add"]').exists()).toBe(false)
+  })
+
   // TL;DR: a row opens its page in the panel, and the arrow leads back.
   // Example: People lists the three members; back shows the summary again.
   it('opens a page in the panel and leads back to the summary', async () => {

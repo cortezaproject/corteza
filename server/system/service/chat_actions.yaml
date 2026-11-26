@@ -196,7 +196,7 @@ errors:
     severity: warning
 
   - error: invalidPeople
-    message: "a private conversation holds between 2 and 8 people, yourself included"
+    message: "a private conversation holds between 1 and 8 people, yourself included"
     severity: warning
 
   - error: unknownPerson

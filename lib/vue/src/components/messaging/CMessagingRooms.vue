@@ -180,7 +180,7 @@ import CCount from '../chip/CCount.vue'
 import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
-import { isDirect, roomTitle } from './rooms'
+import { isDirect, ownName, roomTitle } from './rooms'
 import { useMessagingStarts } from './starts'
 
 // The rooms and private conversations the person is in, most recently written
@@ -219,6 +219,12 @@ const mentionedRooms = computed(
 )
 const $Auth = inject<any>('$Auth', null)
 const me = computed(() => String($Auth?.user?.userID || ''))
+// The reader's conversation with only themselves, by their name.
+const ownTitle = computed(() =>
+  t('messaging.list.you', {
+    name: ownName(me.value, users.findByID, $Auth?.user) || t('messaging.you'),
+  }),
+)
 
 // A row's two menus share one popup: ⋯ (and a right click) for what else
 // the room offers, the bell for how loudly it reaches the person. An item the
@@ -340,7 +346,7 @@ function rowOf(room: any) {
     // drawn by its tile: a room's icon or initials, a conversation's people
     room,
     title:
-      roomTitle(room, me.value, users.findByID, t('messaging.list.onlyYou'), locale.value) ||
+      roomTitle(room, me.value, users.findByID, ownTitle.value, locale.value) ||
       t('messaging.list.unnamed'),
     unread: room.unread || 0,
     muted: room.notify === 'muted',
