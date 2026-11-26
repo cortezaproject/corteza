@@ -53,6 +53,14 @@ describe('Agent offer', () => {
     )
   })
 
+  it('keeps what keeps it from running, and starts with nothing', () => {
+    const problems = [{ code: 'model_unavailable', provider: 'Mistral AI', model: 'm-1' }]
+    const a = new Agent({ problems } as any)
+    expect(a.problems).to.deep.equal(problems)
+    expect(a.problems[0]).to.not.equal(problems[0])
+    expect(new Agent().problems).to.deep.equal([])
+  })
+
   it('reads whether the person may run it', () => {
     expect(new Agent({ canRunAgent: true } as any).canRunAgent).to.equal(true)
     expect(new Agent().canRunAgent).to.equal(false)

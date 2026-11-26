@@ -77,9 +77,19 @@
       </template>
 
       <template #body-status="{ data }">
-        <CPill :tone="data.status === 'active' ? 'positive' : 'neutral'">
-          {{ statusLabel(data.status) }}
-        </CPill>
+        <div class="flex flex-col items-start gap-1">
+          <CPill :tone="data.status === 'active' ? 'positive' : 'neutral'">
+            {{ statusLabel(data.status) }}
+          </CPill>
+          <CPill
+            v-if="data.problems?.length"
+            tone="attention"
+            icon="pi pi-exclamation-triangle"
+            data-testid="agent-cannot-run"
+          >
+            {{ $t('agent.list.cannotRun') }}
+          </CPill>
+        </div>
       </template>
 
       <template #body-changedAt="{ data }">

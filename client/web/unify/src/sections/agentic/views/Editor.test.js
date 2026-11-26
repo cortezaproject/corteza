@@ -30,7 +30,7 @@ vi.mock('vue-router', () => ({
 
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
-  useI18n: () => ({ t: k => k }),
+  useI18n: () => ({ t: k => k, te: () => true }),
 }))
 
 // The draft the editor guards, and the guard itself, so a test can read both.
@@ -387,6 +387,39 @@ describe('Agent editor rail', () => {
     const at = html.indexOf('agent.editor.builtIn')
     expect(at).toBeGreaterThan(-1)
     expect(at).toBeLessThan(html.indexOf('data-editor-sections'))
+  })
+
+  it('says above the editor why the agent cannot run, and marks the sections that fix it', async () => {
+    const w = await mountEditor({
+      agent: agentRecord({
+        problems: [
+          { code: 'model_unavailable', provider: 'Mistral AI', model: 'm-1' },
+          { code: 'namespace_gone', namespaceID: '8' },
+        ],
+      }),
+    })
+    const notice = w.find('[data-testid="agent-problems"]')
+    expect(notice.exists()).toBe(true)
+    expect(w.html().indexOf('data-testid="agent-problems"')).toBeLessThan(
+      w.html().indexOf('data-editor-sections'),
+    )
+    expect(notice.find('[data-testid="agent-problem-model_unavailable"]').text()).toContain(
+      'agent.editor.problems.codes.model_unavailable',
+    )
+    expect(notice.find('[data-testid="agent-problem-fix-execution"]').exists()).toBe(true)
+    expect(notice.find('[data-testid="agent-problem-fix-access"]').exists()).toBe(true)
+
+    const marked = w
+      .findAll('[data-editor-sections-item]')
+      .filter(b => b.find('[data-editor-sections-attention]').exists())
+      .map(b => b.attributes('data-editor-sections-item'))
+    expect(marked.sort()).toEqual(['access', 'execution'])
+  })
+
+  it('says nothing and marks nothing for an agent that can run', async () => {
+    const w = await mountEditor()
+    expect(w.find('[data-testid="agent-problems"]').exists()).toBe(false)
+    expect(w.find('[data-editor-sections-attention]').exists()).toBe(false)
   })
 
   it('keeps the name and the Active switch in the General card, not the header', async () => {

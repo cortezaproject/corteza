@@ -88,6 +88,15 @@ interface AgentAccessTool {
   }
 }
 
+// One thing that keeps an agent from running, as the server reads it: code
+// says what, and provider, model or namespaceID what it is about.
+export interface AgentProblem {
+  code: string
+  provider?: string
+  model?: string
+  namespaceID?: string
+}
+
 interface AgentAccess {
   tools: AgentAccessTool[]
   // The agent's own scope. It bounds every tool however that tool was granted,
@@ -156,6 +165,9 @@ export class Agent {
   public canUpdateAgent = false
   public canDeleteAgent = false
 
+  // What keeps the agent from running; read only, never saved.
+  public problems: AgentProblem[] = []
+
   constructor(o?: PartialAgent) {
     this.apply(o)
   }
@@ -166,6 +178,10 @@ export class Agent {
     Apply(this, o, String, 'handle', 'status')
     Apply(this, o, Number, 'revision')
     Apply(this, o, Boolean, 'canGrant', 'canRunAgent', 'canUpdateAgent', 'canDeleteAgent')
+
+    if (IsOf(o, 'problems')) {
+      this.problems = Array.isArray(o.problems) ? o.problems.map(p => ({ ...p })) : []
+    }
 
     if (IsOf(o, 'labels')) {
       this.labels = { ...o.labels }

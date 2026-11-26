@@ -179,6 +179,18 @@ editor:
       label: Ground answers in tool results
     help: Instructions {'@'}Human adds to the prompt of every agent. Each is on unless you turn it off here. Like the rules above, they are instructions to the model, not enforcement.
     label: Platform rules
+  problems:
+    title: This agent can't run.
+    intro: Every chat with it ends in an error until this is fixed.
+    codes:
+      provider_missing: It names no LLM provider.
+      provider_gone: Its LLM provider {provider} was deleted.
+      provider_unauthorized: Its LLM provider {provider} refuses the stored API key.
+      model_unavailable: Its model {model} is not offered by {provider} any more.
+      namespace_gone: Its tools reach a namespace that was deleted (ID {namespaceID}).
+    fix:
+      access: Tools & access
+      execution: Model & limits
   provider:
     add: Add a provider
     help: The LLM provider to use for this agent
@@ -402,6 +414,7 @@ list:
   create: Create agent
   delete: Are you sure you want to delete this agent?
   description: AI agents people can chat with right inside {'@'}Human, from the ones built in to the ones you create.
+  cannotRun: Can't run
   searchPlaceholder: Search for agents
   status:
     active: Active

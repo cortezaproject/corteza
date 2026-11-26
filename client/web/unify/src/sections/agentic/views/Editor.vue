@@ -21,10 +21,31 @@
   >
     <!-- In the page's own gutters, so it lines up with the cards below -->
     <div
-      v-if="!canEdit || isSystem"
+      v-if="!canEdit || isSystem || problems.length"
       class="shrink-0 flex flex-col gap-2 px-4 md:ps-6 pt-4"
       data-testid="agent-editor-notices"
     >
+      <CNotice v-if="problems.length" tone="attention" class="!my-0" data-testid="agent-problems">
+        <span class="font-semibold">{{ $t('agent.editor.problems.title') }}</span>
+        {{ $t('agent.editor.problems.intro') }}
+        <ul class="m-0 mt-1 ps-4 list-disc flex flex-col gap-0.5">
+          <li
+            v-for="(problem, index) in problems"
+            :key="index"
+            :data-testid="`agent-problem-${problem.code}`"
+          >
+            {{ problemText(problem) }}
+            <a
+              href="#"
+              class="underline text-primary"
+              :data-testid="`agent-problem-fix-${sectionOfProblem(problem)}`"
+              @click.prevent="goToSection(sectionOfProblem(problem))"
+            >
+              {{ $t(`agent.editor.problems.fix.${sectionOfProblem(problem)}`) }}
+            </a>
+          </li>
+        </ul>
+      </CNotice>
       <CNotice v-if="!canEdit" tone="attention" class="!my-0">
         {{ $t('general.editor.readOnly') }}
       </CNotice>
@@ -36,6 +57,7 @@
     <div class="flex-1 flex flex-row min-h-0 overflow-hidden">
       <CViewContainer width="sections" class="flex-1 flex flex-col min-h-0">
         <CEditorSections
+          ref="sectionsRef"
           v-model:view="activeView"
           fill
           :aside="showChat ? chatWidth + 8 : 0"
@@ -263,6 +285,7 @@
           <CEditorSection
             id="access"
             icon="pi pi-shield"
+            :attention="problemSections.has('access')"
             :group="$t('agent.editor.groups.build')"
             :title="$t('agent.editor.panels.access')"
             :description="$t('agent.editor.panels.accessDescription')"
@@ -458,6 +481,7 @@
           <CEditorSection
             id="execution"
             resource="system:llm-provider"
+            :attention="problemSections.has('execution')"
             :group="$t('agent.editor.groups.run')"
             :title="$t('agent.editor.panels.execution')"
             :description="$t('agent.editor.panels.executionDescription')"
@@ -1102,7 +1126,7 @@ const newProviderHref = computed(() => router.resolve({ name: 'system.llmProvide
 // How many providers the provider field can offer; null until it has asked.
 const providerCount = ref(null)
 const goBack = useHistoryBack()
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
@@ -1137,6 +1161,33 @@ const { capture, markSaved } = useDraftGuard({
 })
 // The open rail view; null shows the config sections
 const activeView = ref(null)
+const sectionsRef = ref(null)
+
+// What keeps the agent from running, as the server read it on load or save,
+// and the section each is fixed in.
+const problems = computed(() => agent.value?.problems || [])
+const problemSections = computed(() => new Set(problems.value.map(sectionOfProblem)))
+
+function sectionOfProblem(problem) {
+  return problem.code === 'namespace_gone' ? 'access' : 'execution'
+}
+
+function problemText(problem) {
+  const key = `agent.editor.problems.codes.${problem.code}`
+  return te(key)
+    ? t(key, {
+        provider: problem.provider || '',
+        model: problem.model || '',
+        namespaceID: problem.namespaceID || '',
+      })
+    : problem.code
+}
+
+// goToSection leaves any rail view open and scrolls to the section.
+function goToSection(id) {
+  activeView.value = null
+  nextTick(() => sectionsRef.value?.jump(id))
+}
 const views = computed(() => [
   {
     id: 'exec',

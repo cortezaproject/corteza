@@ -99,6 +99,17 @@ describe('agent list columns', () => {
 })
 
 describe('agent list status', () => {
+  it("adds Can't run under the status of an agent with problems, and only there", () => {
+    const wrapper = mountHome([
+      { status: 'active', problems: [{ code: 'provider_missing' }] },
+      { status: 'active' },
+    ])
+    const cells = wrapper.findAll('[data-test="status"]')
+    expect(cells[0].find('[data-testid="agent-cannot-run"]').exists()).toBe(true)
+    expect(cells[0].find('[data-testid="agent-cannot-run"]').text()).toBe('agent.list.cannotRun')
+    expect(cells[1].find('[data-testid="agent-cannot-run"]').exists()).toBe(false)
+  })
+
   it('names a known status and shows any other as stored, never as a raw key', () => {
     const wrapper = mountHome([{ status: 'active' }, {}, { status: 'draft' }])
     expect(wrapper.findAll('[data-test="status"]').map(s => s.text())).toEqual([
