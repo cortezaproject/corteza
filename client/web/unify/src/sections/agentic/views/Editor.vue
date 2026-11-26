@@ -6,6 +6,13 @@
       <span>
         {{ agent?.meta?.short || agent?.handle || $t('agent.editor.titleEdit') }}
       </span>
+      <CTypeChip
+        v-if="isSystem"
+        brand
+        icon="pi pi-verified"
+        :label="$t('agent.list.builtIn')"
+        data-testid="agent-builtin"
+      />
     </template>
   </Teleport>
 

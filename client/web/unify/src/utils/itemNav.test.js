@@ -29,6 +29,12 @@ describe('itemTile', () => {
 })
 
 describe('itemRow', () => {
+  it('carries a brand chip only when given one', () => {
+    const brand = { label: 'By @Human', icon: 'pi pi-verified' }
+    expect(itemRow({ key: '1', label: 'A', brand }).brand).toEqual(brand)
+    expect('brand' in itemRow({ key: '1', label: 'A' })).toBe(false)
+  })
+
   it('tints a row only with a colour the palette has', () => {
     const row = c => itemRow({ key: '1', label: 'A', icon: 'pi pi-inbox', color: c }).hue
     expect(row('orange')).toBe('orange')

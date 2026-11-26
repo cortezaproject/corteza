@@ -5,6 +5,7 @@
 
   <CViewContainer>
     <CResourceList
+      :row-class="builtInRow"
       resource="corteza::system:agent"
       :title="$t('agent.list.title')"
       :description="$t('agent.list.description')"
@@ -61,8 +62,10 @@
               {{ data.meta?.short || '-' }}
               <CTypeChip
                 v-if="data.meta?.system"
+                brand
                 icon="pi pi-verified"
                 :label="$t('agent.list.builtIn')"
+                data-testid="agent-builtin"
               />
               <CLabelList :labels="data.labels" :projectID="data.projectID" />
             </span>
@@ -167,6 +170,12 @@ const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 const agentStore = useAgentStore()
 const rbac = useRBACStore()
+// A built-in agent's row: a light primary tint with a primary edge.
+const builtInRow = row =>
+  row.meta?.system
+    ? '[&>td]:bg-primary/5 [&>td:first-child]:shadow-[inset_3px_0_0_var(--p-primary-color)]'
+    : ''
+
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'agent.create'))
 const { open: openPermissions } = usePermissions()

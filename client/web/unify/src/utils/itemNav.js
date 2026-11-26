@@ -36,7 +36,7 @@ export function itemTile(icon, kindIcon) {
 
 // A row of the item group: the icon the item picked, on a tile of the colour
 // it picked, bare when it picked none; no tile without an icon.
-export function itemRow({ key, label, search, icon, color, to }) {
+export function itemRow({ key, label, search, icon, color, to, brand }) {
   return {
     key,
     label,
@@ -45,6 +45,7 @@ export function itemRow({ key, label, search, icon, color, to }) {
     hue: isHue(color) ? color : undefined,
     bare: !isHue(color),
     to,
+    ...(brand ? { brand } : {}),
   }
 }
 

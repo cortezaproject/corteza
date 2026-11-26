@@ -53,6 +53,9 @@ const groups = computed(() =>
         icon: a.meta?.icon,
         color: a.meta?.color,
         to: { name: 'agentic.edit', params: { agentID: a.agentID } },
+        brand: a.meta?.system
+          ? { label: t('agent.list.builtIn'), icon: 'pi pi-verified' }
+          : undefined,
       }),
     ),
   }),

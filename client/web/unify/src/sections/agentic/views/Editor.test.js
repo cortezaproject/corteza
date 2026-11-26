@@ -416,6 +416,18 @@ describe('Agent editor rail', () => {
     expect(marked.sort()).toEqual(['access', 'execution'])
   })
 
+  it("puts the brand chip beside a built-in agent's name in the topbar, and only there", async () => {
+    const builtIn = await mountEditor({
+      agent: agentRecord({ meta: { short: 'Helper', system: true } }),
+    })
+    const chip = builtIn.find('[data-testid="agent-builtin"]')
+    expect(chip.exists()).toBe(true)
+    expect(chip.text()).toBe('agent.list.builtIn')
+    expect(chip.classes()).toContain('bg-primary/10')
+    const own = await mountEditor()
+    expect(own.find('[data-testid="agent-builtin"]').exists()).toBe(false)
+  })
+
   it('says nothing and marks nothing for an agent that can run', async () => {
     const w = await mountEditor()
     expect(w.find('[data-testid="agent-problems"]').exists()).toBe(false)

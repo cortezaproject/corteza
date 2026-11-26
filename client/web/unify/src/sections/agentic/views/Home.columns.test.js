@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 // The list has no handle column, and the description subtitle wraps to the
 // room its column has, anywhere, with no width cap of its own.
 
-const h = vi.hoisted(() => ({ capturedFields: null, items: null }))
+const h = vi.hoisted(() => ({ capturedFields: null, items: null, rowClass: null }))
 
 vi.mock('@planetcrust/human-vue', async () => {
   const { ref, reactive } = await import('vue')
@@ -24,9 +24,11 @@ vi.mock('@planetcrust/human-vue', async () => {
         props: {
           fields: { type: Array, default: () => [] },
           items: { type: Array, default: () => [] },
+          rowClass: { type: Function, default: undefined },
         },
         setup(props) {
           h.capturedFields = props.fields
+          h.rowClass = props.rowClass
         },
         template: `
           <div>
@@ -38,6 +40,11 @@ vi.mock('@planetcrust/human-vue', async () => {
       },
       CRouterLinkButton: { template: '<div />' },
       CPill: { name: 'CPill', template: '<span><slot /></span>' },
+      CTypeChip: {
+        name: 'CTypeChip',
+        props: { label: String, brand: Boolean, icon: String },
+        template: '<span :data-brand="brand">{{ label }}</span>',
+      },
     },
     useAgentStore: () => ({ updateInList: vi.fn(), removeFromList: vi.fn() }),
     useConfirmDelete: () => ({ confirmDelete: vi.fn() }),
@@ -95,6 +102,21 @@ describe('agent list columns', () => {
     expect(subtitle.classes()).toContain('[overflow-wrap:anywhere]')
     expect(subtitle.classes().some(c => c.startsWith('max-w-'))).toBe(false)
     expect(subtitle.classes()).toContain('me-10')
+  })
+})
+
+describe('agent list built-in agents', () => {
+  it('marks a built-in agent with the brand chip and a tinted row, and no other', () => {
+    const wrapper = mountHome([
+      { meta: { short: 'Assistant', system: 'assistant' } },
+      { meta: { short: 'Mine' } },
+    ])
+    const chips = wrapper.findAll('[data-testid="agent-builtin"]')
+    expect(chips).toHaveLength(1)
+    expect(chips[0].attributes('data-brand')).toBe('true')
+    expect(chips[0].text()).toBe('agent.list.builtIn')
+    expect(h.rowClass({ meta: { system: 'assistant' } })).toContain('[&>td]:bg-primary/5')
+    expect(h.rowClass({ meta: {} })).toBe('')
   })
 })
 

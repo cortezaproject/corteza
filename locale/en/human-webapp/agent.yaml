@@ -407,13 +407,13 @@ editor:
 list:
   actions:
     duplicate: Duplicate
-  builtIn: Built in
+  builtIn: By {'@'}Human
   columns:
     name: Name
     status: Status
   create: Create agent
   delete: Are you sure you want to delete this agent?
-  description: AI agents people can chat with right inside {'@'}Human, from the ones built in to the ones you create.
+  description: AI agents people can chat with right inside {'@'}Human, from the ones {'@'}Human provides to the ones you create.
   cannotRun: Can't run
   searchPlaceholder: Search for agents
   status:
