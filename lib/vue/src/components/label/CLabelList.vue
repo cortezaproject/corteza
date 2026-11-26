@@ -15,7 +15,7 @@
 import { computed, toRef } from 'vue'
 import CLabel from './CLabel.vue'
 import { useLabelCatalogue } from '../../composables/useLabelCatalogue'
-import type { LabelSet } from './labels'
+import { labelKeys, type LabelSet } from './labels'
 
 // The labels a resource carries, as pills; keys the catalogue does not hold
 // (bookkeeping, unknown) are not shown. `projectID` is the resource's project,
@@ -31,6 +31,8 @@ const props = withDefaults(
   { labels: () => ({}), projectID: null, small: true },
 )
 
-const { resolve } = useLabelCatalogue(toRef(props, 'projectID'))
+const { resolve } = useLabelCatalogue(toRef(props, 'projectID'), {
+  when: () => labelKeys(props.labels).length > 0,
+})
 const shown = computed(() => resolve(props.labels))
 </script>

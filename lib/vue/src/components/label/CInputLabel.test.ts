@@ -108,6 +108,22 @@ describe('CLabelList', () => {
     ])
     expect($SystemAPI.labelDefinitionList).toHaveBeenCalledTimes(1)
   })
+
+  it('asks for no catalogue while its rows carry no labels, one project each', async () => {
+    const mountRow = (projectID: string, labels = {}) =>
+      mount(CLabelList, { props: { labels, projectID }, global: { provide: { $SystemAPI } } })
+    const rows = ['11', '12', '13'].map(id => mountRow(id))
+    await flushPromises()
+    expect($SystemAPI.labelDefinitionList).not.toHaveBeenCalled()
+
+    await rows[1].setProps({ labels: { gdpr: '' } })
+    await flushPromises()
+    expect($SystemAPI.labelDefinitionList).toHaveBeenCalledTimes(1)
+    expect($SystemAPI.labelDefinitionList).toHaveBeenCalledWith(
+      expect.objectContaining({ projectID: '12' }),
+    )
+    expect(rows[1].findAll('[data-label]').map(p => p.text())).toEqual(['GDPR'])
+  })
 })
 
 describe('CResourceList labels chip', () => {

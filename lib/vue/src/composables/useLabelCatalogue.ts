@@ -1,4 +1,14 @@
-import { computed, inject, ref, unref, watch, type MaybeRef, type Ref } from 'vue'
+import {
+  computed,
+  inject,
+  ref,
+  toValue,
+  unref,
+  watch,
+  type MaybeRef,
+  type MaybeRefOrGetter,
+  type Ref,
+} from 'vue'
 import { labelKeys, type LabelDefinition, type LabelSet } from '../components/label/labels'
 
 // The label catalogue per scope: '' is the global labels alone, a project ID
@@ -24,7 +34,12 @@ export function invalidateLabelCatalogue() {
 const byName = (a: LabelDefinition, b: LabelDefinition) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 
-export function useLabelCatalogue(projectID?: MaybeRef<string | number | null | undefined>) {
+export function useLabelCatalogue(
+  projectID?: MaybeRef<string | number | null | undefined>,
+  // `when` holds the fetch back until it is true: a list row with no labels
+  // has nothing to look up.
+  options: { when?: MaybeRefOrGetter<boolean> } = {},
+) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const api = inject<any>('$SystemAPI', null)
   const scope = computed(() => (unref(projectID) ? String(unref(projectID)) : ''))
@@ -66,7 +81,8 @@ export function useLabelCatalogue(projectID?: MaybeRef<string | number | null | 
     return e.pending
   }
 
-  watch(entry, () => load(), { immediate: true })
+  const wanted = computed(() => options.when === undefined || !!toValue(options.when))
+  watch([entry, wanted], () => wanted.value && load(), { immediate: true })
 
   const definitions = computed(() => entry.value.defs.value)
   const loading = computed(() => entry.value.loading.value)

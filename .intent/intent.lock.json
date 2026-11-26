@@ -6006,6 +6006,16 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-03"
     },
+    "lib/vue/src/components/label/CInputLabel.test.ts": {
+      "h": "b8020ae84e65",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-26"
+    },
+    "lib/vue/src/components/label/CLabelList.vue": {
+      "h": "fafa8114bfbf",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-26"
+    },
     "lib/vue/src/components/loader/CLoaderLogo.vue": {
       "h": "5b257053930e",
       "doc": "lib/vue/src/components/loader/loader.intent.md",
@@ -6720,6 +6730,11 @@
       "h": "0b95840cef59",
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-10-07"
+    },
+    "lib/vue/src/composables/useLabelCatalogue.ts": {
+      "h": "f6d393894212",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-11-26"
     },
     "lib/vue/src/composables/useLeaveConfirm.ts": {
       "h": "e6520beeed19",
