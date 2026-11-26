@@ -40,7 +40,9 @@ describe('NotificationList', () => {
     ])
     expect(days[0].findAll('[data-notification-row]')).toHaveLength(2)
     expect(rows(w)[1].find('[data-notification-count]').text()).toBe('×2')
-    expect(rows(w)[3].find('[data-notification-meta]').text()).toBe('Recruitment portal')
+    expect(rows(w)[3].find('[data-notification-meta]').text()).toBe(
+      'notifications.source.none · Recruitment portal',
+    )
   })
 
   it('is unread while any notification it stands for is', () => {

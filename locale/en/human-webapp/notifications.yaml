@@ -36,6 +36,7 @@ source:
   automation: Automation
   chat: Chat
   mention: Mention
+  none: Notification
   request: Request
 sourceLabel: Source
 success: Success

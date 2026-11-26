@@ -10,7 +10,6 @@
         icon="pi pi-ellipsis-v"
         severity="secondary"
         variant="text"
-        rounded
         size="small"
         :aria-label="$t('notifications.actions')"
         aria-haspopup="true"

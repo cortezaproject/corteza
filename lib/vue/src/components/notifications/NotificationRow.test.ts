@@ -29,11 +29,11 @@ describe('NotificationRow', () => {
     )
   })
 
-  it('wears the bell and names no source when it has none', () => {
+  it('wears the bell and is called a notification when it has no source', () => {
     const w = row({ notification: { config: { title: 'Hello' } } })
     expect(w.attributes('data-source')).toBe('none')
     expect(w.find('[data-notification-icon]').html()).toContain('pi-bell')
-    expect(w.find('[data-notification-meta]').exists()).toBe(false)
+    expect(w.find('[data-notification-meta]').text()).toBe('notifications.source.none')
   })
 
   it('shows a count only for several, and a dot only while unread', () => {
