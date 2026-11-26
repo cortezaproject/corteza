@@ -644,6 +644,7 @@ func (r *scriptRun) notify(ctx context.Context, args []any) (any, error) {
 
 	_, err = r.h.ntf.Create(ctx, &systemTypes.Notification{
 		Kind:      systemTypes.NotificationKindSimple,
+		Source:    systemTypes.NotificationSourceAutomation,
 		Recipient: u.ID,
 		Config: systemTypes.NotificationConfig{
 			Simple: systemTypes.SimpleNotificationConfig{Title: title, Description: description, Link: link},

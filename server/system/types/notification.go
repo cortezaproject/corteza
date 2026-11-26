@@ -13,11 +13,12 @@ import (
 
 type (
 	NotificationFilter struct {
-		NotificationID id.Uint64s         `json:"notificationID"`
-		Kind           []NotificationKind `json:"kind"`
-		Recipient      uint64             `json:"recipient,string"`
-		Read           filter.State       `json:"read"`
-		Deleted        filter.State       `json:"deleted"`
+		NotificationID id.Uint64s           `json:"notificationID"`
+		Kind           []NotificationKind   `json:"kind"`
+		Source         []NotificationSource `json:"source,omitempty"`
+		Recipient      uint64               `json:"recipient,string"`
+		Read           filter.State         `json:"read"`
+		Deleted        filter.State         `json:"deleted"`
 
 		// Only notifications with an email due at or before this time
 		EmailDueBy *time.Time `json:"-"`

@@ -2232,6 +2232,10 @@ endpoints:
               title: Only notifications of a specific kind
               type: string
               required: false
+            - name: source
+              title: Only notifications from these sources (mention, chat, request, automation)
+              type: '[]string'
+              required: false
             - name: read
               title: Exclude (0, default), include (1) or return only (2) read notifications
               type: uint
@@ -2263,6 +2267,11 @@ endpoints:
               # types.Notification.Kind is a named NotificationKind; the
               # conversion happens in beforeCreate/beforeUpdate.
               genHook: true
+            - name: source
+              title: Where the notification came from (mention, chat, request, automation)
+              type: string
+              required: false
+              genHook: true
             - name: config
               title: Configuration data for the notification
               type: sqlxTypes.JSONText
@@ -2291,6 +2300,11 @@ endpoints:
               required: true
               # types.Notification.Kind is a named NotificationKind; the
               # conversion happens in beforeCreate/beforeUpdate.
+              genHook: true
+            - name: source
+              title: Where the notification came from (mention, chat, request, automation)
+              type: string
+              required: false
               genHook: true
             - name: config
               title: Configuration data for the notification

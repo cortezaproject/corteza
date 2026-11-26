@@ -179,6 +179,7 @@ func TestProjectRequest_PeopleNotices(t *testing.T) {
 	require.Len(t, notes.sent, 3)
 	n := notes.sent[0]
 	require.Equal(t, types.NotificationKindSimple, n.Kind)
+	require.Equal(t, types.NotificationSourceRequest, n.Source)
 	require.Equal(t, "INC-0001 · Bulk deletion of tickets", n.Config.Simple.Title)
 	require.Contains(t, n.Config.Simple.Description, "→ In progress")
 	require.Equal(t, r.Link(), n.Config.Simple.Link)

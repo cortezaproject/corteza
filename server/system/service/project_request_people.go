@@ -302,6 +302,7 @@ func (svc *projectRequest) notifyChanged(ctx context.Context, old, r *types.Proj
 		_, err = svc.notifications.Create(ctx, &types.Notification{
 			ProjectID: r.ProjectID,
 			Kind:      types.NotificationKindSimple,
+			Source:    types.NotificationSourceRequest,
 			Recipient: id,
 			CreatedBy: actor,
 			Config: types.NotificationConfig{Simple: types.SimpleNotificationConfig{

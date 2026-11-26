@@ -260,6 +260,7 @@
   "tenantID": "uint64",
   "projectID": "uint64",
   "kind": "NotificationKind",
+  "source": "NotificationSource",
   "config": {
   "simple": {
   "title": "string",

@@ -370,6 +370,7 @@ func TestScriptStepWrites(t *testing.T) {
 	require.Len(t, f.ntf.sent, 1)
 	require.Equal(t, uint64(7), f.ntf.sent[0].Recipient)
 	require.Equal(t, "/x", f.ntf.sent[0].Config.Simple.Link)
+	require.Equal(t, systemTypes.NotificationSourceAutomation, f.ntf.sent[0].Source)
 }
 
 func TestScriptTestReportsFailureInResult(t *testing.T) {

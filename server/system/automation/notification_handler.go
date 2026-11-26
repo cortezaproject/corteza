@@ -94,6 +94,7 @@ func (h notificationHandler) send(ctx context.Context, args *notificationSendArg
 	// Create a simple notification
 	ntf := &systemTypes.Notification{
 		Kind:      systemTypes.NotificationKindSimple,
+		Source:    systemTypes.NotificationSourceAutomation,
 		Config:    config,
 		Recipient: recipientID,
 	}

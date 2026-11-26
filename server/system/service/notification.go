@@ -165,6 +165,9 @@ func (svc *notification) onUpdate(ctx context.Context, s store.Storer, upd, res 
 
 	// Assign changed values
 	res.Kind = upd.Kind
+	if upd.Source != "" {
+		res.Source = upd.Source
+	}
 	res.Config = upd.Config
 	res.UpdatedAt = now()
 

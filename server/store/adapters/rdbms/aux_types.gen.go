@@ -975,6 +975,7 @@ type (
 		TenantID   uint64                        `db:"tenant_id"`
 		ProjectID  uint64                        `db:"project_id"`
 		Kind       systemType.NotificationKind   `db:"kind"`
+		Source     systemType.NotificationSource `db:"source"`
 		Config     systemType.NotificationConfig `db:"config"`
 		Recipient  uint64                        `db:"recipient"`
 		CreatedBy  uint64                        `db:"created_by"`
@@ -5040,6 +5041,7 @@ func (aux *auxNotification) encode(res *systemType.Notification) (_ error) {
 	aux.TenantID = res.TenantID
 	aux.ProjectID = res.ProjectID
 	aux.Kind = res.Kind
+	aux.Source = res.Source
 	aux.Config = res.Config
 	aux.Recipient = res.Recipient
 	aux.CreatedBy = res.CreatedBy
@@ -5060,6 +5062,7 @@ func (aux auxNotification) decode() (res *systemType.Notification, _ error) {
 	res.TenantID = aux.TenantID
 	res.ProjectID = aux.ProjectID
 	res.Kind = aux.Kind
+	res.Source = aux.Source
 	res.Config = aux.Config
 	res.Recipient = aux.Recipient
 	res.CreatedBy = aux.CreatedBy
@@ -5080,6 +5083,7 @@ func (aux *auxNotification) scan(row scanner) error {
 		&aux.TenantID,
 		&aux.ProjectID,
 		&aux.Kind,
+		&aux.Source,
 		&aux.Config,
 		&aux.Recipient,
 		&aux.CreatedBy,

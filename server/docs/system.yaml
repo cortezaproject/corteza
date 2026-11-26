@@ -7541,6 +7541,14 @@ paths:
                   description: Only notifications of a specific kind
                   schema:
                     type: string
+                - name: source
+                  in: query
+                  required: false
+                  description: Only notifications from these sources (mention, chat, request, automation)
+                  schema:
+                    type: array
+                    items:
+                        type: string
                 - name: read
                   in: query
                   required: false
@@ -7600,6 +7608,9 @@ paths:
                                     type: string
                                     format: uint64
                                     description: Recipient
+                                source:
+                                    type: string
+                                    description: Where the notification came from (mention, chat, request, automation)
                             required:
                                 - config
                                 - kind
@@ -7685,6 +7696,9 @@ paths:
                                     type: string
                                     format: uint64
                                     description: Recipient
+                                source:
+                                    type: string
+                                    description: Where the notification came from (mention, chat, request, automation)
                             required:
                                 - config
                                 - kind

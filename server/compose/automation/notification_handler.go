@@ -121,6 +121,7 @@ func (h notificationHandler) sendRecord(ctx context.Context, args *notificationS
 	// Create a record notification
 	ntf := &systemTypes.Notification{
 		Kind:      systemTypes.NotificationKindRecord,
+		Source:    systemTypes.NotificationSourceAutomation,
 		Config:    config,
 		Recipient: recipientID,
 	}

@@ -144,6 +144,7 @@ func (svc mention) Notify(ctx context.Context, namespaceID, pageID, blockID, rec
 
 		n := &systemTypes.Notification{
 			Kind:      systemTypes.NotificationKindRecord,
+			Source:    systemTypes.NotificationSourceMention,
 			Recipient: userID,
 			CreatedBy: caller,
 			Config: systemTypes.NotificationConfig{Record: systemTypes.RecordNotificationConfig{

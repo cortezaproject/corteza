@@ -208,6 +208,7 @@ func (svc *projectRequest) notifyMessage(ctx context.Context, r *types.ProjectRe
 		n := &types.Notification{
 			ProjectID: r.ProjectID,
 			Kind:      types.NotificationKindSimple,
+			Source:    types.NotificationSourceRequest,
 			Recipient: to,
 			Config: types.NotificationConfig{Simple: types.SimpleNotificationConfig{
 				Title:       title,

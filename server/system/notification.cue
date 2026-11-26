@@ -41,6 +41,13 @@ _notificationDefs: {
 				{ ident: "OpenModeNewTab", value: "newTab" },
 				{ ident: "OpenModeSameTab", value: "sameTab" },
 			]}
+			// Where a notification came from; empty for one created through the API without one.
+			NotificationSource: { name: "NotificationSource", values: [
+				{ ident: "NotificationSourceMention", value: "mention" },
+				{ ident: "NotificationSourceChat", value: "chat" },
+				{ ident: "NotificationSourceRequest", value: "request" },
+				{ ident: "NotificationSourceAutomation", value: "automation" },
+			]}
 			NotificationKind: { name: "NotificationKind", values: [
 				{ ident: "NotificationKindSimple", value: "simple" },
 				{ ident: "NotificationKindRecord", value: "record" },
@@ -71,6 +78,11 @@ notification: {
 				sortable: true
 				type: _notificationDefs.NotificationKind
 				dal: { type: "Text", length: 32 }
+			}
+			source: {
+				type: _notificationDefs.NotificationSource
+				dal: { type: "Text", length: 32 }
+				json: {field: "source", omitEmpty: true}
 			}
 			config: {
 				type: _notificationDefs.NotificationConfig
@@ -117,6 +129,7 @@ notification: {
 			tenant_id: schema.TenantFilterField
 			project_id: schema.ProjectFilterField
 			kind: {goType: "[]types.NotificationKind"}
+			source: {goType: "[]types.NotificationSource"}
 			recipient: {goType: "uint64"}
 			read: {goType: "filter.State", storeIdent: "read_at"}
 			deleted: {goType: "filter.State", storeIdent: "deleted_at"}
@@ -129,8 +142,8 @@ notification: {
 	service: {
 		customBodyOps:   ["lookup", "search", "create", "update", "delete"]
 
-		// onUpdate changes the recipient only when the request names one
-		omitUpdateFields: ["recipient"]
+		// onUpdate changes the recipient and source only when the request names one
+		omitUpdateFields: ["recipient", "source"]
 		customFunctions: [
 			{
 				name:    "MarkAsRead"

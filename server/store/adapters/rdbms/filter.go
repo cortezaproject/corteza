@@ -130,6 +130,10 @@ func DefaultFilters() (f *extendedFilters) {
 			ee = append(ee, goqu.C("email_due_at").IsNotNull(), goqu.C("email_due_at").Lte(*f.EmailDueBy))
 		}
 
+		if len(f.Source) > 0 {
+			ee = append(ee, goqu.C("source").In(f.Source))
+		}
+
 		return ee, f, err
 	}
 

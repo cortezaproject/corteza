@@ -117,6 +117,7 @@ func TestProjectRequest_FiledByARule(t *testing.T) {
 	require.Equal(t, []uint64{ana, ben, cid}, notes.to(), "members named and holding the roles, once each, and nobody else")
 	n := notes.sent[0]
 	require.Equal(t, types.NotificationKindSimple, n.Kind)
+	require.Equal(t, types.NotificationSourceRequest, n.Source)
 	require.Equal(t, "INC-0001 · Tickets deleted in bulk", n.Config.Simple.Title)
 	require.Equal(t, "Check who deleted them.", n.Config.Simple.Description)
 	require.Contains(t, n.Config.Simple.Link, "/desk/incidents?project="+id(root.ID)+"&panel="+id(first.ID), "a live request opens in the Service Desk")
@@ -402,6 +403,7 @@ func TestProjectRequest_RepeatFiringsFold(t *testing.T) {
 	require.True(t, at.Equal(*stored.Meta.LastFiredAt), "last fired when the firing was")
 	require.Equal(t, []uint64{ana}, notes.to(), "only the assignee is told again")
 	require.Contains(t, notes.sent[0].Config.Simple.Description, "fired again")
+	require.Equal(t, types.NotificationSourceRequest, notes.sent[0].Source)
 
 	tl, err := svc.Timeline(ctx, first.ID)
 	require.NoError(t, err)

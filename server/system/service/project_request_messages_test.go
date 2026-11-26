@@ -92,6 +92,7 @@ func TestProjectRequest_MessageNotices(t *testing.T) {
 
 	n := notes.sent[0]
 	require.Equal(t, types.NotificationKindSimple, n.Kind)
+	require.Equal(t, types.NotificationSourceRequest, n.Source)
 	require.Equal(t, "Someone mentioned you on INC-0001 · Bulk deletion", n.Config.Simple.Title)
 	require.Equal(t, "@someone and @someone and @someone and @someone, the export is back", n.Config.Simple.Description)
 	require.Equal(t, fmt.Sprintf("%s&message=%d", r.Link(), m.ID), n.Config.Simple.Link)

@@ -132,6 +132,7 @@ func TestMentionNotifiesReaders(t *testing.T) {
 
 	nn := h.mentionsOf(f.reader.ID)
 	h.a.Len(nn, 1)
+	h.a.Equal(sysTypes.NotificationSourceMention, nn[0].Source)
 	cfg := nn[0].Config.Record
 	h.a.Equal(f.parent.ID, cfg.RecordID, "links to the record the comment belongs to")
 	h.a.Equal(f.page.ID, cfg.PageID)

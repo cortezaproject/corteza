@@ -136,6 +136,7 @@ var (
 		fix_2026_11_18_addAutoRetrieveOnKnowledgeBases,
 		fix_2026_11_19_addRelChatRoomOnLlmUsages,
 		fix_2026_11_20_removeReporter,
+		fix_2026_11_26_addSourceOnNotifications,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -785,6 +786,12 @@ func fix_2026_11_18_addAutoRetrieveOnKnowledgeBases(ctx context.Context, s *Stor
 
 // A model call names the Messaging conversation it answered in. Existing
 // calls name none.
+func fix_2026_11_26_addSourceOnNotifications(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.Notification.Ident,
+		&dal.Attribute{Ident: "source", Type: &dal.TypeText{Length: 32, HasDefault: true, DefaultValue: ""}},
+	)
+}
+
 func fix_2026_11_19_addRelChatRoomOnLlmUsages(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.LlmUsage.Ident, systemModel.LlmUsage.Attributes.FindByIdent("ChatRoomID"))
 }

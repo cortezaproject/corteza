@@ -5082,7 +5082,7 @@ export default class System {
 
   // List/read notifications
   async notificationList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { notificationID, kind, read, deleted, limit, pageCursor, sort } = (a as KV) || {}
+    const { notificationID, kind, source, read, deleted, limit, pageCursor, sort } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -5091,6 +5091,7 @@ export default class System {
     cfg.params = {
       notificationID,
       kind,
+      source,
       read,
       deleted,
       limit,
@@ -5124,7 +5125,7 @@ export default class System {
 
   // Add new notification
   async notificationCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { kind, config, recipient } = (a as KV) || {}
+    const { kind, source, config, recipient } = (a as KV) || {}
     if (!kind) {
       throw Error('field kind is empty')
     }
@@ -5141,6 +5142,7 @@ export default class System {
     }
     cfg.data = {
       kind,
+      source,
       config,
       recipient,
     }
@@ -5170,7 +5172,7 @@ export default class System {
 
   // Update notification
   async notificationUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { notificationID, kind, config, recipient } = (a as KV) || {}
+    const { notificationID, kind, source, config, recipient } = (a as KV) || {}
     if (!notificationID) {
       throw Error('field notificationID is empty')
     }
@@ -5192,6 +5194,7 @@ export default class System {
     }
     cfg.data = {
       kind,
+      source,
       config,
       recipient,
     }

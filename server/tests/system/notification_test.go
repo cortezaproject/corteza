@@ -3,6 +3,7 @@ package system
 import (
 	"context"
 	"fmt"
+	"github.com/stretchr/testify/require"
 	"net/http"
 	"strconv"
 	"testing"
@@ -140,6 +141,71 @@ func TestNotificationList(t *testing.T) {
 		Assert(helpers.AssertNoErrors).
 		Assert(jsonpath.Len("$.response.set", 1)).
 		End()
+}
+
+func TestNotificationListBySource(t *testing.T) {
+	h := newHelper(t)
+	h.clearNotifications()
+
+	for _, src := range []types.NotificationSource{types.NotificationSourceMention, types.NotificationSourceRequest, ""} {
+		n := h.makeNotification()
+		n.Source = src
+		h.noError(store.UpdateNotification(context.Background(), service.DefaultStore, n))
+	}
+
+	h.apiInit().
+		Get("/notification/").
+		Query("source", "mention").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Len("$.response.set", 1)).
+		Assert(jsonpath.Equal(`$.response.set[0].source`, "mention")).
+		End()
+
+	h.apiInit().
+		Get("/notification/").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(jsonpath.Len("$.response.set", 3)).
+		End()
+}
+
+func TestNotificationCreateAndUpdateKeepSource(t *testing.T) {
+	h := newHelper(t)
+	h.clearNotifications()
+
+	ntf := h.makeNotification()
+
+	h.apiInit().
+		Post("/notification/").
+		Header("Accept", "application/json").
+		Header("Content-Type", "application/json").
+		JSON(map[string]interface{}{
+			"kind":      string(ntf.Kind),
+			"source":    "automation",
+			"config":    ntf.Config,
+			"recipient": strconv.FormatUint(ntf.Recipient, 10),
+		}).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(jsonpath.Equal(`$.response.source`, "automation")).
+		End()
+
+	ntf.Source = types.NotificationSourceRequest
+	h.noError(store.UpdateNotification(context.Background(), service.DefaultStore, ntf))
+
+	h.apiInit().
+		Put(fmt.Sprintf("/notification/%d", ntf.ID)).
+		Header("Accept", "application/json").
+		Header("Content-Type", "application/json").
+		JSON(map[string]interface{}{"kind": string(ntf.Kind), "config": ntf.Config}).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	require.Equal(t, types.NotificationSourceRequest, h.lookupNotificationByID(ntf.ID).Source, "an update naming no source keeps it")
 }
 
 func TestNotificationListUnreadOnly(t *testing.T) {

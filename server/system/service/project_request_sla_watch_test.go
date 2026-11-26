@@ -50,6 +50,7 @@ func TestProjectRequest_TellSLA(t *testing.T) {
 	told := func() map[uint64][]string {
 		out := map[uint64][]string{}
 		for i, n := range notes.sent {
+			require.Equal(t, types.NotificationSourceRequest, n.Source)
 			if notes.runs[i] == root.ID {
 				out[n.Recipient] = append(out[n.Recipient], n.Config.Simple.Description)
 			}

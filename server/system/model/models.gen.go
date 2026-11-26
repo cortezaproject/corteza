@@ -4599,6 +4599,12 @@ var Notification = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Source",
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "source"},
+		},
+
+		&dal.Attribute{
 			Ident: "Config",
 			Type: &dal.TypeJSON{
 				DefaultValue: "{}",

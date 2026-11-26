@@ -21,6 +21,7 @@ type (
 		TenantID   uint64             `json:"tenantID,string,omitempty"`
 		ProjectID  uint64             `json:"projectID,string,omitempty"`
 		Kind       NotificationKind   `json:"kind"`
+		Source     NotificationSource `json:"source,omitempty"`
 		Config     NotificationConfig `json:"config"`
 		Recipient  uint64             `json:"recipient,string"`
 		CreatedBy  uint64             `json:"createdBy,string"`
@@ -63,6 +64,8 @@ type (
 	}
 
 	OpenModeType string
+
+	NotificationSource string
 
 	NotificationKind string
 )
@@ -113,6 +116,10 @@ func (r Notification) Diff(cmp *Notification) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.Kind, cmp.Kind) {
 		out = append(out, &revisions.Change{Key: "kind", Old: []any{cmp.Kind}, New: []any{r.Kind}})
+	}
+
+	if !reflect.DeepEqual(r.Source, cmp.Source) {
+		out = append(out, &revisions.Change{Key: "source", Old: []any{cmp.Source}, New: []any{r.Source}})
 	}
 
 	for _, c := range r.Config.Diff(&cmp.Config) {
@@ -301,6 +308,13 @@ const (
 	OpenModeTypeOpenModeModal   OpenModeType = "modal"
 	OpenModeTypeOpenModeNewTab  OpenModeType = "newTab"
 	OpenModeTypeOpenModeSameTab OpenModeType = "sameTab"
+)
+
+const (
+	NotificationSourceMention    NotificationSource = "mention"
+	NotificationSourceChat       NotificationSource = "chat"
+	NotificationSourceRequest    NotificationSource = "request"
+	NotificationSourceAutomation NotificationSource = "automation"
 )
 
 const (

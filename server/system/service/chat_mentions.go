@@ -171,6 +171,7 @@ func (svc *chat) ring(ctx context.Context, r *types.ChatRoom, m *types.ChatMessa
 			ID:        nextID(),
 			TenantID:  r.TenantID,
 			Kind:      types.NotificationKindSimple,
+			Source:    chatSource(message),
 			Recipient: id,
 			CreatedBy: m.CreatedBy,
 			CreatedAt: *now(),
@@ -250,4 +251,13 @@ func (svc *chat) logMentionNotice(m *types.ChatMessage, err error) {
 		DefaultLogger.Named("chat").Warn("could not tell a mention",
 			zap.Uint64("roomID", m.RoomID), zap.Uint64("messageID", m.ID), zap.Error(err))
 	}
+}
+
+// chatSource is a chat notification's source: a message rung for someone who
+// asked for all of a room's, or a mention.
+func chatSource(message bool) types.NotificationSource {
+	if message {
+		return types.NotificationSourceChat
+	}
+	return types.NotificationSourceMention
 }

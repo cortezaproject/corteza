@@ -92,6 +92,7 @@ func (svc *projectRequest) tellSLA(ctx context.Context, r *types.ProjectRequest,
 			_, err := svc.notifications.Create(ctx, &types.Notification{
 				ProjectID: cur.ProjectID,
 				Kind:      types.NotificationKindSimple,
+				Source:    types.NotificationSourceRequest,
 				Recipient: id,
 				Config: types.NotificationConfig{Simple: types.SimpleNotificationConfig{
 					Title:       fmt.Sprintf("%s · %s", cur.Ref(), cur.Title),

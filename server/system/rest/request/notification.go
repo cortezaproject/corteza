@@ -45,6 +45,11 @@ type (
 		// Only notifications of a specific kind
 		Kind string
 
+		// Source GET parameter
+		//
+		// Only notifications from these sources (mention, chat, request, automation)
+		Source []string
+
 		// Read GET parameter
 		//
 		// Exclude (0, default), include (1) or return only (2) read notifications
@@ -77,6 +82,11 @@ type (
 		// Kind
 		Kind string
 
+		// Source POST parameter
+		//
+		// Where the notification came from (mention, chat, request, automation)
+		Source string
+
 		// Config POST parameter
 		//
 		// Configuration data for the notification
@@ -98,6 +108,11 @@ type (
 		//
 		// Kind
 		Kind string
+
+		// Source POST parameter
+		//
+		// Where the notification came from (mention, chat, request, automation)
+		Source string
 
 		// Config POST parameter
 		//
@@ -155,6 +170,7 @@ func (r NotificationList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"notificationID": r.NotificationID,
 		"kind":           r.Kind,
+		"source":         r.Source,
 		"read":           r.Read,
 		"deleted":        r.Deleted,
 		"limit":          r.Limit,
@@ -171,6 +187,11 @@ func (r NotificationList) GetNotificationID() []string {
 // Auditable returns all auditable/loggable parameters
 func (r NotificationList) GetKind() string {
 	return r.Kind
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NotificationList) GetSource() []string {
+	return r.Source
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -222,6 +243,17 @@ func (r *NotificationList) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+		if val, ok := tmp["source[]"]; ok {
+			r.Source, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["source"]; ok {
+			r.Source, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
 		if val, ok := tmp["read"]; ok && len(val) > 0 {
 			r.Read, err = payload.ParseUint(val[0]), nil
 			if err != nil {
@@ -266,6 +298,7 @@ func NewNotificationCreate() *NotificationCreate {
 func (r NotificationCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"kind":      r.Kind,
+		"source":    r.Source,
 		"config":    r.Config,
 		"recipient": r.Recipient,
 	}
@@ -274,6 +307,11 @@ func (r NotificationCreate) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r NotificationCreate) GetKind() string {
 	return r.Kind
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NotificationCreate) GetSource() string {
+	return r.Source
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -314,6 +352,13 @@ func (r *NotificationCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["source"]; ok && len(val) > 0 {
+				r.Source, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["config"]; ok && len(val) > 0 {
 				r.Config, err = payload.ParseJSONTextWithErr(val[0])
 				if err != nil {
@@ -339,6 +384,13 @@ func (r *NotificationCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["kind"]; ok && len(val) > 0 {
 			r.Kind, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["source"]; ok && len(val) > 0 {
+			r.Source, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -372,6 +424,7 @@ func (r NotificationUpdate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"notificationID": r.NotificationID,
 		"kind":           r.Kind,
+		"source":         r.Source,
 		"config":         r.Config,
 		"recipient":      r.Recipient,
 	}
@@ -385,6 +438,11 @@ func (r NotificationUpdate) GetNotificationID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r NotificationUpdate) GetKind() string {
 	return r.Kind
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NotificationUpdate) GetSource() string {
+	return r.Source
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -425,6 +483,13 @@ func (r *NotificationUpdate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["source"]; ok && len(val) > 0 {
+				r.Source, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["config"]; ok && len(val) > 0 {
 				r.Config, err = payload.ParseJSONTextWithErr(val[0])
 				if err != nil {
@@ -450,6 +515,13 @@ func (r *NotificationUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["kind"]; ok && len(val) > 0 {
 			r.Kind, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["source"]; ok && len(val) > 0 {
+			r.Source, err = val[0], nil
 			if err != nil {
 				return err
 			}

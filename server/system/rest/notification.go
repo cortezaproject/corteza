@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"strings"
 
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/filter"
@@ -51,6 +52,12 @@ func (ctrl *Notification) makeFilter(ctx context.Context, r *request.Notificatio
 		f.NotificationID = payload.ParseUint64s(r.NotificationID)
 	}
 
+	for _, s := range r.Source {
+		if s = strings.TrimSpace(s); s != "" {
+			f.Source = append(f.Source, types.NotificationSource(s))
+		}
+	}
+
 	return f, nil
 }
 
@@ -59,6 +66,7 @@ func (ctrl *Notification) makeFilter(ctx context.Context, r *request.Notificatio
 // already mapped the plain-value params.
 func (ctrl *Notification) beforeCreate(ctx context.Context, res *types.Notification, r *request.NotificationCreate) error {
 	res.Kind = types.NotificationKind(r.Kind)
+	res.Source = types.NotificationSource(r.Source)
 	res.Config = types.NotificationConfig{}
 
 	// Convert sqlxTypes.JSONText to NotificationConfig
@@ -76,6 +84,7 @@ func (ctrl *Notification) beforeCreate(ctx context.Context, res *types.Notificat
 // already mapped the plain-value params (and ID).
 func (ctrl *Notification) beforeUpdate(ctx context.Context, res *types.Notification, r *request.NotificationUpdate) error {
 	res.Kind = types.NotificationKind(r.Kind)
+	res.Source = types.NotificationSource(r.Source)
 	res.Config = types.NotificationConfig{}
 
 	// Convert sqlxTypes.JSONText to NotificationConfig

@@ -281,6 +281,7 @@ func (svc *projectRequest) notifyRefired(ctx context.Context, p *types.Project, 
 	_, err := svc.notifications.Create(asProjectRun(ctx, req), &types.Notification{
 		ProjectID: req.ProjectID,
 		Kind:      types.NotificationKindSimple,
+		Source:    types.NotificationSourceRequest,
 		Recipient: req.AssigneeID,
 		Config: types.NotificationConfig{Simple: types.SimpleNotificationConfig{
 			Title:       fmt.Sprintf("%s · %s", req.Ref(), req.Title),
@@ -377,6 +378,7 @@ func (svc *projectRequest) notifyFiled(ctx context.Context, p *types.Project, r 
 		_, err = svc.notifications.Create(ctx, &types.Notification{
 			ProjectID: req.ProjectID,
 			Kind:      types.NotificationKindSimple,
+			Source:    types.NotificationSourceRequest,
 			Recipient: userID,
 			Config: types.NotificationConfig{Simple: types.SimpleNotificationConfig{
 				Title:       title,

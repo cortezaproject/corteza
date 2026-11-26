@@ -85,6 +85,7 @@ func TestChat_AMentionOfSomeoneOutsideTheRoomTellsNobody(t *testing.T) {
 	require.Equal(t, msg.ID, b.Config.Chat.MessageID)
 	require.Equal(t, msg.Seq, b.Config.Chat.Seq)
 	require.Contains(t, b.Config.Simple.Title, "mentioned you in Launch")
+	require.Equal(t, types.NotificationSourceMention, b.Source)
 	require.Contains(t, b.Config.Simple.Description, "have a look")
 	require.Equal(t, weburl.MessagingMessage(room.ID, msg.ID), b.Config.Simple.Link)
 	require.True(t, strings.HasSuffix(b.Config.Simple.Link, fmt.Sprintf("/messaging/%d?message=%d", room.ID, msg.ID)))

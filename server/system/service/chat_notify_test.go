@@ -67,6 +67,7 @@ func TestChat_NotificationsFollowEachPersonsChoice(t *testing.T) {
 		r.Len(bells, 1)
 		r.True(bells[0].Config.Chat.Message)
 		r.Contains(bells[0].Config.Simple.Title, "wrote in Launch")
+		r.Equal(types.NotificationSourceChat, bells[0].Source)
 		r.NotNil(bells[0].EmailDueAt)
 		r.Len(chatBells(t, svc, bor, room.ID), 1, "nobody else hears it")
 
