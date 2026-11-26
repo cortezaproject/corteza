@@ -382,3 +382,7 @@ It may return `the browser driver produced no result (<nil>)` and still carry th
 ## `dev_ui_verify` clicks the centre of what it finds
 
 A click step takes a selector only; a `position` in the step is accepted and ignored, so a click on a chart canvas always lands on its middle bucket. To click a point inside an element, drive playwright directly: `locator.boundingBox()`, then `page.mouse.click(x, y)`.
+
+## Timing a cold load needs a signed-in context per run
+
+A `drive.mjs` check that calls `page.raw.goto` itself skips the login `page.open` does, and lands on the sign-in form. Sign in once with `page.open` in a warm-up check, then write `context.storageState()` to the session's `ui-storage.json` after every run: each new context exchanges the refresh token, which the server retires on use, so the next context needs the rotated one. Locally an API call takes ~5 ms and boot is dominated by vite's module loading, so request-order changes barely show; add a delay on API calls with `page.route` to see them, and compare before and after back to back, since the server keeps warming up for a while after `up`.
