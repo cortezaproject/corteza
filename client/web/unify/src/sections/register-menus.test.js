@@ -14,6 +14,7 @@ const sources = vueSources(SECTIONS)
 // Card screens that are not registers of items one keeps, deletes or grants
 // on, each with why.
 const NOT_ITEMS = {
+  'admin/views/Dashboard.vue': 'a stat tile per resource kind, opening its drill-down',
   'project/components/approvals/ApprovalsInbox.vue': 'requests waiting for a decision',
   'project/components/compliance/ComplianceOverview.vue': 'a summary of regimes',
   'project/components/connections/ConnectorSetup.vue': 'connectors to pick from',
