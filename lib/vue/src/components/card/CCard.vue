@@ -30,7 +30,7 @@
         <template v-if="$slots.subtitle" #subtitle><slot name="subtitle" /></template>
       </CEntityLabel>
       <div
-        v-if="$slots.aside && $slots.menu"
+        v-if="$slots.aside && hasMenu"
         class="shrink-0 grid items-center justify-items-end [@media(hover:none)]:flex [@media(hover:none)]:gap-1"
         data-card-part="corner"
       >
@@ -43,19 +43,19 @@
           @click.stop
           @keydown.stop
         >
-          <slot name="menu" />
+          <slot name="menu"><CItemMenu v-bind="menuProps" /></slot>
         </div>
       </div>
       <template v-else>
         <slot name="aside" />
         <div
-          v-if="$slots.menu"
+          v-if="hasMenu"
           class="shrink-0 -my-1 -me-1"
           data-card-part="menu"
           @click.stop
           @keydown.stop
         >
-          <slot name="menu" />
+          <slot name="menu"><CItemMenu v-bind="menuProps" /></slot>
         </div>
       </template>
     </div>
@@ -109,6 +109,8 @@
 <script setup lang="ts">
 import { computed, h, useSlots, type FunctionalComponent } from 'vue'
 import CEntityLabel from './CEntityLabel.vue'
+import CItemMenu from './CItemMenu.vue'
+import type { ItemMenuItem } from './itemMenu'
 
 // A register card: icon tile, title and subtitle with the status top-right, a
 // body excerpt, a row of chips and a footer line. The `aside` holds what every
@@ -122,7 +124,9 @@ import CEntityLabel from './CEntityLabel.vue'
 // three-dot button opening the item's menu. With an `aside` too, the two share
 // that spot: the aside at rest, the menu while the card is hovered or holds
 // focus, or while the menu's button is `aria-expanded`; with no hover (touch)
-// they sit side by side. A clickable card ends its footer with a chevron,
+// they sit side by side. `items` fills that menu with a CItemMenu, labelled by
+// `menuLabel`, so a register card names its actions instead of drawing the
+// button; the `menu` slot stays for a menu of its own. A clickable card ends its footer with a chevron,
 // after the actions and after a footer of its own. The icon tile is soft at
 // rest, fading to solid while a clickable card is hovered, and solid on the
 // active card.
@@ -159,6 +163,10 @@ const props = withDefaults(
     meta?: string
     clickable?: boolean
     active?: boolean
+    // The item's ⋮ menu: its actions, then Permissions and Delete.
+    items?: ItemMenuItem[]
+    menuLabel?: string
+    menuTestId?: string
   }>(),
   {
     title: '',
@@ -169,6 +177,9 @@ const props = withDefaults(
     meta: '',
     clickable: false,
     active: false,
+    items: () => [],
+    menuLabel: '',
+    menuTestId: 'item-menu',
   },
 )
 
@@ -182,9 +193,16 @@ const CardRoot: FunctionalComponent<{ tag: string }> = (p, { slots }) =>
   h(p.tag, null, slots.default?.())
 CardRoot.props = ['tag']
 
+const hasMenu = computed(() => !!slots.menu || props.items.length > 0)
+const menuProps = computed(() => ({
+  items: props.items,
+  label: props.menuLabel || props.title,
+  testId: props.menuTestId,
+}))
+
 const tag = computed(() => {
   if (!props.clickable) return 'article'
-  return slots.actions || slots.buttons || slots.menu ? 'div' : 'button'
+  return slots.actions || slots.buttons || hasMenu.value ? 'div' : 'button'
 })
 
 const hasFooter = computed(

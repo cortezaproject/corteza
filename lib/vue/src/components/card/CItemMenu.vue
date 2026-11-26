@@ -45,20 +45,13 @@
 import { computed, ref } from 'vue'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
+import type { ItemMenuItem } from './itemMenu'
 
 // An item's ⋮ menu, for a register card's `menu` slot or a list row's last
 // cell: a text button opening a popup of the item's actions. Danger items
 // (Delete, Uninstall) come last, set apart by a rule; a `hint` shows on
 // hover. A pick runs the item's `command` and is emitted by the item; nothing
 // shows without items.
-export interface ItemMenuItem {
-  key: string
-  label: string
-  icon?: string
-  danger?: boolean
-  hint?: string
-  command?: () => void
-}
 
 const props = withDefaults(
   defineProps<{

@@ -300,4 +300,26 @@ describe('CCard', () => {
     expect(idle.attributes('aria-current')).toBeUndefined()
     expect(idle.classes()).toContain('border-surface')
   })
+  it('draws the item menu from `items`, sharing the corner with the aside', () => {
+    const w = mount(CCard, {
+      props: {
+        title: 'Bulk deletion',
+        clickable: true,
+        items: [{ key: 'delete', label: 'Delete', danger: true }],
+        menuTestId: 'rule-menu-5',
+      },
+      slots: { aside: () => h('span', 'Active') },
+    })
+    expect(part(w, 'corner').exists()).toBe(true)
+    const button = w.find('[data-card-part="menu"] [data-test-id="rule-menu-5"]')
+    expect(button.exists()).toBe(true)
+    expect(button.attributes('aria-label')).toBe('Bulk deletion')
+    expect(w.element.tagName).toBe('DIV')
+  })
+
+  it('draws no menu for an empty `items`', () => {
+    const w = mount(CCard, { props: { title: 'Bare', clickable: true, items: [] } })
+    expect(part(w, 'menu').exists()).toBe(false)
+    expect(w.element.tagName).toBe('BUTTON')
+  })
 })
