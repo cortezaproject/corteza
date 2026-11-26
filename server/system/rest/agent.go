@@ -21,6 +21,13 @@ type (
 		chatProviders func(context.Context) (int, error)
 
 		tokenUsage agentTokenUsage
+
+		// problems says what keeps an agent from running; nil checks nothing.
+		problems agentProblems
+	}
+
+	agentProblems interface {
+		Of(ctx context.Context, a *types.Agent) []service.AgentProblem
 	}
 
 	agentTokenUsage interface {
@@ -36,6 +43,9 @@ type (
 		CanDeleteAgent bool `json:"canDeleteAgent"`
 
 		Setup *agentSetup `json:"setup,omitempty"`
+
+		// Problems are what keeps the agent from running.
+		Problems []service.AgentProblem `json:"problems,omitempty"`
 	}
 
 	// agentSetup is what an agent naming no provider lacks before it can run,
@@ -77,6 +87,7 @@ func (Agent) New() *Agent {
 		agent:      service.DefaultAgent,
 		ac:         service.DefaultAccessControl,
 		tokenUsage: service.DefaultLlmUsage,
+		problems:   service.DefaultAgentProblems,
 		chatProviders: func(ctx context.Context) (int, error) {
 			set, err := llm.ChatProviders(ctx, service.DefaultStore)
 			return len(set), err
@@ -191,6 +202,10 @@ func (ctrl *Agent) payloadOf(ctx context.Context, a *types.Agent, providers func
 		CanRunAgent:    ctrl.ac.CanRunAgent(ctx, a),
 		CanUpdateAgent: ctrl.ac.CanUpdateAgent(ctx, a),
 		CanDeleteAgent: ctrl.ac.CanDeleteAgent(ctx, a),
+	}
+
+	if ctrl.problems != nil {
+		p.Problems = ctrl.problems.Of(ctx, a)
 	}
 
 	if a.Execution.Model.LLMProviderID == 0 && providers != nil {

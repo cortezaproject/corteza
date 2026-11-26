@@ -177,6 +177,7 @@ var (
 	DefaultAgentRuns                 *agenticRuntime.LiveRuns
 	DefaultMCPRegistry               *agenticMcp.Registry
 	DefaultLlmService                *llm.Service
+	DefaultAgentProblems             *agentProblems
 	DefaultApigwRoute                *apigwRoute
 	DefaultApigwFilter               *apigwFilter
 	DefaultApigwProfiler             *apigwProfiler
@@ -392,6 +393,8 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	if err != nil {
 		return fmt.Errorf("could not initialize LLM service: %w", err)
 	}
+
+	DefaultAgentProblems = AgentProblems(DefaultStore, DefaultLlmService.ListModels)
 
 	DefaultMCPRegistry = agenticMcp.NewRegistry()
 
