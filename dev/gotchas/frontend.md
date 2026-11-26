@@ -327,3 +327,7 @@ Playwright launches Chromium with `--disable-back-forward-cache`, so a page neve
 ### `new URL('./x', import.meta.url)` is not a file URL in unify's unit suite
 
 A unify test reading a source file with `readFileSync(new URL('./App.vue', import.meta.url))` fails to load with `The URL must be of scheme file` and reports "no tests". Resolve the path as `ui-ratchet.test.js` does: `join(dirname(fileURLToPath(import.meta.url)), 'App.vue')`.
+
+### A heavy lib/vue widget is a `defineAsyncComponent`, so it is not there on the first render
+
+`CChart`, `CCodeEditor`, `CRichTextInput`, `CMarkdownEditor`, `CInputLocation`, `CMap` and `CInputExpression` are exported as async wrappers, which keeps echarts, CodeMirror, tiptap and leaflet out of the entry chunk. `client/web/unify/entryBudget.js` fails `vite build` when one gets back in. Import a new heavy widget the same way, never statically from a file the shell reaches. A unit test that reads the widget right after `mount` finds an empty slot, and a name stub (`stubs: { CRichTextInput: … }`) only applies once the module has loaded. Await `(Widget as any).__asyncLoader()` in a `beforeAll` and it renders on the first pass (`CFieldStringEditor.test.ts`). A test that mocks `@planetcrust/human-vue` must list `CInputExpression` in its `components`, since it is no longer registered globally. A chunk's size in a Rollup hook is final only in `writeBundle`: Vite adds its preload map in `generateBundle`, about 15 kB on the entry.
