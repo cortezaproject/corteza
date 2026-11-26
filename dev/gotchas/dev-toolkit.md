@@ -378,3 +378,7 @@ It may return `the browser driver produced no result (<nil>)` and still carry th
 ## `api.sh` gives up after 30 seconds
 
 `api.sh` runs curl with `-m 30`, so `POST /system/agents/{id}/exec` on anything past a short question exits 28 with no body. Pass a later `-m` among the curl arguments (`api.sh --json POST … -d '…' -m 900`); curl takes the last one.
+
+## `dev_ui_verify` clicks the centre of what it finds
+
+A click step takes a selector only; a `position` in the step is accepted and ignored, so a click on a chart canvas always lands on its middle bucket. To click a point inside an element, drive playwright directly: `locator.boundingBox()`, then `page.mouse.click(x, y)`.
