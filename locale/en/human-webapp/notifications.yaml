@@ -6,7 +6,7 @@ day:
   earlier: Earlier
   today: Today
   yesterday: Yesterday
-deleteGroup: Delete | Delete all {count}
+deleteGroup: Delete | Delete all
 desktopBlocked: Desktop notifications are blocked for this site. To get them, allow notifications for this site in your browser's site settings.
 desktopDismiss: Dismiss
 desktopEnable: Enable desktop notifications
@@ -19,7 +19,7 @@ markAllAsReadError: Error marking all notifications as read
 markAllAsUnread: Mark all as unread
 markAllAsUnreadError: Error marking all notifications as unread
 markAsUnread: Mark as unread
-markGroupAsRead: Mark as read | Mark all {count} as read
+markGroupAsRead: Mark as read | Mark all as read
 muted: Notifications muted
 muteHere: Mute notifications on this device
 namespaceNotFound: Namespace not found

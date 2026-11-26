@@ -80,8 +80,8 @@ test('rows wear their source, fold repeats and filter by source', async ({ page 
     // Opening the row's menu offers both notifications at once.
     await row(request).hover()
     await row(request).locator('[data-test-id="notification-menu"]').click()
-    await expect(page.getByRole('menuitem', { name: 'Mark all 2 as read' })).toBeVisible()
-    await page.getByRole('menuitem', { name: 'Mark all 2 as read' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Mark all as read' })).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Mark all as read' }).click()
     await expect(row(request)).not.toHaveAttribute('data-unread', 'true')
   } finally {
     for (const n of created) {
