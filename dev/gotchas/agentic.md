@@ -147,3 +147,7 @@ Over `/api/mcp` a call to a name the server lacks never reaches mcp-go's "tool n
 ## "Can't run" comes from the provider's model list, cached
 
 An agent's `problems` (agent read and list; the list's "Can't run" pill and the editor notice) are `service.agentProblems`. A pinned model counts as unavailable when the provider's `/models` list lacks it, where an undated name matches a dated release (Anthropic lists only dated IDs). Lists are cached 10 min per provider (keyed on its `updatedAt`), a failed fetch is remembered for a minute and skips the check, and a viewer who may not read the provider gets no model check. The dev database flags most of its old test agents (retired `mistral-medium-25xx` pins, no provider, deleted namespaces); that is real, not a false positive.
+
+### A chat's messages are replaced wholesale after every run
+
+`refreshConversation` (`useAgentChatStore.ts`) and `CAgentChat`'s `refreshActiveConversation` swap a conversation's whole `messages` array for the stored one once a run settles, so new message objects or a changed first message do not mean another conversation was opened. `CChatMessages` tells an open from an update by `conversationKey`, the tab's `agentID:id`, which also outlives the first reply's stored ID arriving. To check where a chat lands live, measure the scroller with a playwright `page.evaluate` (`dev_ui_verify` only screenshots), in a short window (~560px): at 900px most stored replies fit, and the bottom and the newest message's start are the same place.
