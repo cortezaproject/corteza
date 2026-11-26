@@ -1155,6 +1155,13 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			}
 			if ns != "" {
 				nsID, modID, resolveErr := r.nsModResolver.Resolve(ctx, ns, mod)
+				if resolveErr != nil && isNotFound(resolveErr) {
+					if granted := grantedNamespaces(agent, call.Name); granted != nil {
+						if _, _, nsOnly := r.nsModResolver.Resolve(ctx, ns, ""); nsOnly != nil && isNotFound(nsOnly) {
+							resolveErr = scopedNotFound(ctx, r.nsModResolver, ns, granted)
+						}
+					}
+				}
 				if resolveErr != nil {
 					// Fail early — don't let an unresolvable namespace fall through to the
 					// wildcard policy path. Return a descriptive error so the LLM can self-correct.
@@ -1927,11 +1934,14 @@ func buildComposeContext(ctx context.Context, agent *types.Agent, resolver NsMod
 	// to tell the difference.
 	out := "\n\n## ACCESSIBLE NAMESPACES AND MODULES\n\nUse these handle/ID pairs directly in tool calls — no need to look them up. These are IDs only — they do not tell you what fields or records exist. Always call compose_module_lookup to get current fields before any module operation. This list is what you have been granted, NOT an inventory of the instance: others may exist that you cannot see. Never describe it as everything that exists — say what you can reach.\n"
 
+	reached := 0
 	for nsID := range nsIDs {
 		ns, err := resolver.LookupNamespace(ctx, nsID)
 		if err != nil {
+			out += unreachableNamespaceLine(nsID, err)
 			continue
 		}
+		reached++
 		out += fmt.Sprintf("\n- namespace handle=%q id=%q\n", ns.Handle, strconv.FormatUint(ns.ID, 10))
 
 		for key := range seen {
@@ -1944,6 +1954,9 @@ func buildComposeContext(ctx context.Context, agent *types.Agent, resolver NsMod
 			}
 			out += fmt.Sprintf("  - module handle=%q id=%q\n", mod.Handle, strconv.FormatUint(mod.ID, 10))
 		}
+	}
+	if reached == 0 {
+		out += "\n" + goneScopeNote
 	}
 
 	return out
