@@ -90,6 +90,10 @@ export function useResourceList<T = any>(
   // Abortable requests
   const abortableRequests: (() => void)[] = []
 
+  // The filter as the latest request sent it
+  let sentFilter = ''
+  const filterKey = () => JSON.stringify(Object.entries(filter).filter(([, value]) => isSet(value)))
+
   // Parse query params into state
   const handleQueryParams = (initial = false) => {
     // Pagination
@@ -225,6 +229,7 @@ export function useResourceList<T = any>(
     error.value = null
 
     try {
+      sentFilter = filterKey()
       const { response, cancel } = apiFn(encodeListParams())
       abortableRequests.push(cancel)
 
@@ -327,7 +332,8 @@ export function useResourceList<T = any>(
     () => {
       if (filterDebounceTimer) clearTimeout(filterDebounceTimer)
       filterDebounceTimer = setTimeout(() => {
-        filterList()
+        // A filter read from the address went out with the request that read it
+        if (filterKey() !== sentFilter) filterList()
       }, 300)
     },
     { deep: true },

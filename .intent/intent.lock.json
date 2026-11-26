@@ -6782,14 +6782,14 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/composables/useResourceList.test.ts": {
-      "h": "c1707db31ce1",
+      "h": "58a0ee007fbf",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-26"
     },
     "lib/vue/src/composables/useResourceList.ts": {
-      "h": "8127dd012614",
+      "h": "1c6c0232c755",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-26"
     },
     "lib/vue/src/composables/useResourceStatus.test.ts": {
       "h": "e0a5cd8c8c90",

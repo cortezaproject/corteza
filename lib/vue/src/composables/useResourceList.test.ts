@@ -26,8 +26,7 @@ function makeRouter() {
 
 let wrappers: ReturnType<typeof mount>[] = []
 
-function mountList(apiFn: ReturnType<typeof makeAPI>, options = {}) {
-  const router = makeRouter()
+function mountList(apiFn: ReturnType<typeof makeAPI>, options = {}, router = makeRouter()) {
   let listRef: ReturnType<typeof useResourceList> | undefined
 
   const Comp = defineComponent({
@@ -386,6 +385,57 @@ describe('useResourceList', () => {
       await flushPromises()
       expect(router.currentRoute.value.query).not.toHaveProperty('status')
       expect(api.mock.calls.at(-1)[0]).not.toHaveProperty('status')
+    })
+  })
+
+  describe('a filter in the address', () => {
+    // The filter watcher waits 300 ms before it asks again.
+    const settle = () => new Promise(resolve => setTimeout(resolve, 400))
+
+    async function openAt(api: ReturnType<typeof makeAPI>, path: string) {
+      const router = makeRouter()
+      await router.push(path)
+      await router.isReady()
+      const mounted = mountList(api, { filter: { query: '' } }, router)
+      await flushPromises()
+      await settle()
+      await flushPromises()
+      return mounted
+    }
+
+    it('fetches once when the list opens on a filtered address', async () => {
+      const api = makeAPI([])
+      const { list } = await openAt(api, '/list?query=anna')
+
+      expect(list.filter.query).toBe('anna')
+      expect(api).toHaveBeenCalledTimes(1)
+      expect(api).toHaveBeenCalledWith(expect.objectContaining({ query: 'anna' }))
+    })
+
+    it('still fetches when the person changes the filter afterwards', async () => {
+      const api = makeAPI([])
+      const { list } = await openAt(api, '/list?query=anna')
+      api.mockClear()
+
+      list.filter.query = 'bert'
+      await settle()
+      await flushPromises()
+
+      expect(api).toHaveBeenCalledTimes(1)
+      expect(api).toHaveBeenCalledWith(expect.objectContaining({ query: 'bert' }))
+    })
+
+    it('fetches when the address changes to another filter', async () => {
+      const api = makeAPI([])
+      const { router } = await openAt(api, '/list?query=anna')
+      api.mockClear()
+
+      await router.push('/list?query=bert')
+      await settle()
+      await flushPromises()
+
+      expect(api).toHaveBeenCalledTimes(1)
+      expect(api).toHaveBeenCalledWith(expect.objectContaining({ query: 'bert' }))
     })
   })
 

@@ -79,7 +79,10 @@ Sections use these instead of re-implementing per-app variants.
   filter is reachable and testable by URL (`?status=archived`). A filter
   declared as a list (`status: []`) goes into the URL as repeated keys
   (`?status=failed&status=cancelled`) and comes back a list, a single value
-  included; an empty list is left out of the URL and the request.
+  included; an empty list is left out of the URL and the request. A filter
+  read from the URL goes out with the request that read it: the filter watcher
+  asks again only for a filter the latest request did not carry, so a list
+  opened on a filtered address fetches once.
 - `changedAt` is the one column key `useResourceList` rewrites: it sends
   `coalesce(deletedAt, updatedAt, createdAt)` so the column orders by the value
   it displays. Sorting such a column on `updatedAt` alone gives every
