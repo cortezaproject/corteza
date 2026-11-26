@@ -166,6 +166,29 @@ describe('CEditorSections', () => {
     }
   })
 
+  it('marks the rail entry of a section that needs attention, and no other', async () => {
+    const w = mount(
+      defineComponent({
+        setup: () => () =>
+          h('div', { style: 'overflow-y: auto' }, [
+            h(CEditorSections, null, () => [
+              h(CEditorSection, { id: 'a', title: 'a' }, () => 'a'),
+              h(CEditorSection, { id: 'b', title: 'b', attention: true }, () => 'b'),
+            ]),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    await nextTick()
+    await nextTick()
+    const marked = w
+      .findAll('[data-editor-sections-item]')
+      .filter(b => b.find('[data-editor-sections-attention]').exists())
+      .map(b => b.attributes('data-editor-sections-item'))
+    expect(marked).toEqual(['b'])
+    w.unmount()
+  })
+
   it('drops a section from the rail when it unmounts', async () => {
     const w = await mountStack(['info', 'security', 'roles', 'avatar'])
     await w.setProps({ titles: ['info', 'roles', 'avatar'] })

@@ -40,6 +40,8 @@ const props = defineProps({
   resource: { type: String, default: '' },
   flush: { type: Boolean, default: false },
   group: { type: String, default: '' },
+  // Something in the section needs fixing; the rail marks its entry.
+  attention: { type: Boolean, default: false },
 })
 
 const panel = ref<{ $el: HTMLElement } | null>(null)
@@ -52,6 +54,7 @@ const entry = reactive({
   title: toRef(props, 'title'),
   icon: computed(() => props.icon || kind.value?.icon || ''),
   group: toRef(props, 'group'),
+  attention: toRef(props, 'attention'),
 })
 
 const current = useEditorSection(entry, el)

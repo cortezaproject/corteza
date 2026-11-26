@@ -64,6 +64,13 @@
               >
                 {{ section.title }}
               </span>
+              <span
+                v-if="section.attention"
+                class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
+                role="img"
+                :aria-label="$t('general.editor.needsAttention')"
+                data-editor-sections-attention
+              />
             </button>
           </template>
 

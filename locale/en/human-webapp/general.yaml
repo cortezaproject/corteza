@@ -29,6 +29,7 @@ duration:
 edit-workflow: Edit Workflow
 editor:
   configure: Configure
+  needsAttention: Something in this section needs fixing
   operate: Operate
   sections: Sections of this editor
   readOnly: You do not have permission to edit this resource, so no changes made here can be saved. Contact your administrator if you need to make changes.

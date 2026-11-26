@@ -14,6 +14,8 @@ export interface EditorSectionEntry {
   icon?: string
   // The rail heading the section is listed under; empty is Configure.
   group?: string
+  // Something in the section needs fixing; the rail marks it.
+  attention?: boolean
   el: Ref<HTMLElement | null>
 }
 
@@ -44,7 +46,7 @@ export const editorSectionsKey: InjectionKey<EditorSectionsContext> = Symbol('ed
 // as long as the calling component is mounted, and says whether it is the
 // section the rail marks current.
 export function useEditorSection(
-  props: { id: string; title: string; icon?: string; group?: string },
+  props: { id: string; title: string; icon?: string; group?: string; attention?: boolean },
   el: Ref<HTMLElement | null>,
 ) {
   const ctx = inject(editorSectionsKey, null)
@@ -56,11 +58,12 @@ export function useEditorSection(
       title: props.title,
       icon: props.icon || undefined,
       group: props.group || undefined,
+      attention: props.attention || undefined,
       el,
     })
 
   onMounted(register)
-  watch(() => [props.title, props.icon, props.group], register)
+  watch(() => [props.title, props.icon, props.group, props.attention], register)
   onBeforeUnmount(() => ctx.unregister(props.id))
 
   return computed(() => ctx.currentID.value === props.id)
