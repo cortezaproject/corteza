@@ -286,7 +286,7 @@ test('today says what waits, puts the late request first and opens it', async ({
   // Updates about one thing are one row.
   const updates = byTestId(page, 'notifications-digest-item')
   await expect(updates).toHaveCount(2)
-  await expect(updates.nth(0)).toContainText('2 updates')
+  await expect(updates.nth(0).locator('[data-notification-count]')).toHaveText('×2')
   await expect(byTestId(page, 'home-since-label')).toHaveText(/since this morning/i)
 
   // The sentence's late part opens the request in its Service Desk section.

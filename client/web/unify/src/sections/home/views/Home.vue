@@ -147,6 +147,7 @@
               <div class="min-w-0 gap-4" :class="idle ? 'contents' : 'flex flex-col'">
                 <SinceAway
                   :notifications="notifications.notifications"
+                  :places="notifications.places"
                   :now="today.now.value"
                   @open="openNotification"
                   @see-all="rightSidebar.open('notifications')"

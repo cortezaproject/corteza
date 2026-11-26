@@ -1,12 +1,15 @@
 import { system } from '@planetcrust/human-js'
 import { defineStore } from 'pinia'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, reactive, ref } from 'vue'
 
 export const useNotificationsStore = defineStore('notifications', () => {
   const $SystemAPI = inject<any>('$SystemAPI')
   const notifications = ref<Array<system.Notification>>([])
   const pageCursor = ref<string | null>(null)
   const muted = ref(localStorage.getItem('notificationsMuted') === 'true')
+  // Each project a notification belongs to, by ID: its name, or '' when it
+  // cannot be read.
+  const places = reactive<Record<string, string>>({})
 
   const hasMorePages = computed(() => !!pageCursor.value)
   const hasUnread = computed(() => notifications.value.some(notification => !notification.readAt))
@@ -19,13 +22,29 @@ export const useNotificationsStore = defineStore('notifications', () => {
 
   function setNotifications(set: Array<system.Notification> = []) {
     notifications.value = set.map(notification => new system.Notification(notification))
+    resolvePlaces(notifications.value)
   }
 
   function appendNotifications(set: Array<system.Notification> = []) {
-    notifications.value = [
-      ...notifications.value,
-      ...set.map(notification => new system.Notification(notification)),
-    ]
+    const added = set.map(notification => new system.Notification(notification))
+    notifications.value = [...notifications.value, ...added]
+    resolvePlaces(added)
+  }
+
+  // Names the projects of these notifications that are not named yet, one
+  // read each; a project the person cannot read stays unnamed.
+  function resolvePlaces(list: Array<system.Notification>) {
+    const ids = new Set(
+      list.map(n => String(n.projectID || '')).filter(id => id && id !== '0' && !(id in places)),
+    )
+    ids.forEach(projectID => {
+      places[projectID] = ''
+      Promise.resolve($SystemAPI?.projectRead?.({ projectID }))
+        .then((p: any) => {
+          places[projectID] = p ? new system.Project(p).name || '' : ''
+        })
+        .catch(() => {})
+    })
   }
 
   async function fetchNotifications({ unreadOnly = true } = {}) {
@@ -99,7 +118,9 @@ export const useNotificationsStore = defineStore('notifications', () => {
   }
 
   function addNotification(notification: system.Notification) {
-    notifications.value.unshift(new system.Notification(notification))
+    const added = new system.Notification(notification)
+    notifications.value.unshift(added)
+    resolvePlaces([added])
   }
 
   function updateReadNotification(
@@ -180,6 +201,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     notifications,
     pageCursor,
     muted,
+    places,
     hasMorePages,
     hasUnread,
     hasRead,

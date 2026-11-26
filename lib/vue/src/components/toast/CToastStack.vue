@@ -36,10 +36,10 @@
           <CCard
             :ref="card => measure(item.id, card)"
             role="alert"
-            :icon="KIND[item.kind].icon"
-            :hue="KIND[item.kind].hue"
+            :icon="item.icon || KIND[item.kind].icon"
+            :hue="item.hue || KIND[item.kind].hue"
             class="toast-drop overflow-hidden !shadow-xl ring-1 transition-[height] duration-300 ease-out motion-reduce:animate-none motion-reduce:transition-none"
-            :class="hueOf(KIND[item.kind].hue).ring"
+            :class="hueOf(item.hue || KIND[item.kind].hue).ring"
             :style="{ height: !expanded && i > 0 ? `${frontHeight}px` : undefined }"
             :data-toast="item.kind"
             :data-toast-prompt="item.component ? '' : undefined"

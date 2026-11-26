@@ -21,7 +21,8 @@ const cases = [
     'One thing needs you',
     '3 things need you',
   ],
-  ['home.today.updates', n => [{ count: n }, n], 'One update', '3 updates'],
+  ['notifications.markGroupAsRead', n => [{ count: n }, n], 'Mark as read', 'Mark all 3 as read'],
+  ['notifications.deleteGroup', n => [{ count: n }, n], 'Delete', 'Delete all 3'],
   ['agent.editor.tools.dialog.chosen', n => [{ n }], 'One tool chosen', '3 tools chosen'],
   [
     'block.recordList.export.recordCount',

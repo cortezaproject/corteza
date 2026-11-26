@@ -88,7 +88,11 @@ test.describe.serial('messaging mentions', () => {
     })
     await expect(bellBadge(boPage)).toBeVisible()
     await boPage.locator('[data-testid="notification-bell"]').click()
-    await expect(boPage.getByLabel('Unread').getByText(`mentioned you in ${ROOM}`)).toBeVisible()
+    await expect(
+      boPage.locator('.right-sidebar [data-unread] [data-notification-title]', {
+        hasText: `mentioned you in ${ROOM}`,
+      }),
+    ).toBeVisible()
     await boPage.locator('[data-testid="notification-bell"]').click()
 
     // Opening the room shows the message tinted with Bo's own chip, and
@@ -124,7 +128,11 @@ test.describe.serial('messaging mentions', () => {
     await expect(roomRow(boPage)).toBeVisible()
     await expect(bellBadge(boPage)).toBeVisible({ timeout: 15000 })
     await boPage.locator('[data-testid="notification-bell"]').click()
-    await boPage.getByLabel('Unread').getByText(`mentioned you in ${ROOM}`).click()
+    await boPage
+      .locator('.right-sidebar [data-unread] [data-notification-title]', {
+        hasText: `mentioned you in ${ROOM}`,
+      })
+      .click()
 
     const far = boPage.locator('[data-testid="messaging-message"]', { hasText: FAR })
     await expect(far).toBeInViewport()

@@ -12,6 +12,9 @@ export interface ToastInput {
   /** Stable id for an item its owner updates or removes; generated otherwise. */
   id?: string
   kind: ToastKind
+  /** The card's icon and hue in place of its kind's, such as a notification's source. */
+  icon?: string
+  hue?: string
   title: string
   detail?: string
   /** Milliseconds on screen; none, or an error, stays until closed. */

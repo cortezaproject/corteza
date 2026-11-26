@@ -23,7 +23,8 @@
       grouped
       bare
       :empty-text="$t('home.today.sinceEmpty')"
-      :count-label="n => $t('home.today.updates', { count: n }, n)"
+      :places="places"
+      :now="now"
       @open="(n, members) => $emit('open', n, members)"
     />
   </section>
@@ -41,6 +42,8 @@ const { CNotificationsDigest } = components
 // row per thing they are about, headed by how far back they go.
 const props = defineProps({
   notifications: { type: Array, default: () => [] },
+  // Each project's name by ID, for a row's source line.
+  places: { type: Object, default: () => ({}) },
   now: { type: Number, required: true },
 })
 

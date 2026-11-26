@@ -1,21 +1,27 @@
+actions: Notification actions
 all: All
 allMarkedAsRead: All notifications have been marked as read
 allMarkedAsUnread: All notifications have been marked as unread
-delete: Delete
+day:
+  earlier: Earlier
+  today: Today
+  yesterday: Yesterday
+deleteGroup: Delete | Delete all {count}
 desktopBlocked: Desktop notifications are blocked for this site. To get them, allow notifications for this site in your browser's site settings.
 desktopDismiss: Dismiss
 desktopEnable: Enable desktop notifications
 desktopPrompt: Get a desktop notification from your browser when a new notification arrives while you are not looking at {'@'}Human.
 empty: No notifications
+emptyFiltered: No notifications from the chosen sources
 loadMore: Load More
 markAllAsRead: Mark all as read
 markAllAsReadError: Error marking all notifications as read
 markAllAsUnread: Mark all as unread
 markAllAsUnreadError: Error marking all notifications as unread
-markAsRead: Mark as read
 markAsUnread: Mark as unread
-mute: Mute notifications
+markGroupAsRead: Mark as read | Mark all {count} as read
 muted: Notifications muted
+muteHere: Mute notifications on this device
 namespaceNotFound: Namespace not found
 newNotification: New notification
 notificationDeleted: Notification has been deleted
@@ -25,9 +31,16 @@ pageNotFound: Page not found
 read: Read
 recordNotFound: Record not found
 recordRedirectError: Error navigating to record
+show: Which notifications to show
+source:
+  automation: Automation
+  chat: Chat
+  mention: Mention
+  request: Request
+sourceLabel: Source
 success: Success
 title: Notifications
 titleMuted: Notifications are muted
-unmute: Unmute notifications
 unmuted: Notifications unmuted
+unmuteHere: Unmute notifications on this device
 unread: Unread

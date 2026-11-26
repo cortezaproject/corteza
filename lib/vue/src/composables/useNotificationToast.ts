@@ -4,11 +4,12 @@ import { useNotificationsStore } from '../stores/useNotificationsStore'
 import { useRightSidebarStore } from '../stores/useRightSidebarStore'
 import { useToastStackStore } from '../stores/useToastStackStore'
 import { useOpenNotification } from './useOpenNotification'
+import { sourceLook } from '../components/notifications/notificationSource'
 
 export const NOTIFICATION_TOAST_LIFE = 7000
 
-// Shows an arriving notification as a card in the toast stack while this tab
-// has focus and notifications are not muted; the OS shows it otherwise. Open
+// Shows an arriving notification as a card in the toast stack, in its source's
+// icon and hue, while this tab has focus and notifications are not muted; the OS shows it otherwise. Open
 // marks it read and opens its record or link; one with neither opens the
 // notifications panel, where it is still unread.
 export function useNotificationToast() {
@@ -25,9 +26,13 @@ export function useNotificationToast() {
     const { title = '', description = '' } = (notification.config || {}) as any
     const id = String(notification.notificationID)
 
+    const look = sourceLook(notification.source)
+
     stack.push({
       id: `notification:${id}`,
       kind: 'notification',
+      icon: look.icon,
+      hue: look.hue,
       title: title || description || t('notifications.newNotification'),
       detail: title ? description : '',
       life: NOTIFICATION_TOAST_LIFE,

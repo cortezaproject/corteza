@@ -54,25 +54,23 @@ describe('CNotificationsDigest', () => {
   it('lists every unread notification on its own row unless grouped', () => {
     const w = mountDigest({ notifications: twoOnOneRequest, limit: 10 })
     expect(w.findAll('[data-test-id="notifications-digest-item"]')).toHaveLength(5)
-    expect(w.find('[data-test-id="notifications-digest-count"]').exists()).toBe(false)
+    expect(w.find('[data-notification-count]').exists()).toBe(false)
   })
 
   it('shows one row per subject with its count when grouped', () => {
-    const w = mountDigest({
-      notifications: twoOnOneRequest,
-      grouped: true,
-      limit: 10,
-      countLabel: (c: number) => `${c} updates`,
-    })
+    const w = mountDigest({ notifications: twoOnOneRequest, grouped: true, limit: 10 })
     const rows = w.findAll('[data-test-id="notifications-digest-item"]')
     expect(rows).toHaveLength(3)
     expect(rows[1].text()).toContain('INC-0001 · Live Beta')
-    expect(rows[1].find('[data-test-id="notifications-digest-count"]').text()).toBe('2 updates')
+    expect(rows[1].find('[data-notification-count]').text()).toBe('×2')
   })
 
   it('hands the host every member of the group it opens', async () => {
     const w = mountDigest({ notifications: twoOnOneRequest, grouped: true })
-    await w.findAll('[data-test-id="notifications-digest-item"]')[1].trigger('click')
+    await w
+      .findAll('[data-test-id="notifications-digest-item"]')[1]
+      .find('[data-notification-row]')
+      .trigger('click')
     const [latest, members] = w.emitted('open')![0] as [
       { notificationID: string },
       { notificationID: string }[],

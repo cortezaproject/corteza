@@ -1,104 +1,147 @@
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <Tabs v-model:value="activeTab" class="flex h-full min-h-0 flex-col">
-      <div>
-        <div class="flex items-center gap-2">
-          <TabList>
-            <Tab value="unread">
-              <span class="flex items-center gap-1.5">
-                {{ $t('notifications.unread') }}
-                <Badge
-                  v-if="notifications.unreadCount > 0"
-                  :value="notifications.unreadCount"
-                  severity="danger"
-                  size="small"
-                />
-              </span>
-            </Tab>
-            <Tab value="all">{{ $t('notifications.all') }}</Tab>
-          </TabList>
-
-          <div class="ms-auto flex items-center gap-1 me-1">
-            <Button
-              v-if="notifications.hasUnread"
-              v-tooltip.bottom="$t('notifications.markAllAsRead')"
-              icon="pi pi-check-circle"
-              severity="secondary"
-              variant="text"
-              rounded
-              size="small"
-              @click="handleMarkAllAsRead"
-            />
-
-            <Button
-              v-tooltip.bottom="
-                $t(notifications.muted ? 'notifications.unmute' : 'notifications.mute')
-              "
-              :icon="notifications.muted ? 'pi pi-bell-slash' : 'pi pi-bell'"
-              severity="secondary"
-              variant="text"
-              rounded
-              size="small"
-              @click="toggleMuted"
-            />
-          </div>
-        </div>
-
-        <CDesktopNotificationsPrompt />
+    <div class="flex flex-col gap-2 border-b border-surface px-4 py-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <CSegmented
+          v-model="show"
+          :options="showOptions"
+          :aria-label="$t('notifications.show')"
+          test-id="notifications-show"
+        />
+        <Button
+          :label="$t('general.filter.label')"
+          icon="pi pi-filter"
+          severity="secondary"
+          size="small"
+          outlined
+          class="ms-auto"
+          :badge="sources.length ? String(sources.length) : undefined"
+          data-test-id="notifications-filter"
+          @click="panel.toggle($event)"
+        />
       </div>
 
-      <TabPanels class="flex-1 min-h-0 p-0" :pt="{ root: { class: 'h-full' } }">
-        <TabPanel value="unread" class="h-full !p-0" :pt="{ root: { class: 'h-full' } }">
-          <NotificationList
-            :items="notifications.notifications"
-            :loading="loading"
-            :loading-more="loadingMore"
-            :has-more-pages="notifications.hasMorePages"
-            @mark-read="handleMarkAsRead"
-            @mark-unread="handleMarkAsUnread"
-            @delete="handleDelete"
-            @load-more="loadMore"
-          />
-        </TabPanel>
+      <div
+        v-if="sources.length"
+        class="flex flex-wrap items-center gap-2"
+        data-test-id="notifications-chips"
+      >
+        <Chip
+          removable
+          class="text-sm rounded-border"
+          data-test-id="notifications-chip-source"
+          @remove="sources = []"
+        >
+          <span class="font-semibold text-primary">{{ $t('notifications.sourceLabel') }}</span>
+          <span>{{ sourcesText }}</span>
+        </Chip>
+        <Button
+          :label="$t('general.resourceList.filter.reset')"
+          icon="pi pi-filter-slash"
+          severity="secondary"
+          text
+          size="small"
+          data-test-id="notifications-reset"
+          @click="sources = []"
+        />
+      </div>
 
-        <TabPanel value="all" class="h-full !p-0" :pt="{ root: { class: 'h-full' } }">
-          <NotificationList
-            :items="notifications.notifications"
-            :loading="loading"
-            :loading-more="loadingMore"
-            :has-more-pages="notifications.hasMorePages"
-            @mark-read="handleMarkAsRead"
-            @mark-unread="handleMarkAsUnread"
-            @delete="handleDelete"
-            @load-more="loadMore"
+      <Popover ref="panel">
+        <div class="flex w-64 flex-col gap-2 p-2" data-test-id="notifications-filter-panel">
+          <span class="text-sm font-semibold">{{ $t('notifications.sourceLabel') }}</span>
+          <CInputChoices
+            v-model="sources"
+            :options="sourceOptions"
+            option-icon="icon"
+            multiple
+            input-id="notifications-filter-source"
+            data-test-id="notifications-filter-source"
           />
-        </TabPanel>
-      </TabPanels>
-    </Tabs>
+        </div>
+      </Popover>
+
+      <CDesktopNotificationsPrompt />
+    </div>
+
+    <NotificationList
+      class="min-h-0 flex-1"
+      :items="shown"
+      :places="notifications.places"
+      :loading="loading"
+      :loading-more="loadingMore"
+      :has-more-pages="notifications.hasMorePages"
+      :empty-text="sources.length ? $t('notifications.emptyFiltered') : ''"
+      :now="now"
+      @mark-read="handleMarkAsRead"
+      @mark-unread="handleMarkAsUnread"
+      @delete="handleDelete"
+      @open="handleOpen"
+      @load-more="loadMore"
+    />
   </div>
 </template>
 
 <script setup>
-import { inject, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Button from 'primevue/button'
+import Chip from 'primevue/chip'
+import Popover from 'primevue/popover'
 import { useNotificationsStore } from '../../stores/useNotificationsStore'
-import { useSystemNotificationPermission } from '../../composables/useSystemNotifications'
+import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
+import { useOpenNotification } from '../../composables/useOpenNotification'
+import CSegmented from '../input/CSegmented.vue'
+import CInputChoices from '../input/CInputChoices.vue'
 import CDesktopNotificationsPrompt from './CDesktopNotificationsPrompt.vue'
 import NotificationList from './NotificationList.vue'
+import { NOTIFICATION_SOURCES, sourceLook } from './notificationSource'
 
+// The drawer's body: Unread or All as a quick switch, the Source filter in
+// its popover with a chip and Reset beneath, and the list.
 const notifications = useNotificationsStore()
-const desktopPermission = useSystemNotificationPermission()
+const rightSidebar = useRightSidebarStore()
+const openNotification = useOpenNotification()
 const $toast = inject('$toast')
 const { t } = useI18n()
 
-const activeTab = ref('unread')
+const show = ref('unread')
+const sources = ref([])
+const panel = ref()
 const loading = ref(false)
 const loadingMore = ref(false)
 
+// The clock the relative times are read against, a minute at a time.
+const now = ref(Date.now())
+const tick = setInterval(() => (now.value = Date.now()), 60_000)
+onBeforeUnmount(() => clearInterval(tick))
+
+const showOptions = computed(() => [
+  { label: t('notifications.unread'), value: 'unread' },
+  { label: t('notifications.all'), value: 'all' },
+])
+
+const sourceOptions = computed(() =>
+  NOTIFICATION_SOURCES.map(value => ({
+    value,
+    label: t(`notifications.source.${value}`),
+    icon: sourceLook(value).icon,
+  })),
+)
+
+const sourcesText = computed(() =>
+  sources.value.map(s => t(`notifications.source.${s}`)).join(', '),
+)
+
+// The filter narrows what is loaded, so the bell keeps counting everything;
+// Load more brings in further pages to narrow.
+const shown = computed(() =>
+  sources.value.length
+    ? notifications.notifications.filter(n => sources.value.includes(n.source))
+    : notifications.notifications,
+)
+
 async function loadNotifications() {
-  await notifications.fetchNotifications({
-    unreadOnly: activeTab.value === 'unread',
-  })
+  await notifications.fetchNotifications({ unreadOnly: show.value === 'unread' })
 }
 
 async function loadMore() {
@@ -110,42 +153,31 @@ async function loadMore() {
   }
 }
 
-async function handleMarkAsRead(notificationID) {
-  await notifications.markAsRead(String(notificationID))
+async function handleMarkAsRead(ids) {
+  await Promise.all(ids.map(id => notifications.markAsRead(String(id))))
 }
 
-async function handleMarkAsUnread(notificationID) {
-  await notifications.markAsUnread(String(notificationID))
+async function handleMarkAsUnread(ids) {
+  await Promise.all(ids.map(id => notifications.markAsUnread(String(id))))
 }
 
-async function handleDelete(notificationID) {
+async function handleDelete(ids) {
   try {
-    await notifications.deleteNotification(String(notificationID))
+    await Promise.all(ids.map(id => notifications.deleteNotification(String(id))))
     $toast?.toastSuccess?.(t('notifications.notificationDeleted'))
   } catch {
     $toast?.toastDanger?.(t('notifications.notificationDeletedError'))
   }
 }
 
-// Unmuting is a click, so it is where the browser can be asked.
-function toggleMuted() {
-  notifications.toggleMuted()
-  if (!notifications.muted) {
-    desktopPermission.request()
-  }
-}
-
-async function handleMarkAllAsRead() {
-  try {
-    await notifications.markAllAsRead()
-    $toast?.toastSuccess?.(t('notifications.allMarkedAsRead'))
-  } catch {
-    $toast?.toastDanger?.(t('notifications.markAllAsReadError'))
-  }
+// What a notification points at, with the drawer out of its way.
+function handleOpen(notification) {
+  rightSidebar.close('notifications')
+  return openNotification(notification)
 }
 
 watch(
-  activeTab,
+  show,
   async () => {
     notifications.setPageCursor(null)
     loading.value = true

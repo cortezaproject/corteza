@@ -6,6 +6,14 @@ export enum NotificationKind {
   Record = 'record',
 }
 
+// Where a notification came from; empty for one created through the API without one.
+export enum NotificationSource {
+  Mention = 'mention',
+  Chat = 'chat',
+  Request = 'request',
+  Automation = 'automation',
+}
+
 export interface SimpleNotificationConfig {
   title: string
   description: string
@@ -60,6 +68,8 @@ function chatOf(c?: Partial<ChatNotificationConfig>): ChatNotificationConfig | u
 export class Notification {
   public notificationID = NoID
   public kind: NotificationKind = NotificationKind.Simple
+  public source: NotificationSource | '' = ''
+  public projectID = NoID
   public config: NotificationConfig = { simple: { title: '', description: '' } }
   // The chat message a mention is about, kept beside the kind's own config.
   public chat?: ChatNotificationConfig = undefined
@@ -77,8 +87,8 @@ export class Notification {
   apply(n?: PartialNotification): void {
     if (!n) return
 
-    Apply(this, n, HumanID, 'notificationID', 'recipient', 'createdBy')
-    Apply(this, n, String, 'kind')
+    Apply(this, n, HumanID, 'notificationID', 'recipient', 'createdBy', 'projectID')
+    Apply(this, n, String, 'kind', 'source')
     Apply(this, n, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt', 'readAt')
 
     if (IsOf(n, 'config')) {
