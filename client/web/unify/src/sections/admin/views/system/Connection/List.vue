@@ -128,6 +128,9 @@
             <CCard
               v-for="c in filteredCatalog"
               :key="c.connectionID"
+              :items="cardMenuOf(c)"
+              :menu-label="menuLabel(c)"
+              :menu-test-id="`connection-menu-${c.connectionID}`"
               hue="teal"
               clickable
               :data-test-id="`connection-card-${c.connectionID}`"
@@ -164,13 +167,6 @@
                   <CTypeChip v-for="tag in tagsOf(c)" :key="tag" :label="tagLabel(tag)" />
                 </span>
               </span>
-              <template v-if="isInstalled(c) && cardMenuOf(c).length" #menu>
-                <CItemMenu
-                  :items="cardMenuOf(c)"
-                  :label="menuLabel(c)"
-                  :test-id="`connection-menu-${c.connectionID}`"
-                />
-              </template>
               <template #meta>
                 <span data-test-id="connection-meta">{{ metaOf(c) }}</span>
               </template>
@@ -206,6 +202,9 @@
               <CCard
                 v-for="c in visibleCustom"
                 :key="c.connectionID"
+                :items="cardMenuOf(c)"
+                :menu-label="menuLabel(c)"
+                :menu-test-id="`connection-menu-${c.connectionID}`"
                 hue="gray"
                 :icon="connectionKind.icon"
                 :clickable="!!(c.canUpdateConnection || c.canDeleteConnection)"
@@ -224,13 +223,6 @@
                   </CPill>
                 </template>
                 <CMarkdownLine v-if="c.meta?.description" :source="c.meta.description" />
-                <template v-if="cardMenuOf(c).length" #menu>
-                  <CItemMenu
-                    :items="cardMenuOf(c)"
-                    :label="menuLabel(c)"
-                    :test-id="`connection-menu-${c.connectionID}`"
-                  />
-                </template>
               </CCard>
             </CCardGrid>
           </section>
@@ -328,7 +320,6 @@ const {
   CCardGrid,
   CEmptyState,
   CInputSelect,
-  CItemMenu,
   CLabelFilter,
   CLabelList,
   CLoadingState,

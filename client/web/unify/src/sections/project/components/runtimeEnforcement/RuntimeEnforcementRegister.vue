@@ -175,6 +175,9 @@
       <CCard
         v-for="e in paged"
         :key="e.id"
+        :items="menuOf(e)"
+        :menu-label="menuLabel(e)"
+        :menu-test-id="`rte-menu-${e.id}`"
         :title="e.title || $t(`${T}.untitled`)"
         :subtitle="targetLine(e)"
         :icon="ownOver(e, ENFORCEMENT).icon"
@@ -240,9 +243,6 @@
           >
             {{ $t(`${T}.ruleWatching`, { count: watching(e).length }, watching(e).length) }}
           </span>
-        </template>
-        <template #menu>
-          <CItemMenu :items="menuOf(e)" :label="menuLabel(e)" :test-id="`rte-menu-${e.id}`" />
         </template>
       </CCard>
     </CCardGrid>

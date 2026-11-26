@@ -139,6 +139,9 @@
       <CCard
         v-for="c in paged"
         :key="c.applicationID"
+        :items="menuOf(c)"
+        :menu-label="menuLabel(c)"
+        :menu-test-id="`ca-menu-${c.applicationID}`"
         :icon="c.tile.icon"
         :hue="c.tile.hue"
         clickable
@@ -175,13 +178,6 @@
         </template>
         <template #meta>
           <span data-test-id="ca-card-updated">{{ updatedOf(c.facts) }}</span>
-        </template>
-        <template #menu>
-          <CItemMenu
-            :items="menuOf(c)"
-            :label="menuLabel(c)"
-            :test-id="`ca-menu-${c.applicationID}`"
-          />
         </template>
       </CCard>
     </CCardGrid>

@@ -159,6 +159,9 @@
       <CCard
         v-for="r in paged"
         :key="r.id"
+        :items="menuOf(r)"
+        :menu-label="menuLabel(r)"
+        :menu-test-id="`mr-menu-${r.id}`"
         :title="r.name || $t(`${T}.untitled`)"
         :subtitle="scenarioName(r.riskScenarioID)"
         :icon="ownOver(r, RULE).icon"
@@ -197,10 +200,6 @@
           <span class="text-xs font-semibold text-color" :data-test-id="`mr-fires-${r.id}`">
             {{ firesLine(r) }}
           </span>
-        </template>
-
-        <template #menu>
-          <CItemMenu :items="menuOf(r)" :label="menuLabel(r)" :test-id="`mr-menu-${r.id}`" />
         </template>
       </CCard>
     </CCardGrid>

@@ -188,6 +188,9 @@
       <CCard
         v-for="a in paged"
         :key="a.id"
+        :items="menuOf(a)"
+        :menu-label="menuLabel(a)"
+        :menu-test-id="`au-menu-${a.id}`"
         :icon="a.tile.icon"
         :hue="a.tile.hue"
         :clickable="editorOpen[a.kind]"
@@ -235,9 +238,6 @@
         </template>
         <template #meta>
           <span data-test-id="au-card-meta">{{ runsAsOf(a.facts) }}</span>
-        </template>
-        <template #menu>
-          <CItemMenu :items="menuOf(a)" :label="menuLabel(a)" :test-id="`au-menu-${a.id}`" />
         </template>
       </CCard>
     </CCardGrid>

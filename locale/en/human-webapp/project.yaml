@@ -950,6 +950,7 @@ console:
     created: Created {when}
     updated: Updated {when} by {who}
     itemActions: More options for {name}
+    deleteConfirm: 'Delete “{name}”? It leaves this project version.'
     actionsColumn: Actions
   policies:
     new: New policy
