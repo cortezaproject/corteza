@@ -16,6 +16,10 @@ Failures come in the body of a 200: validation as `{error:{message:"2 issue(s) f
 
 `RecordPreparer` (`compose/service/record.go`) runs sanitizer → value expression → sanitizer → validator → `GetClean` → kind normalisation, so computed values are validated and unique-checked like any other; the scope holds fields by name plus `new` and `old` (`old` is an empty record on create). `options.isUnique` compares across the whole module, including records the saver cannot read. Formatters never reach storage: `formatter.Display` adds `formatted` beside `values` in the REST payload, and filters, exports, dedup, automation and MCP tools see the stored value; to change what is stored, write a sanitizer.
 
+### Which record values reach the client as raw HTML
+
+A String value is sanitized by the server on every read (`RunXSS`, bluemonday), unless the field sets `sanitizeXSS: false`; a rich-text field always is. No other kind is: a Url value passes `vUrl` with markup in its path (`https://a.example/<img src=x onerror=…>`). To reproduce an HTML-injection bug in the webapp, use a Url field or a String field with sanitization off; a default String field comes back already stripped.
+
 ### Stale checks and protected fields
 
 `isStale` (`compose/service/service.go`, same copy in system and automation) runs only when the update carries `updatedAt`; a never-updated resource is matched against its `createdAt`, so a client that wants the check sends `updatedAt ?? createdAt`. Values of fields the caller may not update are silently kept from the stored record — check by reading back.
