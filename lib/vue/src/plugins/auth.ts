@@ -32,6 +32,13 @@ const refreshRetryMs = 30000
 // there was no token to exchange (none).
 type RefreshOutcome = 'ok' | 'refused' | 'failed' | 'none'
 
+// 128 random bits as hex; word characters only, as the state's storage key
+// pattern in completeFinalState expects
+function randomState(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
+}
+
 // signature copied from dom definition
 
 type eventListenerSignature = <K extends keyof WindowEventMap>(
@@ -367,24 +374,27 @@ export class Auth {
   handleStateManagement(): boolean {
     // See if this is a duplicate
     const dup = this.sessionStorage.getItem(storeKeyFinalState) !== null
-    window.sessionStorage.setItem(storeKeyFinalState, Date.now().toString())
+    this.markFinalState()
     return dup
   }
 
+  // pagehide and pageshow only: an unload or beforeunload listener keeps the
+  // page out of the browser's back/forward cache
   bindListeners(): void {
-    // binding multiple listeners for cases where some browser refuser
-    // to emit one of them.
     this.registerEventListener('pagehide', () => {
       this.cleanFlags()
     })
 
-    this.registerEventListener('unload', () => {
-      this.cleanFlags()
+    // a page back from the back/forward cache is live again without handle()
+    this.registerEventListener('pageshow', ev => {
+      if (ev.persisted) {
+        this.markFinalState()
+      }
     })
+  }
 
-    this.registerEventListener('beforeunload', () => {
-      this.cleanFlags()
-    })
+  private markFinalState(): void {
+    this.sessionStorage.setItem(storeKeyFinalState, Date.now().toString())
   }
 
   cleanFlags(): void {
@@ -400,12 +410,14 @@ export class Auth {
     this.sessionStorage.removeItem(storeKeyFlowStarted)
 
     const stateKey = /^auth\.state\.\w+\.location$/
+    const stale: string[] = []
     for (let i = 0; i < this.sessionStorage.length; i++) {
       const key = this.sessionStorage.key(i)
       if (key !== null && stateKey.test(key)) {
-        this.sessionStorage.removeItem(key)
+        stale.push(key)
       }
     }
+    stale.forEach(key => this.sessionStorage.removeItem(key))
   }
 
   /**
@@ -623,8 +635,8 @@ export class Auth {
   /**
    * Starts new authentication flow
    *
-   * It generates simple rand state to harden security and to
-   * keep track of before-flow-start location of the user
+   * The state is a random value the callback must bring back, and keys the
+   * user's before-flow-start location
    */
   startAuthenticationFlow(): void {
     this.log.debug('starting new authentication flow')
@@ -632,7 +644,7 @@ export class Auth {
     this.cleanFlags()
     this.incFlowCounter()
 
-    const state = Math.random().toString(36).substring(2)
+    const state = randomState()
     this.sessionStorage.setItem(
       `auth.state.${state}.location`,
       this.getRedirect(this.location.toString()),
