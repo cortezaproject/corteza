@@ -613,7 +613,7 @@ async function fetchReplyRecords(records) {
 
   // Fetch each reply record into the record store
   const mod = roModule.value
-  await Promise.all(
+  const replies = await Promise.all(
     uniqueIDs.map(recordID =>
       recordStore
         .findByID({
@@ -624,6 +624,12 @@ async function fetchReplyRecords(records) {
         .catch(() => null),
     ),
   )
+
+  // The replied-to comments' authors, for the quote's name
+  const authorIDs = [...new Set(replies.map(r => r?.createdBy).filter(Boolean))]
+  if (authorIDs.length) {
+    await userStore.resolveUsers(authorIDs).catch(() => {})
+  }
 }
 
 function getReplyComment(comment) {
@@ -1062,6 +1068,7 @@ async function openReplyInModal(recordID) {
     }
 
     comment = new compose.Record(roModule.value, comment)
+    if (comment.createdBy) await userStore.resolveUsers([comment.createdBy]).catch(() => {})
     await fetchReplyRecords([comment])
     comment.reply = getReplyComment(comment)
     comment.author = getAuthor(comment.createdBy)

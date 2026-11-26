@@ -328,7 +328,7 @@ onMounted(() => {
   if (!chat.loaded && !chat.loading) load()
 })
 
-// The people the list names, fetched when the shell has not cached them.
+// The people the list names, fetched when the store does not hold them.
 watch(
   () => chat.rooms.flatMap(r => (r.members || []).map((m: any) => String(m.userID))).join(),
   ids => {

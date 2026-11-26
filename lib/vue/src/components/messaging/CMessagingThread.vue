@@ -1143,7 +1143,7 @@ function withFaces(html: string): string {
 }
 
 // The people who wrote here, reacted, are mentioned or can be, fetched when
-// the shell has not cached them.
+// the store does not hold them.
 watch(
   () =>
     [

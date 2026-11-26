@@ -158,7 +158,6 @@ import {
   useModuleStore,
   useNamespaceStore,
   useOsColorScheme,
-  useUserStore,
 } from '@planetcrust/human-vue'
 import ImpersonationBanner from '@/components/ImpersonationBanner.vue'
 import { appIconMap } from '@/utils/appIcons'
@@ -221,7 +220,6 @@ const rightSidebarStore = useRightSidebarStore()
 const workflowPromptsStore = useWorkflowPromptsStore()
 const rbacStore = useRBACStore()
 
-const usersStore = useUserStore()
 const namespaceStore = useNamespaceStore()
 const moduleStore = useModuleStore()
 provide('$appIconMap', appIconMap)
@@ -526,11 +524,10 @@ onMounted(async () => {
     reminderStore.fetchReminders(),
     workflowPromptsStore.update(currentWebapp.value),
     rbacStore.load(),
-    // Preload bounded reference data once; both are cache-guarded so they
-    // won't refetch on later navigation. Records / per-namespace modules stay
-    // on-demand and populate their shared store lazily.
+    // The namespace list, for the sections and pickers that resolve namespaces
+    // synchronously. Users, records and modules are fetched where they are
+    // shown and populate their shared stores as they go.
     namespaceStore.load(),
-    usersStore.load({ limit: 500 }),
   ]).then(results => {
     // Refused is expected; failed for any other reason is not, and silence
     // would make a broken preload look like empty data.
