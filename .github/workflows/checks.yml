@@ -1,0 +1,71 @@
+name: 'Checks'
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  libs:
+    name: 'Libraries'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '${{ env.NODE_VERSION }}'
+          cache: 'pnpm'
+      - name: 'Install dependencies'
+        run: pnpm install --ignore-scripts && pnpm rebuild esbuild unrs-resolver vue-demi
+      - name: 'Lint lib/js'
+        working-directory: lib/js
+        run: pnpm lint:check
+      - name: 'Check lib/js formatting'
+        working-directory: lib/js
+        run: pnpm format:check
+      - name: 'Typecheck lib/js'
+        working-directory: lib/js
+        run: pnpm typecheck
+      - name: 'Test lib/js'
+        working-directory: lib/js
+        run: pnpm test:unit
+      - name: 'Lint lib/vue'
+        working-directory: lib/vue
+        run: pnpm lint:check
+      - name: 'Check lib/vue formatting'
+        working-directory: lib/vue
+        run: pnpm format:check
+      - name: 'Test lib/vue'
+        working-directory: lib/vue
+        run: pnpm test:unit
+
+  webapp:
+    name: 'Webapp'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '${{ env.NODE_VERSION }}'
+          cache: 'pnpm'
+      - name: 'Install dependencies'
+        run: pnpm install --ignore-scripts && pnpm rebuild esbuild unrs-resolver vue-demi
+      - name: 'Lint unify'
+        working-directory: client/web/unify
+        run: pnpm lint:check
+      - name: 'Check unify formatting'
+        working-directory: client/web/unify
+        run: pnpm format:check
+      - name: 'Test unify'
+        working-directory: client/web/unify
+        run: pnpm test:unit run
