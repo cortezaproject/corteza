@@ -352,7 +352,12 @@ func (r *runtime) getAvailableTools(ctx context.Context, agent *types.Agent) ([]
 	if err != nil {
 		return nil, errMCP(err)
 	}
-	tools = append(tools, baseTools...)
+	answersChat := chatRoomOf(ctx) != 0
+	for _, t := range baseTools {
+		if !answersChat || !chatAnswerWithholds[t.Name] {
+			tools = append(tools, t)
+		}
+	}
 	tools = append(tools, r.mintedTools(ctx, agent)...)
 	if kbs := r.agentKnowledgeBases(ctx, agent); len(kbs) > 0 && r.knowledgeSearch != nil {
 		tools = append(tools, knowledgeTool(kbs))
@@ -365,6 +370,14 @@ func (r *runtime) getAvailableTools(ctx context.Context, agent *types.Agent) ([]
 	}
 
 	return tools, nil
+}
+
+// chatAnswerWithholds are the tools a run answering in a Messaging
+// conversation is not given: its answer is the message the run fills.
+var chatAnswerWithholds = map[string]bool{
+	"system_chat_message_create": true,
+	"system_chat_message_update": true,
+	"system_chat_message_delete": true,
 }
 
 func agentHasPageTools(agent *types.Agent) bool {

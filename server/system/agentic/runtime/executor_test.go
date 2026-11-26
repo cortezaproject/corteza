@@ -761,3 +761,32 @@ func TestApprovalNames(t *testing.T) {
 	assert.Equal(t, []string{"test_tool", "all changes that delete nothing"},
 		approvalNames([]string{"test_tool", AllChanges}))
 }
+
+// TL;DR: a run answering in a Messaging conversation cannot post, edit or
+// delete messages; its answer is the message the run fills.
+// Example: an agent holding the four Messaging message tools is sent only
+// react when it answers in room 77, and all four anywhere else.
+func TestRun_ChatAnswerHasNoMessageTools(t *testing.T) {
+	names := []string{"system_chat_message_create", "system_chat_message_update", "system_chat_message_delete", "system_chat_message_react"}
+	held := make([]Tool, len(names))
+	for i, n := range names {
+		held[i] = Tool{Name: n}
+	}
+	sent := func(roomID uint64) []string {
+		llm := &mockLLM{responses: []LLMResponse{{Text: "done"}}}
+		rt := newRuntime(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{tools: held, result: "ok"})
+		_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi", ChatRoomID: roomID, Unattended: true})
+		require.NoError(t, err)
+		require.NotEmpty(t, llm.capturedTools)
+		var out []string
+		for _, tool := range llm.capturedTools[0] {
+			if strings.HasPrefix(tool.Name, "system_chat_") {
+				out = append(out, tool.Name)
+			}
+		}
+		return out
+	}
+
+	assert.Equal(t, []string{"system_chat_message_react"}, sent(77))
+	assert.ElementsMatch(t, names, sent(0))
+}
