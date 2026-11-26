@@ -22,11 +22,11 @@ runs moved over time, and what needs attention.
 ## UX capabilities
 
 - One aggregate call feeds the page: `GET /system/stats/?from&to&bucket`. The range presets (7d, 30d, 90d, 1y) pick the bucket (day, week, month) and the choice persists in localStorage `admin.dashboard.range`. Weeks start on Monday and days are taken in the server's zone (`server/system/service/statistics.go`).
-- Sixteen resource tiles in a four-column grid, each with a status bar and sparkline; a tile opens `ResourceDialog` on `GET /system/stats/{resource}` (status counts, created/updated/deleted per day, newest rows with labels).
+- A page header holds the range presets and, left of them, a resource switch (All and the groups of the admin drawer that some visible tile falls in, a tile in its kind's concern's group; a dropdown on a phone), remembered in localStorage `admin.dashboard.group`; from `sm` up the header stays pinned while the page scrolls. Sixteen resource tiles in a `CCardGrid` (its 320px minimum, four columns at most), each with a status bar and sparkline; a tile opens `ResourceDialog` on `GET /system/stats/{resource}` (status counts, created/updated/deleted per day, newest rows with labels).
 - Activity, sign-ins and one automation-runs card (workflow and TAQ charts) are `TrendChart`s on CChart. A click anywhere in a chart column opens `BucketDialog` on `GET /system/stats/bucket/{kind}` (activity, signins, workflows, taqs); any listed event opens `EventDialog`, with actor names via `useActors`.
 - An attention list of recent failures, labelled through `eventLabel.js`, which reuses the action-log vocabulary so a resource/action pair reads as a sentence.
 - A section the caller may not read (`*.search` on its component, or `action-log.read` for activity and sign-ins) is omitted from the payload and nothing is drawn for it; errors never block rendering. Sets the topbar title via the `#topbar-title` teleport.
-- Corredor manual scripts for `system` bound to ui page `dashboard`, slot `toolbar`, render as `CManualScriptButtons` above the tiles; a click dispatches a `system` event on `$ScriptBus`.
+- Corredor manual scripts for `system` bound to ui page `dashboard`, slot `toolbar`, render as `CManualScriptButtons` in the header's toolbar band; a click dispatches a `system` event on `$ScriptBus`.
 
 ## Routes
 

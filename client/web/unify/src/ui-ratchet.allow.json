@@ -36,7 +36,6 @@
   "step-number": {},
   "count-pill": {},
   "two-column-grid": {
-    "sections/admin/views/Dashboard.vue": 1,
     "sections/admin/views/system/Connection/ConnectorCapabilities.vue": 1,
     "sections/admin/views/system/Role/Editor.vue": 1,
     "sections/compose/components/ModuleFields/Configurator/kinds/Number.vue": 1,

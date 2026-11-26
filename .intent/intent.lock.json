@@ -697,14 +697,19 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/components/Dashboard/resources.js": {
-      "h": "28e82a3272b7",
+      "h": "94f1654b0ad6",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-26"
     },
     "client/web/unify/src/sections/admin/components/Dashboard/resources.test.js": {
-      "h": "30765adc68d8",
+      "h": "355d3884d46f",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-26"
+    },
+    "client/web/unify/src/sections/admin/components/Dashboard/useDashboardData.js": {
+      "h": "0b4fce4582a3",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-11-26"
     },
     "client/web/unify/src/sections/admin/components/Permissions/CPermissionGrid.cells.test.js": {
       "h": "5c4d56a602df",
@@ -942,9 +947,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/admin/views/Dashboard.vue": {
-      "h": "801e478615f9",
+      "h": "8d496197dca9",
       "doc": "client/web/unify/src/sections/admin/views/Dashboard.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-26"
     },
     "client/web/unify/src/sections/admin/views/federation/Node/Editor.pairing.test.js": {
       "h": "33202a8a1fd4",

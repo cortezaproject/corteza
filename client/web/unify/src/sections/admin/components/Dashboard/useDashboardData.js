@@ -8,6 +8,7 @@ import {
   WORKFLOW_OUTCOMES,
   foldOutcomes,
   liveCount,
+  tileGroup,
   tileHue,
 } from './resources'
 import { sum } from './useSystemStats'
@@ -34,6 +35,7 @@ export function useDashboardData(stats, isDark, bucketLabels, rangeLabels) {
         label: t(`dashboard.resources.${r.key}`),
         icon: r.icon,
         hue: tileHue(r),
+        group: tileGroup(r),
         route: r.route,
         total: s.total,
         live: liveCount(s.status),

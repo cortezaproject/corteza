@@ -8,6 +8,15 @@ range:
   30d: 30 days
   90d: 90 days
   1y: 1 year
+groups:
+  title: Resources
+  all: All
+  access: Access
+  ai: AI
+  data: Data
+  automation: Automation
+  interfaces: Interfaces
+  projects: Projects
 resources:
   users: Users
   roles: Roles

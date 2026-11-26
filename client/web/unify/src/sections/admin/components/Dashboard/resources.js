@@ -121,6 +121,26 @@ export const RESOURCES = [
 // The hue a tile's icon is drawn in: its kind's, as everywhere else.
 export const tileHue = r => resourceKind(r.kind)?.hue || 'gray'
 
+// The switch above the tiles: the admin drawer's headings, with Projects for
+// the one kind none of them holds. A tile sits in its kind's concern's group.
+export const GROUPS = ['access', 'ai', 'data', 'automation', 'interfaces', 'projects']
+const CONCERN_GROUP = {
+  access: 'access',
+  ai: 'ai',
+  data: 'data',
+  automation: 'automation',
+  interface: 'interfaces',
+  rules: 'projects',
+}
+export const tileGroup = r => CONCERN_GROUP[resourceKind(r.kind)?.concern] || ''
+
+// The groups some of these tiles fall in, in switch order.
+export const groupsOf = tiles => GROUPS.filter(g => tiles.some(t => t.group === g))
+
+// The tiles a group shows; 'all' shows every one.
+export const tilesIn = (tiles, group) =>
+  group === 'all' ? tiles : tiles.filter(t => t.group === group)
+
 // Statuses that mean "in use": the number a tile leads with.
 export const LIVE_STATUSES = ['active', 'enabled', 'published']
 

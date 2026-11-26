@@ -4,41 +4,65 @@
   </Teleport>
 
   <div class="flex flex-col h-full p-3 sm:p-6 gap-4 overflow-y-auto min-w-0">
-    <CPageHeader
-      resource="console:dashboard"
-      :title="$t('dashboard.title')"
-      :description="$t('dashboard.description')"
-      class="shrink-0"
-      data-testid="dashboard-header"
+    <!-- From sm up it stays at the top while the page scrolls; the band in the
+         page colour around it hides what scrolls beneath. -->
+    <div
+      class="sm:sticky sm:-top-6 z-10 shrink-0 body-bg -mt-3 sm:-mt-6 pt-3 sm:pt-6 -mb-4 pb-4"
+      data-testid="dashboard-header-band"
     >
-      <template #toolbar>
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-surface"
-        >
-          <RangeSelect v-model="range" />
-          <div class="flex flex-wrap items-center justify-end gap-2">
-            <CManualScriptButtons
-              resource-type="system"
-              ui-page="dashboard"
-              ui-slot="toolbar"
-              container-class="flex flex-wrap gap-2"
-              @click="handleScriptButton"
-            />
-            <Button
-              icon="pi pi-refresh"
-              severity="secondary"
-              text
-              rounded
-              size="small"
-              :loading="loading"
-              :aria-label="$t('dashboard.reload')"
-              v-tooltip.top="$t('dashboard.reload')"
-              @click="reload"
-            />
+      <CPageHeader
+        resource="console:dashboard"
+        :title="$t('dashboard.title')"
+        :description="$t('dashboard.description')"
+        data-testid="dashboard-header"
+      >
+        <template #toolbar>
+          <div class="flex items-center justify-between gap-3 px-4 py-3 border-t border-surface">
+            <div class="flex flex-1 min-w-0 flex-wrap items-center gap-3">
+              <div v-if="groupOptions.length > 2" class="hidden sm:block">
+                <CSegmented
+                  v-model="group"
+                  :options="groupOptions"
+                  option-value="key"
+                  test-id="dashboard-group"
+                />
+              </div>
+              <CInputSelect
+                v-if="groupOptions.length > 2"
+                v-model="group"
+                :options="groupOptions"
+                option-value="key"
+                option-label="label"
+                :aria-label="$t('dashboard.groups.title')"
+                class="sm:hidden min-w-44"
+                data-testid="dashboard-group-select"
+              />
+              <RangeSelect v-model="range" />
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 self-start">
+              <CManualScriptButtons
+                resource-type="system"
+                ui-page="dashboard"
+                ui-slot="toolbar"
+                container-class="flex flex-wrap gap-2"
+                @click="handleScriptButton"
+              />
+              <Button
+                icon="pi pi-refresh"
+                severity="secondary"
+                text
+                rounded
+                size="small"
+                :loading="loading"
+                :aria-label="$t('dashboard.reload')"
+                v-tooltip.top="$t('dashboard.reload')"
+                @click="reload"
+              />
+            </div>
           </div>
-        </div>
-      </template>
-    </CPageHeader>
+        </template>
+      </CPageHeader>
+    </div>
 
     <CNotice v-if="error" tone="negative">
       {{ $t('dashboard.loadFailed') }}
@@ -55,9 +79,9 @@
       class="flex flex-col gap-4 min-w-0"
       :class="{ 'opacity-60 transition-opacity': loading }"
     >
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+      <CCardGrid :max-columns="4" data-testid="dashboard-resources">
         <CCard
-          v-for="tile in d.tiles.value"
+          v-for="tile in shownTiles"
           :key="tile.key"
           :title="tile.label"
           :icon="tile.icon"
@@ -100,7 +124,7 @@
             />
           </template>
         </CCard>
-      </div>
+      </CCardGrid>
 
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <CPanel
@@ -239,12 +263,22 @@ import Sparkline from '../components/Dashboard/Sparkline.vue'
 import StatusBar from '../components/Dashboard/StatusBar.vue'
 import TrendChart from '../components/Dashboard/TrendChart.vue'
 import { useIsDark } from '../components/Dashboard/chartTheme'
-import { orderedStatuses } from '../components/Dashboard/resources'
+import { groupsOf, orderedStatuses, tilesIn, GROUPS } from '../components/Dashboard/resources'
 import { useDashboardData } from '../components/Dashboard/useDashboardData'
 import { useActors } from '../components/Dashboard/useActors'
-import { useSystemStats } from '../components/Dashboard/useSystemStats'
+import { usePreference, useSystemStats } from '../components/Dashboard/useSystemStats'
 
-const { CCard, CLoadingState, CManualScriptButtons, CNotice, CPageHeader, CPanel } = components
+const {
+  CCard,
+  CCardGrid,
+  CLoadingState,
+  CInputSelect,
+  CManualScriptButtons,
+  CNotice,
+  CPageHeader,
+  CPanel,
+  CSegmented,
+} = components
 
 // Each chart panel's tile: the kind of thing it counts
 const KINDS = {
@@ -260,6 +294,19 @@ const $toast = inject('$toast', null)
 const { range, stats, loading, error, reload, bucketLabels, rangeLabels } = useSystemStats()
 const isDark = useIsDark()
 const d = useDashboardData(stats, isDark, bucketLabels, rangeLabels)
+
+// Which resources the tiles show: All, or one of the groups some visible tile
+// falls in. A remembered group with no tile left shows All.
+const storedGroup = usePreference('admin.dashboard.group', 'all', ['all', ...GROUPS])
+const groupOptions = computed(() =>
+  ['all', ...groupsOf(d.tiles.value)].map(key => ({ key, label: t(`dashboard.groups.${key}`) })),
+)
+const group = computed({
+  get: () =>
+    groupOptions.value.some(o => o.key === storedGroup.value) ? storedGroup.value : 'all',
+  set: v => (storedGroup.value = v),
+})
+const shownTiles = computed(() => tilesIn(d.tiles.value, group.value))
 
 // Who acted in the attention list, by name, while the avatars look them up
 const actors = useActors(inject('$SystemAPI'))

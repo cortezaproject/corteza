@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  GROUPS,
   RESOURCES,
   TAQ_OUTCOMES,
   WORKFLOW_OUTCOMES,
   foldOutcomes,
+  groupsOf,
   liveCount,
   orderedStatuses,
+  tileGroup,
   tileHue,
+  tilesIn,
 } from './resources'
 import { resourceKind } from '@planetcrust/human-vue'
 import { adminNav, routeHue } from '../../sidebar/adminNav'
@@ -71,5 +75,26 @@ describe('dashboard resources', () => {
     const { byStatus, series } = foldOutcomes(null, WORKFLOW_OUTCOMES, 3)
     expect(byStatus.failed).toBe(0)
     expect(series.failed).toEqual([0, 0, 0])
+  })
+
+  it('puts every resource in a group of the switch, the way the admin drawer heads them', () => {
+    const by = g => RESOURCES.filter(r => tileGroup(r) === g).map(r => r.key)
+    for (const r of RESOURCES) expect(GROUPS, r.key).toContain(tileGroup(r))
+    expect(by('access')).toEqual(['users', 'roles', 'userGroups', 'authClients'])
+    expect(by('projects')).toEqual(['projects'])
+    expect(by('automation')).toEqual(['workflows', 'taqs'])
+    expect(by('ai')).toEqual(['agents', 'llmProviders'])
+  })
+
+  it('offers only the groups some tile falls in, and shows a group or all', () => {
+    const tiles = [
+      { key: 'users', group: 'access' },
+      { key: 'taqs', group: 'automation' },
+      { key: 'roles', group: 'access' },
+    ]
+    expect(groupsOf(tiles)).toEqual(['access', 'automation'])
+    expect(tilesIn(tiles, 'access').map(t => t.key)).toEqual(['users', 'roles'])
+    expect(tilesIn(tiles, 'all')).toHaveLength(3)
+    expect(tilesIn(tiles, 'data')).toEqual([])
   })
 })
