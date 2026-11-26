@@ -20,12 +20,28 @@
           list-placement="beside"
         >
           <template #actions>
+            <!-- The conversation on the Assistant page, the drawer closed -->
+            <Button
+              v-if="router"
+              icon="pi pi-external-link"
+              severity="secondary"
+              variant="text"
+              rounded
+              size="small"
+              class="!w-8 !h-8 shrink-0"
+              :aria-label="t('agent.sidebar.openPage')"
+              v-tooltip.bottom="{ value: t('agent.sidebar.openPage'), showDelay: 500 }"
+              data-testid="agent-open-page"
+              @click="openPage"
+            />
             <Button
               icon="pi pi-times"
               severity="secondary"
               variant="text"
               rounded
               size="small"
+              :aria-label="t('general.label.close')"
+              data-testid="agent-sidebar-close"
               @click="isVisible = false"
             />
           </template>
@@ -36,8 +52,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { routerKey } from 'vue-router'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { useRightSidebarResize } from '../../composables/useRightSidebarResize'
@@ -67,4 +84,12 @@ const isVisible = computed({
   get: () => rightSidebarStore.isOpen('agent'),
   set: value => (value ? rightSidebarStore.open('agent') : rightSidebarStore.close('agent')),
 })
+
+const router = inject(routerKey, null)
+
+// The page shows the conversation the drawer had open, or a new chat.
+function openPage() {
+  isVisible.value = false
+  router?.push({ path: '/assistant', state: { resume: false } })
+}
 </script>

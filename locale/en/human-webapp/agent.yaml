@@ -487,6 +487,7 @@ sidebar:
   newChat: New chat
   noAgents: No assistant agents are configured for your account.
   notYours: Somebody else started this conversation, so you can read it but not add to it.
+  openPage: Open in Assistant
   placeholder: Message...
   run:
     askAgain: Ask again
