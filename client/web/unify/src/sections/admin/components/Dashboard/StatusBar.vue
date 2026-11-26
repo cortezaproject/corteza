@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-1.5 min-w-0">
     <!-- Proportional split; a 2px surface gap separates segments -->
-    <div class="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
+    <div v-if="!legendOnly" class="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
       <div
         v-for="s in segments"
         :key="s.key"
@@ -33,7 +33,9 @@ const props = defineProps({
   status: { type: Object, required: true },
   // display order; unknown keys follow, sorted
   order: { type: Array, default: () => [] },
+  // the bar alone, or its legend alone
   compact: { type: Boolean, default: false },
+  legendOnly: { type: Boolean, default: false },
 })
 
 const { t, te } = useI18n()

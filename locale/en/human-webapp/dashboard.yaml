@@ -1,4 +1,5 @@
 title: Dashboard
+description: 'How this instance is doing: what exists, how it moved over the range, and what needs attention.'
 reload: Reload
 loadFailed: The dashboard could not be loaded.
 empty: Nothing in this range

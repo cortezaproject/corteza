@@ -40,38 +40,32 @@
         <div v-if="!detail.recent.length" class="text-base text-muted-color">
           {{ $t('dashboard.empty') }}
         </div>
-        <ul v-else class="divide-y divide-surface">
-          <li
-            v-for="it in detail.recent"
-            :key="it.id"
-            class="flex items-center gap-3 py-1.5 min-w-0"
-          >
-            <span
-              class="inline-block h-2 w-2 shrink-0 rounded-full"
-              :style="{ backgroundColor: statusColor(it.status) }"
-            />
-            <div class="flex-1 min-w-0">
-              <component
-                :is="linkTo(it) ? 'router-link' : 'span'"
-                :to="linkTo(it)"
-                class="text-base text-color break-words"
-                :class="linkTo(it) ? 'hover:underline' : ''"
-              >
-                {{ it.label || it.handle || it.id }}
-              </component>
-              <div
-                v-if="it.handle && it.handle !== it.label"
-                class="text-sm text-muted-color break-all"
-              >
-                {{ it.handle }}
-              </div>
-            </div>
-            <span class="text-sm text-muted-color whitespace-nowrap">
-              {{ statusLabel(it.status) }}
-            </span>
-            <span class="text-sm text-muted-color whitespace-nowrap">
-              {{ locDate(it.createdAt) }}
-            </span>
+        <ul
+          v-else
+          class="m-0 p-0 list-none flex flex-col divide-y divide-surface border border-surface rounded-xl overflow-hidden"
+        >
+          <li v-for="it in detail.recent" :key="it.id">
+            <EventRow
+              :icon="config?.icon"
+              :hue="hue"
+              :detail="it.handle && it.handle !== it.label ? it.handle : ''"
+              :at="it.createdAt"
+            >
+              <template #title>
+                <component
+                  :is="linkTo(it) ? 'router-link' : 'span'"
+                  :to="linkTo(it)"
+                  :class="linkTo(it) ? 'hover:underline' : ''"
+                >
+                  {{ it.label || it.handle || it.id }}
+                </component>
+              </template>
+              <template #aside>
+                <CPill :tone="statusTone(it.status)" data-dashboard-part="row-status">
+                  {{ statusPill(it.status) }}
+                </CPill>
+              </template>
+            </EventRow>
           </li>
         </ul>
       </section>
@@ -97,16 +91,16 @@
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { components, filters } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import StatusBar from './StatusBar.vue'
 import TrendChart from './TrendChart.vue'
-import { SERIES, seriesColor, statusColor, useIsDark } from './chartTheme'
-import { RESOURCES, orderedStatuses } from './resources'
+import EventRow from './EventRow.vue'
+import { SERIES, seriesColor, useIsDark } from './chartTheme'
+import { statusTone } from './eventRow'
+import { RESOURCES, orderedStatuses, tileHue } from './resources'
 import { bucketLabelsFor, rangeParams } from './useSystemStats'
 
-const { CLoadingState } = components
-
-const { locDate } = filters
+const { CLoadingState, CPill } = components
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -126,6 +120,7 @@ const detail = ref(null)
 const error = ref(null)
 
 const config = computed(() => RESOURCES.find(r => r.key === props.resource))
+const hue = computed(() => (config.value ? tileHue(config.value) : 'gray'))
 const title = computed(() => (props.resource ? t(`dashboard.resources.${props.resource}`) : ''))
 
 // Each opening fetches afresh; a stale answer for a previous resource is dropped.
@@ -203,6 +198,12 @@ const series = computed(() =>
 
 function statusLabel(key) {
   return te(`dashboard.status.${key}`) ? t(`dashboard.status.${key}`) : key
+}
+
+// A status on its own pill starts with a capital, as every status pill does.
+function statusPill(key) {
+  const label = statusLabel(key)
+  return label.charAt(0).toLocaleUpperCase() + label.slice(1)
 }
 
 // Editor routes per resource; resources without a direct editor route link nowhere.

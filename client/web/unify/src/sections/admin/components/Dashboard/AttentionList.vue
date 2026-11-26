@@ -1,30 +1,26 @@
 <template>
   <div class="flex flex-col min-w-0">
-    <div v-if="!items.length" class="text-base text-muted-color py-2">{{ emptyText }}</div>
-    <ul v-else class="flex flex-col divide-y divide-surface">
-      <li v-for="item in items" :key="item.id">
+    <div v-if="!items.length" class="text-base text-muted-color px-4 py-3">{{ emptyText }}</div>
+    <ul v-else class="m-0 p-0 list-none flex flex-col divide-y divide-surface">
+      <li v-for="r in rows" :key="r.item.id">
         <button
           type="button"
-          class="flex w-full items-start gap-3 py-2 min-w-0 text-start rounded hover:bg-emphasis transition-colors"
-          @click="$emit('select', item)"
+          class="block w-full text-start hover:bg-emphasis transition-colors"
+          @click="$emit('select', r.item)"
         >
-          <span
-            class="mt-2 inline-block h-2 w-2 shrink-0 rounded-full"
-            :style="{ backgroundColor: item.color }"
-          />
-          <span class="flex-1 min-w-0">
-            <span class="flex items-baseline justify-between gap-3">
-              <span class="text-base font-medium text-color break-words min-w-0">
-                {{ item.title }}
-              </span>
-              <span class="text-sm text-muted-color whitespace-nowrap shrink-0">
-                {{ item.time }}
-              </span>
-            </span>
-            <span v-if="item.detail" class="block text-sm text-muted-color break-words">
-              {{ item.detail }}
-            </span>
-          </span>
+          <EventRow
+            :icon="r.icon"
+            :hue="r.hue"
+            :failed="r.failed"
+            :title="r.event"
+            :subject="r.subject"
+            :detail="r.detail"
+            :at="r.at"
+          >
+            <template v-if="r.actorID" #aside>
+              <CUserAvatar :userID="r.actorID" :name="nameOf(r)" with-name />
+            </template>
+          </EventRow>
         </button>
       </li>
     </ul>
@@ -32,10 +28,25 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue'
+import { components } from '@planetcrust/human-vue'
+import EventRow from './EventRow.vue'
+import { eventRow } from './eventRow'
+
+const { CUserAvatar } = components
+
+// The dashboard's event lists (Needs attention, a chart bucket's entries),
+// each item an Event log row; a click opens the item.
+const props = defineProps({
   // [{ id, kind, title, detail, time, at, to, color, raw }]
   items: { type: Array, default: () => [] },
   emptyText: { type: String, default: '' },
+  // the name an actor's ID reads as, shown until (or unless) the avatar
+  // finds the user
+  actorName: { type: Function, default: () => '' },
 })
 defineEmits(['select'])
+
+const rows = computed(() => props.items.map(item => ({ item, ...eventRow(item) })))
+const nameOf = r => props.actorName(r.actorID) || r.item.raw?.meta?.email || ''
 </script>

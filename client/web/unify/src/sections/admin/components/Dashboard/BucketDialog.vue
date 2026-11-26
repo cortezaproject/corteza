@@ -47,8 +47,10 @@
       <section class="flex flex-col gap-1.5">
         <h3 class="text-base font-semibold text-color">{{ listLabel }}</h3>
         <AttentionList
+          class="border border-surface rounded-xl overflow-hidden"
           :items="items"
           :empty-text="$t('dashboard.empty')"
+          :actor-name="actors.label"
           @select="$emit('select', $event)"
         />
       </section>

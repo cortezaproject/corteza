@@ -95,7 +95,7 @@ test('dashboard tiles draw their icon as the drawer does, soft in the concern hu
 }) => {
   await page.goto('/admin/dashboard')
   const icon = (key: string) =>
-    page.locator(`[data-testid="dashboard-tile-${key}"] [data-dashboard-part="icon"]`)
+    page.locator(`[data-testid="dashboard-tile-${key}"] [data-entity-part="tile"]`)
   await expect(icon('users')).toBeVisible({ timeout: 30000 })
   await expect(icon('users')).toHaveClass(/bg-fuchsia-100/)
   await expect(icon('users').locator('i')).toHaveClass(/pi-user/)
