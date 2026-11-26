@@ -143,3 +143,7 @@ Over `/api/mcp` a call to a name the server lacks never reaches mcp-go's "tool n
 ## A skill lookup returns a skill the conversation holds as a stub
 
 `system_skill_lookup` through the agent runtime gives a skill whose text is already in view (attached, or returned by an earlier lookup) as `{"name":…,"note":"Already in this conversation…"}` with no `body` (`stubHeldSkills`); after a summary the next lookup carries it in full. The run's `toolCalls[].result` shows the lookup as the tool returned it, full text included, so check what the model saw in the stored conversation: `api.sh GET /system/ai-conversations/<id>`, the `toolResults` of the lookup's `callID`. MCP clients get the full text every time.
+
+## "Can't run" comes from the provider's model list, cached
+
+An agent's `problems` (agent read and list; the list's "Can't run" pill and the editor notice) are `service.agentProblems`. A pinned model counts as unavailable when the provider's `/models` list lacks it, where an undated name matches a dated release (Anthropic lists only dated IDs). Lists are cached 10 min per provider (keyed on its `updatedAt`), a failed fetch is remembered for a minute and skips the check, and a viewer who may not read the provider gets no model check. The dev database flags most of its old test agents (retired `mistral-medium-25xx` pins, no provider, deleted namespaces); that is real, not a false positive.
