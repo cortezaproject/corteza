@@ -2733,7 +2733,7 @@ endpoints:
       - name: events
         method: GET
         title: The events behind one chart bucket, for the dashboard's drill-down
-        path: '/events/{kind}'
+        path: '/bucket/{kind}'
         parameters:
           path:
             - name: kind
@@ -5434,7 +5434,7 @@ endpoints:
       - name: eventLog
         method: GET
         title: List what was recorded against a project version, newest first, reads left out
-        path: '/{projectID}/event-log'
+        path: '/{projectID}/history'
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
@@ -5451,7 +5451,7 @@ endpoints:
       - name: eventChain
         method: GET
         title: Read one event's chain of cause and effect as the caller's event log shows it, what it does not show as blanks
-        path: '/{projectID}/event-log/{actionID}/chain'
+        path: '/{projectID}/history/{actionID}/chain'
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
@@ -5459,7 +5459,7 @@ endpoints:
       - name: eventLogCounts
         method: GET
         title: Count what was recorded against a project version, by day, as the event log lists it
-        path: '/{projectID}/event-log/counts'
+        path: '/{projectID}/history/counts'
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }

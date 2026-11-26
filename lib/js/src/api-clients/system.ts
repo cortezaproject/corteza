@@ -6198,7 +6198,7 @@ export default class System {
 
   statsEventsEndpoint(a: KV): string {
     const { kind } = a || {}
-    return `/stats/events/${kind}`
+    return `/stats/bucket/${kind}`
   }
 
   // List all available automation scripts for system resources
@@ -14544,7 +14544,7 @@ export default class System {
 
   projectEventLogEndpoint(a: KV): string {
     const { projectID } = a || {}
-    return `/projects/${projectID}/event-log`
+    return `/projects/${projectID}/history`
   }
 
   // Read one event&#x27;s chain of cause and effect as the caller&#x27;s event log shows it, what it does not show as blanks
@@ -14587,7 +14587,7 @@ export default class System {
 
   projectEventChainEndpoint(a: KV): string {
     const { projectID, actionID } = a || {}
-    return `/projects/${projectID}/event-log/${actionID}/chain`
+    return `/projects/${projectID}/history/${actionID}/chain`
   }
 
   // Count what was recorded against a project version, by day, as the event log lists it
@@ -14635,7 +14635,7 @@ export default class System {
 
   projectEventLogCountsEndpoint(a: KV): string {
     const { projectID } = a || {}
-    return `/projects/${projectID}/event-log/counts`
+    return `/projects/${projectID}/history/counts`
   }
 
   // List the MCP sessions that called tools in the project, newest first

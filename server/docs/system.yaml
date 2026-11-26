@@ -9619,186 +9619,6 @@ paths:
                         application/json:
                             schema:
                                 type: object
-    /system/projects/{projectID}/event-log:
-        get:
-            operationId: project.eventLog
-            summary: List what was recorded against a project version, newest first, reads left out
-            tags:
-                - Projects
-            parameters:
-                - name: projectID
-                  in: path
-                  required: true
-                  description: Project ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: beforeActionID
-                  in: query
-                  required: false
-                  description: Only events older than this action
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: limit
-                  in: query
-                  required: false
-                  description: How many events to return (default 50, at most 200)
-                  schema:
-                    type: integer
-                - name: from
-                  in: query
-                  required: false
-                  description: Only events at or after this time
-                  schema:
-                    type: string
-                    format: date-time
-                - name: to
-                  in: query
-                  required: false
-                  description: Only events before this time
-                  schema:
-                    type: string
-                    format: date-time
-                - name: stage
-                  in: query
-                  required: false
-                  description: Only events shown in this stage's sections
-                  schema:
-                    type: string
-                - name: outcome
-                  in: query
-                  required: false
-                  description: Only events that failed (failed) or went through (succeeded)
-                  schema:
-                    type: string
-                - name: actorID
-                  in: query
-                  required: false
-                  description: Only events of this user
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: traceID
-                  in: query
-                  required: false
-                  description: Only events of this action-log trace
-                  schema:
-                    type: string
-                - name: query
-                  in: query
-                  required: false
-                  description: Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
-    /system/projects/{projectID}/event-log/{actionID}/chain:
-        get:
-            operationId: project.eventChain
-            summary: Read one event's chain of cause and effect as the caller's event log shows it, what it does not show as blanks
-            tags:
-                - Projects
-            parameters:
-                - name: projectID
-                  in: path
-                  required: true
-                  description: Project ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: actionID
-                  in: path
-                  required: true
-                  description: Event ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
-    /system/projects/{projectID}/event-log/counts:
-        get:
-            operationId: project.eventLogCounts
-            summary: Count what was recorded against a project version, by day, as the event log lists it
-            tags:
-                - Projects
-            parameters:
-                - name: projectID
-                  in: path
-                  required: true
-                  description: Project ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: from
-                  in: query
-                  required: false
-                  description: Only events at or after this time
-                  schema:
-                    type: string
-                    format: date-time
-                - name: to
-                  in: query
-                  required: false
-                  description: Only events before this time
-                  schema:
-                    type: string
-                    format: date-time
-                - name: stage
-                  in: query
-                  required: false
-                  description: Only events shown in this stage's sections
-                  schema:
-                    type: string
-                - name: outcome
-                  in: query
-                  required: false
-                  description: Only events that failed (failed) or went through (succeeded)
-                  schema:
-                    type: string
-                - name: actorID
-                  in: query
-                  required: false
-                  description: Only events of this user
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: traceID
-                  in: query
-                  required: false
-                  description: Only events of this action-log trace
-                  schema:
-                    type: string
-                - name: query
-                  in: query
-                  required: false
-                  description: Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
     /system/projects/{projectID}/external-forms/:
         get:
             operationId: projectExternalForm.list
@@ -10620,6 +10440,186 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/history:
+        get:
+            operationId: project.eventLog
+            summary: List what was recorded against a project version, newest first, reads left out
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: beforeActionID
+                  in: query
+                  required: false
+                  description: Only events older than this action
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: limit
+                  in: query
+                  required: false
+                  description: How many events to return (default 50, at most 200)
+                  schema:
+                    type: integer
+                - name: from
+                  in: query
+                  required: false
+                  description: Only events at or after this time
+                  schema:
+                    type: string
+                    format: date-time
+                - name: to
+                  in: query
+                  required: false
+                  description: Only events before this time
+                  schema:
+                    type: string
+                    format: date-time
+                - name: stage
+                  in: query
+                  required: false
+                  description: Only events shown in this stage's sections
+                  schema:
+                    type: string
+                - name: outcome
+                  in: query
+                  required: false
+                  description: Only events that failed (failed) or went through (succeeded)
+                  schema:
+                    type: string
+                - name: actorID
+                  in: query
+                  required: false
+                  description: Only events of this user
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: traceID
+                  in: query
+                  required: false
+                  description: Only events of this action-log trace
+                  schema:
+                    type: string
+                - name: query
+                  in: query
+                  required: false
+                  description: Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/history/{actionID}/chain:
+        get:
+            operationId: project.eventChain
+            summary: Read one event's chain of cause and effect as the caller's event log shows it, what it does not show as blanks
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: actionID
+                  in: path
+                  required: true
+                  description: Event ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/history/counts:
+        get:
+            operationId: project.eventLogCounts
+            summary: Count what was recorded against a project version, by day, as the event log lists it
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: from
+                  in: query
+                  required: false
+                  description: Only events at or after this time
+                  schema:
+                    type: string
+                    format: date-time
+                - name: to
+                  in: query
+                  required: false
+                  description: Only events before this time
+                  schema:
+                    type: string
+                    format: date-time
+                - name: stage
+                  in: query
+                  required: false
+                  description: Only events shown in this stage's sections
+                  schema:
+                    type: string
+                - name: outcome
+                  in: query
+                  required: false
+                  description: Only events that failed (failed) or went through (succeeded)
+                  schema:
+                    type: string
+                - name: actorID
+                  in: query
+                  required: false
+                  description: Only events of this user
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: traceID
+                  in: query
+                  required: false
+                  description: Only events of this action-log trace
+                  schema:
+                    type: string
+                - name: query
+                  in: query
+                  required: false
+                  description: Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -16679,7 +16679,7 @@ paths:
                         application/json:
                             schema:
                                 type: object
-    /system/stats/events/{kind}:
+    /system/stats/bucket/{kind}:
         get:
             operationId: stats.events
             summary: The events behind one chart bucket, for the dashboard's drill-down

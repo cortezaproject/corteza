@@ -90,6 +90,6 @@ func (h Stats) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.
 		r.Use(middlewares...)
 		r.Get("/stats/", h.List)
 		r.Get("/stats/{resource}", h.Detail)
-		r.Get("/stats/events/{kind}", h.Events)
+		r.Get("/stats/bucket/{kind}", h.Events)
 	})
 }
