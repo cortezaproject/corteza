@@ -4,6 +4,7 @@ import { readFileSync } from 'fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { entryBudget } from './entryBudget'
 
 function getVersion() {
   try {
@@ -115,11 +116,11 @@ export default defineConfig(({ mode }) => {
           public: fileURLToPath(new URL('./public.html', import.meta.url)),
         },
         output: {
-          // Split the large, stable, eagerly-loaded shared vendors out of the
-          // app entry chunk so they cache independently across deploys and the
-          // entry shrinks. (Heavy section-only libs — tiptap/echarts/fullcalendar
-          // /vue-flow/leaflet — are reached only from lazy route chunks, so we
-          // leave Rollup's automatic per-route splitting to keep them lazy.)
+          // The large, stable shared vendors every screen needs get chunks of
+          // their own, cached apart from the app across deploys. Libraries only
+          // some screens need (charts, editors, maps, emoji) stay out of the
+          // entry because lib/vue loads their widgets on demand; entryBudget
+          // fails a build where one gets back in.
           manualChunks(id) {
             if (id.includes('node_modules')) {
               if (/node_modules[\\/](primevue|@primevue|@primeuix|primeicons)/.test(id)) {
@@ -137,7 +138,13 @@ export default defineConfig(({ mode }) => {
 
     server: isDevelopment ? devServer(mode) : {},
 
-    plugins: [vue(), vueDevTools(), publicLinks(), ...(isDevelopment ? [watchLibSources()] : [])],
+    plugins: [
+      vue(),
+      vueDevTools(),
+      publicLinks(),
+      entryBudget(),
+      ...(isDevelopment ? [watchLibSources()] : []),
+    ],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
