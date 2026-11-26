@@ -22,11 +22,18 @@ export const useRBACStore = defineStore('rbac', () => {
   const loaded = ref(false)
   const rules = ref<Rule[]>([])
 
+  // Each resource and operation's answer, the first rule for the pair winning.
+  const allowed = computed(() => {
+    const index = new Map<string, boolean>()
+    rules.value.forEach(({ resource, operation, allow }) => {
+      const key = `${resource}\n${operation}`
+      if (!index.has(key)) index.set(key, allow)
+    })
+    return index
+  })
+
   function can(resource: string, operation: string): boolean {
-    const rule = rules.value.find(
-      r => r.resource === resourcePrefix + resource && r.operation === operation,
-    )
-    return rule?.allow ?? false
+    return allowed.value.get(`${resourcePrefix}${resource}\n${operation}`) ?? false
   }
 
   async function load() {
