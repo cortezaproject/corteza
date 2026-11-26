@@ -26,7 +26,11 @@ The generated `Record` model (`compose/model/models.gen.go`, from `record.cue`) 
 
 ### Schema changes need an upgrade fix
 
-`createTablesFromModels` (`store/adapters/rdbms/upgrade.go`) creates absent tables and never diffs existing ones, so a new attribute fails boot on an existing database with `pq: column "<x>" does not exist`. Add an `addColumn` entry to `fixesPre`/`fixesPost` in `upgrade_fixes.go` and prove it on a cloned worktree DB. A fix that reads the table through the store (`SearchProjectRequests`, …) selects every model column, so the new `addColumn` goes ahead of it in the list, or an older database fails that fix. Indexes are only ever added: a renamed or dropped index needs a hand-written fix too. `TableLookup(...).Indexes` is always empty; Postgres `IndexLookup` works.
+`createTablesFromModels` (`store/adapters/rdbms/upgrade.go`) creates absent tables and never diffs existing ones, so a new attribute fails boot on an existing database with `pq: column "<x>" does not exist`. Add an `addColumn` entry to `fixesPre`/`fixesPost` in `upgrade_fixes.go` and prove it on a cloned worktree DB. A fix that reads the table through the store (`SearchProjectRequests`, …) selects every model column, so the new `addColumn` goes ahead of it in the list, or an older database fails that fix. Indexes are only ever added: a renamed or dropped index needs a hand-written fix too. `TableLookup(...).Indexes` is always empty; Postgres `IndexLookup` works. A removed attribute is the same: its column stays, still `NOT NULL`, and every create fails with `pq: null value in column "<x>" … violates not-null constraint` while reads and updates keep working, so only a create test catches it. Drop it with a `dropColumns` fix.
+
+### A struct-def field of a non-builtin type
+
+A `types.defs` field's `type` accepts only `#GoBuiltin` or another def (`codegen/schema/type.cue`); a type from another package (`id.Uint64s`) goes in `goType`, with its package in the cue's `types.imports`, or the generated file does not compile. The generated `Clone` copies only `slice: true` fields deeply, so a `goType` slice is shared between a value and its clone.
 
 ### A new `byNilState` filter hides rows from every search
 
