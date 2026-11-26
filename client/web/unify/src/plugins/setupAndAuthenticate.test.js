@@ -324,6 +324,36 @@ describe('setupAndAuthenticate', () => {
     warn.mockRestore()
   })
 
+  it('asks for translations and settings while the scripts are still loading', async () => {
+    stubs.handle.mockResolvedValue()
+    let listed
+    stubs.composeAutomationList.mockReturnValueOnce(new Promise(r => (listed = r)))
+
+    const app = fakeApp()
+    const ready = setupAndAuthenticate(app)
+    await vi.waitFor(() => expect(stubs.composeAutomationList).toHaveBeenCalled())
+
+    expect(stubs.localeGet).toHaveBeenCalledOnce()
+    expect(stubs.settingsInit).toHaveBeenCalledOnce()
+    // Nothing that needs all three installs before the last one arrives.
+    expect(app.installed).not.toContain('I18nPlugin')
+    expect(app.installed).not.toContain('PrimeVue')
+
+    listed({ set: [] })
+    await expect(ready).resolves.toBe(true)
+    expect(app.installed).toContain('I18nPlugin')
+  })
+
+  it('fails setup when the settings cannot be read', async () => {
+    stubs.handle.mockResolvedValue()
+    stubs.settingsInit.mockRejectedValue(new Error('settings down'))
+
+    const app = fakeApp()
+    await expect(setupAndAuthenticate(app)).rejects.toThrow('settings down')
+    expect(app.installed).not.toContain('PrimeVue')
+    expect(stubs.startAuthenticationFlow).not.toHaveBeenCalled()
+  })
+
   it('propagates any error that is not an auth challenge', async () => {
     stubs.handle.mockRejectedValue(new Error('boom'))
 

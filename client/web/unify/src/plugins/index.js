@@ -113,20 +113,27 @@ export function setupAndAuthenticate(app) {
 
       exposeForDebugging(app, { pinia, router })
 
-      // Corredor is optional: a webapp whose scripts could not be read is a
-      // webapp without them, not a broken one.
-      await setupCorredor(app).catch(err => {
-        console.warn('could not set up Corredor client-side automation:', err)
-      })
-
-      // i18n — single consolidated locale bundle for chrome + every section.
-      // The profile language picks the translations, falling back to English;
-      // dates follow the system's locale instead (see setupPrimeVue).
+      // The scripts, the translations and the settings are asked for at once;
+      // what needs them installs below, once all three are in.
       const preferredLanguage = $Auth.user.meta.preferredLanguage
       const locale = preferredLanguage || 'en'
-      const translations = await app.config.globalProperties.$SystemAPI
-        .localeGet({ lang: locale, application: 'human-webapp' })
-        .catch(() => ({}))
+      const $Settings = app.config.globalProperties.$Settings
+
+      const [, translations] = await Promise.all([
+        // Corredor is optional: a webapp whose scripts could not be read is a
+        // webapp without them, not a broken one.
+        setupCorredor(app).catch(err => {
+          console.warn('could not set up Corredor client-side automation:', err)
+        }),
+        // i18n — single consolidated locale bundle for chrome + every section.
+        // The profile language picks the translations, falling back to English;
+        // dates follow the system's locale instead (see setupPrimeVue).
+        app.config.globalProperties.$SystemAPI
+          .localeGet({ lang: locale, application: 'human-webapp' })
+          .catch(() => ({})),
+        // A failure here fails setup.
+        $Settings.init(),
+      ])
 
       app.use(I18nPlugin, {
         locale: locale,
@@ -138,24 +145,19 @@ export function setupAndAuthenticate(app) {
       document.documentElement.lang = locale
       applyPageDirection($Auth.user.meta.textDirection)
 
-      // UI setup (after settings loaded for theme)
-      const $Settings = app.config.globalProperties.$Settings
+      // The federation client exists only on a server with federation on.
+      if ($Settings.get('federation.enabled', false)) {
+        app.use(FederationAPIPlugin)
+      } else {
+        router.beforeEach(leaveFederationRoutes)
+      }
 
-      return $Settings.init().then(() => {
-        // The federation client exists only on a server with federation on.
-        if ($Settings.get('federation.enabled', false)) {
-          app.use(FederationAPIPlugin)
-        } else {
-          router.beforeEach(leaveFederationRoutes)
-        }
+      // The user's theme, or the system's colour scheme followed as it changes
+      setThemes($Settings.get('ui.studio.themes'))
+      setupPrimeVue(app, resolveTheme($Auth.user.meta.theme))
+      followTheme($Auth.user.meta.theme)
 
-        // The user's theme, or the system's colour scheme followed as it changes
-        setThemes($Settings.get('ui.studio.themes'))
-        setupPrimeVue(app, resolveTheme($Auth.user.meta.theme))
-        followTheme($Auth.user.meta.theme)
-
-        return true
-      })
+      return true
     })
     .catch(err => {
       if (err instanceof Error && err.message === 'Unauthenticated') {
