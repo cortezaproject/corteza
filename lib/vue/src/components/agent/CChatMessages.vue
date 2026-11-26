@@ -96,7 +96,7 @@
                 <div
                   v-if="msg.content"
                   class="rt-content chat-md"
-                  v-html="citeMarkers(renderMarkdown(msg.content), msg.sources)"
+                  v-html="linksInNewTab(citeMarkers(renderMarkdown(msg.content), msg.sources))"
                   @click="onContentClick($event, index)"
                 />
                 <CChatSources
@@ -109,8 +109,7 @@
                 v-else
                 class="rt-content chat-md chat-md-own"
                 data-test-id="chat-own-message"
-                v-html="renderMarkdown(msg.content, { html: false })"
-                @click="onContentClick"
+                v-html="linksInNewTab(renderMarkdown(msg.content, { html: false }))"
               />
             </div>
             <div
@@ -203,8 +202,7 @@
           <div
             v-if="run.text"
             class="rt-content chat-md"
-            v-html="renderMarkdown(run.text)"
-            @click="onContentClick"
+            v-html="linksInNewTab(renderMarkdown(run.text))"
           />
         </div>
       </div>
@@ -247,13 +245,13 @@
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { renderMarkdown } from '@planetcrust/human-js'
+import { linksInNewTab } from './chatLinks'
 import Menu from 'primevue/menu'
 import CNotice from '../CNotice.vue'
 import CChatComposer from './CChatComposer.vue'
 import CChatTrail from './CChatTrail.vue'
 import CChatSources from './CChatSources.vue'
 import { citeMarkers, type ChatSource } from './chatSources'
-import { handleInternalAnchorClick } from '../../utils/internalNav'
 import {
   formatDuration,
   stepLabel,
@@ -493,14 +491,11 @@ function failureActions(msg: ChatMessage, index: number) {
   return actions
 }
 
-// A settings screen of this app: in place when the chat is inside the app.
+// A settings screen of this app, in a new tab beside the chat.
 function openLink(_event: Event, href: string) {
-  if (router) router.push(href)
-  else window.location.assign(href)
+  window.open(router ? router.resolve(href).href : href, '_blank', 'noopener')
 }
 
-// A link to a screen of this app opens it in place; anything else keeps the
-// browser's own behaviour.
 // The sources of each reply, by its place in the list, so a marker in its
 // text opens the passage it names.
 const sourcesRefs: Record<number, any> = {}
@@ -510,16 +505,14 @@ function assignSourcesRef(el: any, index: number) {
   else delete sourcesRefs[index]
 }
 
-function onContentClick(event: MouseEvent, index?: number) {
+// A citation marker in a reply opens the passage it names.
+function onContentClick(event: MouseEvent, index: number) {
   const cite = (event.target as HTMLElement)?.closest?.('[data-cite]')
-  if (cite && index !== undefined) {
+  if (cite) {
     event.stopPropagation()
     sourcesRefs[index]?.open(event, Number(cite.getAttribute('data-cite')))
     return
   }
-  const anchor = (event.target as HTMLElement)?.closest?.('a')
-  const href = anchor?.getAttribute('href')
-  if (href) handleInternalAnchorClick(router, event, href)
 }
 
 function assignMsgRef(el: any, msg: ChatMessage) {

@@ -4707,9 +4707,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.setup.test.ts": {
-      "h": "d16148e727c8",
+      "h": "7d1c984cd65b",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-26"
     },
     "lib/vue/src/components/agent/CAgentChat.stream.test.ts": {
       "h": "6ed3a3859abf",
@@ -4717,9 +4717,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "5247e4a6f681",
+      "h": "fe0825bd7067",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-24"
+      "t": "2026-11-26"
     },
     "lib/vue/src/components/agent/CAgentConversations.gallery.ts": {
       "h": "d55cbcebcf94",
@@ -4752,19 +4752,19 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/agent/CChatMessages.test.ts": {
-      "h": "760d684378e2",
+      "h": "62481acec912",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-26"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "72cf482d98be",
+      "h": "3bbe3fa5e55d",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-26"
     },
     "lib/vue/src/components/agent/CChatTrail.vue": {
-      "h": "8afd3da15752",
+      "h": "40a6a93521dc",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-26"
     },
     "lib/vue/src/components/agent/CConversationList.vue": {
       "h": "a55a231de098",
@@ -4775,6 +4775,16 @@
       "h": "c9e5ae98c943",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
+    },
+    "lib/vue/src/components/agent/chatLinks.test.ts": {
+      "h": "39dafadbb05f",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-26"
+    },
+    "lib/vue/src/components/agent/chatLinks.ts": {
+      "h": "b43e9b916f87",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-26"
     },
     "lib/vue/src/components/agent/chatRun.test.ts": {
       "h": "1a7791a42eb0",

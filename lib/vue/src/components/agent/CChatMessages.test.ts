@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { routerKey } from 'vue-router'
 import CChatMessages from './CChatMessages.vue'
 import { applyRunEvent, newRun } from './chatRun'
 
@@ -19,6 +20,52 @@ describe('CChatMessages', () => {
     )
     expect(own.find('strong').text()).toBe('these')
     expect(own.findAll('li')).toHaveLength(2)
+  })
+
+  // TL;DR: a link in a reply or in your own message opens in a new tab.
+  // Example: "Open it" under a reply replaced the Assistant page with the
+  // namespace it had just made.
+  describe('links', () => {
+    const router = {
+      resolve: (to: string) => ({ path: to.split('?')[0], matched: [{ path: '/compose/:ns' }] }),
+      push: vi.fn(),
+    }
+    const chat = (content: string) =>
+      mount(CChatMessages, {
+        props: {
+          messages: [
+            { role: 'user', content: 'Like [this one](/compose/a)?' },
+            { role: 'assistant', content },
+          ],
+        },
+        global: { stubs: { CChatComposer: true }, provide: { [routerKey as symbol]: router } },
+        attachTo: document.body,
+      })
+
+    it('leaves a click on a link of this app to the browser, in a new tab', () => {
+      const w = chat('Done. [Open it](/compose/crm).')
+      const cancelled: boolean[] = []
+      // What the chat did with the click, read once it has bubbled past it.
+      const spy = (e: Event) => {
+        cancelled.push(e.defaultPrevented)
+        e.preventDefault()
+      }
+      document.addEventListener('click', spy)
+      for (const a of w.findAll('a')) {
+        expect(a.attributes('target')).toBe('_blank')
+        a.element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+      }
+      document.removeEventListener('click', spy)
+      expect(cancelled).toEqual([false, false])
+      expect(router.push).not.toHaveBeenCalled()
+      w.unmount()
+    })
+
+    it('opens a link written as HTML in a new tab too', () => {
+      const a = chat('Done. <a href="/compose/crm">Open it</a>.').findAll('a')[1]
+      expect(a.attributes('target')).toBe('_blank')
+      expect(a.attributes('rel')).toBe('noopener noreferrer')
+    })
   })
 
   it('shows tags you typed as text', () => {
@@ -246,6 +293,17 @@ describe('CChatMessages', () => {
         'chat-failure-fix',
         'chat-failure-retry',
       ])
+    })
+
+    it('opens the fix in a new tab', async () => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null)
+      const w = mountFailure(
+        { code: 'timeout', content: 'x' },
+        { fixLinks: { timeout: '/agentic/1/edit' } },
+      )
+      await w.find('[data-test-id="chat-failure-fix"]').trigger('click')
+      expect(open).toHaveBeenCalledWith('/agentic/1/edit', '_blank', 'noopener')
+      open.mockRestore()
     })
 
     it('offers a new chat when another try cannot help', async () => {

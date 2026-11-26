@@ -137,8 +137,7 @@
           v-if="setupNotice"
           class="rt-content chat-md text-color"
           data-testid="agent-setup"
-          v-html="renderMarkdown(setupNotice)"
-          @click="onNoticeClick"
+          v-html="linksInNewTab(renderMarkdown(setupNotice))"
         />
         <template v-else>{{ translations.empty }}</template>
       </template>
@@ -209,8 +208,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { postEventStream, renderMarkdown } from '@planetcrust/human-js'
-import { routerKey } from 'vue-router'
-import { handleInternalAnchorClick } from '../../utils/internalNav'
+import { linksInNewTab } from './chatLinks'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useAgentTurn, type ApprovalScope } from '../../composables/useAgentTurn'
 import CChatMessages from './CChatMessages.vue'
@@ -495,13 +493,6 @@ const fixLinks = computed<Record<string, string>>(() => {
     no_provider: '/admin/system/llm-providers/new',
   }
 })
-
-const router = inject(routerKey, undefined)
-
-function onNoticeClick(event: MouseEvent) {
-  const href = (event.target as HTMLElement)?.closest?.('a')?.getAttribute('href')
-  if (href) handleInternalAnchorClick(router, event, href)
-}
 
 // addToRun puts a whole reply into the run's conversation.
 function addToRun(agentID: string, msg: any) {

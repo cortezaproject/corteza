@@ -26,7 +26,10 @@
           class="mt-[0.3rem] ms-[3px] h-[7px] w-[7px] rounded-full bg-emphasis border border-surface"
           aria-hidden="true"
         />
-        <div class="trail-md text-color opacity-80" v-html="renderMarkdown(entry.text)" />
+        <div
+          class="trail-md text-color opacity-80"
+          v-html="linksInNewTab(renderMarkdown(entry.text))"
+        />
       </template>
     </li>
   </ol>
@@ -34,6 +37,7 @@
 
 <script setup lang="ts">
 import { renderMarkdown } from '@planetcrust/human-js'
+import { linksInNewTab } from './chatLinks'
 import type { ChatStep, ChatStepStatus, ChatTrailEntry } from './chatRun'
 
 defineProps<{

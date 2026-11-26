@@ -63,8 +63,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   word's start (`useEmojiShortcodes`), picked as the @ list is, the pick put
   in place of the ":word" with a space; the @ list wins when both would
   open. The emoji data is loaded only by a composer offering either.
-  Links to this app's screens open
-  in place. Its markdown is styled at chat size (`chat-md`) over the shared
+  Every link in the chat opens in a
+  new tab, beside the chat. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.
   A `run` prop shows the run going on as it happens: an activity block folded
   to "Working · m:ss · <the step it is on>" that a click opens to its trail,
