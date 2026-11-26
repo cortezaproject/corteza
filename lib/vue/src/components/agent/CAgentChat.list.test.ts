@@ -142,8 +142,8 @@ describe('CAgentChat conversation list beside the drawer', () => {
     expect(w.find('[data-testid="agent-list-toggle"]').exists()).toBe(true)
   })
 
-  // A row is named by the conversation's title, its question on hover; no
-  // time and no trash icon. Delete is in the row's ⋯ menu and asks first.
+  // A row is named by the conversation's title on one line, fading at its
+  // end; no time and no trash icon. Delete is in the row's ⋯ menu and asks first.
   it('names rows by their title and deletes from the row menu', async () => {
     const question = 'Build me a tracker for the coasters in the park, with ride logs'
     const { w, api } = mountDrawer({ history: { '1': [stored('7', question, 'Coaster tracker')] } })
@@ -151,7 +151,10 @@ describe('CAgentChat conversation list beside the drawer', () => {
 
     const r = row('Coaster tracker')
     expect(r.textContent).not.toContain(question)
-    expect(r.getAttribute('title')).toBe(question)
+    expect(r.getAttribute('title')).toBeNull()
+    expect(r.querySelector('[data-testid="agent-list-name"]')!.className).toContain(
+      'whitespace-nowrap',
+    )
     expect(r.textContent).not.toMatch(/\d:\d\d/)
     expect(r.querySelector('.pi-trash')).toBeNull()
     ;(r.querySelector('[data-testid="agent-list-actions"]') as HTMLElement).click()

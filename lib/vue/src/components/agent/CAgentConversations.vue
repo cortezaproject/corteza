@@ -5,7 +5,6 @@
     :loading="historyLoading"
     :agents="agentChoices"
     collapse-icon=""
-    single-line
     @select="pick"
     @new="startNew"
     @delete="remove"

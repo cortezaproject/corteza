@@ -40,75 +40,63 @@
         <div
           v-for="item in group.items"
           :key="item.key"
-          class="group relative mx-1.5 flex items-start gap-2 rounded-border px-2 py-1.5 cursor-pointer"
+          class="group relative mx-1.5 flex min-h-10 items-center gap-2 rounded-border px-2 py-1.5 cursor-pointer"
           :class="item.active ? 'bg-highlight' : 'hover:bg-emphasis'"
-          :title="
-            !singleLine && item.question && item.question !== item.label ? item.question : undefined
-          "
-          v-tooltip.right="singleLine ? { value: item.label, showDelay: 500 } : undefined"
+          v-tooltip.right="{ value: item.label, showDelay: 500 }"
           data-testid="agent-list-item"
           role="button"
           tabindex="0"
           @click="emit('select', item)"
           @keydown.enter.prevent="emit('select', item)"
         >
-          <!-- Working, failed, a reply nobody has seen, or an empty ring; one
-               slot, so every name starts in the same place -->
-          <span class="mt-0.5 grid h-4 w-3 shrink-0 place-items-center">
-            <i
-              v-if="item.running"
-              class="pi pi-spin pi-spinner text-xs text-primary"
-              :aria-label="labels.working"
-              data-testid="agent-list-running"
-            />
-            <i
-              v-else-if="item.failed"
-              class="pi pi-exclamation-triangle text-xs text-red-600"
-              :aria-label="labels.failed"
-              data-testid="agent-list-failed"
-            />
+          <div
+            class="conversation-fade min-w-0 flex-1 overflow-hidden whitespace-nowrap text-sm"
+            :class="item.unseen ? 'font-semibold' : 'font-medium'"
+            data-testid="agent-list-name"
+          >
+            {{ item.label }}
+          </div>
+          <!-- Working, failed or a reply nobody has seen, at the row's end; the
+               ⋯ takes that place under the pointer or keyboard focus -->
+          <span class="relative grid h-6 w-6 shrink-0 place-items-center">
             <span
-              v-else-if="item.unseen"
-              class="w-2 h-2 rounded-full bg-primary"
-              :aria-label="labels.newReply"
-              data-testid="agent-list-unseen"
-            />
-            <span
-              v-else
-              class="w-2 h-2 rounded-full border border-surface-400 dark:border-surface-500"
-              aria-hidden="true"
-              data-testid="agent-list-seen"
+              class="grid place-items-center group-hover:opacity-0 group-focus-within:opacity-0"
+              :class="{ 'opacity-0': menuItem?.key === item.key }"
+            >
+              <i
+                v-if="item.running"
+                class="pi pi-spin pi-spinner text-xs text-primary"
+                :aria-label="labels.working"
+                data-testid="agent-list-running"
+              />
+              <i
+                v-else-if="item.failed"
+                class="pi pi-exclamation-triangle text-xs text-red-600"
+                :aria-label="labels.failed"
+                data-testid="agent-list-failed"
+              />
+              <span
+                v-else-if="item.unseen"
+                class="w-2 h-2 rounded-full bg-primary"
+                :aria-label="labels.newReply"
+                data-testid="agent-list-unseen"
+              />
+            </span>
+            <Button
+              v-if="item.conversationID"
+              icon="pi pi-ellipsis-h"
+              severity="secondary"
+              variant="text"
+              rounded
+              size="small"
+              class="!absolute !inset-0 !w-6 !h-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              :class="{ '!opacity-100': menuItem?.key === item.key }"
+              :aria-label="labels.moreActions"
+              aria-haspopup="true"
+              data-testid="agent-list-actions"
+              @click.stop="openRowMenu($event, item)"
             />
           </span>
-          <div class="flex-1 min-w-0">
-            <div
-              class="text-sm"
-              :class="
-                singleLine
-                  ? 'conversation-fade overflow-hidden whitespace-nowrap'
-                  : 'whitespace-normal break-words'
-              "
-            >
-              {{ item.label }}
-            </div>
-          </div>
-          <Button
-            v-if="item.conversationID"
-            icon="pi pi-ellipsis-h"
-            severity="secondary"
-            variant="text"
-            rounded
-            size="small"
-            class="!w-6 !h-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-            :class="[
-              menuItem?.key === item.key ? '!opacity-100' : '',
-              singleLine ? '!absolute end-1.5 top-1 !bg-[var(--p-content-background)]' : '',
-            ]"
-            :aria-label="labels.moreActions"
-            aria-haspopup="true"
-            data-testid="agent-list-actions"
-            @click.stop="openRowMenu($event, item)"
-          />
         </div>
       </template>
     </div>
@@ -148,7 +136,7 @@ export interface ConversationListItem {
   key: string
   // Its title, or its first question until it has one.
   label: string
-  // Its whole first question, shown on hover when the label is a title.
+  // Its whole first question.
   question?: string
   // The agent it is with.
   agentID?: string
@@ -196,12 +184,6 @@ const props = defineProps({
   agents: {
     type: Array as () => { id: string; label: string; isDefault?: boolean }[],
     default: () => [],
-  },
-  // Each row on one line, fading out at its end, the whole name in a tooltip
-  // (the Assistant page's sidebar); otherwise names wrap.
-  singleLine: {
-    type: Boolean,
-    default: false,
   },
   // The icon that folds the list away, pointing where it goes; none for a
   // list that stays.

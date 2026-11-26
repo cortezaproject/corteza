@@ -513,8 +513,10 @@ describe('CAgentChat conversation list', () => {
     const row = (label: string) => rows.find(r => r.text().startsWith(label))!
     expect(row('a').find('[data-testid="agent-list-running"]').exists()).toBe(true)
     expect(row('b').find('[data-testid="agent-list-unseen"]').exists()).toBe(true)
-    expect(row('b').find('[data-testid="agent-list-seen"]').exists()).toBe(false)
-    expect(row('c').find('[data-testid="agent-list-seen"]').exists()).toBe(true)
+    // A row with nothing to say carries no marker at its end.
+    for (const id of ['agent-list-running', 'agent-list-failed', 'agent-list-unseen']) {
+      expect(row('c').find(`[data-testid="${id}"]`).exists()).toBe(false)
+    }
   })
 })
 
