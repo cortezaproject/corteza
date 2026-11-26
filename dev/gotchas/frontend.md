@@ -331,3 +331,11 @@ A unify test reading a source file with `readFileSync(new URL('./App.vue', impor
 ### A heavy lib/vue widget is a `defineAsyncComponent`, so it is not there on the first render
 
 `CChart`, `CCodeEditor`, `CRichTextInput`, `CMarkdownEditor`, `CInputLocation`, `CMap` and `CInputExpression` are exported as async wrappers, which keeps echarts, CodeMirror, tiptap and leaflet out of the entry chunk. `client/web/unify/entryBudget.js` fails `vite build` when one gets back in. Import a new heavy widget the same way, never statically from a file the shell reaches. A unit test that reads the widget right after `mount` finds an empty slot, and a name stub (`stubs: { CRichTextInput: … }`) only applies once the module has loaded. Await `(Widget as any).__asyncLoader()` in a `beforeAll` and it renders on the first pass (`CFieldStringEditor.test.ts`). A test that mocks `@planetcrust/human-vue` must list `CInputExpression` in its `components`, since it is no longer registered globally. A chunk's size in a Rollup hook is final only in `writeBundle`: Vite adds its preload map in `generateBundle`, about 15 kB on the entry.
+
+### `temporal-polyfill` is imported nowhere in our source and still needed
+
+FullCalendar 7's `@full-ui/headless-calendar` imports `temporal-polyfill/fns/*` at runtime, and `@fullcalendar/vue3` declares it a peer. A search of `src/` finds no importer, but dropping it from unify's `package.json` leaves the Calendar block on whatever pnpm auto-installs. It loads with the calendar's lazy chunk, not at boot.
+
+### Moment loads on demand; a DateTime field formats as null until it has
+
+`fmt.*` and the DateTime field read dates through `formatting/parse.ts`, which reads input as `moment(input)` did. Moment is fetched by `import()` only for a field with a stored `format`, `outputRelative`, or a value in none of the stored shapes: `field.needsMoment(value)` says which, `formatValue` returns null until `field.loadMoment()` resolves, and `CFieldDateTimeViewer` re-renders when it does. A new static `import moment` reachable from `lib/js/src/index.ts` fails `boot-imports.test.ts`.
