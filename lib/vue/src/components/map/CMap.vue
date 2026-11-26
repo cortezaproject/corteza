@@ -73,7 +73,7 @@ import L from 'leaflet'
 import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { useGeoSearchProvider } from './geosearch'
-import { parseBounds, parseLatLng, sameBounds, sameLatLng, spotAnchors } from './geo'
+import { parseBounds, parseLatLng, sameBounds, sameLatLng } from './geo'
 
 const { t: $t } = useI18n()
 
@@ -290,11 +290,9 @@ function clearRenderLayer() {
 
 const DEFAULT_PIN_COLOR = '#E56B5B'
 // How far apart, in pixels, two markers may sit and still merge. At the map's
-// closest zoom only markers on the exact same spot still share a cluster.
+// closest zoom only pins that would overlap (a pin's width plus a pixel) merge.
 const CLUSTER_RADIUS = 80
-const SAME_SPOT_RADIUS = 1
-// Markers this many metres apart or closer count as one spot.
-const SAME_SPOT_METERS = 10
+const PIN_OVERLAP_RADIUS = 26
 
 function safeColor(color, fallback) {
   return String(color || fallback).replace(/[^#\w(),.%\s-]/g, '')
@@ -336,7 +334,7 @@ function clusterCircleIcon(color, count) {
   })
 }
 
-/** Whether every marker of a cluster sits on one spot (see SAME_SPOT_METERS). */
+/** Whether every marker of a cluster sits on the exact same coordinates. */
 function isSameSpot(markers) {
   const first = markers[0]?.getLatLng()
   return !!first && markers.every(m => m.getLatLng().equals(first, 0))
@@ -357,9 +355,13 @@ function clusterTooltip(e) {
   const cluster = e.layer
   if (cluster === fannedCluster || cluster.getTooltip()) return
   const count = cluster.getChildCount()
+  const map = leafletMap.value
+  const atMaxZoom = !!map && map.getZoom() >= map.getMaxZoom()
   const text = isSameSpot(cluster.getAllChildMarkers())
     ? $t('field.kind.geometry.tooltip.sameSpot', { count })
-    : $t('field.kind.geometry.tooltip.cluster', { count })
+    : atMaxZoom
+      ? $t('field.kind.geometry.tooltip.closeTogether', { count })
+      : $t('field.kind.geometry.tooltip.cluster', { count })
   cluster.bindTooltip(document.createTextNode(text)).openTooltip()
 }
 
@@ -367,7 +369,7 @@ function makeClusterGroup() {
   const map = leafletMap.value
   const maxZoom = map ? map.getMaxZoom() : 18
   const group = L.markerClusterGroup({
-    maxClusterRadius: zoom => (zoom >= maxZoom ? SAME_SPOT_RADIUS : CLUSTER_RADIUS),
+    maxClusterRadius: zoom => (zoom >= maxZoom ? PIN_OVERLAP_RADIUS : CLUSTER_RADIUS),
     showCoverageOnHover: false,
     // The ring is spaced for pins, which stand taller than the plugin's default circles.
     spiderfyDistanceMultiplier: 2,
@@ -388,18 +390,13 @@ function renderMarkers() {
   if (!renderLayer) return
   const target = props.cluster ? makeClusterGroup() : renderLayer
   const layers = []
-  // While clustering, markers sharing a spot are drawn on that spot's first
-  // marker, so they group as one; the value each emits stays its own.
-  const anchors = props.cluster
-    ? spotAnchors(
-        validMarkers.value.map(m => parseLatLng(m.value)),
-        SAME_SPOT_METERS,
-      )
-    : null
   validMarkers.value.forEach((marker, index) => {
-    const latLng = anchors ? anchors[index] : marker.value
-    const layer = marker.color
-      ? L.marker(latLng, { icon: teardropIcon(marker.color), pinColor: marker.color })
+    const latLng = marker.value
+    // While clustering, a marker with no colour takes the one its clusters
+    // fall back to, so a lone pin and its group match.
+    const color = marker.color || (props.cluster ? DEFAULT_PIN_COLOR : null)
+    const layer = color
+      ? L.marker(latLng, { icon: teardropIcon(color), pinColor: color })
       : L.marker(latLng)
     if (marker.title) {
       // A text node: leaflet sets a string tooltip as innerHTML, and titles are record values.
@@ -567,6 +564,8 @@ watch(
     map.setMaxZoom(max || undefined)
     // The authored floor is only one half of the real one.
     applyZoomFloor(map)
+    // The cluster group reads the ceiling once, when it is built.
+    if (props.cluster) renderAll()
   },
 )
 

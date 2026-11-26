@@ -151,25 +151,84 @@ describe('CMap clustering', () => {
     expect(only.layer.getElement()?.innerHTML).toContain('>2</text>')
   })
 
-  it('counts a marker within 10 m as the same spot, and one 15 m away as its own', async () => {
+  it('keeps the count pin for exact coordinates only; a marker 5 m away joins a circle', async () => {
     const map = await mountMap({
       cluster: true,
       markers: [
-        ...markers,
-        { value: [23.81034, 90.41253], title: 'Gate (~5 m)', color: '#E56B5B' },
+        { value: SPOT, title: 'Office 1' },
+        { value: SPOT, title: 'Office 2' },
+        { value: [23.81034, 90.41253], title: 'Gate (~5 m)' },
       ],
     })
     map.setView(SPOT, 18, { animate: false })
     await settle()
 
     const view = shown(clusterGroup(map)!).map(({ count, kind }) => ({ count, kind }))
-    expect(view).toEqual(
-      expect.arrayContaining([
-        { count: 4, kind: 'stack' },
-        { count: 1, kind: 'pin' },
-      ]),
+    expect(view).toEqual([{ count: 3, kind: 'circle' }])
+  })
+
+  it('merges pins that would overlap at the closest zoom of a block capped low', async () => {
+    // ~100 m apart: about 3 px at zoom 12, so the two pins would cover each other.
+    const north: [number, number] = [23.8112, 90.4125]
+    const map = await mountMap({
+      cluster: true,
+      maxZoom: 12,
+      markers: [
+        { value: SPOT, title: 'South' },
+        { value: north, title: 'North' },
+      ],
+    })
+    map.setView(SPOT, 12, { animate: false })
+    await settle()
+
+    const group = clusterGroup(map)!
+    const view = shown(group)
+    expect(view.map(({ count, kind }) => ({ count, kind }))).toEqual([{ count: 2, kind: 'circle' }])
+
+    const [circle] = view
+    circle.layer.fire('mouseover', { originalEvent: new MouseEvent('mouseover') }, true)
+    expect(String((circle.layer.getTooltip()?.getContent() as Node)?.textContent)).toBe(
+      'field.kind.geometry.tooltip.closeTogether',
     )
-    expect(view).toHaveLength(2)
+
+    circle.layer.fire('click', { originalEvent: new MouseEvent('click') }, true)
+    await flushPromises()
+    expect(group._spiderfied).toBe(circle.layer)
+    expect(map.getZoom()).toBe(12)
+  })
+
+  it('says a circle zooms in while the map can still zoom', async () => {
+    const map = await mountMap({ cluster: true })
+    const circle = shown(clusterGroup(map)!).find(s => s.kind === 'circle')!
+    circle.layer.fire('mouseover', { originalEvent: new MouseEvent('mouseover') }, true)
+    expect(String((circle.layer.getTooltip()?.getContent() as Node)?.textContent)).toBe(
+      'field.kind.geometry.tooltip.cluster',
+    )
+  })
+
+  it('colours a lone pin with no colour like the clusters it joins', async () => {
+    const map = await mountMap({
+      cluster: true,
+      markers: [{ value: SPOT }, { value: SPOT }, { value: FAR }],
+    })
+    const kinds = shown(clusterGroup(map)!).map(s => ({
+      kind: s.kind,
+      html: s.layer.getElement()?.innerHTML || '',
+    }))
+    const lone = kinds.find(k => k.kind === 'pin')!
+    const stack = kinds.find(k => k.kind === 'stack')!
+    expect(lone.html).toContain('fill="#E56B5B"')
+    expect(stack.html).toContain('fill="#E56B5B"')
+  })
+
+  it('rebuilds the clustering when the map’s max zoom changes', async () => {
+    const map = await mountMap({ cluster: true, maxZoom: 18 })
+    await wrapper!.setProps({ maxZoom: 12 })
+    await flushPromises()
+
+    const group = clusterGroup(map) as unknown as { _maxZoom: number }
+    expect(map.getMaxZoom()).toBe(12)
+    expect(group._maxZoom).toBe(12)
   })
 
   it('fans out a same-spot pin when it is clicked, without zooming', async () => {

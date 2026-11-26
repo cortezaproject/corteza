@@ -121,10 +121,11 @@ kind:
     prefillWithCurrentLocationDescription: Automatically fill new records with the user's current location
     startingView: Starting view
     tooltip:
+      closeTogether: '{count} records close together. Click to show them all.'
       cluster: '{count} records in this area. Click to zoom in.'
       goToCurrentLocation: Go to current location
       openMap: Open map
-      sameSpot: '{count} records at this spot, within 10 m of each other. Click to show them all.'
+      sameSpot: '{count} records at this exact spot. Click to show them all.'
       useCurrentLocation: Use current location
       zoomIn: Zoom in
       zoomOut: Zoom out
