@@ -87,6 +87,8 @@ func activeRoutes(log *zap.Logger, mountable []func(r chi.Router), opts *options
 	envOpt := opts.Environment
 
 	r.Route("/"+strings.TrimPrefix(httpOpt.BaseUrl, "/"), func(r chi.Router) {
+		r.Use(compressResponses())
+
 		// Reports error to Sentry if enabled
 		if httpOpt.EnablePanicReporting {
 			r.Use(sentryMiddleware())

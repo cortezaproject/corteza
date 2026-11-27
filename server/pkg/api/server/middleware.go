@@ -28,6 +28,38 @@ func BaseMiddleware(isProduction bool, log *zap.Logger) []func(http.Handler) htt
 	}
 }
 
+// Text the server sends compressed. Event streams and file downloads have
+// other types and go out as they are.
+var compressedContentTypes = []string{
+	"text/html",
+	"text/css",
+	"text/plain",
+	"text/javascript",
+	"application/javascript",
+	"application/json",
+	"image/svg+xml",
+}
+
+// compressResponses gzips text responses for a client that accepts it. A
+// request for part of a file is answered as it is: the byte range it names is
+// of the file, not of its compressed form.
+func compressResponses() func(http.Handler) http.Handler {
+	compress := middleware.Compress(5, compressedContentTypes...)
+
+	return func(next http.Handler) http.Handler {
+		compressed := compress(next)
+
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Range") != "" {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			compressed.ServeHTTP(w, r)
+		})
+	}
+}
+
 func sentryMiddleware() func(http.Handler) http.Handler {
 	return sentryhttp.New(sentryhttp.Options{
 		Repanic: true,
