@@ -559,6 +559,36 @@ importers:
 
   lib/vue:
     dependencies:
+      '@codemirror/autocomplete':
+        specifier: ^6.20.1
+        version: 6.20.1
+      '@codemirror/commands':
+        specifier: ^6.10.3
+        version: 6.10.3
+      '@codemirror/lang-html':
+        specifier: ^6.4.11
+        version: 6.4.11
+      '@codemirror/lang-javascript':
+        specifier: ^6.2.5
+        version: 6.2.5
+      '@codemirror/lang-json':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@codemirror/language':
+        specifier: ^6.12.3
+        version: 6.12.3
+      '@codemirror/lint':
+        specifier: ^6.9.5
+        version: 6.9.5
+      '@codemirror/state':
+        specifier: ^6.6.0
+        version: 6.6.0
+      '@codemirror/theme-one-dark':
+        specifier: ^6.1.3
+        version: 6.1.3
+      '@codemirror/view':
+        specifier: ^6.40.0
+        version: 6.40.0
       '@echarts-x/custom-liquid-fill':
         specifier: 1.0.2
         version: 1.0.2(echarts@6.1.0)
@@ -577,6 +607,9 @@ importers:
       '@primeuix/themes':
         specifier: '>=1.0.0'
         version: 2.0.2
+      '@primevue/forms':
+        specifier: ^4.5.0
+        version: 4.5.4(vue@3.5.46(typescript@5.9.3))
       '@tiptap/extension-emoji':
         specifier: ^3.31.3
         version: 3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3)(@tiptap/suggestion@3.31.3(@floating-ui/dom@1.8.0)(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3))(emojibase@17.0.0)
@@ -622,9 +655,24 @@ importers:
       echarts:
         specifier: ^6.0.0
         version: 6.1.0
+      leaflet:
+        specifier: ^1.9.4
+        version: 1.9.4
+      leaflet-geosearch:
+        specifier: ^4.4.0
+        version: 4.4.0
+      leaflet.markercluster:
+        specifier: ^1.5.3
+        version: 1.5.3(leaflet@1.9.4)
       lodash-es:
         specifier: ^4.18.0
         version: 4.18.1
+      pinia:
+        specifier: ^3.0.0
+        version: 3.0.4(typescript@5.9.3)(vue@3.5.46(typescript@5.9.3))
+      primevue:
+        specifier: ^4.5.0
+        version: 4.5.4(vue@3.5.46(typescript@5.9.3))
       qs:
         specifier: ^6.16.1
         version: 6.17.1
@@ -640,13 +688,22 @@ importers:
       vue-i18n:
         specifier: ^11.4.14
         version: 11.4.23(vue@3.5.46(typescript@5.9.3))
+      vue-router:
+        specifier: ^4.5.0
+        version: 4.6.4(vue@3.5.46(typescript@5.9.3))
     devDependencies:
       '@planetcrust/human-test-utils':
         specifier: workspace:*
         version: link:../test-utils
+      '@vue/test-utils':
+        specifier: ^2.4.6
+        version: 2.4.6
       js-yaml:
         specifier: ^4.3.2
         version: 4.3.2
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.19.6)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.19.6)(jiti@1.21.7)(sass@1.99.0)(terser@5.51.2)(tsx@4.21.0))
 
   server/webconsole:
     dependencies:

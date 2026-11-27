@@ -18,6 +18,16 @@
     "codegen": "node tools/codegen/expr-functions.js"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.1",
+    "@codemirror/commands": "^6.10.3",
+    "@codemirror/lang-html": "^6.4.11",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/language": "^6.12.3",
+    "@codemirror/lint": "^6.9.5",
+    "@codemirror/state": "^6.6.0",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@codemirror/view": "^6.40.0",
     "@echarts-x/custom-liquid-fill": "1.0.2",
     "@echarts-x/custom-segmented-doughnut": "1.1.1",
     "@echarts-x/custom-stage": "1.1.1",
@@ -37,19 +47,28 @@
     "@tiptap/vue-3": "^3.31.3",
     "cronstrue": "3.32.0",
     "echarts": "^6.0.0",
+    "leaflet": "^1.9.4",
+    "leaflet-geosearch": "^4.4.0",
+    "leaflet.markercluster": "^1.5.3",
     "vue-draggable-plus": "^0.6.1",
     "vue-echarts": "^8.0.1"
   },
   "devDependencies": {
     "@planetcrust/human-test-utils": "workspace:*",
-    "js-yaml": "^4.1.0"
+    "@vue/test-utils": "^2.4.6",
+    "js-yaml": "^4.1.0",
+    "vitest": "^4.1.11"
   },
   "peerDependencies": {
     "@primeuix/themes": ">=1.0.0",
+    "@primevue/forms": "^4.5.0",
     "axios": "^1.15.0",
     "lodash-es": "^4.18.0",
+    "pinia": "^3.0.0",
+    "primevue": "^4.5.0",
     "qs": "^6.14.2",
     "vue": "^3.5.0",
-    "vue-i18n": "^11.0.0"
+    "vue-i18n": "^11.0.0",
+    "vue-router": "^4.5.0"
   }
 }
