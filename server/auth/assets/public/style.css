@@ -865,3 +865,10 @@ select.input {
     padding: 0 0.6667rem;
   }
 }
+
+/* In the dark the picture behind the cards is darkened, so the light logo and
+   links on it stay readable */
+[data-color-mode='dark'] body.has-background {
+  background-color: #3f3f46;
+  background-blend-mode: multiply;
+}
