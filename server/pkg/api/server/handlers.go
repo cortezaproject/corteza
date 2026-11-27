@@ -40,9 +40,19 @@ func waitingRoutes(log *zap.Logger, httpOpt options.HttpServerOpt) (r chi.Router
 		)
 	})
 
+	starting := startingPage(log, httpOpt)
+
 	r.Get("/*", func(w http.ResponseWriter, r *http.Request) {
 		// Refresh the page in 15 seconds
 		w.Header().Set("Refresh", "15; url=/")
+
+		// A browser gets the page, anything else the plain line
+		if len(starting) > 0 && strings.Contains(r.Header.Get("Accept"), "text/html") {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write(starting)
+			return
+		}
+
 		_, _ = fmt.Fprint(w, "@Human server initializing\n\n")
 		if httpOpt.EnableHealthcheckRoute {
 			healthcheck.Defaults().Run(r.Context()).WriteTo(w)
@@ -276,7 +286,7 @@ func mountDebugLogViewer(r chi.Router, log *zap.Logger) {
 func handleStaticPages(log *zap.Logger, hOpt options.HttpServerOpt, aOpt options.AuthOpt, file string, status int) http.HandlerFunc {
 	// "good-enough" for now, plan to move to templates when
 	// merging with auth
-	const linkTpl = `<a class="btn" href="%s">%s</a>`
+	const linkTpl = `<a class="btn btn-block" href="%s">%s</a>`
 	var (
 		links = make([]string, 0)
 		buf   []byte
@@ -284,7 +294,7 @@ func handleStaticPages(log *zap.Logger, hOpt options.HttpServerOpt, aOpt options
 		placeholder = []byte("<!-- links -->")
 	)
 
-	links = append(links, fmt.Sprintf(`<a class="btn btn-primary" href="%s">%s</a>`, aOpt.BaseURL, "Login"))
+	links = append(links, fmt.Sprintf(`<a class="btn btn-primary btn-block" href="%s">%s</a>`, aOpt.BaseURL, "Sign in"))
 
 	if hOpt.ApiEnabled {
 		links = append(links, fmt.Sprintf(linkTpl, "https://docs.planetcrust.com/", "Documentation"))

@@ -24,15 +24,43 @@ func TestStaticPagesStatus(t *testing.T) {
 	landing := serve("api-landing.html", http.StatusOK)
 	require.Equal(t, http.StatusOK, landing.Code)
 	require.Contains(t, landing.Header().Get("Content-Type"), "text/html")
-	require.Contains(t, landing.Body.String(), `<a class="btn btn-primary" href="/auth">Login</a>`)
+	require.Contains(t, landing.Body.String(), `<a class="btn btn-primary btn-block" href="/auth">Sign in</a>`)
 
 	missing := serve("api-404.html", http.StatusNotFound)
 	require.Equal(t, http.StatusNotFound, missing.Code)
-	require.Contains(t, missing.Body.String(), "does not exist")
+	require.Contains(t, missing.Body.String(), "Page not found")
 
 	for _, page := range []string{landing.Body.String(), missing.Body.String()} {
 		require.Contains(t, page, `href="/assets/brand/icon"`, "the favicon follows the theme")
 		require.Contains(t, page, `src="/assets/brand/logo"`, "the logo follows the theme")
 		require.Contains(t, page, `href="/assets/brand/theme.css"`, "the primary colour follows the theme")
+		require.Contains(t, page, `href="/auth/assets/public/style.css"`, "the look is the sign-in pages' own")
 	}
+}
+
+// TL;DR: while the server boots a browser gets a page with the logo inline,
+// and anything else the plain line it always got.
+func TestStartingPage(t *testing.T) {
+	r := waitingRoutes(zap.NewNop(), options.HttpServerOpt{})
+
+	get := func(accept string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		if accept != "" {
+			req.Header.Set("Accept", accept)
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec
+	}
+
+	browser := get("text/html,application/xhtml+xml")
+	require.Contains(t, browser.Header().Get("Content-Type"), "text/html")
+	require.Contains(t, browser.Body.String(), "@Human is starting")
+	require.Contains(t, browser.Body.String(), "<svg", "the logo is inline")
+	require.NotContains(t, browser.Body.String(), "<!-- logo", "both logos are filled in")
+	require.Equal(t, "15; url=/", browser.Header().Get("Refresh"))
+
+	script := get("")
+	require.Contains(t, script.Body.String(), "@Human server initializing")
+	require.NotContains(t, script.Body.String(), "<html")
 }
