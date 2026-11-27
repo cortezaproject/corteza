@@ -1707,7 +1707,7 @@ Set reported Server name.
 
 </div>
 
-Set to enable Sentry client for webapp.
+Set to send errors that happen in the web application to this Sentry project. Errors only: no tracing, session replay or page-view sessions.
 
 ## Rendering engine
 

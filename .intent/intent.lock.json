@@ -512,19 +512,34 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/main.js": {
-      "h": "8149912bba2c",
+      "h": "4a154305c648",
       "doc": "client/web/unify/src/src.intent.md",
-      "t": "2026-09-18"
+      "t": "2026-11-27"
     },
     "client/web/unify/src/plugins/corredor.js": {
       "h": "988b6ef1d694",
       "doc": "client/web/unify/src/plugins/plugins.intent.md",
       "t": "2026-11-09"
     },
-    "client/web/unify/src/plugins/index.js": {
-      "h": "6ee0d6111353",
+    "client/web/unify/src/plugins/errorReporting.js": {
+      "h": "5ab4afc01dfa",
       "doc": "client/web/unify/src/plugins/plugins.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-27"
+    },
+    "client/web/unify/src/plugins/errorReporting.test.js": {
+      "h": "41ad75cf5526",
+      "doc": "client/web/unify/src/plugins/plugins.intent.md",
+      "t": "2026-11-27"
+    },
+    "client/web/unify/src/plugins/index.js": {
+      "h": "6bb526109e91",
+      "doc": "client/web/unify/src/plugins/plugins.intent.md",
+      "t": "2026-11-27"
+    },
+    "client/web/unify/src/plugins/sentry.js": {
+      "h": "899be48a6ddf",
+      "doc": "client/web/unify/src/plugins/plugins.intent.md",
+      "t": "2026-11-27"
     },
     "client/web/unify/src/plugins/setupAndAuthenticate.test.js": {
       "h": "59c949738f6e",

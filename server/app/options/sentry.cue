@@ -64,7 +64,7 @@ sentry: schema.#optionsGroup & {
 			description: "Set reported environment."
 		}
 		webapp_DSN: {
-			description: "Set to enable Sentry client for webapp."
+			description: "Set to send errors that happen in the web application to this Sentry project. Errors only: no tracing, session replay or page-view sessions."
 		}
 	}
 }

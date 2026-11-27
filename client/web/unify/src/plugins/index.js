@@ -29,6 +29,7 @@ import ToastService from 'primevue/toastservice'
 import router from '../router'
 import { installCorredor, setupCorredor } from './corredor'
 import TrimOnBlurPlugin from './trimOnBlur'
+import { setupErrorReporting } from './errorReporting'
 
 /**
  * Sets up PrimeVue with theming and services
@@ -79,6 +80,10 @@ function setupPrimeVue(app, theme) {
  * navigation to /auth/callback at 820ms.
  */
 export function setupAndAuthenticate(app) {
+  // First, so a failure anywhere below is reported too. Not awaited: the
+  // reporting library loads beside the app.
+  setupErrorReporting(app)
+
   app.use(AuthPlugin, { app: import.meta.env.VITE_APP_ID, rootApp: true })
 
   // Global trim-on-blur for text inputs/textareas across the app.

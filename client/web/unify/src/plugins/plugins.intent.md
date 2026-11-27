@@ -9,6 +9,7 @@ touched-by:
 tests:
   - client/web/unify/src/plugins/setupAndAuthenticate.test.js
   - client/web/unify/src/plugins/trimOnBlur.test.js
+  - client/web/unify/src/plugins/errorReporting.test.js
 ---
 
 # Plugins / bootstrap sequence
@@ -26,6 +27,7 @@ plugin registration, settings, Pinia, router, i18n, theming, PrimeVue services.
 - i18n loads the single merged `human-webapp` bundle in the user's preferred language; missing translations fall back to `{}`, never block boot.
 - PrimeVue theme preset comes from user meta + studio themes setting; CSS layer order `tailwind-base, primevue, tailwind-utilities` is load-bearing for styling.
 - Corredor scripts are wired here and nowhere else (`corredor.js`): the script bus (`$ScriptBus`, the lib/js `EventBus`) and the manual-script registry (`$UIHooks`, for the apps `compose`, `admin` and `unify`) install with the other global plugins; after the router, `setupCorredor` registers every `onManual` server script from the union of the compose and the system automation lists (each list drops the other's resources) and loads the `compose`, `admin` and `unify` client bundles. The two lists are asked separately: listing the system catalogue asks for a permission an ordinary user does not have, and that refusal costs them the admin scripts alone. Any other failure warns and the app boots without scripts.
+- Browser errors are reported only when the server's config.js carries `SentryDSN` (`errorReporting.js`, first step of setup and not awaited): the Sentry library is then loaded as its own chunk, and without the address nothing is loaded or sent. Errors only — no tracing, replay, page-view sessions or default PII. Errors seen while the library loads are kept (twenty at most) and sent once it is in; a library that cannot load leaves the app running. With reporting on, Vue's error handler reports a component's error and logs it as Vue would.
 - A dev build publishes `window.__human` (`router`, `pinia`, `routes()`, `stores()`, `globals()`) so the running app can be inspected from a console or a UI check without editing a component to park state on `window`. Guarded by `import.meta.env.DEV`, so a production build drops it.
 
 ## When changing this

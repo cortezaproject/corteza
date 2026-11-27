@@ -6,6 +6,7 @@ import { createApp } from 'vue'
 const app = createApp(App)
 
 import { setupAndAuthenticate } from './plugins'
+import { reportError } from './plugins/errorReporting'
 // Await the async setup before mounting
 setupAndAuthenticate(app)
   .then(ready => {
@@ -19,4 +20,5 @@ setupAndAuthenticate(app)
   })
   .catch(err => {
     console.error('App setup failed', err)
+    reportError(err, { info: 'app setup' })
   })
