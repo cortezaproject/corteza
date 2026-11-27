@@ -1,10 +1,17 @@
 template:
   title: Your profile
+  about:
+    title: About you
+    description: How your name appears to other people in @Human.
+  display:
+    title: Display and notifications
+    description: Theme, language and the emails @Human sends you.
   form:
     email:
       label: Email
       placeholder: email@domain.tld
-      resend-confirmation-link: Email is not verified, <a data-test-id="link-resend-confirmation" href="{{link}}?resend">resend confirmation link.</a>
+      not-verified: Not verified
+      resend-confirmation-link: <a data-test-id="link-resend-confirmation" href="{{link}}?resend">Send the confirmation link again</a>
     name:
       label: Full name
       placeholder: Your full name
@@ -13,32 +20,32 @@ template:
       placeholder: Short name, nickname or handle
     avatar:
       label: Avatar
-      delete: Delete Avatar
-      upload: Upload avatar
+      delete: Remove the picture
+      upload: Upload a picture
     avatar-initial:
       label: Avatar initial
       color: Avatar text color
       background-color: Avatar background color
     theme:
       label: Theme
-      system: System (follows your device's light or dark setting)
+      system: Same as your device
       light: Light
       dark: Dark
     preferred-language:
       label: Preferred language
-      system: System (follows your browser's language)
+      system: Same as your browser
     text-direction:
       label: Text direction
-      system: System (follows your device's language)
+      system: Follows the language
       ltr: Left to right
       rtl: Right to left
     mention-emails:
       label: Email me when someone mentions me in a comment
       description: The email is sent only when the notification is still unread a few minutes after the mention, and only for comment blocks set up to send emails.
     buttons:
-      submit: Update profile
+      submit: Save
 alerts:
-  profile-updated: Profile successfully updated
-  profile-update-fail: Could not update profile due to input errors
-  profile-avatar-uploaded: Profile avatar successfully uploaded
-  profile-avatar-deleted: Profile avatar successfully deleted
+  profile-updated: Profile saved
+  profile-update-fail: The profile was not saved, check the fields and try again
+  profile-avatar-uploaded: Picture uploaded
+  profile-avatar-deleted: Picture removed

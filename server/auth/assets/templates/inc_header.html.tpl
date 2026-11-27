@@ -2,19 +2,15 @@
 {{- $rtl := list "ar" "he" "fa" "ur" "ps" "sd" -}}
 {{- $dir := .textDirection -}}
 {{- if not $dir }}{{ $dir = ternary "rtl" "ltr" (has (language | splitList "-" | first) $rtl) }}{{ end -}}
+{{- $layout := default "card" .layout -}}
 <html data-color-mode="{{ .theme }}" lang="{{ language }}" dir="{{ $dir }}"{{ if not .textDirection }} data-dir="system"{{ end }}{{ with .brandStyle }} style="{{ . }}"{{ end }}{{ with .brandStyleDark }} data-dark-style="{{ . }}"{{ end }}>
 
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<link rel="preconnect" href="https://fonts.googleapis.com">
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="icon" id="favicon" href="{{ default (print links.Assets "/icon.svg") .brandIcon }}">
 
-	<!-- Fonts -->
 	<link href="{{ links.AuthAssets }}/fonts.css" rel="stylesheet">
-
-	<!-- Custom CSS -->
 	<link href="/custom.css" rel="stylesheet">
 	<link href="{{ links.AuthAssets }}/style.css?{{ buildtime }}" rel="stylesheet">
 
@@ -51,35 +47,44 @@
 			media.addEventListener('change', apply)
 		})()
 	</script>
+	{{- with .authBg }}
 	<style>
 		body {
-			font-size: 1rem !important;
-			{{ .authBg }}
+			{{ . }}
 			background-size: cover;
 			background-attachment: fixed;
 		}
 	</style>
+	{{- end }}
 </head>
 
-<body>
-	<header>
-		{{ if .user }}
-		<div class="d-flex justify-content-end align-items-center m-2 auth-topbar">
-			<a class="btn btn-light btn-sm" href="{{ links.Base }}">
-				{{ tr "inc_header.menu" }}
-			</a>
-			<a data-test-id="link-redirect-to-profile" class="btn btn-light btn-sm"
-			 href="{{ links.Profile }}">
-				<span class="auth-topbar-label">{{ tr "inc_header.logged-in-as" }}</span>
-				{{ coalesce .user.Name .user.Handle .user.Email }}
-			</a>
-			<a data-test-id="link-logout" class="btn btn-light btn-sm" href="{{ links.Logout }}">
-			 {{ tr "inc_header.logout" }}
-			</a>
+<body{{ if .authBg }} class="has-background"{{ end }}>
+{{- if eq $layout "card" }}
+	<main class="stage">
+		{{ template "logo" . }}
+{{- else }}
+	{{- if .user }}
+	{{- $name := coalesce .user.Name .user.Handle .user.Email }}
+	<header class="topbar">
+		{{ template "logo" . }}
+		<div class="topbar-actions">
+			<a class="btn btn-sm" href="{{ links.Base }}">{{ tr "inc_header.menu" }}</a>
+			<a data-test-id="link-logout" class="btn btn-sm btn-text" href="{{ links.Logout }}">{{ tr "inc_header.logout" }}</a>
+			<a
+				data-test-id="link-redirect-to-profile"
+				class="avatar"
+				href="{{ links.Profile }}"
+				title="{{ tr "inc_header.logged-in-as" }} {{ $name }}"
+				aria-label="{{ tr "inc_header.logged-in-as" }} {{ $name }}"
+			>{{ initials $name }}</a>
 		</div>
-		{{ end }}
 	</header>
-
-	<main class="auth">
-		<div class="tabs card">
-{{ template "inc_nav.html.tpl" . }}
+	{{- end }}
+	<main class="shell{{ if ne $layout "account" }} shell-medium{{ end }}">
+		{{- if not .user }}
+		<div class="cluster cluster-center">{{ template "logo" . }}</div>
+		{{- end }}
+		{{- if eq $layout "account" }}
+		{{ template "inc_nav.html.tpl" . }}
+		{{- end }}
+{{- end }}

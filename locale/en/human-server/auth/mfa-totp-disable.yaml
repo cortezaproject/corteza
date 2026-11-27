@@ -1,5 +1,5 @@
 template:
-  title: Disable two-factor authentication with TOTP
-  instructions: Disable by entering existing code
+  title: Turn off the authenticator app
+  instructions: Enter a code from the app to confirm it is you.
   button:
-    remove: Remove
+    remove: Turn off

@@ -1,59 +1,37 @@
-{{ template "inc_header.html.tpl" set . "activeNav" "security" }}
-<div class="card-body p-0">
-	<h4 class="mb-0 p-3 border-bottom">{{ tr "create-password.template.title" }}</h4>
-	<form
-		method="POST"
-		action="{{ links.CreatePassword }}"
-		class="p-3"
-	>
+{{ template "inc_header.html.tpl" . }}
+<div class="panel">
+	<form method="POST" action="{{ links.CreatePassword }}" class="panel-body">
+		<h1 class="title">{{ tr "create-password.template.title" }}</h1>
 		{{ .csrfField }}
-		{{ if .form.error }}
-		<div
-			data-test-id="error"
-			class="text-danger font-weight-bold mb-3"
-			role="alert"
-		>
-			{{ .form.error }}
-		</div>
-		{{ end }}
-		<div class="mb-3">
-		    <label>
-                {{ tr "create-password.template.form.email.label" }}
-            </label>
+		{{ template "form-error" .form.error }}
+		<div class="field">
+			<label class="label" for="createPasswordFormEmail">{{ tr "create-password.template.form.email.label" }}</label>
 			<input
 				data-test-id="input-email"
 				type="email"
-				class="form-control"
+				class="input"
 				name="email"
+				id="createPasswordFormEmail"
 				readonly
 				value="{{ .user.Email }}"
-				aria-label="{{ tr "create-password.template.form.email.label" }}"
 			>
 		</div>
-		<div class="mb-3">
-            <label>
-                {{ tr "create-password.template.form.password.label" }}
-            </label>
+		<div class="field">
+			<label class="label" for="createPasswordFormPassword">{{ tr "create-password.template.form.password.label" }}</label>
 			<input
 				data-test-id="input-password"
 				type="password"
-				required
-				class="form-control"
+				class="input"
 				name="password"
-				autocomplete="password"
+				id="createPasswordFormPassword"
+				required
+				autocomplete="new-password"
 				placeholder="{{ tr "create-password.template.form.password.placeholder" }}"
-				aria-label="{{ tr "create-password.template.form.password.label" }}"
 			>
 		</div>
-		<div class="text-right">
-			<button
-				data-test-id="button-create-password"
-				class="btn btn-primary btn-block btn-lg"
-				type="submit"
-			>
-				{{ tr "create-password.template.form.button.create-password" }}
-			</button>
-		</div>
+		<button data-test-id="button-create-password" class="btn btn-primary btn-block" type="submit">
+			{{ tr "create-password.template.form.button.create-password" }}
+		</button>
 	</form>
 </div>
 {{ template "inc_footer.html.tpl" . }}

@@ -1,14 +1,14 @@
 template:
-  title: Accept Invite
+  title: Accept your invitation
   form:
     email:
       label: Email
       placeholder: email@domain.tld
     new-password:
       label: Password
-      placeholder: password
+      placeholder: Choose a password
     buttons:
-      password: Set password
+      password: Set the password and sign in
 alert:
   invalid-expired-invite-token: Invalid or expired user invite token, please request a password reset.
   success: Password successfully updated

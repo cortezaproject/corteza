@@ -1,23 +1,24 @@
 template:
-  title: Multi-factor authentication
+  title: Enter your code
+  sign-out: Sign out
 
   email:
-    instructions: Check your inbox and enter the code
+    instructions: We emailed you a 6-digit code. Enter it to continue.
     code: Code
     verify: Verify
-    resend: Resend
-    confirmed: Email OTP confirmed
+    resend: Send the code again
+    confirmed: Email code confirmed
 
   totp:
-    instructions: Check your TOTP application and enter the code
+    instructions: Enter the 6-digit code your authenticator app shows.
     code: Code
-    confirmed: TOTP confirmed
+    confirmed: Authenticator code confirmed
     verify: Verify
 
 alerts:
   email:
-    resent: Email OTP resent
-    confirmed: Email OTP confirmed
+    resent: A new code is on its way to your inbox
+    confirmed: Email code confirmed
 
   totp:
-    confirmed: TOTP confirmed
+    confirmed: Authenticator code confirmed

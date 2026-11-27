@@ -1,2 +1,4 @@
 template:
-  title: Internal error
+  title: Something went wrong
+  instructions: Go back and try again. If it keeps happening, tell your administrator what you were doing.
+  back: Back to sign in

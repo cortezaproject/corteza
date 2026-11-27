@@ -140,6 +140,10 @@ func New(ctx context.Context, log *zap.Logger, oa2m oauth2def.Manager, s store.S
 				"buildtime": func() string { return version.BuildTime },
 				"links":     handlers.GetLinks,
 
+				"initials":      handlers.Initials,
+				"browserName":   handlers.BrowserName,
+				"browserSystem": handlers.BrowserSystem,
+
 				// temp, will be replaced
 				"language": func() string { return language.Tag{}.String() },
 				"tr":       func(key string, pp ...string) string { return key },

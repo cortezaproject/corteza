@@ -1,22 +1,26 @@
 template:
-  title: Log in to continue
+  title: Sign in
+  subtitle: to continue to @Human
+  or: or
+  disabled: Signing in is switched off on this @Human. Ask your administrator how to get in.
   form:
     email:
       label: Email
-      placeholder: email@domain.tld
+      placeholder: name@company.com
     password:
       label: Password
-      placeholder: password
+      placeholder: Your password
+    keep-session: Keep me signed in on this device
     button:
-      login-and-remember: Log in and remember me
-      login: Log in
+      login: Sign in
       continue: Continue
   links:
     request-password-reset: Forgot your password?
-    signup: Create a new account
+    signup-question: New to @Human?
+    signup: Create an account
     external:
-      login-with: Login with {{idp}}
+      login-with: Continue with {{idp}}
 
 alerts:
-  logged-in: You are now logged in
+  logged-in: You are now signed in
   local-disabled: Local accounts disabled

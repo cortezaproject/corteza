@@ -1,11 +1,15 @@
 {{ template "inc_header.html.tpl" . }}
-<div class="card-body p-0">
-	<h4 class="mb-0 p-3 border-bottom">{{ tr "pending-email-confirmation.template.title" }}</h4>
-	<div class="p-3" role="alert">
-		{{ tr "pending-email-confirmation.template.instructions" }}
+<div class="panel">
+	<div class="panel-body">
+		<h1 class="title">{{ tr "pending-email-confirmation.template.title" }}</h1>
+		<p class="text" role="alert">{{ tr "pending-email-confirmation.template.instructions" }}</p>
+		<a data-test-id="link-login" class="btn btn-primary btn-block" href="{{ links.Login }}">
+			{{ tr "pending-email-confirmation.template.back" }}
+		</a>
 	</div>
-    <div class="text-center my-3">
-		{{ tr "pending-email-confirmation.template.links" "signup" links.Signup "login" links.Login }}</a>
-    </div>
 </div>
+<p class="below">
+	{{ tr "pending-email-confirmation.template.signup-question" }}
+	<a data-test-id="link-signup" href="{{ links.Signup }}">{{ tr "pending-email-confirmation.template.signup" }}</a>
+</p>
 {{ template "inc_footer.html.tpl" . }}

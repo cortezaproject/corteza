@@ -448,14 +448,15 @@ func (h *AuthHandlers) enrichTmplData(req *request.AuthReq) interface{} {
 	return d
 }
 
+// bgStylesData is the CSS a deployment set for the page behind the cards: its
+// own background image and styles, nothing when it set neither.
 func (h *AuthHandlers) bgStylesData() string {
-	if h.Settings.BackgroundUI.BackgroundImageSrcUrl == "" {
-		return fmt.Sprintf("background: url(%s/release-background.png) no-repeat top; %s",
-			GetLinks().Assets, h.Settings.BackgroundUI.Styles)
+	ui := h.Settings.BackgroundUI
+	if ui.BackgroundImageSrcUrl == "" {
+		return ui.Styles
 	}
 
-	return fmt.Sprintf("background: url('%s') no-repeat top;  %s",
-		h.Settings.BackgroundUI.BackgroundImageSrcUrl, h.Settings.BackgroundUI.Styles)
+	return fmt.Sprintf("background: url('%s') no-repeat top; %s", ui.BackgroundImageSrcUrl, ui.Styles)
 }
 
 // Handle successful auth (on any factor)

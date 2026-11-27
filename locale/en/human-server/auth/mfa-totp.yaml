@@ -1,29 +1,21 @@
 template:
-  title: Configure two-factor authentication with TOTP
-  enforced: |
-    TOTP multi factor authentication is enforced by administrator.
-    Please configure it right away.
+  title: Set up the authenticator app
+  description: Two-step verification with a code from your phone.
+  enforced: Your administrator requires an authenticator app. Set it up now to continue.
 
-  instructions: |
-    The system uses time based one time passwords (TOTP) as one of the underlying technologies for two-factor authentication. Use one of the applications listed below and type in the secret or scan the QR code.
-    <br />
-    <br />
-    This will enable additional security for your account.
-    <br />
-    <br />
-    You can use one of the following applications:
-
-  lastpass: <a target="_blank" href="{{ link }}">LastPass Authenticator</a>
-  gauth: Google Authenticator for <a target="_blank" href="{{ android }}">Android</a> or <a target="_blank" href="{{ iphone }}">iPhone</a>
-  authy: <a target="_blank" href="{{ link }}">Authy</a>
+  step-install: Install an authenticator app, such as Google Authenticator for <a target="_blank" rel="noopener" href="{{ android }}">Android</a> or <a target="_blank" rel="noopener" href="{{ iphone }}">iPhone</a>, <a target="_blank" rel="noopener" href="{{ authy }}">Authy</a> or <a target="_blank" rel="noopener" href="{{ lastpass }}">LastPass Authenticator</a>.
+  step-scan: Scan the QR code with it, or type the key next to the code.
+  step-enter: Enter the 6-digit code the app shows.
+  qr: QR code for the authenticator app
+  key: Key
 
   form:
-    title: 'Complete the configuration by entering code from the authenticator application:'
-    button: Submit
+    button: Turn on
+    cancel: Cancel
 
 alerts:
-  text-MFA-enabled: Two factor authentication with TOTP enabled
-  text-MFA-disabled: Two factor authentication with TOTP disabled
+  text-MFA-enabled: The authenticator app is turned on
+  text-MFA-disabled: The authenticator app is turned off
 
 errors:
   invalid-code-format: 'Invalid code format'

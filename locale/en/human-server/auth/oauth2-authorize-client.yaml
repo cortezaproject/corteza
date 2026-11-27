@@ -1,14 +1,14 @@
 template:
-  title: Authorize
+  title: Allow {{client}} to sign you in?
   form:
-    greeting-paragraph: Hello
-    question-for-client: would like to perform actions on this server on your behalf.
+    question-for-client: '{{client}} will be able to act in @Human with your access.'
     buttons:
       allow: Allow
       deny: Deny
   links:
-    mistake: If this is a mistake, please <a data-test-id="link-logout" href="{{link}}">log out</a>.
+    mistake-question: Not you?
+    mistake: Sign in as someone else
   errors:
-    invalid-user: Cannot continue with unauthorized email, visit <a data-test-id="link-redirect-to-profile" href="{{link}}">your profile</a> and resolve the issue.
+    invalid-user: Your email address is not confirmed, so this cannot continue. Open <a data-test-id="link-redirect-to-profile" href="{{link}}">your profile</a> to confirm it.
 alerts:
   denied: 'Failed to authorize {{client}}: insufficient permissions'

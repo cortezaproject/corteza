@@ -1,77 +1,53 @@
 {{ template "inc_header.html.tpl" . }}
-<div class="card-body p-0">
-	<h4 class="mb-0 p-3 border-bottom">{{ tr "signup.template.title" }}</h4>
-	<form
-		method="POST"
-		action="{{ links.Signup }}"
-		class="p-3"
-	>
+<div class="panel">
+	<form method="POST" action="{{ links.Signup }}" class="panel-body">
+		<h1 class="title">{{ tr "signup.template.title" }}</h1>
 		{{ .csrfField }}
-		{{ if .form.error }}
-		<div
-			data-test-id="error"
-			class="text-danger font-weight-bold mb-3"
-			role="alert"
-		>
-			{{ .form.error }}
-		</div>
-		{{ end }}
-
-        <div class="mb-3">
-            <label>
-				{{ tr "signup.template.form.email.label" }}
-            </label>
-            <input
+		{{ template "form-error" .form.error }}
+		<div class="field">
+			<label class="label" for="signupFormEmail">{{ tr "signup.template.form.email.label" }}</label>
+			<input
 				data-test-id="input-email"
-                type="email"
-                class="form-control"
-                name="email"
-                required
-                placeholder="{{ tr "signup.template.form.email.placeholder" }}"
-                autocomplete="username"
-                value="{{ .form.email }}"
-                aria-label="{{ tr "signup.template.form.email.label" }}">
-        </div>
-        <div class="mb-3">
-            <label>
-                {{ tr "signup.template.form.password.label" }}
-            </label>
+				type="email"
+				class="input"
+				name="email"
+				id="signupFormEmail"
+				required
+				placeholder="{{ tr "signup.template.form.email.placeholder" }}"
+				autocomplete="username"
+				value="{{ .form.email }}"
+			>
+		</div>
+		<div class="field">
+			<label class="label" for="signupFormPassword">{{ tr "signup.template.form.password.label" }}</label>
 			<input
 				data-test-id="input-password"
 				type="password"
-				class="form-control"
+				class="input"
 				name="password"
+				id="signupFormPassword"
 				required
 				placeholder="{{ tr "signup.template.form.password.placeholder" }}"
 				autocomplete="new-password"
-				aria-label="{{ tr "signup.template.form.password.label" }}">
-        </div>
-        <div class="mb-3">
-            <label>
-                {{ tr "signup.template.form.name.label" }}
-            </label>
+			>
+		</div>
+		<div class="field">
+			<label class="label" for="signupFormName">{{ tr "signup.template.form.name.label" }}</label>
 			<input
 				data-test-id="input-name"
 				type="text"
-				class="form-control"
+				class="input"
 				name="name"
+				id="signupFormName"
 				placeholder="{{ tr "signup.template.form.name.placeholder" }}"
 				value="{{ .form.name }}"
 				autocomplete="name"
-				aria-label="{{ tr "signup.template.form.name.label" }}">
-        </div>
-		<div>
-			<button
-				id="submit"
-				data-test-id="button-submit"
-				class="btn btn-primary btn-block btn-lg"
-				type="submit"
-			>{{ tr "signup.template.form.button.sign-up" }}</button>
+			>
 		</div>
+		<button id="submit" data-test-id="button-submit" class="btn btn-primary btn-block" type="submit">
+			{{ tr "signup.template.form.button.sign-up" }}
+		</button>
 	</form>
-	<div class="text-center mt-2 mb-3">
-		{{ tr "signup.template.log-in" "link" links.Login }}
-	</div>
 </div>
-
+<p class="below">{{ tr "signup.template.log-in" "link" links.Login }}</p>
 {{ template "inc_footer.html.tpl" . }}

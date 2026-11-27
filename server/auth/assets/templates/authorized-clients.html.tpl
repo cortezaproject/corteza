@@ -1,44 +1,23 @@
-{{ template "inc_header.html.tpl" set . "activeNav" "clients" }}
-<div class="card-body p-0">
-	<form
-		method="POST"
-		action="{{ links.AuthorizedClients }}"
-		class="clearfix p-3"
-	>
-
-  {{ .csrfField }}
-
+{{ template "inc_header.html.tpl" set (set . "activeNav" "clients") "layout" "account" }}
+<form method="POST" action="{{ links.AuthorizedClients }}" class="panel">
+	{{ .csrfField }}
 	{{ range .authorizedClients }}
-        <div class="mb-2 pb-2 border-bottom">
-            <div class="text-primary font-weight-bold">{{ .Name }}</div>
-            <div>
-                {{ tr "authorized-clients.template.list.authorized-on" }}
-                <time
-                    datetime="{{ .ConfirmedAt | date "2006-01-02T15:04:05Z07:00" }}"
-                >
-                    {{ .ConfirmedAt | date "Mon, 02 Jan 2006 15:04 MST" }}
-                </time>
-            </div>
-            <button
-                data-test-id="button-revoke-access"
-                type="submit"
-                name="revoke"
-                value="{{ .ID }}"
-                class="btn btn-sm btn-danger my-2"
-            >
-                {{ tr "authorized-clients.template.list.buttons.revoke" }}
-            </button>
-        </div>
-        {{ end }}
-    </form>
-
-    {{ if not .authorizedClients}}
-    <div
-        data-test-id="text-empty-list"
-        class="text-center m-3 mb-3"
-    >
-        <i>{{ tr "authorized-clients.template.list.empty" }}</i>
-    </div>
-    {{ end }}
-</div>
+	<div class="row-item">
+		<div class="row-text">
+			<div class="row-title">{{ .Name }}</div>
+			<div class="panel-description">
+				{{ tr "authorized-clients.template.list.authorized-on" }}
+				<time datetime="{{ .ConfirmedAt | date "2006-01-02T15:04:05Z07:00" }}">{{ .ConfirmedAt | date "Mon, 02 Jan 2006 15:04 MST" }}</time>
+			</div>
+		</div>
+		<button data-test-id="button-revoke-access" type="submit" name="revoke" value="{{ .ID }}" class="btn btn-sm btn-danger">
+			{{ tr "authorized-clients.template.list.buttons.revoke" }}
+		</button>
+	</div>
+	{{ else }}
+	<div class="row-item">
+		<p data-test-id="text-empty-list" class="text muted">{{ tr "authorized-clients.template.list.empty" }}</p>
+	</div>
+	{{ end }}
+</form>
 {{ template "inc_footer.html.tpl" . }}

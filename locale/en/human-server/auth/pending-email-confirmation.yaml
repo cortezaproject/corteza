@@ -1,4 +1,6 @@
 template:
-  title: Confirm your email
-  instructions: You should receive email confirmation link to your inbox in a few moments
-  links: <a data-test-id="link-signup" href="{{signup}}">Create new account</a> or <a data-test-id="link-login" href="{{login}}">log in</a>
+  title: Check your inbox
+  instructions: We sent a confirmation link to your email address. Open it to finish creating your account.
+  back: Back to sign in
+  signup-question: Wrong address?
+  signup: Create the account again

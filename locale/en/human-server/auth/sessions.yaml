@@ -1,22 +1,24 @@
 template:
-  title: Your session
+  title: Sign-in sessions
 
   list:
-    current: Current session
-    authorized-on: Authorized on
-    same-machine: This machine
-    ip-address: IP Address
-    same-browser: This browser
+    current: This session
+    browser-on: '{{browser}} on {{system}}'
+    unknown-browser: Unknown browser
+    authorized-on: Signed in
+    same-machine: same device
+    ip-address: IP address
+    same-browser: same browser
     browser: Browser
 
     expires: Expires
     expired: Expired
-    today: Today
-    tomorrow: In 1 day
-    soon: In {{days}} days
+    today: Expires today
+    tomorrow: in 1 day
+    soon: in {{days}} days
 
-  delete-all: Logout from everywhere
+  delete-all: Sign out everywhere else
 
 alerts:
-  session-deleted: Session deleted
-  delete-sessions-but-current: All but current login sessions deleted
+  session-deleted: Session signed out
+  delete-sessions-but-current: Every other session is signed out

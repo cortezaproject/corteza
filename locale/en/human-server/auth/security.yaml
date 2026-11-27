@@ -3,25 +3,30 @@ template:
 
   password:
     title: Password
-    change-link: Change your password
+    description: The password you sign in with.
+    change-link: Change password
 
   mfa:
-    title: Multi-factor authentication
+    title: Two-step verification
+    description: A second code asked for after your password.
+    required: Required by your administrator.
+    'on': 'On'
+    'off': 'Off'
     totp:
-      title: TOTP (time-based one-time password via mobile app)
-      enforced: Enabled
-      configure: Configure
-      enable: Enable
-      disable: Disable
-      enabled: Time-based one-time-password enabled
-      disabled: Disabled
+      title: Authenticator app
+      description: A 6-digit code from an app on your phone.
+      configure: Set up
+      enable: Turn on
+      disable: Turn off
+      enabled: The authenticator app is turned on
+      disabled: The authenticator app is turned off
 
     email:
-      title: Email OTP (one-time password sent to email)
-      enforced: Enabled
-      enable: Enable
-      disable: Disable
-      enabled: Two factor authentication over email enabled
-      disabled: Two factor authentication over email disabled
+      title: Email code
+      description: A 6-digit code sent to your email address.
+      enable: Turn on
+      disable: Turn off
+      enabled: Email codes are turned on
+      disabled: Email codes are turned off
 
-    all-disabled: All MFA methods are currently disabled. Ask your administrator to enable them.
+    all-disabled: Two-step verification is not available here. Ask your administrator to switch it on.

@@ -7,6 +7,68 @@ error-internal:
   Default:
     error: |-
       Lorem ipsum dolor sit...
+  Without a message: {}
+
+invite:
+  Default:
+    user: { Email: invited@example.tld }
+  With error:
+    user: { Email: invited@example.tld }
+    form:
+      error: 'There was an error...'
+
+sessions:
+  One session:
+    user: { ID: 123, Name: John Doe, Email: john@example.tld }
+    sessions:
+      - Current: true
+        Expired: false
+        ExpiresIn: 359
+        CreatedAt: 2026-11-27T12:12:00Z
+        ExpiresAt: 2027-11-22T12:13:00Z
+        RemoteAddr: 203.0.113.7
+        SameRemoteAddr: true
+        SameUserAgent: true
+        UserAgent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36
+  Several sessions:
+    user: { ID: 123, Name: John Doe, Email: john@example.tld }
+    sessions:
+      - Current: true
+        Expired: false
+        ExpiresIn: 359
+        CreatedAt: 2026-11-27T12:12:00Z
+        ExpiresAt: 2027-11-22T12:13:00Z
+        RemoteAddr: 203.0.113.7
+        SameRemoteAddr: true
+        SameUserAgent: true
+        UserAgent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36
+      - Current: false
+        Expired: false
+        ExpiresIn: 0
+        CreatedAt: 2026-11-26T09:40:00Z
+        ExpiresAt: 2026-11-27T21:40:00Z
+        RemoteAddr: 203.0.113.7
+        SameRemoteAddr: true
+        SameUserAgent: false
+        UserAgent: Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1
+      - Current: false
+        Expired: false
+        ExpiresIn: 1
+        CreatedAt: 2026-11-20T08:00:00Z
+        ExpiresAt: 2026-11-28T08:00:00Z
+        RemoteAddr: 198.51.100.24
+        SameRemoteAddr: false
+        SameUserAgent: false
+        UserAgent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0
+      - Current: false
+        Expired: true
+        ExpiresIn: 0
+        CreatedAt: 2026-10-01T08:00:00Z
+        ExpiresAt: 2026-11-01T08:00:00Z
+        RemoteAddr: 198.51.100.99
+        SameRemoteAddr: false
+        SameUserAgent: false
+        UserAgent: curl/8.5.0
 
 login:
   All disabled: {}
@@ -44,6 +106,13 @@ login:
       splitCredentialsCheck: true
     settings:
       LocalEnabled: true
+
+  With remember me:
+    enableRememberMe: true
+    settings:
+      LocalEnabled: true
+      SignupEnabled: true
+      PasswordResetEnabled: true
 
   With errors after submit:
     settings:
@@ -97,10 +166,12 @@ mfa:
 
 mfa-totp:
   Default:
-    devQRImage: https://awgsalesservices.com/wp-content/uploads/2019/02/QR-code-example.jpg
+    devQRImage: /assets/brand/icon
+    secret: JBSWY3DPEHPK3PXP
   TOTP enforced:
     enforced: true
-    devQRImage: https://awgsalesservices.com/wp-content/uploads/2019/02/QR-code-example.jpg
+    devQRImage: /assets/brand/icon
+    secret: JBSWY3DPEHPK3PXP
 
 mfa-totp-disable:
   Default: {}
@@ -155,18 +226,22 @@ profile:
       error: Profile change form submit error
       name: foo
       email: foo
-  With unconfirmed email:
+  With unconfirmed email and avatar:
     user:
       ID: 123
       Name: John Doe
+      Email: john@example.tld
     settings:
       ExternalEnabled: true
       LocalEnabled: true
     form:
-      error: Profile change form submit error
-      name: foo
-      email: foo
-    emailConfirmationRequired: true
+      name: John Doe
+      email: john@example.tld
+      handle: john
+      initials: JD
+      mentionEmails: '1'
+    emailUnconfirmed: true
+    avatarEnabled: true
   In OAuth2 flow:
     user:
       ID: 123

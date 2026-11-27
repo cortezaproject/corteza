@@ -1,53 +1,40 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-color-mode="light">
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<!-- Bootstrap core CSS -->
-		<link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css" rel="stylesheet">
-		<script type="application/javascript">
-			window.addEventListener('load', function() {
-				document.getElementById('preview').src=location.hash.substring(1)
+		<link href="{{ links.AuthAssets }}/fonts.css" rel="stylesheet">
+		<link href="{{ links.AuthAssets }}/style.css?{{ buildtime }}" rel="stylesheet">
+		<title>@Human auth templates</title>
+		<style>
+			body { display: flex; height: 100vh; }
+			.dev-list { flex: none; width: 18rem; height: 100vh; overflow: auto; padding: 1rem; border-inline-end: 1px solid var(--auth-line); background: var(--auth-card); }
+			.dev-list ul { list-style: none; margin: 0.25rem 0 1rem; padding: 0; }
+			.dev-preview { flex: 1; border: 0; height: 100vh; }
+		</style>
+		<script>
+			window.addEventListener('load', function () {
+				if (location.hash) document.getElementById('preview').src = location.hash.substring(1)
 			})
 		</script>
 	</head>
-	<body class="bg-dark text-light">
-		<div class="container-fluid">
-			<div class="row m-0 p-0">
-				<div class="col-3 pl-0">
-					<sidebar class="vh-100 position-fixed w-25 overflow-auto">
-					{{ range .templates }}
-                        <div class="pt-2 w-75">
-                            <code>{{ .Template }}.html.tpl</code>
-                            <ul class="nav flex-column">
-                                {{ range .Scenes }}
-                                <li class="nav-item border-top">
-                                    <a target="preview"
-                                        class="nav-link text-light"
-                                        href="/auth/dev/scenarios?template={{ .Template }}&scene={{ .Name }}"
-                                        onclick="location.hash=this.href"
-                                    >
-                                        <div>
-                                            {{ .Name }}
-                                        </div>
-                                    </a>
-                                </li>
-                                {{ end }}
-                            </ul>
-                        </div>
-					{{ end }}
-                    <sidebar>
-				</div>
-				<div class="col-9 m-0 p-0">
-					<iframe
-						name="preview"
-						id="preview"
-						class="w-100 border-0"
-						style="height: 100vh;"
-						src="about:blank"
-					/>
-				</div>
-			</div>
-		</div>
+	<body>
+		<nav class="dev-list">
+			{{ range .templates }}
+			<code class="help">{{ .Template }}.html.tpl</code>
+			<ul>
+				{{ range .Scenes }}
+				<li>
+					<a
+						target="preview"
+						href="/auth/dev/scenarios?template={{ .Template }}&scene={{ .Name }}"
+						onclick="location.hash=this.href"
+					>{{ .Name }}</a>
+				</li>
+				{{ end }}
+			</ul>
+			{{ end }}
+		</nav>
+		<iframe name="preview" id="preview" class="dev-preview" src="about:blank"></iframe>
 	</body>
 </html>

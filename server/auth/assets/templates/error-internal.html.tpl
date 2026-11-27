@@ -1,8 +1,12 @@
 {{ template "inc_header.html.tpl" . }}
-<div class="card-body p-0">
-	<h4 class="mb-0 p-3 border-bottom">{{ tr "error-internal.template.title" }}</h4>
-	<div class="text-danger mb-4 font-weight-bold p-3" role="alert">
-		{{ .error }}
+<div class="panel">
+	<div class="panel-body">
+		<h1 class="title">{{ tr "error-internal.template.title" }}</h1>
+		{{ with .error }}
+		<div class="band band-danger" role="alert">{{ . }}</div>
+		{{ end }}
+		<p class="text">{{ tr "error-internal.template.instructions" }}</p>
+		<a class="btn btn-primary btn-block" href="{{ links.Login }}">{{ tr "error-internal.template.back" }}</a>
 	</div>
 </div>
 {{ template "inc_footer.html.tpl" . }}

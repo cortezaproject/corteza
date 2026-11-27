@@ -1,12 +1,12 @@
 template:
-  title: Sign up
+  title: Create an account
   form:
     email:
       label: Email
-      placeholder: email@domain.tld
+      placeholder: name@company.com
     password:
       label: Password
-      placeholder: Password
+      placeholder: Choose a password
     name:
       label: Full name
       placeholder: Your full name
@@ -14,11 +14,11 @@ template:
       label: Short name, nickname or handle
       placeholder: Short name, nickname or handle
     button:
-      sign-up: Submit
-  log-in: Already have an account? <a data-test-id="link-login" href="{{link}}">Log in</a>
+      sign-up: Create account
+  log-in: Already have an account? <a data-test-id="link-login" href="{{link}}">Sign in</a>
 
 alerts:
   signup-successful: Sign-up successful
-  email-confirmed-logged-in: Email address confirmed, you're now logged in.
+  email-confirmed-logged-in: Email address confirmed, you are now signed in.
   invalid-expired-token: Invalid or expired email confirmation token, please resend confirmation request.
   signup-disabled: Signup disabled

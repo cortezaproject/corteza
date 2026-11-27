@@ -1,49 +1,30 @@
 {{ template "inc_header.html.tpl" . }}
-<div class="card-body p-0">
-	<h4 class="mb-0 p-3 border-bottom">{{ tr "request-password-reset.template.title" }}</h4>
-	<form
-		method="POST"
-		action="{{ links.RequestPasswordReset }}"
-		class="p-3"
-	>
-		{{ .csrfField }}
-		{{ if .form.error }}
-		<div
-			data-test-id="error"
-			class="text-danger font-weight-bold mb-4"
-			role="alert"
-		>
-			{{ .form.error }}
+<div class="panel">
+	<form method="POST" action="{{ links.RequestPasswordReset }}" class="panel-body">
+		<div>
+			<h1 class="title">{{ tr "request-password-reset.template.title" }}</h1>
+			<div class="subtitle">{{ tr "request-password-reset.template.subtitle" }}</div>
 		</div>
-		{{ end }}
-		<div class="mb-3">
-			<label>
-                {{ tr "request-password-reset.template.form.email.label" }}
-            </label>
+		{{ .csrfField }}
+		{{ template "form-error" .form.error }}
+		<div class="field">
+			<label class="label" for="resetRequestFormEmail">{{ tr "request-password-reset.template.form.email.label" }}</label>
 			<input
 				data-test-id="input-email"
 				type="email"
-				class="form-control"
+				class="input"
 				name="email"
+				id="resetRequestFormEmail"
 				required
 				placeholder="{{ tr "request-password-reset.template.form.email.placeholder" }}"
 				autocomplete="username"
 				value="{{ if .form }}{{ .form.email }}{{ end }}"
-				aria-label="{{ tr "request-password-reset.template.form.email.label" }}"
 			>
 		</div>
-		<div class="text-right">
-			<button
-				data-test-id="button-password-reset"
-				class="btn btn-primary btn-block btn-lg"
-				type="submit"
-			>
-				{{ tr "request-password-reset.template.form.buttons.request" }}
-			</button>
-		</div>
+		<button data-test-id="button-password-reset" class="btn btn-primary btn-block" type="submit">
+			{{ tr "request-password-reset.template.form.buttons.request" }}
+		</button>
 	</form>
-	<div class="text-center my-3">
-		{{ tr "request-password-reset.template.links" "signup" links.Signup "login" links.Login }}</a>
-	</div>
 </div>
+<p class="below">{{ tr "request-password-reset.template.links" "signup" links.Signup "login" links.Login }}</p>
 {{ template "inc_footer.html.tpl" . }}

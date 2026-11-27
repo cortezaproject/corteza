@@ -1,44 +1,31 @@
-{{ template "inc_header.html.tpl"  set . "hideNav" true }}
-<div class="card-body p-0">
-	<h4 class="mb-0 p-3 border-bottom">{{ tr "mfa-totp-disable.template.title" }}</h4>
-
-	<form
-		class="p-3"
-		method="POST"
-		action="{{ links.MfaTotpDisable }}"
-	>
-		{{ tr "mfa-totp-disable.template.instructions" }}
-
-		{{ if .form.error }}
-		<div class="pt-3 text-danger font-weight-bold" role="alert">
-			{{ .form.error }}
-		</div>
-		{{ end }}
-
+{{ template "inc_header.html.tpl" . }}
+<div class="panel">
+	<form class="panel-body" method="POST" action="{{ links.MfaTotpDisable }}">
 		{{ .csrfField }}
-		<div class="input-group my-3">
+		<h1 class="title">{{ tr "mfa-totp-disable.template.title" }}</h1>
+		<p class="text">{{ tr "mfa-totp-disable.template.instructions" }}</p>
+		{{ with .form.error }}
+		<div class="band band-danger" role="alert">{{ . }}</div>
+		{{ end }}
+		<div class="field">
+			<label class="label" for="totpDisableFormCode">{{ tr "mfa.template.totp.code" }}</label>
 			<input
 				type="text"
+				inputmode="numeric"
 				required
-				class="form-control lg text-center mfa-code-mask"
+				class="input input-code mfa-code-mask"
 				name="code"
-				maxlength="6"
+				id="totpDisableFormCode"
+				maxlength="7"
 				minlength="6"
-				aria-required="true"
 				placeholder="000 000"
-				autocomplete="off"
-				style="letter-spacing:5px;font-size:20px;"
-				aria-label="Code">
+				autocomplete="one-time-code"
+			>
 		</div>
-
-		<button
-			class="btn btn-primary btn-block btn-lg"
-			name="keep-session"
-			value="true"
-			type="submit"
-		>
+		<button class="btn btn-danger btn-block" name="keep-session" value="true" type="submit">
 			{{ tr "mfa-totp-disable.template.button.remove" }}
 		</button>
 	</form>
 </div>
+<p class="below"><a href="{{ links.Security }}">{{ tr "change-password.template.back" }}</a></p>
 {{ template "inc_footer.html.tpl" . }}
