@@ -229,6 +229,7 @@
                     v-if="row.quote && !row.deleted"
                     type="button"
                     class="reply-quote"
+                    :class="{ 'is-assistant': row.quote.assistant }"
                     :style="row.quote.tone ? { '--reply-tone': row.quote.tone } : undefined"
                     :aria-label="t('messaging.thread.replyGo', { name: row.quote.who })"
                     data-testid="messaging-reply-quote"
@@ -1744,23 +1745,31 @@ watch(
   height: 1px;
   background: var(--p-content-border-color);
 }
-/* What a reply answers: a thin rule in the colour of its writer's face, their
-   name, and the start of what they wrote. */
+/* What a reply answers: a card like the one above the box while replying,
+   edged in the colour of its writer's face (violet for an assistant), with
+   their name and the start of what they wrote. */
 .reply-quote {
   display: flex;
   flex-direction: column;
-  gap: 0.0625rem;
+  gap: 0.125rem;
   width: fit-content;
   max-width: 100%;
-  margin-block: 0.1875rem 0.25rem;
-  padding-block: 0.125rem;
-  padding-inline: 0.625rem 0;
-  border: 0;
-  border-inline-start: 2px solid var(--reply-tone, var(--p-content-border-color));
-  background: none;
+  margin-block: 0.25rem 0.375rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-inline-start: 3px solid var(--reply-tone, var(--p-content-border-color));
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-content-background);
   color: inherit;
   text-align: start;
   cursor: pointer;
+}
+.reply-quote.is-assistant {
+  --reply-tone: var(--p-violet-500, #8b5cf6);
+}
+.reply-quote:hover {
+  background: var(--p-content-hover-background);
 }
 .reply-quote:hover .reply-quote-text {
   color: var(--p-text-color);
