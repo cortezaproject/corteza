@@ -11439,10 +11439,10 @@ Webapp base URL is internally prefixed with baseUrl
 
 **Type** `string`
 
-Comma separated list of origins allowed to show the web application inside a frame of theirs.
+Comma separated list of origins allowed to show the web application and the sign-in pages (/auth) inside a frame of theirs.
 Each origin can contain one wildcard (https://\*.example.com).
-The web application's own origin is always allowed and does not need to be listed.
-When empty (default value), only the web application's own origin can frame it.
+A page's own origin is always allowed and does not need to be listed.
+When empty (default value), only a page's own origin can frame it.
 Use \* to allow any origin.
 
 ## RBAC options
@@ -13256,8 +13256,9 @@ Then start it with `docker compose up -d server`.
 
 ### Showing the webapp inside another site
 
-@Human lets only its own address show the webapp inside a frame. If another
-site of yours embeds it (an intranet portal, for example), list that site in
+@Human lets only its own address show the webapp or its sign-in pages inside
+a frame. If another site of yours embeds either (an intranet portal, for
+example), list that site in
 [`HTTP_WEBAPP_FRAME_ANCESTORS`](/reference/environment#HTTP_WEBAPP_FRAME_ANCESTORS),
 or the frame stays empty:
 

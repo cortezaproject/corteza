@@ -195,6 +195,7 @@ func New(ctx context.Context, log *zap.Logger, oa2m oauth2def.Manager, s store.S
 		TokenService:       &tokenService{s},
 		DefaultClient:      defClient,
 		Opt:                svc.opt,
+		FramePolicy:        options.HttpServer().WebappFramePolicy(),
 		Settings:           svc.settings,
 		Attachment:         systemService.DefaultAttachment,
 	}

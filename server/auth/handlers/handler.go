@@ -131,9 +131,13 @@ type (
 		TokenService       tokenService
 		DefaultClient      *types.AuthClient
 		Opt                options.AuthOpt
-		Settings           *settings.Settings
-		SamlSPService      *saml.SamlSPService
-		Attachment         service.AttachmentService
+
+		// Content-Security-Policy naming who may show these pages inside a
+		// frame; empty when any site may.
+		FramePolicy   string
+		Settings      *settings.Settings
+		SamlSPService *saml.SamlSPService
+		Attachment    service.AttachmentService
 	}
 
 	handlerFn func(req *request.AuthReq) error

@@ -50,8 +50,9 @@ Then start it with `docker compose up -d server`.
 
 ### Showing the webapp inside another site
 
-@Human lets only its own address show the webapp inside a frame. If another
-site of yours embeds it (an intranet portal, for example), list that site in
+@Human lets only its own address show the webapp or its sign-in pages inside
+a frame. If another site of yours embeds either (an intranet portal, for
+example), list that site in
 [`HTTP_WEBAPP_FRAME_ANCESTORS`](/reference/environment#HTTP_WEBAPP_FRAME_ANCESTORS),
 or the frame stays empty:
 

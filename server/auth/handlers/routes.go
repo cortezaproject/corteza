@@ -17,12 +17,13 @@ func (h *AuthHandlers) MountHttpRoutes(r chi.Router) {
 	)
 
 	if h.Opt.DevelopmentMode {
-		r.Get("/auth/dev", h.handle(h.devView))
-		r.Get("/auth/dev/scenarios", h.devSceneView)
+		r.With(h.framedBy).Get("/auth/dev", h.handle(h.devView))
+		r.With(h.framedBy).Get("/auth/dev/scenarios", h.devSceneView)
 	}
 
 	r.Handle("/auth/", http.RedirectHandler("/auth", http.StatusSeeOther))
 	r.Group(func(r chi.Router) {
+		r.Use(h.framedBy)
 		r.Use(locale.DetectLanguage(locale.Global()))
 
 		r.Use(func(next http.Handler) http.Handler {
@@ -152,5 +153,16 @@ func (h *AuthHandlers) MountHttpRoutes(r chi.Router) {
 		r.HandleFunc("/auth/oauth2/token", h.handle(h.oauth2Token))
 		r.HandleFunc("/auth/oauth2/info", h.oauth2Info)
 		r.HandleFunc("/auth/oauth2/public-keys", h.oauth2PublicKeys)
+	})
+}
+
+// framedBy tells the browser who may show an auth page inside a frame.
+func (h *AuthHandlers) framedBy(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h.FramePolicy != "" {
+			w.Header().Set("Content-Security-Policy", h.FramePolicy)
+		}
+
+		next.ServeHTTP(w, r)
 	})
 }

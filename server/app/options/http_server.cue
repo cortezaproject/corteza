@@ -143,10 +143,10 @@ HTTPServer: schema.#optionsGroup & {
 		}
 		webappFrameAncestors: {
 			description: """
-				Comma separated list of origins allowed to show the web application inside a frame of theirs.
+				Comma separated list of origins allowed to show the web application and the sign-in pages (/auth) inside a frame of theirs.
 				Each origin can contain one wildcard (https://*.example.com).
-				The web application's own origin is always allowed and does not need to be listed.
-				When empty (default value), only the web application's own origin can frame it.
+				A page's own origin is always allowed and does not need to be listed.
+				When empty (default value), only a page's own origin can frame it.
 				Use * to allow any origin.
 				"""
 			env: "HTTP_WEBAPP_FRAME_ANCESTORS"
