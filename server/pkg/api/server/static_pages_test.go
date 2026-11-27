@@ -35,6 +35,7 @@ func TestStaticPagesStatus(t *testing.T) {
 		require.Contains(t, page, `src="/assets/brand/logo"`, "the logo follows the theme")
 		require.Contains(t, page, `href="/assets/brand/theme.css"`, "the primary colour follows the theme")
 		require.Contains(t, page, `href="/auth/assets/public/style.css"`, "the look is the sign-in pages' own")
+		require.Contains(t, page, `/assets/release-background.png`, "the photo behind the card is the sign-in pages' own")
 	}
 }
 
@@ -57,7 +58,8 @@ func TestStartingPage(t *testing.T) {
 	require.Contains(t, browser.Header().Get("Content-Type"), "text/html")
 	require.Contains(t, browser.Body.String(), "@Human is starting")
 	require.Contains(t, browser.Body.String(), "<svg", "the logo is inline")
-	require.NotContains(t, browser.Body.String(), "<!-- logo", "both logos are filled in")
+	require.NotContains(t, browser.Body.String(), "<!-- logo", "the logo is filled in")
+	require.NotContains(t, browser.Body.String(), "prefers-color-scheme", "the page is always light")
 	require.Equal(t, "15; url=/", browser.Header().Get("Refresh"))
 
 	script := get("")

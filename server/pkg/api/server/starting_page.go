@@ -20,11 +20,6 @@ const startingPageHTML = `<!doctype html>
 <title>@Human</title>
 <style>
 :root { --canvas: #f4f4f5; --strong: #18181b; --muted: #71717a; --line: #e4e4e7; --primary: #e56b5b; }
-@media (prefers-color-scheme: dark) {
-	:root { --canvas: #18181b; --strong: #fafafa; --muted: #a1a1aa; --line: #3f3f46; }
-	.logo-light { display: none; }
-}
-@media (prefers-color-scheme: light) { .logo-dark { display: none; } }
 html { height: 100%; font-size: 15px; }
 body { margin: 0; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 2rem 1rem; box-sizing: border-box; text-align: center; background: var(--canvas); color: var(--muted); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
 .logo svg { display: block; height: 36px; width: auto; }
@@ -36,8 +31,7 @@ p { margin: 0.125rem 0 0; font-size: 0.8667rem; }
 </style>
 </head>
 <body>
-<div class="logo logo-light"><!-- logo --></div>
-<div class="logo logo-dark"><!-- logo-dark --></div>
+<div class="logo"><!-- logo --></div>
 <div class="spinner" role="status" aria-label="Starting"></div>
 <div>
 <h1>@Human is starting</h1>
@@ -47,22 +41,12 @@ p { margin: 0.125rem 0 0; font-size: 0.8667rem; }
 </html>
 `
 
-// startingPage fills the page's logos in from the server's assets.
+// startingPage fills the page's logo in from the server's assets.
 func startingPage(log *zap.Logger, hOpt options.HttpServerOpt) []byte {
-	files := assets.Files(log, hOpt.AssetsPath)
-
-	page := []byte(startingPageHTML)
-	for placeholder, file := range map[string]string{
-		"<!-- logo -->":      "logo.svg",
-		"<!-- logo-dark -->": "logo-dark.svg",
-	} {
-		svg, err := fs.ReadFile(files, file)
-		if err != nil {
-			log.Warn("could not read the logo for the starting page", zap.String("file", file), zap.Error(err))
-		}
-
-		page = bytes.ReplaceAll(page, []byte(placeholder), svg)
+	svg, err := fs.ReadFile(assets.Files(log, hOpt.AssetsPath), "logo.svg")
+	if err != nil {
+		log.Warn("could not read the logo for the starting page", zap.Error(err))
 	}
 
-	return page
+	return bytes.ReplaceAll([]byte(startingPageHTML), []byte("<!-- logo -->"), svg)
 }
