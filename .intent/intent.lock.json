@@ -4752,14 +4752,14 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "fe0825bd7067",
+      "h": "41942714eee3",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-26"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/agent/CAgentConversations.gallery.ts": {
-      "h": "d55cbcebcf94",
+      "h": "7b692d4b7a59",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/agent/CAgentConversations.vue": {
       "h": "70b4c72e5e8d",
@@ -5092,14 +5092,14 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/chip/CPill.vue": {
-      "h": "e7137c038465",
+      "h": "956377100129",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/chip/CStepNumber.gallery.ts": {
-      "h": "187cf93f9c44",
+      "h": "0be9e149f6ae",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/chip/CStepNumber.vue": {
       "h": "4daae07310d0",
@@ -5137,9 +5137,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/CNotice.gallery.ts": {
-      "h": "bab8a2884561",
+      "h": "d165fb3911e0",
       "doc": "lib/vue/src/components/components.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/CNotice.test.ts": {
       "h": "fcd09b0fae3d",
@@ -5167,9 +5167,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/CValueUnset.gallery.ts": {
-      "h": "0eed9fec5585",
+      "h": "10bc4ed09dce",
       "doc": "lib/vue/src/components/components.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/CValueUnset.vue": {
       "h": "249b253c3220",
@@ -5217,9 +5217,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.gallery.ts": {
-      "h": "762b76592a01",
+      "h": "d3f2e5dcc9d7",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-11-02"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.test.ts": {
       "h": "66a7602c9504",
@@ -5242,9 +5242,9 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/editor/CEditorAside.vue": {
-      "h": "010e9f37a9bf",
+      "h": "e05bc98aeb02",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-11-03"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/editor/CEditorSection.gallery.ts": {
       "h": "129389f6ea40",
@@ -5732,9 +5732,9 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/CInputDuration.vue": {
-      "h": "5a52c3beb2c1",
+      "h": "26f0723cec8d",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-11-03"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/input/CInputFile.vue": {
       "h": "433ff9952468",
@@ -5822,9 +5822,9 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/CInputSchedule.vue": {
-      "h": "588ef39b384c",
+      "h": "b0a1521c08df",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-11-03"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/input/CInputSearch.vue": {
       "h": "d38642336143",
@@ -5832,9 +5832,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/input/CInputSelect.gallery.ts": {
-      "h": "4c2bd870100f",
+      "h": "e67387a6bf3d",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/input/CInputSelect.test.ts": {
       "h": "edc72cc394b0",
@@ -5872,9 +5872,9 @@
       "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputTags.vue": {
-      "h": "64fe90a590f6",
+      "h": "bd88b81b806b",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/input/CInputTAQ.vue": {
       "h": "23394d908018",
@@ -6016,6 +6016,11 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-16"
     },
+    "lib/vue/src/components/input/keepCharacters.ts": {
+      "h": "bb5b2277dfad",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-27"
+    },
     "lib/vue/src/components/input/schedule.test.ts": {
       "h": "4ce48c02a453",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -6082,14 +6087,14 @@
       "t": "2026-11-21"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.vue": {
-      "h": "81cd20d105e6",
+      "h": "97336f19905c",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.vue": {
-      "h": "6f1a831197a3",
+      "h": "965fce30c43c",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/messaging/CMessagingNewDialog.gallery.ts": {
       "h": "2828c81b0646",
@@ -6112,9 +6117,9 @@
       "t": "2026-11-24"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.vue": {
-      "h": "78f03f443229",
+      "h": "27a1a85940a9",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-24"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/messaging/CMessagingRooms.gallery.ts": {
       "h": "ae5ed195c03f",
@@ -6447,9 +6452,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/prompts/CPromptToast.vue": {
-      "h": "4cac78c792b2",
+      "h": "aa37bf50f51d",
       "doc": "lib/vue/src/components/prompts/prompts.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/prompts/definitions.ts": {
       "h": "9dec8ffa6f5f",
@@ -6502,9 +6507,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/prompts/kinds/index.ts": {
-      "h": "0d235d55aafb",
+      "h": "aa2dee33f8db",
       "doc": "lib/vue/src/components/prompts/prompts.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-27"
     },
     "lib/vue/src/components/prompts/utils.ts": {
       "h": "521610a70877",
@@ -6992,9 +6997,14 @@
       "t": "2026-11-26"
     },
     "lib/vue/src/libs/websocket.ts": {
-      "h": "a552fe2770e2",
+      "h": "00cddb564e77",
       "doc": "lib/vue/src/libs/libs.intent.md",
-      "t": "2026-11-26"
+      "t": "2026-11-27"
+    },
+    "lib/vue/src/modules.d.ts": {
+      "h": "7e48a9863d48",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-27"
     },
     "lib/vue/src/plugins/auth.test.ts": {
       "h": "604eb4ed0f8f",
@@ -7002,9 +7012,9 @@
       "t": "2026-11-26"
     },
     "lib/vue/src/plugins/auth.ts": {
-      "h": "e264bf069214",
+      "h": "0f00ad7327c3",
       "doc": "lib/vue/src/plugins/plugins.intent.md",
-      "t": "2026-11-26"
+      "t": "2026-11-27"
     },
     "lib/vue/src/plugins/event-bus.ts": {
       "h": "4bef04a29b54",
@@ -7047,9 +7057,9 @@
       "t": "2026-08-19"
     },
     "lib/vue/src/plugins/toast.ts": {
-      "h": "3a89cc9b5e89",
+      "h": "5262aa5a4135",
       "doc": "lib/vue/src/plugins/plugins.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-27"
     },
     "lib/vue/src/stores/useAgentChatStore.history.test.ts": {
       "h": "4c5d5672c4fc",

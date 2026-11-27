@@ -1,8 +1,8 @@
-import { h } from 'vue'
+import { h, type VNodeChild } from 'vue'
 import type { GalleryEntry } from './gallery'
 import CValueUnset from './CValueUnset.vue'
 
-const row = (label: string, value: unknown) =>
+const row = (label: string, value: VNodeChild) =>
   h('div', { class: 'flex flex-col gap-0.5 text-sm' }, [
     h('span', { class: 'text-xs font-semibold uppercase tracking-wide text-muted-color' }, label),
     value,

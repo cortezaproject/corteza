@@ -64,7 +64,8 @@ export const ToastPlugin = {
       toastErrorHandler,
     }
 
-    app.config.globalProperties.$toast = toastService
+    // PrimeVue declares its own shape for $toast; ours replaces it.
+    app.config.globalProperties.$toast = toastService as never
     app.provide('$toast', toastService)
   },
 }

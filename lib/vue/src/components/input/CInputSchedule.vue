@@ -211,7 +211,8 @@ function set(patch: Partial<Schedule>) {
   send(buildSchedule(schedule.value))
 }
 
-function setMode(mode: ScheduleMode) {
+function setMode(value: unknown) {
+  const mode = value as ScheduleMode
   raw.value = false
   const every = mode === 'minutes' ? 15 : 1
   set({ mode, every: schedule.value.mode === mode ? schedule.value.every : every })

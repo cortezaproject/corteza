@@ -1,10 +1,10 @@
 import { h } from 'vue'
 import type { GalleryEntry } from '../gallery'
-import CStepNumber from './CStepNumber.vue'
+import CStepNumber, { type StepState } from './CStepNumber.vue'
 
-const step = (n: number | undefined, state: string, title: string, icon?: string) =>
+const step = (n: number | undefined, state: StepState, title: string, icon?: string) =>
   h('div', { class: 'flex items-center gap-2 text-sm font-semibold' }, [
-    h(CStepNumber, { n, state, icon }),
+    h(CStepNumber, { n: n ?? '', state, icon: icon ?? '' }),
     title,
   ])
 

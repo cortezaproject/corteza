@@ -70,7 +70,8 @@ export class RealtimeClient {
     this.reconnectDelay = options.reconnectDelay ?? 1000
     this.reconnectMaxDelay = options.reconnectMaxDelay ?? 30000
 
-    this.authOff = this.options.auth.on?.('auth-token-processed', ({ accessToken }) => {
+    this.authOff = this.options.auth.on?.('auth-token-processed', (...args: unknown[]) => {
+      const { accessToken } = args[0] as { accessToken: string }
       this.sendCredentials(accessToken)
     })
   }

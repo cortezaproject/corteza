@@ -1,8 +1,8 @@
 import { h, resolveComponent } from 'vue'
 import type { GalleryEntry } from './gallery'
-import CNotice from './CNotice.vue'
+import CNotice, { type NoticeTone } from './CNotice.vue'
 
-const notice = (tone: string, text: string) => h(CNotice, { tone }, () => text)
+const notice = (tone: NoticeTone, text: string) => h(CNotice, { tone }, () => text)
 
 export default {
   name: 'CNotice',

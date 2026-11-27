@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { hue, isHue } from '../../utils/hues'
+import { hue, isHue, type HueName } from '../../utils/hues'
 import { PILL_MEANINGS } from './pillTones'
 
 // A small rounded pill for a count, a status or a fact. `soft` is a tinted
@@ -48,9 +48,9 @@ const NEUTRAL: Record<PillVariant, Record<'neutral' | 'plain', string>> = {
 
 const variantName = computed<PillVariant>(() => (props.variant === 'outline' ? 'outline' : 'soft'))
 
-const toneName = computed(() => {
+const toneName = computed((): HueName | 'plain' | 'neutral' => {
   // A meaning resolves to its hue; `data-tone` carries the hue.
-  const tone = PILL_MEANINGS[props.tone as keyof typeof PILL_MEANINGS] ?? props.tone
+  const tone: string = PILL_MEANINGS[props.tone as keyof typeof PILL_MEANINGS] ?? props.tone
   return isHue(tone) || tone === 'plain' ? tone : 'neutral'
 })
 

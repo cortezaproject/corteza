@@ -103,6 +103,7 @@ interface OAuth2TokenResponse {
   avatarID?: string
   theme?: string
   text_direction?: string
+  home_application_id?: string
 }
 
 interface AuthCtor {

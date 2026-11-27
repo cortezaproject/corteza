@@ -42,7 +42,7 @@ export const KeepCharacters = Extension.create({
   priority: 1,
 
   onBeforeCreate() {
-    const manager = this.editor.storage.markdown?.manager as Manager | undefined
+    const manager = this.editor.storage.markdown?.manager as unknown as Manager | undefined
     if (!manager) return
     for (const spec of manager.nodeTypeRegistry.get('hardBreak') || []) {
       spec.renderMarkdown = () => '\n'

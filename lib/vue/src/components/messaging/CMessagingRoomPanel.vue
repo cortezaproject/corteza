@@ -165,7 +165,7 @@
         />
         <CFormGroup v-if="room.canManageMembers" :label="t('messaging.details.add')">
           <CInputUser
-            :model-value="null"
+            :model-value="undefined"
             clear-on-select
             :exclude-users="members.map(m => m.userID)"
             :placeholder="t('messaging.new.peoplePlaceholder')"

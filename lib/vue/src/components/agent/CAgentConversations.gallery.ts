@@ -1,4 +1,5 @@
 import { defineComponent, h, provide } from 'vue'
+// @ts-expect-error exported by the module, missing from its types
 import { PrimeVueConfirmSymbol } from 'primevue/useconfirm'
 import type { GalleryEntry } from '../gallery'
 import CAgentConversations from './CAgentConversations.vue'

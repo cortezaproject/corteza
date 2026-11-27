@@ -34,7 +34,7 @@ const STATUSES = [
 // A select holding its own value, in one look.
 const Picker = (look: string, options: unknown[], start: unknown, extra = {}) =>
   defineComponent(() => {
-    const v = ref<unknown>(start)
+    const v = ref<any>(start)
     return () =>
       h(CInputSelect, {
         options,

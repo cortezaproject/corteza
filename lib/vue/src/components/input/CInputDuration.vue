@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-2" :data-test-id="testId">
     <CInputSelect
       :id="inputId"
-      :model-value="choice"
+      :model-value="choice ?? undefined"
       :options="choices"
       option-label="label"
       option-value="value"

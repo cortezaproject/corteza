@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, resolveComponent } from 'vue'
+import { defineComponent, h, ref, resolveComponent, type Component } from 'vue'
 import type { GalleryEntry } from '../gallery'
 import CConsequencesDialog from './CConsequencesDialog.vue'
 import type { ModuleConsequence } from './CConsequencesDialog.vue'
@@ -84,7 +84,8 @@ const opener = (label: string, props: Record<string, unknown>) =>
           severity: 'secondary',
           onClick: () => (open.value = true),
         }),
-        h(CConsequencesDialog, {
+        // Each example passes its own title and changes through `props`.
+        h(CConsequencesDialog as Component, {
           visible: open.value,
           linkOf: (u: { resourceID: string }) => `#${u.resourceID}`,
           onDiscard: close,

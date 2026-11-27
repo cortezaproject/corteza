@@ -21,7 +21,8 @@ const options = markRaw(optionsCmp)
 
 interface PromptDefinition {
   component?: Component
-  handler?: (_this: any, _input: any) => void | Promise<void>
+  // Called with the component showing the prompt as `this`.
+  handler?: (this: any, vars: any) => void | Promise<void>
   passive?: boolean
 }
 
@@ -49,7 +50,7 @@ const definitions: Record<string, PromptDefinition> = {
     handler(v) {
       const url = pVal(v, 'url')
       const delay = Number(pVal(v, 'delay', 0) || 0)
-      const openMode = pVal(v, 'openMode', 'sameTab')
+      const openMode = pVal<string>(v, 'openMode', 'sameTab')
 
       if (!url) {
         return
@@ -77,7 +78,7 @@ const definitions: Record<string, PromptDefinition> = {
       const params = pVal(v, 'params')
       const query = pVal(v, 'query')
       const delay = Number(pVal(v, 'delay', 0) || 0)
-      const openMode = pVal(v, 'openMode', 'sameTab')
+      const openMode = pVal<string>(v, 'openMode', 'sameTab')
 
       if (!name) {
         return
@@ -106,7 +107,7 @@ const definitions: Record<string, PromptDefinition> = {
       const values = (pVal(v, 'values') || {}) as Record<string, unknown>
       const edit = !!pVal(v, 'edit')
       const delay = Number(pVal(v, 'delay', 0) || 0)
-      const openMode = pVal(v, 'openMode', 'sameTab')
+      const openMode = pVal<string>(v, 'openMode', 'sameTab')
       const fail = (what: string) =>
         this.$toast?.toastDanger?.(`${what} not resolved`, 'Prompt error')
 

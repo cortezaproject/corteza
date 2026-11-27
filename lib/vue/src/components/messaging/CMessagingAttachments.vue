@@ -90,7 +90,7 @@
       :visible="!!shown"
       :title="shown?.name"
       :size="shown && isPDF(shown) ? 'xl' : 'lg'"
-      @update:visible="v => (v ? null : (shown = null))"
+      @update:visible="(v: boolean) => (v ? null : (shown = null))"
     >
       <div class="flex justify-center" data-testid="messaging-attachment-full">
         <iframe

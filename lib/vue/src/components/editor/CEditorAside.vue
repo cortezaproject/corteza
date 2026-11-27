@@ -62,7 +62,7 @@ const drawerAttrs = computed(() => ({
     'fixed inset-y-0 right-0 z-50 flex flex-col gap-2 p-3 body-bg border-l border-surface shadow-2xl',
   style: { width: 'min(480px, 100vw - 2rem)' },
   role: 'dialog',
-  'aria-modal': 'true',
+  'aria-modal': 'true' as const,
   'aria-label': props.label || undefined,
   tabindex: '-1',
 }))

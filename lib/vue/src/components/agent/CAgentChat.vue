@@ -478,7 +478,7 @@ const setupNotice = computed(() => {
 })
 
 // Where a failure can be fixed, for someone who may edit the active agent.
-const fixLinks = computed<Record<string, string>>(() => {
+const fixLinks = computed((): Record<string, string> => {
   const agent = visibleAgents.value.find(
     (a: any) => String(a.agentID) === String(activeAgentID.value),
   )
@@ -659,7 +659,7 @@ watch(
   },
 )
 
-const activeAgentLabel = computed(() => agentLabel(activeAgentID.value))
+const activeAgentLabel = computed(() => agentLabel(activeAgentID.value as string))
 
 const chatTitle = computed(
   () => conversationName(activeConversation.value) || props.translations.newChat,

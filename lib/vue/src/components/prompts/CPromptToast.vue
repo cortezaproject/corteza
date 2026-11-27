@@ -110,11 +110,11 @@ watch(
   { immediate: true },
 )
 
-function getTitle(prompt) {
-  return pVal(prompt.payload, 'title', tF('prompt.title.single', 'Workflow prompt'))
+function getTitle(prompt: any) {
+  return pVal(prompt.payload, 'title', tF('prompt.title.single', 'Workflow prompt')) as string
 }
 
-function schedulePassiveAutoHide(entry) {
+function schedulePassiveAutoHide(entry: any) {
   const stateID = entry.prompt.stateID
   if (passiveTimers.has(stateID)) return
   const timeoutSec = pVal(entry.prompt.payload, 'timeout', DEFAULT_TIMEOUT_SEC) as number
@@ -134,20 +134,20 @@ function clearPassiveTimer(stateID: string) {
   }
 }
 
-async function removePassive(prompt) {
+async function removePassive(prompt: any) {
   passivePrompts.value = passivePrompts.value.filter(
     ({ prompt: p }) => p.stateID !== prompt.stateID,
   )
   await store.clear(prompt)
 }
 
-async function resumePrompt(prompt, input) {
+async function resumePrompt(prompt: any, input: any) {
   const keep = !!input?.keep
   const payload = keep ? {} : input
   await store.resume(prompt, payload)
 }
 
-async function handleHide(entry) {
+async function handleHide(entry: any) {
   clearPassiveTimer(entry.prompt.stateID)
   if (entry.passive) {
     await removePassive(entry.prompt)

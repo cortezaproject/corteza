@@ -15,6 +15,7 @@
     "lint:check": "eslint .",
     "format": "prettier --write src/",
     "format:check": "prettier --check src/",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.typecheck.json",
     "codegen": "node tools/codegen/expr-functions.js"
   },
   "dependencies": {
@@ -55,9 +56,13 @@
   },
   "devDependencies": {
     "@planetcrust/human-test-utils": "workspace:*",
+    "@types/lodash-es": "^4.17.12",
+    "@types/qs": "^6.15.1",
     "@vue/test-utils": "^2.4.6",
     "js-yaml": "^4.1.0",
-    "vitest": "^4.1.11"
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11",
+    "vue-tsc": "^3.2.6"
   },
   "peerDependencies": {
     "@primeuix/themes": ">=1.0.0",

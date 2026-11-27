@@ -156,7 +156,7 @@ function stepText(step: ChatStep): string {
 
 // The step it is on: the one running, else the last it took.
 const current = computed(() => {
-  const steps = entries.value.map(e => e.step as ChatStep)
+  const steps = entries.value.flatMap(e => (e.kind === 'step' ? [e.step] : []))
   const step = steps.findLast(s => s.status === 'running') || steps[steps.length - 1]
   return step ? stepText(step) : ''
 })

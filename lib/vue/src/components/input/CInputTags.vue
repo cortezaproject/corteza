@@ -11,7 +11,7 @@
     :data-test-id="testId"
     @update:model-value="set"
     @keydown="onKeydown"
-    @blur="addFrom($event.target)"
+    @blur="addFrom($event.target as HTMLInputElement | null)"
   >
     <template #chip="{ value, removeCallback }">
       <Chip

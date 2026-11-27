@@ -84,3 +84,8 @@ to this doc.
 Exports from `src/index.ts` are cross-app API — removing or renaming one is a
 breaking change for every consuming app. New externals must go into
 package.json dependencies (apps do not hoist for the lib).
+
+`pnpm typecheck` (vue-tsc, `tsconfig.typecheck.json`) checks every `.ts` and
+`.vue` file under `src` except tests and `src/test`, and runs on pull
+requests. Plain-JS files and components are read for their types, not
+checked. A module that ships no types is declared in `src/modules.d.ts`.
