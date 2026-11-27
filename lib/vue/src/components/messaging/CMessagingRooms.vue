@@ -430,6 +430,31 @@ function pick(roomID: string) {
   border-radius: var(--p-border-radius-sm);
   cursor: pointer;
 }
+/* A row and its buttons ease in under the pointer; the buttons fade in as
+   they appear, and hold still for reduced motion. A muted room's crossed
+   bell is already there and does not. */
+.room-row,
+.row-act {
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+.room-row:hover .row-acts:not(.is-muted) .row-act,
+.room-row:hover .row-acts.is-muted .act-more,
+.room-row:has(:focus-visible) .row-acts:not(.is-muted) .row-act,
+.room-row:has(:focus-visible) .row-acts.is-muted .act-more {
+  animation: row-act-in 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes row-act-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-row,
+  .row-act {
+    transition: none;
+    animation: none !important;
+  }
+}
 .row-act:hover,
 .row-act:focus-visible {
   color: var(--p-text-color);

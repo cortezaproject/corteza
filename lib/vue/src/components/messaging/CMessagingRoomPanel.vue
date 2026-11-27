@@ -830,6 +830,14 @@ async function confirmLeave() {
   border: 0;
   cursor: pointer;
 }
+.panel-row {
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-row {
+    transition: none;
+  }
+}
 .panel-row:hover {
   background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
 }

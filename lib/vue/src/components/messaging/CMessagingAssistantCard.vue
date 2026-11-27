@@ -246,6 +246,14 @@ const elapsed = computed(() =>
   max-height: 13rem;
   overflow-y: auto;
 }
+.assistant-summary {
+  transition: color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-summary {
+    transition: none;
+  }
+}
 .assistant-summary:hover {
   color: var(--p-text-color);
 }

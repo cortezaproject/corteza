@@ -454,7 +454,7 @@
                    keyboard focus -->
                 <div
                   v-if="(row.canReact || row.canEdit || row.canDelete) && editingID !== row.key"
-                  class="message-actions absolute -top-3 end-2 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm transition-opacity group-hover:opacity-100"
+                  class="message-actions absolute -top-3 end-2 z-10 flex gap-0.5 rounded-border border border-surface bg-surface p-0.5 shadow-sm group-hover:opacity-100"
                   :class="
                     deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0'
                   "
@@ -1827,7 +1827,6 @@ watch(
 .seen-button {
   cursor: pointer;
   padding: 2px;
-  transition: background-color 0.15s;
 }
 .seen-button:hover,
 .seen-button:focus-visible,
@@ -1877,6 +1876,27 @@ watch(
 }
 .message-body :deep(p + p) {
   margin-top: 0.25rem;
+}
+/* Hover effects ease in and out at one pace, and hold still for reduced motion. */
+.message-row,
+.reply-quote,
+.reply-card,
+.seen-button {
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+.message-actions,
+.run-time {
+  transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-row,
+  .reply-quote,
+  .reply-card,
+  .seen-button,
+  .message-actions,
+  .run-time {
+    transition: none;
+  }
 }
 /* A row lights up under the pointer, while it is being edited or its delete
    is being asked: a wash of the text colour, which reads on the drawer's
@@ -1940,9 +1960,14 @@ watch(
   line-height: 1.375rem;
   cursor: pointer;
   transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    opacity 0.15s;
+    background-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-pill {
+    transition: none;
+  }
 }
 .reaction-pill:hover {
   background: var(--p-content-hover-background);
