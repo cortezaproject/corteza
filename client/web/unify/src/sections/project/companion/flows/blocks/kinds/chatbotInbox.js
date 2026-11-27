@@ -1,5 +1,6 @@
 import { chatbotName } from '../../../../config/chatbots'
 import { choiceField, titleText, textField } from '../engine'
+import { listAll } from '@/utils/listAll'
 
 // Flow 6.7, ChatbotInbox: the conversations of one of the project's chatbots,
 // for people to watch and answer. It never makes a chatbot; a switched-off
@@ -44,9 +45,10 @@ export default {
   ],
   deps: ['chatbots'],
   async load({ project, systemAPI }) {
-    const set = await systemAPI
-      .chatbotList({ projectID: String(project.projectID), limit: 1000 })
-      .then(res => res?.set || [])
+    const set = await listAll(systemAPI, 'chatbotList', {
+      projectID: String(project.projectID),
+      limit: 1000,
+    }).then(res => res?.set || [])
     return { chatbots: chatbotChoices(set) }
   },
   defaults: r => {

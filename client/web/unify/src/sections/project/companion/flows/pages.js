@@ -1,6 +1,7 @@
 import { resourceKind } from '@planetcrust/human-vue'
 import { sortModules } from '../../config/dataLayer'
 import { isID, isRecordPage, leadingListModuleID, sortPages } from '../../config/pages'
+import { listAll } from '@/utils/listAll'
 
 // Flow 6.1, Page map: the application's name and purpose, the Data Layer
 // modules people work with, a list page and a record page for each, and the
@@ -575,9 +576,9 @@ export const applySteps = (draft, { project, composeAPI, t }) => {
   let fresh = null
   const current = async () => {
     if (!fresh)
-      fresh = composeAPI
-        .pageList({ namespaceID, limit: 1000 })
-        .then(res => (res?.set || []).map(p => ({ raw: p, facts: pageFacts(p) })))
+      fresh = listAll(composeAPI, 'pageList', { namespaceID, limit: 1000 }).then(res =>
+        (res?.set || []).map(p => ({ raw: p, facts: pageFacts(p) })),
+      )
     return fresh
   }
   const remember = async page => {
@@ -647,7 +648,8 @@ export const applySteps = (draft, { project, composeAPI, t }) => {
         key: 'chart',
         label: t(`${A}.chart`, { name: chartName }),
         run: async () => {
-          const { set = [] } = (await composeAPI.chartList({ namespaceID, limit: 1000 })) || {}
+          const { set = [] } =
+            (await listAll(composeAPI, 'chartList', { namespaceID, limit: 1000 })) || {}
           chart =
             (set || []).find(c => sameText(c.name, chartName)) ||
             (await composeAPI.chartCreate(
@@ -762,8 +764,8 @@ export default {
   async seed({ project, composeAPI }, previous) {
     const namespaceID = namespaceOf(project)
     const [modules, pages] = await Promise.all([
-      composeAPI.moduleList({ namespaceID, limit: 1000 }).then(res => res?.set || []),
-      composeAPI.pageList({ namespaceID, limit: 1000 }).then(res => res?.set || []),
+      listAll(composeAPI, 'moduleList', { namespaceID, limit: 1000 }).then(res => res?.set || []),
+      listAll(composeAPI, 'pageList', { namespaceID, limit: 1000 }).then(res => res?.set || []),
     ])
     return seedDraft({ modules, pages }, previous, project)
   },

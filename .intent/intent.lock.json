@@ -932,7 +932,7 @@
       "t": "2026-11-27"
     },
     "client/web/unify/src/sections/admin/views/automation/Session/List.vue": {
-      "h": "312dc33beedc",
+      "h": "b586a3ddb366",
       "doc": "client/web/unify/src/sections/admin/views/automation/Session/List.intent.md",
       "t": "2026-11-27"
     },
@@ -1222,9 +1222,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/admin/views/system/Email/Index.vue": {
-      "h": "0e12270de15b",
+      "h": "1ff584bbe350",
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Index.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-27"
     },
     "client/web/unify/src/sections/admin/views/system/Email/smtp.js": {
       "h": "45b8291584fb",
@@ -1282,9 +1282,9 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/Messaging/Index.vue": {
-      "h": "c8f15f486bcc",
+      "h": "0648b0bd0564",
       "doc": "client/web/unify/src/sections/admin/views/system/Messaging/Index.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-27"
     },
     "client/web/unify/src/sections/admin/views/system/Queue/Editor.vue": {
       "h": "94607376fd30",
@@ -1597,9 +1597,9 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/chatbot/views/Editor.vue": {
-      "h": "24241a624d12",
+      "h": "f38f62f91da5",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor.intent.md",
-      "t": "2026-11-12"
+      "t": "2026-11-27"
     },
     "client/web/unify/src/sections/chatbot/views/Editor/General.vue": {
       "h": "5d8f57331e71",
@@ -2642,9 +2642,9 @@
       "t": "2026-11-12"
     },
     "client/web/unify/src/sections/compose/views/Namespace/List.vue": {
-      "h": "ea78227ddd10",
+      "h": "ef0440f263ef",
       "doc": "client/web/unify/src/sections/compose/views/Namespace/List.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-11-27"
     },
     "client/web/unify/src/sections/compose/views/Namespace/View.redirect.test.js": {
       "h": "1b6b1be4147b",
@@ -3795,6 +3795,16 @@
       "h": "4032ed65840f",
       "doc": "client/web/unify/src/utils/utils.intent.md",
       "t": "2026-11-24"
+    },
+    "client/web/unify/src/utils/listAll.js": {
+      "h": "396802d6e073",
+      "doc": "client/web/unify/src/utils/utils.intent.md",
+      "t": "2026-11-27"
+    },
+    "client/web/unify/src/utils/listAll.test.js": {
+      "h": "df555be2bb1f",
+      "doc": "client/web/unify/src/utils/utils.intent.md",
+      "t": "2026-11-27"
     },
     "client/web/unify/src/utils/spotlightPlaces.js": {
       "h": "0db02c38401d",

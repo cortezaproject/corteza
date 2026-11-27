@@ -667,6 +667,7 @@ import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import StatusPill from '../StatusPill.vue'
 import RiskFrameworkPanel from './RiskFrameworkPanel.vue'
+import { listAll } from '@/utils/listAll'
 
 // Risk Scenarios: the project's one register of harm and benefit scenarios,
 // shown under Policies and Risk and again under Govern. Scenarios are
@@ -759,7 +760,7 @@ const pending = useHeldLoading(loading)
 // The project's AI systems, any of which a scenario is linked to.
 const aiSystems = ref([])
 const loadAiSystems = async () => {
-  const { set = [] } = await $SystemAPI.projectAiSystemList({
+  const { set = [] } = await listAll($SystemAPI, 'projectAiSystemList', {
     projectID: String(props.project?.projectID || ''),
     limit: 500,
   })

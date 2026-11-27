@@ -26,6 +26,7 @@ import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
 import { deskQuery, personQuery, queueCounts, sectionFilter, viewQuery } from '../config/desk'
 import { OPEN_STATUSES, SECTION_TYPES } from '../config/requests'
 import { slaWarnShare } from '../config/sla'
+import { listAll } from '@/utils/listAll'
 
 // Rows a history list shows a page at a time unless the viewer picks another.
 export const MCP_SESSION_PAGE = 20
@@ -573,7 +574,11 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   async function loadEndUserRoles(project) {
     const id = String(project.projectID)
-    const { set = [] } = await $SystemAPI.roleList({ projectID: id, incMembers: true, limit: 1000 })
+    const { set = [] } = await listAll($SystemAPI, 'roleList', {
+      projectID: id,
+      incMembers: true,
+      limit: 1000,
+    })
     const owners = {}
     for (const r of set || []) {
       const base = ownerRoleBase(r)
@@ -653,7 +658,10 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   async function loadUserGroups(project) {
     const root = rootOf(project)
-    const { set = [] } = await $SystemAPI.userGroupList({ projectID: root, limit: 1000 })
+    const { set = [] } = await listAll($SystemAPI, 'userGroupList', {
+      projectID: root,
+      limit: 1000,
+    })
     const groups = await Promise.all(
       sortUserGroups(set || []).map(async raw =>
         toUserGroup(raw, await groupMemberIDs(raw.userGroupID)),
@@ -913,7 +921,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   // row.
   async function load() {
     const [{ set = [] }, { set: headSet = [] }] = await Promise.all([
-      $SystemAPI.projectList({
+      listAll($SystemAPI, 'projectList', {
         liveOrHead: true,
         incMembers: true,
         incLastAction: true,
@@ -921,7 +929,9 @@ export const useConsoleStore = defineStore('project-console', () => {
         limit: 500,
         sort: 'createdAt DESC',
       }),
-      $SystemAPI.projectList({ headsOnly: true, limit: 500 }).catch(() => ({ set: [] })),
+      listAll($SystemAPI, 'projectList', { headsOnly: true, limit: 500 }).catch(() => ({
+        set: [],
+      })),
       loadUsers(),
     ])
     draftsByRoot.value = Object.fromEntries(

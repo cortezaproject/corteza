@@ -1,4 +1,5 @@
 import { textField } from '../engine'
+import { listAll } from '@/utils/listAll'
 
 // Flow 6.4, Automation: a button that runs one of the project's TAQs by hand.
 // It never makes a TAQ; one that is switched off is offered disabled, since
@@ -43,9 +44,11 @@ export default {
   deps: ['automations'],
   async load({ project, automationAPI }) {
     const set = automationAPI
-      ? await automationAPI
-          .ngAutomationList({ projectID: String(project.projectID), disabled: 1, limit: 1000 })
-          .then(res => res?.set || [])
+      ? await listAll(automationAPI, 'ngAutomationList', {
+          projectID: String(project.projectID),
+          disabled: 1,
+          limit: 1000,
+        }).then(res => res?.set || [])
       : []
     return { targets: manualTargets(set) }
   },

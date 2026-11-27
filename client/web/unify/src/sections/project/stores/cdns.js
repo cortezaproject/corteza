@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, inject, ref } from 'vue'
 import { toCdn, toCdnjs } from '../config/cdns'
+import { listAll } from '@/utils/listAll'
 
 // Setup › Content Delivery Networks: each project version's CDNs and its
 // cdnjs switch, keyed by the version.
@@ -19,7 +20,11 @@ export const useCdnsStore = defineStore('project-cdns', () => {
 
   async function load(project) {
     const projectID = idOf(project)
-    const raw = await $SystemAPI.projectCdnList({ projectID, limit: 1000, sort: 'name' })
+    const raw = await listAll($SystemAPI, 'projectCdnList', {
+      projectID,
+      limit: 1000,
+      sort: 'name',
+    })
     byVersion.value[projectID] = (raw.set || []).map(toCdn)
     cdnjsByVersion.value[projectID] = toCdnjs(raw)
   }

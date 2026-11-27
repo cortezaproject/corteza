@@ -2,6 +2,7 @@ import { HUES, isHue, resourceKind } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 import { handleTaken, isValidHandle, uniqueHandle } from '../../config/agents'
 import { chatbotName, chatbotNameTaken, chatbotSlug } from '../../config/chatbots'
+import { listAll } from '@/utils/listAll'
 
 // Flow 3.5, Chatbots: a purpose preset and a brief, the chatbot's name,
 // handle and widget, the journey with what each message says and each form
@@ -1216,7 +1217,7 @@ const madeByAttempt = async (systemAPI, projectID, draft) => {
 // or their members cannot be read.
 export const adminsOf = async systemAPI => {
   try {
-    const { set = [] } = (await systemAPI.roleList({ limit: 1000 })) || {}
+    const { set = [] } = (await listAll(systemAPI, 'roleList', { limit: 1000 })) || {}
     const roles = (set || []).filter(isAdminRole)
     const members = await Promise.all(
       roles.map(r =>
@@ -1276,11 +1277,10 @@ export default {
   async seed({ project, systemAPI, automationAPI }, previous) {
     const projectID = String(project.projectID)
     const [chatbots, agents, taqs, admins] = await Promise.all([
-      systemAPI.chatbotList({ projectID, limit: 1000 }).then(r => r?.set || []),
-      systemAPI.agentList({ projectID, limit: 1000 }).then(r => r?.set || []),
+      listAll(systemAPI, 'chatbotList', { projectID, limit: 1000 }).then(r => r?.set || []),
+      listAll(systemAPI, 'agentList', { projectID, limit: 1000 }).then(r => r?.set || []),
       automationAPI
-        ? automationAPI
-            .ngAutomationList({ projectID, disabled: 1, limit: 1000 })
+        ? listAll(automationAPI, 'ngAutomationList', { projectID, disabled: 1, limit: 1000 })
             .then(r => r?.set || [])
             .catch(() => [])
         : [],

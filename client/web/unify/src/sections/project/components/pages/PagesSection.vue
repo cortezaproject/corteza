@@ -124,6 +124,7 @@ import { useCompanionStore } from '../../stores/companion'
 import SectionLead from '../shared/SectionLead.vue'
 import PageBuilder from './PageBuilder.vue'
 import PageTree from './PageTree.vue'
+import { listAll } from '@/utils/listAll'
 
 // Build › Pages: the pages of the shown version's namespace as a tree, or
 // one of them in the builder (`?page=`, from a row). The tree shows each page
@@ -192,9 +193,9 @@ const load = async () => {
   try {
     const listed = { namespaceID: namespaceID.value, limit: 1000 }
     const [pageSet, layoutSet, moduleSet, ns] = await Promise.all([
-      $ComposeAPI.pageList(listed),
-      $ComposeAPI.pageLayoutListNamespace(listed),
-      $ComposeAPI.moduleList(listed),
+      listAll($ComposeAPI, 'pageList', listed),
+      listAll($ComposeAPI, 'pageLayoutListNamespace', listed),
+      listAll($ComposeAPI, 'moduleList', listed),
       $ComposeAPI.namespaceRead({ namespaceID: namespaceID.value }).catch(() => null),
     ])
     pages.value = pageSet?.set || []
@@ -292,7 +293,10 @@ const canMove = computed(() => props.editable && !!namespace.value?.canCreatePag
 // The pages read again in place, the tree staying on screen.
 const reloadPages = async () => {
   try {
-    const set = await $ComposeAPI.pageList({ namespaceID: namespaceID.value, limit: 1000 })
+    const set = await listAll($ComposeAPI, 'pageList', {
+      namespaceID: namespaceID.value,
+      limit: 1000,
+    })
     pages.value = set?.set || []
   } catch (err) {
     $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)

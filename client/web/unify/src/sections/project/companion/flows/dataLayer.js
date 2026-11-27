@@ -18,6 +18,7 @@ import {
   withKind,
   withSelectValues,
 } from '../../config/dataLayer'
+import { listAll } from '@/utils/listAll'
 
 // Flow 3.1, Data Layer: a brief of what the system manages, the modules it
 // keeps (existing ones ticked to edit their fields, new ones named here), the
@@ -768,7 +769,7 @@ export default {
   available: ({ project, editable }) => !!editable && hasNamespace(project),
 
   async seed({ project, composeAPI }, previous) {
-    const { set = [] } = await composeAPI.moduleList({
+    const { set = [] } = await listAll(composeAPI, 'moduleList', {
       namespaceID: namespaceOf(project),
       limit: 1000,
     })

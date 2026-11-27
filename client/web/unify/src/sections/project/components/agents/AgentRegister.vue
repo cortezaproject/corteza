@@ -244,6 +244,7 @@ import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
+import { listAll } from '@/utils/listAll'
 
 // Build › Agents: the agents of the shown version as cards or a list, each
 // with its labels, its status, whether it can be invoked, its rules and its
@@ -393,7 +394,7 @@ const load = async () => {
   failed.value = false
   try {
     const [list, active, permits] = await Promise.all([
-      $SystemAPI.agentList({ projectID: projectID.value, limit: 1000 }),
+      listAll($SystemAPI, 'agentList', { projectID: projectID.value, limit: 1000 }),
       $SystemAPI.llmProviderList({ status: 'active' }).catch(() => ({ set: [] })),
       $SystemAPI.projectListAiProviders({ projectID: projectID.value }).catch(() => ({ set: [] })),
     ])

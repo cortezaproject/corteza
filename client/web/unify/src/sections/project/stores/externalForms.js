@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, inject, ref } from 'vue'
 import { toExternalForm } from '../config/externalForms'
+import { listAll } from '@/utils/listAll'
 
 // Build › External Forms: each project version's forms, keyed by the version.
 export const useExternalFormsStore = defineStore('project-external-forms', () => {
@@ -14,7 +15,7 @@ export const useExternalFormsStore = defineStore('project-external-forms', () =>
 
   async function load(project) {
     const projectID = idOf(project)
-    const { set = [] } = await $SystemAPI.projectExternalFormList({
+    const { set = [] } = await listAll($SystemAPI, 'projectExternalFormList', {
       projectID,
       limit: 1000,
       sort: 'name',

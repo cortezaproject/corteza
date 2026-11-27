@@ -240,6 +240,7 @@
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useRBACStore } from '@planetcrust/human-vue'
+import { listAll } from '@/utils/listAll'
 
 // Messaging for the whole instance: whether it is on, what a mention reaches
 // (@room, the bell, emails with their own delay and template), read receipts,
@@ -432,9 +433,11 @@ async function loadSettings() {
     const [result, agentSet, templateSet] = await Promise.all([
       $SystemAPI.settingsList(),
       $SystemAPI.agentList({ limit: 200 }).catch(() => ({ set: [] })),
-      $SystemAPI.templateList({ type: 'text/html', partial: false, limit: 500 }).catch(() => ({
-        set: [],
-      })),
+      listAll($SystemAPI, 'templateList', { type: 'text/html', partial: false, limit: 500 }).catch(
+        () => ({
+          set: [],
+        }),
+      ),
     ])
     const setting = name => (result || []).find(s => s.name === name)?.value
     const assistant = setting(ASSISTANT)

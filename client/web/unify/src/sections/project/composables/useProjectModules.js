@@ -1,5 +1,6 @@
 import { computed, inject, ref, unref } from 'vue'
 import { userFields } from '../config/dataLayer'
+import { listAll } from '@/utils/listAll'
 
 // The modules of a project's namespace with their own fields, as the module
 // and field chips show them: id, name, handle, meta (for the module's icon and
@@ -11,7 +12,7 @@ export function useProjectModules(project) {
 
   async function load() {
     if (!namespaceID.value) return
-    const { set = [] } = await $ComposeAPI.moduleList({
+    const { set = [] } = await listAll($ComposeAPI, 'moduleList', {
       namespaceID: namespaceID.value,
       limit: 1000,
     })

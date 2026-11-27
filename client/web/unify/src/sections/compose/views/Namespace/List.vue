@@ -363,6 +363,7 @@ import { useViewMode } from '@/sections/project/composables/useViewMode'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { listAll } from '@/utils/listAll'
 const {
   CCard,
   CCardGrid,
@@ -485,8 +486,7 @@ const projectOf = namespace => projectNames.value[String(namespace.projectID || 
 // The line under a card's title: the namespace's subtitle, else its slug.
 const captionOf = namespace => namespace.meta?.subtitle || namespace.slug || ''
 
-$SystemAPI
-  .projectList({ limit: 1000 })
+listAll($SystemAPI, 'projectList', { limit: 1000 })
   .then(({ set = [] } = {}) => {
     const byID = {}
     for (const p of set || []) {

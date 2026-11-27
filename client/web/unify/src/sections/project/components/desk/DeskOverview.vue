@@ -110,6 +110,7 @@ import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import RequestSlaClock from '../requests/RequestSlaClock.vue'
 import { useMinuteNow } from '../requests/useSla'
+import { listAll } from '@/utils/listAll'
 
 // The Service overview: each queue's open requests the viewer reads, those
 // unassigned, near breach and breached, and the share of the last 30 days'
@@ -197,7 +198,11 @@ async function load() {
   try {
     const [overview, list] = await Promise.all([
       $SystemAPI.projectRequestDeskOverview(),
-      $SystemAPI.projectRequestDeskList({ slaHot: true, status: OPEN_STATUSES, limit: 500 }),
+      listAll($SystemAPI, 'projectRequestDeskList', {
+        slaHot: true,
+        status: OPEN_STATUSES,
+        limit: 500,
+      }),
     ])
     counts.value = overview?.queues || {}
     hot.value = (list?.set || []).map(requestFromApi)

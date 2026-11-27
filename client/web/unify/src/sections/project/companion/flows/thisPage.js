@@ -1,4 +1,5 @@
 import { resourceKind } from '@planetcrust/human-vue'
+import { listAll } from '@/utils/listAll'
 import { sortModules } from '../../config/dataLayer'
 import {
   BLOCKS,
@@ -427,9 +428,9 @@ export default {
     const namespaceID = namespaceOf(project)
     const listed = { namespaceID, limit: 1000 }
     const [pages, layouts, modules] = await Promise.all([
-      composeAPI.pageList(listed).then(res => res?.set || []),
-      composeAPI.pageLayoutListNamespace(listed).then(res => res?.set || []),
-      composeAPI.moduleList(listed).then(res => res?.set || []),
+      listAll(composeAPI, 'pageList', listed).then(res => res?.set || []),
+      listAll(composeAPI, 'pageLayoutListNamespace', listed).then(res => res?.set || []),
+      listAll(composeAPI, 'moduleList', listed).then(res => res?.set || []),
     ])
     return seedDraft({ pages, layouts, modules }, { pageID }, previous)
   },

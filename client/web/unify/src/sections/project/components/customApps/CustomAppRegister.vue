@@ -210,6 +210,7 @@ import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import CustomAppEditor from './CustomAppEditor.vue'
+import { listAll } from '@/utils/listAll'
 
 // Build › Custom apps: the custom applications of the shown version as cards or rows,
 // each with its labels, the modules its source reads (and changes), whether it
@@ -305,11 +306,11 @@ const load = async () => {
   failed.value = false
   try {
     const [list, mods] = await Promise.all([
-      $SystemAPI.applicationList({ projectID: projectID.value, limit: 1000 }),
+      listAll($SystemAPI, 'applicationList', { projectID: projectID.value, limit: 1000 }),
       namespaceID.value
-        ? $ComposeAPI
-            .moduleList({ namespaceID: namespaceID.value, limit: 1000 })
-            .catch(() => ({ set: [] }))
+        ? listAll($ComposeAPI, 'moduleList', { namespaceID: namespaceID.value, limit: 1000 }).catch(
+            () => ({ set: [] }),
+          )
         : { set: [] },
     ])
     apps.value = list?.set || []

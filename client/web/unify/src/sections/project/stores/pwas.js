@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, inject, ref } from 'vue'
 import { toPwa } from '../config/pwa'
+import { listAll } from '@/utils/listAll'
 
 // Build › Progressive web apps: each project version's PWAs, keyed by the version.
 export const usePwasStore = defineStore('project-pwas', () => {
@@ -14,7 +15,7 @@ export const usePwasStore = defineStore('project-pwas', () => {
 
   async function load(project) {
     const projectID = idOf(project)
-    const { set = [] } = await $SystemAPI.projectPwaList({
+    const { set = [] } = await listAll($SystemAPI, 'projectPwaList', {
       projectID,
       limit: 1000,
       sort: 'name',

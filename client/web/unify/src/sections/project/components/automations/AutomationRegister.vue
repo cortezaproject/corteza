@@ -291,6 +291,7 @@ import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
+import { listAll } from '@/utils/listAll'
 
 // Build › Automations: the TAQs and the workflows of the shown version in one
 // register, as cards or a list, each marked with its type and showing its
@@ -343,7 +344,11 @@ const ADAPTERS = {
     ...resourceKind('automation:ng-automation'),
     idKey: 'automationID',
     async list(projectID) {
-      const res = await $AutomationAPI.ngAutomationList({ projectID, disabled: 1, limit: 1000 })
+      const res = await listAll($AutomationAPI, 'ngAutomationList', {
+        projectID,
+        disabled: 1,
+        limit: 1000,
+      })
       return { set: sortAutomations(res?.set || []), triggers: [] }
     },
     facts: (a, { modules }) => automationFacts(a, modules),
@@ -361,8 +366,13 @@ const ADAPTERS = {
     idKey: 'workflowID',
     async list(projectID) {
       const [wfs, trs] = await Promise.all([
-        $AutomationAPI.workflowList({ projectID, disabled: 1, subWorkflow: 1, limit: 1000 }),
-        $AutomationAPI.triggerList({ projectID, disabled: 1, limit: 1000 }),
+        listAll($AutomationAPI, 'workflowList', {
+          projectID,
+          disabled: 1,
+          subWorkflow: 1,
+          limit: 1000,
+        }),
+        listAll($AutomationAPI, 'triggerList', { projectID, disabled: 1, limit: 1000 }),
       ])
       return { set: sortWorkflows(wfs?.set || []), triggers: trs?.set || [] }
     },
@@ -533,9 +543,9 @@ const fetchAll = async () => {
     ADAPTERS.taq.list(projectID.value),
     ADAPTERS.workflow.list(projectID.value),
     hasNamespace.value
-      ? $ComposeAPI
-          .moduleList({ namespaceID: namespaceID.value, limit: 1000 })
-          .catch(() => ({ set: [] }))
+      ? listAll($ComposeAPI, 'moduleList', { namespaceID: namespaceID.value, limit: 1000 }).catch(
+          () => ({ set: [] }),
+        )
       : { set: [] },
   ])
   const runAs = [...taq.set, ...workflow.set].map(runAsID).filter(Boolean)

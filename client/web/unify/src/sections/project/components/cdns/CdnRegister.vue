@@ -257,6 +257,7 @@ import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import CdnPanel from './CdnPanel.vue'
+import { listAll } from '@/utils/listAll'
 
 // Setup › Content Delivery Networks: the external hosts this version's own
 // code may load files from, as cards or a list — what each is, the files it
@@ -421,9 +422,10 @@ const listRows = computed(() => [
 ])
 
 const loadAiSystems = async () => {
-  const { set = [] } = await $SystemAPI
-    .projectAiSystemList({ projectID: props.project.projectID, limit: 500 })
-    .catch(() => ({}))
+  const { set = [] } = await listAll($SystemAPI, 'projectAiSystemList', {
+    projectID: props.project.projectID,
+    limit: 500,
+  }).catch(() => ({}))
   aiSystems.value = set.map(s => ({
     id: String(s.projectAiSystemID),
     name: s.meta?.short || s.handle,

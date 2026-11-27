@@ -1,5 +1,6 @@
 import { agentName, missingForInvocation } from '../../../../config/agents'
 import { textField } from '../engine'
+import { listAll } from '@/utils/listAll'
 
 // Flow 6.3, AgentChat: a chat panel on the page, answered by one of the
 // project's agents. It never makes an agent; one that cannot run yet is
@@ -34,7 +35,7 @@ export default {
   async load({ project, systemAPI }) {
     const projectID = String(project.projectID)
     const [list, providers] = await Promise.all([
-      systemAPI.agentList({ projectID, limit: 1000 }).then(res => res?.set || []),
+      listAll(systemAPI, 'agentList', { projectID, limit: 1000 }).then(res => res?.set || []),
       systemAPI
         .llmProviderList({ status: 'active' })
         .then(res => (res?.set || []).filter(p => !p.isGuard))

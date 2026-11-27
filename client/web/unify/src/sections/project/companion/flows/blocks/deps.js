@@ -1,6 +1,7 @@
 import { useFileUpload } from '@planetcrust/human-vue'
 import { isID } from '../../../config/pages'
 import { chartPayload, pageFacts, recordPagePayload, titles } from '../pages'
+import { listAll } from '@/utils/listAll'
 
 // What a page block can depend on, by key: how the dependency step reads it
 // (`check`) and, for one the companion can set up with the block, the apply
@@ -144,7 +145,8 @@ export const DEPS = {
           key: 'chart',
           label: t(`${kindDep(r, 'chart')}.apply`, { name }),
           run: async () => {
-            const { set = [] } = (await composeAPI.chartList({ namespaceID, limit: 1000 })) || {}
+            const { set = [] } =
+              (await listAll(composeAPI, 'chartList', { namespaceID, limit: 1000 })) || {}
             const there = (set || []).find(
               c =>
                 String(c.name || '')
@@ -215,7 +217,8 @@ export const DEPS = {
           key: 'detailPage',
           label: t(`${D}.detailPage.apply`, { title }),
           run: async () => {
-            const { set = [] } = (await composeAPI.pageList({ namespaceID, limit: 1000 })) || {}
+            const { set = [] } =
+              (await listAll(composeAPI, 'pageList', { namespaceID, limit: 1000 })) || {}
             const there = (set || []).find(p => pageFacts(p).moduleID === module.moduleID)
             if (there) return there
             return composeAPI.pageCreate(

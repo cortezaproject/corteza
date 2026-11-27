@@ -44,6 +44,7 @@ import { components, ownTile, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { customAppName, isCustomApp, sortCustomApps } from '../config/customApps'
+import { listAll } from '@/utils/listAll'
 
 const { CIconTile } = components
 
@@ -62,9 +63,10 @@ const apps = ref([])
 
 const loadApps = async () => {
   if (!props.projectId) return
-  const { set = [] } = await $SystemAPI
-    .applicationList({ projectID: props.projectId, limit: 1000 })
-    .catch(() => ({ set: [] }))
+  const { set = [] } = await listAll($SystemAPI, 'applicationList', {
+    projectID: props.projectId,
+    limit: 1000,
+  }).catch(() => ({ set: [] }))
   apps.value = sortCustomApps((set || []).filter(a => isCustomApp(a) && !a.deletedAt))
 }
 

@@ -20,6 +20,7 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRecords } from '../../composables/useRecords'
 import { relativeTime } from '../../utils/time'
+import { listAll } from '@/utils/listAll'
 
 export const T = 'project.console.monitoringRules'
 
@@ -79,9 +80,9 @@ export function useRuleRegister(props) {
     const id = projectID.value
     const [ev, c, s, e, g] = await Promise.all([
       $SystemAPI.projectMonitoringRuleEvents({ projectID: id }),
-      $SystemAPI.projectFriaScenarioList({ projectID: id, limit: 500 }),
-      $SystemAPI.projectAiSystemList({ projectID: id, limit: 500 }),
-      $SystemAPI.projectRuntimeEnforcementList({ projectID: id, limit: 500 }),
+      listAll($SystemAPI, 'projectFriaScenarioList', { projectID: id, limit: 500 }),
+      listAll($SystemAPI, 'projectAiSystemList', { projectID: id, limit: 500 }),
+      listAll($SystemAPI, 'projectRuntimeEnforcementList', { projectID: id, limit: 500 }),
       $SystemAPI.projectGraph({ projectID: id }),
     ])
     catalogue.value = Array.isArray(ev) ? ev : []
@@ -100,7 +101,7 @@ export function useRuleRegister(props) {
   const loadFields = async () => {
     const namespaceID = String(props.project?.config?.namespaceID || '')
     if (!namespaceID || namespaceID === '0') return
-    const { set = [] } = await $ComposeAPI.moduleList({ namespaceID, limit: 1000 })
+    const { set = [] } = await listAll($ComposeAPI, 'moduleList', { namespaceID, limit: 1000 })
     fields.value = Object.fromEntries(
       (set || []).map(m => [
         String(m.moduleID),

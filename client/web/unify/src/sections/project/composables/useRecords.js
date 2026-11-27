@@ -1,4 +1,5 @@
 import { computed, inject, ref, unref } from 'vue'
+import { listAll } from '@/utils/listAll'
 
 // One project-scoped register on the backend: list, save (create or update
 // by whether the record has an id) and delete. `fromApi` maps a row to the
@@ -18,7 +19,10 @@ export function useRecords(project, { list, create, update, remove, idKey, fromA
     loading.value = true
     failed.value = false
     try {
-      const { set = [] } = await $SystemAPI[list]({ projectID: projectID.value, limit: 500 })
+      const { set = [] } = await listAll($SystemAPI, list, {
+        projectID: projectID.value,
+        limit: 500,
+      })
       items.value = (set || []).map(fromApi)
       loaded.value = true
     } catch (err) {

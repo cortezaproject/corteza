@@ -552,6 +552,7 @@ import DocumentationTab from './DocumentationTab.vue'
 import GovernanceCard from './GovernanceCard.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import { listAll } from '@/utils/listAll'
 
 // Govern › AI Systems: the project's AI systems as cards or a list, each the
 // set of this project's resources that serve one intended purpose. One opens
@@ -629,7 +630,7 @@ const loadGraph = async () => {
 }
 
 const loadScenarios = async () => {
-  const { set = [] } = await $SystemAPI.projectFriaScenarioList({
+  const { set = [] } = await listAll($SystemAPI, 'projectFriaScenarioList', {
     projectID: projectID.value,
     limit: 500,
   })
@@ -639,7 +640,7 @@ const loadScenarios = async () => {
 // The Data Governance knowledge register: the governance record of each
 // knowledge base, matched to a system by the modules it is built on.
 const loadRegister = async () => {
-  const { set = [] } = await $SystemAPI.projectKnowledgeRegisterList({
+  const { set = [] } = await listAll($SystemAPI, 'projectKnowledgeRegisterList', {
     projectID: projectID.value,
     limit: 500,
   })
@@ -653,7 +654,7 @@ const knowledgeBasesDeclared = computed(() => registerEntries.value.length > 0)
 // appears among the system's components.
 const sensitiveEntries = ref([])
 const loadSensitiveData = async () => {
-  const { set = [] } = await $SystemAPI.projectSensitiveDataList({
+  const { set = [] } = await listAll($SystemAPI, 'projectSensitiveDataList', {
     projectID: projectID.value,
     limit: 500,
   })

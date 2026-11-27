@@ -4,7 +4,8 @@ covers: recursive
 owner: fe
 depends-on: []
 touched-by: []
-tests: []
+tests:
+  - client/web/unify/src/utils/listAll.test.js
 ---
 
 # Utils
@@ -32,6 +33,15 @@ beyond this app belongs in `lib/vue` / `lib/js` instead.
   top of all three.
 - `documentTitle.js` — the browser tab title; `useDocumentTitle` also returns the topbar heading's text as a ref.
 - `favicon.js` — the browser tab icon: the configured app icon for the OS colour scheme, drawn as PNG with an unread dot over it; falls back to the built-in icon when the configured one cannot be drawn.
+- `listAll.js` — `listAll(api, method, params)`: a whole list from an endpoint
+  that answers a page at a time. It asks again with each `filter.nextPage`
+  cursor until the server names no more, and resolves as one call would,
+  `{ filter, set }`. Every list a screen reads to a fixed 500 or 1000 rows goes
+  through it, so a longer register or picker is not cut without a word;
+  `listAll.test.js` fails a call that names such a page directly. It stops at
+  `MAX_PAGES` (50) with a console warning, and a failed page fails the read.
+  One list is read to a single page on purpose: the project console's user
+  directory, where a person past the page is fetched by ID.
 
 ## When changing this
 

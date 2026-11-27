@@ -240,6 +240,7 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ModulePanel from './ModulePanel.vue'
 import FieldChips from '../shared/FieldChips.vue'
+import { listAll } from '@/utils/listAll'
 
 // Build › Data Layer: the modules of the shown version's namespace as cards or
 // a list, each with its labels, its field count, field kinds and relations.
@@ -364,7 +365,7 @@ const load = async () => {
   loading.value = true
   failed.value = false
   try {
-    const { set = [] } = await $ComposeAPI.moduleList({
+    const { set = [] } = await listAll($ComposeAPI, 'moduleList', {
       namespaceID: namespaceID.value,
       limit: 1000,
     })

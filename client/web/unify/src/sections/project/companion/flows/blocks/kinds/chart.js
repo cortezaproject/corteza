@@ -1,5 +1,6 @@
 import { chartSelect, NEW_CHART, newChartName } from '../deps'
 import { chartFacts, fieldChoices, moduleField, textField } from '../engine'
+import { listAll } from '@/utils/listAll'
 
 // Flow 6.6, Chart: a chart of the namespace on the page — one already made,
 // or a new one set up with the block that counts a module's records by one
@@ -42,7 +43,8 @@ export default {
   ],
   deps: ['chart'],
   async load({ composeAPI, namespaceID }) {
-    const { set = [] } = (await composeAPI.chartList({ namespaceID, limit: 1000 })) || {}
+    const { set = [] } =
+      (await listAll(composeAPI, 'chartList', { namespaceID, limit: 1000 })) || {}
     return { charts: (set || []).map(chartFacts) }
   },
   defaults: r => ({ chartID: charts(r)[0]?.chartID || (canMake(r) ? NEW_CHART : '') }),

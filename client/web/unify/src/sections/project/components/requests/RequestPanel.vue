@@ -915,6 +915,7 @@ import RequestServiceLevel from './RequestServiceLevel.vue'
 import RequestTimeline from './RequestTimeline.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import { listAll } from '@/utils/listAll'
 
 // One Manage request as its ticket: where it stands on the steps bar, what
 // happened, the scenario and AI system it concerns, how it came to be raised,
@@ -1182,8 +1183,8 @@ const linkedSystem = computed(() =>
 const loadRefs = async () => {
   const id = draft.value?.revisionID || projectID.value
   const [c, s] = await Promise.all([
-    $SystemAPI.projectFriaScenarioList({ projectID: id, limit: 500 }),
-    $SystemAPI.projectAiSystemList({ projectID: id, limit: 500 }),
+    listAll($SystemAPI, 'projectFriaScenarioList', { projectID: id, limit: 500 }),
+    listAll($SystemAPI, 'projectAiSystemList', { projectID: id, limit: 500 }),
   ])
   scenarios.value = (c?.set || []).map(scenarioFromApi)
   systems.value = (s?.set || []).map(aiSystemFromApi)

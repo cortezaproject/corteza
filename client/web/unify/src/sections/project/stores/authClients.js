@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, inject, ref } from 'vue'
 import { toAuthClient } from '../config/authClients'
+import { listAll } from '@/utils/listAll'
 
 // Build › Auth clients: each chain's clients and the user groups they may put
 // people in, keyed by the chain root. A secret is never kept here; create and
@@ -19,8 +20,10 @@ export const useAuthClientsStore = defineStore('project-auth-clients', () => {
   async function load(project) {
     const root = rootOf(project)
     const [{ set = [] }, groups] = await Promise.all([
-      $SystemAPI.authClientList({ projectID: root, limit: 1000, sort: 'name' }),
-      $SystemAPI.userGroupList({ projectID: root, limit: 1000 }).catch(() => ({ set: [] })),
+      listAll($SystemAPI, 'authClientList', { projectID: root, limit: 1000, sort: 'name' }),
+      listAll($SystemAPI, 'userGroupList', { projectID: root, limit: 1000 }).catch(() => ({
+        set: [],
+      })),
     ])
     clientsByRoot.value[root] = set.map(toAuthClient)
     groupsByRoot.value[root] = (groups.set || []).map(g => ({

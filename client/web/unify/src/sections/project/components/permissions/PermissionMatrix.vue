@@ -256,6 +256,7 @@ import {
 import { useConsoleStore } from '../../stores/console'
 import KindChip from '../dataLayer/KindChip.vue'
 import SectionLead from '../shared/SectionLead.vue'
+import { listAll } from '@/utils/listAll'
 
 // Build › Permissions: what each end-user role of the shown version may do in
 // the running application, one row per capability on the version's own
@@ -511,7 +512,9 @@ const toggle = (row, r) => {
 // --- loading ---------------------------------------------------------------
 
 const entryApplicationID = async () => {
-  const { set = [] } = await $SystemAPI.applicationList({ limit: 1000 }).catch(() => ({ set: [] }))
+  const { set = [] } = await listAll($SystemAPI, 'applicationList', { limit: 1000 }).catch(() => ({
+    set: [],
+  }))
   const app = (set || []).find(a => a?.unify?.url === ENTRY_APP_URL && !a.deletedAt)
   return app ? String(app.applicationID) : ''
 }
@@ -542,14 +545,14 @@ const load = async () => {
     const [, modules, pages, agents, chatbots, taqs, workflows, applicationID, customApps] =
       await Promise.all([
         store.loadEndUserRoles(props.project),
-        $ComposeAPI.moduleList(listed),
-        $ComposeAPI.pageList(listed),
-        $SystemAPI.agentList({ projectID, limit: 1000 }),
-        $SystemAPI.chatbotList({ projectID, limit: 1000 }),
-        $AutomationAPI.ngAutomationList({ projectID, disabled: 1, limit: 1000 }),
-        $AutomationAPI.workflowList({ projectID, disabled: 1, limit: 1000 }),
+        listAll($ComposeAPI, 'moduleList', listed),
+        listAll($ComposeAPI, 'pageList', listed),
+        listAll($SystemAPI, 'agentList', { projectID, limit: 1000 }),
+        listAll($SystemAPI, 'chatbotList', { projectID, limit: 1000 }),
+        listAll($AutomationAPI, 'ngAutomationList', { projectID, disabled: 1, limit: 1000 }),
+        listAll($AutomationAPI, 'workflowList', { projectID, disabled: 1, limit: 1000 }),
         entryApplicationID(),
-        $SystemAPI.applicationList({ projectID, limit: 1000 }),
+        listAll($SystemAPI, 'applicationList', { projectID, limit: 1000 }),
       ])
     groups.value = buildPermissionGroups({
       namespaceID: namespaceID.value,

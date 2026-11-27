@@ -10,6 +10,7 @@ import {
 } from '../../../config/pages'
 import { pageFacts } from '../pages'
 import { DEPS } from './deps'
+import { listAll } from '@/utils/listAll'
 
 // The page-block companions (flows 6.3 to 6.21): one flow per block kind, made
 // by `blockFlow` from that kind's spec. Every flow asks what the block is for,
@@ -1016,8 +1017,8 @@ export const blockFlow = spec => ({
     const [page, layouts, modules, pages, live] = await Promise.all([
       composeAPI.pageRead({ namespaceID, pageID: id }),
       composeAPI.pageLayoutList({ namespaceID, pageID: id }).then(res => res?.set || []),
-      composeAPI.moduleList({ namespaceID, limit: 1000 }).then(res => res?.set || []),
-      composeAPI.pageList({ namespaceID, limit: 1000 }).then(res => res?.set || []),
+      listAll(composeAPI, 'moduleList', { namespaceID, limit: 1000 }).then(res => res?.set || []),
+      listAll(composeAPI, 'pageList', { namespaceID, limit: 1000 }).then(res => res?.set || []),
       spec.load ? spec.load({ ...ctx, namespaceID }) : {},
     ])
     return seedDraft({ page, layouts, modules, pages, live }, previous)

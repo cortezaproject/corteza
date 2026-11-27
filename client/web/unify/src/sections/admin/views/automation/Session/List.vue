@@ -186,6 +186,7 @@ import {
 } from './runs'
 import RunKindChip from './RunKindChip.vue'
 import RunStatusPill from './RunStatusPill.vue'
+import { listAll } from '@/utils/listAll'
 
 const { CInputSelect, CUserAvatar, CResourceList, CViewContainer } = components
 const { locDateTime } = filters
@@ -272,8 +273,12 @@ async function loadAutomations() {
   automationsLoading.value = true
   try {
     const [taqs, workflows] = await Promise.all([
-      $AutomationAPI.ngAutomationList({ limit: 500, disabled: 1 }).catch(() => ({ set: [] })),
-      $AutomationAPI.workflowList({ limit: 500, disabled: 1 }).catch(() => ({ set: [] })),
+      listAll($AutomationAPI, 'ngAutomationList', { limit: 500, disabled: 1 }).catch(() => ({
+        set: [],
+      })),
+      listAll($AutomationAPI, 'workflowList', { limit: 500, disabled: 1 }).catch(() => ({
+        set: [],
+      })),
     ])
     automationOptions.value = [
       ...(taqs?.set || []).map(a => ({

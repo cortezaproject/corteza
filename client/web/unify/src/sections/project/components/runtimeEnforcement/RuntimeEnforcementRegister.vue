@@ -927,6 +927,7 @@ import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import { listAll } from '@/utils/listAll'
 
 // Govern › Runtime Enforcement: the version's checks as cards, each run on one
 // agent or chatbot of an AI system at one stage of its turns. One opens in a
@@ -1037,10 +1038,10 @@ const held = computed(() =>
 const loadRefs = async () => {
   const id = projectID.value
   const [s, c, g, m] = await Promise.all([
-    $SystemAPI.projectAiSystemList({ projectID: id, limit: 500 }),
-    $SystemAPI.projectFriaScenarioList({ projectID: id, limit: 500 }),
+    listAll($SystemAPI, 'projectAiSystemList', { projectID: id, limit: 500 }),
+    listAll($SystemAPI, 'projectFriaScenarioList', { projectID: id, limit: 500 }),
     $SystemAPI.projectGraph({ projectID: id }),
-    $SystemAPI.projectMonitoringRuleList({ projectID: id, limit: 500 }),
+    listAll($SystemAPI, 'projectMonitoringRuleList', { projectID: id, limit: 500 }),
   ])
   systems.value = (s?.set || []).map(aiSystemFromApi)
   scenarios.value = (c?.set || []).map(scenarioFromApi)

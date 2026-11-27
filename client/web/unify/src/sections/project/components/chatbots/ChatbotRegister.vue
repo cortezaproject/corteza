@@ -242,6 +242,7 @@ import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
+import { listAll } from '@/utils/listAll'
 
 // Build › Chatbots: the chatbots of the shown version as cards or a list, each
 // with its labels, its journey, whether it is enabled, whether it hands off to
@@ -388,8 +389,10 @@ const load = async () => {
   failed.value = false
   try {
     const [list, agentList] = await Promise.all([
-      $SystemAPI.chatbotList({ projectID: projectID.value, limit: 1000 }),
-      $SystemAPI.agentList({ projectID: projectID.value, limit: 1000 }).catch(() => ({ set: [] })),
+      listAll($SystemAPI, 'chatbotList', { projectID: projectID.value, limit: 1000 }),
+      listAll($SystemAPI, 'agentList', { projectID: projectID.value, limit: 1000 }).catch(() => ({
+        set: [],
+      })),
     ])
     chatbots.value = sortChatbots(list?.set || [])
     agents.value = agentList?.set || []

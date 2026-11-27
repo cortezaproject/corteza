@@ -13,6 +13,7 @@ import {
   permittedAiProviders,
   pickableProviders,
 } from '../../config/aiProviders'
+import { listAll } from '@/utils/listAll'
 
 // Flow 3.4, Agents: a purpose preset and a brief, the agent's name and
 // handle, its provider, model and ceilings, a system prompt drafted from the
@@ -1009,7 +1010,7 @@ export default {
       return []
     }
     const [agents, all, permits, modules, taqs, workflows, labelDefinitions] = await Promise.all([
-      systemAPI.agentList({ projectID, limit: 1000 }).then(r => r?.set || []),
+      listAll(systemAPI, 'agentList', { projectID, limit: 1000 }).then(r => r?.set || []),
       systemAPI
         .llmProviderList({ status: 'active' })
         .then(r => (r?.set || []).filter(p => !p.isGuard))
@@ -1019,22 +1020,26 @@ export default {
         .then(r => r?.set || [])
         .catch(failed),
       namespaceID
-        ? composeAPI.moduleList({ namespaceID, limit: 1000 }).then(r => r?.set || [])
+        ? listAll(composeAPI, 'moduleList', { namespaceID, limit: 1000 }).then(r => r?.set || [])
         : [],
       automationAPI
-        ? automationAPI
-            .ngAutomationList({ projectID, disabled: 1, limit: 1000 })
+        ? listAll(automationAPI, 'ngAutomationList', { projectID, disabled: 1, limit: 1000 })
             .then(r => r?.set || [])
             .catch(() => [])
         : [],
       automationAPI
-        ? automationAPI
-            .workflowList({ projectID, disabled: 1, limit: 1000 })
+        ? listAll(automationAPI, 'workflowList', { projectID, disabled: 1, limit: 1000 })
             .then(r => r?.set || [])
             .catch(() => [])
         : [],
       Promise.resolve()
-        .then(() => systemAPI.labelDefinitionList({ projectID, includeGlobal: true, limit: 1000 }))
+        .then(() =>
+          listAll(systemAPI, 'labelDefinitionList', {
+            projectID,
+            includeGlobal: true,
+            limit: 1000,
+          }),
+        )
         .then(r => r?.set || [])
         .catch(() => []),
     ])

@@ -120,6 +120,7 @@ import { components } from '@planetcrust/human-vue'
 import SmtpServerFields from './SmtpServerFields.vue'
 import { checkSmtpServer } from './smtp'
 import { serverFromSetting, serverToSetting, trimServer } from './trimServer'
+import { listAll } from '@/utils/listAll'
 
 const { CInputSelect } = components
 
@@ -157,7 +158,7 @@ const shownTemplateID = computed({
 })
 
 async function loadTemplates() {
-  const { set = [] } = await $SystemAPI.templateList({
+  const { set = [] } = await listAll($SystemAPI, 'templateList', {
     type: 'text/html',
     partial: false,
     limit: 500,

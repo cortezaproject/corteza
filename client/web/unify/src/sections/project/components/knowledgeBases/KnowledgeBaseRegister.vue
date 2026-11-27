@@ -650,6 +650,7 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ReviewDialog from './ReviewDialog.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import { listAll } from '@/utils/listAll'
 
 // Govern › Knowledge Bases: the governance record of every knowledge base
 // the version retrieves from, as cards or a list, searched and filtered by
@@ -728,7 +729,7 @@ const knowledgeBases = ref([])
 const systems = ref([])
 
 const loadKnowledgeBases = async () => {
-  const { set = [] } = await $SystemAPI.knowledgeBaseList({
+  const { set = [] } = await listAll($SystemAPI, 'knowledgeBaseList', {
     projectID: props.project.projectID,
     limit: 500,
   })
@@ -736,7 +737,7 @@ const loadKnowledgeBases = async () => {
 }
 
 const loadSystems = async () => {
-  const { set = [] } = await $SystemAPI.projectAiSystemList({
+  const { set = [] } = await listAll($SystemAPI, 'projectAiSystemList', {
     projectID: props.project.projectID,
     limit: 500,
   })

@@ -137,6 +137,7 @@ import General from './Editor/General.vue'
 import Styling from './Editor/Styling.vue'
 import Scenarios from './Editor/Scenarios.vue'
 import Preview from './Editor/Preview.vue'
+import { listAll } from '@/utils/listAll'
 
 const {
   CEditorAside,
@@ -255,7 +256,7 @@ async function loadChatbot() {
 
 async function loadAgents() {
   try {
-    const res = await $SystemAPI.agentList({ limit: 500, sort: 'name ASC' })
+    const res = await listAll($SystemAPI, 'agentList', { limit: 500, sort: 'name ASC' })
     agents.value = res?.set || []
   } catch (e) {
     if (e?.message !== 'canceled') {
