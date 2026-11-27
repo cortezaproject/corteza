@@ -7186,6 +7186,11 @@
       "doc": "lib/vue/src/stores/useWorkflowStore.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/test/declaredPackages.test.ts": {
+      "h": "ed1db659adc7",
+      "doc": "lib/vue/src/test/test.intent.md",
+      "t": "2026-11-27"
+    },
     "lib/vue/src/test/dialogFooters.ts": {
       "h": "2657220cbe00",
       "doc": "lib/vue/src/test/test.intent.md",
