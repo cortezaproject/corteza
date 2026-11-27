@@ -192,7 +192,14 @@
                 :data-message-id="row.key"
                 data-testid="messaging-message"
               >
-                <span v-if="row.grouped" class="message-face shrink-0" aria-hidden="true" />
+                <time
+                  v-if="row.grouped"
+                  class="message-face message-run-time shrink-0 opacity-0 group-hover:opacity-100"
+                  :datetime="row.createdAt"
+                  data-testid="messaging-message-run-time"
+                >
+                  {{ row.time }}
+                </time>
                 <CIconTile
                   v-else-if="row.assistant"
                   :icon="agentKind.icon"
@@ -414,21 +421,6 @@
                     />
                   </div>
                 </div>
-                <time
-                  v-if="row.grouped"
-                  class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
-                  :class="
-                    row.canEdit && row.canDelete
-                      ? 'me-32'
-                      : row.canReact || row.canEdit || row.canDelete
-                        ? 'me-16'
-                        : ''
-                  "
-                  :style="row.seenRoom ? { paddingInlineEnd: `${row.seenRoom}px` } : undefined"
-                  :datetime="row.createdAt"
-                >
-                  {{ row.time }}
-                </time>
                 <!-- Who has read up to this message, at the end of its last line -->
                 <button
                   v-if="row.readers.length"
@@ -1887,6 +1879,20 @@ watch(
 }
 .message-tile {
   height: 34px;
+}
+/* A message later in a run shows its time in that room, on its first line. */
+.message-run-time {
+  padding-top: 0.3125rem;
+  font-size: 0.5625rem;
+  line-height: 1.2;
+  display: flex;
+  justify-content: flex-end;
+  white-space: nowrap;
+  color: var(--p-text-muted-color);
+  font-variant-numeric: tabular-nums;
+}
+.message-row:has(:focus-visible) .message-run-time {
+  opacity: 1;
 }
 /* A message that calls on the reader, by name or as everyone: a warm wash
    and a bar on its start side, kept under the pointer. Their own chip in it

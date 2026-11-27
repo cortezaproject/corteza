@@ -3,7 +3,7 @@ import { defineComponent, h, nextTick } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
-import { useChatStore } from '../../stores/useChatStore'
+import { quoteOf, useChatStore } from '../../stores/useChatStore'
 import CMessagingThread from './CMessagingThread.vue'
 import { WithConversations } from './galleryFixture'
 
@@ -13,7 +13,7 @@ const i18n = () =>
 Element.prototype.scrollIntoView ??= () => {}
 
 let host: any
-function thread(roomID: string, before?: () => void) {
+function thread(roomID: string, before?: () => void, messages: any[] = []) {
   const Host = defineComponent({
     setup: () => {
       before?.()
@@ -28,7 +28,7 @@ function thread(roomID: string, before?: () => void) {
         $SystemAPI: {
           baseURL: '',
           chatRead: vi.fn(async () => ({})),
-          chatMessageList: vi.fn(async () => ({ set: [], filter: {} })),
+          chatMessageList: vi.fn(async () => ({ set: messages, filter: {} })),
         },
       },
     },
@@ -73,5 +73,31 @@ describe('CMessagingThread layout', () => {
     await settle()
     expect(w.find('[data-testid="messaging-thread-empty"]').exists()).toBe(true)
     expect(w.find('[data-testid="messaging-messages-spacer"]').exists()).toBe(false)
+  })
+
+  // TL;DR: a message later in a run, a reply among them, keeps the whole
+  // width: its hover time sits in the picture's room, nothing after its text.
+  it('puts the time of a reply later in a run in the picture slot', async () => {
+    const at = new Date().toISOString()
+    const msg = (seq: number, extra = {}) => ({
+      messageID: String(300 + seq),
+      roomID: '11',
+      seq,
+      body: `<p>message ${seq}</p>`,
+      createdBy: '3',
+      createdAt: at,
+      ...extra,
+    })
+    // room 11 is read up to seq 2, so no New line splits the run
+    const reply = msg(2, { meta: { replyTo: '301' }, quote: quoteOf(msg(1)) })
+    const w = thread('11', undefined, [reply, msg(1)])
+    await settle()
+    const row = w.find('[data-message-id="302"]')
+    expect(row.attributes('data-grouped')).toBe('true')
+    expect(row.find('[data-testid="messaging-reply-quote"]').exists()).toBe(true)
+    const times = row.findAll('time')
+    expect(times).toHaveLength(1)
+    expect(times[0].element).toBe(row.element.firstElementChild)
+    expect(times[0].classes()).toContain('message-face')
   })
 })
