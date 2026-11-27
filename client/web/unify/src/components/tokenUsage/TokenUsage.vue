@@ -42,19 +42,24 @@
         />
       </section>
 
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <section class="rounded-border border border-surface bg-surface min-w-0">
+      <section class="rounded-border border border-surface bg-surface min-w-0">
+        <h3 class="text-base font-semibold text-color px-3 pt-3 pb-1">
+          {{ $t('agent.tokenUsage.modelsTitle') }}
+        </h3>
+        <div class="overflow-x-auto">
           <table class="w-full text-sm" data-testid="token-usage-models">
             <thead>
-              <tr class="text-start text-xs uppercase tracking-wide text-muted-color">
-                <th class="px-3 py-2 font-semibold">{{ $t('agent.tokenUsage.columns.model') }}</th>
+              <tr class="text-xs uppercase tracking-wide text-muted-color">
+                <th class="px-3 py-2 font-semibold text-start">
+                  {{ $t('agent.tokenUsage.columns.model') }}
+                </th>
                 <th class="px-3 py-2 font-semibold text-end">
                   {{ $t('agent.tokenUsage.columns.calls') }}
                 </th>
                 <th class="px-3 py-2 font-semibold text-end">
                   {{ $t('agent.tokenUsage.columns.tokens') }}
                 </th>
-                <th class="px-3 py-2 font-semibold w-1/4">
+                <th class="px-3 py-2 font-semibold text-start w-1/4">
                   {{ $t('agent.tokenUsage.columns.share') }}
                 </th>
               </tr>
@@ -82,16 +87,31 @@
               </tr>
             </tbody>
           </table>
-        </section>
+        </div>
+      </section>
 
-        <section class="rounded-border border border-surface bg-surface min-w-0">
-          <table class="w-full text-sm" :data-testid="`token-usage-${scope}s`">
+      <section class="rounded-border border border-surface bg-surface min-w-0">
+        <h3 class="text-base font-semibold text-color px-3 pt-3 pb-1">
+          {{ $t(`agent.tokenUsage.${scope}sTitle`) }}
+        </h3>
+        <div class="overflow-x-auto">
+          <table
+            class="w-full min-w-[36rem] text-sm"
+            :class="{ 'table-fixed': scope === 'conversation' }"
+            :data-testid="`token-usage-${scope}s`"
+          >
             <thead>
-              <tr class="text-start text-xs uppercase tracking-wide text-muted-color">
-                <th class="px-3 py-2 font-semibold">
+              <tr class="text-xs uppercase tracking-wide text-muted-color">
+                <th
+                  class="px-3 py-2 font-semibold text-start"
+                  :class="{ 'w-[45%]': scope === 'conversation' }"
+                >
                   {{ $t(`agent.tokenUsage.columns.${scope}`) }}
                 </th>
-                <th v-if="scope === 'conversation'" class="px-3 py-2 font-semibold">
+                <th
+                  v-if="scope === 'conversation'"
+                  class="px-3 py-2 font-semibold text-start w-[35%]"
+                >
                   {{ $t('agent.tokenUsage.columns.user') }}
                 </th>
                 <th class="px-3 py-2 font-semibold text-end">
@@ -100,7 +120,7 @@
                 <th class="px-3 py-2 font-semibold text-end">
                   {{ $t('agent.tokenUsage.columns.tokens') }}
                 </th>
-                <th v-if="scope === 'agent'" class="px-3 py-2 font-semibold w-1/4">
+                <th v-if="scope === 'agent'" class="px-3 py-2 font-semibold text-start w-1/4">
                   {{ $t('agent.tokenUsage.columns.share') }}
                 </th>
               </tr>
@@ -113,17 +133,7 @@
               </tr>
               <tr v-for="r in rows" :key="r.key" class="border-t border-surface">
                 <td class="px-3 py-2 whitespace-normal break-words">
-                  <span
-                    v-if="r.messaging"
-                    class="flex flex-wrap items-center gap-2"
-                    data-testid="token-usage-messaging"
-                  >
-                    <CTypeChip
-                      resource="system:chat-room"
-                      :hue="CHAT_ROOM_HUE"
-                      filled
-                      :label="$t('agent.tokenUsage.messaging')"
-                    />
+                  <template v-if="r.messaging">
                     <RouterLink
                       v-if="r.to"
                       :to="r.to"
@@ -134,7 +144,7 @@
                     <span v-else class="text-muted-color whitespace-normal break-words">
                       {{ r.name }}
                     </span>
-                  </span>
+                  </template>
                   <button
                     v-else-if="scope === 'conversation'"
                     type="button"
@@ -155,8 +165,31 @@
                     {{ r.started }}
                   </span>
                 </td>
-                <td v-if="scope === 'conversation'" class="px-3 py-2 whitespace-normal break-words">
-                  {{ r.user }}
+                <td
+                  v-if="scope === 'conversation'"
+                  class="px-3 py-2 whitespace-normal break-words"
+                  data-testid="token-usage-started-by"
+                >
+                  <i18n-t
+                    v-if="r.messaging"
+                    keypath="agent.tokenUsage.startedIn"
+                    tag="span"
+                    class="inline-flex flex-wrap items-center gap-1.5"
+                  >
+                    <template #user>
+                      <span>{{ r.user }}</span>
+                    </template>
+                    <template #place>
+                      <CTypeChip
+                        resource="system:chat-room"
+                        :hue="CHAT_ROOM_HUE"
+                        filled
+                        :label="$t('agent.tokenUsage.messaging')"
+                        data-testid="token-usage-messaging"
+                      />
+                    </template>
+                  </i18n-t>
+                  <template v-else>{{ r.user }}</template>
                 </td>
                 <td class="px-3 py-2 text-end tabular-nums">{{ full(r.calls) }}</td>
                 <td class="px-3 py-2 text-end tabular-nums" :title="split(r.totals)">
@@ -174,8 +207,8 @@
           >
             {{ $t('agent.tokenUsage.conversationsNote') }}
           </p>
-        </section>
-      </div>
+        </div>
+      </section>
     </template>
   </div>
 </template>

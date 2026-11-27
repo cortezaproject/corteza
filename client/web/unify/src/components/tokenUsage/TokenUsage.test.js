@@ -85,7 +85,13 @@ const mountUsage = props =>
     props: { load: vi.fn(async () => usage), ...props },
     global: {
       plugins: [
-        createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false }),
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          missingWarn: false,
+          fallbackWarn: false,
+          messages: { en: { agent: { tokenUsage: { startedIn: '{user} in {place}' } } } },
+        }),
       ],
       stubs: {
         RangeSelect: true,
@@ -131,8 +137,28 @@ describe('TokenUsage', () => {
     expect(models).toMatch(/Claude ·\s*claude-opus-5-5/)
     expect(models).toMatch(/Mistral AI ·\s*guard/)
 
+    const startedBy = w.find('[data-testid="token-usage-started-by"]')
+    expect(startedBy.text()).toBe('Ana')
+    expect(startedBy.find('[data-testid="token-usage-messaging"]').exists()).toBe(false)
+
     await w.find('[data-testid="token-usage-conversations"] button').trigger('click')
     expect(w.emitted('open-conversation')[0]).toEqual(['77'])
+  })
+
+  it('titles each table and stacks them, not side by side', async () => {
+    const w = mountUsage()
+    await flushPromises()
+
+    const models = w.find('[data-testid="token-usage-models"]').element.closest('section')
+    const conversations = w
+      .find('[data-testid="token-usage-conversations"]')
+      .element.closest('section')
+    expect(models.querySelector('h3').textContent.trim()).toBe('agent.tokenUsage.modelsTitle')
+    expect(conversations.querySelector('h3').textContent.trim()).toBe(
+      'agent.tokenUsage.conversationsTitle',
+    )
+    expect(models.parentElement).toBe(conversations.parentElement)
+    expect(models.parentElement.className).not.toMatch(/grid-cols-2/)
   })
 
   it('labels a Messaging run, linking its room only for someone in it', async () => {
@@ -173,12 +199,19 @@ describe('TokenUsage', () => {
     expect(rows).toHaveLength(3)
     expect(w.find('[data-testid="token-usage-conversations"] button').exists()).toBe(false)
 
-    const [room, direct, notIn] = rows.map(r => r.find('[data-testid="token-usage-messaging"]'))
-    for (const cell of [room, direct, notIn]) {
-      expect(cell.text()).toContain('agent.tokenUsage.messaging')
-      expect(cell.find('i.pi-at').exists()).toBe(true)
+    for (const row of rows) {
+      const tds = row.findAll('td')
+      expect(tds[0].find('[data-testid="token-usage-messaging"]').exists()).toBe(false)
+      const chip = tds[1].find('[data-testid="token-usage-messaging"]')
+      expect(chip.text()).toContain('agent.tokenUsage.messaging')
+      expect(chip.find('i.pi-at').exists()).toBe(true)
     }
+    expect(rows[0].find('[data-testid="token-usage-started-by"]').text()).toMatch(
+      /^Ana\s*in\s*agent\.tokenUsage\.messaging$/,
+    )
+    expect(rows[2].find('[data-testid="token-usage-started-by"]').text()).toMatch(/^Bor\s*in\s/)
 
+    const [room, direct, notIn] = rows.map(r => r.findAll('td')[0])
     const link = room.find('a')
     expect(link.text()).toBe('Launch plans for the autumn release')
     expect(JSON.parse(link.attributes('data-to'))).toEqual({
@@ -201,7 +234,12 @@ describe('TokenUsage', () => {
     })
     await flushPromises()
 
-    const link = w.find('[data-testid="token-usage-agents"] a')
+    const agents = w.find('[data-testid="token-usage-agents"]')
+    expect(agents.element.closest('section').querySelector('h3').textContent.trim()).toBe(
+      'agent.tokenUsage.agentsTitle',
+    )
+    expect(agents.find('[data-testid="token-usage-started-by"]').exists()).toBe(false)
+    const link = agents.find('a')
     expect(link.text()).toBe('App Builder')
     expect(JSON.parse(link.attributes('data-to')).params.agentID).toBe('9')
   })

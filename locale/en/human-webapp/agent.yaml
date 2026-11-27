@@ -518,6 +518,7 @@ sidebar:
   workingTooltip: Assistant — working on your request
 tokenUsage:
   agentDescription: Every model call this agent made, the guard checks included, counted in the tokens its provider reported. Shown to people who can edit the agent.
+  agentsTitle: Tokens by agent
   chartTitle: Tokens over time
   columns:
     agent: Agent
@@ -528,6 +529,7 @@ tokenUsage:
     tokens: Tokens
     user: Started by
   conversationsNote: The 25 conversations that used the most tokens. Open one to see it in the chat.
+  conversationsTitle: Tokens by conversation
   empty: No model calls in this range.
   kinds:
     cacheRead: Cache read
@@ -539,7 +541,9 @@ tokenUsage:
   messaging: Messaging
   messagingNotIn: A conversation you are not in
   messagingPrivate: Private conversation
+  modelsTitle: Tokens by model
   providerDescription: Every call agents made through this provider, counted in the tokens it reported. Shown to people who can edit the provider.
+  startedIn: '{user} in {place}'
   tiles:
     calls: Calls
     cacheReadNote: '{percent}% of all input'
