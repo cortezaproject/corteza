@@ -485,7 +485,8 @@ func TestChatAssistant_WhoMaySetARoomsAssistant(t *testing.T) {
 // TL;DR: an agent that hides its tool usage answers without steps, and a run
 // that fails says why instead of answering.
 // Example: the quiet agent's card has no steps; a broken run reads "failed",
-// a refused one "denied", and with no agent at all "unavailable".
+// a run without the right "denied", one the input guard stops "refused", and
+// with no agent at all "unavailable".
 func TestChatAssistant_HiddenStepsAndFailures(t *testing.T) {
 	svc, run, _, _, as, room, shipped, ana, _, _ := newChatAssistantTest(t)
 	r := require.New(t)
@@ -515,6 +516,11 @@ func TestChatAssistant_HiddenStepsAndFailures(t *testing.T) {
 	run.err = errors.Unauthorized("not allowed to run this agent")
 	card = ask()
 	r.Equal(ChatAssistantReasonDenied, card.Meta.Assistant.Reason)
+
+	run.err = errors.New(errors.KindInvalidData, "input blocked by guard: role", errors.Meta("code", "guard_blocked"))
+	card = ask()
+	r.Equal(ChatAssistantFailed, card.Meta.Assistant.Status)
+	r.Equal(ChatAssistantReasonRefused, card.Meta.Assistant.Reason)
 
 	run.err = nil
 	shipped.Status = "inactive"

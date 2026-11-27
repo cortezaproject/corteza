@@ -166,6 +166,14 @@ describe('CMessagingAssistantCard', () => {
     )
   })
 
+  // TL;DR: an ask the input guard refused says so, apart from a run that broke.
+  it('says an ask the input guard refused was refused', () => {
+    const w = render({ status: 'failed', reason: 'refused' })
+    expect(w.find('[data-testid="messaging-assistant-failed"]').text()).toBe(
+      'messaging.assistant.reasons.refused',
+    )
+  })
+
   // TL;DR: a run that failed says why, and shows no answer.
   it('says why a failed run has no answer', () => {
     for (const reason of [
@@ -174,6 +182,7 @@ describe('CMessagingAssistantCard', () => {
       'unavailable',
       'interrupted',
       'busy',
+      'refused',
       'something-new',
     ]) {
       const w = render({ status: 'failed', reason })

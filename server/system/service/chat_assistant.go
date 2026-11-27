@@ -36,11 +36,13 @@ const (
 	ChatAssistantFailed  = "failed"
 
 	// Why a failed answer has no text: the run broke, whoever it ran as may
-	// not run the agent, no agent can answer, or the server stopped under it.
+	// not run the agent, no agent can answer, the server stopped under it, or
+	// the input guard refused what it was asked.
 	ChatAssistantReasonFailed      = "failed"
 	ChatAssistantReasonDenied      = "denied"
 	ChatAssistantReasonUnavailable = "unavailable"
 	ChatAssistantReasonInterrupted = "interrupted"
+	ChatAssistantReasonRefused     = "refused"
 	// Too many asks are waiting in the room, or the asker asked too often.
 	ChatAssistantReasonBusy = "busy"
 
@@ -361,6 +363,8 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 		switch {
 		case err != nil && errors.IsUnauthorized(err):
 			reason = ChatAssistantReasonDenied
+		case err != nil && chatRefused(err):
+			reason = ChatAssistantReasonRefused
 		case err != nil:
 			svc.logAssistant(card, err)
 			reason = ChatAssistantReasonFailed
@@ -398,6 +402,12 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 			svc.logAssistant(card, err)
 		}
 	}
+}
+
+// chatRefused is whether a run's error is the input guard refusing it.
+func chatRefused(err error) bool {
+	code, _ := runtime.Notice(err)
+	return code == runtime.NoticeGuardBlocked
 }
 
 // askStands is whether the answer card may still be given: Messaging is on,

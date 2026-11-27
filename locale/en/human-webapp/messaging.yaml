@@ -7,6 +7,7 @@ assistant:
     denied: This could not be answered, because the access it was asked with does not include running this assistant. An administrator grants Run on the assistant.
     failed: This could not be answered. Ask again in a moment.
     interrupted: The answer was cut off when the server restarted. Ask again.
+    refused: 'This was not answered: the message reads as an attempt to change how the assistant works. Rephrase it and ask again.'
     unavailable: No assistant is set up to answer here. An administrator chooses one in Admin, under Messaging.
   stepFailed: did not work
   steps: '{count} step | {count} steps'

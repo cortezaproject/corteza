@@ -177,7 +177,7 @@ const summary = computed(() => {
   return parts.join(' · ')
 })
 
-const REASONS = ['failed', 'denied', 'unavailable', 'interrupted', 'busy']
+const REASONS = ['failed', 'denied', 'unavailable', 'interrupted', 'busy', 'refused']
 const failedText = computed(() =>
   t(
     `messaging.assistant.reasons.${REASONS.includes(props.reply.reason || '') ? props.reply.reason : 'failed'}`,
