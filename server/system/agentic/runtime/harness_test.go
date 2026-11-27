@@ -211,6 +211,49 @@ func TestLoadTools(t *testing.T) {
 	assert.Empty(t, again.Loaded, "a loaded tool is not loaded twice")
 }
 
+// Loading a tool already loaded names it back, so the model calls it rather
+// than loading it again.
+func TestLoadTools_NamesWhatIsAlreadyLoaded(t *testing.T) {
+	_, tools := manyTools(30)
+	ts := planTools(tools, Capabilities{UpfrontTools: 20}, nil, false)
+	ts.load(map[string]any{"names": []any{"demo_tool_03"}})
+
+	again := ts.load(map[string]any{"names": []any{"demo_tool_03", "demo_tool_03"}})
+	assert.Empty(t, again.Loaded)
+	assert.Equal(t, []string{"demo_tool_03"}, again.AlreadyLoaded)
+	assert.Contains(t, again.Message, "Already loaded")
+}
+
+// A run answers two load_tools calls that load nothing and refuses the next,
+// with load_tools still in the list so the request keeps its prefix; a load
+// that loads something still runs.
+func TestRun_LoadToolsRefusedAfterIdleLoads(t *testing.T) {
+	agent, tools := manyTools(30)
+	load := func(id, name string) LLMResponse {
+		return LLMResponse{ToolCalls: []ToolCall{{ID: id, Name: loadToolsName, Args: map[string]any{"names": []any{name}}}}}
+	}
+	llm := &mockLLM{
+		caps: Capabilities{UpfrontTools: 20},
+		responses: []LLMResponse{
+			load("1", "demo_tool_05"), load("2", "demo_tool_05"), load("3", "demo_tool_05"), load("4", "demo_tool_05"),
+			load("5", "demo_tool_07"),
+			{Text: "answer"},
+		},
+	}
+	rt := newRuntime(&mockRegistry{agent: agent}, llm, &mockMCP{tools: tools, result: "ok"})
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+	assert.Equal(t, "answer", resp.Output)
+	require.Len(t, resp.ToolCalls, 5)
+	for i, c := range resp.ToolCalls[:3] {
+		assert.Empty(t, c.Error, "load %d runs", i+1)
+	}
+	assert.Equal(t, loadRefusal, resp.ToolCalls[3].Error, "the third load that loads nothing is refused")
+	assert.Empty(t, resp.ToolCalls[4].Error, "a load that loads something runs")
+	assert.Equal(t, toolNames(llm.capturedTools[1]), toolNames(llm.capturedTools[4]), "the tool list stays as it was")
+}
+
 // A model that sends a number as text, or an object as JSON text, still gets
 // its call run as meant.
 func TestRun_RepairsToolArguments(t *testing.T) {

@@ -1111,6 +1111,14 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		if call.Name == loadToolsName && toolset.offersLoading() {
 			hooks.tool(ToolEvent{Phase: "start", Tool: call.Name, Title: toolset.title(call.Name)})
 			out := toolset.load(call.Args)
+			if toolset.refuses(out) {
+				infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: loadRefusal, DurationMs: int(time.Since(start).Milliseconds())})
+				messages = append(messages, types.AiConversationMessage{
+					Role:        "tool",
+					ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: loadRefusal, Error: loadRefusal}},
+				})
+				continue
+			}
 			data, _ := json.Marshal(out)
 			infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Result: out, DurationMs: int(time.Since(start).Milliseconds())})
 			messages = append(messages, types.AiConversationMessage{

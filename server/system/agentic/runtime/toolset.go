@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -27,6 +28,10 @@ const skillLookupName = "system_skill_lookup"
 
 // loadToolsLimit caps how many tools one search loads.
 const loadToolsLimit = 5
+
+// idleLoadsLimit is how many load_tools calls that load nothing one run
+// answers; a call past it is refused.
+const idleLoadsLimit = 2
 
 // starterTools stay loaded whenever they are granted: the everyday reads most
 // questions begin with, so a first question does not cost a load_tools call.
@@ -106,6 +111,8 @@ type toolSet struct {
 	loaded   map[string]bool
 	native   bool
 	active   bool
+	// idleLoads counts the load_tools calls of this run that loaded nothing.
+	idleLoads int
 	// resultLimit is the most of one tool result the model reads, in bytes.
 	resultLimit int
 }
@@ -260,9 +267,19 @@ func (ts *toolSet) loadTool() Tool {
 // loadResult is what load_tools answers, and what a later turn reads back to
 // know which tools were loaded.
 type loadResult struct {
-	Loaded   []string `json:"loaded"`
-	NotFound []string `json:"notFound,omitempty"`
-	Message  string   `json:"message"`
+	Loaded        []string `json:"loaded"`
+	AlreadyLoaded []string `json:"alreadyLoaded,omitempty"`
+	NotFound      []string `json:"notFound,omitempty"`
+	Message       string   `json:"message"`
+}
+
+// loadRefusal answers a load_tools call that loads nothing past idleLoadsLimit.
+const loadRefusal = "Not run: nothing more can be loaded for this answer. Call a tool you already have, or answer now with what you know."
+
+// refuses reports whether a load's result is refused: it loaded nothing, and
+// the run has had all the loads that load nothing it answers.
+func (ts *toolSet) refuses(res loadResult) bool {
+	return len(res.Loaded) == 0 && ts.idleLoads > idleLoadsLimit
 }
 
 // load handles a load_tools call.
@@ -276,6 +293,8 @@ func (ts *toolSet) load(args map[string]any) loadResult {
 		}
 		if ts.markLoaded(n) {
 			res.Loaded = append(res.Loaded, n)
+		} else if !slices.Contains(res.AlreadyLoaded, n) && !slices.Contains(res.Loaded, n) {
+			res.AlreadyLoaded = append(res.AlreadyLoaded, n)
 		}
 	}
 
@@ -287,13 +306,19 @@ func (ts *toolSet) load(args map[string]any) loadResult {
 		}
 	}
 
+	if len(res.Loaded) == 0 {
+		ts.idleLoads++
+	}
+
 	switch {
 	case len(res.Loaded) > 0:
 		res.Message = "Loaded; call them from your next step."
+	case len(res.AlreadyLoaded) > 0:
+		res.Message = "Already loaded: call them by name now, or answer. Loading them again does nothing."
 	case len(res.NotFound) > 0:
 		res.Message = "No tool by those names. Pick exact names from the list in this tool's description."
 	default:
-		res.Message = "Nothing new to load: the matching tools are already available, or none matched."
+		res.Message = "Nothing new to load: the matching tools are already available, or none matched. Call a tool you have, or answer."
 	}
 	return res
 }
