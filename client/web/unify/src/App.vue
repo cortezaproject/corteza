@@ -70,7 +70,9 @@
       </header>
 
       <main id="app-main" class="relative flex-1 overflow-hidden">
-        <RouterView />
+        <ErrorBoundary :reset-on="route.fullPath">
+          <RouterView />
+        </ErrorBoundary>
       </main>
 
       <CToastStack />
@@ -159,6 +161,7 @@ import {
   useNamespaceStore,
   useOsColorScheme,
 } from '@planetcrust/human-vue'
+import ErrorBoundary from '@/components/ErrorBoundary.vue'
 import ImpersonationBanner from '@/components/ImpersonationBanner.vue'
 import { appIconMap } from '@/utils/appIcons'
 import { useAppReachable } from '@/utils/appReachable'

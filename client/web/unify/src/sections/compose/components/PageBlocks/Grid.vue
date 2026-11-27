@@ -2,15 +2,22 @@
   <!-- Single block in view mode: skip grid, use CSS flex to fill -->
   <div v-if="isSingleBlockView" class="single-block-wrapper p-4">
     <div class="block-content">
-      <component
-        :is="resolveBlock(visibleBlocks[0]?.kind)"
+      <ErrorBoundary
         v-if="resolveBlock(visibleBlocks[0]?.kind)"
-        :block="visibleBlocks[0]"
-        :blocks="blocks"
-        :namespace="namespace"
-        :page="page"
-        :record="record"
-      />
+        scope="block"
+        framed
+        :title="visibleBlocks[0].title || ''"
+        :reset-on="visibleBlocks[0]"
+      >
+        <component
+          :is="resolveBlock(visibleBlocks[0]?.kind)"
+          :block="visibleBlocks[0]"
+          :blocks="blocks"
+          :namespace="namespace"
+          :page="page"
+          :record="record"
+        />
+      </ErrorBoundary>
       <UnsupportedBlock
         v-else
         :kind="visibleBlocks[0]?.kind"
@@ -44,15 +51,22 @@
         <slot name="item-overlay" :item="{ i: getBlockId(block) }" :block="block" />
         <div class="grid-stack-item-content">
           <div class="block-content">
-            <component
-              :is="resolveBlock(block.kind)"
+            <ErrorBoundary
               v-if="resolveBlock(block.kind)"
-              :block="block"
-              :blocks="blocks"
-              :namespace="namespace"
-              :page="page"
-              :record="record"
-            />
+              scope="block"
+              framed
+              :title="block.title || ''"
+              :reset-on="block"
+            >
+              <component
+                :is="resolveBlock(block.kind)"
+                :block="block"
+                :blocks="blocks"
+                :namespace="namespace"
+                :page="page"
+                :record="record"
+              />
+            </ErrorBoundary>
             <UnsupportedBlock v-else :kind="block.kind" :empty="$t('block.noConfiguration')" />
             <CLoadingState v-if="loading" size="sm" fill class="block-busy" />
           </div>
@@ -67,6 +81,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } f
 import { GridStack } from 'gridstack'
 import 'gridstack/dist/gridstack.min.css'
 import { components } from '@planetcrust/human-vue'
+import ErrorBoundary from '@/components/ErrorBoundary.vue'
 import { resolveBlock } from './registry'
 import { foldLayout } from './fold'
 import UnsupportedBlock from './Blocks/UnsupportedBlock.vue'

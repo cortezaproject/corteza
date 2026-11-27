@@ -24,6 +24,7 @@ from the section's declaration — App.vue must know no section specifics.
 - Branding follows the theme: the loader logo and the chrome read `useBrandLogo` against the app's current theme; the tab icon and desktop-notification icon read it against the OS colour scheme (`useOsColorScheme`), because the browser draws those on its own chrome.
 - Per-section left sidebar: only when the section declares one; expand state remembered per section in localStorage, first visit uses `sidebarExpandedByDefault`; routes opt out via `meta.hideSidebar`.
 - Global overlays: app-list sidebar, notifications, reminders (panel and due cards, `src/reminders/`), agent sidebar (only while the Assistant opens), messaging sidebar (only while Messaging opens, not on its own page, and not while Show Messaging is off), workflow prompts, permissions dialog, toasts, confirm dialog.
+- A screen that throws while being drawn is replaced by a message in the content area (`components/ErrorBoundary.vue` around the routed view): the topbar, the sidebar and the overlays keep working, and moving to another route draws that route.
 - Disabled-app gate: section whose registry application is disabled shows the "app disabled" screen instead of content. One exception: a switched-off custom application stays open, as a preview, to whoever may change its page (`canManageSourceOnApplication`) — the rule is `previewsSwitchedOffApp` in `sections/app/preview.js`.
 
 ## Data touched

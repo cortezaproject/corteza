@@ -492,14 +492,19 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "fa76e7a8cbf6",
+      "h": "42bd231c7d70",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-11-24"
+      "t": "2026-11-27"
     },
     "client/web/unify/src/brand-name.test.js": {
       "h": "5a23b22a3d18",
       "doc": "client/web/unify/src/src.intent.md",
       "t": "2026-11-09"
+    },
+    "client/web/unify/src/components/ErrorBoundary.vue": {
+      "h": "904d320e7522",
+      "doc": "client/web/unify/src/components/ErrorBoundary.intent.md",
+      "t": "2026-11-27"
     },
     "client/web/unify/src/config-check.js": {
       "h": "b8ddb8e7274a",
@@ -2127,9 +2132,9 @@
       "t": "2026-08-18"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/TabsBlock.vue": {
-      "h": "1020b1c197bb",
+      "h": "b662c47bce78",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/AgentChatConfigurator.vue": {
       "h": "c4dc2ef2b976",
@@ -2282,9 +2287,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Grid.vue": {
-      "h": "9d0a90e94620",
+      "h": "bbf4eac1f8de",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/registry.ts": {
       "h": "322b34d6ebe0",

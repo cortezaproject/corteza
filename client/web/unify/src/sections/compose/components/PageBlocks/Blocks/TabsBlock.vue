@@ -55,15 +55,16 @@
           class="h-full p-0"
         >
           <div v-if="tab.block && shouldRenderTab(tab, index)" class="h-full">
-            <component
-              :is="resolveBlock(tab.block.kind)"
-              v-if="resolveBlock(tab.block.kind)"
-              :block="tab.block"
-              :blocks="blocks"
-              :namespace="namespace"
-              :page="page"
-              :record="record"
-            />
+            <ErrorBoundary v-if="resolveBlock(tab.block.kind)" scope="block" :reset-on="tab.block">
+              <component
+                :is="resolveBlock(tab.block.kind)"
+                :block="tab.block"
+                :blocks="blocks"
+                :namespace="namespace"
+                :page="page"
+                :record="record"
+              />
+            </ErrorBoundary>
             <UnsupportedBlock v-else :kind="tab.block.kind" :empty="$t('block.tabs.noBlock')" />
           </div>
           <CEmptyState v-else bare class="h-full justify-center">
@@ -79,6 +80,7 @@
 import { computed, ref, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
+import ErrorBoundary from '@/components/ErrorBoundary.vue'
 import PageBlock from './PageBlock.vue'
 import { resolveBlock } from '../registry'
 import UnsupportedBlock from './UnsupportedBlock.vue'

@@ -417,6 +417,14 @@ label:
     single: Workflow
 loading: Loading
 loadFailed: This could not be loaded.
+drawFailed:
+  block:
+    detail: The rest of the page still works.
+    title: This block could not be shown
+  reload: Reload the page
+  screen:
+    detail: Something went wrong while drawing it. The rest of the app still works.
+    title: This screen could not be shown
 name: Name
 navigation:
   chart: Charts
