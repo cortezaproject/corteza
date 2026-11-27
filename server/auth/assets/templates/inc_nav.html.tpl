@@ -1,6 +1,6 @@
 {{- $activeNav := default "" .activeNav -}}
 {{- $who := default "" (coalesce .user.Name .user.Handle) -}}
-<div class="panel">
+<div class="panel account-head">
 	<div class="panel-head">
 		<span class="tile tile-primary">{{ template "icon-user" }}</span>
 		<div class="panel-head-text">

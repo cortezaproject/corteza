@@ -19,7 +19,7 @@
 
 	<title>@Human</title>
 	<script>
-		// The system's direction, where the user picked none
+		// The system's direction, where the user picked none, and the cross-fade
 		(function () {
 			var html = document.documentElement
 
@@ -30,6 +30,14 @@
 					var rtl = ['ar', 'he', 'fa', 'ur', 'ps', 'sd']
 					html.dir = info && info.direction ? info.direction : rtl.indexOf(locale.language) >= 0 ? 'rtl' : 'ltr'
 				} catch (e) {}
+			}
+
+			// Pages cross-fade into one another. A browser driven by automation
+			// stops drawing after such a fade, so it gets none.
+			if (!navigator.webdriver) {
+				var fade = document.createElement('style')
+				fade.textContent = '@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }'
+				document.head.appendChild(fade)
 			}
 		})()
 	</script>

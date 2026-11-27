@@ -838,3 +838,29 @@ select.input {
     padding: 0 0.6667rem;
   }
 }
+
+/* Going from one page to the next cross-fades where the browser can (the
+   page's head switches it on): the frame around the content keeps its place
+   and only what differs fades. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 150ms;
+}
+
+.topbar {
+  view-transition-name: auth-topbar;
+}
+
+.stage > a > .logo,
+.shell > .cluster .logo {
+  view-transition-name: auth-logo;
+}
+
+.account-head {
+  view-transition-name: auth-account;
+}
+
+.foot {
+  view-transition-name: auth-foot;
+}
