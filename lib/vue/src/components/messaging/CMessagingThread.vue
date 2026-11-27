@@ -416,16 +416,17 @@
                 </div>
                 <time
                   v-if="row.grouped"
-                  class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
+                  class="run-time absolute top-1/2 -translate-y-1/2 rounded-border border border-surface bg-surface px-1.5 text-caption !whitespace-nowrap opacity-0 group-hover:opacity-100"
                   :class="
                     row.canEdit && row.canDelete
-                      ? 'me-32'
+                      ? 'end-32'
                       : row.canReact || row.canEdit || row.canDelete
-                        ? 'me-16'
-                        : ''
+                        ? 'end-16'
+                        : 'end-1.5'
                   "
-                  :style="row.seenRoom ? { paddingInlineEnd: `${row.seenRoom}px` } : undefined"
+                  :style="row.seenRoom ? { marginInlineEnd: `${row.seenRoom}px` } : undefined"
                   :datetime="row.createdAt"
+                  data-testid="messaging-message-run-time"
                 >
                   {{ row.time }}
                 </time>
@@ -1877,7 +1878,8 @@ watch(
   background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
 }
 /* A message's React, Edit and Delete show to the keyboard as to the pointer. */
-.message-row:has(:focus-visible) .message-actions {
+.message-row:has(:focus-visible) .message-actions,
+.message-row:has(:focus-visible) .run-time {
   opacity: 1;
 }
 /* The picture beside a message, or the room it leaves in a run: a medium
