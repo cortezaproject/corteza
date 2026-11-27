@@ -67,10 +67,25 @@ func TestWebappCaching(t *testing.T) {
 
 	require.Empty(t, get("/logo.svg").Header().Get("Cache-Control"))
 
-	// A hashed file an older build had falls back to the shell, uncached.
-	gone := get("/_assets/index-Old999.js")
-	require.Equal(t, "no-store", gone.Header().Get("Cache-Control"))
-	require.Contains(t, gone.Body.String(), "shell")
+}
+
+// TL;DR: a hashed file an older build had is not found, and that answer is
+// not cached; any other path that names no file is a screen of the webapp.
+func TestWebappMissingHashedFile(t *testing.T) {
+	get := serveWebapp(t, options.HttpServerOpt{})
+
+	for _, path := range []string{"/_assets/index-Old999.js", "/_assets/style-Old999.css", "/_assets/chunks/view-Old999.js"} {
+		gone := get(path)
+		require.Equal(t, 404, gone.Code, path)
+		require.Equal(t, "no-store", gone.Header().Get("Cache-Control"), path)
+		require.NotContains(t, gone.Body.String(), "shell", path)
+	}
+
+	for _, path := range []string{"/compose/ns/crm", "/assets-of-mine", "/missing.js"} {
+		screen := get(path)
+		require.Equal(t, 200, screen.Code, path)
+		require.Contains(t, screen.Body.String(), "shell", path)
+	}
 }
 
 // TL;DR: both pages go out as HTML that is not to be guessed at and that only

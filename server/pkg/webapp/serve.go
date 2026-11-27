@@ -125,14 +125,26 @@ func serveIndex(opt options.HttpServerOpt, indexHTML []byte, serve http.Handler)
 			relPath,
 		)
 
+		hashed := strings.HasPrefix(strings.TrimPrefix(path.Clean("/"+relPath), "/"), hashedAssetsDir)
+
 		f, err := os.Stat(requestedFile)
+		missing := os.IsNotExist(err) || (err == nil && f.IsDir())
+
+		// A hashed file that is not there belonged to another build. The
+		// page asking for it is told so, never handed the index in its place.
+		if missing && hashed {
+			w.Header().Set("Cache-Control", "no-store")
+			http.NotFound(w, r)
+			return
+		}
+
 		// When file does not exist or is a directory, serve app's index
-		if os.IsNotExist(err) || f.IsDir() || strings.HasSuffix(r.URL.String(), "/") {
+		if missing || strings.HasSuffix(r.URL.String(), "/") {
 			// Index is never cached: users get a fresh one on each full refresh
 			writePage(w, indexHTML, framePolicy)
 			return
 		} else if err == nil {
-			if strings.HasPrefix(strings.TrimPrefix(path.Clean("/"+relPath), "/"), hashedAssetsDir) {
+			if hashed {
 				w.Header().Set("Cache-Control", hashedAssetCaching)
 			}
 
