@@ -59,7 +59,7 @@
 import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { filters } from '@planetcrust/human-vue'
+import { filters, plainKeys } from '@planetcrust/human-vue'
 import { resourceID, resourceTypeLabel } from './eventLabel'
 import { useActors } from './useActors'
 
@@ -100,7 +100,7 @@ const rows = computed(() => {
       { label: t('dashboard.event.status'), value: raw.status || t('dashboard.runs.failed') },
       {
         label: t('dashboard.event.trigger'),
-        value: [raw.eventType, raw.resourceType].filter(Boolean).join(' · '),
+        value: plainKeys([raw.eventType, raw.resourceType].filter(Boolean).join(' · ')),
       },
       { label: t('dashboard.event.session'), value: raw.sessionID },
     )
@@ -128,7 +128,7 @@ const metaRows = computed(() => {
   if (!meta || typeof meta !== 'object') return []
   return Object.entries(meta).map(([k, v]) => ({
     label: k,
-    value: typeof v === 'object' ? JSON.stringify(v) : String(v),
+    value: plainKeys(typeof v === 'object' ? JSON.stringify(v) : String(v)),
   }))
 })
 

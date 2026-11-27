@@ -3,6 +3,8 @@
 // resource ("corteza::system:project-policy/12"), action, description (the
 // action log's own line), delta ([{ key, old: [..], new: [..] }]).
 
+import { plainKeys } from '@planetcrust/human-vue'
+
 // The resource type of an entry, without the "corteza::" prefix and its IDs.
 export const typeOf = resource =>
   String(resource || '')
@@ -37,7 +39,7 @@ const BOOKKEEPING = ['updatedAt', 'updatedBy', 'createdAt', 'createdBy', 'delete
 
 const show = v => {
   const list = [].concat(v ?? [])
-  return list.length === 1 ? String(list[0] ?? '') : list.map(String).join(', ')
+  return plainKeys(list.length === 1 ? String(list[0] ?? '') : list.map(String).join(', '))
 }
 
 const isBookkeeping = key => {

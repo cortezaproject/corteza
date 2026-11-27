@@ -150,6 +150,11 @@ export function resourceKind(type?: string | null): ResourceKind | undefined {
   return own(RESOURCE_KINDS, key) ? RESOURCE_KINDS[key as ResourceKindType] : undefined
 }
 
+// Text as a screen prints it: every RBAC key in it without its "corteza::"
+// prefix. A key is shown only this way; the full one is for the API.
+export const plainKeys = (text?: string | null): string =>
+  String(text ?? '').replace(/corteza::/g, '')
+
 // The tint a topbar button takes while what it opens is open: the soft tile
 // of that kind.
 export const openTint = (type: ResourceKindType): string => hue(RESOURCE_KINDS[type].hue).tint

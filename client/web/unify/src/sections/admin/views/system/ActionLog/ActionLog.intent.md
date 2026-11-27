@@ -41,8 +41,8 @@ Strictly a viewer: no mutation of any kind.
 - `EntryDetails.vue` — an event's panel: who acted (user, on behalf of,
   through agent, through client, impersonated by, roles held), when and where
   (time, origin, project, IP address, request, trace and event IDs), what
-  happened (type chip, action, severity pill, description, error, the raw
-  resource), what changed (before → after per field), the state before the
+  happened (type chip, action, severity pill, description, error, the
+  resource's key without its `corteza::` prefix), what changed (before → after per field), the state before the
   change folded, and the remaining recorded details.
 - `components/eventChain/ChainTree.vue` (shared with the project event log)
   — the event's trace as a timeline: a rail of dots in the order things
@@ -64,7 +64,7 @@ Strictly a viewer: no mutation of any kind.
 ## When changing this
 
 - Keep `vocab.js` in sync with server resources and actions — a new one
-  otherwise shows as its raw name. It is the vocabulary beyond this folder too:
+  otherwise shows as its key, without the `corteza::` prefix. It is the vocabulary beyond this folder too:
   the admin dashboard's `eventLabel.js` words events from it.
 - An NG automation is a TAQ wherever this screen words it.
 - The log can be huge: the list pages 50 at a time on the `beforeActionID`

@@ -24,7 +24,8 @@ properties, and (for privileged admins) the actual DAL wiring.
   a map-picked point (`CInputLocation`); ownership text field.
 - Properties panel (edit-only): encryption/protection/restoration toggles
   with notes. DAL panel only with `canManageDalConfig` (warning otherwise):
-  model ident, type, params JSON; server-reported issues shown as errors.
+  model ident, type (typed and shown without its `corteza::` prefix, stored
+  with it), params JSON; server-reported issues shown as errors.
 - Delete, permissions, unsaved guard (incl. raw params text); create
   redirects to edit after first save.
 

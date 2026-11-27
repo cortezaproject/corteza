@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { RESOURCE_KINDS, resourceKind } from './resourceKinds'
+import { RESOURCE_KINDS, plainKeys, resourceKind } from './resourceKinds'
 import { CONCERN_HUES, isHue } from './hues'
 
 describe('resourceKind', () => {
@@ -100,5 +100,20 @@ describe('resourceKind', () => {
       if (own.includes(type)) expect(k.hue, type).toBe('teal')
       else expect(k.hue, type).toBe(CONCERN_HUES[k.concern])
     }
+  })
+})
+
+describe('plainKeys', () => {
+  it('prints a key without its prefix, wherever it sits in the text', () => {
+    expect(plainKeys('corteza::compose:module/1/2')).toBe('compose:module/1/2')
+    expect(plainKeys('{"a":"corteza::system:user/1","b":["corteza::system:role/2"]}')).toBe(
+      '{"a":"system:user/1","b":["system:role/2"]}',
+    )
+  })
+
+  it('leaves other text alone and reads nothing as empty', () => {
+    expect(plainKeys('system:auth')).toBe('system:auth')
+    expect(plainKeys(undefined)).toBe('')
+    expect(plainKeys(null)).toBe('')
   })
 })

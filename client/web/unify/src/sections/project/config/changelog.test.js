@@ -102,3 +102,24 @@ describe('change log entries', () => {
     expect(passes(entry(), { actor: '8' })).toBe(false)
   })
 })
+
+describe('deltaLines keys', () => {
+  it('shows a resource a value names without the key prefix', () => {
+    const lines = deltaLines(
+      entry({
+        delta: [
+          {
+            key: 'meta.steps.0.target',
+            old: ['corteza::system:project-runtime-enforcement/9'],
+            new: [null],
+          },
+          { key: 'resources', new: ['corteza::compose:module/1', 'corteza::compose:page/2'] },
+        ],
+      }),
+    )
+    expect(lines.map(l => [l.before, l.after])).toEqual([
+      ['system:project-runtime-enforcement/9', ''],
+      ['', 'compose:module/1, compose:page/2'],
+    ])
+  })
+})

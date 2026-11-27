@@ -5,7 +5,9 @@
       <CTypeChip v-if="run.kind" :label="$t(`automation.scripts.runs.kind.${run.kind}`)" />
       <span v-if="run.eventType" class="font-mono text-sm whitespace-normal break-words">
         {{ run.eventType }}
-        <span v-if="run.resourceType" class="text-muted-color">· {{ run.resourceType }}</span>
+        <span v-if="run.resourceType" class="text-muted-color">
+          · {{ plainKeys(run.resourceType) }}
+        </span>
       </span>
       <span v-if="run.duration" class="text-sm text-muted-color">
         {{ $t('automation.scripts.console.took', { duration: run.duration }) }}
@@ -77,7 +79,7 @@
 <script setup>
 // One script run as a console: what started it, its log lines, the error and
 // stack it ended with and what it returned
-import { components, filters } from '@planetcrust/human-vue'
+import { components, filters, plainKeys } from '@planetcrust/human-vue'
 import ScriptRunStatusPill from './ScriptRunStatusPill.vue'
 
 const { CTypeChip, CValueUnset } = components

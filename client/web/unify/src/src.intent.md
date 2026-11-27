@@ -23,6 +23,7 @@ chrome (topbar, per-section sidebar, global overlays) around the active section.
 - `router/`, `plugins/`, `utils/`, `sections/`, `reminders/` — own intent doc each
 - `ui-ratchet.test.js` — the UI ratchet (lib/vue `test/ratchet.ts`, `test/uiRules.ts`) over the webapp; today's offences are in `ui-ratchet.allow.json`, which may only shrink
 - `brand-name.test.js` — every tracked file names the product @Human, and every webapp message compiles in vue-i18n (`{'@'}` for a literal @); its exceptions are `dev/mcp/tools/brand-name.json`, shared with `dev_commit_create`
+- `plain-keys.test.js` — no template prints a resource or trigger key as stored (it goes through `plainKeys`), and no `locale/en` message holds the `corteza` prefix
 
 ## When changing this
 

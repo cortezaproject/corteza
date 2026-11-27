@@ -839,9 +839,9 @@ data-sources:
           label: Data source parameters
           placeholder: "postgres://user:pass{'@'}host:port/dbname"
         type:
-          description: Type of the data source and parameter, e.g. corteza::dal:connection:dsn
+          description: Type of the data source and parameter, e.g. dal:connection:dsn
           label: Data source and parameter type
-          placeholder: corteza::dal:connection:dsn
+          placeholder: dal:connection:dsn
       no-access-warning: No permissions to manage data access layer configuration and data source parameters for this data source
       title: Data access layer configuration and data source parameters
     delete: Delete

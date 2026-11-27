@@ -83,7 +83,7 @@
                 {{ data.eventType || '—' }}
               </span>
               <span v-if="data.resourceType" class="font-mono text-caption">
-                {{ data.resourceType }}
+                {{ plainKeys(data.resourceType) }}
               </span>
             </div>
           </template>
@@ -174,7 +174,7 @@
 import { useActors } from '@/sections/admin/components/Dashboard/useActors'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { components, filters, useResourceList } from '@planetcrust/human-vue'
+import { components, filters, plainKeys, useResourceList } from '@planetcrust/human-vue'
 import {
   RUN_KINDS,
   RUN_STATUSES,

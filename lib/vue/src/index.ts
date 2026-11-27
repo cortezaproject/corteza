@@ -136,7 +136,7 @@ export { appIconFallback, appTile, hasOwnAppLogo, resolveAppLogoUrl } from './ut
 export { renderIcon } from './utils/iconImage'
 export { isAppUrlLocal, resolveAppUrl } from './utils/appUrl'
 export { CONCERN_HUES, HUES, HUE_NAMES, hue, isHue, tile } from './utils/hues'
-export { RESOURCE_KINDS, openTint, resourceKind } from './utils/resourceKinds'
+export { RESOURCE_KINDS, openTint, plainKeys, resourceKind } from './utils/resourceKinds'
 export type { ResourceKind, ResourceKindType } from './utils/resourceKinds'
 export { PAGE_BLOCKS, pageBlock } from './utils/pageBlocks'
 export type { PageBlock, PageBlockKind } from './utils/pageBlocks'

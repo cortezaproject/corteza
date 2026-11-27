@@ -1,6 +1,8 @@
 // Authoritative vocabularies for ActionLog filter selects.
 // Values mirror server enums; labels are human-friendly.
 
+import { plainKeys } from '@planetcrust/human-vue'
+
 const RESOURCE_LABELS = {
   'corteza::automation': 'Automation',
   'corteza::automation:ng-automation': 'TAQ',
@@ -82,7 +84,7 @@ export function resourceLabel(value) {
       return rest && rest !== '*' ? `${label} (${rest})` : label
     }
   }
-  return value
+  return plainKeys(value)
 }
 
 const ACTION_LABELS = {
@@ -265,7 +267,7 @@ export function resourceType(value) {
 // `Record (1/2/3)`. Use where the ID is shown separately (or not at all).
 export function resourceTypeLabel(value) {
   const type = resourceType(value)
-  return lookupLabel(type) || type
+  return lookupLabel(type) || plainKeys(type)
 }
 
 // resourceID returns the last path segment of a resource — usually the ID of the

@@ -207,7 +207,7 @@
             >
               <InputText
                 id="dalType"
-                v-model="dataSource.config.dal.type"
+                v-model="dalType"
                 :placeholder="$t('system.data-sources.editor.dal.form.type.placeholder')"
                 :disabled="!canEdit"
               />
@@ -276,7 +276,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
-import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { components, plainKeys, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import { kebabCase } from 'lodash-es'
 
 const {
@@ -312,6 +312,16 @@ const { capture, markSaved } = useDraftGuard({
   extra: () => rawDalParams.value,
 })
 const rawDalParams = ref('{}')
+
+// The connection type as typed and shown, without the prefix its stored key
+// carries.
+const dalType = computed({
+  get: () => plainKeys(dataSource.value?.config?.dal?.type),
+  set: v => {
+    const type = plainKeys(v).trim()
+    dataSource.value.config.dal.type = type ? `corteza::${type}` : ''
+  },
+})
 
 const propertyKeys = [
   'dataAtRestEncryption',

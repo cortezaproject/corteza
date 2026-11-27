@@ -178,7 +178,7 @@
 </template>
 
 <script setup>
-import { components, resourceKind } from '@planetcrust/human-vue'
+import { components, plainKeys, resourceKind } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventWords } from '../../composables/useEventWords'
@@ -238,6 +238,8 @@ const projectName = id =>
 const calls = computed(() =>
   (session.value?.calls || []).map(c => ({
     ...c,
+    args: plainKeys(c.args),
+    result: plainKeys(c.result),
     time: formatClock(c.at, locale.value).slice(0, 5),
     kind: callKind(c.outcome),
     where: props.org ? projectName(c.projectID) : '',

@@ -70,7 +70,7 @@
               <span class="text-xs text-muted-color">
                 {{ $t('automation.sessions.editor.info.resourceType') }}
               </span>
-              <span class="font-mono text-sm">{{ session.resourceType }}</span>
+              <span class="font-mono text-sm">{{ plainKeys(session.resourceType) }}</span>
             </div>
           </CFormSection>
         </CEditorSection>
@@ -119,7 +119,7 @@
 import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { components, filters } from '@planetcrust/human-vue'
+import { components, filters, plainKeys } from '@planetcrust/human-vue'
 
 const { locFullDateTime } = filters
 const { CUserAvatar, CEditorSection, CEditorSections, CLoadingState, CPill, CViewContainer } =

@@ -87,7 +87,7 @@
               <span class="text-xs text-muted-color">
                 {{ $t('automation.sessions.taqRun.info.resourceType') }}
               </span>
-              <span class="font-mono text-sm">{{ run.resourceType }}</span>
+              <span class="font-mono text-sm">{{ plainKeys(run.resourceType) }}</span>
             </div>
           </CFormSection>
         </CEditorSection>
@@ -174,7 +174,7 @@ import { useActors } from '@/sections/admin/components/Dashboard/useActors'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { components, filters } from '@planetcrust/human-vue'
+import { components, filters, plainKeys } from '@planetcrust/human-vue'
 import { automationLabel, automationRoute, runDuration, runRoute } from './runs'
 import RunStatusPill from './RunStatusPill.vue'
 

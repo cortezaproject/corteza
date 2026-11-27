@@ -22,7 +22,9 @@
         <p v-if="entry.error" class="whitespace-normal break-words text-red-500 mt-1">
           {{ entry.error }}
         </p>
-        <p class="text-muted-color font-mono text-xs mt-1 break-all">{{ entry.resource }}</p>
+        <p class="text-muted-color font-mono text-xs mt-1 break-all">
+          {{ plainKeys(entry.resource) }}
+        </p>
 
         <template v-if="changes.length">
           <p class="font-semibold mt-4 mb-2">{{ $t('system.actionlog.list.details.changes') }}</p>
@@ -76,7 +78,7 @@
       <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-0.5 font-mono text-xs">
         <template v-for="[key, val] in meta" :key="key">
           <dt class="text-muted-color whitespace-nowrap">{{ key }}</dt>
-          <dd class="whitespace-normal break-all">{{ val }}</dd>
+          <dd class="whitespace-normal break-all">{{ plainKeys(val) }}</dd>
         </template>
       </dl>
     </CPanel>
@@ -85,7 +87,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { components, filters } from '@planetcrust/human-vue'
+import { components, filters, plainKeys } from '@planetcrust/human-vue'
 import { pillTone } from '@/sections/admin/components/pillTone'
 import { deltaLines } from '@/sections/project/config/changelog'
 import { SEVERITY_MAP, actionLabel, originLabel, resourceTypeLabel } from './vocab'
@@ -199,7 +201,7 @@ const where = computed(() => {
 
 const changes = computed(() => deltaLines(props.entry))
 
-const oldState = computed(() => JSON.stringify(props.entry.oldState, null, 2))
+const oldState = computed(() => plainKeys(JSON.stringify(props.entry.oldState, null, 2)))
 
 const meta = computed(() =>
   Object.entries(props.entry.meta || {}).filter(([k]) => !SHOWN_META.includes(k)),
