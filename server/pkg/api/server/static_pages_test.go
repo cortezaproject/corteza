@@ -35,7 +35,7 @@ func TestStaticPagesStatus(t *testing.T) {
 		require.Contains(t, page, `src="/assets/brand/logo"`, "the logo follows the theme")
 		require.Contains(t, page, `href="/assets/brand/theme.css"`, "the primary colour follows the theme")
 		require.Contains(t, page, `href="/auth/assets/public/style.css"`, "the look is the sign-in pages' own")
-		require.Contains(t, page, `/assets/release-background.png`, "the photo behind the card is the sign-in pages' own")
+		require.Contains(t, page, `/assets/release-background.webp`, "the photo behind the card is the sign-in pages' own")
 	}
 }
 

@@ -56,7 +56,7 @@ func (app *HumanApp) mountHttpRoutes(r chi.Router) {
 		)
 
 		mountBrandAssets(r, url, func() *systemTypes.AppSettings { return systemService.CurrentSettings })
-		r.Handle(url+"/*", http.StripPrefix(url+"/", http.FileServer(http.FS(files))))
+		r.Handle(url+"/*", assets.Cached(http.StripPrefix(url+"/", http.FileServer(http.FS(files))), aPath != ""))
 
 		if aPath != "" {
 			app.Log.Info("custom web assets mounted", zap.String("url", url), zap.String("path", aPath))

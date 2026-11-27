@@ -10,7 +10,10 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="icon" id="favicon" href="{{ default (print links.Assets "/icon.svg") .brandIcon }}">
 
-	<link href="{{ links.AuthAssets }}/fonts.css" rel="stylesheet">
+	{{- range list "Regular" "Medium" "SemiBold" }}
+	<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ links.AuthAssets }}/fonts/poppins/Poppins-{{ . }}.woff2">
+	{{- end }}
+	<link href="{{ links.AuthAssets }}/fonts.css?{{ buildtime }}" rel="stylesheet">
 	<link href="/custom.css" rel="stylesheet">
 	<link href="{{ links.AuthAssets }}/style.css?{{ buildtime }}" rel="stylesheet">
 

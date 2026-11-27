@@ -453,7 +453,7 @@ func (h *AuthHandlers) enrichTmplData(req *request.AuthReq) interface{} {
 func (h *AuthHandlers) bgStylesData() string {
 	ui := h.Settings.BackgroundUI
 	if ui.BackgroundImageSrcUrl == "" {
-		return fmt.Sprintf("background: url(%s/release-background.png) no-repeat top; %s", GetLinks().Assets, ui.Styles)
+		return fmt.Sprintf("background: #f3f1f0 url(%s/release-background.webp) no-repeat top; %s", GetLinks().Assets, ui.Styles)
 	}
 
 	return fmt.Sprintf("background: url('%s') no-repeat top; %s", ui.BackgroundImageSrcUrl, ui.Styles)

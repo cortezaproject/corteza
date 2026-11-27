@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Masterminds/sprig"
+	"github.com/crusttech/human/server/assets"
 	"github.com/crusttech/human/server/auth/external"
 	"github.com/crusttech/human/server/auth/handlers"
 	"github.com/crusttech/human/server/auth/oauth2"
@@ -428,7 +429,7 @@ func (svc service) MountHttpRoutes(basePath string, r chi.Router) {
 	}
 
 	// fallback to embedded assets
-	r.Handle(uriRoot+"/*", assetHandler)
+	r.Handle(uriRoot+"/*", assets.Cached(assetHandler, !useEmbedded))
 }
 
 // checks if directory exists & is readable
