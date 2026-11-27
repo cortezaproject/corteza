@@ -57,3 +57,27 @@ func (o HttpServerOpt) GetCorsAllowedOrigins() []string {
 
 	return origins
 }
+
+// WebappFramePolicy is the Content-Security-Policy that says who may show the
+// web application inside a frame; empty when any origin may.
+func (o HttpServerOpt) WebappFramePolicy() string {
+	ancestors := []string{"'self'"}
+
+	for _, origin := range strings.Split(o.WebappFrameAncestors, ",") {
+		origin = strings.TrimRight(strings.TrimSpace(origin), "/")
+
+		switch {
+		case origin == "":
+			continue
+		case origin == "*":
+			return ""
+		case strings.ContainsAny(origin, "; \t'\""):
+			// would end the directive or start another one
+			continue
+		}
+
+		ancestors = append(ancestors, origin)
+	}
+
+	return "frame-ancestors " + strings.Join(ancestors, " ")
+}

@@ -39,6 +39,14 @@ var (
 	baseHrefMatcher = regexp.MustCompile(`<base\s+href="?.+?"?\s*\/?>`)
 )
 
+const (
+	// Where the build puts files named after their content.
+	hashedAssetsDir = "_assets/"
+
+	// A file named after its content never changes under that name.
+	hashedAssetCaching = "public, max-age=31536000, immutable"
+)
+
 func MakeWebappServer(log *zap.Logger, httpSrvOpt options.HttpServerOpt, authOpt options.AuthOpt, discoveryOpt options.DiscoveryOpt, sentryOpt options.SentryOpt) func(r chi.Router) {
 	var (
 		apiBaseUrl          = options.CleanBase(httpSrvOpt.BaseUrl, httpSrvOpt.ApiBaseUrl)
@@ -77,41 +85,57 @@ func MakeWebappServer(log *zap.Logger, httpSrvOpt options.HttpServerOpt, authOpt
 			sentryUrl:           webappSentryUrl,
 			settings:            service.CurrentSettings,
 		})
-		r.Get(webBaseUrl+"p/{key}", servePage(publicHTML))
+		framePolicy := httpSrvOpt.WebappFramePolicy()
+		r.Get(webBaseUrl+"p/{key}", servePage(publicHTML, framePolicy))
 		r.Get(webBaseUrl+"*", serveIndex(httpSrvOpt, rootIndexHTML, fs))
 	}
 }
 
 // servePage answers with one preloaded page, never cached.
-func servePage(page []byte) http.HandlerFunc {
+func servePage(page []byte, framePolicy string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write(page)
+		writePage(w, page, framePolicy)
 	}
+}
+
+// writePage sends an HTML page of the web application: never cached, read as
+// HTML only, and framed only by who the policy names (anyone when it is empty).
+func writePage(w http.ResponseWriter, page []byte, framePolicy string) {
+	h := w.Header()
+	h.Set("Cache-Control", "no-store")
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("X-Content-Type-Options", "nosniff")
+	if framePolicy != "" {
+		h.Set("Content-Security-Policy", framePolicy)
+	}
+
+	_, _ = w.Write(page)
 }
 
 // Serves index.html in case the requested file isn't found (or some other os.Stat error)
 func serveIndex(opt options.HttpServerOpt, indexHTML []byte, serve http.Handler) http.HandlerFunc {
+	framePolicy := opt.WebappFramePolicy()
+
 	return func(w http.ResponseWriter, r *http.Request) {
+		relPath := strings.TrimPrefix(r.URL.Path, opt.BaseUrl)
 
 		requestedFile := path.Join(
 			// could be relative path
 			opt.WebappBaseDir,
-			strings.TrimPrefix(r.URL.Path, opt.BaseUrl),
+			relPath,
 		)
 
 		f, err := os.Stat(requestedFile)
 		// When file does not exist or is a directory, serve app's index
 		if os.IsNotExist(err) || f.IsDir() || strings.HasSuffix(r.URL.String(), "/") {
-			// Make sure index is not cached
-			// In the big scheme of things, this couple of kilobytes does not make any difference
-			// and it's really important that users get fresh index files on each full refresh
-			w.Header().Set("Cache-Control", "no-store")
-			w.WriteHeader(http.StatusOK)
-			_, _ = w.Write(indexHTML)
+			// Index is never cached: users get a fresh one on each full refresh
+			writePage(w, indexHTML, framePolicy)
 			return
 		} else if err == nil {
+			if strings.HasPrefix(strings.TrimPrefix(path.Clean("/"+relPath), "/"), hashedAssetsDir) {
+				w.Header().Set("Cache-Control", hashedAssetCaching)
+			}
+
 			// Serve the file requested
 			serve.ServeHTTP(w, r)
 			return

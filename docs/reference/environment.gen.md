@@ -347,6 +347,20 @@ Webapp base URL is internally prefixed with baseUrl
 
 </div>
 
+### `HTTP_WEBAPP_FRAME_ANCESTORS` {#HTTP_WEBAPP_FRAME_ANCESTORS}
+
+<div class="env-meta">
+
+**Type** `string`
+
+</div>
+
+Comma separated list of origins allowed to show the web application inside a frame of theirs.
+Each origin can contain one wildcard (https://*.example.com).
+The web application's own origin is always allowed and does not need to be listed.
+When empty (default value), only the web application's own origin can frame it.
+Use * to allow any origin.
+
 ## RBAC options
 
 ### `RBAC_ANONYMOUS_ROLES` {#RBAC_ANONYMOUS_ROLES}

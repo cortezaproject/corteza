@@ -48,6 +48,23 @@ Then start it with `docker compose up -d server`.
 | `DISCOVERY_CORTEZA_DOMAIN` | `DISCOVERY_HUMAN_DOMAIN`. The old name is still read when the new one is unset. |
 | `HTTP_WEBAPP_LIST`         | Removed: @Human serves one webapp. The setting is ignored.                      |
 
+### Showing the webapp inside another site
+
+@Human lets only its own address show the webapp inside a frame. If another
+site of yours embeds it (an intranet portal, for example), list that site in
+[`HTTP_WEBAPP_FRAME_ANCESTORS`](/reference/environment#HTTP_WEBAPP_FRAME_ANCESTORS),
+or the frame stays empty:
+
+```yaml
+HTTP_WEBAPP_FRAME_ANCESTORS: https://portal.example.com
+```
+
+### HTTPS
+
+@Human does not send a `Strict-Transport-Security` header. Set it on the
+proxy or load balancer that terminates HTTPS in front of @Human, once every
+address on the domain is served over HTTPS.
+
 ## What happens on first boot
 
 - @Human adds the tables and columns it needs. Nothing is dropped: records,

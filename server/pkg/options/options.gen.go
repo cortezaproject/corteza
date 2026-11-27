@@ -46,6 +46,7 @@ type (
 		WebappBaseDir          string `env:"HTTP_WEBAPP_BASE_DIR"`
 		SslTerminated          bool   `env:"HTTP_SSL_TERMINATED"`
 		CorsAllowedOrigins     string `env:"HTTP_CORS_ALLOWED_ORIGINS"`
+		WebappFrameAncestors   string `env:"HTTP_WEBAPP_FRAME_ANCESTORS"`
 		AssetsPath             string `env:"HTTP_SERVER_ASSETS_PATH"`
 		WebConsoleEnabled      bool   `env:"HTTP_SERVER_WEB_CONSOLE_ENABLED"`
 		WebConsoleUsername     string `env:"HTTP_SERVER_WEB_CONSOLE_USERNAME"`
