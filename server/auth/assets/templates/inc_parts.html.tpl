@@ -15,10 +15,6 @@
 		class="logo"
 		alt="Logo"
 		src="{{ default (print links.Assets "/logo.svg") .brandLogo }}"
-		{{- with .brandLogoDark }}
-		data-light-src="{{ default (print links.Assets "/logo.svg") $.brandLogo }}"
-		data-dark-src="{{ . }}"
-		{{- end }}
 	>
 </a>
 {{ end }}

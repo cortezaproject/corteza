@@ -39,7 +39,8 @@ func parseAuthTemplates(t *testing.T) *template.Template {
 }
 
 // TL;DR: every sign-in page renders in every scenario scenarios.yaml lists
-// for it, as a whole HTML document, and every page has a scenario.
+// for it, as a whole HTML document in the light palette, and every page has a
+// scenario.
 func Test_authTemplatesRenderEveryScenario(t *testing.T) {
 	tpl := parseAuthTemplates(t)
 
@@ -57,6 +58,7 @@ func Test_authTemplatesRenderEveryScenario(t *testing.T) {
 
 			require.NoError(t, tpl.ExecuteTemplate(&out, dt.Template+".html.tpl", scene.Data), name)
 			require.Contains(t, out.String(), "<main", name)
+			require.Contains(t, out.String(), `<html data-color-mode="light"`, "%s: the pages are always light", name)
 			require.True(t, strings.HasSuffix(strings.TrimSpace(out.String()), "</html>"), name)
 		}
 	}

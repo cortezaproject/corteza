@@ -1,6 +1,6 @@
 /* The sign-in and account pages, and the server's own 404 and API pages.
-   Colours follow the console's theme; data-color-mode="light|dark" on <html>
-   picks the palette, and the primary colour comes from the theme settings. */
+   Always the console's light palette; the primary colour comes from the
+   theme settings. */
 
 :root {
   --auth-primary: #e56b5b;
@@ -29,33 +29,6 @@
 
   --auth-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   --auth-font: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-
-[data-color-mode='dark'] {
-  --auth-primary-hover: #e8857a;
-
-  --auth-canvas: #18181b;
-  --auth-card: #27272a;
-  --auth-line: #3f3f46;
-  --auth-field-line: #52525b;
-  --auth-field-bg: #18181b;
-  --auth-field-readonly: #303034;
-  --auth-text: #e4e4e7;
-  --auth-strong: #fafafa;
-  --auth-muted: #a1a1aa;
-  --auth-placeholder: #71717a;
-  --auth-soft: #3f3f46;
-
-  --auth-danger: #f0988c;
-  --auth-danger-line: #7a342c;
-  --auth-danger-soft: #3a2320;
-  --auth-ok: #7fd4b8;
-  --auth-ok-soft: #1d332c;
-  --auth-warn: #f1c56b;
-  --auth-warn-soft: #3a2f17;
-
-  --auth-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  color-scheme: dark;
 }
 
 /* ---- Base ---- */
@@ -864,11 +837,4 @@ select.input {
     height: 2.6667rem;
     padding: 0 0.6667rem;
   }
-}
-
-/* In the dark the picture behind the cards is darkened, so the light logo and
-   links on it stay readable */
-[data-color-mode='dark'] body.has-background {
-  background-color: #3f3f46;
-  background-blend-mode: multiply;
 }

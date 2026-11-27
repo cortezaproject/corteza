@@ -3,7 +3,7 @@
 {{- $dir := .textDirection -}}
 {{- if not $dir }}{{ $dir = ternary "rtl" "ltr" (has (language | splitList "-" | first) $rtl) }}{{ end -}}
 {{- $layout := default "card" .layout -}}
-<html data-color-mode="{{ .theme }}" lang="{{ language }}" dir="{{ $dir }}"{{ if not .textDirection }} data-dir="system"{{ end }}{{ with .brandStyle }} style="{{ . }}"{{ end }}{{ with .brandStyleDark }} data-dark-style="{{ . }}"{{ end }}>
+<html data-color-mode="light" lang="{{ language }}" dir="{{ $dir }}"{{ if not .textDirection }} data-dir="system"{{ end }}{{ with .brandStyle }} style="{{ . }}"{{ end }}>
 
 <head>
 	<meta charset="utf-8">
@@ -16,7 +16,7 @@
 
 	<title>@Human</title>
 	<script>
-		// The system's direction and colour scheme, where the user picked neither
+		// The system's direction, where the user picked none
 		(function () {
 			var html = document.documentElement
 
@@ -28,23 +28,6 @@
 					html.dir = info && info.direction ? info.direction : rtl.indexOf(locale.language) >= 0 ? 'rtl' : 'ltr'
 				} catch (e) {}
 			}
-
-			if (html.dataset.colorMode !== 'system') return
-
-			var light = html.getAttribute('style') || ''
-			var media = window.matchMedia('(prefers-color-scheme: dark)')
-			var apply = function () {
-				var dark = media.matches
-				html.dataset.colorMode = dark ? 'dark' : 'light'
-				html.setAttribute('style', dark && html.dataset.darkStyle ? html.dataset.darkStyle : light)
-				document.querySelectorAll('img[data-dark-src]').forEach(function (img) {
-					img.src = dark ? img.dataset.darkSrc : img.dataset.lightSrc
-				})
-			}
-
-			apply()
-			document.addEventListener('DOMContentLoaded', apply)
-			media.addEventListener('change', apply)
 		})()
 	</script>
 	{{- with .authBg }}
