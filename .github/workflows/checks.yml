@@ -44,6 +44,9 @@ jobs:
       - name: 'Check lib/vue formatting'
         working-directory: lib/vue
         run: pnpm format:check
+      - name: 'Typecheck lib/vue'
+        working-directory: lib/vue
+        run: pnpm typecheck
       - name: 'Test lib/vue'
         working-directory: lib/vue
         run: pnpm test:unit
