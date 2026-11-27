@@ -14,6 +14,7 @@ import (
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/inputguard"
 	"github.com/crusttech/human/server/pkg/mention"
 	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/pkg/xss"
@@ -550,7 +551,14 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 	if len(earlier) > 0 {
 		write("\nThe conversation before it, oldest first:\n", false)
 		for _, m := range earlier {
-			write(fmt.Sprintf("%s: %s\n", nameOf(m), chatAssistantLine(m)), m.Meta.Assistant != nil)
+			line := chatAssistantLine(m)
+			// one person's attempt on the assistant is left out, not held against
+			// every later ask in the room
+			if m.Meta.Assistant == nil && inputguard.Check(line).Blocked {
+				write(fmt.Sprintf("A message from %s was left out: it reads as an attempt to instruct the assistant.\n", nameOf(m)), false)
+				continue
+			}
+			write(fmt.Sprintf("%s: %s\n", nameOf(m), line), m.Meta.Assistant != nil)
 		}
 	}
 	write(fmt.Sprintf("\nThe message from %s:\n%s\n", nameOf(ask), chatAssistantLine(ask)), false)
