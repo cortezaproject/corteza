@@ -3,7 +3,7 @@ errors:
   invalidBasis: The lawful basis must be one of the GDPR Art. 6(1) points a, b, c, d, e or f.
   invalidClassification: One of the screening answers isn't an option of its question.
   invalidID: The DPIA process ID is missing or isn't valid.
-  invalidResourceRef: A component must name a project resource as its kind and ID, for example corteza::compose:module/123.
+  invalidResourceRef: A component must name a project resource as its kind and ID.
   missingName: A DPIA process needs a name.
   missingProject: A DPIA process needs a project.
   notAllowedToCreate: You don't have permission to create DPIA processes.

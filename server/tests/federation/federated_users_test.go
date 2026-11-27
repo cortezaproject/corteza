@@ -20,7 +20,7 @@ func TestFederatedUserIDs(t *testing.T) {
 
 	var (
 		ctx       = context.Background()
-		federated = &st.User{ID: id.Next(), Email: fmt.Sprintf("%d@federation.corteza", id.Next()), CreatedAt: time.Now()}
+		federated = &st.User{ID: id.Next(), Email: fmt.Sprintf("%d@federation.human", id.Next()), CreatedAt: time.Now()}
 		// a handle is the user's to change, so it decides nothing
 		person = &st.User{ID: id.Next(), Handle: fmt.Sprintf("federation_%d", id.Next()), Email: "person@example.tld", CreatedAt: time.Now()}
 	)

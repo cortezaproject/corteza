@@ -23,7 +23,7 @@ func TestYamlDecodeRefusesReports(t *testing.T) {
 	for _, key := range []string{"reports", "report", "Reports"} {
 		_, err := decode("templates:\n  t1:\n    meta: {short: T1}\n" + key + ":\n  legacy:\n    meta: {name: Legacy}\n")
 		require.Error(t, err, key)
-		require.Contains(t, err.Error(), "the Corteza Reporter was removed from @Human", key)
+		require.Contains(t, err.Error(), "reports were removed from @Human", key)
 		require.Contains(t, err.Error(), `"`+strings.ToLower(key)+`"`, key)
 	}
 

@@ -10,7 +10,7 @@ import (
 func RemovedKindError(key string) error {
 	switch strings.ToLower(key) {
 	case "report", "reports":
-		return fmt.Errorf("%q is not supported: the Corteza Reporter was removed from @Human, so reports cannot be imported; remove the %q key from the file", key, key)
+		return fmt.Errorf("%q is not supported: reports were removed from @Human and cannot be imported; remove the %q key from the file", key, key)
 	}
 	return nil
 }

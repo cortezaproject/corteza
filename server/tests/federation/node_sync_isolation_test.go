@@ -29,7 +29,7 @@ func TestNodeSyncIsolation(t *testing.T) {
 			n := &types.Node{ID: id.Next(), SharedNodeID: sharedNodeID, Name: "node", BaseURL: "https://example.tld/federation", Status: types.NodeStatusPaired, CreatedAt: time.Now()}
 			h.noError(store.CreateFederationNode(ctx, service.DefaultStore, n))
 
-			u := &st.User{ID: id.Next(), Handle: fmt.Sprintf("federation_%d", n.ID), Email: fmt.Sprintf("%d@federation.corteza", n.ID), CreatedAt: time.Now()}
+			u := &st.User{ID: id.Next(), Handle: fmt.Sprintf("federation_%d", n.ID), Email: fmt.Sprintf("%d@federation.human", n.ID), CreatedAt: time.Now()}
 			h.noError(store.CreateUser(ctx, service.DefaultStore, u))
 			u.SetRoles(h.roleID)
 			return n, u

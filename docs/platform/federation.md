@@ -57,7 +57,7 @@ different address, correct the node's **Base URL** on the second server before
 choosing **Pair**.
 
 Pairing creates a user on each server that the other server acts as: its email
-is `<nodeID>@federation.corteza`, and it is a member of the **Federation**
+is `<nodeID>@federation.human`, and it is a member of the **Federation**
 role. Everything a peer reads from this server, it reads as that user.
 
 ## Sharing a module

@@ -783,7 +783,7 @@ func (set *ExternalAuthProviderSet) DecodeKV(kv SettingsKV, prefix string) (err 
 				p.Label = "LinkedIn"
 			case "corteza-iam", "corteza", "corteza-one":
 				// Some legacy provider naming
-				p.Label = "Corteza IAM"
+				p.Label = "Single sign-on"
 			case "crust-iam", "crust", "crust-unify":
 				// Some legacy provider naming
 				p.Label = "Crust IAM"

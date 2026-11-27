@@ -12,5 +12,5 @@ import (
 func TestDocumentRefusesReports(t *testing.T) {
 	err := yaml.NewDecoder(strings.NewReader("reports:\n  legacy:\n    meta: {name: Legacy}\n")).Decode(&Document{})
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "the Corteza Reporter was removed from @Human")
+	require.Contains(t, err.Error(), "reports were removed from @Human")
 }

@@ -540,7 +540,7 @@ func (svc node) FindBySharedNodeID(ctx context.Context, sharedNodeID uint64) (*t
 
 const (
 	federatedUserHandlePrefix = "federation_"
-	federatedUserEmailSuffix  = "@federation.corteza"
+	federatedUserEmailSuffix  = "@federation.human"
 )
 
 // FederatedUserIDs lists the users that federation acts as on this server,
