@@ -101,3 +101,41 @@ export function boundsRing(v: unknown): LatLng[] | null {
     [swLat, neLng],
   ]
 }
+
+/**
+ * The outline around a set of lat-lngs (their convex hull), as a ring with no
+ * repeated closing point. Duplicates and invalid points are dropped; fewer than
+ * three distinct points have no outline and come back as they are.
+ */
+export function outline(points: unknown[]): LatLng[] {
+  const seen = new Set<string>()
+  const pts: LatLng[] = []
+  for (const p of points) {
+    const ll = parseLatLng(p)
+    if (!ll) continue
+    const key = `${ll[0]},${ll[1]}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    pts.push(ll)
+  }
+  if (pts.length < 3) return pts
+
+  // Andrew's monotone chain, with longitude as x and latitude as y.
+  pts.sort((a, b) => a[1] - b[1] || a[0] - b[0])
+  const cross = (o: LatLng, a: LatLng, b: LatLng) =>
+    (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1])
+
+  const lower: LatLng[] = []
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0)
+      lower.pop()
+    lower.push(p)
+  }
+  const upper: LatLng[] = []
+  for (const p of [...pts].reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0)
+      upper.pop()
+    upper.push(p)
+  }
+  return lower.slice(0, -1).concat(upper.slice(0, -1))
+}

@@ -2,15 +2,19 @@
   <div ref="rootRef" class="c-map relative">
     <!-- Geo Search -->
     <div v-if="!hideGeoSearch" class="geo-search-container">
-      <InputText
-        v-model="geoSearchQuery"
-        :placeholder="$t('field.kind.geometry.geosearchInputPlaceholder')"
-        class="w-full"
-        autocomplete="off"
-        name="c-map-geosearch"
-        spellcheck="false"
-        @input="onGeoSearch"
-      />
+      <IconField>
+        <InputIcon class="pi pi-search" />
+        <InputText
+          v-model="geoSearchQuery"
+          :placeholder="$t('field.kind.geometry.geosearchInputPlaceholder')"
+          :aria-label="$t('field.kind.geometry.geosearchInputPlaceholder')"
+          class="w-full"
+          autocomplete="off"
+          name="c-map-geosearch"
+          spellcheck="false"
+          @input="onGeoSearch"
+        />
+      </IconField>
       <div v-if="geoSearchResults.length" class="geo-search-results">
         <div
           v-for="(result, idx) in geoSearchResults"
@@ -29,38 +33,77 @@
          what we emitted cannot start a pan/emit loop. -->
     <div ref="mapEl" class="c-map-canvas w-full h-full" />
 
-    <!-- Floating map controls (zoom + current location) -->
+    <!-- Map controls, bottom right: the location button above the zoom pair. -->
     <div class="map-controls">
-      <div class="map-controls-group">
-        <Button
-          v-tooltip.left="$t('field.kind.geometry.tooltip.zoomIn')"
-          icon="pi pi-plus"
-          severity="secondary"
-          size="small"
-          :disabled="!canZoomIn"
-          aria-label="Zoom in"
-          @click="onZoomIn"
-        />
-        <Button
-          v-tooltip.left="$t('field.kind.geometry.tooltip.zoomOut')"
-          icon="pi pi-minus"
-          severity="secondary"
-          size="small"
-          :disabled="!canZoomOut"
-          aria-label="Zoom out"
-          @click="onZoomOut"
-        />
-      </div>
-
-      <Button
+      <button
         v-if="!hideCurrentLocationButton"
         v-tooltip.left="$t('field.kind.geometry.tooltip.goToCurrentLocation')"
-        icon="pi pi-map-marker"
-        severity="secondary"
-        size="small"
-        aria-label="Go to current location"
+        type="button"
+        class="c-map-control c-map-locate"
+        :class="{ 'c-map-locate-active': locationShown }"
+        :disabled="locating"
+        :aria-busy="locating"
+        :aria-label="$t('field.kind.geometry.tooltip.goToCurrentLocation')"
         @click="goToCurrentLocation"
-      />
+      >
+        <i v-if="locating" class="pi pi-spinner pi-spin c-map-control-spinner" aria-hidden="true" />
+        <!-- The "my location" crosshair: a ring with a centre dot and four ticks. -->
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          class="c-map-control-icon c-map-locate-icon"
+        >
+          <path
+            fill="currentColor"
+            d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
+          />
+        </svg>
+      </button>
+
+      <div class="c-map-zoom">
+        <button
+          v-tooltip.left="$t('field.kind.geometry.tooltip.zoomIn')"
+          type="button"
+          class="c-map-control c-map-zoom-in"
+          :disabled="!canZoomIn"
+          :aria-label="$t('field.kind.geometry.tooltip.zoomIn')"
+          @click="onZoomIn"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="c-map-control-icon">
+            <path
+              d="M12 5v14M5 12h14"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              fill="none"
+            />
+          </svg>
+        </button>
+        <span class="c-map-zoom-divider" aria-hidden="true" />
+        <button
+          v-tooltip.left="$t('field.kind.geometry.tooltip.zoomOut')"
+          type="button"
+          class="c-map-control c-map-zoom-out"
+          :disabled="!canZoomOut"
+          :aria-label="$t('field.kind.geometry.tooltip.zoomOut')"
+          @click="onZoomOut"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="c-map-control-icon">
+            <path
+              d="M5 12h14"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              fill="none"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div v-if="locationError" class="c-map-location-message" role="status">
+      {{ locationError }}
     </div>
   </div>
 </template>
@@ -80,8 +123,12 @@ const { t: $t } = useI18n()
 const props = defineProps({
   center: { type: Array, default: () => [30, 30] },
   zoom: { type: Number, default: 3 },
+  // {value, title?, color?, shape?}: shape is pin, circle, square, triangle or star.
   markers: { type: Array, default: () => [] },
+  // {latLngs, color?, fillColor?, fillOpacity?, weight?, dashArray?, title?, interactive?}
   polygons: { type: Array, default: () => [] },
+  // {latLngs, color?, weight?, dashArray?, title?}: an open line through its points.
+  lines: { type: Array, default: () => [] },
   hideGeoSearch: { type: Boolean, default: false },
   hideCurrentLocationButton: { type: Boolean, default: false },
   minZoom: { type: Number, default: 0 },
@@ -110,7 +157,14 @@ const leafletMap = shallowRef(null)
 
 // Persistent layer that holds whatever markers/polygons CMap is responsible for
 let renderLayer = null
+// The viewer's own position, kept apart so redrawing the markers leaves it be.
+let locationLayer = null
 let resizeObserver = null
+
+const locating = ref(false)
+const locationShown = ref(false)
+const locationError = ref('')
+let locationErrorTimer = null
 
 // Last view we told the parent about. Also seeded before a prop-driven move, so
 // the moveend that move causes is recognised as our own doing.
@@ -151,6 +205,13 @@ const validPolygons = computed(() =>
     .filter(p => p.latLngs.length >= 3),
 )
 
+const validLines = computed(() =>
+  (props.lines || [])
+    .filter(l => Array.isArray(l?.latLngs))
+    .map(l => ({ ...l, latLngs: l.latLngs.filter(pt => parseLatLng(pt) !== null) }))
+    .filter(l => l.latLngs.length >= 2),
+)
+
 function initMap() {
   if (!mapEl.value || leafletMap.value) return
 
@@ -170,6 +231,9 @@ function initMap() {
   }).addTo(map)
 
   renderLayer = L.layerGroup().addTo(map)
+  // The viewer's dot sits above every marker and below the tooltips.
+  map.createPane(LOCATION_PANE).style.zIndex = '640'
+  locationLayer = L.layerGroup().addTo(map)
 
   map.on('click', handleMapClick)
   map.on('moveend zoomend', handleViewChange)
@@ -362,6 +426,60 @@ function teardropIcon(color, count) {
   })
 }
 
+const MARKER_SHAPES = ['pin', 'circle', 'square', 'triangle', 'star']
+
+// The outline of each shape on a 22×22 grid, centred on the point, and where its
+// white centre dot sits (a triangle's centre is below the middle).
+const SHAPE_OUTLINES = {
+  circle: { svg: '<circle cx="11" cy="11" r="9.5" />', dot: [11, 11] },
+  square: { svg: '<rect x="2" y="2" width="18" height="18" rx="2.5" />', dot: [11, 11] },
+  triangle: { svg: '<path d="M11 1.5 L20.5 19.5 L1.5 19.5 Z" />', dot: [11, 13.5] },
+  star: { svg: `<path d="${starPath(11, 11.5, 11, 5.6)}" />`, dot: [11, 11.8] },
+}
+
+function starPath(cx, cy, outer, inner) {
+  const pts = []
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? inner : outer
+    const a = -Math.PI / 2 + (i * Math.PI) / 5
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`)
+  }
+  return `M${pts.join(' L')} Z`
+}
+
+function markerShape(shape) {
+  return MARKER_SHAPES.includes(shape) ? shape : 'pin'
+}
+
+/**
+ * A marker drawn as `shape` in `color`, with a count badge for markers sharing
+ * one spot. A pin stands on its point; every other shape is centred on it.
+ */
+function markerIcon(shape, color, count) {
+  const kind = markerShape(shape)
+  if (kind === 'pin') return teardropIcon(color, count)
+
+  const fill = safeColor(color, DEFAULT_PIN_COLOR)
+  const { svg, dot } = SHAPE_OUTLINES[kind]
+  const badge = count
+    ? `<circle cx="20" cy="2" r="8.5" fill="#ffffff" stroke="${fill}" stroke-width="2" />
+       <text x="20" y="5.5" text-anchor="middle" font-size="${count > 99 ? 7.5 : 9.5}" font-weight="600" fill="#1f2328">${Number(count)}</text>`
+    : ''
+  const html = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+      <g fill="${fill}" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round">${svg}</g>
+      <circle cx="${dot[0]}" cy="${dot[1]}" r="3" fill="#ffffff" />
+      ${badge}
+    </svg>`
+  return L.divIcon({
+    html,
+    className: `c-map-pin c-map-shape c-map-shape-${kind}${count ? ' c-map-stack' : ''}`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+    tooltipAnchor: [10, -4],
+  })
+}
+
 function clusterCircleIcon(color, count) {
   const size = count < 10 ? 34 : count < 100 ? 40 : 46
   const fill = safeColor(color, DEFAULT_PIN_COLOR)
@@ -384,7 +502,10 @@ function clusterIcon(cluster) {
   const colors = new Set(children.map(m => m.options.pinColor || DEFAULT_PIN_COLOR))
   const color = colors.size === 1 ? [...colors][0] : mixedColor
   const count = cluster.getChildCount()
-  return isSameSpot(children) ? teardropIcon(color, count) : clusterCircleIcon(color, count)
+  if (!isSameSpot(children)) return clusterCircleIcon(color, count)
+  // Markers of one shape keep it with their count; mixed shapes fall back to a pin.
+  const shapes = new Set(children.map(m => markerShape(m.options.pinShape)))
+  return markerIcon(shapes.size === 1 ? [...shapes][0] : 'pin', color, count)
 }
 
 // The cluster fanned out right now; its count tooltip would sit over its own ring.
@@ -433,11 +554,12 @@ function renderMarkers() {
   const layers = []
   validMarkers.value.forEach((marker, index) => {
     const latLng = marker.value
-    // While clustering, a marker with no colour takes the one its clusters
-    // fall back to, so a lone pin and its group match.
-    const color = marker.color || (props.cluster ? DEFAULT_PIN_COLOR : null)
+    const shape = markerShape(marker.shape)
+    // While clustering, or drawn as a shape, a marker with no colour takes the
+    // one its clusters fall back to, so a lone marker and its group match.
+    const color = marker.color || (props.cluster || shape !== 'pin' ? DEFAULT_PIN_COLOR : null)
     const layer = color
-      ? L.marker(latLng, { icon: teardropIcon(color), pinColor: color })
+      ? L.marker(latLng, { icon: markerIcon(shape, color), pinColor: color, pinShape: shape })
       : L.marker(latLng)
     if (marker.title) {
       // A text node: leaflet sets a string tooltip as innerHTML, and titles are record values.
@@ -459,27 +581,56 @@ function renderMarkers() {
   }
 }
 
+// A shape's label shows on hover: a polygon's at its centre, a line's halfway
+// along it, which is where leaflet opens a path's tooltip.
+function labelShape(layer, title) {
+  if (title) layer.bindTooltip(document.createTextNode(String(title)))
+  return layer
+}
+
 function renderPolygons() {
   if (!renderLayer) return
   validPolygons.value.forEach(polygon => {
-    L.polygon(polygon.latLngs, {
-      color: polygon.color || '#E56B5B',
-      weight: polygon.weight ?? 3,
-      dashArray: polygon.dashArray || undefined,
-      fillOpacity: polygon.fillOpacity ?? 0.2,
-      interactive: polygon.interactive ?? true,
-    }).addTo(renderLayer)
+    const color = safeColor(polygon.color, DEFAULT_PIN_COLOR)
+    labelShape(
+      L.polygon(polygon.latLngs, {
+        color,
+        fillColor: polygon.fillColor ? safeColor(polygon.fillColor, color) : color,
+        weight: polygon.weight ?? 3,
+        dashArray: polygon.dashArray || undefined,
+        fillOpacity: polygon.fillOpacity ?? 0.2,
+        interactive: polygon.interactive ?? true,
+      }),
+      polygon.title,
+    ).addTo(renderLayer)
+  })
+}
+
+function renderLines() {
+  if (!renderLayer) return
+  validLines.value.forEach(line => {
+    labelShape(
+      L.polyline(line.latLngs, {
+        color: safeColor(line.color, DEFAULT_PIN_COLOR),
+        weight: line.weight ?? 3,
+        dashArray: line.dashArray || undefined,
+        interactive: !!line.title,
+      }),
+      line.title,
+    ).addTo(renderLayer)
   })
 }
 
 function renderAll() {
   clearRenderLayer()
-  renderMarkers()
   renderPolygons()
+  renderLines()
+  renderMarkers()
 }
 
 watch(validMarkers, renderAll, { deep: true })
 watch(validPolygons, renderAll, { deep: true })
+watch(validLines, renderAll, { deep: true })
 
 function onGeoSearch() {
   if (searchTimeout) clearTimeout(searchTimeout)
@@ -514,18 +665,85 @@ function placeGeoSearchResult(result) {
   emit('map-click', { latlng: { lat: result.lat, lng: result.lng } })
 }
 
-function goToCurrentLocation() {
-  if (!navigator.geolocation) return
+// How close the map comes in on the viewer's position, unless the reading is too
+// rough to show at that zoom.
+const LOCATE_ZOOM = 15
+const LOCATION_COLOR = '#1a73e8'
+const LOCATION_PANE = 'cMapLocation'
+const LOCATION_ERROR_MS = 8000
 
+function showLocationError(reason) {
+  if (locationErrorTimer) clearTimeout(locationErrorTimer)
+  locationError.value = $t(`field.kind.geometry.location.${reason}`)
+  locationErrorTimer = setTimeout(() => {
+    locationError.value = ''
+    locationErrorTimer = null
+  }, LOCATION_ERROR_MS)
+}
+
+/** Draws the viewer's position: a blue dot, and a pale circle as wide as the reading's accuracy. */
+function showLocation({ latitude, longitude, accuracy }) {
+  const map = leafletMap.value
+  if (!map || !locationLayer) return
+  const latLng = [latitude, longitude]
+
+  locationLayer.clearLayers()
+  if (accuracy > 0) {
+    L.circle(latLng, {
+      radius: accuracy,
+      color: LOCATION_COLOR,
+      weight: 1,
+      opacity: 0.35,
+      fillColor: LOCATION_COLOR,
+      fillOpacity: 0.12,
+      interactive: false,
+      className: 'c-map-you-accuracy',
+    }).addTo(locationLayer)
+  }
+  L.marker(latLng, {
+    icon: L.divIcon({
+      className: 'c-map-you',
+      html: '<span></span>',
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+    }),
+    keyboard: false,
+    pane: LOCATION_PANE,
+  })
+    .bindTooltip(document.createTextNode($t('field.kind.geometry.location.youAreHere')))
+    .addTo(locationLayer)
+  locationShown.value = true
+
+  const near = Math.max(map.getZoom(), LOCATE_ZOOM)
+  const fits = accuracy > 0 ? map.getBoundsZoom(L.latLng(latLng).toBounds(accuracy * 2)) : near
+  map.flyTo(latLng, Math.min(near, fits, map.getMaxZoom()))
+}
+
+function goToCurrentLocation() {
+  if (locationErrorTimer) clearTimeout(locationErrorTimer)
+  locationError.value = ''
+  if (!navigator.geolocation) {
+    showLocationError('unsupported')
+    return
+  }
+
+  locating.value = true
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
-      const map = leafletMap.value
-      if (map) map.flyTo([coords.latitude, coords.longitude], 15)
+      locating.value = false
+      showLocation(coords)
       emit('location-found', { latlng: { lat: coords.latitude, lng: coords.longitude } })
     },
-    () => {
-      // Geolocation error — silent fail
+    err => {
+      locating.value = false
+      if (err?.code === 1) {
+        // Browsers refuse every request from a page that is not served over HTTPS.
+        showLocationError(window.isSecureContext === false ? 'insecure' : 'denied')
+      } else {
+        showLocationError(err?.code === 3 ? 'timeout' : 'unavailable')
+      }
     },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
   )
 }
 
@@ -560,6 +778,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (searchTimeout) clearTimeout(searchTimeout)
+  if (locationErrorTimer) clearTimeout(locationErrorTimer)
   if (resizeObserver) {
     resizeObserver.disconnect()
     resizeObserver = null
@@ -571,6 +790,7 @@ onBeforeUnmount(() => {
   }
   leafletMap.value = null
   renderLayer = null
+  locationLayer = null
 })
 
 watch(
@@ -658,23 +878,83 @@ watch(effectiveMaxBounds, bounds => {
   background: var(--p-content-hover-background);
 }
 
-/* Floating overlay containing zoom +/- and current-location buttons. The
-   PrimeVue buttons inside use theme tokens so they respect dark mode. */
+/* Map controls in the bottom-right corner, sized and shaped like Google Maps':
+   29px buttons with 8px corners, the zoom pair one box split by a short
+   divider. Theme tokens keep them readable in dark mode. */
 .map-controls {
   position: absolute;
-  top: 10px;
-  inset-inline-end: 10px;
+  bottom: 28px;
+  inset-inline-end: 20px;
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 3px;
   align-items: flex-end;
 }
 
-.map-controls-group {
+.c-map-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--p-content-background, #ffffff);
+  color: var(--p-text-color, #1f1f1f);
+  box-shadow:
+    0 1px 2px 0 rgba(60, 64, 67, 0.3),
+    0 1px 3px 1px rgba(60, 64, 67, 0.15);
+  cursor: pointer;
+}
+.c-map-control:hover:not(:disabled) {
+  background: var(--p-content-hover-background, #f2f2f2);
+}
+.c-map-control:focus-visible {
+  outline: 2px solid var(--p-primary-color, #1a73e8);
+  outline-offset: 2px;
+}
+.c-map-control:disabled {
+  cursor: default;
+}
+.c-map-zoom .c-map-control:disabled .c-map-control-icon {
+  opacity: 0.35;
+}
+
+.c-map-control-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.c-map-control-spinner {
+  font-size: 15px;
+}
+
+.c-map-zoom {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  width: 29px;
+  border-radius: 8px;
+  background: var(--p-content-background, #ffffff);
+  box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.3);
+}
+.c-map-zoom .c-map-control {
+  height: 28px;
+  box-shadow: none;
+}
+.c-map-zoom-in {
+  border-radius: 8px 8px 0 0;
+}
+.c-map-zoom-out {
+  border-radius: 0 0 8px 8px;
+}
+.c-map-zoom-divider {
+  display: block;
+  width: 19px;
+  height: 1px;
+  background: var(--p-content-border-color, #e3e3e3);
 }
 
 /* Colored teardrop pin (divIcon). Leaflet adds a transparent box by default; we
@@ -689,6 +969,46 @@ watch(effectiveMaxBounds, bounds => {
 }
 .c-map-stack svg {
   overflow: visible;
+}
+
+/* The viewer's own position: a blue dot in a white ring, like a phone's map app. */
+.c-map-you {
+  background: transparent;
+  border: 0;
+}
+.c-map-you span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1a73e8;
+  border: 3px solid #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.12),
+    0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* The locate button turns blue while the map shows the viewer's position. */
+.c-map-locate-active .c-map-locate-icon {
+  color: #1a73e8;
+}
+
+/* Why the viewer's position could not be shown, under the map controls. */
+.c-map-location-message {
+  position: absolute;
+  z-index: 1000;
+  bottom: 28px;
+  inset-inline-end: 59px;
+  max-width: min(320px, calc(100% - 79px));
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+  border: 1px solid var(--p-content-border-color);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-size: 0.85rem;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* A cluster of markers that would collide: a circle in the pins' colour with a

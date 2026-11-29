@@ -10,6 +10,7 @@ interface FeedOptions {
 
 interface Feed {
   titleField: string
+  sortField?: string
   options: FeedOptions
 }
 
@@ -21,11 +22,12 @@ export async function RecordFeed(
   options = {},
 ): Promise<any[]> {
   // Params for record fetching
-  const params = {
+  const params: { namespaceID: string; moduleID: string; query: string; sort?: string } = {
     namespaceID: namespace.namespaceID,
     moduleID: module.moduleID,
     query: feed.options.prefilter,
   }
+  if (feed.sortField) params.sort = feed.sortField
 
   return $ComposeAPI.recordList(params, options).then(({ set }) => {
     return (

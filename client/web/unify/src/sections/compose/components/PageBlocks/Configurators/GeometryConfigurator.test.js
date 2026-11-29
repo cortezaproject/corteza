@@ -13,6 +13,12 @@ vi.mock('@planetcrust/human-vue', async () => ({
       template: '<div />',
     },
     CMap: { name: 'CMap', props: ['center'], template: '<div />' },
+    CInputSelect: {
+      name: 'CInputSelect',
+      props: ['modelValue', 'options', 'inputId', 'disabled'],
+      emits: ['update:modelValue'],
+      template: '<div />',
+    },
   },
   mapGeo: await vi.importActual('@planetcrust/human-vue/src/components/map/geo'),
   useModuleStore: () => ({ getByID: () => null }),
@@ -127,5 +133,68 @@ describe('geometry configurator navigation', () => {
     const { blockDraft, wrapper } = mountConfigurator({})
     await toggle(wrapper).vm.$emit('update:modelValue', false)
     expect(blockDraft.value.options.enableRecordPageNavigation).toBe(false)
+  })
+})
+
+describe('GeometryConfigurator shapes and lines', () => {
+  const select = (wrapper, id) =>
+    wrapper.findAllComponents({ name: 'CInputSelect' }).find(c => c.props('inputId') === id)
+
+  it('opens a feed saved with the polygon switch as an outline, without changing it', () => {
+    const { blockDraft, wrapper } = mountConfigurator({
+      feeds: [{ ...feed, displayPolygon: true }],
+    })
+    const before = JSON.stringify(blockDraft.value.options.feeds)
+
+    expect(select(wrapper, 'connect-0').props('modelValue')).toBe('polygon')
+    expect(select(wrapper, 'marker-shape-0').props('modelValue')).toBe('pin')
+    expect(JSON.stringify(blockDraft.value.options.feeds)).toBe(before)
+  })
+
+  it('writes the shape and the polygon switch together', () => {
+    const { blockDraft, wrapper } = mountConfigurator({
+      feeds: [{ ...feed, displayPolygon: true }],
+    })
+
+    select(wrapper, 'connect-0').vm.$emit('update:modelValue', 'line')
+    expect(blockDraft.value.options.feeds[0]).toMatchObject({
+      shape: 'line',
+      displayPolygon: false,
+    })
+
+    select(wrapper, 'connect-0').vm.$emit('update:modelValue', 'polygon')
+    expect(blockDraft.value.options.feeds[0]).toMatchObject({
+      shape: 'polygon',
+      displayPolygon: true,
+    })
+  })
+
+  it('writes the marker shape', () => {
+    const { blockDraft, wrapper } = mountConfigurator({ feeds: [feed] })
+    select(wrapper, 'marker-shape-0').vm.$emit('update:modelValue', 'triangle')
+    expect(blockDraft.value.options.feeds[0].markerShape).toBe('triangle')
+  })
+
+  it('offers the sort field only for a line', async () => {
+    const { wrapper } = mountConfigurator({ feeds: [{ ...feed, shape: 'line', sortField: 'seq' }] })
+    const sortPickers = () =>
+      wrapper
+        .findAllComponents({ name: 'CInputModuleField' })
+        .filter(c => c.props('modelValue') === 'seq')
+    expect(sortPickers()).toHaveLength(1)
+
+    select(wrapper, 'connect-0').vm.$emit('update:modelValue', 'polygon')
+    await wrapper.vm.$nextTick()
+    expect(sortPickers()).toHaveLength(0)
+  })
+
+  it('writes the fill opacity as a fraction', async () => {
+    const { blockDraft, wrapper } = mountConfigurator({ feeds: [{ ...feed, shape: 'polygon' }] })
+    const slider = wrapper
+      .findAllComponents({ name: 'Slider' })
+      .find(c => c.attributes('step') === '5' || c.vm.$attrs.step === 5)
+    expect(slider).toBeTruthy()
+    slider.vm.$emit('update:modelValue', 40)
+    expect(blockDraft.value.options.feeds[0].options.fillOpacity).toBe(0.4)
   })
 })

@@ -182,21 +182,90 @@
             </CFormGroup>
 
             <CFormGroup :label="$t('block.geometry.recordFeed.displayLabel')">
-              <div class="flex flex-wrap gap-x-6 gap-y-2">
+              <div class="grid grid-cols-2 gap-3 items-end">
                 <CCheckbox
                   :model-value="feed.displayMarker !== false"
                   :input-id="`marker-${i}`"
                   :label="$t('block.geometry.displayMarker')"
+                  class="self-center"
                   @update:model-value="updateFeed(i, 'displayMarker', $event)"
                 />
+                <CFormGroup :label="$t('block.geometry.recordFeed.markerShape')">
+                  <CInputSelect
+                    :model-value="feed.markerShape || 'pin'"
+                    :options="markerShapeOptions"
+                    option-label="label"
+                    option-value="value"
+                    :disabled="feed.displayMarker === false"
+                    :input-id="`marker-shape-${i}`"
+                    class="w-full"
+                    @update:model-value="updateFeed(i, 'markerShape', $event)"
+                  />
+                </CFormGroup>
+
+                <CFormGroup
+                  :label="$t('block.geometry.recordFeed.connect')"
+                  :description="$t('block.geometry.recordFeed.connectDescription')"
+                >
+                  <CInputSelect
+                    :model-value="feedShape(feed)"
+                    :options="connectOptions"
+                    option-label="label"
+                    option-value="value"
+                    :input-id="`connect-${i}`"
+                    class="w-full"
+                    @update:model-value="onFeedShape(i, $event)"
+                  />
+                </CFormGroup>
                 <CCheckbox
-                  :model-value="!!feed.displayPolygon"
-                  :input-id="`polygon-${i}`"
-                  :label="$t('block.geometry.displayPolygon')"
-                  @update:model-value="updateFeed(i, 'displayPolygon', $event)"
+                  :model-value="!!feed.dashed"
+                  :input-id="`dashed-${i}`"
+                  :label="$t('block.geometry.recordFeed.dashed')"
+                  :disabled="feedShape(feed) === 'none'"
+                  class="self-center"
+                  @update:model-value="updateFeed(i, 'dashed', $event)"
                 />
               </div>
             </CFormGroup>
+
+            <CFormGroup
+              v-if="feedShape(feed) === 'line' && feed.options?.moduleID"
+              :label="$t('block.geometry.recordFeed.sortField')"
+              :description="$t('block.geometry.recordFeed.sortFieldDescription')"
+            >
+              <CInputModuleField
+                :model-value="feed.sortField || ''"
+                :module-i-d="feed.options?.moduleID"
+                :placeholder="$t('block.geometry.recordFeed.sortFieldPlaceholder')"
+                @update:model-value="updateFeed(i, 'sortField', $event || '')"
+              />
+            </CFormGroup>
+
+            <CFormSection v-if="feedShape(feed) === 'polygon'" :columns="2">
+              <CFormGroup :label="$t('block.geometry.recordFeed.fillColor')">
+                <CInputColorPicker
+                  :model-value="feed.options?.fillColor || feed.options?.color || getPrimaryColor()"
+                  show-text
+                  @update:model-value="updateFeedOption(i, 'fillColor', $event)"
+                />
+              </CFormGroup>
+              <CFormGroup
+                :label="
+                  $t('block.geometry.recordFeed.fillOpacity', {
+                    percent: Math.round(fillOpacity(feed) * 100),
+                  })
+                "
+              >
+                <Slider
+                  :model-value="Math.round(fillOpacity(feed) * 100)"
+                  :min="0"
+                  :max="100"
+                  :step="5"
+                  class="mt-3"
+                  @update:model-value="updateFeedOption(i, 'fillOpacity', $event / 100)"
+                />
+              </CFormGroup>
+            </CFormSection>
           </template>
         </CListDetail>
       </CFormGroup>
@@ -231,6 +300,27 @@ const displayOptions = [
   { value: 'newTab', label: t('block.geometry.displayOption.newTab') },
   { value: 'modal', label: t('block.geometry.displayOption.modal') },
 ]
+
+const markerShapeOptions = ['pin', 'circle', 'square', 'triangle', 'star'].map(value => ({
+  value,
+  label: t(`block.geometry.recordFeed.markerShapes.${value}`),
+}))
+
+const connectOptions = ['none', 'line', 'polygon'].map(value => ({
+  value,
+  label: t(`block.geometry.recordFeed.connectOptions.${value}`),
+}))
+
+// A feed saved before `shape` existed says the same through `displayPolygon`.
+function feedShape(feed) {
+  if (['none', 'line', 'polygon'].includes(feed.shape)) return feed.shape
+  return feed.displayPolygon ? 'polygon' : 'none'
+}
+
+function fillOpacity(feed) {
+  const v = Number(feed.options?.fillOpacity)
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.2
+}
 
 // Default feed colour follows the live theme primary so it doesn't drift
 // from a customized brand colour; the brand hex is kept only as the
@@ -392,10 +482,16 @@ function addFeed() {
       geometryField: '',
       displayMarker: true,
       displayPolygon: false,
+      markerShape: 'pin',
+      shape: 'none',
+      dashed: false,
+      sortField: '',
       options: {
         moduleID: '',
         color: getPrimaryColor(),
         prefilter: '',
+        fillColor: '',
+        fillOpacity: 0.2,
       },
     },
   ])
@@ -408,6 +504,14 @@ function updateFeed(i, key, value) {
   writeFeeds(next)
 }
 
+// The shape and the older polygon switch are written together, so a block read
+// by either stays consistent.
+function onFeedShape(i, shape) {
+  const next = [...feeds.value]
+  next[i] = { ...next[i], shape, displayPolygon: shape === 'polygon' }
+  writeFeeds(next)
+}
+
 // The geometry and title fields name fields of the feed's module
 function onFeedModule(i, moduleID) {
   const feed = feeds.value[i]
@@ -417,6 +521,7 @@ function onFeedModule(i, moduleID) {
     ...feed,
     geometryField: '',
     titleField: '',
+    sortField: '',
     options: { ...(feed.options || {}), moduleID },
   }
   writeFeeds(next)

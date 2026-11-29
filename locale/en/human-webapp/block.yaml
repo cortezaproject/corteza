@@ -613,15 +613,34 @@ geometry:
   recordFeed:
     colorLabel: Marker color
     colorPicker: Choose a color
+    connect: Connect the points
+    connectDescription: Join this feed's points into a line or an outline around them.
+    connectOptions:
+      line: Line through the points
+      none: Do not connect
+      polygon: Outline around the points
+    dashed: Dashed line
     displayLabel: What to draw on the map for each record
     displayMarker: Display marker
     displayPolygon: Display polygon
+    fillColor: Fill color
+    fillOpacity: 'Fill opacity: {percent}%'
     geometryFieldLabel: Location field*
     geometryFieldPlaceholder: Location field
+    markerShape: Marker shape
+    markerShapes:
+      circle: Circle
+      pin: Pin
+      square: Square
+      star: Star
+      triangle: Triangle
     moduleLabel: Module*
     modulePlaceholder: (No module)
     optionLabel: Records
     prefilterLabel: Prefilter sources
+    sortField: Order points by
+    sortFieldDescription: The line joins the points in this field's order, smallest or earliest first.
+    sortFieldPlaceholder: (Order the records were created in)
     titleLabel: Title
     titlePlaceholder: Title
   source:

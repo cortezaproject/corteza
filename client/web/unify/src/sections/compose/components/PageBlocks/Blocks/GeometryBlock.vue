@@ -16,6 +16,7 @@
         :max-bounds="lockedBounds"
         :markers="markers"
         :polygons="polygons"
+        :lines="lines"
         :hide-geo-search="hideGeoSearch"
         cluster
         class="h-full w-full"
@@ -60,6 +61,7 @@ const recordStore = useRecordStore()
 const processing = ref(false)
 const markers = ref([])
 const polygons = ref([])
+const lines = ref([])
 
 const options = computed(() => props.block.options || {})
 const zoomStarting = computed(() => options.value.zoomStarting || 2)
@@ -78,6 +80,9 @@ const mapCenter = computed(() => {
 const lockedBounds = computed(() =>
   options.value.lockBounds ? mapGeo.parseBounds(options.value.bounds) : null,
 )
+
+// The dash pattern of a dashed line or outline: 8 px drawn, 6 px gap.
+const DASH_PATTERN = '8 6'
 
 function parseCoords(raw) {
   if (!raw) return null
@@ -110,6 +115,7 @@ async function loadFeeds() {
   try {
     const outMarkers = []
     const outPolygons = []
+    const outLines = []
     const feeds = options.value.feeds || []
 
     for (const feed of feeds) {
@@ -131,8 +137,10 @@ async function loadFeeds() {
       if (!module) continue
 
       let records = []
+      const feedClone = compose.PageBlockGeometry.makeFeed(feed)
+      // Only a line's points need an order; the server sorts by this field.
+      if (feedClone.shape !== 'line') feedClone.sortField = ''
       try {
-        const feedClone = compose.PageBlockGeometry.makeFeed(feed)
         const prefilter = feedClone.options.prefilter
 
         if (prefilter) {
@@ -166,18 +174,19 @@ async function loadFeeds() {
         continue
       }
 
-      const color = feed.options?.color
+      const color = feedClone.options.color
       const feedPoints = []
 
       for (const r of records) {
         const pts = recordPoints(r, feed, module)
         feedPoints.push(...pts)
 
-        if (feed.displayMarker !== false) {
+        if (feedClone.displayMarker) {
           for (const coords of pts) {
             outMarkers.push({
               value: coords,
               color,
+              shape: feedClone.markerShape,
               title: feed.titleField ? r.values?.[feed.titleField] : undefined,
               recordID: r.recordID,
               moduleID: module.moduleID,
@@ -187,13 +196,31 @@ async function loadFeeds() {
         }
       }
 
-      if (feed.displayPolygon && feedPoints.length >= 3) {
-        outPolygons.push({ latLngs: feedPoints, color })
+      const dashArray = feedClone.dashed ? DASH_PATTERN : undefined
+      const title = module.name || module.handle
+
+      if (feedClone.shape === 'line' && feedPoints.length >= 2) {
+        outLines.push({ latLngs: feedPoints, color, dashArray, title })
+      }
+
+      if (feedClone.shape === 'polygon') {
+        const ring = mapGeo.outline(feedPoints)
+        if (ring.length >= 3) {
+          outPolygons.push({
+            latLngs: ring,
+            color,
+            fillColor: feedClone.options.fillColor || color,
+            fillOpacity: feedClone.options.fillOpacity,
+            dashArray,
+            title,
+          })
+        }
       }
     }
 
     markers.value = outMarkers
     polygons.value = outPolygons
+    lines.value = outLines
   } finally {
     processing.value = false
   }
@@ -261,6 +288,7 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
 onBeforeUnmount(() => {
   markers.value = []
   polygons.value = []
+  lines.value = []
   offRefetch?.()
 })
 </script>

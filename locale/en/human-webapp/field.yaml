@@ -113,6 +113,13 @@ kind:
     initialZoomAndPosition: Set initial map zoom and position
     label: Location
     latitude: Latitude
+    location:
+      denied: Your browser is not sharing your location with this site. Allow location access in the browser's site settings, then try again.
+      insecure: "Your location can only be shown when {'@'}Human is opened over a secure (HTTPS) connection."
+      timeout: Finding your location took too long. Try again.
+      unavailable: Your location could not be found. Check that location services are turned on, then try again.
+      unsupported: This browser cannot share your location.
+      youAreHere: You are here
     lockBounds: Lock bounds
     lockBoundsDescription: Save the area currently shown as the map's bounds, so that people editing this field cannot pan outside it
     longitude: Longitude
@@ -123,7 +130,7 @@ kind:
     tooltip:
       closeTogether: '{count} records close together. Click to show them all.'
       cluster: '{count} records in this area. Click to zoom in.'
-      goToCurrentLocation: Go to current location
+      goToCurrentLocation: Show my location
       openMap: Open map
       sameSpot: '{count} records at this exact spot. Click to show them all.'
       useCurrentLocation: Use current location

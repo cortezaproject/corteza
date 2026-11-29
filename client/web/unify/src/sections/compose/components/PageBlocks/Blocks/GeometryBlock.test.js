@@ -21,13 +21,14 @@ vi.mock('@planetcrust/human-vue', () => ({
   useModuleStore: () => ({ getByID: () => module, findByID: vi.fn() }),
   usePageStore: () => ({ set: pages }),
   useRecordStore: () => ({ setNavigationIDs }),
-  mapGeo: { parseBounds: () => null },
+  // The outline is reversed so a test can tell it was asked for.
+  mapGeo: { parseBounds: () => null, outline: pts => [...pts].reverse() },
   components: {
     // Stands in for the leaflet map: holds the markers it is given and lets a
     // test click one the way a viewer would.
     CMap: {
       name: 'CMap',
-      props: { markers: Array, cluster: Boolean },
+      props: { markers: Array, cluster: Boolean, polygons: Array, lines: Array },
       emits: ['marker-click'],
       template: '<div />',
     },
@@ -186,5 +187,104 @@ describe('GeometryBlock clustering', () => {
     })
     await flushPromises()
     expect(w.findComponent({ name: 'CMap' }).props('cluster')).toBe(true)
+  })
+})
+
+describe('GeometryBlock shapes, lines and outlines', () => {
+  const at = (recordID, lat, lng) => ({
+    recordID,
+    moduleID: '301',
+    values: [
+      { name: 'title', value: `Point ${recordID}` },
+      { name: 'location', value: JSON.stringify({ coordinates: [lat, lng] }) },
+    ],
+  })
+  const records = [at('401', 23.7, 90.3), at('402', 23.8, 90.4), at('403', 23.75, 90.45)]
+
+  async function mountMap(feed) {
+    recordList.mockReset()
+    recordList.mockResolvedValue({ set: records })
+    const w = mount(GeometryBlock, {
+      props: {
+        block: {
+          options: {
+            feeds: [
+              {
+                resource: 'compose:record',
+                geometryField: 'location',
+                titleField: 'title',
+                ...feed,
+                options: { moduleID: '301', color: '#16a34a', ...(feed.options || {}) },
+              },
+            ],
+          },
+        },
+        namespace: { namespaceID: '201' },
+      },
+      global: { stubs: { ProgressSpinner: true }, provide: { $ComposeAPI: { recordList } } },
+    })
+    await flushPromises()
+    return w.findComponent({ name: 'CMap' })
+  }
+
+  it("draws each marker in the feed's shape", async () => {
+    const map = await mountMap({ markerShape: 'star' })
+    expect(map.props('markers').map(m => m.shape)).toEqual(['star', 'star', 'star'])
+  })
+
+  it('draws a line through the points in the order of its sort field, dashed when asked', async () => {
+    const map = await mountMap({ shape: 'line', sortField: 'title', dashed: true })
+    expect(recordList.mock.calls[0][0]).toMatchObject({ sort: 'title' })
+    expect(map.props('lines')).toEqual([
+      {
+        latLngs: [
+          [23.7, 90.3],
+          [23.8, 90.4],
+          [23.75, 90.45],
+        ],
+        color: '#16a34a',
+        dashArray: '8 6',
+        title: module.name || module.handle,
+      },
+    ])
+    expect(map.props('polygons')).toEqual([])
+  })
+
+  it('asks for no order when the feed is not a line', async () => {
+    await mountMap({ shape: 'polygon', sortField: 'title' })
+    expect(recordList.mock.calls[0][0].sort).toBeUndefined()
+  })
+
+  it('draws an outline around the points with its own fill', async () => {
+    const map = await mountMap({
+      shape: 'polygon',
+      options: { fillColor: '#2563eb', fillOpacity: 0.4 },
+    })
+    const [polygon] = map.props('polygons')
+    expect(polygon.latLngs).toEqual([
+      [23.75, 90.45],
+      [23.8, 90.4],
+      [23.7, 90.3],
+    ])
+    expect(polygon).toMatchObject({ color: '#16a34a', fillColor: '#2563eb', fillOpacity: 0.4 })
+    expect(polygon.dashArray).toBeUndefined()
+    expect(map.props('lines')).toEqual([])
+  })
+
+  it('fills the outline with the line colour when the feed sets no fill', async () => {
+    const map = await mountMap({ shape: 'polygon' })
+    expect(map.props('polygons')[0]).toMatchObject({ fillColor: '#16a34a', fillOpacity: 0.2 })
+  })
+
+  it('still draws an outline for a block saved with the polygon switch', async () => {
+    const map = await mountMap({ displayPolygon: true })
+    expect(map.props('polygons')).toHaveLength(1)
+  })
+
+  it('draws no line or outline when the points are not connected', async () => {
+    const map = await mountMap({})
+    expect(map.props('lines')).toEqual([])
+    expect(map.props('polygons')).toEqual([])
+    expect(map.props('markers')).toHaveLength(3)
   })
 })
