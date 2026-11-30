@@ -19,8 +19,13 @@
       @mousedown.prevent="emit('pick', item)"
       @mousemove="emit('hover', i)"
     >
+      <CMessagingRoomTile
+        v-if="item.userID === EVERYONE && item.room"
+        :room="item.room"
+        class="!h-6 !w-6 !text-[0.6rem]"
+      />
       <span
-        v-if="item.userID === EVERYONE"
+        v-else-if="item.userID === EVERYONE"
         class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emphasis text-xs font-semibold"
         aria-hidden="true"
       >
@@ -45,6 +50,7 @@
 import { type PropType } from 'vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CAgentFace from '../agent/CAgentFace.vue'
+import CMessagingRoomTile from '../messaging/CMessagingRoomTile.vue'
 import type { Mentionable } from '../../composables/useMentionPicker'
 import { ASSISTANT, EVERYONE } from '../../utils/mentions'
 

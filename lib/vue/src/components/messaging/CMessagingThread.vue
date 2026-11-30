@@ -1070,7 +1070,12 @@ const mentionable = computed<Mentionable[]>(() => {
     .filter((p: Mentionable) => p.label)
     .sort((a: Mentionable, b: Mentionable) => a.label.localeCompare(b.label))
   if (!direct.value && !$Settings?.get?.('messaging.roomMentionsDisabled', false)) {
-    people.push({ userID: EVERYONE, label: 'room', hint: t('messaging.mentions.everyone') })
+    people.push({
+      userID: EVERYONE,
+      label: 'room',
+      hint: t('messaging.mentions.everyone'),
+      room: room.value,
+    })
   }
   if (!$Settings?.get?.('messaging.assistant.disabled', false)) {
     people.unshift({

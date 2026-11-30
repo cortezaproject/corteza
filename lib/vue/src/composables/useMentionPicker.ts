@@ -2,13 +2,15 @@ import { computed, nextTick, ref, toValue, type MaybeRefOrGetter, type Ref } fro
 import { insertMention, matchMentions, mentionQueryAt, type MentionPick } from '../utils/mentions'
 import type { AgentFace } from '../components/agent/agentFace'
 
-// Someone the list offers: a person, everyone (`EVERYONE`) or the assistant
-// (`ASSISTANT`, drawn with the face of the agent that answers), with an
-// optional handle to match on and a hint shown after the name.
+// Someone the list offers: a person, everyone (`EVERYONE`, drawn as the
+// room's tile when given its room) or the assistant (`ASSISTANT`, drawn with
+// the face of the agent that answers), with an optional handle to match on
+// and a hint shown after the name.
 export interface Mentionable extends MentionPick {
   handle?: string
   hint?: string
   face?: AgentFace
+  room?: any
 }
 
 // The @ list of a plain-text box: typing "@" and letters before the caret
