@@ -389,3 +389,11 @@ A member's roles come from their own group and every group below it (`rbac` `Mem
 ## A response is compressed only when its Content-Type is set before the first write
 
 `compressResponses` (`pkg/api/server/middleware.go`) gzips every response under the base URL whose type is on its list, and decides at `WriteHeader`. A handler that writes a body and leaves the type for Go to sniff goes out uncompressed, with no error: set `Content-Type` first. Event streams, downloads and `Range` requests are left alone on purpose. The dev setup never serves the webapp from Go (`HTTP_WEBAPP_ENABLED=false`, vite does), so the webapp's own headers (`pkg/webapp/serve.go`: cache lifetime for `_assets/`, `nosniff` and the frame policy on the two pages) only show on a second server started with `HTTP_WEBAPP_ENABLED=true HTTP_WEBAPP_BASE_DIR=../client/web/unify/dist` on another `HTTP_ADDR`.
+
+## Service tests share one store, so a list asserted whole needs its own tenant
+
+The `system/service` tests run against one scenario store for the whole package, so a test that lists everything (`ManagedRooms`, `ManagedFiles`, `Overview`) also sees the rooms, messages and files every earlier test left. Give such a test its own tenant (`chatTenant(as)` in `chat_manage_test.go` puts it in the context) and scope the query by tenant. Attachments carry no tenant of their own (theirs is 0), so a tenant-wide file list goes through the tenant's room IDs, not `rel_tenant`.
+
+## An action's resource reaches a recorder without the `corteza::` prefix
+
+`chat_actions.gen.go` builds `actionlog.Action.Resource` from the yaml's `resource:` as written, `system:chat-room`, with no ID; the event log filters by the full `corteza::system:chat-room/<id>` that other services write. To make one room's history findable, `chat.go`'s `chatRoomLog` wraps the recorder and rewrites the resource from the action's room, comparing after `strings.TrimPrefix(…, "corteza::")`. A new service whose History tab filters the event log by resource needs the same wrapper.
