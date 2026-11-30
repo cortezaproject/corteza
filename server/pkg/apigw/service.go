@@ -15,6 +15,7 @@ import (
 	"github.com/crusttech/human/server/pkg/apigw/profiler"
 	"github.com/crusttech/human/server/pkg/apigw/registry"
 	"github.com/crusttech/human/server/pkg/apigw/types"
+	"github.com/crusttech/human/server/pkg/errors"
 	f "github.com/crusttech/human/server/pkg/filter"
 	st "github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/chi/v5"
@@ -315,9 +316,8 @@ func (s *apigw) PrepRoutes(ctx context.Context, routes ...*route) {
 			if !hasAuth {
 				log.Warn("webhook route has no webhookAuth filter — blocking all requests")
 				pipe.Add(&pipeline.Worker{
-					Handler: func(rw http.ResponseWriter, r *http.Request) error {
-						http.Error(rw, "", http.StatusUnauthorized)
-						return nil
+					Handler: func(http.ResponseWriter, *http.Request) error {
+						return errors.Unauthorized("unauthorized")
 					},
 					Name:   "webhookAuthDeny",
 					Type:   types.PreFilter,
