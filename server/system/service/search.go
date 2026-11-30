@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/weburl"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
 )
@@ -20,6 +21,9 @@ import (
 type (
 	search struct {
 		ac searchAccessControl
+		// the version of every revision chain a search shows: its live one,
+		// or its head while none is live; nil shows every version
+		shown func(context.Context) (map[uint64]bool, error)
 	}
 
 	searchAccessControl interface {
@@ -42,6 +46,10 @@ type (
 const (
 	searchDefaultLimit = 8
 	searchMaxLimit     = 50
+
+	// how many times limit a kind is asked for, so that leaving out the
+	// copies in other project versions still leaves limit
+	searchVersionsOver = 3
 
 	// a query shorter or longer than this, counted in characters, finds nothing
 	searchMinQuery = 2
@@ -154,7 +162,21 @@ func SearchLink(link string) string {
 }
 
 func Search() *search {
-	return &search{ac: DefaultAccessControl}
+	return &search{ac: DefaultAccessControl, shown: searchShownVersions}
+}
+
+// searchShownVersions is every revision chain's live version, or its head
+// while none is live, archived chains included
+func searchShownVersions(ctx context.Context) (map[uint64]bool, error) {
+	set, _, err := store.SearchProjects(ctx, DefaultStore, types.ProjectFilter{LiveOrHead: true, Archived: filter.StateInclusive})
+	if err != nil {
+		return nil, err
+	}
+	shown := make(map[uint64]bool, len(set))
+	for _, p := range set {
+		shown[p.ID] = true
+	}
+	return shown, nil
 }
 
 // Find answers the spotlight: named things matching query, kind by kind. An
@@ -213,7 +235,9 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			hits, err := kind.fn(ctx, query, limit)
+			// more than limit, so the versions left out below still leave
+			// limit of a kind that has that many
+			hits, err := kind.fn(ctx, query, limit*searchVersionsOver)
 			if err == nil {
 				found[i] = hits
 			} else if !searchRefused(err) {
@@ -227,6 +251,8 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 		return nil, ctx.Err()
 	}
 
+	shown := svc.shownVersions(ctx, found)
+
 	for i, kind := range run {
 		if failed[i] != nil {
 			out.Failed = append(out.Failed, kind.name)
@@ -235,10 +261,19 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 			}
 			continue
 		}
+		kept := uint(0)
 		for _, h := range found[i] {
 			if h.Name == "" || h.Link == "" {
 				continue
 			}
+			// a copy in a version of its project other than the one shown
+			if shown != nil && h.ProjectID != 0 && !shown[h.ProjectID] {
+				continue
+			}
+			if kept == limit {
+				break
+			}
+			kept++
 			h.Kind = kind.name
 			h.Link = SearchLink(h.Link)
 			out.Set = append(out.Set, h)
@@ -246,6 +281,31 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 	}
 
 	return out, nil
+}
+
+// shownVersions is the version shown of each revision chain, when a hit
+// belongs to a project version; nil when none does or they cannot be read,
+// which shows every version
+func (svc search) shownVersions(ctx context.Context, found [][]*types.SearchHit) map[uint64]bool {
+	if svc.shown == nil {
+		return nil
+	}
+	for _, hits := range found {
+		for _, h := range hits {
+			if h.ProjectID == 0 {
+				continue
+			}
+			shown, err := svc.shown(ctx)
+			if err != nil {
+				if DefaultLogger != nil {
+					DefaultLogger.Named("search").Warn("project versions could not be read", zap.Error(err))
+				}
+				return nil
+			}
+			return shown
+		}
+	}
+	return nil
 }
 
 // searchRefused tells a kind's own access check saying no from its search
@@ -271,6 +331,20 @@ func searchName(candidates ...string) string {
 	return ""
 }
 
+// searchPerson is the name a person's hit shows, and their email as the
+// caller sees it: a name or email masked from the caller names nobody, so the
+// handle stands in, and the placeholder only when there is nothing else
+func searchPerson(u *types.User) (name, email string) {
+	shownName, email := u.Name, u.Email
+	if shownName == MaskedName {
+		shownName = ""
+	}
+	if email == MaskedEmail {
+		email = ""
+	}
+	return searchName(shownName, u.Handle, email, u.Name), email
+}
+
 func init() {
 	paging := func(limit uint) filter.Paging { return filter.Paging{Limit: limit} }
 
@@ -292,7 +366,7 @@ func init() {
 			if r.Unify != nil {
 				image, logo = r.Unify.Icon, r.Unify.Logo
 			}
-			hits = append(hits, SearchTile(&types.SearchHit{Name: r.Name, Link: searchApplicationLink(r)}, icon, color, image, logo))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: r.Name, Link: searchApplicationLink(r), ProjectID: r.ProjectID}, icon, color, image, logo))
 		}
 		return hits, err
 	})
@@ -317,7 +391,7 @@ func init() {
 			if r.Meta != nil {
 				icon, color = r.Meta.Icon, r.Meta.Color
 			}
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Workflow(r.ID), Disabled: !r.Enabled, Sub: SearchSub(name, q, r.Handle)}, icon, color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Workflow(r.ID), Disabled: !r.Enabled, Sub: SearchSub(name, q, r.Handle), ProjectID: r.ProjectID}, icon, color))
 		}
 		return hits, err
 	})
@@ -336,7 +410,7 @@ func init() {
 				}
 				color = r.Meta.Color
 			}
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.TAQ(r.ID), Disabled: !r.Enabled, Sub: SearchSub(name, q, r.Handle)}, icon, color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.TAQ(r.ID), Disabled: !r.Enabled, Sub: SearchSub(name, q, r.Handle), ProjectID: r.ProjectID}, icon, color))
 		}
 		return hits, err
 	})
@@ -345,7 +419,7 @@ func init() {
 		set, _, err := DefaultAgent.Search(ctx, types.AgentFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
 			name := searchName(r.Meta.Short, r.Handle)
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Agent(r.ID), Sub: SearchSub(name, q, r.Handle)}, r.Meta.Icon, r.Meta.Color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Agent(r.ID), Sub: SearchSub(name, q, r.Handle), ProjectID: r.ProjectID}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})
@@ -354,7 +428,7 @@ func init() {
 		set, _, err := DefaultChatbot.Search(ctx, types.ChatbotFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
 			name := searchName(r.Name, r.Handle)
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Chatbot(r.ID), Disabled: !r.Enabled, Sub: SearchSub(name, q, r.Handle)}, r.Icon, r.Color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Chatbot(r.ID), Disabled: !r.Enabled, Sub: SearchSub(name, q, r.Handle), ProjectID: r.ProjectID}, r.Icon, r.Color))
 		}
 		return hits, err
 	})
@@ -362,8 +436,8 @@ func init() {
 	RegisterSearchKind("user", "users.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultUser.Find(ctx, types.UserFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			name := searchName(r.Name, r.Handle, r.Email)
-			hits = append(hits, &types.SearchHit{Name: name, Link: weburl.User(r.ID), Sub: SearchSub(name, q, r.Handle, r.Email, r.Username)})
+			name, email := searchPerson(r)
+			hits = append(hits, &types.SearchHit{Name: name, Link: weburl.User(r.ID), Sub: SearchSub(name, q, r.Handle, email, r.Username)})
 		}
 		return hits, err
 	})
@@ -376,7 +450,7 @@ func init() {
 				icon, color = r.Meta.Icon, r.Meta.Color
 			}
 			name := searchName(r.Name, r.Handle)
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Role(r.ID), Sub: SearchSub(name, q, r.Handle)}, icon, color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Role(r.ID), Sub: SearchSub(name, q, r.Handle), ProjectID: r.ProjectID}, icon, color))
 		}
 		return hits, err
 	})
@@ -388,7 +462,7 @@ func init() {
 		}
 		set, _, err := DefaultProjectPolicy.Search(ctx, types.ProjectPolicyFilter{Query: q, ProjectIDs: projects, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, SearchTile(&types.SearchHit{Name: r.Title, Link: weburl.ProjectPolicy(r.ProjectID, r.ID)}, r.Meta.Icon, r.Meta.Color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: r.Title, Link: weburl.ProjectPolicy(r.ProjectID, r.ID), ProjectID: r.ProjectID}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})
@@ -413,7 +487,7 @@ func init() {
 		set, _, err := DefaultProjectAiSystem.Search(ctx, types.ProjectAiSystemFilter{Query: q, ProjectIDs: projects, Paging: paging(limit)})
 		for _, r := range set {
 			name := searchName(r.Meta.Short, r.Handle)
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.ProjectAiSystem(r.ProjectID, r.ID), Sub: SearchSub(name, q, r.Handle)}, r.Meta.Icon, r.Meta.Color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.ProjectAiSystem(r.ProjectID, r.ID), Sub: SearchSub(name, q, r.Handle), ProjectID: r.ProjectID}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})

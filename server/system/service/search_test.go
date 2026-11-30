@@ -89,3 +89,63 @@ func TestSearch_FindLeavesTooShortAndTooLongQueriesUnsearched(t *testing.T) {
 	req.Equal(0, find(strings.Repeat("š", 101)))
 	req.Len(asked, 2)
 }
+
+func TestSearch_FindShowsOneVersionOfEachChain(t *testing.T) {
+	req := require.New(t)
+
+	kept := searchKinds
+	defer func() { searchKinds = kept }()
+
+	var asked uint
+	searchKinds = nil
+	RegisterSearchKind("policy", "search", nil, func(_ context.Context, _ string, limit uint) ([]*types.SearchHit, error) {
+		asked = limit
+		return []*types.SearchHit{
+			{Name: "Draft copy", Link: "/p/draft", ProjectID: 11},
+			{Name: "Live", Link: "/p/live", ProjectID: 10},
+			{Name: "Other chain", Link: "/p/other", ProjectID: 20},
+			{Name: "No project", Link: "/p/none"},
+		}, nil
+	})
+	RegisterSearchKind("request", "search", nil, func(context.Context, string, uint) ([]*types.SearchHit, error) {
+		return []*types.SearchHit{{Name: "On the chain's root", Link: "/r/1"}}, nil
+	})
+
+	shown := func(context.Context) (map[uint64]bool, error) {
+		return map[uint64]bool{10: true, 20: true}, nil
+	}
+	out, err := search{ac: searchAllowAll{}, shown: shown}.Find(context.Background(), "any", nil, 2)
+	req.NoError(err)
+
+	var links []string
+	for _, h := range out.Set {
+		links = append(links, h.Link)
+	}
+	// the draft copy is left out; the limit counts what is kept
+	req.Equal([]string{"/p/live", "/p/other", "/r/1"}, links)
+	req.Equal(uint(2*searchVersionsOver), asked)
+
+	// versions that cannot be read leave every version in
+	broken := func(context.Context) (map[uint64]bool, error) { return nil, fmt.Errorf("down") }
+	out, err = search{ac: searchAllowAll{}, shown: broken}.Find(context.Background(), "any", []string{"policy"}, 8)
+	req.NoError(err)
+	req.Len(out.Set, 4)
+}
+
+func TestSearchPerson(t *testing.T) {
+	req := require.New(t)
+
+	name, email := searchPerson(&types.User{Name: MaskedName, Email: MaskedEmail, Handle: "ana"})
+	req.Equal("ana", name)
+	req.Equal("", email)
+
+	name, _ = searchPerson(&types.User{Name: MaskedName, Email: MaskedEmail})
+	req.Equal(MaskedName, name)
+
+	name, email = searchPerson(&types.User{Name: "Ana Novak", Email: "ana@example.org", Handle: "ana"})
+	req.Equal("Ana Novak", name)
+	req.Equal("ana@example.org", email)
+
+	name, _ = searchPerson(&types.User{Name: MaskedName, Email: "ana@example.org"})
+	req.Equal("ana@example.org", name)
+}

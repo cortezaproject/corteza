@@ -17,6 +17,10 @@ type (
 		// around the match
 		Sub string `json:"sub,omitempty"`
 
+		// the project version a hit of a kind each version copies belongs
+		// to; 0 for anything kept once whatever the version
+		ProjectID uint64 `json:"-"`
+
 		// set on a workflow, TAQ or chatbot that is switched off
 		Disabled bool `json:"disabled,omitempty"`
 	}

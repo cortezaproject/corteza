@@ -53,7 +53,7 @@ func init() {
 			if r.ProjectID != 0 {
 				link = weburl.ProjectStage(r.ProjectID, "build")
 			}
-			hits = append(hits, namespaceTile(&systemTypes.SearchHit{Name: name, Link: link, Sub: systemService.SearchSub(name, q, r.Slug)}, r))
+			hits = append(hits, namespaceTile(&systemTypes.SearchHit{Name: name, Link: link, Sub: systemService.SearchSub(name, q, r.Slug), ProjectID: r.ProjectID}, r))
 		}
 		return hits, err
 	})
@@ -76,7 +76,7 @@ func init() {
 			if name == "" {
 				name = r.Handle
 			}
-			hits = append(hits, moduleTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeModuleEdit(nn.get(r.NamespaceID).Slug, r.ID), Sub: systemService.SearchSub(name, q, r.Handle)}, r))
+			hits = append(hits, moduleTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeModuleEdit(nn.get(r.NamespaceID).Slug, r.ID), Sub: systemService.SearchSub(name, q, r.Handle), ProjectID: nn.get(r.NamespaceID).ProjectID}, r))
 		}
 		return hits, err
 	})
@@ -100,7 +100,7 @@ func init() {
 			if name == "" {
 				name = r.Handle
 			}
-			hit := &systemTypes.SearchHit{Name: name, Link: weburl.ComposePage(nn.get(r.NamespaceID).Slug, r.ID), Sub: systemService.SearchSub(name, q, r.Description, r.Handle)}
+			hit := &systemTypes.SearchHit{Name: name, Link: weburl.ComposePage(nn.get(r.NamespaceID).Slug, r.ID), Sub: systemService.SearchSub(name, q, r.Description, r.Handle), ProjectID: nn.get(r.NamespaceID).ProjectID}
 			hits = append(hits, pageTile(hit, r))
 		}
 		return hits, err
@@ -125,7 +125,7 @@ func init() {
 			if r.Meta != nil {
 				icon, color = r.Meta.Icon, r.Meta.Color
 			}
-			hits = append(hits, systemService.SearchTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeChartEdit(nn.get(r.NamespaceID).Slug, r.ID), Sub: systemService.SearchSub(name, q, r.Handle)}, icon, color))
+			hits = append(hits, systemService.SearchTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeChartEdit(nn.get(r.NamespaceID).Slug, r.ID), Sub: systemService.SearchSub(name, q, r.Handle), ProjectID: nn.get(r.NamespaceID).ProjectID}, icon, color))
 		}
 		return hits, err
 	})
