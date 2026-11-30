@@ -3,22 +3,19 @@
     <span>{{ $t('system.messaging.editor.title') }}</span>
   </Teleport>
 
-  <CLoadingState v-if="loading" fill />
-
-  <CViewContainer v-else-if="loadFailed !== null" width="sections">
-    <CErrorState
-      :message="$t('system.messaging.editor.loadFailed')"
-      :detail="loadFailed"
-      retry
-      data-testid="admin-messaging-load-failed"
-      @retry="loadSettings"
-    />
-  </CViewContainer>
-
-  <div v-else-if="held" class="flex flex-col h-full" data-testid="admin-messaging">
-    <CViewContainer width="sections" class="flex-1 min-h-0 flex flex-col gap-4">
+  <div class="flex flex-col h-full">
+    <CViewContainer class="flex-1 min-h-0 flex flex-col gap-4">
       <MessagingHeader class="shrink-0" />
-      <CEditorSections fill class="min-h-0">
+      <CLoadingState v-if="loading" fill />
+      <CErrorState
+        v-else-if="loadFailed !== null"
+        :message="$t('system.messaging.editor.loadFailed')"
+        :detail="loadFailed"
+        retry
+        data-testid="admin-messaging-load-failed"
+        @retry="loadSettings"
+      />
+      <CEditorSections v-else-if="held" fill class="min-h-0" data-testid="admin-messaging">
         <CEditorSection
           id="messaging"
           icon="pi pi-comments"
@@ -224,7 +221,7 @@
       </CEditorSections>
     </CViewContainer>
 
-    <CEditorActions>
+    <CEditorActions v-if="held">
       <Button
         :label="$t('general.label.save')"
         icon="pi pi-save"

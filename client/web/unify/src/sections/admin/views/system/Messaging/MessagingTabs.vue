@@ -9,7 +9,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useRBACStore } from '@planetcrust/human-vue'
@@ -33,4 +33,12 @@ function go(key) {
   const tab = reachable.value.find(x => x.key === key)
   if (tab && tab.route !== route.name) router.push({ name: tab.route })
 }
+
+// The other parts' code, fetched ahead so switching does not wait on it.
+onMounted(() => {
+  for (const tab of reachable.value) {
+    const view = router.getRoutes().find(r => r.name === tab.route)?.components?.default
+    if (typeof view === 'function') Promise.resolve(view()).catch(() => {})
+  }
+})
 </script>
