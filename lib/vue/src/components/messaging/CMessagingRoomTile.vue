@@ -3,6 +3,7 @@
   <CUserAvatar
     v-if="direct && others.length <= 1"
     :userID="others[0] || me"
+    :name="nameOf(others[0] || me)"
     :size="size === 'sm' ? 'sm' : 'lg'"
     tooltip=""
     data-testid="messaging-room-tile"
@@ -60,10 +61,13 @@ const users = useUserStore()
 const me = computed(() => String($Auth?.user?.userID || ''))
 const direct = computed(() => isDirect(props.room))
 const others = computed(() => otherMemberIDs(props.room, me.value))
+// A deleted or suspended person is no longer listed; the room names them.
+const nameOf = (id: string) =>
+  String((props.room?.members || []).find((m: any) => String(m.userID) === id)?.name || '')
 const people = computed(() =>
   others.value.map(id => {
     const u = users.findByID(id)
-    return u ? userAvatarPerson($SystemAPI?.baseURL || '', u) : { id, name: '' }
+    return u ? userAvatarPerson($SystemAPI?.baseURL || '', u) : { id, name: nameOf(id) }
   }),
 )
 

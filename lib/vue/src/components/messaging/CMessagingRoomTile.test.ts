@@ -13,12 +13,13 @@ const render = (room: any) => {
       provide: { $Auth: { user: { userID: ME } }, $SystemAPI: { baseURL: '' } },
       stubs: {
         CUserAvatar: {
-          props: ['userID'],
-          template: '<i data-stub="person" :data-user="userID" />',
+          props: ['userID', 'name'],
+          template: '<i data-stub="person" :data-user="userID" :data-name="name" />',
         },
         CAvatarStack: {
           props: ['people'],
-          template: '<i data-stub="people" :data-count="people.length" />',
+          template:
+            '<i data-stub="people" :data-count="people.length" :data-names="people.map(p => p.name).join()" />',
         },
       },
       directives: { tooltip: {} },
@@ -54,5 +55,17 @@ describe('CMessagingRoomTile', () => {
 
     const group = render({ kind: 'direct', members: members(ME, '2', '3') })
     expect(group.find('[data-stub="people"]').attributes('data-count')).toBe('2')
+  })
+
+  // TL;DR: someone deleted or suspended is no longer among the people one
+  // can look up; the tile names them as the room does.
+  // Example: Bor was deleted; the private conversation with him draws "Bor",
+  // and the three-person one lists him by name beside Cene.
+  it('names a person who is gone by the name the room keeps', () => {
+    const gone = { userID: '2', name: 'Bor', inactive: true }
+    const one = render({ kind: 'direct', members: [{ userID: ME }, gone] })
+    expect(one.find('[data-stub="person"]').attributes('data-name')).toBe('Bor')
+    const many = render({ kind: 'direct', members: [{ userID: ME }, gone, { userID: '3' }] })
+    expect(many.find('[data-stub="people"]').attributes('data-names')).toBe('Bor,')
   })
 })
