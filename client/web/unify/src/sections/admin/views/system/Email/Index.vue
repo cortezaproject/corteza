@@ -6,22 +6,27 @@
   <CLoadingState v-if="loading" fill />
 
   <div v-else class="flex flex-col h-full">
-    <CViewContainer width="sections" class="flex-1 min-h-0">
-      <CEditorSections fill>
-        <template #toolbar>
-          <CEditorToolbar>
-            <Button
-              :label="$t('system.email.editor.server.testSmtpConfigs.button')"
-              icon="pi pi-bolt"
-              severity="secondary"
-              size="small"
-              outlined
-              :loading="testing"
-              @click="handleTestSmtp"
-            />
-          </CEditorToolbar>
+    <CViewContainer width="sections" class="flex-1 min-h-0 flex flex-col gap-4">
+      <CPageHeader
+        resource="console:email"
+        :title="$t('system.email.editor.title')"
+        :description="$t('system.email.editor.description')"
+        data-test-id="email-header"
+      >
+        <template #actions>
+          <Button
+            :label="$t('system.email.editor.server.testSmtpConfigs.button')"
+            icon="pi pi-bolt"
+            severity="secondary"
+            size="small"
+            outlined
+            :loading="testing"
+            @click="handleTestSmtp"
+          />
         </template>
+      </CPageHeader>
 
+      <CEditorSections fill>
         <CEditorSection
           id="server"
           icon="pi pi-server"
@@ -124,8 +129,7 @@ import { listAll } from '@/utils/listAll'
 
 const { CInputSelect } = components
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CLoadingState, CViewContainer } =
-  components
+const { CEditorSection, CEditorSections, CLoadingState, CPageHeader, CViewContainer } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

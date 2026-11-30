@@ -7,6 +7,13 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
+      <CPageHeader
+        resource="console:security"
+        :title="$t('system.settings.editor.title')"
+        :description="$t('system.settings.editor.description')"
+        data-test-id="security-header"
+      />
+
       <CEditorSections>
         <!-- Internal Authentication -->
         <CEditorSection
@@ -531,6 +538,7 @@ import { missingProviderFields, providerNotConfigured } from './providerReady'
 const {
   CEditorSection,
   CEditorSections,
+  CPageHeader,
   CFileDropZone,
   CLoadingState,
   CNotice,

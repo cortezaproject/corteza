@@ -7,6 +7,13 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
+      <CPageHeader
+        resource="console:compose"
+        :title="$t('compose.settings.editor.title')"
+        :description="$t('compose.settings.editor.description')"
+        data-test-id="records-files-header"
+      />
+
       <CEditorSections>
         <!-- Governance -->
         <CEditorSection
@@ -190,7 +197,7 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CLoadingState, CViewContainer } = components
+const { CEditorSection, CEditorSections, CLoadingState, CPageHeader, CViewContainer } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

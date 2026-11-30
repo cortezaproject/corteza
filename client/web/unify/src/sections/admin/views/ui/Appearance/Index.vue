@@ -5,6 +5,13 @@
 
   <div class="flex flex-col h-full">
     <CViewContainer scroll width="sections" gap="5">
+      <CPageHeader
+        resource="console:theming"
+        :title="$t('ui.settings.editor.appearance.title')"
+        :description="$t('ui.settings.editor.appearance.description')"
+        data-test-id="appearance-header"
+      />
+
       <CEditorSections>
         <ThemeSection ref="theme" />
         <TopBarSection ref="topBar" />
@@ -34,7 +41,7 @@ import MapSearchSection from './MapSearchSection.vue'
 import ThemeSection from './ThemeSection.vue'
 import TopBarSection from './TopBarSection.vue'
 
-const { CEditorSections, CViewContainer } = components
+const { CEditorSections, CPageHeader, CViewContainer } = components
 const { t } = useI18n()
 const route = useRoute()
 const $toast = inject('$toast')

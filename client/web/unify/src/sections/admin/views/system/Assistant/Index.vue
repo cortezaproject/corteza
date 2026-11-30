@@ -16,7 +16,14 @@
   </CViewContainer>
 
   <div v-else-if="held" class="flex flex-col h-full" data-testid="admin-assistant">
-    <CViewContainer width="sections" class="flex-1 min-h-0">
+    <CViewContainer width="sections" class="flex-1 min-h-0 flex flex-col gap-4">
+      <CPageHeader
+        resource="system:ai-conversation"
+        :title="$t('system.assistant.editor.title')"
+        :description="$t('system.assistant.editor.description')"
+        data-test-id="assistant-header"
+      />
+
       <CEditorSections fill>
         <CEditorSection
           id="assistant"
@@ -115,6 +122,7 @@ import { ASSISTANT_APP_URL } from '@/sections/assistant/access'
 const {
   CEditorSection,
   CEditorSections,
+  CPageHeader,
   CErrorState,
   CInputSelect,
   CLoadingState,

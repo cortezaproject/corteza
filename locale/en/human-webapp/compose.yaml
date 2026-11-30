@@ -41,6 +41,7 @@ settings:
       toolbar-delete: Show Delete button in record toolbar
       toolbar-edit: Show Edit button in record toolbar
       toolbar-new: Show New button in record toolbar
+    description: Where new namespaces may be created, which files records and pages accept, and what the sidebar and the record toolbar show.
     title: Records & files
     ui:
       description: Which links the sidebar shows and which buttons the record toolbar shows on record pages.

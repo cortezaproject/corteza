@@ -384,11 +384,11 @@ assistant:
     assistant:
       access: Who may use it is the Assistant application's access.
       accessLink: Open the Assistant application
-      description: Asking {'@'}Human from Home, the top bar and the Assistant app.
+      description: Whether the Assistant is on, and who may use it.
       enabled:
         description: Everyone who may use the Assistant reaches it from Home, the top bar and the app menu.
         label: The assistant is on
-      title: Assistant
+      title: Availability
     chat:
       description: The Assistant page and the top bar's drawer share their conversations.
       pick:
@@ -399,6 +399,7 @@ assistant:
       description: The box at the top of Home.
       title: Home's Ask
     loadFailed: The Assistant settings could not be loaded. Nothing can be changed here until they are.
+    description: "Asking {'@'}Human from Home, the top bar and the Assistant app: which agent answers in each place, and whether people may pick another."
     title: Assistant
 authclients:
   editor:
@@ -952,6 +953,7 @@ email:
       user:
         description: Optional, authentication credentials for your email server.
         label: User
+    description: The mail server {'@'}Human sends from, and the emails people get when someone mentions them in a comment.
     title: Email
 messaging:
   area:
@@ -1721,6 +1723,7 @@ settings:
       description: Enable federation nodes and sharing resources with other instances
       enabled: Enable federation
       title: Federation
+    description: "How people sign in and how long they stay signed in, for every project: passwords, second factors, invitations, auto logout and identity providers. Also what your organisation declares about encryption."
     title: Security
 templates:
   editor:

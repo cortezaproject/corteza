@@ -3,6 +3,7 @@ navGroup:
 settings:
   editor:
     appearance:
+      description: "How {'@'}Human looks for everyone: the logos, colours and CSS of each theme, the top bar, and the map search."
       title: Appearance
     human-studio:
       colorPicker: Choose a color
