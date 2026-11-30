@@ -27,3 +27,13 @@ func TestSearchSnippet(t *testing.T) {
 
 	req.Contains(SearchSnippet(strings.Repeat("žžž ", 60)+"Jože "+strings.Repeat("ččč ", 60), "jože"), "Jože")
 }
+
+func TestSearchSub(t *testing.T) {
+	req := require.New(t)
+
+	req.Equal("sync_wishlist_prices", SearchSub("Push card prices onto the wishlist", "sync_wish", "sync_wishlist_prices"))
+	req.Equal("", SearchSub("Security administrator", "secur", "security-admin"))
+	req.Equal("ana@example.org", SearchSub("Ana Novak", "example", "ana", "ana@example.org"))
+	req.Equal("", SearchSub("Ana Novak", "zzz", "ana", "ana@example.org"))
+	req.Equal("", SearchSub("Ana Novak", "ana"))
+}

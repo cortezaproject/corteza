@@ -66,6 +66,38 @@ test('a screen is found by what it is for, which shows under its name', async ({
   ).toContainText('Invite, suspend and edit')
 })
 
+test.describe('a row found by its handle', () => {
+  const STAMP = `${Date.now()}_${process.env.TEST_PARALLEL_INDEX || 0}`
+  const HANDLE = `zz_spot_handle_${STAMP}`
+  let roleID = ''
+
+  test.beforeAll(async ({ api }) => {
+    const role = await api.system('roleCreate', {
+      name: `Spotlight probe ${STAMP}`,
+      handle: HANDLE,
+    })
+    roleID = role.roleID
+  })
+
+  test.afterAll(async ({ api }) => {
+    if (roleID) await api.system('roleDelete', { roleID }).catch(() => {})
+  })
+
+  test('shows the handle as its second line, the typed part strong', async ({ page }) => {
+    await openShell(page, '/admin/system/users')
+    await page.keyboard.press('Control+k')
+    await page.getByTestId('spotlight-input').fill('zz_spot_handle')
+
+    const row = page.getByTestId('spotlight-row').filter({ hasText: `Spotlight probe ${STAMP}` })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByTestId('spotlight-sub')).toHaveText(HANDLE)
+    await expect(row.getByTestId('spotlight-sub').locator('b')).toHaveText('zz_spot_handle')
+
+    await page.getByTestId('spotlight-input').fill('Spotlight probe')
+    await expect(row.getByTestId('spotlight-sub')).toHaveCount(0, { timeout: 15_000 })
+  })
+})
+
 test('an account page opens on the auth server in a new tab', async ({ page }) => {
   await openShell(page, '/admin/system/users')
   await page.keyboard.press('Control+k')

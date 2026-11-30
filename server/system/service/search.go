@@ -121,6 +121,21 @@ func SearchSnippet(text, query string) string {
 	return out
 }
 
+// SearchSub is the second line of a hit its name does not answer for: the
+// first of others that holds query, cut to the words around the match. Empty
+// when the name holds query, or nothing does.
+func SearchSub(name, query string, others ...string) string {
+	if SearchSnippet(name, query) != "" {
+		return ""
+	}
+	for _, text := range others {
+		if sub := SearchSnippet(text, query); sub != "" {
+			return sub
+		}
+	}
+	return ""
+}
+
 // searchApplicationLink is where an application opens: at its section, or at
 // its own page when it is a custom one; empty when it has nowhere to open
 func searchApplicationLink(r *types.Application) string {
@@ -285,7 +300,8 @@ func init() {
 	RegisterSearchKind("project", "projects.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultProject.Search(ctx, types.ProjectFilter{Query: q, LiveOrHead: true, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.Project(r.ID)}, r.Meta.Icon, r.Meta.Color))
+			name := searchName(r.Meta.Short, r.Handle)
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Project(r.ID), Sub: SearchSub(name, q, r.Handle)}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})
@@ -301,7 +317,7 @@ func init() {
 			if r.Meta != nil {
 				icon, color = r.Meta.Icon, r.Meta.Color
 			}
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Workflow(r.ID), Disabled: !r.Enabled}, icon, color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Workflow(r.ID), Disabled: !r.Enabled, Sub: SearchSub(name, q, r.Handle)}, icon, color))
 		}
 		return hits, err
 	})
@@ -320,7 +336,7 @@ func init() {
 				}
 				color = r.Meta.Color
 			}
-			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.TAQ(r.ID), Disabled: !r.Enabled}, icon, color))
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.TAQ(r.ID), Disabled: !r.Enabled, Sub: SearchSub(name, q, r.Handle)}, icon, color))
 		}
 		return hits, err
 	})
@@ -328,7 +344,8 @@ func init() {
 	RegisterSearchKind("agent", "agents.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultAgent.Search(ctx, types.AgentFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.Agent(r.ID)}, r.Meta.Icon, r.Meta.Color))
+			name := searchName(r.Meta.Short, r.Handle)
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Agent(r.ID), Sub: SearchSub(name, q, r.Handle)}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})
@@ -336,7 +353,8 @@ func init() {
 	RegisterSearchKind("chatbot", "chatbots.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultChatbot.Search(ctx, types.ChatbotFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Name, r.Handle), Link: weburl.Chatbot(r.ID), Disabled: !r.Enabled}, r.Icon, r.Color))
+			name := searchName(r.Name, r.Handle)
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Chatbot(r.ID), Disabled: !r.Enabled, Sub: SearchSub(name, q, r.Handle)}, r.Icon, r.Color))
 		}
 		return hits, err
 	})
@@ -344,7 +362,8 @@ func init() {
 	RegisterSearchKind("user", "users.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultUser.Find(ctx, types.UserFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, &types.SearchHit{Name: searchName(r.Name, r.Handle, r.Email), Link: weburl.User(r.ID)})
+			name := searchName(r.Name, r.Handle, r.Email)
+			hits = append(hits, &types.SearchHit{Name: name, Link: weburl.User(r.ID), Sub: SearchSub(name, q, r.Handle, r.Email, r.Username)})
 		}
 		return hits, err
 	})
@@ -356,7 +375,8 @@ func init() {
 			if r.Meta != nil {
 				icon, color = r.Meta.Icon, r.Meta.Color
 			}
-			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Name, r.Handle), Link: weburl.Role(r.ID)}, icon, color))
+			name := searchName(r.Name, r.Handle)
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Role(r.ID), Sub: SearchSub(name, q, r.Handle)}, icon, color))
 		}
 		return hits, err
 	})
@@ -392,7 +412,8 @@ func init() {
 		}
 		set, _, err := DefaultProjectAiSystem.Search(ctx, types.ProjectAiSystemFilter{Query: q, ProjectIDs: projects, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.ProjectAiSystem(r.ProjectID, r.ID)}, r.Meta.Icon, r.Meta.Color))
+			name := searchName(r.Meta.Short, r.Handle)
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.ProjectAiSystem(r.ProjectID, r.ID), Sub: SearchSub(name, q, r.Handle)}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})
