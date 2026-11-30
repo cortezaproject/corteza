@@ -702,30 +702,6 @@ export class Auth {
     this.sessionStorage.setItem(storeKeyFlowStarted, (count + 1).toString())
   }
 
-  startAutoLogout(): Promise<number> {
-    const tkn = this.sessionStorage.getItem(storeKeyRefreshToken) || ''
-    return this.exchangeRefresh(tkn)
-      .then(() => {
-        if (this.refreshTimeout) {
-          window.clearTimeout(this.refreshTimeout)
-        }
-
-        return this.expiresIn
-      })
-      .catch(err => {
-        this.log.error('refresh token exchange failed', err)
-        throw err
-      })
-  }
-
-  stopAutoLogout(): Promise<AuthInfo | null> {
-    const tkn = this.sessionStorage.getItem(storeKeyRefreshToken) || ''
-    return this.exchangeRefresh(tkn).catch(err => {
-      this.log.error('refresh token exchange failed', err)
-      throw err
-    })
-  }
-
   /**
    * Exchanges authorization code for access and refresh tokens
    */
