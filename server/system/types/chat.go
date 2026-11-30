@@ -102,18 +102,20 @@ type (
 	}
 
 	// ChatManagedFile is a file sent or uploaded in Messaging, as a manager
-	// sees it: what it is called, how big, where and by whom, never its
+	// sees it: its type, how big, where and by whom, never its name or its
 	// contents.
 	ChatManagedFile struct {
-		AttachmentID uint64    `json:"attachmentID,string"`
-		Name         string    `json:"name"`
-		Mimetype     string    `json:"mimetype"`
-		Size         int64     `json:"size"`
-		OwnerID      uint64    `json:"ownerID,string"`
-		CreatedAt    time.Time `json:"createdAt"`
-		RoomID       uint64    `json:"roomID,string"`
-		RoomKind     string    `json:"roomKind,omitempty"`
-		RoomName     string    `json:"roomName,omitempty"`
+		AttachmentID uint64 `json:"attachmentID,string"`
+		// The file's type as its extension writes it (PDF, PNG), else its
+		// media subtype; empty when neither says.
+		Type      string    `json:"type"`
+		Mimetype  string    `json:"mimetype"`
+		Size      int64     `json:"size"`
+		OwnerID   uint64    `json:"ownerID,string"`
+		CreatedAt time.Time `json:"createdAt"`
+		RoomID    uint64    `json:"roomID,string"`
+		RoomKind  string    `json:"roomKind,omitempty"`
+		RoomName  string    `json:"roomName,omitempty"`
 		// A private conversation's people, which name it.
 		People []string `json:"people,omitempty"`
 		// The message it was sent with; 0 while it was never sent.

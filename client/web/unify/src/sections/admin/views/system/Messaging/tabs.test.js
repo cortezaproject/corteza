@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MESSAGING_ROUTES, reachableTabs } from './tabs'
-import { statusOf } from './rooms'
+import { fileKind, statusOf } from './rooms'
 
 // TL;DR: Admin › Messaging shows Settings to whoever may read the settings,
 // and Overview, Rooms and Files only to whoever may manage every room.
@@ -61,5 +61,24 @@ describe('a conversation state', () => {
   })
   it('reads active otherwise', () => {
     expect(statusOf({ owned: true, lastMessageAt: recent }, now)).toBe('active')
+  })
+})
+
+// TL;DR: a file shows managers its kind in words, from its type and media
+// type, never from its name.
+// Example: an XLSX file is a spreadsheet, a PNG an image, a file with no
+// type a plain file.
+describe('a file kind', () => {
+  it('reads the common types', () => {
+    expect(fileKind('XLSX')).toBe('spreadsheet')
+    expect(fileKind('pdf')).toBe('pdf')
+    expect(fileKind('ZIP', 'application/zip')).toBe('archive')
+    expect(fileKind('DOCX')).toBe('document')
+  })
+  it('falls back on the media type', () => {
+    expect(fileKind('PNG', 'image/png')).toBe('image')
+    expect(fileKind('', 'image/heic')).toBe('anyImage')
+    expect(fileKind('MOV', 'video/quicktime')).toBe('video')
+    expect(fileKind('', 'application/octet-stream')).toBe('other')
   })
 })

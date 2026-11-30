@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -482,14 +483,11 @@ func (svc *chat) ManagedFiles(ctx context.Context, f types.ChatManagedFileFilter
 		return nil, err
 	}
 
-	query := strings.ToLower(strings.TrimSpace(f.Query))
 	files = slices.DeleteFunc(files, func(att *types.Attachment) bool {
 		switch {
 		case f.MinSize > 0 && att.Meta.Original.Size < f.MinSize:
 			return true
 		case f.Unsent && att.Meta.Labels[chatFileMessageLabel] != "":
-			return true
-		case query != "" && !strings.Contains(strings.ToLower(att.Name), query):
 			return true
 		}
 		return false
@@ -510,7 +508,7 @@ func (svc *chat) ManagedFiles(ctx context.Context, f types.ChatManagedFileFilter
 		messageID, _ := strconv.ParseUint(att.Meta.Labels[chatFileMessageLabel], 10, 64)
 		mf := &types.ChatManagedFile{
 			AttachmentID: att.ID,
-			Name:         att.Name,
+			Type:         chatFileType(att.Name, att.Meta.Original.Mimetype),
 			Mimetype:     att.Meta.Original.Mimetype,
 			Size:         att.Meta.Original.Size,
 			OwnerID:      att.OwnerID,
@@ -526,6 +524,26 @@ func (svc *chat) ManagedFiles(ctx context.Context, f types.ChatManagedFileFilter
 		}
 		out = append(out, mf)
 	}
+
+	if query := strings.ToLower(strings.TrimSpace(f.Query)); query != "" {
+		ids := map[uint64]bool{}
+		for _, mf := range out {
+			ids[mf.OwnerID] = true
+			for _, p := range mf.People {
+				if id, _ := strconv.ParseUint(p, 10, 64); id > 0 {
+					ids[id] = true
+				}
+			}
+		}
+		users, err := svc.usersByID(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		out = slices.DeleteFunc(out, func(mf *types.ChatManagedFile) bool {
+			return !chatManagedFileMatches(mf, users, query)
+		})
+	}
+
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Size > out[j].Size })
 	return out, nil
 }
@@ -847,21 +865,27 @@ func (svc *chat) managedViews(ctx context.Context, rooms types.ChatRoomSet) ([]*
 
 // managedPeople are the people of the rooms, by ID, for matching a query.
 func (svc *chat) managedPeople(ctx context.Context, rooms []*types.ChatManagedRoom) (map[uint64]*types.User, error) {
-	ids := []string{}
-	seen := map[uint64]bool{}
+	ids := map[uint64]bool{}
 	for _, v := range rooms {
 		for _, m := range v.Members {
-			if !seen[m.UserID] {
-				seen[m.UserID] = true
-				ids = append(ids, strconv.FormatUint(m.UserID, 10))
-			}
+			ids[m.UserID] = true
 		}
 	}
+	return svc.usersByID(ctx, ids)
+}
+
+// usersByID are the people with these IDs, deleted and suspended ones
+// included.
+func (svc *chat) usersByID(ctx context.Context, ids map[uint64]bool) (map[uint64]*types.User, error) {
 	out := map[uint64]*types.User{}
 	if len(ids) == 0 {
 		return out, nil
 	}
-	uu, _, err := store.SearchUsers(ctx, svc.store, types.UserFilter{UserID: ids, Deleted: filter.StateInclusive, Suspended: filter.StateInclusive})
+	list := make([]string, 0, len(ids))
+	for id := range ids {
+		list = append(list, strconv.FormatUint(id, 10))
+	}
+	uu, _, err := store.SearchUsers(ctx, svc.store, types.UserFilter{UserID: list, Deleted: filter.StateInclusive, Suspended: filter.StateInclusive})
 	if err != nil {
 		return nil, err
 	}
@@ -980,15 +1004,60 @@ func chatManagedMatches(v *types.ChatManagedRoom, people map[uint64]*types.User,
 		return true
 	}
 	for _, m := range v.Members {
-		u := people[m.UserID]
-		if u == nil {
-			continue
-		}
-		for _, s := range []string{u.Name, u.Handle, u.Email} {
-			if s != "" && strings.Contains(strings.ToLower(s), query) {
-				return true
-			}
+		if chatPersonMatches(people[m.UserID], query) {
+			return true
 		}
 	}
 	return false
+}
+
+// chatManagedFileMatches is whether query is part of the name of the room a
+// file was sent in, or of the name, handle or email of who sent it or of the
+// people of the private conversation it was sent in. Never of the file's
+// own name.
+func chatManagedFileMatches(mf *types.ChatManagedFile, people map[uint64]*types.User, query string) bool {
+	if mf.RoomKind == types.ChatRoomKindRoom && strings.Contains(strings.ToLower(mf.RoomName), query) {
+		return true
+	}
+	if chatPersonMatches(people[mf.OwnerID], query) {
+		return true
+	}
+	for _, p := range mf.People {
+		if id, _ := strconv.ParseUint(p, 10, 64); chatPersonMatches(people[id], query) {
+			return true
+		}
+	}
+	return false
+}
+
+// chatPersonMatches is whether query is part of someone's name, handle or
+// email.
+func chatPersonMatches(u *types.User, query string) bool {
+	if u == nil {
+		return false
+	}
+	for _, s := range []string{u.Name, u.Handle, u.Email} {
+		if s != "" && strings.Contains(strings.ToLower(s), query) {
+			return true
+		}
+	}
+	return false
+}
+
+var chatFileExt = regexp.MustCompile(`(?i)\.([a-z0-9]{1,5})$`)
+
+// chatFileType is a file's type as its extension writes it, else its media
+// subtype when that is short and says something; empty otherwise.
+func chatFileType(name, mimetype string) string {
+	if m := chatFileExt.FindStringSubmatch(name); m != nil {
+		return strings.ToUpper(m[1])
+	}
+	_, sub, _ := strings.Cut(mimetype, "/")
+	if i := strings.IndexAny(sub, ";+.-"); i >= 0 {
+		sub = sub[:i]
+	}
+	if sub == "" || len(sub) > 5 || sub == "octet" {
+		return ""
+	}
+	return strings.ToUpper(sub)
 }

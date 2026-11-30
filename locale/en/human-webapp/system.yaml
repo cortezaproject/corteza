@@ -974,9 +974,9 @@ messaging:
     delete:
       done: The file was deleted.
       failed: The file could not be deleted.
-      sent: "Delete {name}? Its message keeps the file's name and says it was removed by an administrator. Nobody can open or download it again."
+      sent: "Delete this {kind} of {size}, sent by {person} in {room} on {date}? Its message keeps the file's name for the people in it and says an administrator removed it. Nobody can open or download it again."
       title: Delete the file
-      unsent: Delete {name}? It was uploaded and never sent, so nobody else has seen it.
+      unsent: Delete this {kind} of {size}, uploaded by {person} in {room} on {date}? It was never sent, so nobody else has seen it.
     filter:
       anySize: Any size
       atLeast: At least {n} MB
@@ -985,8 +985,21 @@ messaging:
         chip: Only never sent
         description: Files someone uploaded to send and then never sent.
         label: Never sent
+    kinds:
+      anyImage: image
+      archive: archive
+      audio: audio file
+      document: document
+      image: '{type} image'
+      other: file
+      pdf: PDF document
+      presentation: presentation
+      spreadsheet: spreadsheet
+      text: text file
+      video: video
     loadFailed: The files could not be loaded.
-    search: Search files by name
+    search: Search by conversation or person
+    someone: someone
     unknownRoom: A conversation that no longer exists
     unsentIn: Never sent, uploaded in {room}
   overview:

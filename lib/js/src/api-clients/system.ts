@@ -12458,7 +12458,7 @@ export default class System {
     return `/chat-admin/rooms/${roomID}/purge`
   }
 
-  // List every file sent or uploaded in Messaging, without its contents
+  // List every file sent or uploaded in Messaging, without its name or contents
   async chatAdminFileList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { roomID, query, minSize, unsent } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {

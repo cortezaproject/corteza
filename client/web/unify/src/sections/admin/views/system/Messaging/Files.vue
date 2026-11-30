@@ -51,14 +51,14 @@
           />
         </template>
 
-        <template #body-name="{ data }">
+        <template #body-type="{ data }">
           <div class="flex items-center gap-2 min-w-0">
-            <CTypeChip
-              :icon="FILE_KIND.icon"
-              :label="fileType(data.name, data.mimetype, $t('messaging.files.file'))"
-            />
-            <span class="whitespace-normal break-words" data-testid="admin-messaging-file-name">
-              {{ data.name }}
+            <CTypeChip :icon="FILE_KIND.icon" :label="data.type || $t('messaging.files.file')" />
+            <span
+              class="whitespace-normal break-words first-letter:uppercase"
+              data-testid="admin-messaging-file-kind"
+            >
+              {{ kindOf(data) }}
             </span>
           </div>
         </template>
@@ -124,7 +124,6 @@ import { useRouter } from 'vue-router'
 import {
   components,
   fileSize,
-  fileType,
   resourceKind,
   roomTitle,
   useConfirmDelete,
@@ -132,6 +131,7 @@ import {
 } from '@planetcrust/human-vue'
 import { formatDate } from '../../../../project/utils/time'
 import MessagingTabs from './MessagingTabs.vue'
+import { fileKind } from './rooms'
 
 // Every file sent or uploaded in Messaging: its name and type, where and by
 // whom it was sent, its size and date. A file can be deleted; its message
@@ -158,7 +158,7 @@ const filter = reactive({ ...FILTER_DEFAULTS })
 const sorting = reactive({ sortBy: 'size', sortDesc: true })
 
 const fields = computed(() => [
-  { key: 'name', sortable: true, header: t('system.messaging.files.columns.name') },
+  { key: 'type', header: t('system.messaging.files.columns.name') },
   { key: 'room', header: t('system.messaging.files.columns.room') },
   { key: 'ownerID', header: t('system.messaging.files.columns.owner'), wrap: false },
   {
@@ -195,6 +195,10 @@ const filterLabels = computed(() => ({
   },
 }))
 
+// The kind of file in words: "PNG image", "Spreadsheet".
+const kindOf = f =>
+  t(`system.messaging.files.kinds.${fileKind(f.type, f.mimetype)}`, { type: f.type })
+
 // A room by its name, a private conversation by its people.
 const placeOf = f =>
   f.roomKind === 'direct'
@@ -208,7 +212,6 @@ const placeOf = f =>
     : f.roomName || t('system.messaging.files.unknownRoom')
 
 const SORTERS = {
-  name: f => f.name.toLocaleLowerCase(locale.value),
   size: f => Number(f.size || 0),
   createdAt: f => Date.parse(f.createdAt || '') || 0,
 }
@@ -268,7 +271,11 @@ function askDelete(f) {
     message: t(
       f.messageID ? 'system.messaging.files.delete.sent' : 'system.messaging.files.delete.unsent',
       {
-        name: f.name,
+        kind: kindOf(f),
+        size: fileSize(f.size, locale.value),
+        person: users.findByID(String(f.ownerID))?.name || t('system.messaging.files.someone'),
+        room: placeOf(f),
+        date: formatDate(f.createdAt, locale.value),
       },
     ),
     onConfirm: async () => {

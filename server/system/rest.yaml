@@ -4798,12 +4798,12 @@ endpoints:
             - { type: uint64, name: roomID, required: true, title: Room ID }
       - name: fileList
         method: GET
-        title: List every file sent or uploaded in Messaging, without its contents
+        title: List every file sent or uploaded in Messaging, without its name or contents
         path: '/files'
         parameters:
           get:
             - { type: uint64, name: roomID, title: 'Only the files of this room' }
-            - { type: string, name: query, title: 'Part of a file''s name' }
+            - { type: string, name: query, title: 'Part of the name of the room, or of the name, handle or email of who sent it or of the people of the private conversation' }
             - { type: uint64, name: minSize, title: 'Only files at least this many bytes' }
             - { type: bool, name: unsent, title: 'Only files uploaded and never sent' }
       - name: fileDelete

@@ -154,13 +154,21 @@ test.describe.serial('messaging administration', () => {
     const picture = boPage.locator('[data-testid="messaging-attachment-picture"]')
     await expect(picture).toBeVisible({ timeout: 30000 })
 
+    // Managers see the file's kind, never its name, and find it by its room.
     await page.goto('/admin/system/messaging/files')
-    await search(page, FILE)
-    await (await openRowMenu(page, listRow(page, FILE), 'Delete')).click()
+    await search(page, ROOM)
+    const fileRow = listRow(page, ROOM)
+    await expect(fileRow.locator('[data-testid="admin-messaging-file-kind"]')).toHaveText(
+      'PNG image',
+    )
+    await expect(page.locator('tbody')).not.toContainText(FILE)
+    await (await openRowMenu(page, fileRow, 'Delete')).click()
     const dialog = page.getByRole('alertdialog')
-    await expect(dialog).toContainText(FILE)
+    await expect(dialog).toContainText(`PNG image`)
+    await expect(dialog).toContainText(ROOM)
+    await expect(dialog).not.toContainText(FILE)
     await dialog.getByRole('button', { name: 'Delete' }).click()
-    await expect(listRow(page, FILE)).toHaveCount(0, { timeout: 15000 })
+    await expect(listRow(page, ROOM)).toHaveCount(0, { timeout: 15000 })
 
     // Bo's message keeps the file's name and says an administrator removed it.
     const removed = boPage.locator('[data-testid="messaging-attachment-removed"]')

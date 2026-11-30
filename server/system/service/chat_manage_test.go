@@ -341,7 +341,7 @@ func TestChat_ManagersRemoveFiles(t *testing.T) {
 	unsent, err := svc.ManagedFiles(as(cene), types.ChatManagedFileFilter{Unsent: true})
 	r.NoError(err)
 	r.Len(unsent, 1)
-	r.Equal("draft.txt", unsent[0].Name)
+	r.Equal("TXT", unsent[0].Type)
 	r.Zero(unsent[0].MessageID)
 
 	r.NoError(svc.RemoveFile(as(cene), sentID))
@@ -364,6 +364,59 @@ func TestChat_ManagersRemoveFiles(t *testing.T) {
 	r.NoError(err)
 	r.Len(files, 1, "a removed file is no longer listed")
 	r.ErrorContains(svc.RemoveFile(as(cene), sentID), "file not found")
+}
+
+// TL;DR: whoever manages every room never learns what a file is called:
+// the list carries its type, size, room and sender, and search finds a file
+// by its room or by a person, never by its name.
+// Example: Ana sends "layoffs-march.xlsx" in Launch and to Bor in private;
+// Cene sees two XLSX files, finds both by "ana" and the one in Launch by
+// "launch", and "layoffs" finds nothing.
+func TestChat_ManagersNeverSeeFileNames(t *testing.T) {
+	svc, log, _, as, ana, bor, cene, _ := newChatTest(t)
+	as = chatTenant(as)
+	withChatFiles(t, svc, log)
+	dropChatBells(t, svc)
+	svc.ac = chatMay{rooms: true, direct: true, manage: true}
+	r := require.New(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	r.NoError(err)
+	direct, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
+	r.NoError(err)
+	for _, in := range []uint64{room.ID, direct.ID} {
+		up, err := svc.Upload(as(ana), in, "layoffs-march.xlsx", 5, bytes.NewReader([]byte("names")))
+		r.NoError(err)
+		id, _ := strconv.ParseUint(up.AttachmentID, 10, 64)
+		_, err = svc.Post(as(ana), in, "<p>the list</p>", id)
+		r.NoError(err)
+	}
+
+	files, err := svc.ManagedFiles(as(cene), types.ChatManagedFileFilter{})
+	r.NoError(err)
+	r.Len(files, 2)
+	raw, err := json.Marshal(files)
+	r.NoError(err)
+	r.NotContains(string(raw), "layoffs")
+	r.NotContains(string(raw), "march")
+	for _, f := range files {
+		r.Equal("XLSX", f.Type)
+	}
+
+	find := func(q string) int {
+		got, err := svc.ManagedFiles(as(cene), types.ChatManagedFileFilter{Query: q})
+		r.NoError(err)
+		return len(got)
+	}
+	r.Zero(find("layoffs"), "a file's name finds nothing")
+	r.Equal(1, find("launch"), "a room by its name")
+	handle := func(id uint64) string {
+		u, err := store.LookupUserByID(context.Background(), svc.store, id)
+		r.NoError(err)
+		return u.Handle
+	}
+	r.Equal(2, find(handle(ana)), "who sent it")
+	r.Equal(1, find(handle(bor)), "a private conversation's people; a room's are found through its name")
 }
 
 // TL;DR: the overview counts conversations, the people who post, the last 30

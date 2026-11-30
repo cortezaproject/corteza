@@ -2147,7 +2147,7 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatAdminRoomPurge(args, extra)
   }
 
-  // List every file sent or uploaded in Messaging, without its contents
+  // List every file sent or uploaded in Messaging, without its name or contents
   chatAdminFileList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     return this.SystemAPI.chatAdminFileList(args, extra)

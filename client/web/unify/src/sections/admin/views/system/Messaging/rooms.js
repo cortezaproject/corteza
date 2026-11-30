@@ -34,3 +34,24 @@ export const conversationTitle = (r, findUser, locale, fallback = '') =>
 export const peopleOf = rooms => [
   ...new Set(rooms.flatMap(r => (r.members || []).map(m => String(m.userID)))),
 ]
+
+// The kind of a file, by its type and media type: a key under
+// system.messaging.files.kinds.
+const KINDS = {
+  pdf: ['PDF'],
+  spreadsheet: ['XLS', 'XLSX', 'XLSM', 'CSV', 'ODS', 'NUMBE'],
+  document: ['DOC', 'DOCX', 'ODT', 'RTF', 'PAGES'],
+  presentation: ['PPT', 'PPTX', 'ODP', 'KEY'],
+  archive: ['ZIP', 'RAR', '7Z', 'TAR', 'GZ', 'TGZ', 'BZ2', 'XZ'],
+  text: ['TXT', 'MD', 'LOG'],
+}
+export function fileKind(type = '', mimetype = '') {
+  const upper = String(type).toUpperCase()
+  const found = Object.entries(KINDS).find(([, types]) => types.includes(upper))
+  if (found) return found[0]
+  const top = String(mimetype).split('/')[0]
+  if (top === 'image') return upper ? 'image' : 'anyImage'
+  if (top === 'video' || top === 'audio') return top
+  if (top === 'text') return 'text'
+  return 'other'
+}

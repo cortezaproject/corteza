@@ -179,7 +179,7 @@ type (
 
 		// Query GET parameter
 		//
-		// Part of a file's name
+		// Part of the name of the room, or of the name, handle or email of who sent it or of the people of the private conversation
 		Query string
 
 		// MinSize GET parameter
