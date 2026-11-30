@@ -328,14 +328,11 @@
           <span class="text-item-title">{{ $t(`${A}.notify`) }}</span>
           <div :class="GRID">
             <CFormGroup :input-id="`mr-action-${i}-users`" :label="$t(`${A}.notifyUsers`)">
-              <CInputSelect
+              <CInputUser
                 multiple
                 :model-value="a.notifyUserIDs"
                 :input-id="`mr-action-${i}-users`"
-                :options="userOptions(a)"
-                option-label="label"
-                option-value="value"
-                :hide-search="false"
+                :users="members.map(m => m.id)"
                 :placeholder="$t(`${A}.notifyUsersPlaceholder`)"
                 :disabled="!editable"
                 :data-test-id="`mr-action-${i}-users`"
@@ -542,13 +539,6 @@ const roleOptions = computed(() =>
 )
 
 // The chain's members, and anyone the action still names who no longer is.
-const userOptions = a => [
-  ...props.members.map(m => ({ value: m.id, label: m.name })),
-  ...a.notifyUserIDs
-    .filter(id => !props.members.some(m => m.id === id))
-    .map(value => ({ value, label: t(`${A}.formerMember`) })),
-]
-
 const update = list => emit('update:modelValue', list)
 // The channels an action can notify by; the last one ticked cannot be unticked.
 const channelOptions = (a, i) =>

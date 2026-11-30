@@ -296,26 +296,15 @@
             :label="`${$t(`${F}.approver`)} *`"
             :description="decidedText"
           >
-            <CInputSelect
+            <CInputUser
               v-model="form.approverID"
               input-id="cdn-approver"
-              :options="memberOptions"
-              option-label="name"
-              option-value="id"
+              :users="members.map(m => m.id)"
               :invalid="problems.includes('approver')"
               :disabled="!editable"
               :placeholder="ph(`${F}.approverPlaceholder`)"
               data-test-id="cdn-approver"
-            >
-              <template #option="{ option }">
-                <span
-                  class="w-full min-w-0 whitespace-normal break-words"
-                  :data-test-id="`cdn-approver-${option.id}`"
-                >
-                  {{ option.name }}
-                </span>
-              </template>
-            </CInputSelect>
+            />
           </CFormGroup>
           <span v-if="problems.includes('approver')" :class="['text-caption', MISSING]">
             {{ $t(`${F}.approverMissing`) }}
@@ -399,8 +388,16 @@ import PartHeading from '../shared/PartHeading.vue'
 // leaves and where it is served from, and who approved or declined it. What of
 // the version loads from it is computed and shown read-only. Changes wait for
 // Save; going back asks before dropping them.
-const { CChoiceCard, CInputSelect, CNotice, CPanel, CPill, CSaveConflictDialog, CTypeChip } =
-  components
+const {
+  CChoiceCard,
+  CInputSelect,
+  CInputUser,
+  CNotice,
+  CPanel,
+  CPill,
+  CSaveConflictDialog,
+  CTypeChip,
+} = components
 
 const props = defineProps({
   // The CDN being edited; none while adding one.
@@ -451,14 +448,6 @@ const hostInvalid = h => !!h.trim() && !isOrigin(h)
 // ID, so it can be changed.
 const withMissing = (options, id, key) =>
   id && !options.some(o => o.id === id) ? [...options, { id, name: t(key, { id }) }] : options
-
-const memberOptions = computed(() =>
-  withMissing(
-    props.members.map(m => ({ id: m.id, name: m.name || m.email || m.id })),
-    form.approverID,
-    `${F}.missingMember`,
-  ),
-)
 
 const aiSystemOptions = computed(() =>
   withMissing(props.aiSystems, form.aiSystemID, `${F}.missingAiSystem`),

@@ -13,12 +13,10 @@
       :input-id="`${testId}-maintainer-user`"
       :label="$t(`${X}.maintainerUser`)"
     >
-      <CInputSelect
+      <CInputUser
         v-model="maintainer.userID"
         :input-id="`${testId}-maintainer-user`"
-        :options="memberOptions"
-        option-label="name"
-        option-value="id"
+        :users="members.map(m => m.id)"
         :disabled="!editable"
         :placeholder="ph(`${X}.maintainerUserPlaceholder`)"
         :data-test-id="`${testId}-maintainer-user`"
@@ -63,7 +61,7 @@ import PartHeading from '../shared/PartHeading.vue'
 // Who maintains an External Form or a Progressive web app: a project member
 // picked from the project's members, or an AI or an organisation by name, and
 // how to reach them.
-const { CInputSelect, CPanel, CSegmented } = components
+const { CInputUser, CPanel, CSegmented } = components
 
 const props = defineProps({
   // The project's members: { id, name, email }.
@@ -82,13 +80,6 @@ const { t } = useI18n()
 const types = computed(() => MAINTAINERS.map(key => ({ key, label: t(`${X}.maintainers.${key}`) })))
 
 // A member no longer in the project still shows, by ID, so it can be changed.
-const memberOptions = computed(() => {
-  const id = maintainer.value.userID
-  return id && !props.members.some(m => m.id === id)
-    ? [...props.members, { id, name: t(`${X}.missingMember`, { id }) }]
-    : props.members
-})
-
 // A field's placeholder, shown only while it can be edited.
 const ph = key => (props.editable ? t(key) : '')
 </script>

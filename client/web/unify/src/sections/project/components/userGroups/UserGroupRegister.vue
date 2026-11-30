@@ -315,29 +315,27 @@
               {{ $t(`${BASE}.nobody`) }}
             </p>
             <div v-if="formManagesMembers && memberOptions.length" class="w-full max-w-sm">
-              <CInputSelect
+              <CInputUser
                 input-id="ug-members"
                 :model-value="null"
-                :options="memberOptions"
-                option-label="name"
-                option-value="id"
-                filter
+                :users="memberOptions.map(o => o.id)"
+                clear-on-select
                 :placeholder="$t(`${BASE}.form.membersSearch`)"
                 data-test-id="ug-panel-member-add"
-                @update:model-value="id => id && setMember(id, true)"
+                @select="user => setMember(user.userID, true)"
               >
                 <template #option="{ option }">
                   <span
                     class="w-full min-w-0 flex items-start justify-between gap-3"
-                    :data-test-id="`ug-member-option-${option.id}`"
+                    :data-test-id="`ug-member-option-${option.userID}`"
                   >
-                    <span class="min-w-0 whitespace-normal break-words">{{ option.name }}</span>
+                    <CUserAvatar :user="option" with-name class="min-w-0" />
                     <span class="text-caption whitespace-normal break-words">
-                      {{ option.where }}
+                      {{ memberWhere[option.userID] }}
                     </span>
                   </span>
                 </template>
-              </CInputSelect>
+              </CInputUser>
             </div>
           </div>
         </CFormGroup>
@@ -405,15 +403,17 @@ const TILE = cardTile({ kind: 'system:user-group' })
 const {
   CCard,
   CCardGrid,
-  CItemMenu,
   CEmptyState,
   CEntityLabel,
   CInputLabel,
   CInputSelect,
+  CInputUser,
+  CItemMenu,
   CLabelList,
   CPanel,
   CPill,
   CTableSkeleton,
+  CUserAvatar,
 } = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
@@ -643,6 +643,10 @@ const memberOptions = computed(() => {
       where: u.group ? t(`${BASE}.inGroup`, { group: u.group.name }) : t(`${BASE}.inNoGroup`),
     }))
 })
+// Where each person on offer is today, shown beside their name in the list.
+const memberWhere = computed(() =>
+  Object.fromEntries(memberOptions.value.map(o => [o.id, o.where])),
+)
 
 const setMember = (userID, member) => {
   const g = formGroup.value

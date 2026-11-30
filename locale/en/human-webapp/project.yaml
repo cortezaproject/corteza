@@ -2471,7 +2471,6 @@ console:
       notify: Notify
       notifyUsers: Members
       notifyUsersPlaceholder: Choose members to tell
-      formerMember: No longer a member of the project
       notifyRoles: Project roles
       notifyRolesPlaceholder: Choose roles whose holders are told
       notifyBy: Notify by
@@ -6601,7 +6600,6 @@ console:
       userGroupHint: The user group people who sign up through the client are put in.
       defaultGroup: The platform's default sign-up group
       missingRole: A role no longer in the project ({id})
-      missingUser: A person no longer in the project ({id})
       missingGroup: A group the project can no longer use ({id})
   external:
     open: "No requirements open | 1 requirement open | {count} requirements open"
@@ -6642,7 +6640,6 @@ console:
       org: An agency or vendor
     maintainerContact: Contact
     maintainerContactPlaceholder: An email address, or how to reach them
-    missingMember: A person no longer in the project ({id})
     source: Source
     sourceHint: Link the repository this version is deployed from, pinned to a tag or commit, so it can be handed over.
     sourceVersion: Version
@@ -7307,7 +7304,6 @@ console:
       approver: Decided by
       approverPlaceholder: Pick the member who decided
       approverMissing: Name the member who decided.
-      missingMember: A person no longer in the project ({id})
       decidedAt: Decided on {date}
       declineReason: Why it was declined
       declineReasonPlaceholder: e.g. unpinned version and no integrity hash

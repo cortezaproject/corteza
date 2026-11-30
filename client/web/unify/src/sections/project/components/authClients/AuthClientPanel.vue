@@ -131,26 +131,14 @@
           :label="`${$t(`${F}.actsAs`)} *`"
           :description="$t(`${F}.actsAsHint`)"
         >
-          <CInputSelect
+          <CInputUser
             v-model="form.impersonateUser"
             input-id="ac-acts-as"
-            :options="userOptions"
-            option-label="name"
-            option-value="id"
+            :users="users.map(u => u.id)"
             :disabled="!editable"
             :placeholder="$t(`${F}.actsAsPlaceholder`)"
             data-test-id="ac-acts-as"
-          >
-            <template #option="{ option }">
-              <span
-                class="w-full min-w-0 whitespace-normal break-words"
-                :data-test-id="`ac-user-${option.id}`"
-              >
-                {{ option.name }}
-                <span v-if="option.email" class="text-caption">· {{ option.email }}</span>
-              </span>
-            </template>
-          </CInputSelect>
+          />
         </CFormGroup>
 
         <CFormGroup
@@ -293,8 +281,15 @@ import AuthClientSecret from './AuthClientSecret.vue'
 // sign in through it by the version's end-user roles. Changes wait for Save;
 // going back asks before dropping them. A new client's secret, or one
 // Regenerate made, shows on top this once.
-const { CInputDateTime, CInputLabel, CInputSelect, CPanel, CSaveConflictDialog, CSegmented } =
-  components
+const {
+  CInputDateTime,
+  CInputLabel,
+  CInputSelect,
+  CInputUser,
+  CPanel,
+  CSaveConflictDialog,
+  CSegmented,
+} = components
 
 const props = defineProps({
   // The client being edited; none while making one.
@@ -359,10 +354,6 @@ const roleOptions = computed(() =>
     'roleID',
     `${F}.missingRole`,
   ),
-)
-
-const userOptions = computed(() =>
-  withMissing(props.users, [form.impersonateUser], 'id', `${F}.missingUser`),
 )
 
 const groupOptions = computed(() =>
