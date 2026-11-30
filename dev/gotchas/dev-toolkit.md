@@ -390,3 +390,7 @@ A `drive.mjs` check that calls `page.raw.goto` itself skips the login `page.open
 ## A leave prompt in e2e needs typing, and a sign-out spec must not sign out
 
 Chromium asks before leaving only a page the person has used: a field set with `locator.fill()` leaves a dirty `useUnsavedGuard` screen that navigates away without a prompt, so a check that the prompt is skipped passes whether or not it is. Click the field and `page.keyboard.type()`; with no `dialog` listener playwright turns the prompt down and the navigation fails with "navigation cancelled by beforeunload dialog". A spec that drives a sign-out answers `/auth/logout` itself with `context.route`: the real one ends the administrator's server session, which every spec running beside it shares through its storage state (`e2e/sections/shell/idle-sign-out.spec.ts`).
+
+## `dev_ui_verify` presses no keys
+
+Its steps are click, fill and wait, so Ctrl+K never reaches the page: open the spotlight by clicking `[data-testid=app-topbar] button:has(.pi-search)`.
