@@ -10,8 +10,8 @@ import (
 
 	"github.com/crusttech/human/server/pkg/apigw/types"
 	"github.com/crusttech/human/server/pkg/auth"
-	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/j7s"
+	"github.com/crusttech/human/server/pkg/logger"
 	sysEvent "github.com/crusttech/human/server/system/service/event"
 )
 
@@ -96,19 +96,11 @@ func (h eventDispatch) Handler() types.HandlerFunc {
 
 		ev := sysEvent.ConnectionWebhookEvent(h.params.ConnectionID, h.params.ConfiguredConnectionID, h.params.EventType, vars)
 
-		return oneOrJoined(eventbus.Service().WaitForEach(context.WithoutCancel(ctx), ev))
+		// The sender gets 2xx once the event reached every TAQ; a failed TAQ is
+		// logged, so a sender's retry does not run the healthy ones again
+		sysEvent.DispatchConnectionWebhook(context.WithoutCancel(ctx), logger.Default(), "connector webhook: dispatch failed", ev)
+		return nil
 	}
-}
-
-// oneOrJoined returns the only error of a joined error as it is, so the
-// response keeps that error's HTTP status
-func oneOrJoined(err error) error {
-	if joined, ok := err.(interface{ Unwrap() []error }); ok {
-		if errs := joined.Unwrap(); len(errs) == 1 {
-			return errs[0]
-		}
-	}
-	return err
 }
 
 // mapBody maps the HTTP response into our internal requested structure

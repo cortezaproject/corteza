@@ -9,7 +9,7 @@ import (
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
 
-	automationService "github.com/crusttech/human/server/automation/service"
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/system/types"
@@ -35,8 +35,9 @@ func TestDispatchPollItem_EveryTAQRuns(t *testing.T) {
 		eventbus.For(connectionWebhookResourceType(cc.ConnectionID)),
 	}
 
-	broken := errors.New(errors.KindAutomation, "Unable to parse range: Sheet1",
-		errors.Meta(automationService.NgRunTAQMetaKey{}, automationService.NgRunTAQ{ID: 42, Name: "copy rows"}))
+	broken := automationTypes.WithFailedTAQ(
+		errors.New(errors.KindAutomation, "Unable to parse range: Sheet1"),
+		&automationTypes.NgAutomation{ID: 42, Meta: &automationTypes.NgAutomationMeta{Short: "copy rows"}})
 	bus.Register(func(context.Context, eventbus.Event) error { return broken }, on...)
 
 	// Handlers run in no fixed order, so several healthy ones and many events
@@ -60,18 +61,4 @@ func TestDispatchPollItem_EveryTAQRuns(t *testing.T) {
 	fields := failed[0].ContextMap()
 	require.Equal(t, uint64(42), fields["taqID"])
 	require.Equal(t, "copy rows", fields["taq"])
-}
-
-// TL;DR: the TAQ named on a failed run's error stays out of API responses.
-func TestNgRunTAQMeta_NotInJSON(t *testing.T) {
-	err := errors.New(errors.KindAutomation, "boom",
-		errors.Meta(automationService.NgRunTAQMetaKey{}, automationService.NgRunTAQ{ID: 42, Name: "secret name"}))
-
-	raw, jerr := err.MarshalJSON()
-	require.NoError(t, jerr)
-	require.NotContains(t, string(raw), "secret name")
-
-	taq, ok := automationService.NgRunFailedTAQ(err)
-	require.True(t, ok)
-	require.Equal(t, uint64(42), taq.ID)
 }

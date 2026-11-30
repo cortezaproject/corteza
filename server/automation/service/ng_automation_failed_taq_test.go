@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	execTypes "github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/eventbus"
@@ -54,7 +55,7 @@ func TestMakeAutomationHandler_EveryFailureNamesTheTAQ(t *testing.T) {
 			err := handler(ctx, c.ev)
 			require.Error(t, err)
 
-			taq, ok := NgRunFailedTAQ(err)
+			taq, ok := types.FailedTAQOf(err)
 			require.True(t, ok, "failure names a TAQ: %v", err)
 			require.Equal(t, a.ID, taq.ID)
 			require.Equal(t, "copy_rows", taq.Name)
