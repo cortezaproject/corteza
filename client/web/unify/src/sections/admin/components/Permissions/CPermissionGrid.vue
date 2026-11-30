@@ -44,7 +44,7 @@
                   v-if="role.bypass"
                   v-tooltip.bottom="$t('permissions.ui.bypass.description')"
                   class="mt-1"
-                  icon="pi pi-shield"
+                  icon="pi pi-forward"
                   :label="$t('permissions.ui.bypass.label')"
                 />
 

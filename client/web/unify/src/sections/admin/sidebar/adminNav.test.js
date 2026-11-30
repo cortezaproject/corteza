@@ -47,6 +47,12 @@ describe('admin drawer', () => {
     for (const e of entries) expect(Object.keys(RESOURCE_KINDS)).toContain(e.kind)
   })
 
+  it('draws Security in the shield, apart from the sign-in kind', () => {
+    const security = entries.find(e => e.key === 'signIn')
+    expect(RESOURCE_KINDS[security.kind].icon).toBe('pi pi-shield')
+    expect(RESOURCE_KINDS['system:auth'].icon).toBe('pi pi-sign-in')
+  })
+
   it('shows every entry to someone who may do everything, federation on', () => {
     expect(keys(reachableGroups(adminNav, { can: all, federation: true }))).toHaveLength(
       entries.length,
@@ -100,7 +106,7 @@ describe('admin screen hues', () => {
     expect(hueOf('automation.workflows')).toBe(kindHue('automation:workflow'))
     expect(hueOf('system.apiGateway.profiler')).toBe(kindHue('system:apigw-route'))
     expect(hueOf('dashboard')).toBe(kindHue('console:dashboard'))
-    expect(hueOf('system.settings')).toBe(kindHue('system:auth'))
+    expect(hueOf('system.settings')).toBe(kindHue('console:security'))
   })
 
   it('gives a hue to every screen the drawer leads to', () => {

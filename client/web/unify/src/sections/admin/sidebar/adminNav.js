@@ -53,7 +53,7 @@ export const adminNav = [
         ...entry('permissions', 'console:permissions', 'admin.permissions', () => false),
         permissions: true,
       },
-      entry('signIn', 'system:auth', 'system.settings', SETTINGS),
+      entry('signIn', 'console:security', 'system.settings', SETTINGS),
       entry('authClients', 'system:auth-client', 'system.authClients', [
         'system/',
         'auth-clients.search',

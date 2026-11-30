@@ -339,7 +339,7 @@
     <PanelBody v-else role="tabpanel" data-test-id="ais-scenarios">
       <CPanel
         class="w-full"
-        icon="pi pi-shield"
+        icon="pi pi-exclamation-circle"
         hue="red"
         :title="$t('project.console.aiSystems.scenarios.title')"
         :description="$t('project.console.aiSystems.scenarios.intro')"

@@ -98,6 +98,7 @@ export const RESOURCE_KINDS = {
   'console:location': kind('pi-map-marker', 'interface'),
   'console:settings': kind('pi-wrench', 'housekeeping'),
   'console:permissions': kind('pi-lock', 'access'),
+  'console:security': kind('pi-shield', 'access'),
   'console:action-log': kind('pi-list', 'housekeeping'),
   'console:mcp-history': kind('pi-arrow-right-arrow-left', 'ai'),
   'console:email': kind('pi-envelope', 'interface'),

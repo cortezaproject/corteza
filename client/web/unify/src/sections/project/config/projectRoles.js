@@ -20,7 +20,7 @@ const ROLE_LOOK = {
   builder: { icon: 'pi pi-hammer', hue: 'blue' },
   'governance-owner': { icon: 'pi pi-eye', hue: 'teal' },
   'executive-authority': { icon: 'pi pi-briefcase', hue: 'indigo' },
-  'data-protection-officer': { icon: 'pi pi-shield', hue: 'rose' },
+  'data-protection-officer': { icon: 'pi pi-user-edit', hue: 'rose' },
 }
 
 const ROLE = resourceKind('system:role')

@@ -175,7 +175,7 @@ export const STAGES = [
   {
     key: 'setup',
     labelKey: 'project.console.stages.setup',
-    icon: 'pi pi-shield',
+    icon: 'pi pi-sliders-v',
     hue: 'green',
     nav: 'steps',
     groups: SETUP_GROUPS,
