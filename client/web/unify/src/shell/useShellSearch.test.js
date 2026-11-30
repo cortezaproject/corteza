@@ -7,6 +7,7 @@ import {
   SEARCH_HINTS,
   SEARCH_KEYS,
   SEARCH_KINDS,
+  accountPages,
   searchLabelsOf,
   useShellSearch,
 } from './useShellSearch'
@@ -124,5 +125,24 @@ describe('searchLabelsOf', () => {
       'navigation.search.noResultsIn:{"group":"People","query":"acme"}',
     )
     expect(labels.resultCount(3)).toBe('navigation.search.resultCount:{"count":3}')
+  })
+})
+
+describe('accountPages', () => {
+  it('offers the profile and change password pages under the auth address', () => {
+    expect(accountPages('https://auth.example/auth/')).toEqual([
+      { key: 'profile', href: 'https://auth.example/auth' },
+      { key: 'changePassword', href: 'https://auth.example/auth/change-password' },
+    ])
+  })
+
+  it('leaves out what the topbar hides, and everything without an auth address', () => {
+    expect(accountPages('/auth', { hideChangePasswordLink: true })).toEqual([
+      { key: 'profile', href: '/auth' },
+    ])
+    expect(accountPages('/auth', { hideProfileLink: true, hideChangePasswordLink: true })).toEqual(
+      [],
+    )
+    expect(accountPages('')).toEqual([])
   })
 })

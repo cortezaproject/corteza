@@ -37,6 +37,37 @@ describe('matchPlaces', () => {
   it('keeps what the query names, best first, keywords last', () => {
     expect(matchPlaces(places, 'can').map(p => p.name)).toEqual(['Candidates', 'Scanner', 'Users'])
   })
+
+  const security = {
+    kind: 'place',
+    name: 'Admin › Security',
+    keywords: ['sso'],
+    about: 'Sign-in methods, password rules, two-factor',
+  }
+
+  it('finds a place by what it is for, and shows that as its second line', () => {
+    expect(matchPlaces([security], 'password')).toEqual([
+      { ...security, sub: 'Sign-in methods, password rules, two-factor' },
+    ])
+    expect(matchPlaces([security], 'sso')[0].sub).toBe(security.about)
+  })
+
+  it('shows no second line when the name answers', () => {
+    expect(matchPlaces([security], 'secu')[0].sub).toBeUndefined()
+  })
+
+  it('takes only the start of a word from search words and what a place is for', () => {
+    expect(matchPlaces([security], 'word')).toEqual([])
+    expect(matchPlaces([security], 'so')).toEqual([])
+  })
+
+  it('puts places found by name before places found by a word', () => {
+    const passwords = { kind: 'place', name: 'Passwords' }
+    expect(matchPlaces([security, passwords], 'password').map(p => p.name)).toEqual([
+      'Passwords',
+      'Admin › Security',
+    ])
+  })
 })
 
 describe('highlightParts', () => {
@@ -231,6 +262,14 @@ describe('recently opened', () => {
     expect(list).toHaveLength(RECENT_MAX)
     expect(list[0]).toMatchObject({ name: 'R3', link: '/r/3', hue: 'teal' })
     expect(list.filter(i => i.link === '/r/3')).toHaveLength(1)
+  })
+
+  it('keeps an outside address, so a recent row still opens it in a new tab', () => {
+    const outside = { kind: 'place', name: 'Profile', href: 'https://auth.example/' }
+    expect(withRecent([], outside, outside.href)[0]).toMatchObject({
+      link: 'https://auth.example/',
+      href: 'https://auth.example/',
+    })
   })
 })
 

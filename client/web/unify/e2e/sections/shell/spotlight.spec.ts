@@ -41,6 +41,58 @@ test('typing a name, arrowing to it and pressing Enter opens it', async ({ page 
   await expect(page.getByTestId('spotlight')).toBeHidden()
 })
 
+test('a screen is found by what it is for, which shows under its name', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+  await page.keyboard.press('Control+k')
+  const input = page.getByTestId('spotlight-input')
+
+  await input.fill('password')
+  const security = page.getByTestId('spotlight-row').filter({ hasText: 'Admin › Security' })
+  await expect(security).toBeVisible({ timeout: 15_000 })
+  await expect(security.getByTestId('spotlight-sub')).toContainText('Password rules')
+  await expect(security.getByTestId('spotlight-sub').locator('b')).toHaveText('Password')
+  const account = page
+    .getByTestId('spotlight-row')
+    .filter({ hasText: 'Your account › Change password' })
+  await expect(account).toBeVisible()
+  await expect(account.getByTestId('spotlight-sub')).toHaveCount(0)
+
+  await input.fill('invite')
+  await expect(page.getByTestId('spotlight-row').first()).toContainText('Admin › Users', {
+    timeout: 15_000,
+  })
+  await expect(
+    page.getByTestId('spotlight-row').first().getByTestId('spotlight-sub'),
+  ).toContainText('Invite, suspend and edit')
+})
+
+test('an account page opens on the auth server in a new tab', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+  await page.keyboard.press('Control+k')
+  await page.getByTestId('spotlight-input').fill('change password')
+  const row = page
+    .getByTestId('spotlight-row')
+    .filter({ hasText: 'Your account › Change password' })
+  await expect(row).toBeVisible({ timeout: 15_000 })
+
+  // What is asked of window.open, without leaving for the auth server
+  await page.evaluate(() => {
+    const w = window as unknown as { opened: unknown[][] }
+    w.opened = []
+    window.open = (...args: unknown[]) => {
+      w.opened.push(args)
+      return null
+    }
+  })
+  await row.click()
+  const opened = await page.evaluate(() => (window as unknown as { opened: unknown[][] }).opened)
+  expect(opened).toHaveLength(1)
+  expect(String(opened[0][0])).toMatch(/\/change-password$/)
+  expect(opened[0][1]).toBe('_blank')
+  await expect(page.getByTestId('spotlight')).toBeHidden()
+  await expect(page).toHaveURL(/\/admin\/system\/users/)
+})
+
 test('the arrows move the row Enter opens, and Tab narrows to a kind', async ({ page }) => {
   await openShell(page, '/admin/system/users')
 

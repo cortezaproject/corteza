@@ -422,9 +422,9 @@
       "t": "2026-11-21"
     },
     "client/web/unify/e2e/sections/shell/spotlight.spec.ts": {
-      "h": "1b39c90d6330",
+      "h": "13bec44ef970",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-19"
+      "t": "2026-11-30"
     },
     "client/web/unify/e2e/sections/shell/toast-stack.spec.ts": {
       "h": "2602860f252c",
@@ -3767,12 +3767,12 @@
       "t": "2026-11-30"
     },
     "client/web/unify/src/shell/useShellSearch.js": {
-      "h": "9195850a525a",
+      "h": "e228ea2de352",
       "doc": "client/web/unify/src/shell/shell.intent.md",
       "t": "2026-11-30"
     },
     "client/web/unify/src/shell/useShellSearch.test.js": {
-      "h": "695df06913df",
+      "h": "e7eab2132813",
       "doc": "client/web/unify/src/shell/shell.intent.md",
       "t": "2026-11-30"
     },
@@ -3837,14 +3837,14 @@
       "t": "2026-11-27"
     },
     "client/web/unify/src/utils/spotlightPlaces.js": {
-      "h": "0db02c38401d",
+      "h": "9abe81979ea2",
       "doc": "client/web/unify/src/utils/utils.intent.md",
-      "t": "2026-11-16"
+      "t": "2026-11-30"
     },
     "client/web/unify/src/utils/spotlightPlaces.test.js": {
-      "h": "3c1e4456a335",
+      "h": "ecd93ccc8d91",
       "doc": "client/web/unify/src/utils/utils.intent.md",
-      "t": "2026-11-16"
+      "t": "2026-11-30"
     },
     "client/web/unify/tailwind.config.js": {
       "h": "7224bac9794f",
@@ -6667,9 +6667,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/search/CTopbarSearch.vue": {
-      "h": "89535bd85491",
+      "h": "9f081f419164",
       "doc": "lib/vue/src/components/search/search.intent.md",
-      "t": "2026-11-19"
+      "t": "2026-11-30"
     },
     "lib/vue/src/components/search/index.ts": {
       "h": "3675e24b74a8",
@@ -6677,14 +6677,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/search/spotlight.test.ts": {
-      "h": "9d0d0d15fed1",
+      "h": "1de6ca6d39ec",
       "doc": "lib/vue/src/components/search/search.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-30"
     },
     "lib/vue/src/components/search/spotlight.ts": {
-      "h": "0a349447e7a3",
+      "h": "b62eb60578af",
       "doc": "lib/vue/src/components/search/search.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-11-30"
     },
     "lib/vue/src/components/states.test.ts": {
       "h": "51a2451ada05",

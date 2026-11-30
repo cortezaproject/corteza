@@ -35,11 +35,15 @@ Navigation only — it opens things, it does not act on them.
   `discovery` is set. An app that does not offer the search does not render
   the component — mounted, it owns Ctrl/⌘+K.
 - `places` are screens the app already narrowed to what the person may
-  reach (`{ name, link, icon, hue, keywords }`); the component filters them
-  by name and never checks access itself. Everything else is whatever the
-  server returned, which is only what the caller can read.
+  reach (`{ name, link | href, icon, hue, keywords, about }`); the component
+  never checks access itself. A place answers a query by its name, else by a
+  word of its `keywords` or its `about` starting with the query; one found
+  that way comes after those found by name and shows its `about` as its
+  second line. Everything else is whatever the server returned, which is
+  only what the caller can read.
 - A link is a router path. Enter opens it in place, Ctrl/⌘+Enter (or a
-  modified click) in a new tab; arrows move the active row, Tab and
+  modified click) in a new tab; a place's `href` is an address outside the
+  app and always opens in a new tab; arrows move the active row, Tab and
   Shift+Tab the kind filter; focus stays in the box — a filter picked with
   the pointer leaves it there, and focus taken by the page behind while the
   dialog is open comes back.

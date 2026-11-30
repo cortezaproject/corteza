@@ -134,7 +134,83 @@ search:
   notFoundPage: Page not found
   placeholder: Search or jump to…
   places:
+    about:
+      applications: The apps in the app menu, links elsewhere and custom apps built here
+      appearance: Logo, icon and theme colours
+      assistant: "Asking {'@'}Human from Home, the top bar and the Assistant app"
+      authClients: OAuth2 clients that sign people in from other apps or call the API
+      changePassword: Set a new password for your own account
+      codeSnippets: Scripts every page loads, such as analytics and chat widgets
+      connections: Outside services your automations can call
+      dashboard: Activity, sign-ins and automation runs across the instance
+      dataSources: The databases that hold your records, where they are hosted and who is responsible
+      email: The outgoing mail server and the emails sent for mentions
+      eventLog: The audit trail of who did what, to which resource and when
+      federationNodes: Other servers paired with this one to exchange records
+      integrationGateway: Your own HTTP endpoints and the filters each request runs through
+      labels: Names and colours that group resources across the console
+      llmProviders: The AI model providers your agents run on, and whether each is connected
+      mcpHistory: Sessions MCP clients such as Claude opened here, and the tools they called
+      messaging: Rooms, private conversations and files, and how Messaging behaves
+      messagingQueues: Queues that hand messages from workflows to the consumers that process them
+      permissions: What each role may do, component by component
+      profile: Your name, email, avatar, language and theme
+      recordsAndFiles: Attachment size and file types, the record toolbar and sidebar, governed projects only
+      roles: Roles that say what people may do, and who holds them
+      runs: Every automation run, what started it, how it ended and how long it took
+      scripts: Corredor automation scripts deployed to this server
+      signIn: Password rules, sign-up, invite email, two-factor, single sign-on, auto logout and encryption
+      taq: Trigger Action Queries that react the moment something happens
+      templates: HTML, plain-text and PDF templates for documents and messages
+      userGroups: Groups of people that pass their roles on to every member
+      users: Invite, suspend and edit everyone who can sign in
+      workflows: Visual automations built as a flow of steps
+    account: Your account › {name}
     admin: Admin › {name}
+    words:
+      apps:
+        admin: settings, administration, configuration
+        agentic: agents, ai
+        assistant: ai, chat, ask
+        chatbot: bot, widget, customer chat
+        compliance: comply, regulation, gdpr, iso, nist, ai act
+        compose: low-code, native apps, modules, records, namespaces
+        desk: service desk, tickets, incidents, requests, helpdesk, approvals
+        messaging: chat, rooms, direct messages
+        one: all apps
+        project: projects, govern, governance, policies, risks, versions
+        taq: automation, triggers
+        workflow: automation, flows
+      applications: app menu, app selector, launcher, custom app
+      appearance: branding, logo, colours, colors, theme, icon
+      assistant: ai, chat, ask
+      authClients: oauth, api key, client secret, token
+      changePassword: password, reset password
+      codeSnippets: analytics, tracking, script tag, widget
+      connections: integrations, connectors, api
+      dashboard: overview, statistics
+      dataSources: database, dal, postgres, storage
+      email: smtp, mail server, outgoing mail
+      eventLog: audit, action log, history, activity
+      federationNodes: federation, pairing
+      integrationGateway: api gateway, endpoint, webhook, route
+      labels: tags
+      llmProviders: openai, anthropic, claude, mistral, models, ai
+      mcpHistory: mcp, claude, connector, tool calls
+      messaging: chat, rooms, conversations
+      messagingQueues: queue, message bus
+      permissions: access, rights, rbac, allow, deny
+      profile: account, my details, name, email, avatar, language
+      recordsAndFiles: attachments, uploads, file size, mime types, record toolbar
+      roles: access, rights
+      runs: executions, sessions, logs, history
+      scripts: corredor, server scripts
+      signIn: login, sign in, password, sso, saml, oidc, openid, mfa, two-factor, 2fa, totp, sign-up, signup, invite, auto logout, session timeout, encryption
+      taq: trigger, automation
+      templates: pdf, documents, email templates
+      userGroups: teams, groups
+      users: people, accounts, invite, suspend, members
+      workflows: automation, flows
   recentlyOpened: Recently opened
   recordRedirectError: Error navigating to record
   recordsUnavailable: Record search is unavailable right now

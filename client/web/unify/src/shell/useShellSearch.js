@@ -1,4 +1,4 @@
-import { computed, provide, ref } from 'vue'
+import { computed, inject, provide, ref } from 'vue'
 
 import { builtinKey } from '@/sections/home/builtinApps'
 import { adminNav, reachableGroups } from '@/sections/admin/sidebar/adminNav'
@@ -71,6 +71,17 @@ export function searchLabelsOf(t) {
   }
 }
 
+// The profile menu's pages on the auth server, as the topbar's settings leave
+// them in that menu
+export function accountPages(authURL, topbar = {}) {
+  if (!authURL) return []
+  const base = authURL.replace(/\/+$/, '')
+  return [
+    !topbar.hideProfileLink && { key: 'profile', href: base },
+    !topbar.hideChangePasswordLink && { key: 'changePassword', href: `${base}/change-password` },
+  ].filter(Boolean)
+}
+
 // The topbar search as the shell wires it: whether the instance has it, the
 // places it offers by name, its texts, and `$search` for any screen to open it
 // or to add places of its own (a project's stages), by the name of whoever
@@ -84,6 +95,7 @@ export function useShellSearch({
   t,
 }) {
   const searchRef = ref(null)
+  const $Auth = inject('$Auth', null)
 
   const available = computed(() => settings.get('ui.topbar.showSearch', false) === true)
 
@@ -118,6 +130,7 @@ export function useShellSearch({
               federation: settings.get('federation.enabled', false),
             })
           : [],
+        account: accountPages($Auth?.authURL, settings.get('ui.topbar', {}) || {}),
         t,
         resolve: to => router.resolve(to),
       }),

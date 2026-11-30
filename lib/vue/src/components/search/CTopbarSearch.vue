@@ -251,7 +251,7 @@ const LIMIT_GROUP = 25
 
 const props = defineProps({
   // screens the app can open, already narrowed to what the user may reach:
-  // { name, to, icon, hue, keywords }
+  // { name, to | link | href, icon, hue, keywords, about }
   places: {
     type: Array,
     default: () => [],
@@ -872,6 +872,13 @@ async function openRow(row, newTab = false) {
   }
 
   const { item } = row
+  if (item.href) {
+    keepRecent(withRecent(recent.value, item, item.href))
+    window.open(item.href, '_blank', 'noopener')
+    if (!newTab) closeSearch()
+    return
+  }
+
   let target = item.to || item.link
 
   if (item.hit) {

@@ -8,6 +8,8 @@ export interface SpotlightItem {
   // a router path, or any router location for a place
   link?: string
   to?: unknown
+  // an address outside the app, always opened in a new tab
+  href?: string
   // the tile its resource was given: a preset icon in a hue (`color` from the
   // server), or an image; without either a row shows its kind's
   icon?: string
@@ -20,6 +22,8 @@ export interface SpotlightItem {
   disabled?: boolean
   // extra words a place answers to
   keywords?: string[]
+  // what a place is for, its second line when a word other than its name found it
+  about?: string
   // a discovery hit, for the record kind
   hit?: unknown
 }
@@ -76,16 +80,20 @@ export function matchScore(name: string, query: string): number {
   return /[\s›/·._-]/.test(n[at - 1]) ? 2 : 1
 }
 
-const itemScore = (item: SpotlightItem, query: string): number =>
-  Math.max(
-    matchScore(item.name, query),
-    ...(item.keywords || []).map(k => matchScore(k, query) && 1),
-  )
+// A word of a place's search words or of what it is for starts with the query
+const answersTo = (item: SpotlightItem, query: string): boolean =>
+  [...(item.keywords || []), item.about || ''].some(text => matchScore(text, query) >= 2)
 
-// The places a query names, best match first
+// The places a query names, best match first: by name, then by a search word
+// or what the place is for, which then shows as its second line
 export function matchPlaces(places: SpotlightItem[], query: string): SpotlightItem[] {
   return places
-    .map((item, at) => ({ item, at, score: itemScore(item, query) }))
+    .map((item, at) => {
+      const byName = matchScore(item.name, query)
+      if (byName > 0) return { item, at, score: byName }
+      if (!answersTo(item, query)) return { item, at, score: 0 }
+      return { item: item.about ? { ...item, sub: item.about } : item, at, score: 1 }
+    })
     .filter(p => p.score > 0)
     .sort((a, b) => b.score - a.score || a.at - b.at)
     .map(p => p.item)
@@ -213,6 +221,7 @@ export function withRecent(
     kind: item.kind,
     name: item.name,
     link,
+    ...(item.href ? { href: item.href } : {}),
     icon: item.icon,
     hue: item.hue || item.color,
     image: item.image,

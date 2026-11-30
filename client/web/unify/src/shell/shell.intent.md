@@ -34,8 +34,9 @@ nothing here reaches for a store itself.
   it. Available only while `ui.topbar.showSearch` is on, and offering no places
   otherwise. Its places are the ones the screen on show adds through
   `$search.setPlaces(source, places)`, ahead of `spotlightPlaces`; the admin
-  screens are offered only to someone who can reach the admin application. It
-  provides `$search` (`available`, `open()`, `setPlaces`) and builds every text
+  screens are offered only to someone who can reach the admin application, and
+  the account pages (`accountPages`) at the auth server's address, less those
+  `ui.topbar.hideProfileLink` / `hideChangePasswordLink` hide. It provides `$search` (`available`, `open()`, `setPlaces`) and builds every text
   the search shows (`searchLabelsOf`).
 
 ## When changing this
