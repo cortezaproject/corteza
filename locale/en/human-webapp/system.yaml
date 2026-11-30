@@ -1037,14 +1037,30 @@ messaging:
       own:
         description: Otherwise the room is given as many earlier messages as the instance sets.
         label: Set how many earlier messages it is given
-    deleted: Deleted on {when}. Its people no longer see it. Restore it from the ⋮ menu, or erase it for good.
+    deleted: Deleted on {when}. Its people no longer see it. Restore it or erase it for good from its ⋮ menu in the list.
     history:
+      actions:
+        addMember: '{actor} added {person}'
+        createRoom: '{actor} started it, with {count} person | {actor} started it, with {count} people'
+        deleteRoom: '{actor} deleted it'
+        leave: '{actor} left'
+        manageAddMember: '{actor} added {person}, as an administrator'
+        manageRemoveMember: '{actor} removed {person}, as an administrator'
+        manageSetMemberRole: '{actor} made {person} {role}, as an administrator'
+        manageSetRoomAssistant: "{actor} chose who answers {'@'}Human here, as an administrator"
+        manageUpdateRoom: '{actor} changed its name, topic or tile, as an administrator'
+        removeFile: '{actor} deleted a file, as an administrator'
+        removeMember: '{actor} removed {person}'
+        setMemberRole: '{actor} made {person} {role}'
+        setRoomAssistant: "{actor} chose who answers {'@'}Human here"
+        undeleteRoom: '{actor} restored it'
+        updateRoom: '{actor} renamed it'
       none: Nothing has been done to this conversation yet.
       open: Open in the event log
+      someone: Someone
     inactive: Deleted or suspended
     lastRead: Last read {when}
     loadFailed: The conversation could not be loaded.
-    menu: Conversation actions
     name: Name
     noOwner: Nobody who can still sign in owns this room. Make someone in it an owner.
     people: '{count} person | {count} people'
@@ -1054,7 +1070,7 @@ messaging:
       member: Member
       moderator: Moderator
       owner: Owner
-    tabs:
+    sections:
       assistant: Assistant
       details: Details
       history: History

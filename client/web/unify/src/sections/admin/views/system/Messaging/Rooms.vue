@@ -4,8 +4,8 @@
   </Teleport>
 
   <CViewContainer>
-    <div class="flex gap-4 h-full min-h-0 items-start" data-testid="admin-messaging-rooms">
-      <div class="flex-1 min-w-0 h-full">
+    <div class="h-full" data-testid="admin-messaging-rooms">
+      <div class="h-full">
         <CResourceList
           ref="listRef"
           primary-key="roomID"
@@ -144,21 +144,17 @@
           </div>
         </Popover>
       </div>
-
-      <RoomPane
-        v-if="openId"
-        :key="openId"
-        :id="openId"
-        class="w-[380px] shrink-0"
-        @close="close"
-        @changed="onChanged"
-        @history="openHistory"
-        @delete="askDelete"
-        @restore="restore"
-        @purge="askPurge"
-      />
     </div>
   </CViewContainer>
+
+  <RoomDialog
+    v-if="openId"
+    :key="openId"
+    :id="openId"
+    @close="close"
+    @changed="onChanged"
+    @history="openHistory"
+  />
 
   <CDialog
     :visible="!!purging"
@@ -221,12 +217,12 @@ import {
 import { useOpenPanel } from '../../../../project/composables/useOpenPanel'
 import { relativeTime } from '../../../../project/utils/time'
 import MessagingTabs from './MessagingTabs.vue'
-import RoomPane from './RoomPane.vue'
+import RoomDialog from './RoomDialog.vue'
 import { STATUS_TONES, conversationTitle, isPrivate, lastActive, peopleOf, statusOf } from './rooms'
 
 // Every room and private conversation on the instance: who is in it, when
 // it was last written to, how many messages and how much in files, and its
-// state. A row opens in the pane beside the list. Never what anyone wrote.
+// state. A row opens in a dialog over the list. Never what anyone wrote.
 const {
   CAvatarStack,
   CDialog,
@@ -256,10 +252,7 @@ const loading = ref(false)
 const filter = reactive({ ...FILTER_DEFAULTS })
 const sorting = reactive({ sortBy: 'lastMessageAt', sortDesc: true })
 
-// With a conversation open beside it, the list keeps what tells rows apart.
-const NARROW = ['name', 'kind', 'status']
-const fields = computed(() => allFields.value.filter(f => !openId.value || NARROW.includes(f.key)))
-const allFields = computed(() => [
+const fields = computed(() => [
   { key: 'name', sortable: true, header: t('system.messaging.rooms.columns.name') },
   { key: 'kind', header: t('system.messaging.rooms.columns.kind'), wrap: false },
   { key: 'people', header: t('system.messaging.rooms.columns.people'), wrap: false },

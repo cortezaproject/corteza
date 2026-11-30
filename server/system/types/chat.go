@@ -122,6 +122,18 @@ type (
 		MessageID uint64 `json:"messageID,string"`
 	}
 
+	// ChatHistoryEntry is one change to a conversation as the event log
+	// keeps it: what was done, by whom, when, and to whom.
+	ChatHistoryEntry struct {
+		ActionID  uint64    `json:"actionID,string"`
+		Action    string    `json:"action"`
+		ActorID   uint64    `json:"actorID,string"`
+		Timestamp time.Time `json:"timestamp"`
+		UserID    uint64    `json:"userID,string,omitempty"`
+		Role      string    `json:"role,omitempty"`
+		People    int       `json:"people,omitempty"`
+	}
+
 	// ChatOverview is Messaging on the instance in figures.
 	ChatOverview struct {
 		Rooms  int `json:"rooms"`

@@ -3421,6 +3421,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/chat-admin/rooms/{roomID}/history:
+        get:
+            operationId: chatAdmin.roomHistory
+            summary: What was done to a room or private conversation, without its messages, reactions or uploads
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat-admin/rooms/{roomID}/members:
         post:
             operationId: chatAdmin.memberAdd

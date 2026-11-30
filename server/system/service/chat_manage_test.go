@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -31,6 +33,7 @@ func TestChat_ManagingEveryRoomIsAPermission(t *testing.T) {
 	refused := map[string]func() error{
 		"list":     func() error { _, err := svc.ManagedRooms(as(cene), types.ChatManagedFilter{}); return err },
 		"read":     func() error { _, err := svc.ManagedRoom(as(cene), room.ID); return err },
+		"history":  func() error { _, err := svc.ManagedHistory(as(cene), room.ID); return err },
 		"rename":   func() error { _, err := svc.ManageRoom(as(cene), room.ID, "X", "", "", ""); return err },
 		"add":      func() error { _, err := svc.ManageAddMember(as(cene), room.ID, cene); return err },
 		"remove":   func() error { _, err := svc.ManageRemoveMember(as(cene), room.ID, bor); return err },
@@ -417,6 +420,50 @@ func TestChat_ManagersNeverSeeFileNames(t *testing.T) {
 	}
 	r.Equal(2, find(handle(ana)), "who sent it")
 	r.Equal(1, find(handle(bor)), "a private conversation's people; a room's are found through its name")
+}
+
+// TL;DR: a conversation's history lists what was done to it (started,
+// renamed, people and roles, deleted) newest first, never what was said or
+// sent in it, even when hundreds of messages came after the last change.
+// Example: Ana starts Launch, adds Bor, then 450 messages and reactions are
+// logged; Cene sees "added Bor" and "started", nothing else.
+func TestChat_ManagersSeeChangesNotMessages(t *testing.T) {
+	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
+	as = chatTenant(as)
+	svc.ac = chatMay{rooms: true, direct: true, manage: true}
+	r := require.New(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", nil, "", "")
+	r.NoError(err)
+	resource := types.ChatRoomResourceType + "/" + strconv.FormatUint(room.ID, 10)
+	at := time.Now()
+	logged := func(action string, meta actionlog.Meta) {
+		at = at.Add(time.Second)
+		r.NoError(store.CreateActionlog(context.Background(), svc.store, &actionlog.Action{
+			ID: nextID(), Timestamp: at, ActorID: ana, Resource: resource, Action: action,
+			TenantID: room.TenantID, Meta: meta,
+		}))
+	}
+	meta := func(kv ...any) actionlog.Meta {
+		m := actionlog.Meta{}
+		for i := 0; i < len(kv); i += 2 {
+			m.Set(kv[i].(string), kv[i+1], true)
+		}
+		return m
+	}
+	logged("createRoom", meta("people", 1))
+	logged("addMember", meta("userID", bor))
+	for i := 0; i < 450; i++ {
+		logged([]string{"postMessage", "react", "uploadFile"}[i%3], meta("messageID", nextID(), "emoji", "👍"))
+	}
+
+	got, err := svc.ManagedHistory(as(cene), room.ID)
+	r.NoError(err)
+	r.Len(got, 2)
+	r.Equal("addMember", got[0].Action)
+	r.Equal(bor, got[0].UserID)
+	r.Equal("createRoom", got[1].Action)
+	r.Equal(1, got[1].People)
 }
 
 // TL;DR: the overview counts conversations, the people who post, the last 30

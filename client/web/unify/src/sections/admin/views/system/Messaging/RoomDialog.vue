@@ -1,5 +1,28 @@
 <template>
-  <aside class="flex flex-col gap-3 min-w-0" data-testid="admin-messaging-room-pane">
+  <CDialog
+    visible
+    size="lg"
+    :pt="{
+      header: { class: 'border-b border-surface' },
+      content: { 'data-testid': 'admin-messaging-room-dialog' },
+    }"
+    @update:visible="v => (v ? null : $emit('close'))"
+  >
+    <template #header>
+      <div v-if="room" class="flex items-center gap-3 min-w-0 flex-1">
+        <CMessagingRoomTile :room="room" size="lg" />
+        <div class="flex flex-col min-w-0">
+          <span
+            class="text-base font-semibold whitespace-normal break-words"
+            data-testid="admin-messaging-pane-title"
+          >
+            {{ title }}
+          </span>
+          <span class="text-caption">{{ subtitle }}</span>
+        </div>
+      </div>
+    </template>
+
     <CLoadingState v-if="!room && !failed" />
     <CErrorState
       v-else-if="failed"
@@ -7,76 +30,41 @@
       :detail="failed"
     />
 
-    <template v-else>
-      <CPageHeader>
-        <template #tile>
-          <CMessagingRoomTile :room="room" size="lg" />
-        </template>
-        <template #title>
-          <span data-testid="admin-messaging-pane-title">{{ title }}</span>
-        </template>
-        <template #description>{{ subtitle }}</template>
-        <template #actions>
-          <Button
-            v-if="savable"
-            :label="$t('general.label.save')"
-            icon="pi pi-check"
-            size="small"
-            :disabled="!dirty"
-            :loading="saving"
-            data-testid="admin-messaging-pane-save"
-            @click="save"
-          />
-          <CItemMenu
-            :items="menu"
-            :label="$t('system.messaging.pane.menu')"
-            test-id="admin-messaging-pane-menu"
-            @select="i => i.run()"
-          />
-          <Button
-            v-tooltip.bottom="$t('general.label.close')"
-            :aria-label="$t('general.label.close')"
-            icon="pi pi-times"
-            severity="secondary"
-            variant="text"
-            rounded
-            size="small"
-            data-testid="admin-messaging-pane-close"
-            @click="$emit('close')"
-          />
-        </template>
-        <template #toolbar>
-          <PanelTabs v-model="tab" :tabs="tabs" test-id="admin-messaging-pane" />
-        </template>
-      </CPageHeader>
-
+    <div
+      v-else
+      class="flex flex-col gap-6 min-w-0 pt-5 [&>section+section]:border-t [&>section+section]:border-surface [&>section+section]:pt-6"
+      data-testid="admin-messaging-room-pane"
+    >
       <CNotice v-if="room.deletedAt" tone="negative" data-testid="admin-messaging-pane-deleted">
         {{ $t('system.messaging.pane.deleted', { when: formatDate(room.deletedAt, locale) }) }}
       </CNotice>
 
       <!-- People: roles and removal in a room; a private conversation's are fixed -->
-      <CPanel v-if="tab === 'people'" flush data-testid="admin-messaging-pane-people">
+      <section class="flex flex-col" data-testid="admin-messaging-pane-people">
+        <h3 class="text-base font-semibold mb-2">
+          {{ $t('system.messaging.pane.sections.people') }}
+        </h3>
         <CNotice
           v-if="!room.owned && !room.deletedAt"
           tone="attention"
           icon="pi pi-lock"
-          class="m-3"
+          class="mb-2"
           data-testid="admin-messaging-pane-no-owner"
         >
           {{ $t('system.messaging.pane.noOwner') }}
         </CNotice>
         <p
           v-if="private_"
-          class="mx-3 mt-3 text-description whitespace-normal break-words"
+          class="mb-2 text-description whitespace-normal break-words"
           data-testid="admin-messaging-pane-fixed"
         >
           {{ $t('system.messaging.pane.privateFixed') }}
         </p>
         <ul class="flex flex-col">
           <li
-            v-for="m in room.members"
+            v-for="m in people"
             :key="m.userID"
-            class="flex items-center gap-2 px-3 py-2 border-t border-surface first:border-t-0"
+            class="flex items-center gap-2 py-2 border-t border-surface first:border-t-0"
             :data-testid="`admin-messaging-member-${m.userID}`"
           >
             <div class="flex-1 min-w-0 flex flex-col">
@@ -117,7 +105,7 @@
             </template>
           </li>
         </ul>
-        <div v-if="editable" class="flex items-center gap-2 border-t border-surface p-3">
+        <div v-if="editable" class="flex items-center gap-2 border-t border-surface pt-3">
           <CInputUser
             v-model="adding"
             class="flex-1 min-w-0"
@@ -133,10 +121,13 @@
             @click="add"
           />
         </div>
-      </CPanel>
+      </section>
 
       <!-- Details: a room's name, topic and tile -->
-      <CPanel v-else-if="tab === 'details'" data-testid="admin-messaging-pane-details">
+      <section v-if="editable" data-testid="admin-messaging-pane-details">
+        <h3 class="text-base font-semibold mb-3">
+          {{ $t('system.messaging.pane.sections.details') }}
+        </h3>
         <div class="flex flex-col gap-4">
           <CFormGroup
             :label="$t('system.messaging.pane.name')"
@@ -173,10 +164,13 @@
             @update:color="draft.color = $event || ''"
           />
         </div>
-      </CPanel>
+      </section>
 
       <!-- Assistant: who answers @Human here, where rooms may choose -->
-      <CPanel v-else-if="tab === 'assistant'" data-testid="admin-messaging-pane-assistant">
+      <section v-if="editable && room.assistantChoice" data-testid="admin-messaging-pane-assistant">
+        <h3 class="text-base font-semibold mb-3">
+          {{ $t('system.messaging.pane.sections.assistant') }}
+        </h3>
         <div class="flex flex-col gap-4">
           <CFormGroup
             :label="$t('system.messaging.pane.assistant.agent')"
@@ -209,81 +203,97 @@
             />
           </CFormGroup>
         </div>
-      </CPanel>
+      </section>
 
       <!-- History: what was done to the conversation, as the event log keeps it -->
-      <CPanel v-else-if="tab === 'history'" flush data-testid="admin-messaging-pane-history">
+      <section class="flex flex-col" data-testid="admin-messaging-pane-history">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h3 class="text-base font-semibold">
+            {{ $t('system.messaging.pane.sections.history') }}
+          </h3>
+          <Button
+            :label="$t('system.messaging.pane.history.open')"
+            icon="pi pi-external-link"
+            icon-pos="right"
+            severity="secondary"
+            variant="text"
+            size="small"
+            data-testid="admin-messaging-pane-history-open"
+            @click="$emit('history', room)"
+          />
+        </div>
         <CLoadingState v-if="history === null" />
-        <p v-else-if="!history.length" class="p-3 text-muted-color">
+        <p v-else-if="!history.length" class="text-description">
           {{ $t('system.messaging.pane.history.none') }}
         </p>
         <ul v-else class="flex flex-col">
           <li
             v-for="e in history"
             :key="e.actionID"
-            class="px-3 py-2 border-t border-surface first:border-t-0 flex flex-col"
+            class="py-2 border-t border-surface first:border-t-0 flex flex-col"
+            :data-testid="`admin-messaging-history-${e.action}`"
           >
-            <span class="text-sm whitespace-normal break-words">{{ e.description }}</span>
-            <span class="text-caption">
-              <CUserAvatar
-                :user-i-d="String(e.actorID || '')"
-                with-name
-                size="xs"
-                class="inline-flex"
-              />
-              · {{ formatStamp(e.timestamp, locale) }}
-            </span>
+            <span class="whitespace-normal break-words">{{ sentenceOf(e) }}</span>
+            <span class="text-caption">{{ formatStamp(e.timestamp, locale) }}</span>
           </li>
         </ul>
-        <div class="border-t border-surface p-3">
-          <Button
-            :label="$t('system.messaging.pane.history.open')"
-            icon="pi pi-external-link"
-            severity="secondary"
-            size="small"
-            outlined
-            data-testid="admin-messaging-pane-history-open"
-            @click="$emit('history', room)"
-          />
-        </div>
-      </CPanel>
+      </section>
 
       <p v-if="error" class="text-sm text-red-600 whitespace-normal break-words" role="alert">
         {{ error }}
       </p>
+    </div>
+
+    <template v-if="room && savable" #footer>
+      <div class="flex justify-end gap-2">
+        <Button
+          :label="$t('general.label.close')"
+          severity="secondary"
+          text
+          size="small"
+          data-testid="admin-messaging-pane-close"
+          @click="$emit('close')"
+        />
+        <Button
+          :label="$t('general.label.save')"
+          icon="pi pi-check"
+          size="small"
+          :disabled="!dirty"
+          :loading="saving"
+          data-testid="admin-messaging-pane-save"
+          @click="save"
+        />
+      </div>
     </template>
-  </aside>
+  </CDialog>
 </template>
 
 <script setup>
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useUserStore } from '@planetcrust/human-vue'
-import PanelTabs from '../../../../project/components/shared/PanelTabs.vue'
 import { formatDate, formatStamp, relativeTime } from '../../../../project/utils/time'
 import { conversationTitle, isPrivate } from './rooms'
 
 // One room or private conversation as whoever manages every room sees it,
-// beside the list: its people with their roles, a room's name, topic, tile
+// in a dialog over the list: its people with their roles, a room's name, topic, tile
 // and assistant, and what was done to it. Changes to people apply at once;
-// details and assistant wait for Save. Never what anyone wrote.
+// the details and the assistant wait for Save. Never what anyone wrote.
 const {
+  CDialog,
   CErrorState,
   CInputSelect,
   CInputToggleCard,
   CInputUser,
-  CItemMenu,
   CItemTileInput,
   CLoadingState,
   CMessagingRoomTile,
   CNotice,
-  CPageHeader,
-  CPanel,
   CUserAvatar,
 } = components
 
 const props = defineProps({ id: { type: String, required: true } })
-const emit = defineEmits(['close', 'changed', 'history', 'delete', 'restore', 'purge'])
+const emit = defineEmits(['close', 'changed', 'history'])
 
 const { t, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
@@ -292,7 +302,6 @@ const users = useUserStore()
 const room = ref(null)
 const failed = ref('')
 const error = ref('')
-const tab = ref('people')
 const adding = ref(null)
 const saving = ref(false)
 const history = ref(null)
@@ -309,6 +318,15 @@ const draft = reactive({
 })
 
 const private_ = computed(() => isPrivate(room.value))
+// Owners, then moderators, then members, each by name.
+const RANK = { owner: 0, moderator: 1, member: 2 }
+const people = computed(() =>
+  [...(room.value?.members || [])].sort(
+    (a, b) =>
+      (RANK[a.role] ?? 3) - (RANK[b.role] ?? 3) ||
+      nameOf(a.userID).localeCompare(nameOf(b.userID), locale.value),
+  ),
+)
 const editable = computed(() => !!room.value && !private_.value && !room.value.deletedAt)
 const title = computed(() =>
   conversationTitle(
@@ -326,16 +344,6 @@ const subtitle = computed(() => {
   return `${kind} · ${people}`
 })
 
-const tabs = computed(() => {
-  const out = [{ key: 'people', label: t('system.messaging.pane.tabs.people') }]
-  if (editable.value) out.push({ key: 'details', label: t('system.messaging.pane.tabs.details') })
-  if (editable.value && room.value.assistantChoice) {
-    out.push({ key: 'assistant', label: t('system.messaging.pane.tabs.assistant') })
-  }
-  out.push({ key: 'history', label: t('system.messaging.pane.tabs.history') })
-  return out
-})
-
 const roleOptions = computed(() =>
   ['owner', 'moderator', 'member'].map(value => ({
     value,
@@ -351,41 +359,6 @@ const agentOptions = computed(() => [
     label: a.meta?.short || a.handle || String(a.agentID),
   })),
 ])
-
-const menu = computed(() => {
-  const r = room.value
-  if (!r) return []
-  const items = [
-    {
-      label: t('system.messaging.rooms.actions.history'),
-      icon: 'pi pi-history',
-      run: () => emit('history', r),
-    },
-  ]
-  if (r.deletedAt) {
-    items.push(
-      {
-        label: t('system.messaging.rooms.actions.restore'),
-        icon: 'pi pi-replay',
-        run: () => emit('restore', r),
-      },
-      {
-        label: t('system.messaging.rooms.actions.purge'),
-        icon: 'pi pi-trash',
-        danger: true,
-        run: () => emit('purge', r),
-      },
-    )
-  } else {
-    items.push({
-      label: t('general.label.delete'),
-      icon: 'pi pi-trash',
-      danger: true,
-      run: () => emit('delete', r),
-    })
-  }
-  return items
-})
 
 // The form as the room holds it.
 function fromRoom(r) {
@@ -419,8 +392,9 @@ const assistantDirty = computed(() => {
     (draft.ownContext && Number(draft.contextMessages) !== Number(a.contextMessages || 0))
   )
 })
-const savable = computed(() => tab.value === 'details' || tab.value === 'assistant')
-const dirty = computed(() => (tab.value === 'details' ? detailsDirty.value : assistantDirty.value))
+const savable = computed(() => editable.value)
+const assistantShown = computed(() => editable.value && !!room.value?.assistantChoice)
+const dirty = computed(() => detailsDirty.value || (assistantShown.value && assistantDirty.value))
 
 function took(r) {
   room.value = r
@@ -476,7 +450,7 @@ async function add() {
 async function save() {
   saving.value = true
   try {
-    if (tab.value === 'details') {
+    if (detailsDirty.value) {
       took(
         await $SystemAPI.chatAdminRoomUpdate({
           roomID: props.id,
@@ -486,7 +460,8 @@ async function save() {
           color: draft.color,
         }),
       )
-    } else {
+    }
+    if (assistantShown.value && assistantDirty.value) {
       took(
         await $SystemAPI.chatAdminRoomAssistant({
           roomID: props.id,
@@ -503,22 +478,39 @@ async function save() {
   }
 }
 
-watch(tab, async t => {
-  if (t === 'history' && history.value === null) {
+// A change in words: "Maja Kovač added Luka Horvat".
+const nameOf = id =>
+  users.findByID(String(id || ''))?.name ||
+  room.value?.members?.find(m => String(m.userID) === String(id))?.name ||
+  t('system.messaging.pane.history.someone')
+const sentenceOf = e =>
+  t(
+    `system.messaging.pane.history.actions.${e.action}`,
+    {
+      actor: nameOf(e.actorID),
+      person: nameOf(e.userID),
+      role: e.role
+        ? t(`system.messaging.pane.roles.${e.role}`).toLocaleLowerCase(locale.value)
+        : '',
+      count: e.people || 0,
+    },
+    e.people || 0,
+  )
+
+// What was done to the conversation, and the agents a room may choose.
+async function loadAround() {
+  {
     try {
-      const res = await $SystemAPI.actionlogList({
-        resource: `corteza::system:chat-room/${props.id}`,
-        limit: 20,
-      })
-      history.value = res?.set || []
-      users
-        .resolveUsers(history.value.map(e => String(e.actorID || '')).filter(Boolean))
-        .catch(() => {})
+      const res = await $SystemAPI.chatAdminRoomHistory({ roomID: props.id })
+      const set = res?.set || []
+      const people = set.flatMap(e => [e.actorID, e.userID]).filter(id => id && id !== '0')
+      await users.resolveUsers([...new Set(people.map(String))]).catch(() => {})
+      history.value = set
     } catch {
       history.value = []
     }
   }
-  if (t === 'assistant' && !agents.value.length) {
+  if (assistantShown.value) {
     const res = await $SystemAPI.agentList({ limit: 200 }).catch(() => ({ set: [] }))
     agents.value = (res?.set || []).filter(
       a =>
@@ -528,8 +520,11 @@ watch(tab, async t => {
         a.meta?.system !== 'human_assistant',
     )
   }
-})
+}
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  loadAround()
+})
 defineExpose({ room })
 </script>

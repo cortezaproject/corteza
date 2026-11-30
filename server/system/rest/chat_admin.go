@@ -20,6 +20,7 @@ type (
 		Overview(ctx context.Context) (*types.ChatOverview, error)
 		ManagedRooms(ctx context.Context, f types.ChatManagedFilter) ([]*types.ChatManagedRoom, error)
 		ManagedRoom(ctx context.Context, roomID uint64) (*types.ChatManagedRoom, error)
+		ManagedHistory(ctx context.Context, roomID uint64) ([]*types.ChatHistoryEntry, error)
 		ManageRoom(ctx context.Context, roomID uint64, name, topic, icon, color string) (*types.ChatManagedRoom, error)
 		ManageRoomAssistant(ctx context.Context, roomID, agentID uint64, ownContext bool, contextMessages int) (*types.ChatManagedRoom, error)
 		ManageAddMember(ctx context.Context, roomID, userID uint64) (*types.ChatManagedRoom, error)
@@ -30,6 +31,10 @@ type (
 		PurgeRoom(ctx context.Context, roomID uint64) error
 		ManagedFiles(ctx context.Context, f types.ChatManagedFileFilter) ([]*types.ChatManagedFile, error)
 		RemoveFile(ctx context.Context, attachmentID uint64) error
+	}
+
+	chatHistorySetPayload struct {
+		Set []*types.ChatHistoryEntry `json:"set"`
 	}
 
 	chatManagedRoomSetPayload struct {
@@ -59,6 +64,14 @@ func (ctrl *ChatAdmin) RoomList(ctx context.Context, r *request.ChatAdminRoomLis
 
 func (ctrl *ChatAdmin) RoomRead(ctx context.Context, r *request.ChatAdminRoomRead) (interface{}, error) {
 	return ctrl.svc.ManagedRoom(ctx, r.RoomID)
+}
+
+func (ctrl *ChatAdmin) RoomHistory(ctx context.Context, r *request.ChatAdminRoomHistory) (interface{}, error) {
+	set, err := ctrl.svc.ManagedHistory(ctx, r.RoomID)
+	if err != nil {
+		return nil, err
+	}
+	return &chatHistorySetPayload{Set: set}, nil
 }
 
 func (ctrl *ChatAdmin) RoomUpdate(ctx context.Context, r *request.ChatAdminRoomUpdate) (interface{}, error) {

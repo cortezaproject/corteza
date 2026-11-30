@@ -2089,6 +2089,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatAdminRoomRead(args, extra)
   }
 
+  // What was done to a room or private conversation, without its messages, reactions or uploads
+  async chatAdminRoomHistory(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatAdminRoomHistory(args, extra)
+  }
+
   // Rename a room, set its topic and its tile
   async chatAdminRoomUpdate(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'roomID')

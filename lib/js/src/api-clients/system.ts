@@ -12116,6 +12116,45 @@ export default class System {
     return `/chat-admin/rooms/${roomID}`
   }
 
+  // What was done to a room or private conversation, without its messages, reactions or uploads
+  async chatAdminRoomHistory(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.chatAdminRoomHistoryEndpoint({
+        roomID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminRoomHistoryCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminRoomHistory(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminRoomHistoryEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat-admin/rooms/${roomID}/history`
+  }
+
   // Rename a room, set its topic and its tile
   async chatAdminRoomUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { roomID, name, topic, icon, color } = (a as KV) || {}

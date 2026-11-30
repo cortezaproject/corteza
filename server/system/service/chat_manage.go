@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"regexp"
 	"slices"
 	"sort"
@@ -134,6 +136,67 @@ func (svc *chat) ManagedRoom(ctx context.Context, roomID uint64) (*types.ChatMan
 		return nil, err
 	}
 	return svc.managedView(ctx, r)
+}
+
+// chatHistoryActions are the changes a conversation's history shows; what
+// is said and sent in it (messages, reactions, uploads, @Human) is left out.
+var chatHistoryActions = map[string]bool{
+	"createRoom": true, "updateRoom": true, "addMember": true, "removeMember": true,
+	"leave": true, "setMemberRole": true, "setRoomAssistant": true,
+	"manageUpdateRoom": true, "manageSetRoomAssistant": true, "manageAddMember": true,
+	"manageRemoveMember": true, "manageSetMemberRole": true,
+	"deleteRoom": true, "undeleteRoom": true, "removeFile": true,
+}
+
+const (
+	chatHistoryShown = 20
+	chatHistoryPage  = 200
+	chatHistoryPages = 10
+)
+
+// ManagedHistory is the latest changes to a room or private conversation,
+// newest first, read from the event log a page at a time past what was said
+// and sent in it.
+func (svc *chat) ManagedHistory(ctx context.Context, roomID uint64) ([]*types.ChatHistoryEntry, error) {
+	if _, err := svc.manager(ctx, scope.CapRead); err != nil {
+		return nil, err
+	}
+	r, err := svc.managedRoom(ctx, svc.store, roomID, true)
+	if err != nil {
+		return nil, err
+	}
+
+	out := []*types.ChatHistoryEntry{}
+	f := actionlog.Filter{
+		Resource: types.ChatRoomResourceType + "/" + strconv.FormatUint(r.ID, 10),
+		TenantID: r.TenantID,
+		Limit:    chatHistoryPage,
+	}
+	for page := 0; page < chatHistoryPages && len(out) < chatHistoryShown; page++ {
+		set, _, err := store.SearchActionlogs(ctx, svc.store, f)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range set {
+			if !chatHistoryActions[a.Action] || len(out) == chatHistoryShown {
+				continue
+			}
+			e := &types.ChatHistoryEntry{ActionID: a.ID, Action: a.Action, ActorID: a.ActorID, Timestamp: a.Timestamp}
+			e.UserID, _ = strconv.ParseUint(fmt.Sprint(a.Meta["userID"]), 10, 64)
+			if role, ok := a.Meta["role"].(string); ok {
+				e.Role = role
+			}
+			if n, err := strconv.Atoi(fmt.Sprint(a.Meta["people"])); err == nil {
+				e.People = n
+			}
+			out = append(out, e)
+		}
+		if len(set) < chatHistoryPage {
+			break
+		}
+		f.BeforeActionID = set[len(set)-1].ID
+	}
+	return out, nil
 }
 
 // ManageRoom sets a room's name, topic, icon and colour; an empty icon or

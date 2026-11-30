@@ -4725,6 +4725,13 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: roomID, required: true, title: Room ID }
+      - name: roomHistory
+        method: GET
+        title: What was done to a room or private conversation, without its messages, reactions or uploads
+        path: '/rooms/{roomID}/history'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
       - name: roomUpdate
         method: PUT
         title: Rename a room, set its topic and its tile

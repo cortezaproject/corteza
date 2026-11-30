@@ -499,7 +499,8 @@
       "chatAdmin roomUndelete": "chatAdminRoomUndelete",
       "chatAdmin roomPurge": "chatAdminRoomPurge",
       "chatAdmin fileList": "chatAdminFileList",
-      "chatAdmin fileDelete": "chatAdminFileDelete"
+      "chatAdmin fileDelete": "chatAdminFileDelete",
+      "chatAdmin roomHistory": "chatAdminRoomHistory"
     },
     "compose": {
       "namespace list": "findNamespaces",

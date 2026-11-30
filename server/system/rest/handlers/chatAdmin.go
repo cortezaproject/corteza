@@ -22,6 +22,7 @@ type (
 		Overview(context.Context, *request.ChatAdminOverview) (interface{}, error)
 		RoomList(context.Context, *request.ChatAdminRoomList) (interface{}, error)
 		RoomRead(context.Context, *request.ChatAdminRoomRead) (interface{}, error)
+		RoomHistory(context.Context, *request.ChatAdminRoomHistory) (interface{}, error)
 		RoomUpdate(context.Context, *request.ChatAdminRoomUpdate) (interface{}, error)
 		RoomAssistant(context.Context, *request.ChatAdminRoomAssistant) (interface{}, error)
 		MemberAdd(context.Context, *request.ChatAdminMemberAdd) (interface{}, error)
@@ -39,6 +40,7 @@ type (
 		Overview      func(http.ResponseWriter, *http.Request)
 		RoomList      func(http.ResponseWriter, *http.Request)
 		RoomRead      func(http.ResponseWriter, *http.Request)
+		RoomHistory   func(http.ResponseWriter, *http.Request)
 		RoomUpdate    func(http.ResponseWriter, *http.Request)
 		RoomAssistant func(http.ResponseWriter, *http.Request)
 		MemberAdd     func(http.ResponseWriter, *http.Request)
@@ -95,6 +97,22 @@ func NewChatAdmin(h ChatAdminAPI) *ChatAdmin {
 			}
 
 			value, err := h.RoomRead(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		RoomHistory: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatAdminRoomHistory()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.RoomHistory(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -271,6 +289,7 @@ func (h ChatAdmin) MountRoutes(r chi.Router, middlewares ...func(http.Handler) h
 		r.Get("/chat-admin/overview", h.Overview)
 		r.Get("/chat-admin/rooms", h.RoomList)
 		r.Get("/chat-admin/rooms/{roomID}", h.RoomRead)
+		r.Get("/chat-admin/rooms/{roomID}/history", h.RoomHistory)
 		r.Put("/chat-admin/rooms/{roomID}", h.RoomUpdate)
 		r.Put("/chat-admin/rooms/{roomID}/assistant", h.RoomAssistant)
 		r.Post("/chat-admin/rooms/{roomID}/members", h.MemberAdd)

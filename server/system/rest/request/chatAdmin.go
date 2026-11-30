@@ -60,6 +60,13 @@ type (
 		RoomID uint64 `json:",string"`
 	}
 
+	ChatAdminRoomHistory struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+	}
+
 	ChatAdminRoomUpdate struct {
 		// RoomID PATH parameter
 		//
@@ -295,6 +302,41 @@ func (r ChatAdminRoomRead) GetRoomID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ChatAdminRoomRead) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatAdminRoomHistory request
+func NewChatAdminRoomHistory() *ChatAdminRoomHistory {
+	return &ChatAdminRoomHistory{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAdminRoomHistory) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAdminRoomHistory) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatAdminRoomHistory) Fill(req *http.Request) (err error) {
 
 	{
 		var val string
