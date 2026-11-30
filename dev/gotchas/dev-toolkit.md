@@ -386,3 +386,7 @@ A click step takes a selector only; a `position` in the step is accepted and ign
 ## Timing a cold load needs a signed-in context per run
 
 A `drive.mjs` check that calls `page.raw.goto` itself skips the login `page.open` does, and lands on the sign-in form. Sign in once with `page.open` in a warm-up check, then write `context.storageState()` to the session's `ui-storage.json` after every run: each new context exchanges the refresh token, which the server retires on use, so the next context needs the rotated one. Locally an API call takes ~5 ms and boot is dominated by vite's module loading, so request-order changes barely show; add a delay on API calls with `page.route` to see them, and compare before and after back to back, since the server keeps warming up for a while after `up`.
+
+## A leave prompt in e2e needs typing, and a sign-out spec must not sign out
+
+Chromium asks before leaving only a page the person has used: a field set with `locator.fill()` leaves a dirty `useUnsavedGuard` screen that navigates away without a prompt, so a check that the prompt is skipped passes whether or not it is. Click the field and `page.keyboard.type()`; with no `dialog` listener playwright turns the prompt down and the navigation fails with "navigation cancelled by beforeunload dialog". A spec that drives a sign-out answers `/auth/logout` itself with `context.route`: the real one ends the administrator's server session, which every spec running beside it shares through its storage state (`e2e/sections/shell/idle-sign-out.spec.ts`).
