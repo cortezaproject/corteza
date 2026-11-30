@@ -1705,7 +1705,7 @@ settings:
       description: Enable federation nodes and sharing resources with other instances
       enabled: Enable federation
       title: Federation
-    title: Sign-in settings
+    title: Security
 templates:
   editor:
     content:

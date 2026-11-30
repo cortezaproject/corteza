@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from '@playwright/test'
 import { byTestId, expect, test } from '../../fixtures'
 
 // Auto logout (shell/IdleSignOutDialog, useIdleSignOut): once no tab of the
-// browser has seen activity for the timeout set in Admin › Settings, a dialog
+// browser has seen activity for the timeout set in Admin › Security, a dialog
 // counts down a minute and then signs the person out, past any unsaved changes.
 //
 // The setting is switched on for this spec's pages only, by answering

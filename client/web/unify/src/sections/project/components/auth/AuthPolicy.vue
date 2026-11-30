@@ -144,7 +144,7 @@ import PanelBody from '../shared/PanelBody.vue'
 // Setup › Authentication and Passwords: the organisation's sign-in policy as
 // it applies to the project — the sign-in methods and second factors, the
 // password policy, what accounts may do and how long an idle session lasts.
-// It is read here and set in Admin › Settings, which whoever may manage
+// It is read here and set in Admin › Security, which whoever may manage
 // settings is linked to.
 defineProps({
   project: { type: Object, required: true },

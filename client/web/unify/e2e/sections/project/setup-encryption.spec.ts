@@ -5,7 +5,7 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // Setup › Encryption (components/encryption/EncryptionReport): how a project's
 // data is protected, read-only. A builder of the project, who is no
 // administrator, reads what the server reports of its own configuration and
-// what the organisation declared in Admin › Settings; a row nobody declared
+// what the organisation declared in Admin › Security; a row nobody declared
 // reads as not known. The e2e administrator declares a value in Admin ›
 // Settings and is linked there from the page.
 //
@@ -79,7 +79,7 @@ test.describe.serial('Setup › Encryption', () => {
     })
   })
 
-  test('the administrator declares it in Admin › Settings', async ({ page }) => {
+  test('the administrator declares it in Admin › Security', async ({ page }) => {
     await open(page)
     await byTestId(page, 'enc-admin-link').click()
     await expect(page).toHaveURL(/\/system\/settings/)

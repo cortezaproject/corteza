@@ -7,7 +7,7 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // no administrator, reads the same policy the current settings carry — the
 // sign-in methods and second factors, the password policy, what accounts may
 // do, when an idle session ends — and has no way to change it. The e2e administrator, who may
-// manage settings, is linked to Admin › Settings.
+// manage settings, is linked to Admin › Security.
 //
 // The project and its members are made and removed here, through the API.
 const STAMP = Date.now()
@@ -83,7 +83,7 @@ test.describe.serial('Setup › Authentication and Passwords', () => {
     })
   })
 
-  test('the administrator is linked to Admin › Settings', async ({ page }) => {
+  test('the administrator is linked to Admin › Security', async ({ page }) => {
     await open(page)
     await byTestId(page, 'auth-admin-link').click()
     await expect(page).toHaveURL(/\/system\/settings/)

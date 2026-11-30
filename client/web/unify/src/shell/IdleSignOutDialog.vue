@@ -46,7 +46,7 @@ import { components, idleTimeoutSeconds, useIdleSignOut } from '@planetcrust/hum
 import { idlePeriod } from '@/sections/project/config/authPolicy'
 
 // The auto logout warning: once nobody has used any tab for the timeout set in
-// Admin › Settings, it counts down and signs the person out.
+// Admin › Security, it counts down and signs the person out.
 const { CDialog } = components
 
 const $Auth = inject('$Auth')

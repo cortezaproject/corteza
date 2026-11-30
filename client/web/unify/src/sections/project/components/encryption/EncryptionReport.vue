@@ -89,7 +89,7 @@ import PanelBody from '../shared/PanelBody.vue'
 
 // Setup › Encryption: how the project's data is protected in transit and at
 // rest. The server reports what its own configuration says; the rest is what
-// the organisation declared in Admin › Settings, or not known. Read-only
+// the organisation declared in Admin › Security, or not known. Read-only
 // here, the same for every project.
 defineProps({
   project: { type: Object, required: true },

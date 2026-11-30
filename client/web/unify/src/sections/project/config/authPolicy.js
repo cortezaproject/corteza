@@ -3,7 +3,7 @@ import { idleTimeoutSeconds } from '@planetcrust/human-vue'
 // The organisation's sign-in policy as the current settings carry it: how
 // people sign in, the password rules, the second factors offered or required,
 // what accounts may do, and how long an idle session lasts. Every project
-// reads the same one; it is set in Admin › Settings.
+// reads the same one; it is set in Admin › Security.
 
 // How long an email code and an invitation link last when the settings leave
 // it unset, as the server reads it: seconds for the code, hours for the link.

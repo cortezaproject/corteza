@@ -28,7 +28,7 @@ admin:
     roles: Roles
     runs: Automation runs
     scripts: Corredor scripts
-    signIn: Sign-in settings
+    signIn: Security
     taq: TAQ
     templates: Templates
     userGroups: User groups

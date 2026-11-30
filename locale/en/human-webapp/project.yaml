@@ -7730,9 +7730,9 @@ console:
   # Setup › Infrastructure Providers: what a project declares it runs on and
   # where its backups are held.
   auth:
-    change: Change in Admin › Settings
+    change: Change in Admin › Security
     loadFailed: The sign-in policy could not be loaded.
-    inherit: These are your organisation's settings, the same for every project. They are changed in Admin › Settings, along with the identity providers and the emails sent when people sign in.
+    inherit: These are your organisation's settings, the same for every project. They are changed in Admin › Security, along with the identity providers and the emails sent when people sign in.
     none: None
     'on': 'On'
     'off': 'Off'
@@ -7821,8 +7821,8 @@ console:
       hours: '{count} hour | {count} hour | {count} hours'
   encryption:
     loadFailed: The encryption report could not be loaded.
-    admin: Declare in Admin › Settings
-    source: "Reported by the {'@'}Human server as configured when it started, {at}. What the server cannot see is declared by your organisation in Admin › Settings, the same for every project; a row nobody declared shows as not known."
+    admin: Declare in Admin › Security
+    source: "Reported by the {'@'}Human server as configured when it started, {at}. What the server cannot see is declared by your organisation in Admin › Security, the same for every project; a row nobody declared shows as not known."
     declared: Declared by your organisation
     unknown: Not known to {'@'}Human
     groups:

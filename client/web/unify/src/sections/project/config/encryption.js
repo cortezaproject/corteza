@@ -19,7 +19,7 @@ const DATABASE = {
   'sqlite:local': 'local',
 }
 
-// The rows the organisation declares in Admin › Settings, by row key.
+// The rows the organisation declares in Admin › Security, by row key.
 export const DECLARED = [
   'cipherSuites',
   'hsts',
