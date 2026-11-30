@@ -1,3 +1,5 @@
+import { idleTimeoutSeconds } from '@planetcrust/human-vue'
+
 // The organisation's sign-in policy as the current settings carry it: how
 // people sign in, the password rules, the second factors offered or required,
 // what accounts may do, and how long an idle session lasts. Every project
@@ -54,7 +56,7 @@ export const authPolicy = settings => {
       emailFirst: !!internal.splitCredentialsCheck,
     },
     inviteHours: Number(invite.Expires) || INVITE_HOURS,
-    idleSeconds: auth.autoLogout?.enabled ? Number(auth.autoLogout.timeout) || 0 : 0,
+    idleSeconds: idleTimeoutSeconds(auth.autoLogout),
   }
 }
 

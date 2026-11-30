@@ -151,10 +151,6 @@ eventChain:
   truncated: Only the first {limit} events of this chain are shown.
   untraced: This event was logged before events were linked to their causes, so it has no recorded chain.
 export: Export
-extendSession:
-  labels:
-    extend: Extend Session
-    warning: You will be logged out in { countdownTime } seconds
 field:
   kind:
     user:
@@ -199,6 +195,15 @@ filter:
   title: Filter Workflows
 general: General
 handle: Handle
+idleSignOut:
+  title: Are you still there?
+  message: You have been inactive for {period}. You will be signed out in {countdown}, and changes you have not saved will be lost.
+  stay: Stay signed in
+  signOut: Sign out now
+  period:
+    seconds: '{count} second | {count} second | {count} seconds'
+    minutes: '{count} minute | {count} minute | {count} minutes'
+    hours: '{count} hour | {count} hour | {count} hours'
 including: Including
 label:
   'no': 'No'

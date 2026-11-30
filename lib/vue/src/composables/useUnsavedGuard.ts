@@ -2,6 +2,14 @@ import { onBeforeUnmount, onMounted, ref, toValue, type MaybeRefOrGetter } from 
 import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationNormalized } from 'vue-router'
 import { useLeaveConfirm } from './useLeaveConfirm'
 
+// Set once the page is leaving on purpose (an idle sign-out): no screen's
+// unsaved changes hold it back from then on.
+let unloadAllowed = false
+
+export function allowUnload() {
+  unloadAllowed = true
+}
+
 interface UnsavedGuardOptions {
   isDirty: MaybeRefOrGetter<boolean>
   /** The dialog's message; the general one when omitted. */
@@ -25,7 +33,7 @@ export function useUnsavedGuard(options: UnsavedGuardOptions) {
   }
 
   const beforeUnloadHandler = (e: BeforeUnloadEvent) => {
-    if (!toValue(isDirty)) return
+    if (unloadAllowed || !toValue(isDirty)) return
     e.preventDefault()
     e.returnValue = ''
   }

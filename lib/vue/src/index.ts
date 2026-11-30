@@ -124,7 +124,13 @@ export {
 export { useAgentRouteContextProvider } from './composables/useAgentRouteContextProvider'
 export { useAgentScreen, agentScreen } from './composables/useAgentScreen'
 export type { ScreenDescription } from './composables/useAgentScreen'
-export { useUnsavedGuard } from './composables/useUnsavedGuard'
+export { useUnsavedGuard, allowUnload } from './composables/useUnsavedGuard'
+export {
+  useIdleSignOut,
+  idleTimeoutSeconds,
+  IDLE_MIN_SECONDS,
+  IDLE_WARN_SECONDS,
+} from './composables/useIdleSignOut'
 export { useLeaveConfirm } from './composables/useLeaveConfirm'
 export { useDraftGuard } from './composables/useDraftGuard'
 export { useSaveConflict, isStaleError, STALE_DATA } from './composables/useSaveConflict'

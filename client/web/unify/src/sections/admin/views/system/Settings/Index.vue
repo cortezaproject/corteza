@@ -317,7 +317,10 @@
               :description="$t('system.settings.editor.auth.auto-logout.timeout.description')"
             >
               <InputGroup>
-                <InputNumber v-model="settings['auth.auto-logout.timeout']" />
+                <InputNumber
+                  v-model="settings['auth.auto-logout.timeout']"
+                  :min="IDLE_MIN_SECONDS"
+                />
                 <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
               </InputGroup>
             </CFormGroup>
@@ -519,7 +522,7 @@
 import { computed, inject, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isEqual } from 'lodash-es'
-import { components, useFileUpload } from '@planetcrust/human-vue'
+import { components, IDLE_MIN_SECONDS, useFileUpload } from '@planetcrust/human-vue'
 import ExternalStd from './auth/ExternalStd.vue'
 import ExternalOIDC from './auth/ExternalOIDC.vue'
 import ExternalSAML from './auth/ExternalSAML.vue'

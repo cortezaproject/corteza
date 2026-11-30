@@ -93,6 +93,13 @@ describe('the sign-in policy', () => {
     expect([p.providers, p.idleSeconds, p.password]).toEqual([[], 0, false])
   })
 
+  it('shows no idle period for a timeout under the shortest that runs', () => {
+    const idle = timeout => authPolicy({ auth: { autoLogout: { enabled: true, timeout } } })
+    expect(idle(0).idleSeconds).toBe(0)
+    expect(idle(119).idleSeconds).toBe(0)
+    expect(idle(120).idleSeconds).toBe(120)
+  })
+
   it('names an idle period in its largest whole unit', () => {
     expect(idlePeriod(7200)).toEqual({ unit: 'hours', count: 2 })
     expect(idlePeriod(1800)).toEqual({ unit: 'minutes', count: 30 })

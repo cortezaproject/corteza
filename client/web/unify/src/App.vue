@@ -111,6 +111,7 @@
     <CAgentSidebar v-if="assistantOpen" :context-provider="agentContextProvider" />
     <CMessagingSidebar v-if="messagingOpen && !topbarSettings.hideMessagingSidebar" />
     <CPermissionsDialog />
+    <IdleSignOutDialog />
     <CTopbarSearch
       v-if="searchAvailable"
       ref="searchRef"
@@ -166,6 +167,7 @@ import { useBootSplash } from '@/utils/bootSplash'
 import { createRealtimeDispatch } from '@/shell/realtimeDispatch'
 import { useShellSearch } from '@/shell/useShellSearch'
 import ImpersonationBanner from '@/components/ImpersonationBanner.vue'
+import IdleSignOutDialog from '@/shell/IdleSignOutDialog.vue'
 import { appIconMap } from '@/utils/appIcons'
 import { useAppReachable } from '@/utils/appReachable'
 import { useDocumentTitle } from '@/utils/documentTitle'

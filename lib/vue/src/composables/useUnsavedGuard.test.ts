@@ -3,7 +3,7 @@ import { defineComponent, ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createI18n } from 'vue-i18n'
-import { useUnsavedGuard } from './useUnsavedGuard'
+import { allowUnload, useUnsavedGuard } from './useUnsavedGuard'
 
 // The leave dialog, answered by the test: `answer` true discards and leaves.
 const leave = vi.hoisted(() => ({ answer: false, require: vi.fn() }))
@@ -241,6 +241,21 @@ describe('useUnsavedGuard', () => {
       dirty.value = true
       window.dispatchEvent(event)
       expect(preventSpy).not.toHaveBeenCalled()
+    })
+
+    // Last: allowUnload holds for the rest of the module's life.
+    it('lets the page leave while dirty once unload is allowed', async () => {
+      const { wrapper } = await mountGuardedRoute(true, true)
+      await flushPromises()
+      allowUnload()
+
+      const event = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent
+      Object.defineProperty(event, 'returnValue', { writable: true, value: '' })
+      const preventSpy = vi.spyOn(event, 'preventDefault')
+      window.dispatchEvent(event)
+      expect(preventSpy).not.toHaveBeenCalled()
+
+      wrapper.unmount()
     })
   })
 })

@@ -1502,7 +1502,7 @@ settings:
           description: Automatically log out users after a certain period of inactivity
           label: Enabled
         timeout:
-          description: The period of inactivity in seconds before a user is logged out
+          description: How many seconds of inactivity, in every open tab, before a person is warned and then signed out a minute later. At least 120.
           label: Timeout
         title: Auto logout
       internal:
