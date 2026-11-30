@@ -2,7 +2,14 @@
   <Teleport to="#topbar-title" defer>
     <span v-if="isCreate">{{ $t('agent.editor.titleCreate') }}</span>
     <template v-else>
-      <TopbarTile v-bind="topbarTile" />
+      <CAgentFace
+        v-if="isShippedFace(agent?.meta)"
+        :system="agent.meta.system"
+        size="md"
+        data-topbar-part="tile"
+        data-title-exclude
+      />
+      <TopbarTile v-else v-bind="topbarTile" />
       <span>
         {{ agent?.meta?.short || agent?.handle || $t('agent.editor.titleEdit') }}
       </span>
@@ -1040,6 +1047,7 @@ import { itemTopbarTile } from '@/utils/itemNav'
 import {
   ASSISTANT_PLACES,
   CAgentChat,
+  isShippedFace,
   makeAgentChatTranslations,
   offeredIn as isOfferedIn,
 } from '@planetcrust/human-vue'
@@ -1097,6 +1105,7 @@ const {
   CInputDuration,
   CInputKnowledgeBase,
   CInputLLM,
+  CAgentFace,
   CInputLabel,
   CInputModel,
   CInputNamespace,

@@ -65,6 +65,16 @@ type (
 		Attachments int    `json:"attachments,omitempty"`
 		// The assistant's name, when the message is its answer.
 		Assistant string `json:"assistant,omitempty"`
+		// The assistant's face, when the message is its answer.
+		AssistantFace *ChatAgentFace `json:"assistantFace,omitempty"`
+	}
+
+	// ChatAgentFace is how an agent is drawn: the release's marker on a
+	// shipped agent, else its own icon and colour.
+	ChatAgentFace struct {
+		System string `json:"system,omitempty"`
+		Icon   string `json:"icon,omitempty"`
+		Color  string `json:"color,omitempty"`
 	}
 
 	// ChatRoomView is a room as one of its members sees it.
@@ -79,6 +89,9 @@ type (
 		// Members carry how far each has read; their lastReadSeq is 0 otherwise.
 		ReadReceipts bool         `json:"readReceipts"`
 		LastMessage  *ChatMessage `json:"lastMessage,omitempty"`
+		// The face of the agent that answers @Human in the room; none while
+		// no agent can.
+		AssistantFace *ChatAgentFace `json:"assistantFace,omitempty"`
 
 		// How loudly the room reaches the viewer: all, muted, or empty for
 		// mentions and replies only.

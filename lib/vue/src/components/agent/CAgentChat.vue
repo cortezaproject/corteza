@@ -10,11 +10,7 @@
             : 'flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0'
         "
       >
-        <CIconTile
-          v-bind="RESOURCE_KINDS['system:agent']"
-          tile="soft"
-          :size="headerTo ? 'md' : 'sm'"
-        />
+        <CAgentFace v-bind="activeAgentFace" :size="headerTo ? 'md' : 'sm'" />
         <div class="flex-1 min-w-0" data-testid="agent-chat-title">
           <span
             v-if="visibleAgents.length === 0"
@@ -212,8 +208,8 @@ import { linksInNewTab } from './chatLinks'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useAgentTurn, type ApprovalScope } from '../../composables/useAgentTurn'
 import CChatMessages from './CChatMessages.vue'
-import CIconTile from '../card/CIconTile.vue'
-import { RESOURCE_KINDS } from '../../utils/resourceKinds'
+import CAgentFace from './CAgentFace.vue'
+import { agentFace } from './agentFace'
 import { loadSidebarAgents } from './sidebarAgents'
 import CConversationList from './CConversationList.vue'
 import type { AgentChatTranslations } from './translations'
@@ -660,6 +656,11 @@ watch(
 )
 
 const activeAgentLabel = computed(() => agentLabel(activeAgentID.value as string))
+const activeAgentFace = computed(() =>
+  agentFace(
+    visibleAgents.value.find((a: any) => String(a.agentID) === String(activeAgentID.value)),
+  ),
+)
 
 const chatTitle = computed(
   () => conversationName(activeConversation.value) || props.translations.newChat,

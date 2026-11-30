@@ -259,6 +259,27 @@ describe('CGroupedNav rows with more to them', () => {
     expect(w.find('[data-nav-item="contacts"] img').attributes('src')).toBe('/logo.png')
   })
 
+  it('lets an image fill its tile edge to edge, as a logo on its own ground', () => {
+    const w = mountTree()
+    expect(w.find('[data-nav-item="contacts"] img').classes()).toContain('h-4')
+    expect(w.find('[data-nav-item="contacts"] [data-entity-part="tile"]').classes()).toContain(
+      'bg-emphasis',
+    )
+    const one = [
+      {
+        key: 'agents',
+        label: 'Agents',
+        items: [{ key: 'assistant', label: 'Assistant', image: '/at.svg', fill: true }],
+      },
+    ]
+    const filled = mount(CGroupedNav, {
+      props: { groups: one, current: '' },
+      global: { plugins: [router] },
+    }).find('[data-nav-item="assistant"]')
+    expect(filled.find('img').classes()).toContain('h-full')
+    expect(filled.find('[data-entity-part="tile"]').classes()).not.toContain('bg-emphasis')
+  })
+
   it('marks a nested row current and lets it take its parent group hue', () => {
     const w = mountTree('account')
     expect(w.find('[data-nav-item="account"]').attributes('aria-current')).toBe('page')

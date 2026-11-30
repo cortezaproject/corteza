@@ -188,9 +188,9 @@ func (svc *chat) roomOwn(r *types.ChatRoom) *types.ChatRoomAssistant {
 	return r.Meta.Assistant
 }
 
-// roomAgent is the agent that answers @Human in r: the room's own, else the
-// instance's, else the shipped assistant. Nil when it is gone or switched off.
-func (svc *chat) roomAgent(ctx context.Context, r *types.ChatRoom) *types.Agent {
+// roomAgentID is the agent r names for @Human, its own else the instance's;
+// empty for the shipped assistant.
+func (svc *chat) roomAgentID(r *types.ChatRoom) string {
 	var id string
 	if own := svc.roomOwn(r); own != nil {
 		id = own.AgentID
@@ -198,6 +198,13 @@ func (svc *chat) roomAgent(ctx context.Context, r *types.ChatRoom) *types.Agent 
 	if id == "" && svc.settings != nil {
 		id = svc.settings.Messaging.Assistant.AgentID
 	}
+	return id
+}
+
+// roomAgent is the agent that answers @Human in r: the room's own, else the
+// instance's, else the shipped assistant. Nil when it is gone or switched off.
+func (svc *chat) roomAgent(ctx context.Context, r *types.ChatRoom) *types.Agent {
+	id := svc.roomAgentID(r)
 
 	var (
 		agent *types.Agent
@@ -245,6 +252,7 @@ func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types
 		reply.Status, reply.Reason = ChatAssistantFailed, ChatAssistantReasonUnavailable
 	} else {
 		reply.AgentID = strconv.FormatUint(agent.ID, 10)
+		reply.System, reply.Icon, reply.Color = agent.Meta.System, agent.Meta.Icon, agent.Meta.Color
 		if name := strings.TrimSpace(agent.Meta.Short); name != "" {
 			reply.Name = name
 		}

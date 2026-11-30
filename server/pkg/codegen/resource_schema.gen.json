@@ -1729,6 +1729,9 @@
   "assistant": {
   "agentID": "string",
   "name": "string",
+  "system": "string",
+  "icon": "string",
+  "color": "string",
   "askedBy": "string",
   "askedIn": "string",
   "status": "string",

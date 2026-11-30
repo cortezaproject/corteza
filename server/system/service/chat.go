@@ -644,8 +644,9 @@ func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) ([]*ty
 
 	out := make([]*types.ChatMessageView, len(set))
 	ids := make([]uint64, len(set))
+	faces := svc.faces()
 	for i, m := range set {
-		out[i] = &types.ChatMessageView{ChatMessage: svc.settled(m), Reactions: []*types.ChatReactionGroup{}}
+		out[i] = &types.ChatMessageView{ChatMessage: faces.message(ctx, svc.settled(m)), Reactions: []*types.ChatReactionGroup{}}
 		ids[i] = m.ID
 	}
 	if len(ids) == 0 {
@@ -663,14 +664,14 @@ func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) ([]*ty
 	for _, v := range out {
 		v.Reactions = byMessage[v.ID].Groups()
 	}
-	if err = svc.quote(ctx, f.RoomID, out); err != nil {
+	if err = svc.quote(ctx, f.RoomID, out, faces); err != nil {
 		return nil, f, err
 	}
 	return out, f, nil
 }
 
 // quote gives each reply among views the message it answers, as it is now.
-func (svc *chat) quote(ctx context.Context, roomID uint64, views []*types.ChatMessageView) error {
+func (svc *chat) quote(ctx context.Context, roomID uint64, views []*types.ChatMessageView, faces *chatFaces) error {
 	var ids []uint64
 	for _, v := range views {
 		if id, _ := strconv.ParseUint(v.Meta.ReplyTo, 10, 64); id != 0 {
@@ -690,7 +691,7 @@ func (svc *chat) quote(ctx context.Context, roomID uint64, views []*types.ChatMe
 	}
 	for _, v := range views {
 		if id, _ := strconv.ParseUint(v.Meta.ReplyTo, 10, 64); id != 0 {
-			v.Quote = chatQuoteOf(byID[id])
+			v.Quote = chatQuoteOf(faces.message(ctx, byID[id]))
 		}
 	}
 	return nil
@@ -816,7 +817,7 @@ func (svc *chat) post(ctx context.Context, roomID, replyTo uint64, body string, 
 		"roomID":  strconv.FormatUint(r.ID, 10),
 		"message": res,
 	}
-	if q := chatQuoteOf(original); q != nil {
+	if q := chatQuoteOf(svc.faces().message(ctx, original)); q != nil {
 		event["quote"] = q
 	}
 	svc.send(ctx, chatEventMessage, event, chatUserIDs(people)...)
@@ -864,8 +865,11 @@ func chatQuoteOf(m *types.ChatMessage) *types.ChatQuote {
 		return nil
 	}
 	q := &types.ChatQuote{MessageID: m.ID, CreatedBy: m.CreatedBy}
-	if m.Meta.Assistant != nil {
-		q.Assistant = m.Meta.Assistant.Name
+	if a := m.Meta.Assistant; a != nil {
+		q.Assistant = a.Name
+		if a.System != "" || a.Icon != "" || a.Color != "" {
+			q.AssistantFace = &types.ChatAgentFace{System: a.System, Icon: a.Icon, Color: a.Color}
+		}
 	}
 	if m.DeletedAt != nil {
 		q.Deleted = true
@@ -1486,6 +1490,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		}
 	}
 
+	faces := svc.faces()
 	for _, r := range rooms {
 		v := &types.ChatRoomView{ChatRoom: r, Members: byRoom[r.ID], LastMessage: svc.settled(last[r.LastMessageID])}
 		mine := v.People().FindByUserID(me)
@@ -1510,6 +1515,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		v.CanSetRoles = owns && may.changeRoom
 		v.CanSetAssistant = owns && may.changeRoom && fixed.RoomAssistant
 		v.CanLeave = room
+		v.AssistantFace = faces.room(ctx, r)
 		out = append(out, v)
 	}
 	return out, nil

@@ -56,7 +56,8 @@
 
       <template #body-name="{ data }">
         <div class="flex items-center gap-3">
-          <ItemTile :icon="data.meta?.icon" :color="data.meta?.color" kind="system:agent" />
+          <CAgentFace v-if="isShippedFace(data.meta)" :system="data.meta.system" size="sm" />
+          <ItemTile v-else :icon="data.meta?.icon" :color="data.meta?.color" kind="system:agent" />
           <div class="flex flex-col">
             <span class="flex items-center gap-2 flex-wrap">
               {{ data.meta?.short || '-' }}
@@ -134,6 +135,7 @@ import {
   changedAtText,
   changedAtField,
   components,
+  isShippedFace,
   useConfirmDelete,
   usePermissions,
   useRBACStore,
@@ -145,6 +147,7 @@ import { useRouter } from 'vue-router'
 import { useAgentStore } from '@planetcrust/human-vue'
 
 const {
+  CAgentFace,
   CLabelFilter,
   CLabelList,
   CMarkdownLine,

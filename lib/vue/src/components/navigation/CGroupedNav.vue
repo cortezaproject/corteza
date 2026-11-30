@@ -90,6 +90,8 @@ export interface GroupedNavItem {
   bare?: boolean
   /** An image drawn in the tile in place of the icon. */
   image?: string
+  /** The image fills the tile edge to edge, as a logo on its own ground does. */
+  fill?: boolean
   to?: RouteLocationRaw
   /** Greyed and inert: listed, but it cannot be opened. */
   disabled?: boolean

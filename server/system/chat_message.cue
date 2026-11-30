@@ -21,6 +21,11 @@ _chat_messageDefs: {
 	ChatAssistantReply: {name: "ChatAssistantReply", fields: [
 		{name: "AgentID", type: "string", json: "agentID"},
 		{name: "Name", type: "string", json: "name"},
+		// The agent's face as it is now, filled when the message is read: the
+		// release's marker on a shipped agent, else its own icon and colour.
+		{name: "System", type: "string", json: "system,omitempty"},
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 		{name: "AskedBy", type: "string", json: "askedBy"},
 		// The message that tagged @Human.
 		{name: "AskedIn", type: "string", json: "askedIn"},

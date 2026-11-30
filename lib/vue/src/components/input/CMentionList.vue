@@ -26,11 +26,9 @@
       >
         @
       </span>
-      <CIconTile
+      <CAgentFace
         v-else-if="item.userID === ASSISTANT"
-        :icon="agentKind.icon"
-        :hue="agentKind.hue"
-        tile="soft"
+        v-bind="item.face || {}"
         size="xs"
         class="!h-6 !w-6"
       />
@@ -46,17 +44,13 @@
 <script setup lang="ts">
 import { type PropType } from 'vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
-import CIconTile from '../card/CIconTile.vue'
+import CAgentFace from '../agent/CAgentFace.vue'
 import type { Mentionable } from '../../composables/useMentionPicker'
 import { ASSISTANT, EVERYONE } from '../../utils/mentions'
-import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 
 // The @ list over a plain-text box: who can be mentioned, the active one
 // highlighted. A click picks without taking focus from the box.
 defineOptions({ name: 'CMentionList' })
-
-// The assistant wears an agent's tile.
-const agentKind = RESOURCE_KINDS['system:agent']
 
 defineProps({
   id: {

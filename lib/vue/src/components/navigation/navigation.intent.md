@@ -37,7 +37,7 @@ so branding/visibility changes need no code.
   overridable through the `#badge` slot — the tree never learns what the
   marker means (project's status chip is the live example).
 - `CAppList.vue` / `CAppListSidebar.vue` — application switcher (grid / sidebar).
-- `CGroupedNav.vue` / `CGroupedNavRow.vue` — a section's grouped navigation, drawn as a project step's menu: uncoloured headings, a tile per row in its hue, a rail between rows, an optional search. A row with `to` is a router link; one without is a plain `<button>` that emits `select` (never a registered `Button`); a `disabled` row is greyed and inert.
+- `CGroupedNav.vue` / `CGroupedNavRow.vue` — a section's grouped navigation, drawn as a project step's menu: uncoloured headings, a tile per row in its hue, a rail between rows, an optional search. A row with `to` is a router link; one without is a plain `<button>` that emits `select` (never a registered `Button`); a `disabled` row is greyed and inert. A row's `image` sits small on a grey tile, or fills the tile edge to edge with `fill`, as the shipped assistant's logo does.
   An entry is openable when the application is `enabled` AND the host's injected
   `$appReachable` allows it; without that injection every entry is openable,
   which is what a registry with no access control means. An entry that is not

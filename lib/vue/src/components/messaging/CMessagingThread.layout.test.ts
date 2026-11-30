@@ -99,4 +99,48 @@ describe('CMessagingThread layout', () => {
     expect(time.exists()).toBe(true)
     expect(time.classes()).toContain('absolute')
   })
+
+  // TL;DR: an answer wears its agent's face, and so does a reply's quote of
+  // it: the shipped assistant its @ logo, another agent its own icon.
+  // Example: @Human Assistant answers, Bor replies to it, and Release notes
+  // writer (briefcase, teal) answers too.
+  it("draws each answer and a quote of one with its agent's face", async () => {
+    const at = new Date().toISOString()
+    const answer = (seq: number, assistant: any) => ({
+      messageID: String(400 + seq),
+      roomID: '11',
+      seq,
+      body: '<p>an answer</p>',
+      createdBy: '0',
+      createdAt: at,
+      meta: { assistant: { agentID: '9', askedBy: '3', status: 'done', ...assistant } },
+    })
+    const shipped = answer(1, { name: '@Human Assistant', system: 'human_assistant' })
+    const reply = {
+      messageID: '402',
+      roomID: '11',
+      seq: 2,
+      body: '<p>thanks</p>',
+      createdBy: '3',
+      createdAt: at,
+      meta: { replyTo: '401' },
+      quote: quoteOf(shipped),
+    }
+    const writer = answer(3, {
+      name: 'Release notes writer',
+      icon: 'pi pi-briefcase',
+      color: 'teal',
+    })
+    const w = thread('11', undefined, [writer, reply, shipped])
+    await settle()
+    const face = (id: string) =>
+      w.find(`[data-message-id="${id}"] .message-face`).attributes('data-agent-face')
+    expect(face('401')).toBe('logo')
+    expect(face('403')).toBe('own')
+    expect(
+      w
+        .find('[data-message-id="402"] [data-testid="messaging-reply-quote"] [data-agent-face]')
+        .attributes('data-agent-face'),
+    ).toBe('logo')
+  })
 })

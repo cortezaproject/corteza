@@ -84,7 +84,14 @@ export function quoteOf(m: any) {
     deleted,
     attachments: deleted ? 0 : m?.meta?.attachments?.length || 0,
     assistant: m?.meta?.assistant?.name || '',
+    assistantFace: faceOf(m?.meta?.assistant),
   }
+}
+
+// The face an assistant's answer was drawn with; none on a person's message.
+function faceOf(a: any) {
+  if (!a || !(a.system || a.icon || a.color)) return undefined
+  return { system: a.system || '', icon: a.icon || '', color: a.color || '' }
 }
 
 export function withReaction(groups: any[], emoji: string, userID: string, on: boolean): any[] {

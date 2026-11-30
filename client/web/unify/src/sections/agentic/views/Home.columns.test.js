@@ -12,8 +12,14 @@ vi.mock('@planetcrust/human-vue', async () => {
   return {
     changedAtField: header => ({ key: 'changedAt', header }),
     changedAtText: () => '',
+    isShippedFace: face => face?.system === 'human_assistant',
     components: {
       CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
+      CAgentFace: {
+        name: 'CAgentFace',
+        props: ['system', 'size'],
+        template: '<span data-test="agent-face" :data-system="system" />',
+      },
       CMarkdownLine: {
         name: 'CMarkdownLine',
         props: ['source'],
@@ -83,6 +89,7 @@ function mountHome(rows = []) {
         Teleport: true,
         Tag: true,
         CPermissionsButton: true,
+        ItemTile: { template: '<span data-test="item-tile" />' },
       },
     },
   })
@@ -117,6 +124,19 @@ describe('agent list built-in agents', () => {
     expect(chips[0].text()).toBe('agent.list.builtIn')
     expect(h.rowClass({ meta: { system: 'assistant' } })).toContain('[&>td]:bg-primary/5')
     expect(h.rowClass({ meta: {} })).toBe('')
+  })
+})
+
+describe('agent list tiles', () => {
+  it('draws the shipped assistant with its @ logo face and every other agent with its own tile', () => {
+    const wrapper = mountHome([
+      { meta: { short: '@Human Assistant', system: 'human_assistant' } },
+      { meta: { short: 'Mine', icon: 'pi pi-briefcase', color: 'teal' } },
+    ])
+    const faces = wrapper.findAll('[data-test="agent-face"]')
+    expect(faces).toHaveLength(1)
+    expect(faces[0].attributes('data-system')).toBe('human_assistant')
+    expect(wrapper.findAll('[data-test="item-tile"]')).toHaveLength(1)
   })
 })
 

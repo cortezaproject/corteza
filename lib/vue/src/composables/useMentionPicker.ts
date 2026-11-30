@@ -1,11 +1,14 @@
 import { computed, nextTick, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { insertMention, matchMentions, mentionQueryAt, type MentionPick } from '../utils/mentions'
+import type { AgentFace } from '../components/agent/agentFace'
 
-// Someone the list offers: a person, or everyone (`EVERYONE`), with an
+// Someone the list offers: a person, everyone (`EVERYONE`) or the assistant
+// (`ASSISTANT`, drawn with the face of the agent that answers), with an
 // optional handle to match on and a hint shown after the name.
 export interface Mentionable extends MentionPick {
   handle?: string
   hint?: string
+  face?: AgentFace
 }
 
 // The @ list of a plain-text box: typing "@" and letters before the caret

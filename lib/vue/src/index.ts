@@ -209,6 +209,8 @@ export {
   SHIPPED_ASSISTANT_HANDLE,
 } from './components/agent/sidebarAgents'
 export type { AssistantPlace, AssistantPlaceSettings } from './components/agent/sidebarAgents'
+export { ASSISTANT_LOGO_URL, agentFace, isShippedFace } from './components/agent/agentFace'
+export type { AgentFace } from './components/agent/agentFace'
 
 // Expression inputs: scope building for CInputExpression (exported from
 // components) and CExpressionHint (registered globally by PrimeVueComponentsPlugin).

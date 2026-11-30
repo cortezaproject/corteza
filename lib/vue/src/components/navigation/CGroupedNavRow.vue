@@ -21,7 +21,12 @@
           :class="tileClass"
           data-entity-part="tile"
         >
-          <img v-if="item.image" :src="item.image" alt="" class="h-4 w-4 object-contain" />
+          <img
+            v-if="item.image"
+            :src="item.image"
+            alt=""
+            :class="item.fill ? 'h-full w-full' : 'h-4 w-4 object-contain'"
+          />
           <i v-else :class="item.icon" aria-hidden="true" />
         </span>
         <span
@@ -129,6 +134,7 @@ const tint = computed(() => props.item.hue || props.hue)
 const hasChildren = computed(() => !!props.item.children?.length)
 const open = computed(() => props.forceOpen || props.expandedKeys.has(props.item.key))
 const tileClass = computed(() => {
+  if (props.item.image && props.item.fill) return 'border border-[#EADFD8]'
   if (props.item.image) return 'bg-emphasis'
   if (props.item.bare) return current.value ? 'text-primary' : 'text-muted-color'
   if (current.value) return tile(tint.value)

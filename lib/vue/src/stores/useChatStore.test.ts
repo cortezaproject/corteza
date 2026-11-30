@@ -1083,3 +1083,22 @@ describe('the conversation to start on', () => {
     expect(store.activeRoomID).toBe('')
   })
 })
+
+describe('quoteOf', () => {
+  // TL;DR: a quote of an answer carries its agent's face, as the server's does;
+  // a person's message has none.
+  it("carries an answer's face and none for a person", () => {
+    const answer = {
+      messageID: '5',
+      meta: { assistant: { name: '@Human Assistant', system: 'human_assistant' } },
+    }
+    expect(quoteOf(answer).assistantFace).toEqual({
+      system: 'human_assistant',
+      icon: '',
+      color: '',
+    })
+    expect(
+      quoteOf({ messageID: '6', createdBy: '2', body: '<p>hi</p>' }).assistantFace,
+    ).toBeUndefined()
+  })
+})

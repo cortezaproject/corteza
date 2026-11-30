@@ -193,11 +193,11 @@
                 data-testid="messaging-message"
               >
                 <span v-if="row.grouped" class="message-face shrink-0" aria-hidden="true" />
-                <CIconTile
+                <CAgentFace
                   v-else-if="row.assistant"
-                  :icon="agentKind.icon"
-                  :hue="agentKind.hue"
-                  tile="soft"
+                  :system="row.assistant.system"
+                  :icon="row.assistant.icon"
+                  :color="row.assistant.color"
                   size="sm"
                   class="message-face message-tile shrink-0"
                 />
@@ -237,11 +237,9 @@
                     @click="jumpTo(row.quote.messageID)"
                   >
                     <span class="flex items-center gap-1.5 text-xs font-semibold">
-                      <CIconTile
+                      <CAgentFace
                         v-if="row.quote.assistant"
-                        :icon="agentKind.icon"
-                        :hue="agentKind.hue"
-                        tile="soft"
+                        v-bind="row.quote.face"
                         size="xs"
                         class="!h-[24px] !w-[24px]"
                       />
@@ -550,11 +548,9 @@
             <span class="flex flex-wrap items-center gap-1.5 text-xs text-muted-color">
               <i class="pi pi-reply text-[0.7rem]" aria-hidden="true" />
               {{ t('messaging.thread.replyingTo') }}
-              <CIconTile
+              <CAgentFace
                 v-if="replying.assistant"
-                :icon="agentKind.icon"
-                :hue="agentKind.hue"
-                tile="soft"
+                v-bind="replying.face"
                 size="xs"
                 class="!h-[24px] !w-[24px]"
               />
@@ -744,6 +740,7 @@ import CMentionList from '../input/CMentionList.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CIconTile from '../card/CIconTile.vue'
+import CAgentFace from '../agent/CAgentFace.vue'
 import CEmptyState from '../CEmptyState.vue'
 import CNotice from '../CNotice.vue'
 import CErrorState from '../CErrorState.vue'
@@ -852,9 +849,6 @@ const inactiveNotice = computed(() => {
     ? t('messaging.thread.inactive', { name: names[0] })
     : t('messaging.thread.inactivePeople', { names: listNames(names, locale.value) })
 })
-
-// An assistant's answer wears an agent's tile.
-const agentKind = RESOURCE_KINDS['system:agent']
 
 const detailsOpen = ref(false)
 const detailsPanel = ref<any>(null)
@@ -1079,7 +1073,11 @@ const mentionable = computed<Mentionable[]>(() => {
     people.push({ userID: EVERYONE, label: 'room', hint: t('messaging.mentions.everyone') })
   }
   if (!$Settings?.get?.('messaging.assistant.disabled', false)) {
-    people.unshift({ ...ASSISTANT_PICK, hint: t('messaging.assistant.hint') })
+    people.unshift({
+      ...ASSISTANT_PICK,
+      hint: t('messaging.assistant.hint'),
+      face: room.value?.assistantFace || {},
+    })
   }
   return people
 })
@@ -1422,6 +1420,7 @@ function quoteRow(q: any) {
     messageID: String(q.messageID),
     createdBy,
     assistant: q.assistant || '',
+    face: q.assistantFace || {},
     who: q.assistant || (createdBy === me.value ? t('messaging.you') : personName(createdBy)),
     text: q.deleted ? t('messaging.thread.deleted') : quoteExcerpt(q, filesCount),
     deleted: !!q.deleted,

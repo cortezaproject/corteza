@@ -22,9 +22,15 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 
 - `CAgentChat.vue` — the full chat: a header naming the open conversation
   (its title, else its first question, else "New chat") over its agent's
-  name, with no agent picker; the conversation list; messages; composer.
+  name, after its agent's `CAgentFace`, with no agent picker; the conversation list; messages; composer.
   While mounted, the conversation it shows counts as seen, a reply landing
   in it included, wherever the chat is.
+- `CAgentFace.vue` / `agentFace.ts` — the tile that stands for an agent where
+  it speaks: the shipped @Human Assistant (`meta.system` is
+  `human_assistant`) wears the bundled @ on the app icon's cream
+  (`ASSISTANT_LOGO_URL`), the same on both themes and on a rebranded
+  instance; another agent its own icon in its own colour; an agent that
+  picked neither the agent kind's violet sparkle.
 - `CConversationList.vue` — the person's conversations with every agent the
   chat offers, grouped Today / Yesterday / Earlier, newest first: each row its
   title (its whole first question, wrapped, until it has one; the question on

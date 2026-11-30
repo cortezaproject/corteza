@@ -163,7 +163,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   open when the answer arrives; a failed run says why instead (it broke,
   whoever it ran as may not run the assistant, none is set up, or the server
   restarted under it). The thread draws it in a row of its own, never in a
-  run, with a sparkle tile for a face; it takes reactions and no Edit or
+  run, with its agent's `CAgentFace` for a face (the reply's `system`,
+  `icon` and `color`, which the server fills as the agent is now); a reply's
+  quote and the Replying-to card draw the same face from the quote's
+  `assistantFace`. It takes reactions and no Edit or
   Delete. The list's last line reads "Assistant: answer", "Working…" or
   "Could not answer".
 - `CMessagingAttachments.vue` — a message's files: pictures in their own

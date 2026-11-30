@@ -11,7 +11,13 @@
 </template>
 
 <script setup>
-import { components, resourceKind, useAgentStore } from '@planetcrust/human-vue'
+import {
+  ASSISTANT_LOGO_URL,
+  components,
+  isShippedFace,
+  resourceKind,
+  useAgentStore,
+} from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -45,8 +51,8 @@ const groups = computed(() =>
     ],
     heading: t('navigation.agents'),
     hue: kind.hue,
-    items: agentStore.list.map(a =>
-      itemRow({
+    items: agentStore.list.map(a => ({
+      ...itemRow({
         key: a.agentID,
         label: a.meta?.short || a.handle || t('agent.list.untitled'),
         search: a.handle,
@@ -57,7 +63,9 @@ const groups = computed(() =>
           ? { label: t('agent.list.builtIn'), icon: 'pi pi-verified' }
           : undefined,
       }),
-    ),
+      // the shipped assistant wears the @ logo
+      ...(isShippedFace(a.meta) ? { icon: '', image: ASSISTANT_LOGO_URL, fill: true } : {}),
+    })),
   }),
 )
 
