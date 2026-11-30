@@ -1744,14 +1744,42 @@ func (svc *configuredConnection) WebhookURLs(ctx context.Context, cc *types.Conf
 
 // provisionWebhooks creates the routes and processors for webhook defs
 func (svc *configuredConnection) provisionWebhooks(ctx context.Context, resolved *types.Connection, cc *types.ConfiguredConnection) error {
-	var (
-		routes  []*types.ApigwRoute
-		filters []*types.ApigwFilter
-		invoker = a.GetIdentityFromContext(ctx).Identity()
-	)
+	routes, filters, err := webhookRoutes(resolved, cc, a.GetIdentityFromContext(ctx).Identity())
+	if err != nil {
+		return err
+	}
 
+	if len(routes) == 0 {
+		return nil
+	}
+
+	if err := store.CreateApigwRoute(ctx, svc.store, routes...); err != nil {
+		return fmt.Errorf("provisionWebhooks: could not create apigw routes: %w", err)
+	}
+
+	if err := store.CreateApigwFilter(ctx, svc.store, filters...); err != nil {
+		return fmt.Errorf("provisionWebhooks: could not create apigw filters: %w", err)
+	}
+
+	for _, route := range routes {
+		if err := apigw.Service().ReloadEndpoint(ctx, route.Method, route.Endpoint); err != nil {
+			return fmt.Errorf("provisionWebhooks: could not reload apigw endpoint %s: %w", route.Endpoint, err)
+		}
+	}
+
+	return nil
+}
+
+// webhookRoutes builds a gateway route and its dispatch processer for each
+// event the provider pushes. A polled event is dispatched by the poll loop
+// and has no route.
+func webhookRoutes(resolved *types.Connection, cc *types.ConfiguredConnection, invoker uint64) (routes []*types.ApigwRoute, filters []*types.ApigwFilter, err error) {
 	for _, res := range resolved.Resources {
 		for _, wh := range res.Webhooks {
+			if wh.Poll != nil && wh.Poll.List != nil {
+				continue
+			}
+
 			route := &types.ApigwRoute{
 				ID:       nextID(),
 				Endpoint: fmt.Sprintf("/%s/%d/%d/%s", resolved.Handle, resolved.Revision, cc.ID, wh.Event),
@@ -1796,31 +1824,13 @@ func (svc *configuredConnection) provisionWebhooks(ctx context.Context, resolved
 				CreatedBy: invoker,
 			}
 			if err := json.Unmarshal(paramsJSON, &f.Params); err != nil {
-				return fmt.Errorf("provisionWebhooks: could not build filter params: %w", err)
+				return nil, nil, fmt.Errorf("provisionWebhooks: could not build filter params: %w", err)
 			}
 			filters = append(filters, f)
 		}
 	}
 
-	if len(routes) == 0 {
-		return nil
-	}
-
-	if err := store.CreateApigwRoute(ctx, svc.store, routes...); err != nil {
-		return fmt.Errorf("provisionWebhooks: could not create apigw routes: %w", err)
-	}
-
-	if err := store.CreateApigwFilter(ctx, svc.store, filters...); err != nil {
-		return fmt.Errorf("provisionWebhooks: could not create apigw filters: %w", err)
-	}
-
-	for _, route := range routes {
-		if err := apigw.Service().ReloadEndpoint(ctx, route.Method, route.Endpoint); err != nil {
-			return fmt.Errorf("provisionWebhooks: could not reload apigw endpoint %s: %w", route.Endpoint, err)
-		}
-	}
-
-	return nil
+	return routes, filters, nil
 }
 
 // registerWebhookTriggers registers Webhook-based triggers to the registry

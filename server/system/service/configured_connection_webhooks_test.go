@@ -66,3 +66,23 @@ func TestConfiguredConnectionWebhookURLs(t *testing.T) {
 	require.Len(t, urls, 1)
 	require.Regexp(t, `^https?://[^/]+/.*gateway/calendar/3/1/event\.created$`, urls["event.created"])
 }
+
+// TL;DR: only an event the provider pushes gets a gateway route; a polled one
+// is dispatched by the poll loop.
+func TestWebhookRoutesSkipPolledEvents(t *testing.T) {
+	resolved := &types.Connection{ID: nextID(), Handle: "mixed", Revision: 1, Resources: types.ConnectionResources{{
+		Handle: "things",
+		Webhooks: []types.ConnectionWebhook{
+			{Event: "thingPolled", Poll: &types.ConnectionWebhookPoll{List: &types.ConnectionHTTPAction{}}},
+			{Event: "thingPushed"},
+		},
+	}}}
+	cc := &types.ConfiguredConnection{ID: nextID(), ConnectionID: resolved.ID}
+
+	routes, filters, err := webhookRoutes(resolved, cc, 0)
+	require.NoError(t, err)
+	require.Len(t, routes, 1)
+	require.Equal(t, "thingPushed", routes[0].Meta.Labels["human.webhookEvent"].Val)
+	require.Len(t, filters, 1)
+	require.Equal(t, routes[0].ID, filters[0].Route)
+}
