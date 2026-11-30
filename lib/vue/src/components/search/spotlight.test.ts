@@ -264,6 +264,11 @@ describe('recently opened', () => {
     expect(list.filter(i => i.link === '/r/3')).toHaveLength(1)
   })
 
+  it('keeps the project a hit belongs to', () => {
+    const agent = { kind: 'agent', name: 'Intake triage', project: 'Clinic Intake Desk' }
+    expect(withRecent([], agent, '/agentic/1/edit')[0].project).toBe('Clinic Intake Desk')
+  })
+
   it('keeps an outside address, so a recent row still opens it in a new tab', () => {
     const outside = { kind: 'place', name: 'Profile', href: 'https://auth.example/' }
     expect(withRecent([], outside, outside.href)[0]).toMatchObject({

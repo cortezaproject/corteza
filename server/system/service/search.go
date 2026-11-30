@@ -23,7 +23,7 @@ type (
 		ac searchAccessControl
 		// the version of every revision chain a search shows: its live one,
 		// or its head while none is live; nil shows every version
-		shown func(context.Context) (map[uint64]bool, error)
+		shown func(context.Context) (types.ProjectSet, error)
 	}
 
 	searchAccessControl interface {
@@ -167,16 +167,28 @@ func Search() *search {
 
 // searchShownVersions is every revision chain's live version, or its head
 // while none is live, archived chains included
-func searchShownVersions(ctx context.Context) (map[uint64]bool, error) {
+func searchShownVersions(ctx context.Context) (types.ProjectSet, error) {
 	set, _, err := store.SearchProjects(ctx, DefaultStore, types.ProjectFilter{LiveOrHead: true, Archived: filter.StateInclusive})
-	if err != nil {
-		return nil, err
+	return set, err
+}
+
+// searchVersions is the version a search shows of each revision chain, by
+// its own ID and by its chain's root
+type searchVersions struct {
+	byID   map[uint64]*types.Project
+	byRoot map[uint64]*types.Project
+}
+
+// project is the shown version a hit belongs to; nil for a hit of no project
+// and for a copy in a version that is not shown
+func (vv *searchVersions) project(h *types.SearchHit) *types.Project {
+	if h.ProjectID != 0 {
+		return vv.byID[h.ProjectID]
 	}
-	shown := make(map[uint64]bool, len(set))
-	for _, p := range set {
-		shown[p.ID] = true
+	if h.ChainID != 0 {
+		return vv.byRoot[h.ChainID]
 	}
-	return shown, nil
+	return nil
 }
 
 // Find answers the spotlight: named things matching query, kind by kind. An
@@ -251,7 +263,16 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 		return nil, ctx.Err()
 	}
 
-	shown := svc.shownVersions(ctx, found)
+	versions := svc.shownVersions(ctx, found)
+	// whether the caller reads a project, asked once per project
+	reads := map[uint64]bool{}
+	readsProject := func(p *types.Project) bool {
+		if ok, asked := reads[p.ID]; asked {
+			return ok
+		}
+		reads[p.ID] = svc.ac.can(ctx, "read", p)
+		return reads[p.ID]
+	}
 
 	for i, kind := range run {
 		if failed[i] != nil {
@@ -266,14 +287,25 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 			if h.Name == "" || h.Link == "" {
 				continue
 			}
-			// a copy in a version of its project other than the one shown
-			if shown != nil && h.ProjectID != 0 && !shown[h.ProjectID] {
-				continue
+			var project *types.Project
+			if versions != nil {
+				project = versions.project(h)
+				// a copy in a version of its project other than the one shown
+				if h.ProjectID != 0 && project == nil {
+					continue
+				}
 			}
 			if kept == limit {
 				break
 			}
 			kept++
+			// the project it belongs to, for a caller who reads that project,
+			// unless the hit is already called so
+			if project != nil && readsProject(project) {
+				if name := searchName(project.Meta.Short, project.Handle); name != "" && name != h.Name {
+					h.Project = name
+				}
+			}
 			h.Kind = kind.name
 			h.Link = SearchLink(h.Link)
 			out.Set = append(out.Set, h)
@@ -284,25 +316,30 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 }
 
 // shownVersions is the version shown of each revision chain, when a hit
-// belongs to a project version; nil when none does or they cannot be read,
-// which shows every version
-func (svc search) shownVersions(ctx context.Context, found [][]*types.SearchHit) map[uint64]bool {
+// belongs to a project; nil when none does or they cannot be read, which
+// shows every version and names no project
+func (svc search) shownVersions(ctx context.Context, found [][]*types.SearchHit) *searchVersions {
 	if svc.shown == nil {
 		return nil
 	}
 	for _, hits := range found {
 		for _, h := range hits {
-			if h.ProjectID == 0 {
+			if h.ProjectID == 0 && h.ChainID == 0 {
 				continue
 			}
-			shown, err := svc.shown(ctx)
+			set, err := svc.shown(ctx)
 			if err != nil {
 				if DefaultLogger != nil {
 					DefaultLogger.Named("search").Warn("project versions could not be read", zap.Error(err))
 				}
 				return nil
 			}
-			return shown
+			vv := &searchVersions{byID: map[uint64]*types.Project{}, byRoot: map[uint64]*types.Project{}}
+			for _, p := range set {
+				vv.byID[p.ID] = p
+				vv.byRoot[p.RootProjectID()] = p
+			}
+			return vv
 		}
 	}
 	return nil
@@ -474,7 +511,7 @@ func init() {
 		}
 		set, _, err := DefaultProjectRequest.Search(ctx, types.ProjectRequestFilter{Query: q, ProjectIDs: projects, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, &types.SearchHit{Name: r.Title, Link: weburl.DeskRequest(r.ProjectID, r.Section(), r.ID)})
+			hits = append(hits, &types.SearchHit{Name: r.Title, Link: weburl.DeskRequest(r.ProjectID, r.Section(), r.ID), ChainID: r.ProjectID})
 		}
 		return hits, err
 	})

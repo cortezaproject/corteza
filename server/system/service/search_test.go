@@ -111,8 +111,8 @@ func TestSearch_FindShowsOneVersionOfEachChain(t *testing.T) {
 		return []*types.SearchHit{{Name: "On the chain's root", Link: "/r/1"}}, nil
 	})
 
-	shown := func(context.Context) (map[uint64]bool, error) {
-		return map[uint64]bool{10: true, 20: true}, nil
+	shown := func(context.Context) (types.ProjectSet, error) {
+		return types.ProjectSet{{ID: 10, ProjectID: 1}, {ID: 20}}, nil
 	}
 	out, err := search{ac: searchAllowAll{}, shown: shown}.Find(context.Background(), "any", nil, 2)
 	req.NoError(err)
@@ -126,7 +126,7 @@ func TestSearch_FindShowsOneVersionOfEachChain(t *testing.T) {
 	req.Equal(uint(2*searchVersionsOver), asked)
 
 	// versions that cannot be read leave every version in
-	broken := func(context.Context) (map[uint64]bool, error) { return nil, fmt.Errorf("down") }
+	broken := func(context.Context) (types.ProjectSet, error) { return nil, fmt.Errorf("down") }
 	out, err = search{ac: searchAllowAll{}, shown: broken}.Find(context.Background(), "any", []string{"policy"}, 8)
 	req.NoError(err)
 	req.Len(out.Set, 4)
@@ -148,4 +148,56 @@ func TestSearchPerson(t *testing.T) {
 
 	name, _ = searchPerson(&types.User{Name: MaskedName, Email: "ana@example.org"})
 	req.Equal("ana@example.org", name)
+}
+
+// searchDeny refuses read on the projects it names and allows everything else
+type searchDeny map[uint64]bool
+
+func (d searchDeny) can(_ context.Context, op string, res rbac.Resource) bool {
+	if p, ok := res.(*types.Project); ok && op == "read" {
+		return !d[p.ID]
+	}
+	return true
+}
+
+func TestSearch_FindNamesTheProjectTheCallerReads(t *testing.T) {
+	req := require.New(t)
+
+	kept := searchKinds
+	defer func() { searchKinds = kept }()
+
+	searchKinds = nil
+	RegisterSearchKind("agent", "search", nil, func(context.Context, string, uint) ([]*types.SearchHit, error) {
+		return []*types.SearchHit{
+			{Name: "Intake triage", Link: "/a/1", ProjectID: 10},
+			{Name: "Hidden project's agent", Link: "/a/2", ProjectID: 20},
+			{Name: "Clinic Intake Desk", Link: "/a/3", ProjectID: 10},
+			{Name: "Global agent", Link: "/a/4"},
+		}, nil
+	})
+	RegisterSearchKind("request", "search", nil, func(context.Context, string, uint) ([]*types.SearchHit, error) {
+		return []*types.SearchHit{{Name: "Chest pain", Link: "/r/1", ChainID: 1}}, nil
+	})
+
+	// version 10 is the shown one of the chain rooted at 1, renamed since
+	shown := func(context.Context) (types.ProjectSet, error) {
+		return types.ProjectSet{
+			{ID: 10, ProjectID: 1, Meta: types.ProjectMeta{Short: "Clinic Intake Desk"}},
+			{ID: 20, Meta: types.ProjectMeta{Short: "Secret project"}},
+		}, nil
+	}
+	out, err := search{ac: searchDeny{20: true}, shown: shown}.Find(context.Background(), "any", nil, 8)
+	req.NoError(err)
+
+	got := map[string]string{}
+	for _, h := range out.Set {
+		got[h.Name] = h.Project
+	}
+	req.Equal(map[string]string{
+		"Intake triage":          "Clinic Intake Desk",
+		"Hidden project's agent": "",
+		"Clinic Intake Desk":     "",
+		"Global agent":           "",
+		"Chest pain":             "Clinic Intake Desk",
+	}, got)
 }

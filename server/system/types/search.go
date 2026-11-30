@@ -17,9 +17,17 @@ type (
 		// around the match
 		Sub string `json:"sub,omitempty"`
 
+		// the name of the project it belongs to, for a caller who reads that
+		// project
+		Project string `json:"project,omitempty"`
+
 		// the project version a hit of a kind each version copies belongs
 		// to; 0 for anything kept once whatever the version
 		ProjectID uint64 `json:"-"`
+
+		// the revision chain, by its root, a hit kept once for the whole
+		// chain belongs to
+		ChainID uint64 `json:"-"`
 
 		// set on a workflow, TAQ or chatbot that is switched off
 		Disabled bool `json:"disabled,omitempty"`

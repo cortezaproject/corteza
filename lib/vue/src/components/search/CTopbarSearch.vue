@@ -144,6 +144,13 @@
                 </small>
               </span>
 
+              <small
+                v-if="row.project"
+                class="flex-none max-w-[40%] text-caption text-end whitespace-normal break-words"
+                data-testid="spotlight-project"
+              >
+                {{ row.project }}
+              </small>
               <CPill
                 v-if="row.disabled"
                 tone="attention"
@@ -188,7 +195,8 @@
       </div>
 
       <div
-        class="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2 border-t border-surface text-xs text-muted-color"
+        class="c-spotlight-keys flex flex-wrap gap-x-4 gap-y-1 px-4 py-2 border-t border-surface text-xs text-muted-color"
+        data-testid="spotlight-keys"
       >
         <span v-if="showing">
           <kbd>{{ labels.keys.tab }}</kbd>
@@ -441,6 +449,7 @@ function toRow(item, { chip = false, plain = false } = {}) {
     hue: item.icon && isHue(own) ? own : kind.hue,
     parts: plain ? [{ text: item.name, match: false }] : highlightParts(item.name, shownTerm.value),
     sub: item.sub,
+    project: item.project || '',
     subParts: highlightParts(item.sub || '', plain ? '' : shownTerm.value),
     disabled: !!item.disabled,
     chip: chip && item.kind !== 'place' ? props.labels.kinds[item.kind] : '',
@@ -910,5 +919,12 @@ defineExpose({ open: openSearch, visible: showModal })
 /* Over a dialog the page behind opens after the spotlight, under the toasts */
 .c-spotlight-layer {
   z-index: 1150 !important;
+}
+
+/* Key hints only where there are keys: not on a touch screen */
+@media (pointer: coarse) {
+  .c-spotlight-keys {
+    display: none;
+  }
 }
 </style>

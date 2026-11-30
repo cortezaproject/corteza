@@ -74,6 +74,11 @@ Navigation only — it opens things, it does not act on them.
 - A row's tile is the one its resource was given — a preset icon in its
   colour, or an image (a path resolves under the kind's API) — else its
   kind's glyph in the kind's hue. A place shows its screen's icon.
+- A hit that belongs to a project shows the project's name beside its kind,
+  as the server sent it: only for a person who may read that project, and
+  not when it is the hit's own name. Recently opened keeps it.
+- The key hints under the list show only where there is a fine pointer; a
+  touch screen gets none.
 - Recently opened is one person's: it is kept in the browser under the
   signed-in user's own key, read for that user alone, and removed when they
   sign out (`$Auth.onLogout`). A tab acting as someone else keeps it for the

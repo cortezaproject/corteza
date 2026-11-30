@@ -98,6 +98,53 @@ test.describe('a row found by its handle', () => {
   })
 })
 
+test('a row shows the project it belongs to beside its kind', async ({ page }) => {
+  await page.route('**/system/search/**', route =>
+    route.fulfill({
+      json: {
+        response: {
+          set: [
+            {
+              kind: 'agent',
+              name: 'Intake triage',
+              link: '/agentic/1/edit',
+              project: 'Clinic Intake Desk',
+            },
+            { kind: 'agent', name: 'Global helper', link: '/agentic/2/edit' },
+          ],
+        },
+      },
+    }),
+  )
+  await openShell(page, '/admin/system/users')
+  await page.keyboard.press('Control+k')
+  await page.getByTestId('spotlight-input').fill('zz_project_label')
+
+  const labelled = page.getByTestId('spotlight-row').filter({ hasText: 'Intake triage' })
+  await expect(labelled.getByTestId('spotlight-project')).toHaveText('Clinic Intake Desk', {
+    timeout: 15_000,
+  })
+  const global = page.getByTestId('spotlight-row').filter({ hasText: 'Global helper' })
+  await expect(global.getByTestId('spotlight-project')).toHaveCount(0)
+})
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+  test('the dialog shows no key hints', async ({ page }) => {
+    await openShell(page, '/admin/system/users')
+    await page.keyboard.press('Control+k')
+    await expect(page.getByTestId('spotlight-input')).toBeVisible()
+    await expect(page.getByTestId('spotlight-keys')).toBeHidden()
+  })
+})
+
+test('with a mouse the dialog shows its key hints', async ({ page }) => {
+  await openShell(page, '/admin/system/users')
+  await page.keyboard.press('Control+k')
+  await expect(page.getByTestId('spotlight-keys')).toBeVisible()
+})
+
 test('an account page opens on the auth server in a new tab', async ({ page }) => {
   await openShell(page, '/admin/system/users')
   await page.keyboard.press('Control+k')

@@ -18,6 +18,8 @@ export interface SpotlightItem {
   image?: string
   // a second line: where a place is, or the text that matched instead of the name
   sub?: string
+  // the project a hit belongs to, when the caller reads that project
+  project?: string
   // a workflow, TAQ or chatbot that is switched off
   disabled?: boolean
   // extra words a place answers to
@@ -222,6 +224,7 @@ export function withRecent(
     name: item.name,
     link,
     ...(item.href ? { href: item.href } : {}),
+    ...(item.project ? { project: item.project } : {}),
     icon: item.icon,
     hue: item.hue || item.color,
     image: item.image,
