@@ -1,5 +1,5 @@
 <template>
-  <CLoaderLogo :show="loading" :logo-url="logoUrl" />
+  <CLoaderLogo :show="loading" :logo-url="splash.logo.value ? logoUrl : ''" />
 
   <!-- Section whose registry application is disabled (enabled=false) -->
   <CAppDisabled v-if="!loading && !appEnabled" />
@@ -162,6 +162,7 @@ import {
   useOsColorScheme,
 } from '@planetcrust/human-vue'
 import ErrorBoundary from '@/components/ErrorBoundary.vue'
+import { useBootSplash } from '@/utils/bootSplash'
 import ImpersonationBanner from '@/components/ImpersonationBanner.vue'
 import { appIconMap } from '@/utils/appIcons'
 import { useAppReachable } from '@/utils/appReachable'
@@ -490,7 +491,9 @@ const searchLabels = computed(() => ({
   notFoundPage: t('navigation.search.notFoundPage'),
   recordRedirectError: t('navigation.search.recordRedirectError'),
 }))
-const loading = ref(true)
+// The cover over the app while it starts; its logo only on a slow start.
+const splash = useBootSplash()
+const loading = splash.covering
 let realtimeClient
 
 const logoUrl = useBrandLogo('main')
@@ -539,13 +542,7 @@ onMounted(async () => {
       .forEach(r => console.warn('shell preload skipped:', r.reason?.message || r.reason))
   })
 
-  // Brief splash floor so the logo doesn't flash-and-vanish on fast loads,
-  // without forcing a long wait when data is ready sooner.
-  const delayPromise = new Promise(resolve => setTimeout(resolve, 1000))
-
-  Promise.all([fetchPromise, delayPromise]).finally(() => {
-    loading.value = false
-  })
+  fetchPromise.finally(splash.done)
 
   realtimeClient = websocket.createRealtimeClient({
     auth: $Auth,

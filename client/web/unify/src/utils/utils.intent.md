@@ -6,6 +6,7 @@ depends-on: []
 touched-by: []
 tests:
   - client/web/unify/src/utils/listAll.test.js
+  - client/web/unify/src/utils/bootSplash.test.js
 ---
 
 # Utils
@@ -42,6 +43,11 @@ beyond this app belongs in `lib/vue` / `lib/js` instead.
   `MAX_PAGES` (50) with a console warning, and a failed page fails the read.
   One list is read to a single page on purpose: the project console's user
   directory, where a person past the page is fetched by ID.
+- `bootSplash.js` — `useBootSplash`: the cover over the app while it starts.
+  `covering` holds from the first moment until `done()`; `logo` turns on only
+  when the start has taken longer than `LOGO_AFTER_MS` (0.4 s), and a logo that
+  was shown keeps the cover up for `LOGO_AT_LEAST_MS` (0.5 s) so it never
+  flickers. A quick start is uncovered at once, the logo never drawn.
 
 ## When changing this
 

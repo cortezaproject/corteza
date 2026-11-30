@@ -492,9 +492,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "42bd231c7d70",
+      "h": "04b346e5603e",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-11-27"
+      "t": "2026-11-30"
     },
     "client/web/unify/src/brand-name.test.js": {
       "h": "5a23b22a3d18",
@@ -3780,6 +3780,16 @@
       "h": "469d65d7180d",
       "doc": "client/web/unify/src/utils/utils.intent.md",
       "t": "2026-09-23"
+    },
+    "client/web/unify/src/utils/bootSplash.js": {
+      "h": "2fecdde835d4",
+      "doc": "client/web/unify/src/utils/utils.intent.md",
+      "t": "2026-11-30"
+    },
+    "client/web/unify/src/utils/bootSplash.test.js": {
+      "h": "7d7d49f66412",
+      "doc": "client/web/unify/src/utils/utils.intent.md",
+      "t": "2026-11-30"
     },
     "client/web/unify/src/utils/documentTitle.js": {
       "h": "9e3da5a83c4f",
