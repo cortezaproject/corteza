@@ -163,12 +163,11 @@ import {
 } from '@planetcrust/human-vue'
 import ErrorBoundary from '@/components/ErrorBoundary.vue'
 import { useBootSplash } from '@/utils/bootSplash'
+import { createRealtimeDispatch } from '@/shell/realtimeDispatch'
+import { useShellSearch } from '@/shell/useShellSearch'
 import ImpersonationBanner from '@/components/ImpersonationBanner.vue'
 import { appIconMap } from '@/utils/appIcons'
 import { useAppReachable } from '@/utils/appReachable'
-import { spotlightPlaces } from '@/utils/spotlightPlaces'
-import { builtinKey } from '@/sections/home/builtinApps'
-import { adminNav, reachableGroups } from '@/sections/admin/sidebar/adminNav'
 import { useDocumentTitle } from '@/utils/documentTitle'
 import { appIconImage, useFavicon } from '@/utils/favicon'
 
@@ -388,113 +387,29 @@ watch(
 watch(activeSection, section => section?.preload?.(), { immediate: true })
 
 // --- Shell state -------------------------------------------------------------
-const searchRef = ref(null)
-
-// The search, when the instance has it, for any screen to open (Home's box in
-// place of Ask).
-const searchAvailable = computed(() => $Settings.get('ui.topbar.showSearch', false) === true)
-
-// Screens the section on show adds to the search's places (a project's
-// stages), by the name of whoever set them.
-const searchContextPlaces = ref({})
-const setSearchPlaces = (source, places) => {
-  const next = { ...searchContextPlaces.value }
-  if (places?.length) next[source] = places
-  else delete next[source]
-  searchContextPlaces.value = next
-}
-provide('$search', {
+const {
+  searchRef,
   available: searchAvailable,
-  open: () => searchRef.value?.open(),
-  setPlaces: setSearchPlaces,
-})
+  places: searchPlaces,
+  labels: searchLabels,
+} = useShellSearch({ settings: $Settings, applicationsStore, rbacStore, appReachable, router, t })
 
-const adminReachable = computed(() =>
-  applicationsStore.unifyOnly.some(app => builtinKey(app) === 'admin' && appReachable(app)),
-)
-const searchPlaces = computed(() => {
-  if (!searchAvailable.value) return []
-  return [
-    ...Object.values(searchContextPlaces.value).flat(),
-    ...spotlightPlaces({
-      apps: applicationsStore.unifyOnly,
-      appReachable,
-      adminGroups: adminReachable.value
-        ? reachableGroups(adminNav, {
-            can: (component, operation) => rbacStore.can(component, operation),
-            federation: $Settings.get('federation.enabled', false),
-          })
-        : [],
-      t,
-      resolve: to => router.resolve(to),
-    }),
-  ]
-})
-
-const SEARCH_GROUPS = [
-  'places',
-  'projects',
-  'apps',
-  'modules',
-  'charts',
-  'automation',
-  'people',
-  'desk',
-  'records',
-]
-const SEARCH_KINDS = [
-  'place',
-  'application',
-  'project',
-  'policy',
-  'aiSystem',
-  'namespace',
-  'module',
-  'page',
-  'chart',
-  'workflow',
-  'taq',
-  'agent',
-  'chatbot',
-  'user',
-  'role',
-  'request',
-  'record',
-]
-const SEARCH_HINTS = ['kind', 'move', 'open', 'newTab', 'close']
-const SEARCH_KEYS = ['tab', 'ctrl', 'esc']
-const searchLabels = computed(() => ({
-  label: t('navigation.search.label'),
-  filters: t('navigation.search.filters'),
-  placeholder: t('navigation.search.placeholder'),
-  recentlyOpened: t('navigation.search.recentlyOpened'),
-  disabled: t('navigation.search.disabled'),
-  clearHistory: t('navigation.search.clearHistory'),
-  all: t('navigation.search.all'),
-  groups: Object.fromEntries(SEARCH_GROUPS.map(k => [k, t(`navigation.search.groups.${k}`)])),
-  kinds: Object.fromEntries(SEARCH_KINDS.map(k => [k, t(`navigation.search.kinds.${k}`)])),
-  searchRecords: query => t('navigation.search.searchRecords', { query }),
-  noResults: query => t('navigation.search.noResults', { query }),
-  noResultsIn: (group, query) => t('navigation.search.noResultsIn', { group, query }),
-  elsewhere: count => t('navigation.search.elsewhere', { count }),
-  searching: t('navigation.search.searching'),
-  resultCount: count => t('navigation.search.resultCount', { count }),
-  noRecords: query => t('navigation.search.noRecords', { query }),
-  recordsUnavailable: t('navigation.search.recordsUnavailable'),
-  unavailable: t('navigation.search.unavailable'),
-  retryHint: t('navigation.search.retryHint'),
-  kindsFailed: kinds => t('navigation.search.kindsFailed', { kinds }),
-  noResultsHint: t('navigation.search.noResultsHint'),
-  hints: Object.fromEntries(SEARCH_HINTS.map(k => [k, t(`navigation.search.hints.${k}`)])),
-  keys: Object.fromEntries(SEARCH_KEYS.map(k => [k, t(`navigation.search.keys.${k}`)])),
-  notFoundNamespace: t('navigation.search.notFoundNamespace'),
-  notFoundPage: t('navigation.search.notFoundPage'),
-  recordRedirectError: t('navigation.search.recordRedirectError'),
-}))
 // The cover over the app while it starts; its logo only on a slow start.
 const splash = useBootSplash()
 const loading = splash.covering
 let realtimeClient
+const dispatchRealtime = createRealtimeDispatch({
+  eventBus: $eventBus,
+  notifications: notificationsStore,
+  presence: presenceStore,
+  agentChat: agentChatStore,
+  chat: chatStore,
+  reminders: reminderStore,
+  workflowPrompts: workflowPromptsStore,
+  toast: notificationToast,
+  systemNotifications,
+  currentWebapp: () => currentWebapp.value,
+})
 
 const logoUrl = useBrandLogo('main')
 
@@ -555,38 +470,7 @@ onMounted(async () => {
       // Messages posted while the socket was down.
       chatStore.resync().catch(() => {})
     },
-    onMessage: ({ data }) => {
-      const msg = JSON.parse(data)
-      // Re-broadcast every realtime message so active sections can react to
-      // their own types.
-      $eventBus?.emit('realtime', msg)
-      // Notification.* types are owned by the notifications store; a new one
-      // is also shown as a toast here, or by the OS while no @Human tab has focus.
-      if (notificationsStore.handleRealtime(msg)) {
-        if (msg['@type'] === 'notification') {
-          notificationToast.show(msg['@value'])
-          systemNotifications.notify(msg['@value'])
-        }
-        return
-      }
-      // Who has what open: the presence store keeps it for the screens.
-      if (presenceStore.handleRealtime(msg)) return
-      // The person's assistant runs starting and ending, on any screen.
-      if (agentChatStore.handleRealtime(msg)) return
-      // Messages, rooms and read marks of the person's conversations.
-      if (chatStore.handleRealtime(msg)) return
-      switch (msg['@type']) {
-        case 'reminder':
-          reminderStore.handleRealtimeReminder(msg['@value'])
-          break
-        case 'workflowSessionPrompt':
-          workflowPromptsStore.newPrompt(msg['@value'], currentWebapp.value)
-          break
-        case 'workflowSessionResumed':
-          workflowPromptsStore.clear(msg['@value'])
-          break
-      }
-    },
+    onMessage: ({ data }) => dispatchRealtime(JSON.parse(data)),
   })
 
   realtimeClient.connect()

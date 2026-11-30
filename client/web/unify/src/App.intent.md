@@ -36,5 +36,6 @@ from the section's declaration — App.vue must know no section specifics.
 
 ## When changing this
 
+- The realtime message dispatch and the search wiring live in `shell/` (`createRealtimeDispatch`, `useShellSearch`); the shell hands them its stores and keeps the websocket's lifecycle.
 - Section adaptation goes through the section object (`sidebar`, `topbar`, `topbarHidden`, `profileItems`, `agentContext`) — never branch on section ids here.
 - `currentWebapp` (route.meta.section) drives workflow-prompt visibility parity with the old standalone apps.
