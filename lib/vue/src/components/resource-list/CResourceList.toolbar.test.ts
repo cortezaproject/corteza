@@ -54,4 +54,28 @@ describe('CResourceList toolbar', () => {
     expect(frame(true)).toContain('!border-0')
     expect(frame(false)).not.toContain('!border-0')
   })
+
+  // TL;DR: a list's tabs are a band in its header card, between the heading
+  // and the toolbar.
+  // Example: Admin › Messaging's Rooms tab shows Overview, Rooms, Files and
+  // Settings under the title and above Filter and search.
+  it('puts its tabs between the heading and the toolbar', () => {
+    const list = mount(CResourceList, {
+      props: {
+        primaryKey: 'id',
+        fields: [],
+        items: [],
+        filter: {},
+        sorting: {},
+        pagination: {},
+        title: 'Messaging',
+      },
+      slots: { tabs: () => h('div', { 'data-test': 'tabs' }, 'Rooms') },
+    })
+    const toolbar = list.find('[data-page-part="toolbar"]')
+    expect(toolbar.exists()).toBe(true)
+    const bands = toolbar.element.children
+    expect(bands[0].getAttribute('data-test')).toBe('tabs')
+    expect(bands[1].querySelector('[data-toolbar-part="actions"]')).not.toBeNull()
+  })
 })

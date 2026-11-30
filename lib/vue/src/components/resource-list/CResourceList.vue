@@ -1,7 +1,7 @@
 <template>
   <div class="h-full flex flex-col min-w-0" :class="embedded ? '' : 'gap-4'" data-resource-list>
     <CPageHeader
-      v-if="title || $slots.actions || $slots.header || $slots.filter || !hideSearch"
+      v-if="title || $slots.actions || $slots.tabs || $slots.header || $slots.filter || !hideSearch"
       :icon="icon"
       :resource="resource"
       :title="title"
@@ -13,7 +13,8 @@
       <template v-if="$slots.actions" #actions>
         <slot name="actions" />
       </template>
-      <template v-if="$slots.header || $slots.filter || !hideSearch" #toolbar>
+      <template v-if="$slots.tabs || $slots.header || $slots.filter || !hideSearch" #toolbar>
+        <slot name="tabs" />
         <div
           class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 w-full border-t border-surface"
         >
