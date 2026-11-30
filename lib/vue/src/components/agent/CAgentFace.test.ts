@@ -26,6 +26,18 @@ describe('CAgentFace', () => {
     expect(w.classes().join(' ')).toContain('violet')
   })
 
+  it('is square unless asked round, as among people in Messaging', () => {
+    expect(mount(CAgentFace, { props: { system: 'human_assistant' } }).classes()).not.toContain(
+      '!rounded-full',
+    )
+    expect(
+      mount(CAgentFace, { props: { system: 'human_assistant', round: true } }).classes(),
+    ).toContain('!rounded-full')
+    expect(mount(CAgentFace, { props: { icon: 'pi pi-send', round: true } }).classes()).toContain(
+      '!rounded-full',
+    )
+  })
+
   it('reads a face off an agent record', () => {
     expect(agentFace({ meta: { system: 'human_assistant' } })).toEqual({
       system: 'human_assistant',

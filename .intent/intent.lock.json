@@ -4852,12 +4852,12 @@
       "t": "2026-11-30"
     },
     "lib/vue/src/components/agent/CAgentFace.test.ts": {
-      "h": "b758c91da132",
+      "h": "408dbd15650a",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-30"
     },
     "lib/vue/src/components/agent/CAgentFace.vue": {
-      "h": "ea4eb2de48e7",
+      "h": "e46bfc001240",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-30"
     },
@@ -6047,7 +6047,7 @@
       "t": "2026-11-30"
     },
     "lib/vue/src/components/input/CMentionList.vue": {
-      "h": "e8042b12f307",
+      "h": "88426ea225b8",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-30"
     },
@@ -6272,7 +6272,7 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.layout.test.ts": {
-      "h": "f1a85329b52e",
+      "h": "5854934141bf",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-30"
     },
@@ -6282,7 +6282,7 @@
       "t": "2026-11-24"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "409bdaa7055c",
+      "h": "afedff89425f",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-30"
     },

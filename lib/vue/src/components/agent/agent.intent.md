@@ -30,7 +30,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   `human_assistant`) wears the bundled @ on the app icon's cream
   (`ASSISTANT_LOGO_URL`), the same on both themes and on a rebranded
   instance; another agent its own icon in its own colour; an agent that
-  picked neither the agent kind's violet sparkle.
+  picked neither the agent kind's violet sparkle. Square, save `round`
+  among people's round faces: Messaging's thread, quotes and @ list.
 - `CConversationList.vue` — the person's conversations with every agent the
   chat offers, grouped Today / Yesterday / Earlier, newest first: each row its
   title (its whole first question, wrapped, until it has one; the question on

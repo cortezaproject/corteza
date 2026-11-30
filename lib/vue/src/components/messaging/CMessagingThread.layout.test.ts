@@ -143,4 +143,20 @@ describe('CMessagingThread layout', () => {
         .attributes('data-agent-face'),
     ).toBe('logo')
   })
+
+  // TL;DR: the @ list in a room offers @Human first, @room next, then the
+  // room's people, so @room is never cut off below a long list of names.
+  it('offers @Human, then @room, then the people', async () => {
+    const w = thread('10')
+    await settle()
+    const box = w.find('[data-testid="messaging-thread"] textarea, textarea')
+    const el = box.element as HTMLTextAreaElement
+    el.value = '@'
+    el.setSelectionRange(1, 1)
+    await box.trigger('input')
+    await settle()
+    const ids = w.findAll('[role="listbox"] [data-user-id]').map(r => r.attributes('data-user-id'))
+    expect(ids.slice(0, 2)).toEqual(['human', '0'])
+    expect(ids.length).toBeGreaterThan(2)
+  })
 })

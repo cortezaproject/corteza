@@ -125,9 +125,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   pasted, or dropped anywhere on the conversation, up to 10 of at most 25 MB,
   each uploaded at once and taken back when removed, when the conversation
   changes or when the thread unmounts. A message's files show under its text
-  (`CMessagingAttachments`). The message box and the edit box offer the
-  room's other people, and @room in a room while
-  `messaging.roomMentionsDisabled` is off, through `useMentionPicker`; a
+  (`CMessagingAttachments`). The message box and the edit box offer
+  @Human first, then @room in a room while `messaging.roomMentionsDisabled`
+  is off, then the room's other people, through `useMentionPicker`; a
   picked "@Name" still in the text is sent as a mention chip. A chip shows
   its person's picture or initials, the reader's own in the primary colour,
   and a message that names the reader or everyone, written by someone else,
@@ -163,7 +163,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   open when the answer arrives; a failed run says why instead (it broke,
   whoever it ran as may not run the assistant, none is set up, or the server
   restarted under it). The thread draws it in a row of its own, never in a
-  run, with its agent's `CAgentFace` for a face (the reply's `system`,
+  run, with its agent's `CAgentFace` for a face, round as people's faces
+  are (the reply's `system`,
   `icon` and `color`, which the server fills as the agent is now); a reply's
   quote and the Replying-to card draw the same face from the quote's
   `assistantFace`. It takes reactions and no Edit or

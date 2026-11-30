@@ -33,6 +33,7 @@
       </span>
       <CAgentFace
         v-else-if="item.userID === ASSISTANT"
+        round
         v-bind="item.face || {}"
         size="xs"
         class="!h-6 !w-6"

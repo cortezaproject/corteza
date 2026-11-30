@@ -195,6 +195,7 @@
                 <span v-if="row.grouped" class="message-face shrink-0" aria-hidden="true" />
                 <CAgentFace
                   v-else-if="row.assistant"
+                  round
                   :system="row.assistant.system"
                   :icon="row.assistant.icon"
                   :color="row.assistant.color"
@@ -239,6 +240,7 @@
                     <span class="flex items-center gap-1.5 text-xs font-semibold">
                       <CAgentFace
                         v-if="row.quote.assistant"
+                        round
                         v-bind="row.quote.face"
                         size="xs"
                         class="!h-[24px] !w-[24px]"
@@ -550,6 +552,7 @@
               {{ t('messaging.thread.replyingTo') }}
               <CAgentFace
                 v-if="replying.assistant"
+                round
                 v-bind="replying.face"
                 size="xs"
                 class="!h-[24px] !w-[24px]"
@@ -1056,9 +1059,9 @@ function reactionPills(groups: any[] | undefined) {
 
 // --- Mentions ---
 
-// Who the @ list offers: @Human while an assistant answers here, the room's
-// other people, and everyone while room mentions are on (not in a private
-// conversation, where everyone is one).
+// Who the @ list offers, in this order: @Human while an assistant answers
+// here, everyone while room mentions are on (not in a private conversation,
+// where everyone is one), then the room's other people.
 const mentionable = computed<Mentionable[]>(() => {
   const people = (room.value?.members || [])
     .map((m: any) => String(m.userID))
@@ -1070,7 +1073,7 @@ const mentionable = computed<Mentionable[]>(() => {
     .filter((p: Mentionable) => p.label)
     .sort((a: Mentionable, b: Mentionable) => a.label.localeCompare(b.label))
   if (!direct.value && !$Settings?.get?.('messaging.roomMentionsDisabled', false)) {
-    people.push({
+    people.unshift({
       userID: EVERYONE,
       label: 'room',
       hint: t('messaging.mentions.everyone'),
