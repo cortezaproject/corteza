@@ -70,6 +70,7 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewAgent(Agent{}.New()).MountRoutes(r)
 			handlers.NewAiConversation(AiConversation{}.New()).MountRoutes(r)
 			handlers.NewChat(Chat{}.New()).MountRoutes(r, capChatBody)
+			handlers.NewChatAdmin(ChatAdmin{}.New()).MountRoutes(r)
 			handlers.NewLlmProvider(LlmProvider{}.New()).MountRoutes(r)
 			handlers.NewKnowledgeBase(KnowledgeBase{}.New()).MountRoutes(r)
 			handlers.NewLabelDefinition(LabelDefinition{}.New()).MountRoutes(r)

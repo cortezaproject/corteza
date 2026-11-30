@@ -16,8 +16,9 @@
   </CViewContainer>
 
   <div v-else-if="held" class="flex flex-col h-full" data-testid="admin-messaging">
-    <CViewContainer width="sections" class="flex-1 min-h-0">
-      <CEditorSections fill>
+    <CViewContainer width="sections" class="flex-1 min-h-0 flex flex-col gap-4">
+      <MessagingHeader class="shrink-0" />
+      <CEditorSections fill class="min-h-0">
         <CEditorSection
           id="messaging"
           icon="pi pi-comments"
@@ -241,6 +242,7 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import { listAll } from '@/utils/listAll'
+import MessagingHeader from './MessagingHeader.vue'
 
 // Messaging for the whole instance: whether it is on, what a mention reaches
 // (@room, the bell, emails with their own delay and template), read receipts,

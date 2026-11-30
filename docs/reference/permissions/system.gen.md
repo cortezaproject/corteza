@@ -71,6 +71,7 @@ Every operation is denied unless a role is granted it.
 | `messaging-room.create` | Create rooms |
 | `messaging-room.update` | Manage rooms you can moderate |
 | `messaging-direct.create` | Start private conversations |
+| `messaging-rooms.manage` | Manage every room and private conversation |
 | `chatbot-session.create` | Create chatbot sessions |
 | `chatbot-sessions.search` | List, search or filter chatbot sessions |
 | `chatbot-session-step.create` | Create chatbot session steps |

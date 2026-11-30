@@ -566,6 +566,177 @@ func ChatActionSetRoomAssistant(props ...*chatActionProps) *chatAction {
 	return a
 }
 
+// ChatActionManageUpdateRoom returns "system:chat-room.manageUpdateRoom" action
+//
+// This function is auto-generated.
+func ChatActionManageUpdateRoom(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "manageUpdateRoom",
+		log:       "renamed {{room}} as an administrator",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionManageSetRoomAssistant returns "system:chat-room.manageSetRoomAssistant" action
+//
+// This function is auto-generated.
+func ChatActionManageSetRoomAssistant(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "manageSetRoomAssistant",
+		log:       "chose the assistant of {{room}} as an administrator",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionManageAddMember returns "system:chat-room.manageAddMember" action
+//
+// This function is auto-generated.
+func ChatActionManageAddMember(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "manageAddMember",
+		log:       "added user {{userID}} to {{room}} as an administrator",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionManageRemoveMember returns "system:chat-room.manageRemoveMember" action
+//
+// This function is auto-generated.
+func ChatActionManageRemoveMember(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "manageRemoveMember",
+		log:       "removed user {{userID}} from {{room}} as an administrator",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionManageSetMemberRole returns "system:chat-room.manageSetMemberRole" action
+//
+// This function is auto-generated.
+func ChatActionManageSetMemberRole(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "manageSetMemberRole",
+		log:       "made user {{userID}} {{role}} of {{room}} as an administrator",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionDeleteRoom returns "system:chat-room.deleteRoom" action
+//
+// This function is auto-generated.
+func ChatActionDeleteRoom(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "deleteRoom",
+		log:       "deleted {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionUndeleteRoom returns "system:chat-room.undeleteRoom" action
+//
+// This function is auto-generated.
+func ChatActionUndeleteRoom(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "undeleteRoom",
+		log:       "restored {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionPurgeRoom returns "system:chat-room.purgeRoom" action
+//
+// This function is auto-generated.
+func ChatActionPurgeRoom(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "purgeRoom",
+		log:       "erased {{room}} with its messages and files",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionRemoveFile returns "system:chat-room.removeFile" action
+//
+// This function is auto-generated.
+func ChatActionRemoveFile(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "removeFile",
+		log:       "deleted file {{attachmentID}} from {{room}} as an administrator",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 // Error constructors
@@ -595,6 +766,105 @@ func ChatErrGeneric(mm ...*chatActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.generic"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotAllowedToManage returns "system:chat-room.notAllowedToManage" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotAllowedToManage(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("your access does not include managing every room", nil),
+
+		errors.Meta("type", "notAllowedToManage"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notAllowedToManage"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrTopicTooLong returns "system:chat-room.topicTooLong" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrTopicTooLong(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a room's topic can be at most 500 characters", nil),
+
+		errors.Meta("type", "topicTooLong"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.topicTooLong"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotDeleted returns "system:chat-room.notDeleted" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotDeleted(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only a deleted conversation can be erased; delete it first", nil),
+
+		errors.Meta("type", "notDeleted"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notDeleted"),
 
 		errors.StackSkip(1),
 	)

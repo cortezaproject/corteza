@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sort"
 	"strconv"
@@ -69,6 +70,7 @@ type chatAccessController interface {
 	CanCreateMessagingRoom(context.Context) bool
 	CanUpdateMessagingRoom(context.Context) bool
 	CanCreateMessagingDirect(context.Context) bool
+	CanManageMessagingRooms(context.Context) bool
 	CanRunAgent(context.Context, *types.Agent) bool
 	CanImpersonateUser(context.Context, *types.User) bool
 }
@@ -421,25 +423,7 @@ func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error 
 				return err
 			}
 			gone = true
-
-			var left types.ChatMemberSet
-			owned := false
-			for _, m := range told {
-				if m.UserID != userID {
-					left = append(left, m)
-					owned = owned || m.Role == types.ChatMemberOwner
-				}
-			}
-			switch {
-			case len(left) == 0:
-				r.DeletedAt = now()
-				return store.UpdateChatRoom(ctx, s, r)
-			case !owned:
-				sort.SliceStable(left, func(i, j int) bool { return left[i].CreatedAt.Before(left[j].CreatedAt) })
-				left[0].Role = types.ChatMemberOwner
-				return store.UpdateChatMember(ctx, s, left[0])
-			}
-			return nil
+			return svc.afterLeaving(ctx, s, r, told, userID)
 		})
 	}()
 	if err == nil && !gone {
@@ -502,16 +486,8 @@ func (svc *chat) SetMemberRole(ctx context.Context, roomID, userID uint64, role 
 			if them.Role == role {
 				return nil
 			}
-			if them.Role == types.ChatMemberOwner {
-				owners := 0
-				for _, m := range people {
-					if m.Role == types.ChatMemberOwner {
-						owners++
-					}
-				}
-				if owners < 2 {
-					return ChatErrLastOwner()
-				}
+			if them.Role == types.ChatMemberOwner && chatOwners(people) < 2 {
+				return ChatErrLastOwner()
 			}
 			them.Role = role
 			changed = true
@@ -1590,7 +1566,24 @@ func (svc *chat) record(ctx context.Context, aProps *chatActionProps, action fun
 			e.Apply(errors.Meta(chatPropsMetaKey{}, aProps))
 		}
 	}
-	return svc.recordAction(ctx, aProps, action, err)
+	rec := *svc
+	if svc.actionlog != nil {
+		rec.actionlog = chatRoomLog{svc.actionlog}
+	}
+	return rec.recordAction(ctx, aProps, action, err)
+}
+
+// chatRoomLog files each Messaging action under the room it touched, so the
+// event log can show one room's history.
+type chatRoomLog struct{ actionlog.Recorder }
+
+func (l chatRoomLog) Record(ctx context.Context, a *actionlog.Action) {
+	if id, ok := a.Meta["room.ID"]; ok && strings.TrimPrefix(a.Resource, "corteza::") == "system:chat-room" {
+		if s := fmt.Sprint(id); s != "" && s != "0" {
+			a.Resource = types.ChatRoomResourceType + "/" + s
+		}
+	}
+	l.Recorder.Record(ctx, a)
 }
 
 // chatAskedFor is the room a call names, by its ID alone: what the log of a

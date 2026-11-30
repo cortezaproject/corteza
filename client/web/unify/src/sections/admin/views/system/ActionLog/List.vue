@@ -375,10 +375,15 @@ const FILTER_DEFAULTS = {
 }
 
 // `?trace=` narrows the log to one trace, the way an MCP session's Article 12
-// reference opens it; the filter and the URL follow each other.
+// reference opens it; the filter and the URL follow each other. `?resource=`
+// opens it at one resource, the way a Messaging room's History does.
 const route = useRoute()
 const router = useRouter()
-const filter = reactive({ ...FILTER_DEFAULTS, traceID: String(route.query.trace || '') })
+const filter = reactive({
+  ...FILTER_DEFAULTS,
+  traceID: String(route.query.trace || ''),
+  resource: String(route.query.resource || ''),
+})
 watch(
   () => filter.traceID,
   trace => {

@@ -3,6 +3,7 @@ package types
 import (
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/filter"
 )
@@ -32,6 +33,134 @@ type (
 
 		filter.Sorting
 		filter.Paging
+	}
+
+	// ChatActivityFilter is the messages ChatActivity counts: those posted
+	// since a time, in one tenant or, with none, every one.
+	ChatActivityFilter struct {
+		TenantID uint64
+		Since    time.Time
+	}
+
+	// ChatActivityRow is how many messages one person posted in one room on
+	// one day (YYYY-MM-DD).
+	ChatActivityRow struct {
+		Day      string
+		RoomID   uint64
+		AuthorID uint64
+		Messages int
+	}
+
+	// ChatManagedFilter is which rooms and private conversations a manager
+	// lists: of a kind (room, direct, or both when empty), in a state
+	// (noOwner, quiet, deleted; empty for every one not deleted), and matching
+	// a query against a room's name or the people in it.
+	ChatManagedFilter struct {
+		Kind   string `json:"kind,omitempty"`
+		Status string `json:"status,omitempty"`
+		Query  string `json:"query,omitempty"`
+	}
+
+	// ChatManagedRoom is a room or a private conversation as someone who
+	// manages every room sees it: who is in it, how busy and how big it is,
+	// never what it says.
+	ChatManagedRoom struct {
+		*ChatRoom
+
+		Members []*ChatManagedMember `json:"members"`
+		// Messages ever posted there, deleted ones included.
+		Messages int `json:"messages"`
+		// Files sent or uploaded there and not deleted, and their size.
+		Files     int   `json:"files"`
+		FileBytes int64 `json:"fileBytes"`
+		// Someone who can still sign in owns it; a private conversation has
+		// no owners and counts as owned.
+		Owned bool `json:"owned"`
+		// The instance lets rooms choose their own assistant.
+		AssistantChoice bool `json:"assistantChoice"`
+	}
+
+	// ChatManagedMember is a person in a managed room: their role, when they
+	// came and, where read receipts are shown, when they last read.
+	ChatManagedMember struct {
+		UserID     uint64     `json:"userID,string"`
+		Role       string     `json:"role"`
+		LastReadAt *time.Time `json:"lastReadAt,omitempty"`
+		CreatedAt  time.Time  `json:"createdAt"`
+		// Deleted or suspended, with the name a list of people no longer
+		// holds.
+		Inactive bool   `json:"inactive,omitempty"`
+		Name     string `json:"name,omitempty"`
+	}
+
+	// ChatManagedFileFilter is which files a manager lists.
+	ChatManagedFileFilter struct {
+		RoomID  uint64 `json:"roomID,string,omitempty"`
+		Query   string `json:"query,omitempty"`
+		MinSize int64  `json:"minSize,omitempty"`
+		Unsent  bool   `json:"unsent,omitempty"`
+	}
+
+	// ChatManagedFile is a file sent or uploaded in Messaging, as a manager
+	// sees it: what it is called, how big, where and by whom, never its
+	// contents.
+	ChatManagedFile struct {
+		AttachmentID uint64    `json:"attachmentID,string"`
+		Name         string    `json:"name"`
+		Mimetype     string    `json:"mimetype"`
+		Size         int64     `json:"size"`
+		OwnerID      uint64    `json:"ownerID,string"`
+		CreatedAt    time.Time `json:"createdAt"`
+		RoomID       uint64    `json:"roomID,string"`
+		RoomKind     string    `json:"roomKind,omitempty"`
+		RoomName     string    `json:"roomName,omitempty"`
+		// A private conversation's people, which name it.
+		People []string `json:"people,omitempty"`
+		// The message it was sent with; 0 while it was never sent.
+		MessageID uint64 `json:"messageID,string"`
+	}
+
+	// ChatOverview is Messaging on the instance in figures.
+	ChatOverview struct {
+		Rooms  int `json:"rooms"`
+		Direct int `json:"direct"`
+		// Rooms no one who can sign in owns.
+		Unowned int `json:"unowned"`
+		// People who posted in the last 7 and 30 days, and everyone who can
+		// sign in.
+		Active7  int `json:"active7"`
+		Active30 int `json:"active30"`
+		People   int `json:"people"`
+		// Messages posted in the last 7 days, and per day over the last 30,
+		// oldest first.
+		Messages7 int              `json:"messages7"`
+		Days      []*ChatDayCount  `json:"days"`
+		Busiest   []*ChatRoomCount `json:"busiest"`
+		Files     int              `json:"files"`
+		FileBytes int64            `json:"fileBytes"`
+		Storage   []*ChatUserBytes `json:"storage"`
+	}
+
+	ChatDayCount struct {
+		Day      string `json:"day"`
+		Messages int    `json:"messages"`
+	}
+
+	// ChatRoomCount is how many messages a conversation had in the last 7
+	// days; a private conversation is named by its people.
+	ChatRoomCount struct {
+		RoomID   uint64   `json:"roomID,string"`
+		Kind     string   `json:"kind"`
+		Name     string   `json:"name,omitempty"`
+		People   []string `json:"people,omitempty"`
+		Messages int      `json:"messages"`
+	}
+
+	// ChatUserBytes is how much one person's files take.
+	ChatUserBytes struct {
+		UserID uint64 `json:"userID,string"`
+		Files  int    `json:"files"`
+		Bytes  int64  `json:"bytes"`
 	}
 
 	ChatReactionFilter struct {
@@ -148,6 +277,13 @@ const (
 	// fixed set of people.
 	ChatRoomKindRoom   = "room"
 	ChatRoomKindDirect = "direct"
+
+	// What a manager lists rooms by: no owner who can sign in, nothing posted
+	// for ChatQuietDays, or deleted.
+	ChatStatusNoOwner = "noOwner"
+	ChatStatusQuiet   = "quiet"
+	ChatStatusDeleted = "deleted"
+	ChatQuietDays     = 90
 
 	// A person's role in a room. An owner does everything and gives roles;
 	// a moderator renames the room, adds people and removes members; a member

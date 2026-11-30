@@ -46,9 +46,23 @@
       :data-name="f.name"
     >
       <CTypeChip :icon="fileKind.icon" :label="typeOf(f)" />
+      <!-- A file an administrator deleted keeps its name and nothing else -->
+      <span
+        v-if="f.removed"
+        class="flex min-w-0 flex-1 flex-col"
+        data-testid="messaging-attachment-removed"
+      >
+        <span class="text-description whitespace-normal break-words">
+          {{ f.name }}
+        </span>
+        <span class="text-caption inline-flex items-center gap-1">
+          <i class="pi pi-trash text-xs" aria-hidden="true" />
+          {{ t('messaging.files.removed') }}
+        </span>
+      </span>
       <!-- A PDF opens in a preview; any other file is only named -->
       <button
-        v-if="isPDF(f) && !pending"
+        v-else-if="isPDF(f) && !pending"
         type="button"
         class="file-open flex min-w-0 flex-1 flex-col text-start"
         :aria-label="t('messaging.files.preview', { name: f.name })"
@@ -68,7 +82,7 @@
         <span class="text-caption">{{ sizeOf(f.size) }}</span>
       </span>
       <Button
-        v-if="!pending"
+        v-if="!pending && !f.removed"
         icon="pi pi-download"
         severity="secondary"
         variant="text"
@@ -135,6 +149,8 @@ import { fileSize, fileType } from './rooms'
 
 // The files sent with one message: pictures shown, a PDF opened in a
 // preview, every file offered as a download. Each is fetched with the person's sign-in.
+// A file an administrator deleted is named, said to be removed, and offered
+// to nobody.
 defineOptions({ name: 'CMessagingAttachments' })
 
 // A file's chip wears the attachment kind's glyph.

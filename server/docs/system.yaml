@@ -49,6 +49,8 @@ tags:
     - name: Label catalogue
     - name: AI Conversations
     - name: Messaging
+    - name: Messaging administration
+      description: Every room, private conversation and file sent in Messaging, for whoever may manage every room. Never what a conversation says.
     - name: Chatbots
     - name: Chatbot sessions
     - name: Projects
@@ -3179,6 +3181,389 @@ paths:
                             required:
                                 - colors
                                 - name
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/files:
+        get:
+            operationId: chatAdmin.fileList
+            summary: List every file sent or uploaded in Messaging, without its contents
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: query
+                  required: false
+                  description: Only the files of this room
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Part of a file's name
+                  schema:
+                    type: string
+                - name: minSize
+                  in: query
+                  required: false
+                  description: Only files at least this many bytes
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: unsent
+                  in: query
+                  required: false
+                  description: Only files uploaded and never sent
+                  schema:
+                    type: boolean
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/files/{attachmentID}:
+        delete:
+            operationId: chatAdmin.fileDelete
+            summary: Delete a file; the message it was sent with says it was removed by an administrator
+            tags:
+                - Messaging administration
+            parameters:
+                - name: attachmentID
+                  in: path
+                  required: true
+                  description: Attachment ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/overview:
+        get:
+            operationId: chatAdmin.overview
+            summary: Count the instance's conversations, active people, messages and files
+            tags:
+                - Messaging administration
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/rooms:
+        get:
+            operationId: chatAdmin.roomList
+            summary: List every room and private conversation, without a word of what they say
+            tags:
+                - Messaging administration
+            parameters:
+                - name: kind
+                  in: query
+                  required: false
+                  description: room or direct; empty for both
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: noOwner, quiet or deleted; empty for every one not deleted
+                  schema:
+                    type: string
+                - name: query
+                  in: query
+                  required: false
+                  description: Part of a room's name or of the name or email of someone in it
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/rooms/{roomID}:
+        delete:
+            operationId: chatAdmin.roomDelete
+            summary: Delete a room or private conversation; its people no longer see it, and it can be restored
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: chatAdmin.roomRead
+            summary: Read a room or private conversation and its people
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: chatAdmin.roomUpdate
+            summary: Rename a room, set its topic and its tile
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                color:
+                                    type: string
+                                    description: Palette hue of the room's tile; empty for none
+                                icon:
+                                    type: string
+                                    description: Icon of the room's tile, one of the preset icons; empty for none
+                                name:
+                                    type: string
+                                    description: Room name
+                                topic:
+                                    type: string
+                                    description: What the room is for
+                            required:
+                                - name
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/rooms/{roomID}/assistant:
+        put:
+            operationId: chatAdmin.roomAssistant
+            summary: Set which assistant answers @Human in a room, and how many earlier messages it is given
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                agentID:
+                                    type: string
+                                    format: uint64
+                                    description: Agent that answers in this room; 0 for the instance's
+                                contextMessages:
+                                    type: integer
+                                    description: Earlier messages the assistant is given, 0 to 100; read only with ownContext
+                                ownContext:
+                                    type: boolean
+                                    description: Whether the room counts its own earlier messages
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/rooms/{roomID}/members:
+        post:
+            operationId: chatAdmin.memberAdd
+            summary: Add a person to a room
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                userID:
+                                    type: string
+                                    format: uint64
+                                    description: User ID
+                            required:
+                                - userID
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/rooms/{roomID}/members/{userID}:
+        delete:
+            operationId: chatAdmin.memberRemove
+            summary: Remove a person from a room
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: userID
+                  in: path
+                  required: true
+                  description: User ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        patch:
+            operationId: chatAdmin.memberRole
+            summary: Make a person in a room an owner, a moderator or a member
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: userID
+                  in: path
+                  required: true
+                  description: User ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                role:
+                                    type: string
+                                    description: owner, moderator or member
+                            required:
+                                - role
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/rooms/{roomID}/purge:
+        post:
+            operationId: chatAdmin.roomPurge
+            summary: Erase a deleted room or private conversation for good, with its messages, emoji and files
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat-admin/rooms/{roomID}/undelete:
+        post:
+            operationId: chatAdmin.roomUndelete
+            summary: Restore a deleted room or private conversation
+            tags:
+                - Messaging administration
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

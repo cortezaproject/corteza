@@ -278,10 +278,30 @@ export const adminRoutes = [
     component: () => import('./views/system/Assistant/Index.vue'),
   },
 
-  // Messaging
+  // Messaging: the bare address opens the first part the viewer may open
   {
     path: '/system/messaging',
     name: 'system.messaging',
+    component: () => import('./views/system/Messaging/Landing.vue'),
+  },
+  {
+    path: '/system/messaging/overview',
+    name: 'system.messaging.overview',
+    component: () => import('./views/system/Messaging/Overview.vue'),
+  },
+  {
+    path: '/system/messaging/rooms',
+    name: 'system.messaging.rooms',
+    component: () => import('./views/system/Messaging/Rooms.vue'),
+  },
+  {
+    path: '/system/messaging/files',
+    name: 'system.messaging.files',
+    component: () => import('./views/system/Messaging/Files.vue'),
+  },
+  {
+    path: '/system/messaging/settings',
+    name: 'system.messaging.settings',
     component: () => import('./views/system/Messaging/Index.vue'),
   },
 

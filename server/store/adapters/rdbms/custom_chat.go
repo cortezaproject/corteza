@@ -5,7 +5,10 @@ import (
 	"time"
 
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/store/adapters/rdbms/ql"
+	systemType "github.com/crusttech/human/server/system/types"
 	"github.com/doug-martin/goqu/v9"
+	"github.com/doug-martin/goqu/v9/exp"
 )
 
 // AdvanceChatRoom raises the room's message counter by one, records messageID
@@ -47,4 +50,50 @@ func (s Store) AdvanceChatRoom(ctx context.Context, roomID, messageID uint64) (s
 // DeleteChatReactionsByMessageID takes every reaction off a message.
 func (s Store) DeleteChatReactionsByMessageID(ctx context.Context, messageID uint64) error {
 	return s.Exec(ctx, chatReactionDeleteQuery(s.Dialect.GOQU(), goqu.C("rel_message").Eq(messageID)))
+}
+
+// ChatActivity counts the messages posted since f.Since, per day, room and
+// author; deleted messages count. No message text is read.
+func (s Store) ChatActivity(ctx context.Context, f systemType.ChatActivityFilter) (out []systemType.ChatActivityRow, err error) {
+	created := goqu.C("created_at")
+	where := []exp.Expression{created.Gte(f.Since)}
+	if f.TenantID > 0 {
+		where = append(where, goqu.C("rel_tenant").Eq(f.TenantID))
+	}
+
+	day, err := s.Dialect.ExprHandler(&ql.ASTNode{Ref: "date"}, created)
+	if err != nil {
+		return nil, err
+	}
+
+	// the day is computed in a subquery so the outer GROUP BY names plain
+	// columns; grouping by an expression that holds placeholders fails on
+	// postgres
+	scoped := s.Dialect.GOQU().From(chatMessageTable).
+		Select(exp.NewAliasExpression(day, "g_day"), goqu.C("rel_room"), goqu.C("created_by")).
+		Where(where...)
+
+	query := s.Dialect.GOQU().From(scoped.As("scoped")).
+		Select(goqu.C("g_day"), goqu.C("rel_room"), goqu.C("created_by"), goqu.COUNT(goqu.Star()).As("messages")).
+		GroupBy(goqu.C("g_day"), goqu.C("rel_room"), goqu.C("created_by"))
+
+	rows, err := s.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out = make([]systemType.ChatActivityRow, 0)
+	for rows.Next() {
+		var (
+			r   systemType.ChatActivityRow
+			key any
+		)
+		if err = rows.Scan(&key, &r.RoomID, &r.AuthorID, &r.Messages); err != nil {
+			return nil, err
+		}
+		r.Day = statsDay(key)
+		out = append(out, r)
+	}
+	return out, rows.Err()
 }

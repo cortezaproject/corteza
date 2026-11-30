@@ -2071,6 +2071,95 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatLinks(args, extra)
   }
 
+  // Count the instance's conversations, active people, messages and files
+  chatAdminOverview(extra: AxiosRequestConfig = {}): Promise<KV> {
+    return this.SystemAPI.chatAdminOverview(extra)
+  }
+
+  // List every room and private conversation, without a word of what they say
+  chatAdminRoomList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.chatAdminRoomList(args, extra)
+  }
+
+  // Read a room or private conversation and its people
+  async chatAdminRoomRead(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatAdminRoomRead(args, extra)
+  }
+
+  // Rename a room, set its topic and its tile
+  async chatAdminRoomUpdate(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatAdminRoomUpdate(args, extra)
+  }
+
+  // Set which assistant answers @Human in a room, and how many earlier messages it is given
+  async chatAdminRoomAssistant(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatAdminRoomAssistant(args, extra)
+  }
+
+  // Add a person to a room
+  async chatAdminMemberAdd(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatAdminMemberAdd(args, extra)
+  }
+
+  // Remove a person from a room
+  async chatAdminMemberRemove(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.chatAdminMemberRemove(args, extra)
+  }
+
+  // Make a person in a room an owner, a moderator or a member
+  async chatAdminMemberRole(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.chatAdminMemberRole(args, extra)
+  }
+
+  // Delete a room or private conversation; its people no longer see it, and it can be restored
+  async chatAdminRoomDelete(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatAdminRoomDelete(args, extra)
+  }
+
+  // Restore a deleted room or private conversation
+  async chatAdminRoomUndelete(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatAdminRoomUndelete(args, extra)
+  }
+
+  // Erase a deleted room or private conversation for good, with its messages, emoji and files
+  async chatAdminRoomPurge(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatAdminRoomPurge(args, extra)
+  }
+
+  // List every file sent or uploaded in Messaging, without its contents
+  chatAdminFileList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.chatAdminFileList(args, extra)
+  }
+
+  // Delete a file; the message it was sent with says it was removed by an administrator
+  async chatAdminFileDelete(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'attachmentID')
+    args.attachmentID = await this.resolveRef('attachment', args.attachmentID, args)
+    return this.SystemAPI.chatAdminFileDelete(args, extra)
+  }
+
   // List chatbots
   // Mirrors SystemAPI.chatbotList.
   findChatbots(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<ListResponse<Chatbot[], KV>> {

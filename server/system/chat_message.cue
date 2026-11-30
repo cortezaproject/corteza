@@ -54,6 +54,9 @@ _chat_messageDefs: {
 		{name: "Width", type: "int", json: "width,omitempty"},
 		{name: "Height", type: "int", json: "height,omitempty"},
 		{name: "Preview", type: "bool", json: "preview,omitempty"},
+		// Deleted by an administrator: the message keeps the file's name, and
+		// the file itself is served to nobody.
+		{name: "Removed", type: "bool", json: "removed,omitempty"},
 	]}
 }
 
@@ -134,6 +137,15 @@ chat_message: {
 					description: """
 						searches for a chat message by ID
 						"""
+				},
+			]
+			functions: [
+				{
+					// How many messages were posted since a time, per day, room
+					// and author; deleted ones count, what they said is not read.
+					expIdent: "ChatActivity"
+					args: [ {ident: "f", goType: "types.ChatActivityFilter"}]
+					return: [ "[]types.ChatActivityRow"]
 				},
 			]
 		}

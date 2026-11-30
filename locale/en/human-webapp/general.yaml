@@ -297,6 +297,9 @@ label:
     plural: Federated Nodes
     single: Federated Node
   field: Field
+  file:
+    plural: Files
+    single: File
   fileTypeNotAllowed: File type not allowed
   general: General
   handle: Handle

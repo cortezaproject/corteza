@@ -1724,7 +1724,8 @@
   "mimetype": "string",
   "width": "int",
   "height": "int",
-  "preview": "bool"
+  "preview": "bool",
+  "removed": "bool"
 },
   "assistant": {
   "agentID": "string",

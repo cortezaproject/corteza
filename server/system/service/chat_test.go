@@ -641,13 +641,14 @@ func TestChat_RoomTile(t *testing.T) {
 }
 
 // chatMay answers what the caller may do in Messaging and whether they may
-// impersonate people: rooms and direct say whether they start either, deny
+// impersonate people: rooms and direct say whether they start either, manage
+// whether they manage every room, deny
 // names the other Messaging operations nobody holds, and noRead the people
 // who may not read messages. Everyone may run agents but the people in noRun.
 type chatMay struct {
-	rooms, direct, impersonate bool
-	noRun, noRead              []uint64
-	deny                       []string
+	rooms, direct, impersonate, manage bool
+	noRun, noRead                      []uint64
+	deny                               []string
 }
 
 func (m chatMay) holds(op string) bool { return !slices.Contains(m.deny, op) }
@@ -668,6 +669,7 @@ func (m chatMay) CanUpdateMessagingRoom(context.Context) bool {
 }
 func (m chatMay) CanCreateMessagingRoom(context.Context) bool   { return m.rooms }
 func (m chatMay) CanCreateMessagingDirect(context.Context) bool { return m.direct }
+func (m chatMay) CanManageMessagingRooms(context.Context) bool  { return m.manage }
 func (m chatMay) CanImpersonateUser(context.Context, *types.User) bool {
 	return m.impersonate
 }

@@ -681,28 +681,8 @@ func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, o
 			return ChatErrNotAllowedToSetAssistant()
 		}
 
-		set := &types.ChatRoomAssistant{}
-		if agentID != 0 {
-			agent, err := store.LookupAgentByID(ctx, svc.store, agentID)
-			if errors.IsNotFound(err) || (err == nil && (agent.DeletedAt != nil || agent.ProjectID != 0 || !svc.ac.CanRunAgent(ctx, agent))) {
-				return ChatErrUnknownAssistant()
-			} else if err != nil {
-				return err
-			}
-			if err = svc.mayRunAs(ctx, me); err != nil {
-				return err
-			}
-			set.AgentID = strconv.FormatUint(agentID, 10)
-		}
-		if ownContext {
-			if contextMessages < 0 || contextMessages > ChatAssistantContextMax {
-				return ChatErrInvalidAssistantContext()
-			}
-			set.OwnContext, set.ContextMessages = true, contextMessages
-		}
-
-		if r.Meta.Assistant = set; *set == (types.ChatRoomAssistant{}) {
-			r.Meta.Assistant = nil
+		if r.Meta.Assistant, err = svc.roomAssistantOf(ctx, me, agentID, ownContext, contextMessages); err != nil {
+			return err
 		}
 		r.UpdatedAt = now()
 		return store.UpdateChatRoom(ctx, svc.store, r)
@@ -717,6 +697,35 @@ func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, o
 	}
 	svc.tellRoom(ctx, res.People(), r.ID)
 	return res, nil
+}
+
+// roomAssistantOf is what a room sets apart from the instance for @Human,
+// as me chooses it: the agent (0 for the instance's), and its own count of
+// earlier messages; nil when it sets nothing apart.
+func (svc *chat) roomAssistantOf(ctx context.Context, me, agentID uint64, ownContext bool, contextMessages int) (*types.ChatRoomAssistant, error) {
+	set := &types.ChatRoomAssistant{}
+	if agentID != 0 {
+		agent, err := store.LookupAgentByID(ctx, svc.store, agentID)
+		if errors.IsNotFound(err) || (err == nil && (agent.DeletedAt != nil || agent.ProjectID != 0 || !svc.ac.CanRunAgent(ctx, agent))) {
+			return nil, ChatErrUnknownAssistant()
+		} else if err != nil {
+			return nil, err
+		}
+		if err = svc.mayRunAs(ctx, me); err != nil {
+			return nil, err
+		}
+		set.AgentID = strconv.FormatUint(agentID, 10)
+	}
+	if ownContext {
+		if contextMessages < 0 || contextMessages > ChatAssistantContextMax {
+			return nil, ChatErrInvalidAssistantContext()
+		}
+		set.OwnContext, set.ContextMessages = true, contextMessages
+	}
+	if *set == (types.ChatRoomAssistant{}) {
+		return nil, nil
+	}
+	return set, nil
 }
 
 // mayRunAs holds that the caller me, choosing what answers @Human, is the

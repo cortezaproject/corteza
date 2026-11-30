@@ -1155,6 +1155,11 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
+			"op":   "messaging-rooms.manage",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
 			"op":   "chatbot-session.create",
 		},
 		{
@@ -2843,6 +2848,14 @@ func (svc accessControl) CanCreateMessagingDirect(ctx context.Context) bool {
 	return svc.can(ctx, "messaging-direct.create", r)
 }
 
+// CanManageMessagingRooms checks if current user can manage every room and private conversation
+//
+// This function is auto-generated
+func (svc accessControl) CanManageMessagingRooms(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "messaging-rooms.manage", r)
+}
+
 // CanCreateChatbotSession checks if current user can create chatbot sessions
 //
 // This function is auto-generated
@@ -3752,6 +3765,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"messaging-room.create":               true,
 			"messaging-room.update":               true,
 			"messaging-direct.create":             true,
+			"messaging-rooms.manage":              true,
 			"chatbot-session.create":              true,
 			"chatbot-sessions.search":             true,
 			"chatbot-session-step.create":         true,

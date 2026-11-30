@@ -486,7 +486,20 @@
       "chat markUnread": "chatMarkUnread",
       "bundleImport fetch": "bundleImportFetch",
       "bundleExport link": "bundleExportLink",
-      "project deleteVersion": "projectDeleteVersion"
+      "project deleteVersion": "projectDeleteVersion",
+      "chatAdmin overview": "chatAdminOverview",
+      "chatAdmin roomList": "chatAdminRoomList",
+      "chatAdmin roomRead": "chatAdminRoomRead",
+      "chatAdmin roomUpdate": "chatAdminRoomUpdate",
+      "chatAdmin roomAssistant": "chatAdminRoomAssistant",
+      "chatAdmin memberAdd": "chatAdminMemberAdd",
+      "chatAdmin memberRemove": "chatAdminMemberRemove",
+      "chatAdmin memberRole": "chatAdminMemberRole",
+      "chatAdmin roomDelete": "chatAdminRoomDelete",
+      "chatAdmin roomUndelete": "chatAdminRoomUndelete",
+      "chatAdmin roomPurge": "chatAdminRoomPurge",
+      "chatAdmin fileList": "chatAdminFileList",
+      "chatAdmin fileDelete": "chatAdminFileDelete"
     },
     "compose": {
       "namespace list": "findNamespaces",

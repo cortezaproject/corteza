@@ -90,7 +90,55 @@ actions:
     title: "Choose a room's assistant"
     log: "chose the assistant of {{room}}"
 
+  - action: manageUpdateRoom
+    title: "Rename a room as an administrator"
+    log: "renamed {{room}} as an administrator"
+
+  - action: manageSetRoomAssistant
+    title: "Choose a room's assistant as an administrator"
+    log: "chose the assistant of {{room}} as an administrator"
+
+  - action: manageAddMember
+    title: "Add a person to a room as an administrator"
+    log: "added user {{userID}} to {{room}} as an administrator"
+
+  - action: manageRemoveMember
+    title: "Remove a person from a room as an administrator"
+    log: "removed user {{userID}} from {{room}} as an administrator"
+
+  - action: manageSetMemberRole
+    title: "Give a person a role in a room as an administrator"
+    log: "made user {{userID}} {{role}} of {{room}} as an administrator"
+
+  - action: deleteRoom
+    title: "Delete a room or a private conversation"
+    log: "deleted {{room}}"
+
+  - action: undeleteRoom
+    title: "Restore a room or a private conversation"
+    log: "restored {{room}}"
+
+  - action: purgeRoom
+    title: "Erase a room or a private conversation for good"
+    log: "erased {{room}} with its messages and files"
+
+  - action: removeFile
+    title: "Delete a file as an administrator"
+    log: "deleted file {{attachmentID}} from {{room}} as an administrator"
+
 errors:
+  - error: notAllowedToManage
+    message: "your access does not include managing every room"
+    severity: warning
+
+  - error: topicTooLong
+    message: "a room's topic can be at most 500 characters"
+    severity: warning
+
+  - error: notDeleted
+    message: "only a deleted conversation can be erased; delete it first"
+    severity: warning
+
   - error: notAllowedToSetAssistant
     message: "rooms on this instance answer with the instance's assistant"
     severity: warning

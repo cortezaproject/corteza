@@ -64,6 +64,7 @@ type (
 		Width        int    `json:"width,omitempty"`
 		Height       int    `json:"height,omitempty"`
 		Preview      bool   `json:"preview,omitempty"`
+		Removed      bool   `json:"removed,omitempty"`
 	}
 )
 
@@ -317,6 +318,10 @@ func (r ChatAttachment) Diff(cmp *ChatAttachment) []*revisions.Change {
 
 	if r.Preview != cmp.Preview {
 		out = append(out, &revisions.Change{Key: "preview", Old: []any{cmp.Preview}, New: []any{r.Preview}})
+	}
+
+	if r.Removed != cmp.Removed {
+		out = append(out, &revisions.Change{Key: "removed", Old: []any{cmp.Removed}, New: []any{r.Removed}})
 	}
 
 	return out

@@ -50,7 +50,7 @@ test.describe.serial('messaging configuration', () => {
   })
 
   test('the admin page switches @room', async ({ page, api }) => {
-    await page.goto('/admin/system/messaging')
+    await page.goto('/admin/system/messaging/settings')
     const view = page.locator('[data-testid="admin-messaging"]')
     await expect(view).toBeVisible({ timeout: 30000 })
 

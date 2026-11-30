@@ -392,6 +392,7 @@ type (
 		DeleteChatMessageByID(ctx context.Context, id uint64) error
 		TruncateChatMessages(ctx context.Context) error
 		LookupChatMessageByID(ctx context.Context, id uint64) (*systemType.ChatMessage, error)
+		ChatActivity(ctx context.Context, f systemType.ChatActivityFilter) ([]systemType.ChatActivityRow, error)
 	}
 
 	ChatReactions interface {
@@ -2628,6 +2629,13 @@ func TruncateChatMessages(ctx context.Context, s ChatMessages) error {
 // This function is auto-generated
 func LookupChatMessageByID(ctx context.Context, s ChatMessages, id uint64) (*systemType.ChatMessage, error) {
 	return s.LookupChatMessageByID(ctx, id)
+}
+
+// ChatActivity
+//
+// This function is auto-generated
+func ChatActivity(ctx context.Context, s ChatMessages, f systemType.ChatActivityFilter) ([]systemType.ChatActivityRow, error) {
+	return s.ChatActivity(ctx, f)
 }
 
 // SearchChatReactions returns all matching ChatReactions from store

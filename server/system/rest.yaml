@@ -4699,6 +4699,121 @@ endpoints:
           post:
             - { type: '[]string', name: links, required: true, title: 'Links to name, at most 50' }
 
+  - title: Messaging administration
+    description: Every room, private conversation and file sent in Messaging, for whoever may manage every room. Never what a conversation says.
+    path: '/chat-admin'
+    entrypoint: chatAdmin
+    authentication: []
+    apis:
+      - name: overview
+        method: GET
+        title: Count the instance's conversations, active people, messages and files
+        path: '/overview'
+      - name: roomList
+        method: GET
+        title: List every room and private conversation, without a word of what they say
+        path: '/rooms'
+        parameters:
+          get:
+            - { type: string, name: kind, title: 'room or direct; empty for both' }
+            - { type: string, name: status, title: 'noOwner, quiet or deleted; empty for every one not deleted' }
+            - { type: string, name: query, title: 'Part of a room''s name or of the name or email of someone in it' }
+      - name: roomRead
+        method: GET
+        title: Read a room or private conversation and its people
+        path: '/rooms/{roomID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+      - name: roomUpdate
+        method: PUT
+        title: Rename a room, set its topic and its tile
+        path: '/rooms/{roomID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: string, name: name, required: true, title: Room name }
+            - { type: string, name: topic, title: 'What the room is for' }
+            - { type: string, name: icon, title: 'Icon of the room''s tile, one of the preset icons; empty for none' }
+            - { type: string, name: color, title: 'Palette hue of the room''s tile; empty for none' }
+      - name: roomAssistant
+        method: PUT
+        title: Set which assistant answers @Human in a room, and how many earlier messages it is given
+        path: '/rooms/{roomID}/assistant'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: uint64, name: agentID, title: 'Agent that answers in this room; 0 for the instance''s' }
+            - { type: bool, name: ownContext, title: 'Whether the room counts its own earlier messages' }
+            - { type: int, name: contextMessages, title: 'Earlier messages the assistant is given, 0 to 100; read only with ownContext' }
+      - name: memberAdd
+        method: POST
+        title: Add a person to a room
+        path: '/rooms/{roomID}/members'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: uint64, name: userID, required: true, title: User ID }
+      - name: memberRemove
+        method: DELETE
+        title: Remove a person from a room
+        path: '/rooms/{roomID}/members/{userID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: userID, required: true, title: User ID }
+      - name: memberRole
+        method: PATCH
+        title: Make a person in a room an owner, a moderator or a member
+        path: '/rooms/{roomID}/members/{userID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: userID, required: true, title: User ID }
+          post:
+            - { type: string, name: role, required: true, title: 'owner, moderator or member' }
+      - name: roomDelete
+        method: DELETE
+        title: Delete a room or private conversation; its people no longer see it, and it can be restored
+        path: '/rooms/{roomID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+      - name: roomUndelete
+        method: POST
+        title: Restore a deleted room or private conversation
+        path: '/rooms/{roomID}/undelete'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+      - name: roomPurge
+        method: POST
+        title: Erase a deleted room or private conversation for good, with its messages, emoji and files
+        path: '/rooms/{roomID}/purge'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+      - name: fileList
+        method: GET
+        title: List every file sent or uploaded in Messaging, without its contents
+        path: '/files'
+        parameters:
+          get:
+            - { type: uint64, name: roomID, title: 'Only the files of this room' }
+            - { type: string, name: query, title: 'Part of a file''s name' }
+            - { type: uint64, name: minSize, title: 'Only files at least this many bytes' }
+            - { type: bool, name: unsent, title: 'Only files uploaded and never sent' }
+      - name: fileDelete
+        method: DELETE
+        title: Delete a file; the message it was sent with says it was removed by an administrator
+        path: '/files/{attachmentID}'
+        parameters:
+          path:
+            - { type: uint64, name: attachmentID, required: true, title: Attachment ID }
+
   - title: Chatbots
     path: '/chatbots'
     entrypoint: chatbot

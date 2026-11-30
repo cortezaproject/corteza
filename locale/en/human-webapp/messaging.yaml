@@ -85,6 +85,7 @@ files:
   open: Open {name} at full size
   preview: Open a preview of {name}
   remove: Remove
+  removed: Removed by an administrator
   save: Download
   tooLarge: Larger than 25 MB, so it cannot be sent.
   tooMany: A message carries at most {max} files; the rest were left out.

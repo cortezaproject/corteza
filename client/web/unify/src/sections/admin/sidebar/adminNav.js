@@ -1,4 +1,5 @@
 import { resourceKind } from '@planetcrust/human-vue'
+import { MANAGE as MESSAGING_MANAGE, MESSAGING_ROUTES } from '../views/system/Messaging/tabs'
 
 // The admin drawer: entries grouped by the concern they are about, each
 // entry drawn in its kind's icon and hue (resourceKinds). The group without a
@@ -139,7 +140,13 @@ export const adminNav = [
       ]),
       entry('appearance', 'console:theming', 'ui.appearance', SETTINGS),
       entry('email', 'console:email', 'system.email', SETTINGS),
-      entry('messaging', 'system:chat-room', 'system.messaging', SETTINGS),
+      entry(
+        'messaging',
+        'system:chat-room',
+        'system.messaging',
+        can => can(...SETTINGS) || can(...MESSAGING_MANAGE),
+        { match: MESSAGING_ROUTES },
+      ),
       entry('templates', 'system:template', 'system.templates', ['system/', 'templates.search']),
       entry('codeSnippets', 'console:code-snippets', 'system.codeSnippets', SETTINGS),
     ],

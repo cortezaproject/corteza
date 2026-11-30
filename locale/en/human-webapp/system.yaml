@@ -954,6 +954,148 @@ email:
         label: User
     title: Email
 messaging:
+  area:
+    description: Rooms, private conversations and files across the instance, and how Messaging behaves. What anyone writes stays with the people in the conversation.
+    tabs:
+      files: Files
+      overview: Overview
+      rooms: Rooms
+      settings: Settings
+    title: Messaging
+  files:
+    actions:
+      room: Open the conversation
+    columns:
+      name: File
+      owner: Sent by
+      room: Sent in
+      sent: Date
+      size: Size
+    delete:
+      done: The file was deleted.
+      failed: The file could not be deleted.
+      sent: "Delete {name}? Its message keeps the file's name and says it was removed by an administrator. Nobody can open or download it again."
+      title: Delete the file
+      unsent: Delete {name}? It was uploaded and never sent, so nobody else has seen it.
+    filter:
+      anySize: Any size
+      atLeast: At least {n} MB
+      size: Size
+      unsent:
+        chip: Only never sent
+        description: Files someone uploaded to send and then never sent.
+        label: Never sent
+    loadFailed: The files could not be loaded.
+    search: Search files by name
+    unknownRoom: A conversation that no longer exists
+    unsentIn: Never sent, uploaded in {room}
+  overview:
+    busiest:
+      description: Messages in the last 7 days.
+      none: Nobody has written anything in the last 7 days.
+      title: Busiest conversations
+    loadFailed: The figures could not be loaded.
+    messages: '{count} message | {count} messages'
+    perDay:
+      description: Every message posted in the last 30 days, deleted ones included.
+      series: Messages
+      title: Messages per day
+    stats:
+      direct: Private conversations
+      directNote: Listed with their people under Rooms
+      files: Files
+      filesNote: '{count} file | {count} files'
+      messages: Messages
+      messagesNote: In the last 7 days
+      people: People writing
+      peopleNote: In the last 30 days; {week} this week, of {all} people
+      rooms: Rooms
+      unowned: Every room has an owner | {count} room has no owner | {count} rooms have no owner
+    storage:
+      none: No files have been sent.
+      title: Who stores most
+  pane:
+    add: Add
+    addPlaceholder: Add a person to the room
+    assistant:
+      agent: Answers {'@'}Human here
+      count: Earlier messages it is given
+      instance: The instance's default assistant
+      own:
+        description: Otherwise the room is given as many earlier messages as the instance sets.
+        label: Set how many earlier messages it is given
+    deleted: Deleted on {when}. Its people no longer see it. Restore it from the ⋮ menu, or erase it for good.
+    history:
+      none: Nothing has been done to this conversation yet.
+      open: Open in the event log
+    inactive: Deleted or suspended
+    lastRead: Last read {when}
+    loadFailed: The conversation could not be loaded.
+    menu: Conversation actions
+    name: Name
+    noOwner: Nobody who can still sign in owns this room. Make someone in it an owner.
+    people: '{count} person | {count} people'
+    privateFixed: A private conversation is its people, so who is in it cannot be changed. It can be deleted.
+    remove: Remove from the room
+    roles:
+      member: Member
+      moderator: Moderator
+      owner: Owner
+    tabs:
+      assistant: Assistant
+      details: Details
+      history: History
+      people: People
+    topic: Topic
+  rooms:
+    actions:
+      history: History
+      open: Open
+      purge: Erase for good
+      restore: Restore
+    columns:
+      files: Files
+      kind: Kind
+      lastMessage: Last message
+      messages: Messages
+      name: Conversation
+      people: People
+      status: Status
+    delete:
+      done: Deleted. Its people no longer see it; it can be restored.
+      failed: The conversation could not be deleted.
+      message:
+        direct: Delete the private conversation between {name}? It leaves their lists. Everything in it is kept, and it can be restored.
+        room: Delete the room {name}? It leaves the lists of everyone in it. Everything in it is kept, and it can be restored.
+      title: Delete the conversation
+    filter:
+      anyKind: Rooms and private conversations
+      anyStatus: Every one not deleted
+      kind: Kind
+      status: Status
+    kinds:
+      direct: Private
+      room: Room
+    loadFailed: The conversations could not be loaded.
+    nothingYet: Nothing written yet
+    private: Private conversation
+    purge:
+      accept: Erase for good
+      confirm: Type {word} to confirm
+      done: The conversation was erased.
+      failed: The conversation could not be erased.
+      message: "Erase {name} for good? Its messages, emoji, people and files are removed and cannot be brought back."
+      title: Erase the conversation
+      word: erase
+    restore:
+      done: Restored. Its people see it again.
+      failed: The conversation could not be restored.
+    search: Search by name or person
+    status:
+      active: Active
+      deleted: Deleted
+      noOwner: No owner
+      quiet: Quiet
   editor:
     assistant:
       agent:

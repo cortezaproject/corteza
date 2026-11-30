@@ -193,11 +193,13 @@ export type { AgentChatTranslations } from './components/agent/translations'
 export {
   CMessagingNewDialog,
   CMessagingRoomPanel,
+  CMessagingRoomTile,
   CMessagingRooms,
   CMessagingSidebar,
   CMessagingSidebarButton,
   CMessagingThread,
 } from './components'
+export { fileSize, fileType, roomTitle } from './components/messaging/rooms'
 export { topbarToolsShown } from './components/navigation/topbarTools'
 export {
   sidebarAgents,

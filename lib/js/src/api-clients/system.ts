@@ -12007,6 +12007,535 @@ export default class System {
     return '/chat/links'
   }
 
+  // Count the instance&#x27;s conversations, active people, messages and files
+  async chatAdminOverview(extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.chatAdminOverviewEndpoint(),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminOverviewCancellable(extra: AxiosRequestConfig = {}): {
+    response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>
+    cancel: () => void
+  } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminOverview(options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminOverviewEndpoint(): string {
+    return '/chat-admin/overview'
+  }
+
+  // List every room and private conversation, without a word of what they say
+  async chatAdminRoomList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { kind, status, query } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.chatAdminRoomListEndpoint(),
+    }
+    cfg.params = {
+      kind,
+      status,
+      query,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminRoomListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminRoomList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminRoomListEndpoint(): string {
+    return '/chat-admin/rooms'
+  }
+
+  // Read a room or private conversation and its people
+  async chatAdminRoomRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.chatAdminRoomReadEndpoint({
+        roomID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminRoomReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminRoomRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminRoomReadEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat-admin/rooms/${roomID}`
+  }
+
+  // Rename a room, set its topic and its tile
+  async chatAdminRoomUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, name, topic, icon, color } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!name) {
+      throw Error('field name is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.chatAdminRoomUpdateEndpoint({
+        roomID,
+      }),
+    }
+    cfg.data = {
+      name,
+      topic,
+      icon,
+      color,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminRoomUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminRoomUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminRoomUpdateEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat-admin/rooms/${roomID}`
+  }
+
+  // Set which assistant answers @Human in a room, and how many earlier messages it is given
+  async chatAdminRoomAssistant(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, agentID, ownContext, contextMessages } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.chatAdminRoomAssistantEndpoint({
+        roomID,
+      }),
+    }
+    cfg.data = {
+      agentID,
+      ownContext,
+      contextMessages,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminRoomAssistantCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminRoomAssistant(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminRoomAssistantEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat-admin/rooms/${roomID}/assistant`
+  }
+
+  // Add a person to a room
+  async chatAdminMemberAdd(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, userID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chatAdminMemberAddEndpoint({
+        roomID,
+      }),
+    }
+    cfg.data = {
+      userID,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminMemberAddCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminMemberAdd(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminMemberAddEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat-admin/rooms/${roomID}/members`
+  }
+
+  // Remove a person from a room
+  async chatAdminMemberRemove(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, userID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.chatAdminMemberRemoveEndpoint({
+        roomID,
+        userID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminMemberRemoveCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminMemberRemove(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminMemberRemoveEndpoint(a: KV): string {
+    const { roomID, userID } = a || {}
+    return `/chat-admin/rooms/${roomID}/members/${userID}`
+  }
+
+  // Make a person in a room an owner, a moderator or a member
+  async chatAdminMemberRole(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, userID, role } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    if (!role) {
+      throw Error('field role is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'patch',
+      url: this.chatAdminMemberRoleEndpoint({
+        roomID,
+        userID,
+      }),
+    }
+    cfg.data = {
+      role,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminMemberRoleCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminMemberRole(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminMemberRoleEndpoint(a: KV): string {
+    const { roomID, userID } = a || {}
+    return `/chat-admin/rooms/${roomID}/members/${userID}`
+  }
+
+  // Delete a room or private conversation; its people no longer see it, and it can be restored
+  async chatAdminRoomDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.chatAdminRoomDeleteEndpoint({
+        roomID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminRoomDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminRoomDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminRoomDeleteEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat-admin/rooms/${roomID}`
+  }
+
+  // Restore a deleted room or private conversation
+  async chatAdminRoomUndelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chatAdminRoomUndeleteEndpoint({
+        roomID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminRoomUndeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminRoomUndelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminRoomUndeleteEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat-admin/rooms/${roomID}/undelete`
+  }
+
+  // Erase a deleted room or private conversation for good, with its messages, emoji and files
+  async chatAdminRoomPurge(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chatAdminRoomPurgeEndpoint({
+        roomID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminRoomPurgeCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminRoomPurge(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminRoomPurgeEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat-admin/rooms/${roomID}/purge`
+  }
+
+  // List every file sent or uploaded in Messaging, without its contents
+  async chatAdminFileList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, query, minSize, unsent } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.chatAdminFileListEndpoint(),
+    }
+    cfg.params = {
+      roomID,
+      query,
+      minSize,
+      unsent,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminFileListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminFileList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminFileListEndpoint(): string {
+    return '/chat-admin/files'
+  }
+
+  // Delete a file; the message it was sent with says it was removed by an administrator
+  async chatAdminFileDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { attachmentID } = (a as KV) || {}
+    if (!attachmentID) {
+      throw Error('field attachmentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.chatAdminFileDeleteEndpoint({
+        attachmentID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAdminFileDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAdminFileDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAdminFileDeleteEndpoint(a: KV): string {
+    const { attachmentID } = a || {}
+    return `/chat-admin/files/${attachmentID}`
+  }
+
   // List chatbots
   async chatbotList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { query, projectID, handle, deleted, labels, limit, incTotal, pageCursor, sort } =
