@@ -75,9 +75,11 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   rich-text styles, which are sized for documents.
   A `run` prop shows the run going on as it happens: an activity block folded
   to "Working · m:ss · <the step it is on>" that a click opens to its trail,
-  and under it the reply as it is written. Each run starts folded. The trail
+  and under it, in the bubble, what the run said before each tool call, then
+  the reply as it is written. Each run starts folded. The trail
   (`CChatTrail.vue`) is a rail in the order things happened: each thought as
-  Markdown, then the tool call it led to (running, done, failed, waiting).
+  Markdown, then the tool call it led to (running, done, failed, waiting);
+  the live trail leaves out what was said, which stays in the bubble.
   `hideThinking` leaves the thoughts out; `hideToolUsage` leaves the calls
   out, with every tool name, the folded line included ("Thinking · m:ss").
   With both the block is one line instead: "Working · m:ss". A chat that
@@ -105,7 +107,7 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   own text folded under Details. The `failure` translations word it.
 - `chatRun.ts` — a run as the chat shows it (`newRun`, `applyRunEvent` folding
   the stream's events; text written before a tool call moves to the
-  reasoning) and `toChatMessages`: a stored conversation as chat messages,
+  reasoning as a `said` thought of its own, never joined to another) and `toChatMessages`: a stored conversation as chat messages,
   each reply carrying the tool calls since its question (a call whose result
   carries an error has failed) and the time since it. Text stored alongside
   tool calls is reasoning, as it is while the run goes; the reply is the text

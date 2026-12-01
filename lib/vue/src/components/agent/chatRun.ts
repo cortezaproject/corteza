@@ -14,8 +14,11 @@ export interface ChatStep {
 }
 
 // One entry of what a run did, in the order it happened: a thought, or a
-// tool call (the same object as in its steps).
-export type ChatTrailEntry = { kind: 'thought'; text: string } | { kind: 'step'; step: ChatStep }
+// tool call (the same object as in its steps). A `said` thought is text the
+// model wrote to the person before calling a tool.
+export type ChatTrailEntry =
+  | { kind: 'thought'; text: string; said?: boolean }
+  | { kind: 'step'; step: ChatStep }
 
 // A run in progress: what it has done and written so far.
 export interface ChatRun {
@@ -60,11 +63,12 @@ export function newRun(startedAt = Date.now()): ChatRun {
   return { startedAt, steps: [], reasoning: '', trail: [], text: '', following: true }
 }
 
-// addThought adds text to the trail, joining the thought it ends on.
+// addThought adds text to the trail, joining the thought it ends on unless
+// that one was said.
 function addThought(trail: ChatTrailEntry[], text: string, sep = '\n\n') {
   if (!text) return
   const last = trail[trail.length - 1]
-  if (last?.kind === 'thought') last.text += last.text ? sep + text : text
+  if (last?.kind === 'thought' && !last.said) last.text += last.text ? sep + text : text
   else trail.push({ kind: 'thought', text })
 }
 
@@ -86,7 +90,7 @@ export function trailOf(msg: ChatMessage): ChatTrailEntry[] {
 
 // applyRunEvent folds one server-sent event of a run into it. Text the model
 // wrote before calling a tool was thinking out loud, so it moves to the
-// reasoning once the call starts.
+// reasoning once the call starts, as a said thought of its own.
 export function applyRunEvent(run: ChatRun, event: string, data: any) {
   switch (event) {
     case 'delta': {
@@ -102,7 +106,8 @@ export function applyRunEvent(run: ChatRun, event: string, data: any) {
         const said = run.text.trim()
         if (said) {
           run.reasoning += (run.reasoning ? '\n\n' : '') + said
-          addThought((run.trail ||= []), said)
+          run.trail ||= []
+          run.trail.push({ kind: 'thought', text: said, said: true })
         }
         run.text = ''
         addStep(run.steps, (run.trail ||= []), {

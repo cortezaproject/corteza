@@ -4882,14 +4882,14 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/agent/CChatMessages.test.ts": {
-      "h": "62481acec912",
+      "h": "7454eb1aa268",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-26"
+      "t": "2026-12-01"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "3bbe3fa5e55d",
+      "h": "e80bc30dbe01",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-26"
+      "t": "2026-12-01"
     },
     "lib/vue/src/components/agent/CChatTrail.vue": {
       "h": "40a6a93521dc",
@@ -4917,14 +4917,14 @@
       "t": "2026-11-26"
     },
     "lib/vue/src/components/agent/chatRun.test.ts": {
-      "h": "1a7791a42eb0",
+      "h": "a72ff081c306",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-12-01"
     },
     "lib/vue/src/components/agent/chatRun.ts": {
-      "h": "de1e262dd1f3",
+      "h": "0ec4aa9a62f7",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-12-01"
     },
     "lib/vue/src/components/agent/conversationList.ts": {
       "h": "685c2e27ae6f",

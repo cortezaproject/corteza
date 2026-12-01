@@ -100,6 +100,63 @@ describe('CChatMessages', () => {
     )
   })
 
+  // TL;DR: while the Assistant works, what it says before a tool call stays in
+  // the bubble where it was written; tool calls stay in the Working block.
+  // Example: "I am about to check the namespaces" showed for a moment and
+  // vanished into the folded block when the lookup started.
+  describe('what a run says before its tool calls', () => {
+    const SAID = 'I will check your namespaces.'
+    const TOOL = 'compose namespace lookup'
+    const saidRun = () => {
+      const run = newRun(Date.now())
+      applyRunEvent(run, 'delta', { kind: 'reasoning', text: 'Need the list.' })
+      applyRunEvent(run, 'delta', { kind: 'text', text: SAID })
+      applyRunEvent(run, 'tool', { phase: 'start', tool: 'compose_namespace_lookup' })
+      applyRunEvent(run, 'delta', { kind: 'text', text: 'There are 42' })
+      return run
+    }
+    const live = (props = {}) =>
+      mount(CChatMessages, {
+        props: {
+          messages: [{ role: 'user', content: 'q' }],
+          run: saidRun(),
+          executing: true,
+          ...props,
+        },
+        global: { stubs: { CChatComposer: true } },
+      })
+
+    it('stays in the bubble above the text being written, folded or not', async () => {
+      const w = live()
+      const said = w.findAll('[data-test-id="chat-live-said"]')
+      expect(said.map(s => s.text())).toEqual([SAID])
+      const block = () => w.find('[data-test-id="chat-activity-live"]')
+      expect(block().text()).not.toContain(SAID)
+      expect(w.find('[data-test-id="chat-live"]').text()).toMatch(/I will check.*There are 42/s)
+
+      await w.find('[data-test-id="chat-activity-toggle"]').trigger('click')
+      expect(block().text()).toContain('Need the list.')
+      expect(block().text()).toContain(TOOL)
+      expect(block().text()).not.toContain(SAID)
+    })
+
+    it('never puts a tool call in the bubble outside the Working block', async () => {
+      const w = live()
+      await w.find('[data-test-id="chat-activity-toggle"]').trigger('click')
+      const outside = w
+        .find('[data-test-id="chat-live"]')
+        .text()
+        .replace(w.find('[data-test-id="chat-activity-live"]').text(), '')
+      expect(outside).not.toContain(TOOL)
+    })
+
+    it('is left out with the thinking', () => {
+      const w = live({ hideThinking: true })
+      expect(w.find('[data-test-id="chat-live-said"]').exists()).toBe(false)
+      expect(w.text()).not.toContain(SAID)
+    })
+  })
+
   // Thinking and tool usage are separate switches: each leaves out its own
   // kind of entry, tool names included, live and once finished.
   describe('thinking and tool usage', () => {

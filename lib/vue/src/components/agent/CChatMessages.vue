@@ -199,6 +199,14 @@
               {{ runLabels.working }} · {{ elapsed }}
             </span>
           </div>
+          <!-- What it told the person before each tool call, where it was written -->
+          <div
+            v-for="(said, i) in liveSaid"
+            :key="i"
+            class="rt-content chat-md"
+            data-test-id="chat-live-said"
+            v-html="linksInNewTab(renderMarkdown(said))"
+          />
           <div
             v-if="run.text"
             class="rt-content chat-md"
@@ -728,8 +736,18 @@ function shownTrail(msg: ChatMessage): ChatTrailEntry[] {
   return shownOf(trailOf(msg))
 }
 
-// What the run going on has done so far, as far as it is shown.
-const liveTrail = computed(() => shownOf(props.run?.trail || []))
+// What the run going on has done so far, as far as it is shown; what it said
+// stays in the bubble instead.
+const liveTrail = computed(() =>
+  shownOf((props.run?.trail || []).filter(e => e.kind !== 'thought' || !e.said)),
+)
+
+// What the run going on said before its tool calls, as far as it is shown.
+const liveSaid = computed(() =>
+  props.hideThinking
+    ? []
+    : (props.run?.trail || []).flatMap(e => (e.kind === 'thought' && e.said ? [e.text] : [])),
+)
 
 // "Worked for 38s · 3 steps", or what of it is known.
 function activitySummary(msg: ChatMessage): string {

@@ -36,8 +36,31 @@ describe('applyRunEvent', () => {
     expect(run.trail).toEqual([
       { kind: 'thought', text: 'Find the namespaces.' },
       { kind: 'step', step: { tool: 'a_tool', title: 'A tool', status: 'failed' } },
-      { kind: 'thought', text: 'Now the modules.\n\nLet me check.' },
+      { kind: 'thought', text: 'Now the modules.' },
+      { kind: 'thought', text: 'Let me check.', said: true },
       { kind: 'step', step: { tool: 'b_tool', title: undefined, status: 'running' } },
+    ])
+  })
+
+  // TL;DR: what the model tells the person before a tool call stays a
+  // sentence of its own, never joined to the reasoning around it.
+  // Example: "I'll look up your namespaces." was merged into the thinking
+  // before it and vanished from the chat when the lookup started.
+  it('keeps what was said before a tool call apart from the reasoning', () => {
+    const run = newRun(0)
+    applyRunEvent(run, 'delta', { kind: 'text', text: 'I will look it up.' })
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'a_tool' })
+    applyRunEvent(run, 'tool', { phase: 'end', tool: 'a_tool' })
+    applyRunEvent(run, 'delta', { kind: 'reasoning', text: 'Found it.' })
+    applyRunEvent(run, 'delta', { kind: 'text', text: 'One more.' })
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'b_tool' })
+
+    expect(run.trail.map(e => (e.kind === 'thought' ? [e.text, !!e.said] : e.step.tool))).toEqual([
+      ['I will look it up.', true],
+      'a_tool',
+      ['Found it.', false],
+      ['One more.', true],
+      'b_tool',
     ])
   })
 })
