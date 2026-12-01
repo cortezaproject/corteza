@@ -121,6 +121,19 @@ func (svc *session) Search(ctx context.Context, filter types.SessionFilter) (rr 
 			return SessionErrNotAllowedToSearch()
 		}
 
+		// sessions carry their scope and stack traces, which only whoever
+		// manages a workflow's sessions reads
+		manages := map[uint64]bool{}
+		filter.Check = func(ses *types.Session) (bool, error) {
+			ok, seen := manages[ses.WorkflowID]
+			if !seen {
+				wf, err := loadWorkflow(ctx, svc.store, ses.WorkflowID)
+				ok = err == nil && svc.ac.CanManageSessionsOnWorkflow(ctx, wf)
+				manages[ses.WorkflowID] = ok
+			}
+			return ok, nil
+		}
+
 		if rr, f, err = store.SearchAutomationSessions(ctx, svc.store, filter); err != nil {
 			return err
 		}

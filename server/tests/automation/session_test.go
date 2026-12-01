@@ -43,6 +43,7 @@ func TestSessionList(t *testing.T) {
 	h.clearSessions()
 
 	helpers.AllowMe(h, types.ComponentRbacResource(), "sessions.search")
+	helpers.AllowMe(h, types.WorkflowRbacResource(0), "sessions.manage")
 
 	wf := h.repoMakeWorkflow()
 	h.repoMakeSession(wf)
@@ -83,4 +84,29 @@ func TestSessionTrace(t *testing.T) {
 
 func TestSessionDelete(t *testing.T) {
 	t.Skip("pending implementation")
+}
+
+// Searching sessions lists only the runs of workflows whose sessions the
+// caller manages: a session carries its scope and stack trace
+func TestSessionList_perWorkflowManage(t *testing.T) {
+	h := newHelper(t)
+	h.clearSessions()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "sessions.search")
+
+	mine, theirs := h.repoMakeWorkflow(), h.repoMakeWorkflow()
+	h.repoMakeSession(mine)
+	h.repoMakeSession(theirs)
+	helpers.AllowMe(h, mine.RbacResource(), "sessions.manage")
+	helpers.DenyMe(h, theirs.RbacResource(), "sessions.manage")
+
+	h.apiInit().
+		Get("/sessions/").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Len(`$.response.set`, 1)).
+		Assert(jsonpath.Equal(`$.response.set[0].workflowID`, fmt.Sprint(mine.ID))).
+		End()
 }

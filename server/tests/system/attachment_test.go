@@ -26,6 +26,7 @@ func (h helper) repoMakeAttachment(ss ...string) *types.Attachment {
 		ID:        id.Next(),
 		CreatedAt: time.Now(),
 		Kind:      "json",
+		OwnerID:   h.cUser.ID,
 	}
 
 	if len(ss) > 0 {

@@ -33,7 +33,11 @@ func (svc *aiConversation) onLookup(ctx context.Context, ID uint64, aProps *aiCo
 	if err != nil && !errors.IsNotFound(err) {
 		return nil, err
 	}
-	if !startedBy(ctx, conv) && !svc.ac.CanReadAiConversation(ctx, &types.AiConversation{ID: ID}) {
+	checked := conv
+	if checked == nil {
+		checked = &types.AiConversation{ID: ID}
+	}
+	if !startedBy(ctx, conv) && !svc.ac.CanReadAiConversation(ctx, checked) {
 		return nil, AiConversationErrNotAllowedToRead(aProps)
 	}
 	if err != nil {
@@ -119,22 +123,21 @@ func (svc *aiConversation) onUndelete(ctx context.Context, s store.Storer, conv 
 
 func (svc *aiConversation) onSearch(ctx context.Context, filter types.AiConversationFilter, aProps *aiConversationActionProps) (set types.AiConversationSet, f types.AiConversationFilter, err error) {
 	// Without the permission to search conversations, a person lists the ones
-	// they started.
-	if !svc.ac.CanSearchAiConversations(ctx) {
-		me := a.GetIdentityFromContext(ctx).Identity()
-		if me == 0 {
-			return nil, filter, AiConversationErrNotAllowedToSearch(aProps)
+	// they started; with it, also the ones they may read.
+	searches := svc.ac.CanSearchAiConversations(ctx)
+	me := a.GetIdentityFromContext(ctx).Identity()
+	if !searches && me == 0 {
+		return nil, filter, AiConversationErrNotAllowedToSearch(aProps)
+	}
+	check := filter.Check
+	filter.Check = func(c *types.AiConversation) (bool, error) {
+		if !startedBy(ctx, c) && (!searches || !svc.ac.CanReadAiConversation(ctx, c)) {
+			return false, nil
 		}
-		check := filter.Check
-		filter.Check = func(c *types.AiConversation) (bool, error) {
-			if c.CreatedBy != me {
-				return false, nil
-			}
-			if check != nil {
-				return check(c)
-			}
-			return true, nil
+		if check != nil {
+			return check(c)
 		}
+		return true, nil
 	}
 
 	set, f, err = store.SearchAiConversations(ctx, svc.store, filter)

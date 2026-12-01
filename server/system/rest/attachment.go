@@ -8,9 +8,11 @@ import (
 	"io/fs"
 	"net/http"
 	"net/url"
+	"strconv"
 
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
@@ -34,6 +36,8 @@ type (
 	attachmentAccessController interface {
 		CanManageSettings(context.Context) bool
 		CanUpdateUser(context.Context, *types.User) bool
+		CanReadKnowledgeBase(context.Context, *types.KnowledgeBase) bool
+		CanReadChatbot(context.Context, *types.Chatbot) bool
 	}
 )
 
@@ -50,10 +54,44 @@ func (ctrl Attachment) Read(ctx context.Context, r *request.AttachmentRead) (int
 	}
 
 	a, err := ctrl.attachment.FindByID(ctx, r.AttachmentID)
-	if err == nil && a.Kind == types.AttachmentKindChat {
+	if err == nil && (a.Kind == types.AttachmentKindChat || !ctrl.canRead(ctx, a)) {
 		return nil, service.AttachmentErrNotFound()
 	}
 	return makeAttachmentPayload(ctx, a, err)
+}
+
+// canRead checks if current user may have the attachment and its signed URL
+//
+// Settings images and avatars are public. A knowledge file goes with read on
+// its knowledge base and a chatbot file with read on its chatbot; a file a
+// workflow made belongs to the user it was made as. Whoever manages settings
+// reads every file
+func (ctrl Attachment) canRead(ctx context.Context, a *types.Attachment) bool {
+	switch a.Kind {
+	case types.AttachmentKindSettings, types.AttachmentKindAvatar, types.AttachmentKindAvatarInitials:
+		return true
+	}
+
+	if ctrl.ac.CanManageSettings(ctx) {
+		return true
+	}
+
+	switch a.Kind {
+	case types.AttachmentKindKnowledge:
+		kb, err := store.LookupKnowledgeBaseByID(ctx, service.DefaultStore, labelID(a, "knowledgeBaseID"))
+		return err == nil && ctrl.ac.CanReadKnowledgeBase(ctx, kb)
+
+	case types.AttachmentKindChatbot:
+		cb, err := store.LookupChatbotByID(ctx, service.DefaultStore, labelID(a, "chatbotID"))
+		return err == nil && ctrl.ac.CanReadChatbot(ctx, cb)
+	}
+
+	return a.OwnerID != 0 && a.OwnerID == auth.GetIdentityFromContext(ctx).Identity()
+}
+
+func labelID(a *types.Attachment, key string) uint64 {
+	id, _ := strconv.ParseUint(a.Meta.Labels[key], 10, 64)
+	return id
 }
 
 func (ctrl Attachment) Delete(ctx context.Context, r *request.AttachmentDelete) (interface{}, error) {

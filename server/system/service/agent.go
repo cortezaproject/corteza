@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
@@ -142,6 +143,10 @@ func (svc *agent) onCreate(ctx context.Context, new *types.Agent) (err error) {
 		return agentAccessErr(err)
 	}
 
+	if err = svc.checkKnowledgeBaseReads(ctx, svc.store, new, nil); err != nil {
+		return err
+	}
+
 	if err = ValidateAgentNamespaces(ctx, svc.store, new); err != nil {
 		return agentAccessErr(err)
 	}
@@ -264,6 +269,10 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 
 	if err := ValidateAgentKnowledgeBases(ctx, s, upd); err != nil {
 		return agentAccessErr(err)
+	}
+
+	if err := svc.checkKnowledgeBaseReads(ctx, s, upd, res); err != nil {
+		return err
 	}
 
 	if err := ValidateAgentNamespaces(ctx, s, upd); err != nil {
@@ -462,4 +471,38 @@ func (svc *agent) onSearch(ctx context.Context, filter types.AgentFilter, aProps
 	}
 
 	return set, f, nil
+}
+
+// checkKnowledgeBaseReads refuses an agent naming a knowledge base its
+// caller cannot read: the agent answers from what it names, so naming one
+// would read it. One the stored agent already names (res) is left alone, so
+// editing an agent does not take the caller's reads of everything on it
+func (svc *agent) checkKnowledgeBaseReads(ctx context.Context, s store.KnowledgeBases, upd, res *types.Agent) error {
+	ac, _ := svc.ac.(interface {
+		CanReadKnowledgeBase(context.Context, *types.KnowledgeBase) bool
+	})
+
+	had := map[uint64]bool{}
+	if res != nil {
+		for _, id := range res.Behavior.KnowledgeBases {
+			had[id] = true
+		}
+	}
+
+	for _, id := range upd.Behavior.KnowledgeBases {
+		if had[id] {
+			continue
+		}
+
+		kb, err := store.LookupKnowledgeBaseByID(ctx, s, id)
+		if err != nil {
+			return agentAccessErr(fmt.Errorf("behavior.knowledgeBases: no knowledge base with ID %d", id))
+		}
+
+		if ac == nil || !ac.CanReadKnowledgeBase(ctx, kb) {
+			return agentAccessErr(fmt.Errorf("behavior.knowledgeBases: you cannot read knowledge base %d, so an agent you set up cannot name it", id))
+		}
+	}
+
+	return nil
 }

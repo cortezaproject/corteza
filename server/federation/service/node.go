@@ -598,7 +598,7 @@ func (svc node) fetchFederatedUser(ctx context.Context, n *types.Node) (*sysType
 
 		AddFederationLabel(user, "federation", n.BaseURL)
 
-		r, err := service.DefaultRole.FindByHandle(ctx, "federation")
+		r, err := store.LookupRoleByHandle(ctx, service.DefaultStore, "federation")
 		if err != nil {
 			return nil, err
 		}

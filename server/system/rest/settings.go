@@ -38,7 +38,7 @@ func (ctrl *Settings) List(ctx context.Context, r *request.SettingsList) (interf
 	if vv, err := ctrl.svc.settings.FindByPrefix(ctx, r.Prefix); err != nil {
 		return nil, err
 	} else {
-		return vv, err
+		return service.MaskSecretSettings(vv...), err
 	}
 }
 
@@ -53,8 +53,10 @@ func (ctrl *Settings) Update(ctx context.Context, r *request.SettingsUpdate) (in
 func (ctrl *Settings) Get(ctx context.Context, r *request.SettingsGet) (interface{}, error) {
 	if v, err := ctrl.svc.settings.Get(ctx, r.Key, r.OwnerID); err != nil {
 		return nil, err
-	} else {
+	} else if v == nil {
 		return v, nil
+	} else {
+		return service.MaskSecretSettings(v)[0], nil
 	}
 }
 

@@ -185,6 +185,10 @@ func (svc *settings) Set(ctx context.Context, v *types.SettingValue) (err error)
 		return SettingsErrNotAllowedToManage()
 	}
 
+	if len(withoutPlaceholders(types.SettingValueSet{v})) == 0 {
+		return nil
+	}
+
 	if _, err = check(v); err != nil {
 		return
 	}
@@ -228,6 +232,8 @@ func (svc *settings) BulkSet(ctx context.Context, vv types.SettingValueSet) (err
 	if !svc.accessControl.CanManageSettings(ctx) {
 		return SettingsErrNotAllowedToManage()
 	}
+
+	vv = withoutPlaceholders(vv)
 
 	if _, err = check(vv...); err != nil {
 		return

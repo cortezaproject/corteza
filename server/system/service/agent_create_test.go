@@ -19,8 +19,11 @@ import (
 
 type permissiveAgentAccess struct{}
 
-func (permissiveAgentAccess) CanCreateAgent(context.Context) bool               { return true }
-func (permissiveAgentAccess) CanSearchAgents(context.Context) bool              { return true }
+func (permissiveAgentAccess) CanCreateAgent(context.Context) bool  { return true }
+func (permissiveAgentAccess) CanSearchAgents(context.Context) bool { return true }
+func (permissiveAgentAccess) CanReadKnowledgeBase(context.Context, *types.KnowledgeBase) bool {
+	return true
+}
 func (permissiveAgentAccess) CanReadAgent(context.Context, *types.Agent) bool   { return true }
 func (permissiveAgentAccess) CanUpdateAgent(context.Context, *types.Agent) bool { return true }
 func (permissiveAgentAccess) CanDeleteAgent(context.Context, *types.Agent) bool { return true }

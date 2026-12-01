@@ -142,7 +142,7 @@ func (svc *exposedModule) onCreate(ctx context.Context, new *types.ExposedModule
 		new.CreatedAt = *now()
 		new.CreatedBy = ctxIdentity.Identity()
 
-		if fedRole, err = svc.services.role.FindByHandle(ctx, "federation"); err != nil {
+		if fedRole, err = store.LookupRoleByHandle(ctx, svc.store, "federation"); err != nil {
 			return fmt.Errorf("can not find the federation role the peer reads records as: %w", err)
 		}
 

@@ -183,9 +183,14 @@ func (svc role) FindByName(ctx context.Context, name string) (r *types.Role, err
 	)
 
 	err = func() error {
-		r, err := store.LookupRoleByName(ctx, svc.store, name)
+		r, err = store.LookupRoleByName(ctx, svc.store, name)
 		if r, err = svc.proc(ctx, r, err); err != nil {
 			return err
+		}
+
+		if !svc.ac.CanReadRole(ctx, r) {
+			r = nil
+			return RoleErrNotAllowedToRead()
 		}
 
 		raProps.setRole(r)
@@ -204,6 +209,11 @@ func (svc role) FindByHandle(ctx context.Context, h string) (r *types.Role, err 
 		r, err = store.LookupRoleByHandle(ctx, svc.store, h)
 		if r, err = svc.proc(ctx, r, err); err != nil {
 			return err
+		}
+
+		if !svc.ac.CanReadRole(ctx, r) {
+			r = nil
+			return RoleErrNotAllowedToRead()
 		}
 
 		raProps.setRole(r)

@@ -336,6 +336,23 @@ func (svc *Service) Search(ctx context.Context, f sysTypes.LlmProviderFilter) (s
 		return nil, f, errors.Unauthorized("not allowed to search LLM providers")
 	}
 
+	// whoever searches providers lists those they may read; a project builder
+	// without that lists them all to pick a model, as Lookup lets them read one
+	if svc.ac.CanBuildInSomeProject(ctx) && !svc.ac.CanSearchLlmProviders(ctx) {
+		return store.SearchLlmProviders(ctx, svc.store, f)
+	}
+
+	check := f.Check
+	f.Check = func(p *sysTypes.LlmProvider) (bool, error) {
+		if !svc.ac.CanReadLlmProvider(ctx, p) {
+			return false, nil
+		}
+		if check != nil {
+			return check(p)
+		}
+		return true, nil
+	}
+
 	return store.SearchLlmProviders(ctx, svc.store, f)
 }
 

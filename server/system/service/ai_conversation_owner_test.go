@@ -138,6 +138,9 @@ func TestAiConversation_MembersRunTheirProjectsAgents(t *testing.T) {
 type searchAccess struct{ startOnlyAccess }
 
 func (searchAccess) CanSearchAiConversations(context.Context) bool { return true }
+func (searchAccess) CanReadAiConversation(context.Context, *types.AiConversation) bool {
+	return true
+}
 
 // TL;DR: a person's own history is the conversations they started, even for
 // someone allowed to search everybody's.
