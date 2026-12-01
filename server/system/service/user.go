@@ -86,6 +86,7 @@ type (
 		CanUnmaskEmailOnUser(context.Context, *types.User) bool
 		CanUnmaskNameOnUser(context.Context, *types.User) bool
 		CanSelfApplicationFlag(context.Context) bool
+		CanManageMembersOnUserGroup(context.Context, *types.UserGroup) bool
 	}
 
 	UserService interface {
@@ -599,12 +600,15 @@ func (svc *user) onCreate(ctx context.Context, new *types.User) error {
 	new.CreatedAt = *now()
 	new.EmailConfirmed = true
 
+	asked := new.UserGroupID
 	if err := placeInDefaultGroup(ctx, svc.services.defaultGroup, new); err != nil {
 		return err
 	}
 
-	if err := svc.checkUserGroup(ctx, new.UserGroupID); err != nil {
-		return err
+	if asked != 0 {
+		if err := svc.checkGroupChange(ctx, &types.User{ID: new.ID}, asked); err != nil {
+			return err
+		}
 	}
 
 	if err := store.CreateUser(ctx, svc.store, new); err != nil {
@@ -683,7 +687,7 @@ func (svc *user) onUpdate(ctx context.Context, s store.Storer, upd, res *types.U
 	}
 
 	if upd.UserGroupID != res.UserGroupID {
-		if err := svc.checkUserGroup(ctx, upd.UserGroupID); err != nil {
+		if err := svc.checkGroupChange(ctx, res, upd.UserGroupID); err != nil {
 			return err
 		}
 
@@ -837,6 +841,50 @@ func (svc *user) checkUserGroup(ctx context.Context, userGroupID uint64) error {
 	}
 
 	return err
+}
+
+// checkGroupChange decides whether the caller may move u, still in the group
+// they are in, to the group with groupID, by the rules adding them to it as a
+// member takes (checkGroupMove); 0 takes them out of their group, which needs
+// members.manage on it unless it is the default group
+func (svc *user) checkGroupChange(ctx context.Context, u *types.User, groupID uint64) error {
+	if groupID == 0 {
+		if u.UserGroupID == 0 {
+			return nil
+		}
+
+		if dg := svc.services.defaultGroup; dg != nil {
+			def, err := dg.DefaultUserGroupID(ctx)
+			if err != nil || u.UserGroupID == def {
+				return err
+			}
+		}
+
+		cur, err := store.LookupUserGroupByID(ctx, svc.store, u.UserGroupID)
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		if !svc.ac.CanManageMembersOnUserGroup(ctx, cur) {
+			return UserGroupErrNotAllowedToManageMembers()
+		}
+
+		return nil
+	}
+
+	if err := svc.checkUserGroup(ctx, groupID); err != nil {
+		return err
+	}
+
+	g, err := store.LookupUserGroupByID(ctx, svc.store, groupID)
+	if err != nil {
+		return err
+	}
+
+	return checkGroupMove(ctx, svc.store, svc.ac, svc.services.defaultGroup, g, u)
 }
 
 // placeInGroup moves the user between groups in the live org tree once the

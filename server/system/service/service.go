@@ -259,6 +259,8 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	sassTranspiler := dartSassTranspiler(log)
 
 	DefaultAccessControl = AccessControl(s)
+	DefaultAccessControl.rbac = rbac.WithUserCeiling(DefaultAccessControl.rbac)
+	rbac.SetUserRoles(ceilingUserRoles(s))
 
 	DefaultSettings = Settings(ctx, DefaultStore, DefaultLogger, DefaultAccessControl, DefaultActionlog, CurrentSettings, c.Webapps)
 	encryptionFacts = encryptionReport(encryptionConfig{

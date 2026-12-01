@@ -105,6 +105,7 @@ func newUserTreeTestService(t *testing.T) (*user, *orgTreeSpy, store.Storer, con
 	req.NoError(ac.Grant(ctx,
 		rbac.AllowRule(testRoleID, types.ComponentRbacResource(), "user.create"),
 		rbac.AllowRule(testRoleID, types.UserRbacResource(0), "update"),
+		rbac.AllowRule(testRoleID, types.UserGroupRbacResource(0), "members.manage"),
 	))
 
 	caller := &types.User{ID: nextID()}

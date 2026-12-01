@@ -392,6 +392,30 @@ func (svc *orgTree) MemberBranch(user id.ID, paths ...string) (group []*groupNod
 	return group, nil
 }
 
+// GroupBranch returns the group and every group below it, as a member of the
+// group reaches them; an unknown group has none
+func (svc *orgTree) GroupBranch(group id.ID) []*groupNode {
+	if svc == nil {
+		return nil
+	}
+
+	svc.mu.RLock()
+	defer svc.mu.RUnlock()
+
+	ss, ok := svc.branchIndex[group]
+	if !ok {
+		return nil
+	}
+
+	live := ss.inline()
+	out := make([]*groupNode, len(live))
+	for i, n := range live {
+		out[i] = &groupNode{id: n.id, handle: n.handle, roles: slices.Clone(n.roles)}
+	}
+
+	return out
+}
+
 func (svc *orgTree) AddGroupRole(group id.ID, roles ...id.ID) (err error) {
 	svc.mu.Lock()
 	defer svc.mu.Unlock()

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"time"
 
 	"github.com/crusttech/human/server/automation/automation"
@@ -101,6 +102,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	}
 
 	DefaultAccessControl = AccessControl(s)
+	DefaultAccessControl.rbac = rbac.WithUserCeiling(DefaultAccessControl.rbac)
 
 	DefaultSession = Session(DefaultLogger.Named("session"), c.Workflow, ws)
 	DefaultRun = Run(s, DefaultAccessControl)

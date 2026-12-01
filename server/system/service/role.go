@@ -305,8 +305,9 @@ func (svc *role) guard(ctx context.Context, res *types.Role) error {
 // guardMembers decides whether the role's members may change. Who holds a
 // project role is shared by every version of its project (memberMirrors), so
 // members stay open on a published version while the role itself is locked.
-func (svc *role) guardMembers(_ context.Context, _ *types.Role) error {
-	return nil
+// Giving or taking the role needs everything it grants (rbac.EnforceRoleCeiling).
+func (svc *role) guardMembers(ctx context.Context, r *types.Role) error {
+	return rbac.EnforceRoleCeiling(ctx, r.ID)
 }
 
 // memberMirrors are the roles one membership change is made on: a global role

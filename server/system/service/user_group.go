@@ -677,7 +677,7 @@ func (svc *userGroup) onMemberAdd(ctx context.Context, aProps *userGroupActionPr
 
 	aProps.setMember(m)
 
-	if err = svc.checkProjectMember(ctx, g, m); err != nil {
+	if err = checkGroupMove(ctx, svc.store, svc.ac, svc.services.defaultGroup, g, m); err != nil {
 		return
 	}
 
@@ -685,10 +685,6 @@ func (svc *userGroup) onMemberAdd(ctx context.Context, aProps *userGroupActionPr
 
 	if err = svc.services.eventbus.WaitFor(ctx, event.UserGroupBeforeMemberAdd(g, g)); err != nil {
 		return
-	}
-
-	if !svc.ac.CanManageMembersOnUserGroup(ctx, g) {
-		return UserGroupErrNotAllowedToManageMembers()
 	}
 
 	if err = store.UpdateUser(ctx, svc.store, m); err != nil {
@@ -766,20 +762,26 @@ func (svc *userGroup) onMemberRemove(ctx context.Context, aProps *userGroupActio
 // same project. A person is in one group at a time, so anyone else would be
 // pulled out of their organisation group and the roles it gives them.
 func (svc *userGroup) checkProjectMember(ctx context.Context, g *types.UserGroup, m *types.User) error {
+	return checkProjectMember(ctx, svc.store, svc.services.defaultGroup, g, m)
+}
+
+func checkProjectMember(ctx context.Context, s store.UserGroups, dg userDefaultGroup, g *types.UserGroup, m *types.User) error {
 	if g.ProjectID == 0 || m.UserGroupID == 0 || m.UserGroupID == g.ID {
 		return nil
 	}
 
-	def, err := svc.services.defaultGroup.DefaultUserGroupID(ctx)
-	if err != nil {
-		return err
+	if dg != nil {
+		def, err := dg.DefaultUserGroupID(ctx)
+		if err != nil {
+			return err
+		}
+
+		if m.UserGroupID == def {
+			return nil
+		}
 	}
 
-	if m.UserGroupID == def {
-		return nil
-	}
-
-	cur, err := store.LookupUserGroupByID(ctx, svc.store, m.UserGroupID)
+	cur, err := store.LookupUserGroupByID(ctx, s, m.UserGroupID)
 	if errors.IsNotFound(err) {
 		return nil
 	}
@@ -793,6 +795,49 @@ func (svc *userGroup) checkProjectMember(ctx context.Context, g *types.UserGroup
 	}
 
 	return nil
+}
+
+type groupMoveAccess interface {
+	CanManageMembersOnUserGroup(context.Context, *types.UserGroup) bool
+}
+
+// checkGroupMove decides whether the caller may move m into g: members.manage
+// on g, and on the group m leaves unless it is the default group everybody
+// starts in; a project group takes only people from that project or the
+// default group; and g's roles, with those of every group below it, may give
+// nothing the caller lacks
+func checkGroupMove(ctx context.Context, s store.UserGroups, ac groupMoveAccess, dg userDefaultGroup, g *types.UserGroup, m *types.User) error {
+	if !ac.CanManageMembersOnUserGroup(ctx, g) {
+		return UserGroupErrNotAllowedToManageMembers()
+	}
+
+	if m.UserGroupID != 0 && m.UserGroupID != g.ID {
+		var def uint64
+		if dg != nil {
+			d, err := dg.DefaultUserGroupID(ctx)
+			if err != nil {
+				return err
+			}
+			def = d
+		}
+
+		if m.UserGroupID != def {
+			cur, err := store.LookupUserGroupByID(ctx, s, m.UserGroupID)
+			if err != nil && !errors.IsNotFound(err) {
+				return err
+			}
+
+			if err == nil && cur.DeletedAt == nil && !ac.CanManageMembersOnUserGroup(ctx, cur) {
+				return UserGroupErrNotAllowedToManageMembers()
+			}
+		}
+	}
+
+	if err := checkProjectMember(ctx, s, dg, g, m); err != nil {
+		return err
+	}
+
+	return groupCeiling(ctx, g.ID)
 }
 
 // placeProjectGroup puts a project's group on its chain's root, which the whole

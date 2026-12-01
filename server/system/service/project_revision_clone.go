@@ -149,6 +149,14 @@ type (
 		// The parent namespace's slug and the clone's; the clone renames it.
 		parentNsSlug, draftNsSlug string
 
+		// fromPackage is set when the parent is read from a package rather
+		// than from this instance; its role rules then pass the grant ceiling
+		fromPackage bool
+
+		// beyondCeiling lists the package's role rules the installer could
+		// not have granted, which refuses the install
+		beyondCeiling []string
+
 		// owned answers "is this resource part of the revision being
 		// branched?" per kind, memoised -- see ownedByParent.
 		owned map[string]map[uint64]bool
@@ -348,6 +356,7 @@ func (svc *project) cloneProjectResourcesFrom(ctx context.Context, src, s store.
 	if err != nil {
 		return err
 	}
+	c.fromPackage = src != s
 
 	return svc.runProjectClone(ctx, s, c)
 }
@@ -1741,6 +1750,13 @@ func (svc *project) cloneProjectRoles(ctx context.Context, s store.Storer, c *pr
 		copies = append(copies, &cp)
 	}
 
+	if len(c.beyondCeiling) > 0 {
+		return fmt.Errorf(
+			"refused: the package's roles grant what you do not hold yourself, and a permission can only be passed on by someone who has it: %s. Nothing was installed",
+			strings.Join(c.beyondCeiling, "; "),
+		)
+	}
+
 	// An owner role's condition names its base role, which has a copy of its own.
 	for _, cp := range copies {
 		baseID, ok := OwnerRoleBase(cp)
@@ -1826,6 +1842,11 @@ func (svc *project) cloneRoleRules(
 			Access:    src.Access,
 		}
 
+		if c.fromPackage && !c.ownsRbacResource(src.Resource) && rbac.EnforceGrantCeiling(ctx, &cp) != nil {
+			c.beyondCeiling = append(c.beyondCeiling, fmt.Sprintf("%s %q on %s", accessWord(cp.Access), cp.Operation, cp.Resource))
+			continue
+		}
+
 		if err = store.CreateRbacRule(ctx, s, &cp); err != nil {
 			return err
 		}
@@ -1886,6 +1907,37 @@ func (c *projectClone) remapResourceRef(ref string) (string, bool) {
 }
 
 // remapRbacResource rewrites every ID segment of an rbac resource string.
+// ownsRbacResource is whether every ID a rule's resource names is one the
+// copy makes; a rule on the component, a type wildcard or anything else
+// outside the copy is not
+func (c *projectClone) ownsRbacResource(res string) bool {
+	pp := strings.Split(res, "/")
+	named := false
+	for i := 1; i < len(pp); i++ {
+		id, err := strconv.ParseUint(pp[i], 10, 64)
+		if err != nil {
+			continue
+		}
+		named = true
+		if _, ok := c.ids.lookupAny(id); !ok {
+			return false
+		}
+	}
+
+	return named
+}
+
+func accessWord(a rbac.Access) string {
+	switch a {
+	case rbac.Allow:
+		return "allow"
+	case rbac.Deny:
+		return "deny"
+	default:
+		return "inherit"
+	}
+}
+
 func (c *projectClone) remapRbacResource(res string) string {
 	pp := strings.Split(res, "/")
 	if len(pp) < 2 {
