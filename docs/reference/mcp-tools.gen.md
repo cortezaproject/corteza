@@ -5651,13 +5651,13 @@ Update a user's email address, display name or handle. Omit a field to leave it 
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/usage`.
 
-Show the person a table, chart or metrics in the chat, drawn from figures you already have: rows you combined from several lookups, a comparison, a figure you worked out. The view is labelled as the assistant's figures. Records a single compose_record_lookup or compose_record_report returned are already drawn: do not show them again. 'kind' picks the view. table: 'columns' (key and label, at most 12) and 'rows' (objects keyed by the column keys, at most 200). chart: 'chartType' (bar, line or pie), 'labels' (the categories, at most 100) and 'series' (name and one number per label, at most 8 series; pie takes one). metrics: 'metrics', at most 6, each a 'label', a 'value' as it should read ("€190k", "46%") and an optional 'note' saying how it was worked out. 'title' heads the view. Returns what was shown; the person sees the view, so do not repeat its figures in your answer.
+Show the person a table, chart or metrics in the chat, drawn from figures you already have: rows you combined from several lookups, a comparison, a figure you worked out. The view is labelled as the assistant's figures. Records a single compose_record_lookup or compose_record_report returned are already drawn: do not show them again. 'kind' picks the view. table: 'rows' (objects keyed by column, at most 200) and 'columns' (each a key and label, in order, at most 12; left out, the rows' keys). chart: 'chartType' (bar, line or pie), 'labels' (the categories, at most 100) and 'series' (name and one number per label, at most 8 series; pie takes one). metrics: 'metrics', at most 6, each a 'label', a 'value' as it should read ("€190k", "46%") and an optional 'note' saying how it was worked out. 'title' heads the view. Returns what was shown; the person sees the view, so do not repeat its figures in your answer.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `kind` | string | Yes | table, chart or metrics. |
 | `chartType` | string |  | chart: bar (default), line or pie. |
-| `columns` | array |  | table: the columns, in order. |
+| `columns` | array |  | table: the columns, in order; left out, the first row's keys. |
 | `labels` | array |  | chart: the categories along the axis, or the slices of a pie. |
 | `metrics` | array |  | metrics: the headline figures. |
 | `rows` | array |  | table: the rows, each an object keyed by the column keys; a value is a string, number or boolean. |

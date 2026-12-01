@@ -26,8 +26,8 @@ func (h *viewHandler) register() {
 					"rows you combined from several lookups, a comparison, a figure you worked out. The view is "+
 					"labelled as the assistant's figures. Records a single compose_record_lookup or "+
 					"compose_record_report returned are already drawn: do not show them again. 'kind' picks "+
-					"the view. table: 'columns' (key and label, at most 12) and 'rows' (objects keyed by the "+
-					"column keys, at most 200). chart: 'chartType' (bar, line or pie), 'labels' (the categories, "+
+					"the view. table: 'rows' (objects keyed by column, at most 200) and 'columns' (each a "+
+					"key and label, in order, at most 12; left out, the rows' keys). chart: 'chartType' (bar, line or pie), 'labels' (the categories, "+
 					"at most 100) and 'series' (name and one number per label, at most 8 series; pie takes one). "+
 					"metrics: 'metrics', at most 6, each a 'label', a 'value' as it should read (\"€190k\", "+
 					"\"46%\") and an optional 'note' saying how it was worked out. 'title' heads the view. Returns "+
@@ -36,7 +36,7 @@ func (h *viewHandler) register() {
 			mcp.WithString("kind", mcp.Required(), mcp.Enum("table", "chart", "metrics"),
 				mcp.Description("table, chart or metrics.")),
 			mcp.WithString("title", mcp.Description("What the view shows, in a few words.")),
-			mcp.WithArray("columns", mcp.Description("table: the columns, in order."),
+			mcp.WithArray("columns", mcp.Description("table: the columns, in order; left out, the first row's keys."),
 				mcp.Items(map[string]any{
 					"type": "object",
 					"properties": map[string]any{

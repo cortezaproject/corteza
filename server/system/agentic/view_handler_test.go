@@ -37,6 +37,27 @@ func TestViewShow_DrawsWhatItWasGiven(t *testing.T) {
 	assert.NotContains(t, res, "rows", "the model does not read its figures back")
 }
 
+// A model names columns by their keys, or leaves them out; the table is drawn
+// either way.
+func TestViewShow_TakesColumnsByName(t *testing.T) {
+	row := map[string]any{"Opportunity": "Helios", "Weighted": "€129,500"}
+
+	_, view, err := showView(t, map[string]any{
+		"kind": "table", "columns": []any{"Weighted", "Opportunity"}, "rows": []any{row},
+	})
+	require.NoError(t, err)
+	spec := view.Data.(viewSpec)
+	assert.Equal(t, []viewColumn{{Key: "Weighted", Label: "Weighted"}, {Key: "Opportunity", Label: "Opportunity"}}, spec.Columns)
+	assert.Equal(t, []map[string]any{row}, spec.Rows)
+
+	_, view, err = showView(t, map[string]any{"kind": "table", "rows": []any{row}})
+	require.NoError(t, err)
+	spec = view.Data.(viewSpec)
+	assert.Equal(t, []viewColumn{{Key: "Opportunity", Label: "Opportunity"}, {Key: "Weighted", Label: "Weighted"}}, spec.Columns,
+		"without columns, the first row's keys in order")
+	assert.Equal(t, []map[string]any{row}, spec.Rows)
+}
+
 func TestViewShow_ChecksTheShape(t *testing.T) {
 	for name, args := range map[string]map[string]any{
 		"unknown kind":      {"kind": "map"},

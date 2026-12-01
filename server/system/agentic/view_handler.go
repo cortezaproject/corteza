@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
@@ -125,28 +126,37 @@ func viewSpecOf(args map[string]any) (viewSpec, error) {
 }
 
 func tableOf(spec *viewSpec, args map[string]any) error {
+	rows, _ := args["rows"].([]any)
+	if len(rows) == 0 || len(rows) > viewMaxRows {
+		return fmt.Errorf("a table takes 1 to %d rows", viewMaxRows)
+	}
+
 	cols, _ := args["columns"].([]any)
+	if len(cols) == 0 {
+		cols = rowKeys(rows)
+	}
 	if len(cols) == 0 || len(cols) > viewMaxColumns {
 		return fmt.Errorf("a table takes 1 to %d columns", viewMaxColumns)
 	}
 	keys := map[string]bool{}
 	for i, raw := range cols {
-		c, _ := raw.(map[string]any)
-		key := strings.TrimSpace(toolkit.Str(c, "key"))
+		var key, label string
+		switch c := raw.(type) {
+		case string:
+			key, label = strings.TrimSpace(c), c
+		case map[string]any:
+			key, label = strings.TrimSpace(toolkit.Str(c, "key")), toolkit.Str(c, "label")
+		}
 		if key == "" {
-			return fmt.Errorf("columns[%d] has no key", i)
+			return fmt.Errorf(`columns[%d] must be a row key, or {"key": a row key, "label": its heading}`, i)
 		}
 		if keys[key] {
 			return fmt.Errorf("columns[%d]: key %q is used twice", i, key)
 		}
 		keys[key] = true
-		spec.Columns = append(spec.Columns, viewColumn{Key: key, Label: clip(toolkit.Str(c, "label"))})
+		spec.Columns = append(spec.Columns, viewColumn{Key: key, Label: clip(label)})
 	}
 
-	rows, _ := args["rows"].([]any)
-	if len(rows) == 0 || len(rows) > viewMaxRows {
-		return fmt.Errorf("a table takes 1 to %d rows", viewMaxRows)
-	}
 	for i, raw := range rows {
 		r, ok := raw.(map[string]any)
 		if !ok {
@@ -167,6 +177,22 @@ func tableOf(spec *viewSpec, args map[string]any) error {
 		spec.Rows = append(spec.Rows, row)
 	}
 	return nil
+}
+
+// rowKeys is the columns of a table sent without them: the first row's keys,
+// sorted.
+func rowKeys(rows []any) []any {
+	first, _ := rows[0].(map[string]any)
+	keys := make([]string, 0, len(first))
+	for k := range first {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := make([]any, len(keys))
+	for i, k := range keys {
+		out[i] = k
+	}
+	return out
 }
 
 func chartOf(spec *viewSpec, args map[string]any) error {
