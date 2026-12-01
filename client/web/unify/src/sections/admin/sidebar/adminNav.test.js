@@ -43,6 +43,13 @@ describe('admin drawer', () => {
     for (const e of entries) expect(locale.admin.items[e.key]).toBeTruthy()
   })
 
+  it('lets the spotlight find Appearance by each of its sections', () => {
+    const words = locale.search.places.words.appearance.split(',').map(w => w.trim())
+    for (const w of ['theme', 'sign-in screen', 'top bar', 'map search']) {
+      expect(words).toContain(w)
+    }
+  })
+
   it('takes every icon from a known resource kind', () => {
     for (const e of entries) expect(Object.keys(RESOURCE_KINDS)).toContain(e.kind)
   })

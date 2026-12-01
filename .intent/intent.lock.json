@@ -896,6 +896,11 @@
       "doc": "client/web/unify/src/sections/admin/sidebar/sidebar.intent.md",
       "t": "2026-11-24"
     },
+    "client/web/unify/src/sections/admin/sidebar/adminNav.test.js": {
+      "h": "9f1aeba089d4",
+      "doc": "client/web/unify/src/sections/admin/sidebar/sidebar.intent.md",
+      "t": "2026-12-01"
+    },
     "client/web/unify/src/sections/admin/sidebar/AdminSidebar.vue": {
       "h": "e987f576d032",
       "doc": "client/web/unify/src/sections/admin/sidebar/sidebar.intent.md",

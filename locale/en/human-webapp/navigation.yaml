@@ -136,7 +136,7 @@ search:
   places:
     about:
       applications: The apps in the app menu, links elsewhere and custom apps built here
-      appearance: Logo, icon and theme colours
+      appearance: The logos, colours and CSS of each theme, the sign-in screen, the top bar and map search
       assistant: "Asking {'@'}Human from Home, the top bar and the Assistant app"
       authClients: OAuth2 clients that sign people in from other apps or call the API
       changePassword: Set a new password for your own account
@@ -182,7 +182,7 @@ search:
         taq: automation, triggers
         workflow: automation, flows
       applications: app menu, app selector, launcher, custom app
-      appearance: branding, logo, colours, colors, theme, icon
+      appearance: branding, logo, colours, colors, theme, icon, custom css, sign-in screen, login background, background image, top bar, topbar, map search, geosearch
       assistant: ai, chat, ask
       authClients: oauth, api key, client secret, token
       changePassword: password, reset password
