@@ -350,6 +350,16 @@
   overflow-wrap: anywhere;
 }
 
+/* The state the thing is in, as a small rounded pill. */
+.rt-content .link-chip-status {
+  margin-inline-start: 0.15em;
+  padding: 0 0.4rem;
+  border-radius: 9999px;
+  font-size: 0.75em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Something the reader may not read: only its kind, muted. */
 .rt-content a.link-chip-muted {
   border-style: dashed;

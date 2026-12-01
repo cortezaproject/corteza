@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { appendPage, columnsOf, parseResult, refLabel, toRow, viewDataKey } from './recordLookup'
+import {
+  appendPage,
+  columnsOf,
+  optionText,
+  parseResult,
+  refLabel,
+  statusField,
+  titleField,
+  toRow,
+  viewDataKey,
+} from './recordLookup'
 
 const view = {
   module: { name: 'Tasks' },
@@ -116,5 +126,45 @@ describe('appendPage', () => {
     expect(both.refs).toEqual({ '9': 'Alice Novak', '7': 'Bojan' })
     expect(both.cursor).toBeUndefined()
     expect(Object.keys(both.view?.links ?? {})).toEqual(['1', '2'])
+  })
+})
+
+describe('a record card', () => {
+  const fields = [
+    { name: 'notes', kind: 'Text' },
+    { name: 'name', kind: 'String' },
+    { name: 'tags', kind: 'Select', multi: true },
+    { name: 'stage', kind: 'Select', options: [{ value: 'neg', text: 'Negotiation' }, 'won'] },
+  ]
+  const row = toRow(
+    {
+      recordID: '1',
+      values: [
+        { name: 'name', value: 'Fleet renewal' },
+        { name: 'tags', value: 'big' },
+        { name: 'stage', value: 'neg' },
+      ],
+    },
+    fields,
+  )
+
+  // TL;DR: a card is titled by the record's first text and shows its first
+  // single choice as its status, by the option's text.
+  it('takes its title from the first text field and its status from the first single Select', () => {
+    expect(titleField(fields, row)?.name).toBe('name')
+    expect(statusField(fields, row)?.name).toBe('stage')
+    expect(optionText(fields[3], 'neg')).toBe('Negotiation')
+    expect(optionText(fields[3], 'won')).toBe('won')
+  })
+
+  it('has no status when no single Select holds a value', () => {
+    expect(statusField(fields.slice(0, 3), row)).toBeUndefined()
+  })
+})
+
+describe('total', () => {
+  it('reads how many records match in all, when the lookup asked', () => {
+    expect(parseResult({ structuredContent: { records: [], total: 42 } }).total).toBe(42)
+    expect(parseResult({ structuredContent: { records: [] } }).total).toBeUndefined()
   })
 })

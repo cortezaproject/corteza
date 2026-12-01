@@ -1,6 +1,8 @@
 // A run as the chat shows it while it goes, and a stored conversation as the
 // chat shows it once it has ended.
 
+import { CHAT_VIEWS } from '../chat-views/chatViews'
+import type { ChatToolView } from '../chat-views/toolResult'
 import type { ChatSource } from './chatSources'
 
 export type ChatStepStatus = 'running' | 'done' | 'failed' | 'waiting'
@@ -11,6 +13,8 @@ export interface ChatStep {
   title?: string
   status: ChatStepStatus
   callID?: string
+  // The page its result is drawn with, for a call that has one.
+  view?: ChatToolView
 }
 
 // One entry of what a run did, in the order it happened: a thought, or a
@@ -57,6 +61,8 @@ export interface ChatMessage {
   detail?: Record<string, string>
   // The knowledge a reply cites, numbered as its [n] markers.
   sources?: ChatSource[]
+  // Its tool results the chat draws, in the order they were called.
+  views?: ChatToolView[]
 }
 
 export function newRun(startedAt = Date.now()): ChatRun {
@@ -76,6 +82,17 @@ function addThought(trail: ChatTrailEntry[], text: string, sep = '\n\n') {
 function addStep(steps: ChatStep[], trail: ChatTrailEntry[], step: ChatStep) {
   steps.push(step)
   trail.push({ kind: 'step', step: steps[steps.length - 1] })
+}
+
+// viewOf is a streamed or saved result's view, when the chat draws it.
+function viewOf(view: any, result: string | undefined): ChatToolView | undefined {
+  if (!view?.resource || !CHAT_VIEWS.has(view.resource) || !result) return undefined
+  return { resource: view.resource, data: view.data, result }
+}
+
+// viewsOf is the views of steps, in the order they were called.
+export function viewsOf(steps: ChatStep[]): ChatToolView[] {
+  return steps.map(s => s.view).filter((v): v is ChatToolView => !!v)
 }
 
 // trailOf is what a reply did in order: its trail, or its thinking then its
@@ -118,11 +135,20 @@ export function applyRunEvent(run: ChatRun, event: string, data: any) {
         break
       }
       const status: ChatStepStatus = data?.waiting ? 'waiting' : data?.error ? 'failed' : 'done'
+      const view = status === 'done' ? viewOf(data?.view, data?.result) : undefined
       const open = [...run.steps]
         .reverse()
         .find(s => s.tool === data?.tool && s.status === 'running')
-      if (open) open.status = status
-      else addStep(run.steps, (run.trail ||= []), { tool: data?.tool, title: data?.title, status })
+      if (open) {
+        open.status = status
+        if (view) open.view = view
+      } else
+        addStep(run.steps, (run.trail ||= []), {
+          tool: data?.tool,
+          title: data?.title,
+          status,
+          ...(view ? { view } : {}),
+        })
       break
     }
   }
@@ -159,8 +185,13 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
     }
     if (role === 'tool') {
       for (const r of m.toolResults || []) {
-        const step = r.error && steps.find(s => s.callID === r.callID)
-        if (step) step.status = 'failed'
+        const step = steps.find(s => s.callID === r.callID)
+        if (!step) continue
+        if (r.error) step.status = 'failed'
+        else {
+          const view = viewOf(r.view, r.data)
+          if (view) step.view = view
+        }
       }
       continue
     }
@@ -184,6 +215,8 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
     const msg: ChatMessage = { role, content: m.content, thinking, createdAt: m.createdAt }
     if (trail.length) msg.trail = trail
     if (m.sources?.length) msg.sources = m.sources
+    const views = viewsOf(steps)
+    if (views.length) msg.views = views
     const durationMs =
       asked && m.createdAt ? new Date(m.createdAt).getTime() - new Date(asked).getTime() : undefined
     if (steps.length || durationMs !== undefined) msg.activity = { steps, durationMs }

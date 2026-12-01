@@ -505,9 +505,9 @@ describe('What the chat shows', () => {
     expect(guard.isDirty()).toBe(false)
   })
 
-  it('keeps both switches in the In chat section, not in Deployment', async () => {
+  it('keeps the switches in the In chat section, not in Deployment', async () => {
     const w = await mountEditor()
-    for (const id of ['thinking', 'tool-usage']) {
+    for (const id of ['thinking', 'tool-usage', 'views']) {
       expect(w.find(`#section-inChat [data-testid="agent-show-${id}"]`).exists()).toBe(true)
       expect(w.find(`#section-deployment [data-testid="agent-show-${id}"]`).exists()).toBe(false)
     }
@@ -532,6 +532,22 @@ describe('What the chat shows', () => {
     await flushPromises()
     expect('hideToolUsage' in guard.draft.value.meta).toBe(false)
     expect('hideReasoning' in guard.draft.value.meta).toBe(false)
+    expect(guard.isDirty()).toBe(false)
+  })
+
+  // TL;DR: an agent can answer in text only; its views switch is stored like
+  // the other two.
+  it('stores the views switch as hideViews and removes it when turned back on', async () => {
+    const w = await mountEditor()
+
+    showCard(w, 'views').vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(guard.draft.value.meta.hideViews).toBe(true)
+    expect(showCard(w, 'tool-usage').props('modelValue')).toBe(true)
+
+    showCard(w, 'views').vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect('hideViews' in guard.draft.value.meta).toBe(false)
     expect(guard.isDirty()).toBe(false)
   })
 

@@ -7,6 +7,7 @@ import {
   isTotal,
   metricsOf,
   parseReport,
+  tilesOf,
   unitOf,
 } from './recordReport'
 
@@ -80,5 +81,52 @@ describe('units', () => {
     const r = report([], selectView, { units: { amount: { prefix: '€ ' } } })
     expect(formatValue(1234.5, unitOf(r.view!.metrics[0], r), 'en')).toBe('€ 1,234.5')
     expect(formatValue(3, unitOf({ key: 'count' }, r), 'en')).toBe('3')
+  })
+})
+
+describe('tilesOf', () => {
+  // TL;DR: a report over the whole set is one figure per metric.
+  it('gives each metric its value over the whole set', () => {
+    const r = report([{ dimension_0: '*', count: 4, total: 900 }], {
+      ...selectView,
+      dimension: undefined,
+    })
+    expect(tilesOf(r)).toEqual([{ key: 'total', value: 900 }])
+  })
+
+  // TL;DR: grouped by a date bucket, a figure is the latest bucket's, with
+  // its change against the one before and the series it ends.
+  // Example: pipeline by month 100, 150, 120 shows 120, down 20%.
+  it('takes the latest date bucket, its change and the series', () => {
+    const view = {
+      module: { name: 'Deals' },
+      bucket: 'MONTH',
+      metrics: [{ key: 'total' }],
+      display: 'metrics',
+    }
+    const r = report(
+      [
+        { dimension_0: '2026-03-01', total: 120 },
+        { dimension_0: '2026-01-01', total: 100 },
+        { dimension_0: '2026-02-01', total: 150 },
+      ],
+      view,
+    )
+    expect(tilesOf(r)).toEqual([
+      { key: 'total', value: 120, change: -0.2, series: [100, 150, 120] },
+    ])
+    expect(formOf(r, ['a', 'b', 'c'])).toBe('total')
+  })
+
+  it('gives no change when the bucket before is zero', () => {
+    const view = { module: { name: 'Deals' }, bucket: 'DATE', metrics: [{ key: 'total' }] }
+    const r = report(
+      [
+        { dimension_0: '2026-01-01', total: 0 },
+        { dimension_0: '2026-01-02', total: 5 },
+      ],
+      view,
+    )
+    expect(tilesOf(r)[0].change).toBeUndefined()
   })
 })

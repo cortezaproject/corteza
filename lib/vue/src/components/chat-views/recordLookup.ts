@@ -1,5 +1,7 @@
 // What the record lookup view reads out of a compose_record_lookup result.
 
+import { type ToolResultLike as ToolResult, viewDataKey } from './toolResult'
+
 export type ViewField = {
   name: string
   label?: string
@@ -9,9 +11,13 @@ export type ViewField = {
 }
 
 export type RecordView = {
-  module: { name: string; handle?: string }
+  module: { name: string; handle?: string; namespace?: string }
   fields: ViewField[]
   links?: Record<string, string>
+  // Where the module's records are listed, and whether a filter narrowed the
+  // lookup, so that list is not what was found.
+  list?: string
+  filtered?: boolean
 }
 
 type RawValue = { name: string; value: string }
@@ -31,16 +37,12 @@ export type Page = {
   rows: Row[]
   refs: Record<string, string>
   cursor?: string
+  // How many records match in all, when the lookup asked.
+  total?: number
   view?: RecordView
 }
 
-type ToolResult = {
-  structuredContent?: Record<string, unknown>
-  _meta?: Record<string, unknown>
-}
-
-// The result _meta key the server puts the view's columns and links under.
-export const viewDataKey = 'human.dev/view'
+export { viewDataKey }
 
 // Kinds whose value is the ID of something else, shown by the name the result's
 // refs dictionary gives it.
@@ -83,6 +85,7 @@ export function parseResult(result: ToolResult): Page {
     rows: records.map(r => toRow(r, fields)),
     refs: (data.refs as Record<string, string>) ?? {},
     cursor: (data.nextPageCursor as string) || undefined,
+    total: typeof data.total === 'number' ? data.total : undefined,
     view,
   }
 }
@@ -116,9 +119,31 @@ export function appendPage(shown: Page, next: Page): Page {
     rows: [...shown.rows, ...next.rows],
     refs: { ...shown.refs, ...next.refs },
     cursor: next.cursor,
+    total: shown.total,
     view: shown.view && {
       ...shown.view,
       links: { ...shown.view.links, ...next.view?.links },
     },
   }
+}
+
+// The field a record is named by: the first String field holding a value.
+export function titleField(fields: ViewField[], row: Row): ViewField | undefined {
+  return fields.find(f => f.kind === 'String' && !f.multi && [row.values[f.name]].flat()[0])
+}
+
+// The field a record's status is read from: its first single Select field
+// holding a value.
+export function statusField(fields: ViewField[], row: Row): ViewField | undefined {
+  return fields.find(f => f.kind === 'Select' && !f.multi && [row.values[f.name]].flat()[0])
+}
+
+// A Select value as its option's text.
+export function optionText(field: ViewField, value: string): string {
+  const opts = Array.isArray(field.options) ? field.options : []
+  for (const o of opts as ({ value?: string; text?: string } | string)[]) {
+    if (typeof o === 'string') continue
+    if (o.value === value) return o.text || value
+  }
+  return value
 }

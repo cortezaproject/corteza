@@ -26,3 +26,24 @@ recordForm:
   saved: Saved
   saving: Saving…
   waiting: Waiting for the draft…
+view:
+  assistantFigures: Assistant's figures
+  assistantFiguresNote: Worked out by the assistant, not read from a record
+  fieldsShown: '{shown} of {total} fields'
+  fromRecords: From your records
+  module: Module
+  moreViews: 'Show one more view | Show {count} more views'
+  noChange: No change
+  openAll: Open all {count}
+  openModule: Open {module}
+  openRecord: Open record
+  record: Record
+  shownOf: '{shown} of {total}'
+  waiting: Waiting for the view…
+  vsPrevious:
+    DATE: vs the day before
+    WEEK: vs the week before
+    MONTH: vs the month before
+    QUARTER: vs the quarter before
+    YEAR: vs the year before
+    other: vs the one before

@@ -35,7 +35,9 @@ export default defineConfig({
   root: fileURLToPath(new URL('./src/views', import.meta.url)),
   plugins: [vue(), humanLocale(), viteSingleFile()],
   build: {
-    outDir: fileURLToPath(new URL('../../../server/compose/agentic/mcpui', import.meta.url)),
+    outDir:
+      process.env.VIEW_OUT ||
+      fileURLToPath(new URL('../../../server/compose/agentic/mcpui', import.meta.url)),
     emptyOutDir: false,
     rollupOptions: {
       input: fileURLToPath(new URL(`./src/views/${view}.html`, import.meta.url)),

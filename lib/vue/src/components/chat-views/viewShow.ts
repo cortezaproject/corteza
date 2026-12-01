@@ -1,0 +1,34 @@
+// What a system_view_show call asked to draw: a table, a chart or metrics,
+// from figures the assistant supplied.
+
+import { type ToolResultLike, viewDataKey } from './toolResult'
+
+export type ShowSpec = {
+  kind: 'table' | 'chart' | 'metrics'
+  title?: string
+  columns?: { key: string; label?: string }[]
+  rows?: Record<string, string | number | boolean>[]
+  chartType?: 'bar' | 'line' | 'pie'
+  labels?: string[]
+  series?: { name?: string; values: number[] }[]
+  metrics?: { label: string; value: string; note?: string }[]
+}
+
+const kinds = new Set(['table', 'chart', 'metrics'])
+
+// The spec a result carries, or undefined when it holds nothing to draw.
+export function specOf(result: ToolResultLike | undefined): ShowSpec | undefined {
+  const spec = result?._meta?.[viewDataKey] as ShowSpec | undefined
+  if (!spec || !kinds.has(spec.kind)) return undefined
+  if (spec.kind === 'table' && !(spec.columns?.length && spec.rows?.length)) return undefined
+  if (spec.kind === 'chart' && !(spec.labels?.length && spec.series?.length)) return undefined
+  if (spec.kind === 'metrics' && !spec.metrics?.length) return undefined
+  return spec
+}
+
+// A table cell as text.
+export function cellText(v: unknown, locale?: string): string {
+  if (v === null || v === undefined) return ''
+  if (typeof v === 'number') return v.toLocaleString(locale, { maximumFractionDigits: 2 })
+  return String(v)
+}

@@ -10,6 +10,9 @@ export interface LinkPreview {
   readable?: boolean
   label?: string
   context?: string
+  // The state the thing is in (a record's first Select field), for kinds
+  // that have one.
+  status?: string
 }
 
 // A web address in text, without the punctuation that ends a sentence
@@ -114,7 +117,7 @@ export function linkWords(
 
 // A message's text with every web address a link, links to other sites
 // opening in a new tab, and each link into @Human the reader's preview names
-// drawn as a chip: the kind's tile, the name, where it lives. A link not yet
+// drawn as a chip: the kind's tile, the name, where it lives and its status. A link not yet
 // named stays a plain link. Text goes in through the DOM, which escapes it,
 // and classes come from the kind table, never from the preview.
 export function decorateLinks(
@@ -165,6 +168,14 @@ export function decorateLinks(
       where.className = 'link-chip-context'
       where.textContent = `· ${context}`
       a.append(where)
+    }
+
+    if (p.readable && p.status) {
+      const status = doc.createElement('span')
+      status.className = `link-chip-status ${hue('blue').pill}`
+      status.setAttribute('data-testid', 'link-chip-status')
+      status.textContent = p.status
+      a.append(status)
     }
   }
   return doc.body.innerHTML

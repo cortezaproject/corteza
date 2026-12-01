@@ -715,6 +715,16 @@
                 data-testid="agent-show-tool-usage"
                 @update:model-value="on => setChatShows('hideToolUsage', on)"
               />
+
+              <CInputToggleCard
+                :model-value="!agent.meta.hideViews"
+                :label="$t('agent.editor.showViews.label')"
+                :description="$t('agent.editor.showViews.help')"
+                :disabled="!canEdit"
+                class="!max-w-none"
+                data-testid="agent-show-views"
+                @update:model-value="on => setChatShows('hideViews', on)"
+              />
             </CFormSection>
           </CEditorSection>
 

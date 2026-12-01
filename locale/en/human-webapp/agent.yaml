@@ -236,6 +236,9 @@ editor:
   showToolUsage:
     help: The chat lists each tool the agent calls, under the thought that led to it.
     label: Show tool usage in chat
+  showViews:
+    help: Tables, charts, figures and cards are drawn in the reply. Off, the agent answers in text only.
+    label: Show views in chat
   split:
     chatPlaceholder: Save the agent to start chatting.
     chatTitle: Chat with this agent

@@ -93,10 +93,13 @@
                     class="mt-1.5 max-h-80 overflow-y-auto"
                   />
                 </details>
+                <CChatViews v-if="!hideViews && msg.views?.length" :views="msg.views" />
                 <div
                   v-if="msg.content"
                   class="rt-content chat-md"
-                  v-html="linksInNewTab(citeMarkers(renderMarkdown(msg.content), msg.sources))"
+                  v-html="
+                    linksInNewTab(withLinks(citeMarkers(renderMarkdown(msg.content), msg.sources)))
+                  "
                   @click="onContentClick($event, index)"
                 />
                 <CChatSources
@@ -199,6 +202,7 @@
               {{ runLabels.working }} · {{ elapsed }}
             </span>
           </div>
+          <CChatViews v-if="!hideViews && liveViews.length" :views="liveViews" />
           <!-- What it told the person before each tool call, where it was written -->
           <div
             v-for="(said, i) in liveSaid"
@@ -210,7 +214,7 @@
           <div
             v-if="run.text"
             class="rt-content chat-md"
-            v-html="linksInNewTab(renderMarkdown(run.text))"
+            v-html="linksInNewTab(withLinks(renderMarkdown(run.text)))"
           />
         </div>
       </div>
@@ -254,16 +258,22 @@ import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { renderMarkdown } from '@planetcrust/human-js'
 import { linksInNewTab } from './chatLinks'
+import { useI18n } from 'vue-i18n'
+import { useLinkPreviews } from '../../composables/useLinkPreviews'
+import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
+import CChatViews from '../chat-views/CChatViews.vue'
 import Menu from 'primevue/menu'
 import CNotice from '../CNotice.vue'
 import CChatComposer from './CChatComposer.vue'
 import CChatTrail from './CChatTrail.vue'
 import CChatSources from './CChatSources.vue'
 import { citeMarkers, type ChatSource } from './chatSources'
+import type { ChatToolView } from '../chat-views/toolResult'
 import {
   formatDuration,
   stepLabel,
   trailOf,
+  viewsOf,
   type ChatActivity,
   type ChatRun,
   type ChatStep,
@@ -287,6 +297,8 @@ interface ChatMessage {
   detail?: Record<string, string>
   // The knowledge a reply cites, numbered as its [n] markers.
   sources?: ChatSource[]
+  // Its tool results the chat draws.
+  views?: ChatToolView[]
 }
 
 export interface ChatRunLabels {
@@ -407,6 +419,11 @@ const props = defineProps({
     default: false,
   },
   // Leave out the tools the agent calls, their names included.
+  // The chat draws none of the agent's results as views.
+  hideViews: {
+    type: Boolean,
+    default: false,
+  },
   hideToolUsage: {
     type: Boolean,
     default: false,
@@ -741,6 +758,30 @@ function shownTrail(msg: ChatMessage): ChatTrailEntry[] {
 const liveTrail = computed(() =>
   shownOf((props.run?.trail || []).filter(e => e.kind !== 'thought' || !e.said)),
 )
+
+// Links into @Human in the replies, drawn as chips once the server has named
+// them for this reader; they still open beside the chat.
+const { t: tLink, te: teLink } = useI18n()
+const { nameLinks, linkPreview } = useLinkPreviews()
+const origin = typeof window === 'undefined' ? '' : window.location.origin
+
+function kindWord(kind: string): string {
+  const key = linkKindKey(kind)
+  return teLink(key) ? tLink(key) : tLink('messaging.links.kinds.other')
+}
+
+function withLinks(html: string): string {
+  return decorateLinks(html, origin, linkPreview, kindWord)
+}
+
+watch(
+  () => props.messages.filter(m => ['agent', 'assistant'].includes(m.role)).map(m => m.content),
+  replies => nameLinks(replies.flatMap(text => internalLinks(renderMarkdown(text || ''), origin))),
+  { immediate: true },
+)
+
+// What the run going on has drawn so far.
+const liveViews = computed(() => viewsOf(props.run?.steps || []))
 
 // What the run going on said before its tool calls, as far as it is shown.
 const liveSaid = computed(() =>

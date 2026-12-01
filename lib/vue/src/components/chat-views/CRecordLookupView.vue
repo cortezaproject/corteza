@@ -1,0 +1,191 @@
+<template>
+  <!-- One record: a card of its fields -->
+  <CChatViewPanel v-if="card" :title="cardTitle" data-test-id="chat-view-record">
+    <template #kind>
+      <CTypeChip
+        resource="compose:record"
+        :label="page.view?.module.name || t('mcpApp.view.record')"
+      />
+    </template>
+    <template v-if="cardStatus" #aside>
+      <CPill tone="info" data-test-id="chat-view-status">{{ cardStatus }}</CPill>
+    </template>
+
+    <dl class="grid gap-x-4 gap-y-2 px-4 py-3 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+      <div v-for="f in cardFields" :key="f.name" class="min-w-0">
+        <dt class="text-caption">{{ f.label || f.name }}</dt>
+        <dd class="m-0 font-medium whitespace-normal break-words">
+          <CRecordValue :field="f" :row="card" :refs="page.refs" />
+        </dd>
+      </div>
+    </dl>
+
+    <template #footer>
+      <span>
+        {{ t('mcpApp.view.fieldsShown', { shown: cardShown, total: fields.length }) }}
+      </span>
+      <a
+        v-if="linkOf(card)"
+        :href="linkOf(card)"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="ms-auto text-primary font-medium no-underline hover:underline"
+        @click.prevent="emit('open', linkOf(card)!)"
+      >
+        {{ t('mcpApp.view.openRecord') }} ↗
+      </a>
+    </template>
+  </CChatViewPanel>
+
+  <!-- Several: a table -->
+  <CChatViewPanel v-else :title="page.view?.module.name || ''" data-test-id="chat-view-table">
+    <template #kind>
+      <CTypeChip resource="compose:module" :label="t('mcpApp.view.module')" />
+    </template>
+    <template #aside>
+      <span class="text-xs text-muted-color tabular-nums" data-test-id="chat-view-count">
+        {{ countText }}
+      </span>
+    </template>
+
+    <CResourceTable
+      :items="page.rows"
+      :fields="tableFields"
+      size="small"
+      scrollable
+      scroll-height="24rem"
+      :row-class="(row: Row) => (linkOf(row) ? 'cursor-pointer' : '')"
+      @row-click="openRow($event.data)"
+    >
+      <template v-for="col in fields" :key="col.name" #[`body-${col.name}`]="{ data }">
+        <CRecordValue :field="col" :row="data" :refs="page.refs" />
+      </template>
+    </CResourceTable>
+
+    <div
+      v-if="page.cursor && loadable"
+      class="flex flex-wrap items-center gap-3 px-4 py-2 border-t border-surface"
+    >
+      <Button
+        :label="loading ? t('mcpApp.recordLookup.loading') : t('mcpApp.recordLookup.loadMore')"
+        :loading="loading"
+        size="small"
+        severity="secondary"
+        @click="emit('loadMore')"
+      />
+      <span v-if="loadError" class="text-red-500 text-xs">{{ loadError }}</span>
+    </div>
+
+    <template #footer>
+      <span>
+        {{ t('mcpApp.view.fromRecords') }}
+        <template v-if="page.view?.module.namespace">· {{ page.view.module.namespace }}</template>
+      </span>
+      <a
+        v-if="page.view?.list"
+        :href="page.view.list"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="ms-auto text-primary font-medium no-underline hover:underline"
+        data-test-id="chat-view-open-list"
+        @click.prevent="emit('open', page.view.list)"
+      >
+        {{ listText }} ↗
+      </a>
+    </template>
+  </CChatViewPanel>
+</template>
+
+<script setup lang="ts">
+import Button from 'primevue/button'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import CPill from '../chip/CPill.vue'
+import CTypeChip from '../chip/CTypeChip.vue'
+import CResourceTable from '../resource-table/CResourceTable.vue'
+import CChatViewPanel from './CChatViewPanel.vue'
+import CRecordValue from './CRecordValue.vue'
+import { type Page, type Row, columnsOf, optionText, statusField, titleField } from './recordLookup'
+
+// What a compose_record_lookup returned: a table of the records, or a card
+// when it found exactly one. A link opens through `open`, which the caller
+// routes (a new tab in the chat, the host in an MCP Apps page).
+defineOptions({ name: 'CRecordLookupView' })
+
+const props = withDefaults(
+  defineProps<{
+    page: Page
+    // A further page can be fetched here (an MCP Apps page can; the chat cannot).
+    loadable?: boolean
+    loading?: boolean
+    loadError?: string
+  }>(),
+  { loadable: false, loading: false, loadError: '' },
+)
+
+const emit = defineEmits<{ open: [url: string]; loadMore: [] }>()
+
+const { t } = useI18n()
+
+// The most fields a card shows besides its title and status.
+const cardFieldsMax = 6
+
+const fields = computed(() => columnsOf(props.page))
+const tableFields = computed(() =>
+  fields.value.map(f => ({ key: f.name, header: f.label || f.name })),
+)
+
+const card = computed(() =>
+  props.page.rows.length === 1 && !props.page.cursor ? props.page.rows[0] : undefined,
+)
+const cardTitleField = computed(() => card.value && titleField(fields.value, card.value))
+const cardStatusField = computed(() => card.value && statusField(fields.value, card.value))
+const cardTitle = computed(() => {
+  const f = cardTitleField.value
+  const v = f && card.value ? [card.value.values[f.name]].flat()[0] : ''
+  return v || props.page.view?.module.name || ''
+})
+const cardStatus = computed(() => {
+  const f = cardStatusField.value
+  const v = f && card.value ? String([card.value.values[f.name]].flat()[0] ?? '') : ''
+  return f && v ? optionText(f, v) : ''
+})
+const cardFields = computed(() => {
+  const row = card.value
+  if (!row) return []
+  const skip = new Set([cardTitleField.value?.name, cardStatusField.value?.name])
+  return fields.value
+    .filter(f => !skip.has(f.name) && [row.values[f.name]].flat().filter(Boolean).length)
+    .slice(0, cardFieldsMax)
+})
+
+// The fields the card shows: its title's, its status's and the rest.
+const cardShown = computed(
+  () => cardFields.value.length + (cardTitleField.value ? 1 : 0) + (cardStatus.value ? 1 : 0),
+)
+
+const countText = computed(() => {
+  const n = props.page.rows.length
+  const total = props.page.total
+  return total !== undefined && total > n
+    ? t('mcpApp.view.shownOf', { shown: n, total })
+    : t('mcpApp.recordLookup.count', n)
+})
+
+// The whole module's list is what was found only when nothing narrowed it.
+const listText = computed(() => {
+  const total = props.page.total
+  if (!props.page.view?.filtered && total !== undefined)
+    return t('mcpApp.view.openAll', { count: total })
+  return t('mcpApp.view.openModule', { module: props.page.view?.module.name || '' })
+})
+
+function linkOf(row: Row) {
+  return props.page.view?.links?.[row.recordID]
+}
+
+function openRow(row: Row) {
+  const url = linkOf(row)
+  if (url) emit('open', url)
+}
+</script>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { viewDataKey } from './recordLookup'
+import { viewDataKey } from '@planetcrust/human-vue/src/components/chat-views/toolResult'
 import {
   fromLines,
   initialValues,

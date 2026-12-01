@@ -2,14 +2,18 @@
 // the chart form it picks for it.
 
 import type { ViewField } from './recordLookup'
-import { viewDataKey } from './recordLookup'
+import { type ToolResultLike as ToolResult, viewDataKey } from './toolResult'
 
 export type Metric = { key: string; field?: string }
 
 export type ReportView = {
   module: { name: string; handle?: string }
   dimension?: ViewField
+  // The date bucket wrapping the dimension: DATE, WEEK, MONTH, QUARTER, YEAR.
+  bucket?: string
   metrics: Metric[]
+  // "metrics" draws headline figures rather than a chart.
+  display?: string
 }
 
 export type Unit = { prefix?: string; suffix?: string; label?: string }
@@ -42,11 +46,6 @@ export const palette = [
   '#bc001d',
 ]
 
-type ToolResult = {
-  structuredContent?: Record<string, unknown>
-  _meta?: Record<string, unknown>
-}
-
 export function parseReport(result: ToolResult): Report {
   const data = (result.structuredContent ?? {}) as Record<string, unknown>
   return {
@@ -67,7 +66,7 @@ export function isTotal(report: Report) {
 }
 
 export function formOf(report: Report, labels: string[]): Form {
-  if (isTotal(report)) return 'total'
+  if (isTotal(report) || report.view?.display === 'metrics') return 'total'
   if (report.view?.dimension?.kind === 'DateTime') return 'line'
   const long = labels.some(l => l.length > 12)
   return long || labels.length > 8 ? 'barHorizontal' : 'bar'
@@ -104,4 +103,34 @@ export function formatValue(value: unknown, unit: Unit, locale?: string) {
     ? n.toLocaleString(locale, { maximumFractionDigits: 2 })
     : String(value)
   return `${unit.prefix ?? ''}${text}${unit.suffix ?? ''}`
+}
+
+// One headline figure: its value, and over a date bucket its change against
+// the bucket before and the series it ends.
+export type Tile = {
+  key: string
+  value: unknown
+  change?: number
+  series?: number[]
+}
+
+// The headline figures a report draws: each metric's value over the whole set,
+// or, grouped by a date bucket, the latest bucket's with its change and the
+// series. Groups that are not one date bucket give each metric's first row.
+export function tilesOf(report: Report): Tile[] {
+  const metrics = metricsOf(report)
+  const byDate = !!report.view?.bucket && report.rows.length > 1
+  if (!byDate) return metrics.map(m => ({ key: m.key, value: report.rows[0]?.[m.key] }))
+
+  const rows = [...report.rows].sort((a, b) =>
+    String(a[dimensionKey] ?? '').localeCompare(String(b[dimensionKey] ?? '')),
+  )
+  return metrics.map(m => {
+    const series = rows.map(r => Number(r[m.key]) || 0)
+    const last = series[series.length - 1]
+    const prev = series[series.length - 2]
+    const tile: Tile = { key: m.key, value: rows[rows.length - 1][m.key], series }
+    if (prev) tile.change = (last - prev) / Math.abs(prev)
+    return tile
+  })
 }

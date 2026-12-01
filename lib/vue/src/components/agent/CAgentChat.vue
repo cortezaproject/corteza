@@ -114,6 +114,7 @@
       :run="activeRun"
       :hide-thinking="!!activeAgentMeta?.hideReasoning"
       :hide-tool-usage="!!activeAgentMeta?.hideToolUsage"
+      :hide-views="!!activeAgentMeta?.hideViews"
       :disabled="!activeAgentID || !!setupNotice || !ownConversation"
       :placeholder="composerPlaceholder"
       :thinking-label="translations.thinking"

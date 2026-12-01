@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { applyRunEvent, endsInFailure, formatDuration, newRun, toChatMessages } from './chatRun'
 
+const lookupView = {
+  resource: 'ui://human/compose/record-lookup',
+  data: { module: { name: 'Deals' } },
+}
+
 describe('applyRunEvent', () => {
   it('builds steps, reasoning and the reply from the stream', () => {
     const run = newRun(0)
@@ -178,5 +183,72 @@ describe('notices', () => {
     expect(
       endsInFailure([asked, { role: 'notice', code: 'failed' }, { role: 'context', content: 'x' }]),
     ).toBe(true)
+  })
+})
+
+// TL;DR: a tool result the chat draws travels with its step, live and once
+// the conversation is saved, and a reply lists the views of its calls.
+describe('views', () => {
+  it('keeps a streamed result with its view on the step', () => {
+    const run = newRun(0)
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'compose_record_lookup' })
+    applyRunEvent(run, 'tool', {
+      phase: 'end',
+      tool: 'compose_record_lookup',
+      view: lookupView,
+      result: '{"records":[]}',
+    })
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'other' })
+    applyRunEvent(run, 'tool', {
+      phase: 'end',
+      tool: 'other',
+      view: { resource: 'ui://elsewhere/x' },
+      result: '{}',
+    })
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'compose_record_lookup' })
+    applyRunEvent(run, 'tool', {
+      phase: 'end',
+      tool: 'compose_record_lookup',
+      view: lookupView,
+      result: '{}',
+      error: 'boom',
+    })
+
+    expect(run.steps.map(s => s.view)).toEqual([
+      { ...lookupView, result: '{"records":[]}' },
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('gives a saved reply the views of its calls, in order', () => {
+    const msgs = toChatMessages([
+      { role: 'user', content: 'deals?' },
+      {
+        role: 'assistant',
+        content: '',
+        toolCalls: [
+          { name: 'compose_record_lookup', callID: 'a' },
+          { name: 'x', callID: 'b' },
+        ],
+      },
+      { role: 'tool', toolResults: [{ callID: 'a', data: '{"records":[1]}', view: lookupView }] },
+      {
+        role: 'tool',
+        toolResults: [{ callID: 'b', data: 'Error', error: 'boom', view: lookupView }],
+      },
+      { role: 'assistant', content: 'Here they are.' },
+    ])
+
+    expect(msgs[1].views).toEqual([{ ...lookupView, result: '{"records":[1]}' }])
+    expect(msgs[1].activity?.steps.map(s => s.status)).toEqual(['done', 'failed'])
+  })
+
+  it('gives a reply without drawn results no views', () => {
+    const msgs = toChatMessages([
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: 'Hello.' },
+    ])
+    expect(msgs[1].views).toBeUndefined()
   })
 })

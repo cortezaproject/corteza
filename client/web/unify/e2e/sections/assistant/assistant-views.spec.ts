@@ -1,0 +1,201 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from '../../fixtures'
+
+// The Assistant draws a reply's tool results as views — a table, a record
+// card, a chart, headline figures, the assistant's own figures — and a link
+// into @Human as a chip (contract: lib/vue/src/components/agent/agent.intent.md).
+// The conversation is served to this page only: no model runs and nothing is
+// stored.
+
+const CONV = '900000000000000101'
+const RECORD_LINK = '/compose/namespace/crm/admin/modules/1/records/2'
+
+const fields = [
+  { name: 'name', label: 'Name', kind: 'String' },
+  {
+    name: 'stage',
+    label: 'Stage',
+    kind: 'Select',
+    options: [{ value: 'neg', text: 'Negotiation' }],
+  },
+  { name: 'amount', label: 'Amount', kind: 'Number' },
+]
+const lookupData = {
+  module: { name: 'Opportunities', namespace: 'Demo CRM' },
+  fields,
+  list: '/compose/namespace/crm/admin/modules/1/records',
+}
+const record = (recordID: string, name: string) => ({
+  recordID,
+  values: [
+    { name: 'name', value: name },
+    { name: 'stage', value: 'neg' },
+    { name: 'amount', value: '84000' },
+  ],
+})
+
+const LOOKUP = 'ui://human/compose/record-lookup'
+const REPORT = 'ui://human/compose/record-report'
+const SHOW = 'ui://human/system/view'
+
+// The calls of one reply and what each returned, in order.
+const calls = [
+  {
+    name: 'compose_record_lookup',
+    data: { records: [record('1', 'Fleet renewal'), record('2', 'Clinic rollout')], total: 42 },
+    view: { resource: LOOKUP, data: lookupData },
+  },
+  {
+    name: 'compose_record_lookup',
+    data: { records: [record('1', 'Fleet renewal')] },
+    view: { resource: LOOKUP, data: lookupData },
+  },
+  {
+    name: 'compose_record_report',
+    data: {
+      rows: [
+        { dimension_0: 'neg', count: 3 },
+        { dimension_0: 'won', count: 5 },
+      ],
+    },
+    view: {
+      resource: REPORT,
+      data: { module: { name: 'Opportunities' }, dimension: fields[1], metrics: [] },
+    },
+  },
+  {
+    name: 'compose_record_report',
+    data: {
+      rows: [
+        { dimension_0: '2026-10-01', count: 10 },
+        { dimension_0: '2026-11-01', count: 12 },
+      ],
+    },
+    view: {
+      resource: REPORT,
+      data: {
+        module: { name: 'Opportunities' },
+        bucket: 'MONTH',
+        metrics: [],
+        display: 'metrics',
+      },
+    },
+  },
+  {
+    name: 'system_view_show',
+    data: { shown: 'metrics', items: 1 },
+    view: {
+      resource: SHOW,
+      data: { kind: 'metrics', metrics: [{ label: 'Projected', value: '€190k' }] },
+    },
+  },
+]
+
+const conversation = (agentID: string) => ({
+  aiConversationID: CONV,
+  agentID,
+  title: 'Open deals',
+  createdAt: '2026-12-01T10:00:00Z',
+  updatedAt: '2026-12-01T10:00:10Z',
+  messages: [
+    { role: 'user', content: 'How are my open deals?', createdAt: '2026-12-01T10:00:00Z' },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: calls.map((c, i) => ({ callID: `c${i}`, name: c.name, data: '{}' })),
+    },
+    ...calls.map((c, i) => ({
+      role: 'tool',
+      toolResults: [{ callID: `c${i}`, data: JSON.stringify(c.data), view: c.view }],
+    })),
+    {
+      role: 'assistant',
+      content: `[Fleet renewal](${RECORD_LINK}) is the largest.`,
+      createdAt: '2026-12-01T10:00:10Z',
+    },
+  ],
+})
+
+// The person's conversations: this one only, for whichever agent is asked
+// about; and the link in it named for the reader.
+const serveConversation = async (page: Page) => {
+  await page.route(/\/api\/system\/ai-conversations\/(\?.*)?$/, route => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const agentID = new URL(route.request().url()).searchParams.get('agentID') || '0'
+    return route.fulfill({ json: { response: { set: [conversation(agentID)], filter: {} } } })
+  })
+  await page.route(new RegExp(`/api/system/ai-conversations/${CONV}(\\?.*)?$`), route =>
+    route.fulfill({ json: { response: conversation('0') } }),
+  )
+  await page.route(/\/api\/system\/ai-conversations\/links(\?.*)?$/, route =>
+    route.fulfill({
+      json: {
+        response: {
+          set: [
+            {
+              url: RECORD_LINK,
+              kind: 'compose:record',
+              readable: true,
+              label: 'Fleet renewal',
+              context: 'Opportunities',
+              status: 'Negotiation',
+            },
+          ],
+        },
+      },
+    }),
+  )
+}
+
+// Every agent as one that answers in text only.
+const viewsHidden = (page: Page) =>
+  page.route(/\/api\/system\/agents\/(\?.*)?$/, async route => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const res = await route.fetch()
+    const body = await res.json()
+    for (const a of body.response.set || []) a.meta = { ...(a.meta || {}), hideViews: true }
+    await route.fulfill({ response: res, json: body })
+  })
+
+const reply = (page: Page) => page.locator('[data-test-id="assistant"] .chat-reply').last()
+
+test('a reply draws its results as views and its links as chips', async ({ page }) => {
+  await serveConversation(page)
+  await page.goto('/assistant')
+
+  const views = reply(page).locator('[data-test-id="chat-views"]')
+  await expect(views).toBeVisible({ timeout: 20000 })
+
+  // The last three: a chart, figures by month, the assistant's own figures.
+  await expect(views.locator('[data-test-id="chat-view-report"]')).toHaveCount(2)
+  await expect(views.locator('[data-test-id="chat-view-chart"] canvas')).toBeVisible()
+  await expect(views.locator('[data-test-id="metric-change"]')).toContainText('20%')
+  await expect(views.locator('[data-test-id="chat-view-assistant"]')).toBeVisible()
+  await expect(views.locator('[data-test-id="chat-view-table"]')).toHaveCount(0)
+
+  // The first two behind the button: the table and the one record's card.
+  await views.locator('[data-test-id="chat-views-more"]').click()
+  const table = views.locator('[data-test-id="chat-view-table"]')
+  await expect(table).toContainText('Clinic rollout')
+  await expect(table.locator('[data-test-id="chat-view-open-list"]')).toContainText('42')
+  await expect(views.locator('[data-test-id="chat-view-record"]')).toContainText('Fleet renewal')
+  await expect(views.locator('[data-test-id="chat-view-status"]')).toHaveText('Negotiation')
+
+  // The link in the reply is a chip with the record's status.
+  const chip = reply(page).locator('a.link-chip')
+  await expect(chip).toContainText('Fleet renewal')
+  await expect(chip.locator('[data-testid="link-chip-status"]')).toHaveText('Negotiation')
+
+  // Read again from the server, the views are still there.
+  await page.reload()
+  await expect(reply(page).locator('[data-test-id="chat-views"]')).toBeVisible({ timeout: 20000 })
+})
+
+test('an agent set not to show views answers in text only', async ({ page }) => {
+  await serveConversation(page)
+  await viewsHidden(page)
+  await page.goto('/assistant')
+
+  await expect(reply(page)).toContainText('is the largest', { timeout: 20000 })
+  await expect(page.locator('[data-test-id="chat-views"]')).toHaveCount(0)
+})

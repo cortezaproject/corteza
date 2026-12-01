@@ -1,7 +1,7 @@
 // What the record form reads out of a compose_record_draft result, and the
 // values it sends back to compose_record_create or compose_record_update.
 
-import { viewDataKey } from './recordLookup'
+import { viewDataKey } from '@planetcrust/human-vue/src/components/chat-views/toolResult'
 
 export type FormField = {
   name: string
