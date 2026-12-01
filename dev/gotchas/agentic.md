@@ -151,3 +151,7 @@ An agent's `problems` (agent read and list; the list's "Can't run" pill and the 
 ### A chat's messages are replaced wholesale after every run
 
 `refreshConversation` (`useAgentChatStore.ts`) and `CAgentChat`'s `refreshActiveConversation` swap a conversation's whole `messages` array for the stored one once a run settles, so new message objects or a changed first message do not mean another conversation was opened. `CChatMessages` tells an open from an update by `conversationKey`, the tab's `agentID:id`, which also outlives the first reply's stored ID arriving. To check where a chat lands live, measure the scroller with a playwright `page.evaluate` (`dev_ui_verify` only screenshots), in a short window (~560px): at 900px most stored replies fit, and the bottom and the newest message's start are the same place.
+
+## Watching a live run in the browser takes a poll, not a screenshot
+
+What the chat shows mid-run can last a fraction of a second (text written before a tool call streamed and was replaced within 0.2 s on Mistral), so one `dev_ui_verify` shot misses it. A `drive.mjs` check that sends a prompt and polls `[data-test-id=chat-live]` every 150 ms catches it; asking the Assistant to "tell me in one sentence what you are about to do before each tool call" makes the Mistral provider write that text on demand.
