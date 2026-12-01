@@ -239,7 +239,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 			return nil, err
 		}
 		res, err := toolkit.JSONResultWithAny(rec, extra)
-		return withRecordView(ctx, res, mod, cmpTypes.RecordSet{rec}), err
+		return withRecordView(ctx, res, mod, cmpTypes.RecordSet{rec}, false), err
 	}
 
 	// A caller holding several IDs — the group keys of a report, say — asks for
@@ -308,7 +308,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	}
 
 	result, err := toolkit.JSONResult(res)
-	return withRecordView(ctx, result, mod, set), err
+	return withRecordView(ctx, result, mod, set, query != ""), err
 }
 
 // addExpansion puts the values behind the requested reference paths into res
@@ -355,6 +355,9 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 		return nil, err
 	}
 
+	if d := toolkit.Str(args, "display"); d != "" && d != "chart" && d != "metrics" {
+		return nil, toolkit.WithCode(fmt.Errorf("display must be chart or metrics, got %q", d), toolkit.CodeInvalidArgument, "")
+	}
 	if err = reportStringArgs(args); err != nil {
 		return nil, err
 	}
@@ -421,7 +424,7 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 		if len(dims) > 0 {
 			first = dims[0]
 		}
-		result = hmcp.WithViewData(result, reportViewOf(mod, first, metrics))
+		result = hmcp.WithViewData(result, reportViewOf(mod, first, metrics, toolkit.Str(args, "display")))
 	}
 	return result, err
 }
@@ -1059,7 +1062,7 @@ func (h *recordHandler) lookupByIDs(ctx context.Context, args map[string]any, ns
 	}
 
 	out, err := toolkit.JSONResult(res)
-	return withRecordView(ctx, out, mod, set), err
+	return withRecordView(ctx, out, mod, set, true), err
 }
 
 // sortSpec is one "column DESC" ordering over report rows.

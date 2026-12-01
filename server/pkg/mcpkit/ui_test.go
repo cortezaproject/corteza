@@ -31,11 +31,22 @@ func uiTestServer(t *testing.T) *MCPServer {
 			return WithViewData(mcp.NewToolResultText(`{"records":[]}`), map[string]any{"fields": []string{"title"}}), nil
 		})
 
+	reg.RegisterTool(mcp.NewTool("private_view", InGroup(GroupUsage), WithRisk(RiskRead), WithUI("ui://test/private")),
+		"Private view", func(context.Context, mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			return WithViewData(mcp.NewToolResultText(`{"rows":[]}`), map[string]any{"title": "T"}), nil
+		})
+
 	reg.RegisterUIResource(UIResource{
-		URI:  "ui://test/view",
-		Name: "View",
-		HTML: []byte("<p>hi</p>"),
-		CSP:  UICSP{ConnectDomains: []string{"https://api.example.tld"}},
+		URI:    "ui://test/view",
+		Name:   "View",
+		HTML:   []byte("<p>hi</p>"),
+		CSP:    UICSP{ConnectDomains: []string{"https://api.example.tld"}},
+		Public: true,
+	})
+	reg.RegisterUIResource(UIResource{
+		URI:  "ui://test/private",
+		Name: "Private view",
+		HTML: []byte("<p>not yet</p>"),
 	})
 
 	return NewMCPServer(reg, "test", "0")
@@ -114,4 +125,48 @@ func TestViewDataTravelsInResultMeta(t *testing.T) {
 		res["_meta"])
 	assert.Equal(t, `{"records":[]}`, res["content"].([]any)[0].(map[string]any)["text"],
 		"view data never reaches the text the model reads")
+}
+
+func TestPrivateUIHiddenFromMCPClients(t *testing.T) {
+	m := uiTestServer(t)
+
+	for _, raw := range rpc(t, m, "tools/list", map[string]any{})["tools"].([]any) {
+		tool := raw.(map[string]any)
+		if tool["name"] != "private_view" {
+			continue
+		}
+		tm, _ := tool["_meta"].(map[string]any)
+		assert.Nil(t, tm["ui"], "a tool linked to a private page is listed without the link")
+	}
+
+	uris := []string{}
+	for _, raw := range rpc(t, m, "resources/list", map[string]any{})["resources"].([]any) {
+		uris = append(uris, raw.(map[string]any)["uri"].(string))
+	}
+	assert.Contains(t, uris, "ui://test/view")
+	assert.NotContains(t, uris, "ui://test/private")
+
+	res := rpc(t, m, "tools/call", map[string]any{"name": "private_view", "arguments": map[string]any{}})
+	assert.NotContains(t, res, "structuredContent", "a private page gets no structured copy")
+
+	assert.Equal(t, "ui://test/private", UIOf(m.reg.tools["private_view"].Tool),
+		"the registry's own tool keeps its link")
+}
+
+func TestExecuteToolWithView(t *testing.T) {
+	m := uiTestServer(t)
+	ctx := context.Background()
+
+	res, view, err := m.reg.ExecuteToolWithView(ctx, "private_view", nil)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]any{"rows": []any{}}, res)
+	assert.Equal(t, &ToolView{Resource: "ui://test/private", Data: map[string]any{"title": "T"}}, view)
+
+	_, view, err = m.reg.ExecuteToolWithView(ctx, "ui_tool", nil)
+	require.NoError(t, err)
+	assert.Equal(t, &ToolView{Resource: "ui://test/view"}, view, "no view data, still a view")
+
+	_, view, err = m.reg.ExecuteToolWithView(ctx, "plain_tool", nil)
+	require.NoError(t, err)
+	assert.Nil(t, view)
 }

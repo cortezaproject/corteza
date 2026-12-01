@@ -54,6 +54,14 @@ _ai_conversationDefs: {
 		{ name: "CallID", type: "string", json: "callID" },
 		{ name: "Data", type: "string", json: "data" },
 		{ name: "Error", type: "string", json: "error,omitempty" },
+		// The page the chat draws the result with, when the tool has one.
+		{ name: "View", type: _ai_conversationDefs.AiConversationToolView, ptr: true, json: "view,omitempty" },
+	]}
+	// A tool result's page: the UI resource it is drawn with and what that
+	// page needs beside the result.
+	AiConversationToolView: { name: "AiConversationToolView", fields: [
+		{ name: "Resource", type: "string", json: "resource" },
+		{ name: "Data", goType: "any", json: "data,omitempty" },
 	]}
 }
 

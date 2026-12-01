@@ -54,7 +54,7 @@ func TestReportViewNamesMetricsAndTheDimensionField(t *testing.T) {
 		},
 	}
 
-	v := reportViewOf(mod, "stage", "SUM(amount) AS total, AVG(quantity * price), COUNT(id)")
+	v := reportViewOf(mod, "stage", "SUM(amount) AS total, AVG(quantity * price), COUNT(id)", "")
 
 	require.NotNil(t, v.Dimension)
 	assert.Equal(t, "Stage", v.Dimension.Label)
@@ -69,14 +69,22 @@ func TestReportViewNamesMetricsAndTheDimensionField(t *testing.T) {
 func TestReportViewReadsTheFieldInsideADateBucket(t *testing.T) {
 	mod := &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{{Name: "closed", Kind: "DateTime"}}}
 
-	v := reportViewOf(mod, "DATE(closed)", "")
+	v := reportViewOf(mod, "DATE(closed)", "", "")
 
 	require.NotNil(t, v.Dimension)
 	assert.Equal(t, "DateTime", v.Dimension.Kind)
+	assert.Equal(t, "DATE", v.Bucket)
 	assert.Empty(t, v.Metrics)
+
+	v = reportViewOf(mod, "month( closed )", "", "metrics")
+	require.NotNil(t, v.Dimension, "every date bucket names its field")
+	assert.Equal(t, "MONTH", v.Bucket)
+	assert.Equal(t, "metrics", v.Display)
+
+	assert.Empty(t, reportViewOf(mod, "closed", "", "").Bucket, "a bare field is not bucketed")
 }
 
 func TestReportViewWithoutAKnownDimensionHasNone(t *testing.T) {
-	assert.Nil(t, reportViewOf(&cmpTypes.Module{}, "", "").Dimension)
-	assert.Nil(t, reportViewOf(&cmpTypes.Module{}, "missing", "").Dimension)
+	assert.Nil(t, reportViewOf(&cmpTypes.Module{}, "", "", "").Dimension)
+	assert.Nil(t, reportViewOf(&cmpTypes.Module{}, "missing", "", "").Dimension)
 }

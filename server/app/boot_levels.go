@@ -521,6 +521,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	sysAgentic.ThemeHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.SignupHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.LinkHandler(sysService.DefaultMCPRegistry)
+	sysAgentic.ViewHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.TopbarHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.AiConversationHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ChatHandler(sysService.DefaultMCPRegistry)

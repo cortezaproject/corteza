@@ -162,6 +162,10 @@ tree turn Inherit into Deny, leaving them only what a role rule explicitly
 allows. Moving a user is `member_add` on the new group. `system_role` is the
 other shape and does have `member_remove`: a user may hold any number of roles.
 
+`system_view` has no resource either: `system_view_show` draws a table,
+chart or metrics in the chat from figures the model passes in, and reads or
+writes nothing. The segment is named for what the person is shown.
+
 `system_skill` follows that rule. It maps to no REST resource either: the
 skills are markdown files embedded from `system/agentic/skills/library`, read
 by the agentic runtime and — through `system_skill_lookup` — by any MCP client.

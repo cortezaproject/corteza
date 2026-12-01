@@ -30,12 +30,17 @@ type UICSP struct {
 }
 
 // UIResource is an MCP Apps page served at a ui:// URI.
+//
+// Public serves it to MCP clients. A page that is not public is still linked
+// for callers inside @Human (ExecuteToolWithView), but an MCP client sees
+// neither the page nor the link to it.
 type UIResource struct {
 	URI         string
 	Name        string
 	Description string
 	HTML        []byte
 	CSP         UICSP
+	Public      bool
 }
 
 // WithUI links a tool to the UI resource that renders its result.
@@ -65,6 +70,12 @@ func UIOf(t mcp.Tool) string {
 // RegisterUIResource serves an MCP Apps page. The CSP travels on the read
 // contents rather than the listing, which is where hosts look for it.
 func (r *Registry) RegisterUIResource(ui UIResource) {
+	if ui.Public {
+		r.publicUI[ui.URI] = true
+	} else {
+		r.privateUI[ui.URI] = true
+	}
+
 	res := mcp.NewResource(ui.URI, ui.Name,
 		mcp.WithResourceDescription(ui.Description),
 		mcp.WithMIMEType(UIMimeType),
@@ -80,6 +91,35 @@ func (r *Registry) RegisterUIResource(ui UIResource) {
 			},
 		}, nil
 	})
+}
+
+// asPublic is t as an MCP client may see it: without its UI link when the page
+// it links to is not public. t's Meta is shared with the registry, so a tool
+// that loses its link gets a copy.
+func (r *Registry) asPublic(t mcp.Tool) mcp.Tool {
+	uri := UIOf(t)
+	if uri == "" || r.publicUI[uri] {
+		return t
+	}
+
+	fields := make(map[string]any, len(t.Meta.AdditionalFields))
+	for k, v := range t.Meta.AdditionalFields {
+		if k != MetaUI {
+			fields[k] = v
+		}
+	}
+	meta := *t.Meta
+	meta.AdditionalFields = fields
+	t.Meta = &meta
+	return t
+}
+
+// ToolView is the page a tool result is drawn with and what that page needs
+// beside the result: the UI resource the tool links to and the result's view
+// data, nil when the handler attached none.
+type ToolView struct {
+	Resource string `json:"resource"`
+	Data     any    `json:"data,omitempty"`
 }
 
 // MetaViewData is the result _meta key carrying what a UI resource renders
@@ -118,7 +158,7 @@ func (m *MCPServer) structuredForUI() server.ToolHandlerMiddleware {
 			}
 
 			t, ok := m.reg.tools[ResolveToolAlias(req.Params.Name)]
-			if !ok || UIOf(t.Tool) == "" || len(res.Content) != 1 {
+			if !ok || !m.reg.publicUI[UIOf(t.Tool)] || len(res.Content) != 1 {
 				return res, err
 			}
 

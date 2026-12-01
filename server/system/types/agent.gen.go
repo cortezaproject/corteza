@@ -47,6 +47,7 @@ type (
 		Color         string     `json:"color,omitempty"`
 		HideReasoning bool       `json:"hideReasoning,omitempty"`
 		HideToolUsage bool       `json:"hideToolUsage,omitempty"`
+		HideViews     bool       `json:"hideViews,omitempty"`
 	}
 
 	AgentOffer struct {
@@ -269,6 +270,10 @@ func (r AgentMeta) Diff(cmp *AgentMeta) []*revisions.Change {
 
 	if r.HideToolUsage != cmp.HideToolUsage {
 		out = append(out, &revisions.Change{Key: "hideToolUsage", Old: []any{cmp.HideToolUsage}, New: []any{r.HideToolUsage}})
+	}
+
+	if r.HideViews != cmp.HideViews {
+		out = append(out, &revisions.Change{Key: "hideViews", Old: []any{cmp.HideViews}, New: []any{r.HideViews}})
 	}
 
 	return out

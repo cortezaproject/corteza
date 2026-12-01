@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/weburl"
@@ -39,37 +40,46 @@ func registerUIResources(reg toolRegistrar) {
 		Name:        "Record lookup",
 		Description: "Renders the records a compose_record_lookup call returned.",
 		HTML:        uiRecordLookupHTML,
+		Public:      true,
 	})
 	reg.RegisterUIResource(hmcp.UIResource{
 		URI:         uiRecordReport,
 		Name:        "Record report",
 		Description: "Charts the groups a compose_record_report call returned.",
 		HTML:        uiRecordReportHTML,
+		Public:      true,
 	})
 	reg.RegisterUIResource(hmcp.UIResource{
 		URI:         uiRecordForm,
 		Name:        "Record form",
 		Description: "Lets the user edit and save the record a compose_record_draft call proposed.",
 		HTML:        uiRecordFormHTML,
+		Public:      true,
 	})
 }
 
 type (
 	// recordView is what the record lookup page renders beside the records:
-	// the columns and where each record opens in @Human.
+	// the columns, where each record opens in @Human, where the module's
+	// records are listed and whether a filter narrowed the lookup.
 	recordView struct {
-		Module recordViewModule  `json:"module"`
-		Fields []recordViewField `json:"fields"`
-		Links  map[string]string `json:"links,omitempty"`
+		Module   recordViewModule  `json:"module"`
+		Fields   []recordViewField `json:"fields"`
+		Links    map[string]string `json:"links,omitempty"`
+		List     string            `json:"list,omitempty"`
+		Filtered bool              `json:"filtered,omitempty"`
 	}
 
 	// reportView is what the record report page needs to label a report: the
-	// field the rows are grouped by and each metric, in the order they were
-	// asked for.
+	// field the rows are grouped by, the date bucket wrapping it, each metric in
+	// the order they were asked for, and whether to draw headline figures
+	// ("metrics") rather than a chart.
 	reportView struct {
 		Module    recordViewModule `json:"module"`
 		Dimension *recordViewField `json:"dimension,omitempty"`
+		Bucket    string           `json:"bucket,omitempty"`
 		Metrics   []reportMetric   `json:"metrics"`
+		Display   string           `json:"display,omitempty"`
 	}
 
 	// reportMetric is a metric's key in the result rows and the field it
@@ -113,6 +123,8 @@ type (
 	recordViewModule struct {
 		Name   string `json:"name"`
 		Handle string `json:"handle,omitempty"`
+		// Namespace is the name of the namespace the module is in.
+		Namespace string `json:"namespace,omitempty"`
 	}
 
 	recordViewField struct {
@@ -124,20 +136,22 @@ type (
 	}
 )
 
-// withRecordView attaches the record lookup page's data to a lookup result.
-// Without the module there are no columns to describe, so the result goes out
-// as it is.
-func withRecordView(ctx context.Context, res *mcp.CallToolResult, mod *cmpTypes.Module, set cmpTypes.RecordSet) *mcp.CallToolResult {
+// withRecordView attaches the record lookup page's data to a lookup result;
+// filtered says a filter narrowed the lookup. Without the module there are no
+// columns to describe, so the result goes out as it is.
+func withRecordView(ctx context.Context, res *mcp.CallToolResult, mod *cmpTypes.Module, set cmpTypes.RecordSet, filtered bool) *mcp.CallToolResult {
 	if res == nil || mod == nil {
 		return res
 	}
 
-	slug := ""
-	if len(set) > 0 {
-		slug = nsURLPart(ctx, mod.NamespaceID)
+	ns, _ := cmpService.DefaultNamespace.FindByID(ctx, mod.NamespaceID)
+	slug := urlPartOf(ns)
+	v := recordViewOf(mod, slug, set)
+	v.List, v.Filtered = weburl.ComposeModuleRecords(slug, mod.ID), filtered
+	if ns != nil {
+		v.Module.Namespace = ns.Name
 	}
-
-	return hmcp.WithViewData(res, recordViewOf(mod, slug, set))
+	return hmcp.WithViewData(res, v)
 }
 
 // recordViewOf describes mod's fields as columns and links each record in set
@@ -174,16 +188,18 @@ func viewFieldOf(f *cmpTypes.ModuleField) recordViewField {
 }
 
 // reportViewOf labels a report over mod grouped by dimension, which may wrap
-// its field in DATE(). A dimension naming no field of mod is left out.
-func reportViewOf(mod *cmpTypes.Module, dimension, metrics string) reportView {
+// its field in a date bucket (DATE, WEEK, MONTH, QUARTER, YEAR), drawn as
+// display. A dimension naming no field of mod is left out.
+func reportViewOf(mod *cmpTypes.Module, dimension, metrics, display string) reportView {
 	v := reportView{
 		Module:  recordViewModule{Name: mod.Name, Handle: mod.Handle},
 		Metrics: reportMetrics(metrics),
+		Display: display,
 	}
 
 	name := strings.TrimSpace(dimension)
 	if m := dateBucket.FindStringSubmatch(name); m != nil {
-		name = m[1]
+		v.Bucket, name = strings.ToUpper(m[1]), m[2]
 	}
 	if f := mod.Fields.FindByName(name); f != nil {
 		vf := viewFieldOf(f)
@@ -193,7 +209,7 @@ func reportViewOf(mod *cmpTypes.Module, dimension, metrics string) reportView {
 	return v
 }
 
-var dateBucket = regexp.MustCompile(`(?i)^DATE\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$`)
+var dateBucket = regexp.MustCompile(`(?i)^(DATE|WEEK|MONTH|QUARTER|YEAR)\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$`)
 
 // reportMetrics names each metric by its result key — its alias, or the
 // expression itself when it has none — and the field inside its aggregate.

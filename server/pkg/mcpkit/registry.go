@@ -28,8 +28,11 @@ type (
 	}
 
 	Registry struct {
-		tools        map[string]registeredTool
-		resources    map[string]registeredResource
+		tools     map[string]registeredTool
+		resources map[string]registeredResource
+		// The UI resources registered, by whether MCP clients are served them.
+		publicUI     map[string]bool
+		privateUI    map[string]bool
 		instructions []string
 		classify     Classifier
 		groupNames   map[Group]func(string) string
@@ -83,6 +86,8 @@ func NewRegistry() *Registry {
 	return &Registry{
 		tools:     make(map[string]registeredTool),
 		resources: make(map[string]registeredResource),
+		publicUI:  make(map[string]bool),
+		privateUI: make(map[string]bool),
 	}
 }
 
@@ -229,12 +234,24 @@ func (r *Registry) Select(names []string) ([]ToolDef, error) {
 	return out, nil
 }
 
-func (r *Registry) ExecuteTool(ctx context.Context, toolName string, args map[string]any) (res any, err error) {
+func (r *Registry) ExecuteTool(ctx context.Context, toolName string, args map[string]any) (any, error) {
+	res, _, err := r.execute(ctx, toolName, args)
+	return res, err
+}
+
+// ExecuteToolWithView runs a tool as ExecuteTool does and also returns the page
+// its result is drawn with: nil for a tool linked to none, or for a call that
+// failed.
+func (r *Registry) ExecuteToolWithView(ctx context.Context, toolName string, args map[string]any) (any, *ToolView, error) {
+	return r.execute(ctx, toolName, args)
+}
+
+func (r *Registry) execute(ctx context.Context, toolName string, args map[string]any) (res any, view *ToolView, err error) {
 	// A handler that panics fails its call, not the process: an agent's run
 	// may sit in a background automation, where nothing else would catch it.
 	defer func() {
 		if p := recover(); p != nil {
-			res, err = nil, fmt.Errorf("tool %s failed unexpectedly: %v", toolName, p)
+			res, view, err = nil, nil, fmt.Errorf("tool %s failed unexpectedly: %v", toolName, p)
 		}
 	}()
 
@@ -245,7 +262,7 @@ func (r *Registry) ExecuteTool(ctx context.Context, toolName string, args map[st
 
 	t, ok := r.tools[toolName]
 	if !ok {
-		return nil, fmt.Errorf("tool not found: %s", toolName)
+		return nil, nil, fmt.Errorf("tool not found: %s", toolName)
 	}
 
 	req := mcp.CallToolRequest{}
@@ -254,7 +271,14 @@ func (r *Registry) ExecuteTool(ctx context.Context, toolName string, args map[st
 
 	result, err := t.Handler(ctx, req)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+
+	if uri := UIOf(t.Tool); uri != "" && !result.IsError {
+		view = &ToolView{Resource: uri}
+		if result.Meta != nil {
+			view.Data = result.Meta.AdditionalFields[MetaViewData]
+		}
 	}
 
 	for _, c := range result.Content {
@@ -262,15 +286,15 @@ func (r *Registry) ExecuteTool(ctx context.Context, toolName string, args map[st
 		case mcp.TextContent:
 			var parsed any
 			if err := json.Unmarshal([]byte(v.Text), &parsed); err == nil {
-				return parsed, nil
+				return parsed, view, nil
 			}
-			return v.Text, nil
+			return v.Text, view, nil
 		default:
-			return nil, fmt.Errorf("tool %q returned unsupported content type %T", toolName, c)
+			return nil, nil, fmt.Errorf("tool %q returned unsupported content type %T", toolName, c)
 		}
 	}
 
-	return nil, nil
+	return nil, view, nil
 }
 
 // ToolNamesIn returns the names of every registered tool in the group whose

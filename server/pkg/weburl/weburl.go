@@ -77,6 +77,11 @@ func ComposeModuleEdit(slug string, moduleID uint64) string {
 	return composePath(slug, moduleID, "/compose/namespace/%s/admin/modules/%d/edit")
 }
 
+// ComposeModuleRecords is the module's record list as the module admin shows it.
+func ComposeModuleRecords(slug string, moduleID uint64) string {
+	return composePath(slug, moduleID, "/compose/namespace/%s/admin/modules/%d/records")
+}
+
 // ComposeChartEdit is the chart configurator.
 func ComposeChartEdit(slug string, chartID uint64) string {
 	return composePath(slug, chartID, "/compose/namespace/%s/admin/charts/%d/edit")

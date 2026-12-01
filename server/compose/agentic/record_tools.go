@@ -122,6 +122,10 @@ func (h *recordHandler) register() {
 			mcp.WithString("dimension", mcp.Description(
 				"Alias of 'dimensions', taking the same value. Pass one or the other; both is an error.")),
 			mcp.WithString("filter", mcp.Description("Filter expression narrowing which records are aggregated, e.g. \"rarity = 'Mythic'\". Same syntax as compose_record_lookup's filter, ${userID} and ${user.email} included.")),
+			mcp.WithString("display", mcp.Enum("chart", "metrics"), mcp.Description(
+				"How the person is shown the result: chart (default), or metrics — each metric as a headline "+
+					"figure. For metrics grouped by one date bucket (\"MONTH(closed_at)\"), each figure is the latest "+
+					"bucket's, with its change against the one before and a sparkline of the rest.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			recordKeywords,
 			hmcp.WithRisk(hmcp.RiskRead),

@@ -27,7 +27,15 @@ import (
 // produced no link for them.
 func nsURLPart(ctx context.Context, nsID uint64) string {
 	ns, err := cmpService.DefaultNamespace.FindByID(ctx, nsID)
-	if err != nil || ns == nil {
+	if err != nil {
+		return ""
+	}
+	return urlPartOf(ns)
+}
+
+// urlPartOf is the part of a link that names ns; "" for none.
+func urlPartOf(ns *cmpTypes.Namespace) string {
+	if ns == nil {
 		return ""
 	}
 	if ns.Slug != "" {

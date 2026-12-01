@@ -457,6 +457,9 @@ var resourceScopeExempt = map[string]bool{
 	// the caller's own access; the tool itself reads nothing.
 	"system_link_resolve": true,
 
+	// A view draws figures the model passed in; it reads and writes nothing.
+	"system_view_show": true,
+
 	// A conversation belongs to no namespace or module; the conversation
 	// service gives a caller the ones they started, and others' only with
 	// the right to read conversations.

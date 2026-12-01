@@ -20,6 +20,9 @@ _agentDefs: {
 				{name: "HideReasoning", type: "bool", json: "hideReasoning,omitempty"},
 				// The chat does not show the tools the agent calls.
 				{name: "HideToolUsage", type: "bool", json: "hideToolUsage,omitempty"},
+				// The chat draws none of the agent's results as views, and the
+				// agent is not given the tools that only draw one.
+				{name: "HideViews", type: "bool", json: "hideViews,omitempty"},
 	]}
 
 	AgentOffer: {name: "AgentOffer", fields: [

@@ -592,6 +592,7 @@ Aggregate records server-side: sums, averages, extremes and counts, optionally g
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
 | `dimension` | string |  | Alias of 'dimensions', taking the same value. Pass one or the other; both is an error. |
 | `dimensions` | string |  | Comma-separated fields ON THIS MODULE to group by, e.g. "rarity" or "region, stage" — one row per combination, keyed dimension_0, dimension_1, … in this order. Only top-level commas separate dimensions: a comma inside parentheses or a quoted literal belongs to its expression, so "region, DATE_FORMAT(created_at, '%Y-%m-01')" is two. Not a dotted path through a Record reference: "card.rarity" is not a field and the call fails. To group by something held on a referenced record, aggregate that module instead, or denormalise the field. Omit for one row covering every record. A date field is bucketed the way a chart's modifiers bucket it: DATE(field) gives "2026-01-07", WEEK(field) the week number, MONTH(field) "2026-01-01" (the first of the month), QUARTER(field) 1 to 4 and YEAR(field) "2026-01-01". WEEK and QUARTER carry no year; add YEAR(field) as a second dimension when the records span years. |
+| `display` | string |  | How the person is shown the result: chart (default), or metrics — each metric as a headline figure. For metrics grouped by one date bucket ("MONTH(closed_at)"), each figure is the latest bucket's, with its change against the one before and a sparkline of the rest. |
 | `filter` | string |  | Filter expression narrowing which records are aggregated, e.g. "rarity = 'Mythic'". Same syntax as compose_record_lookup's filter, ${userID} and ${user.email} included. |
 | `limit` | string |  | Keep only the first N groups after sorting. Every group is still aggregated; this trims the answer. |
 | `metrics` | string |  | Comma-separated aggregate expressions over numeric fields, e.g. "SUM(line_value) AS total, AVG(price) AS avg_price". Functions: SUM, AVG, MIN, MAX, COUNT. The alias after AS is the key in the result; without one the expression itself is the key. 'count' is always returned and needs no metric. |
@@ -3930,6 +3931,7 @@ Aggregate records server-side: sums, averages, extremes and counts, optionally g
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `dimension` | string |  | Alias of 'dimensions', taking the same value. Pass one or the other; both is an error. |
 | `dimensions` | string |  | Comma-separated fields ON THIS MODULE to group by, e.g. "rarity" or "region, stage" — one row per combination, keyed dimension_0, dimension_1, … in this order. Only top-level commas separate dimensions: a comma inside parentheses or a quoted literal belongs to its expression, so "region, DATE_FORMAT(created_at, '%Y-%m-01')" is two. Not a dotted path through a Record reference: "card.rarity" is not a field and the call fails. To group by something held on a referenced record, aggregate that module instead, or denormalise the field. Omit for one row covering every record. A date field is bucketed the way a chart's modifiers bucket it: DATE(field) gives "2026-01-07", WEEK(field) the week number, MONTH(field) "2026-01-01" (the first of the month), QUARTER(field) 1 to 4 and YEAR(field) "2026-01-01". WEEK and QUARTER carry no year; add YEAR(field) as a second dimension when the records span years. |
+| `display` | string |  | How the person is shown the result: chart (default), or metrics — each metric as a headline figure. For metrics grouped by one date bucket ("MONTH(closed_at)"), each figure is the latest bucket's, with its change against the one before and a sparkline of the rest. |
 | `filter` | string |  | Filter expression narrowing which records are aggregated, e.g. "rarity = 'Mythic'". Same syntax as system_project_record_lookup's filter, ${userID} and ${user.email} included. |
 | `limit` | string |  | Keep only the first N groups after sorting. Every group is still aggregated; this trims the answer. |
 | `metrics` | string |  | Comma-separated aggregate expressions over numeric fields, e.g. "SUM(line_value) AS total, AVG(price) AS avg_price". Functions: SUM, AVG, MIN, MAX, COUNT. The alias after AS is the key in the result; without one the expression itself is the key. 'count' is always returned and needs no metric. |
@@ -5644,6 +5646,23 @@ Update a user's email address, display name or handle. Omit a field to leave it 
 | `labels` | string |  | JSON array of label keys from the label catalogue, e.g. ["gdpr","high-priority"]: the labels the resource carries afterwards, replacing the ones it had. Omit to leave them as they are; [] removes them all. Only catalogue keys are accepted: system_label_lookup lists them (the global labels, and inside a project its own as well), system_label_create adds one. Bookkeeping keys the platform keeps on a resource are never changed. |
 | `name` | string |  | New display name. Empty clears it. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+
+### `system_view_show` {#system_view_show}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/usage`.
+
+Show the person a table, chart or metrics in the chat, drawn from figures you already have: rows you combined from several lookups, a comparison, a figure you worked out. The view is labelled as the assistant's figures. Records a single compose_record_lookup or compose_record_report returned are already drawn: do not show them again. 'kind' picks the view. table: 'columns' (key and label, at most 12) and 'rows' (objects keyed by the column keys, at most 200). chart: 'chartType' (bar, line or pie), 'labels' (the categories, at most 100) and 'series' (name and one number per label, at most 8 series; pie takes one). metrics: 'metrics', at most 6, each a 'label', a 'value' as it should read ("€190k", "46%") and an optional 'note' saying how it was worked out. 'title' heads the view. Returns what was shown; the person sees the view, so do not repeat its figures in your answer.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `kind` | string | Yes | table, chart or metrics. |
+| `chartType` | string |  | chart: bar (default), line or pie. |
+| `columns` | array |  | table: the columns, in order. |
+| `labels` | array |  | chart: the categories along the axis, or the slices of a pie. |
+| `metrics` | array |  | metrics: the headline figures. |
+| `rows` | array |  | table: the rows, each an object keyed by the column keys; a value is a string, number or boolean. |
+| `series` | array |  | chart: each series' name and one number per label. |
+| `title` | string |  | What the view shows, in a few words. |
 
 ## Automation
 

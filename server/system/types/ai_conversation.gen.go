@@ -77,9 +77,15 @@ type (
 	}
 
 	AiConversationToolResult struct {
-		CallID string `json:"callID"`
-		Data   string `json:"data"`
-		Error  string `json:"error,omitempty"`
+		CallID string                  `json:"callID"`
+		Data   string                  `json:"data"`
+		Error  string                  `json:"error,omitempty"`
+		View   *AiConversationToolView `json:"view,omitempty"`
+	}
+
+	AiConversationToolView struct {
+		Resource string `json:"resource"`
+		Data     any    `json:"data,omitempty"`
 	}
 )
 
@@ -394,6 +400,10 @@ func (r AiConversationToolCall) Value() (driver.Value, error) { return json.Mars
 
 func (r AiConversationToolResult) Clone() *AiConversationToolResult {
 	dup := r
+	if r.View != nil {
+		dup.View = r.View.Clone()
+	}
+
 	return &dup
 }
 
@@ -414,11 +424,44 @@ func (r AiConversationToolResult) Diff(cmp *AiConversationToolResult) []*revisio
 		out = append(out, &revisions.Change{Key: "error", Old: []any{cmp.Error}, New: []any{r.Error}})
 	}
 
+	if (r.View == nil) != (cmp.View == nil) {
+		out = append(out, &revisions.Change{Key: "view", Old: []any{cmp.View}, New: []any{r.View}})
+	} else if r.View != nil {
+		for _, c := range r.View.Diff(cmp.View) {
+			c.Key = "view." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	return out
 }
 
 func (r *AiConversationToolResult) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r AiConversationToolResult) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r AiConversationToolView) Clone() *AiConversationToolView {
+	dup := r
+	return &dup
+}
+
+func (r AiConversationToolView) Diff(cmp *AiConversationToolView) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &AiConversationToolView{}
+	}
+	if r.Resource != cmp.Resource {
+		out = append(out, &revisions.Change{Key: "resource", Old: []any{cmp.Resource}, New: []any{r.Resource}})
+	}
+
+	if !reflect.DeepEqual(r.Data, cmp.Data) {
+		out = append(out, &revisions.Change{Key: "data", Old: []any{cmp.Data}, New: []any{r.Data}})
+	}
+
+	return out
+}
+
+func (r *AiConversationToolView) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r AiConversationToolView) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (m *AiConversationMessages) Scan(src any) error          { return sql.ParseJSON(src, m) }
 func (m AiConversationMessages) Value() (driver.Value, error) { return json.Marshal(m) }

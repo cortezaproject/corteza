@@ -711,7 +711,8 @@
   "icon": "string",
   "color": "string",
   "hideReasoning": "bool",
-  "hideToolUsage": "bool"
+  "hideToolUsage": "bool",
+  "hideViews": "bool"
 },
   "behavior": {
   "systemPrompt": "string",

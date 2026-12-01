@@ -15,6 +15,7 @@ import (
 	"github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	rt "github.com/crusttech/human/server/system/agentic/runtime"
+	"github.com/crusttech/human/server/system/types"
 )
 
 // Registry is mcpkit's registry plus the one thing that cannot live there: a
@@ -110,6 +111,16 @@ func (r *Registry) GetTools(ctx context.Context, allowedTools []string) ([]rt.To
 	}
 
 	return out, nil
+}
+
+// ExecuteToolView runs a tool and returns the page its result is drawn with,
+// in the conversation's own type.
+func (r *Registry) ExecuteToolView(ctx context.Context, toolName string, args map[string]any) (any, *types.AiConversationToolView, error) {
+	res, view, err := r.ExecuteToolWithView(ctx, toolName, args)
+	if view == nil {
+		return res, nil, err
+	}
+	return res, &types.AiConversationToolView{Resource: view.Resource, Data: view.Data}, err
 }
 
 // ToolNamesIn projects mcpkit's group/risk lookup into the plain strings the

@@ -353,10 +353,15 @@ func (r *runtime) getAvailableTools(ctx context.Context, agent *types.Agent) ([]
 		return nil, errMCP(err)
 	}
 	answersChat := chatRoomOf(ctx) != 0
+	drawsViews := !answersChat && !agent.Meta.HideViews
 	for _, t := range baseTools {
-		if !answersChat || !chatAnswerWithholds[t.Name] {
-			tools = append(tools, t)
+		if answersChat && chatAnswerWithholds[t.Name] {
+			continue
 		}
+		if !drawsViews && ViewOnlyTools[t.Name] {
+			continue
+		}
+		tools = append(tools, t)
 	}
 	tools = append(tools, r.mintedTools(ctx, agent)...)
 	if kbs := r.agentKnowledgeBases(ctx, agent); len(kbs) > 0 && r.knowledgeSearch != nil {
@@ -378,6 +383,13 @@ var chatAnswerWithholds = map[string]bool{
 	"system_chat_message_create": true,
 	"system_chat_message_update": true,
 	"system_chat_message_delete": true,
+}
+
+// ViewOnlyTools only draw a view: a run whose chat draws none is not given
+// them. A Messaging conversation draws none, nor does an agent's chat with
+// HideViews.
+var ViewOnlyTools = map[string]bool{
+	"system_view_show": true,
 }
 
 func agentHasPageTools(agent *types.Agent) bool {
@@ -1097,7 +1109,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 	reportEnded := func() {
 		for ; reported < len(infos); reported++ {
 			info := infos[reported]
-			hooks.tool(ToolEvent{Phase: "end", Tool: info.Tool, Title: toolset.title(info.Tool), Error: info.Error, DurationMs: info.DurationMs, Waiting: info.Waiting})
+			hooks.tool(ToolEvent{Phase: "end", Tool: info.Tool, Title: toolset.title(info.Tool), Error: info.Error, DurationMs: info.DurationMs, Waiting: info.Waiting, View: info.View, Result: info.ViewResult})
 		}
 	}
 	defer reportEnded()
@@ -1500,11 +1512,16 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		toolCtx, finishTool := r.record().ToolCalled(ctx, agent, call.Name, r.toolRisk(call.Name))
 		var (
 			result  any
+			view    *types.AiConversationToolView
 			execErr error
 		)
-		if call.Name == knowledgeToolName && toolset.grants(knowledgeToolName) {
+		viewer, viewable := r.mcp.(ViewExecutor)
+		switch {
+		case call.Name == knowledgeToolName && toolset.grants(knowledgeToolName):
 			result, execErr = r.searchKnowledge(toolCtx, agent, executeArgs, hooks.cite)
-		} else {
+		case viewable && !agent.Meta.HideViews && chatRoomOf(ctx) == 0:
+			result, view, execErr = viewer.ExecuteToolView(toolCtx, executeToolName, executeArgs)
+		default:
 			result, execErr = r.mcp.ExecuteTool(toolCtx, executeToolName, executeArgs)
 		}
 		finishTool(execErr)
@@ -1552,6 +1569,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		if execErr == nil {
 			if annotation := annotateToolResult(result, call.Name); annotation != "" {
 				resultData = []byte(annotation + "\n" + string(resultData))
+				view = nil
 			} else if len(resultData) > toolset.resultBytes() {
 				resultData = []byte(fitToolResult(sanitized, resultData, call.Name, toolset.resultBytes(), toolset.takesLimit(call.Name)))
 			}
@@ -1581,9 +1599,18 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 					r.recordHit(ctx, hooks.enforce, m, types.RuntimeEnforcementStageToolResult, enforcementFlagged, tc)
 				}
 				toolResult.Data, info.Result = withheldResult, withheldResult
+				view = nil
 			} else if masked := r.pass(ctx, hooks.enforce, types.RuntimeEnforcementStageToolResult, toolResult.Data, hits, tc); masked != toolResult.Data {
 				toolResult.Data, info.Result = masked, masked
+				view = nil
 			}
+		}
+
+		// A view draws what the model read: a result that was masked, withheld,
+		// empty or failed has none. One cut to fit keeps its view, which draws
+		// the items that were kept.
+		if execErr == nil && view != nil {
+			toolResult.View, info.View, info.ViewResult = view, view, toolResult.Data
 		}
 
 		if execErr != nil {

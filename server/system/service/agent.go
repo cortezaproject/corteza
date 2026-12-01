@@ -201,6 +201,7 @@ func lockedUpdate(res, upd *types.Agent) types.Agent {
 	out.Meta.Offer = upd.Meta.Offer
 	out.Meta.HideReasoning = upd.Meta.HideReasoning
 	out.Meta.HideToolUsage = upd.Meta.HideToolUsage
+	out.Meta.HideViews = upd.Meta.HideViews
 	out.Status = upd.Status
 	out.Execution.Model = upd.Execution.Model
 	return out

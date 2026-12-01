@@ -71,6 +71,7 @@ func buildRegistry(t *testing.T) *hmcp.Registry {
 	sysAgentic.ThemeHandler(reg)
 	sysAgentic.SignupHandler(reg)
 	sysAgentic.LinkHandler(reg)
+	sysAgentic.ViewHandler(reg)
 	sysAgentic.TopbarHandler(reg)
 	sysAgentic.AiConversationHandler(reg)
 	sysAgentic.ChatHandler(reg)
@@ -517,7 +518,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"PermissionHandler": true,
 		"AuthClientHandler": true, "FederationHandler": true, "ApplicationHandler": true, "ThemeHandler": true,
 		"SkillHandler": true, "AgentHandler": true, "ChatbotHandler": true, "LabelHandler": true,
-		"LlmProviderHandler": true, "ScriptHandler": true, "SignupHandler": true, "LinkHandler": true, "TopbarHandler": true, "AiConversationHandler": true, "ChatHandler": true, "EmailServerHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true, "PromotionHandler": true,
+		"LlmProviderHandler": true, "ScriptHandler": true, "SignupHandler": true, "LinkHandler": true, "ViewHandler": true, "TopbarHandler": true, "AiConversationHandler": true, "ChatHandler": true, "EmailServerHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true, "PromotionHandler": true,
 		"ConnectionHandler": true, "ConfiguredConnectionHandler": true,
 	}
 	for _, line := range strings.Split(src, "\n") {

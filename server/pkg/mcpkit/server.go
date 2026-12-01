@@ -94,6 +94,9 @@ func NewMCPServer(reg *Registry, name, version string) *MCPServer {
 	}
 
 	for _, r := range reg.resources {
+		if reg.privateUI[r.Resource.URI] {
+			continue
+		}
 		m.server.AddResource(r.Resource, r.Handler)
 	}
 
@@ -131,7 +134,7 @@ func (m *MCPServer) listFilter() server.ToolFilterFunc {
 			if !scope.Permits(GroupsOf(tool), RiskOf(tool)) {
 				continue
 			}
-			tool = m.reg.forScope(tool, scope)
+			tool = m.reg.asPublic(m.reg.forScope(tool, scope))
 			if !scope.FullDocs {
 				tool = slimTool(tool)
 			}
@@ -337,8 +340,13 @@ func (m *MCPServer) toolDefsResult(hits []mcp.Tool, emptyMsg string) (*mcp.CallT
 		return mcp.NewToolResultText(emptyMsg), nil
 	}
 
+	shown := make([]mcp.Tool, 0, len(hits))
+	for _, t := range hits {
+		shown = append(shown, m.reg.asPublic(t))
+	}
+
 	out, err := json.Marshal(map[string]any{
-		"tools": hits,
+		"tools": shown,
 		"note": "Full documentation for these tools, including the parameter detail the tool " +
 			"list leaves out. They were already callable — this adds the guidance, not the tools.",
 	})

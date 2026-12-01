@@ -133,6 +133,11 @@ type (
 		DurationMs int    `json:"durationMs,omitempty"`
 		// Waiting: the call did not run; it waits on the person's approval.
 		Waiting bool `json:"waiting,omitempty"`
+		// View is the page the chat draws the call's result with, on an end
+		// event of a call that has one; Result is that result as the model
+		// read it.
+		View   *types.AiConversationToolView `json:"view,omitempty"`
+		Result string                        `json:"result,omitempty"`
 	}
 
 	// Attachment represents a file or image attached to the request.
@@ -197,6 +202,10 @@ type (
 		DurationMs int            `json:"durationMs"`
 		// Waiting: the call did not run; it waits on the person's approval.
 		Waiting bool `json:"waiting,omitempty"`
+		// View is the page the chat draws the result with and ViewResult the
+		// result it draws; see ToolEvent.
+		View       *types.AiConversationToolView `json:"-"`
+		ViewResult string                        `json:"-"`
 	}
 
 	// Usage tracks token usage.
@@ -347,6 +356,12 @@ type (
 	// take, the same check its HTTP transport makes.
 	ArgumentChecker interface {
 		CheckArguments(tool string, args map[string]any) error
+	}
+
+	// ViewExecutor is an MCPClient that also returns the page a tool's
+	// result is drawn with: nil for a tool that has none.
+	ViewExecutor interface {
+		ExecuteToolView(ctx context.Context, toolName string, args map[string]any) (any, *types.AiConversationToolView, error)
 	}
 
 	// ErrorDescriber is an MCPClient that names a failed call's kind and the
