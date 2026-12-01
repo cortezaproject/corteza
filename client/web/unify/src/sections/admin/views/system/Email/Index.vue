@@ -6,106 +6,106 @@
   <CLoadingState v-if="loading" fill />
 
   <div v-else class="flex flex-col h-full">
-    <CViewContainer width="sections" class="flex-1 min-h-0 flex flex-col gap-4">
-      <CPageHeader
-        resource="console:email"
-        :title="$t('system.email.editor.title')"
-        :description="$t('system.email.editor.description')"
-        data-test-id="email-header"
-      >
-        <template #actions>
-          <Button
-            :label="$t('system.email.editor.server.testSmtpConfigs.button')"
-            icon="pi pi-bolt"
-            severity="secondary"
-            size="small"
-            outlined
-            :loading="testing"
-            @click="handleTestSmtp"
-          />
-        </template>
-      </CPageHeader>
-
-      <CEditorSections fill>
-        <CEditorSection
-          id="server"
-          icon="pi pi-server"
-          :title="$t('system.email.editor.server.title')"
-          :description="$t('system.email.editor.server.description')"
+    <CEditorSections class="flex-1 min-h-0 w-full p-4 md:p-6">
+      <template #toolbar>
+        <CPageHeader
+          resource="console:email"
+          :title="$t('system.email.editor.title')"
+          :description="$t('system.email.editor.description')"
+          data-test-id="email-header"
         >
-          <SmtpServerFields :model-value="server" />
-        </CEditorSection>
-
-        <CEditorSection
-          id="mentions"
-          icon="pi pi-at"
-          :title="$t('system.email.editor.mentions.title')"
-          :description="$t('system.email.editor.mentions.description')"
-        >
-          <div class="flex flex-col gap-4">
-            <CInputToggleCard
-              v-model="mentionEmailsEnabled"
-              :label="$t('system.email.editor.mentions.enabled.label')"
-              :description="$t('system.email.editor.mentions.enabled.description')"
-              :hint="$t('system.email.editor.mentions.enabled.hint')"
+          <template #actions>
+            <Button
+              :label="$t('system.email.editor.server.testSmtpConfigs.button')"
+              icon="pi pi-bolt"
+              severity="secondary"
+              size="small"
+              outlined
+              :loading="testing"
+              @click="handleTestSmtp"
             />
+          </template>
+        </CPageHeader>
+      </template>
 
-            <template v-if="mentionEmailsEnabled">
-              <Divider />
+      <CEditorSection
+        id="server"
+        icon="pi pi-server"
+        :title="$t('system.email.editor.server.title')"
+        :description="$t('system.email.editor.server.description')"
+      >
+        <SmtpServerFields :model-value="server" />
+      </CEditorSection>
 
-              <CFormSection :columns="2">
-                <CFormGroup
-                  :label="$t('system.email.editor.mentions.delay.label')"
-                  :description="$t('system.email.editor.mentions.delay.description')"
-                >
-                  <InputNumber
-                    v-model="mentionEmailDelay"
-                    :min="1"
-                    :max="1440"
-                    :use-grouping="false"
-                    suffix=" min"
-                    input-id="mention-email-delay"
-                    class="w-40"
+      <CEditorSection
+        id="mentions"
+        icon="pi pi-at"
+        :title="$t('system.email.editor.mentions.title')"
+        :description="$t('system.email.editor.mentions.description')"
+      >
+        <div class="flex flex-col gap-4">
+          <CInputToggleCard
+            v-model="mentionEmailsEnabled"
+            :label="$t('system.email.editor.mentions.enabled.label')"
+            :description="$t('system.email.editor.mentions.enabled.description')"
+            :hint="$t('system.email.editor.mentions.enabled.hint')"
+          />
+
+          <template v-if="mentionEmailsEnabled">
+            <Divider />
+
+            <CFormSection :columns="2">
+              <CFormGroup
+                :label="$t('system.email.editor.mentions.delay.label')"
+                :description="$t('system.email.editor.mentions.delay.description')"
+              >
+                <InputNumber
+                  v-model="mentionEmailDelay"
+                  :min="1"
+                  :max="1440"
+                  :use-grouping="false"
+                  suffix=" min"
+                  input-id="mention-email-delay"
+                  class="w-40"
+                />
+              </CFormGroup>
+
+              <CFormGroup
+                :label="$t('system.email.editor.mentions.template.label')"
+                :description="$t('system.email.editor.mentions.template.description')"
+              >
+                <div class="flex items-center gap-2">
+                  <CInputSelect
+                    v-model="shownTemplateID"
+                    :options="templateOptions"
+                    option-label="label"
+                    option-value="value"
+                    :placeholder="$t('system.email.editor.mentions.template.builtIn')"
+                    :hide-search="false"
+                    input-id="mention-email-template"
+                    class="flex-1 min-w-0"
                   />
-                </CFormGroup>
-
-                <CFormGroup
-                  :label="$t('system.email.editor.mentions.template.label')"
-                  :description="$t('system.email.editor.mentions.template.description')"
-                >
-                  <div class="flex items-center gap-2">
-                    <CInputSelect
-                      v-model="shownTemplateID"
-                      :options="templateOptions"
-                      option-label="label"
-                      option-value="value"
-                      :placeholder="$t('system.email.editor.mentions.template.builtIn')"
-                      :hide-search="false"
-                      input-id="mention-email-template"
-                      class="flex-1 min-w-0"
-                    />
-                    <Button
-                      v-if="shownTemplateID"
-                      v-tooltip.top="$t('system.email.editor.mentions.template.open')"
-                      as="router-link"
-                      :to="{
-                        name: 'system.templates.edit',
-                        params: { templateID: shownTemplateID },
-                      }"
-                      :aria-label="$t('system.email.editor.mentions.template.open')"
-                      icon="pi pi-external-link"
-                      severity="secondary"
-                      outlined
-                      data-testid="open-mention-template"
-                    />
-                  </div>
-                </CFormGroup>
-              </CFormSection>
-            </template>
-          </div>
-        </CEditorSection>
-      </CEditorSections>
-    </CViewContainer>
+                  <Button
+                    v-if="shownTemplateID"
+                    v-tooltip.top="$t('system.email.editor.mentions.template.open')"
+                    as="router-link"
+                    :to="{
+                      name: 'system.templates.edit',
+                      params: { templateID: shownTemplateID },
+                    }"
+                    :aria-label="$t('system.email.editor.mentions.template.open')"
+                    icon="pi pi-external-link"
+                    severity="secondary"
+                    outlined
+                    data-testid="open-mention-template"
+                  />
+                </div>
+              </CFormGroup>
+            </CFormSection>
+          </template>
+        </div>
+      </CEditorSection>
+    </CEditorSections>
 
     <CEditorActions>
       <Button
@@ -129,7 +129,7 @@ import { listAll } from '@/utils/listAll'
 
 const { CInputSelect } = components
 
-const { CEditorSection, CEditorSections, CLoadingState, CPageHeader, CViewContainer } = components
+const { CEditorSection, CEditorSections, CLoadingState, CPageHeader } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

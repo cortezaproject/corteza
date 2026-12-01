@@ -6,480 +6,459 @@
   <CLoadingState v-if="loading" fill />
 
   <div v-else class="flex flex-col h-full">
-    <CViewContainer scroll width="sections">
-      <CPageHeader
-        resource="console:security"
-        :title="$t('system.settings.editor.title')"
-        :description="$t('system.settings.editor.description')"
-        data-test-id="security-header"
-      />
+    <CEditorSections class="flex-1 min-h-0 w-full p-4 md:p-6">
+      <template #toolbar>
+        <CPageHeader
+          resource="console:security"
+          :title="$t('system.settings.editor.title')"
+          :description="$t('system.settings.editor.description')"
+          data-test-id="security-header"
+        />
+      </template>
 
-      <CEditorSections>
-        <!-- Internal Authentication -->
-        <CEditorSection
-          id="internal"
-          icon="pi pi-sign-in"
-          :title="$t('system.settings.editor.auth.internal.title')"
-          :description="$t('system.settings.editor.auth.internal.description')"
-        >
-          <CFormSection :columns="2">
+      <!-- Internal Authentication -->
+      <CEditorSection
+        id="internal"
+        icon="pi pi-sign-in"
+        :title="$t('system.settings.editor.auth.internal.title')"
+        :description="$t('system.settings.editor.auth.internal.description')"
+      >
+        <CFormSection :columns="2">
+          <CInputToggleCard
+            v-model="settings['auth.internal.enabled']"
+            :label="$t('system.settings.editor.auth.internal.enabled')"
+            :description="$t('system.settings.editor.auth.internal.enabledDescription')"
+          />
+
+          <CInputToggleCard
+            v-model="settings['auth.internal.profile-avatar.enabled']"
+            :label="$t('system.settings.editor.auth.internal.profile-avatar.enabled')"
+            :description="$t('system.settings.editor.auth.internal.profile-avatar.description')"
+          />
+
+          <template v-if="settings['auth.internal.enabled']">
             <CInputToggleCard
-              v-model="settings['auth.internal.enabled']"
-              :label="$t('system.settings.editor.auth.internal.enabled')"
-              :description="$t('system.settings.editor.auth.internal.enabledDescription')"
+              v-model="settings['auth.internal.signup.enabled']"
+              :label="$t('system.settings.editor.auth.internal.signup.enabled')"
+              :description="$t('system.settings.editor.auth.internal.signup.enabledDescription')"
             />
 
             <CInputToggleCard
-              v-model="settings['auth.internal.profile-avatar.enabled']"
-              :label="$t('system.settings.editor.auth.internal.profile-avatar.enabled')"
-              :description="$t('system.settings.editor.auth.internal.profile-avatar.description')"
+              v-model="settings['auth.internal.signup.email-confirmation-required']"
+              :label="$t('system.settings.editor.auth.internal.signup.email-confirmation-required')"
+              :description="
+                $t('system.settings.editor.auth.internal.signup.emailConfirmationDescription')
+              "
             />
 
-            <template v-if="settings['auth.internal.enabled']">
-              <CInputToggleCard
-                v-model="settings['auth.internal.signup.enabled']"
-                :label="$t('system.settings.editor.auth.internal.signup.enabled')"
-                :description="$t('system.settings.editor.auth.internal.signup.enabledDescription')"
-              />
+            <CInputToggleCard
+              v-model="settings['auth.internal.password-reset.enabled']"
+              :label="$t('system.settings.editor.auth.internal.password-reset.enabled')"
+              :description="$t('system.settings.editor.auth.internal.password-reset.description')"
+            />
 
-              <CInputToggleCard
-                v-model="settings['auth.internal.signup.email-confirmation-required']"
-                :label="
-                  $t('system.settings.editor.auth.internal.signup.email-confirmation-required')
-                "
-                :description="
-                  $t('system.settings.editor.auth.internal.signup.emailConfirmationDescription')
-                "
-              />
+            <CInputToggleCard
+              v-model="settings['auth.internal.split-credentials-check']"
+              :label="
+                $t('system.settings.editor.auth.internal.signup.split-credentials-check.label')
+              "
+              :description="
+                $t(
+                  'system.settings.editor.auth.internal.signup.split-credentials-check.description',
+                )
+              "
+              :hint="$t('system.settings.editor.auth.internal.signup.split-credentials-check.hint')"
+            />
+          </template>
+        </CFormSection>
+      </CEditorSection>
 
-              <CInputToggleCard
-                v-model="settings['auth.internal.password-reset.enabled']"
-                :label="$t('system.settings.editor.auth.internal.password-reset.enabled')"
-                :description="$t('system.settings.editor.auth.internal.password-reset.description')"
-              />
+      <!-- Password Constraints -->
+      <CEditorSection
+        v-if="settings['auth.internal.enabled']"
+        id="passwordConstraints"
+        icon="pi pi-key"
+        :title="$t('system.settings.editor.auth.internal.password-constraints.title')"
+        :description="$t('system.settings.editor.auth.internal.password-constraints.description')"
+      >
+        <CNotice v-if="!passwordSecurityEnabled" tone="attention" class="mb-4">
+          {{ $t('system.settings.editor.auth.internal.password-constraints.ignored-security') }}
+        </CNotice>
 
-              <CInputToggleCard
-                v-model="settings['auth.internal.split-credentials-check']"
-                :label="
-                  $t('system.settings.editor.auth.internal.signup.split-credentials-check.label')
-                "
-                :description="
-                  $t(
-                    'system.settings.editor.auth.internal.signup.split-credentials-check.description',
-                  )
-                "
-                :hint="
-                  $t('system.settings.editor.auth.internal.signup.split-credentials-check.hint')
-                "
+        <CFormSection :columns="2">
+          <CFormGroup
+            :label="$t('system.settings.editor.auth.internal.password-constraints.min-length')"
+            :description="
+              $t('system.settings.editor.auth.internal.password-constraints.min-length-description')
+            "
+          >
+            <InputNumber
+              v-model="settings['auth.internal.password-constraints.min-length']"
+              :min="8"
+              placeholder="8"
+              class="w-full"
+            />
+          </CFormGroup>
+
+          <CFormGroup
+            :label="$t('system.settings.editor.auth.internal.password-constraints.min-num-count')"
+            :description="
+              $t(
+                'system.settings.editor.auth.internal.password-constraints.min-num-count-description',
+              )
+            "
+          >
+            <InputNumber
+              v-model="settings['auth.internal.password-constraints.min-num-count']"
+              :min="0"
+              placeholder="0"
+              class="w-full"
+            />
+          </CFormGroup>
+
+          <CFormGroup
+            :label="
+              $t('system.settings.editor.auth.internal.password-constraints.min-upper-case-length')
+            "
+            :description="
+              $t(
+                'system.settings.editor.auth.internal.password-constraints.min-upper-case-description',
+              )
+            "
+          >
+            <InputNumber
+              v-model="settings['auth.internal.password-constraints.min-upper-case']"
+              :min="0"
+              placeholder="0"
+              class="w-full"
+            />
+          </CFormGroup>
+
+          <CFormGroup
+            :label="
+              $t('system.settings.editor.auth.internal.password-constraints.min-lower-case-length')
+            "
+            :description="
+              $t(
+                'system.settings.editor.auth.internal.password-constraints.min-lower-case-description',
+              )
+            "
+          >
+            <InputNumber
+              v-model="settings['auth.internal.password-constraints.min-lower-case']"
+              :min="0"
+              placeholder="0"
+              class="w-full"
+            />
+          </CFormGroup>
+
+          <CFormGroup
+            :label="
+              $t('system.settings.editor.auth.internal.password-constraints.min-special-count')
+            "
+            :description="
+              $t(
+                'system.settings.editor.auth.internal.password-constraints.min-special-count-description',
+              )
+            "
+          >
+            <InputNumber
+              v-model="settings['auth.internal.password-constraints.min-special-count']"
+              :min="0"
+              placeholder="0"
+              class="w-full"
+            />
+          </CFormGroup>
+        </CFormSection>
+      </CEditorSection>
+
+      <!-- Multi-factor authentication -->
+      <CEditorSection
+        id="mfa"
+        icon="pi pi-shield"
+        :title="$t('system.settings.editor.auth.mfa.title')"
+        :description="$t('system.settings.editor.auth.mfa.description')"
+      >
+        <CFormSection :columns="2" class="mb-4">
+          <CInputToggleCard
+            v-model="settings['auth.multi-factor.email-otp.enabled']"
+            :label="$t('system.settings.editor.auth.mfa.emailOTP.enabled')"
+            :description="$t('system.settings.editor.auth.mfa.emailOTP.enabledDescription')"
+            @update:modelValue="onEmailOtpToggle"
+          />
+
+          <CFormGroup
+            v-if="settings['auth.multi-factor.email-otp.enabled']"
+            :label="$t('system.settings.editor.auth.mfa.emailOTP.expires.label')"
+            :description="$t('system.settings.editor.auth.mfa.emailOTP.expires.description')"
+          >
+            <InputGroup>
+              <InputNumber
+                v-model="settings['auth.multi-factor.email-otp.expires']"
+                placeholder="60"
+              />
+              <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
+            </InputGroup>
+          </CFormGroup>
+
+          <CInputToggleCard
+            v-if="settings['auth.multi-factor.email-otp.enabled']"
+            v-model="settings['auth.multi-factor.email-otp.enforced']"
+            :label="$t('system.settings.editor.auth.mfa.emailOTP.enforced')"
+            :description="$t('system.settings.editor.auth.mfa.emailOTP.enforcedDescription')"
+          />
+        </CFormSection>
+
+        <Divider />
+
+        <CFormSection :columns="2">
+          <CInputToggleCard
+            v-model="settings['auth.multi-factor.totp.enabled']"
+            :label="$t('system.settings.editor.auth.mfa.TOTP.enabled')"
+            :description="$t('system.settings.editor.auth.mfa.TOTP.enabledDescription')"
+            @update:modelValue="onTotpToggle"
+          />
+
+          <CFormGroup
+            v-if="settings['auth.multi-factor.totp.enabled']"
+            :label="$t('system.settings.editor.auth.mfa.TOTP.issuer.label')"
+            :description="$t('system.settings.editor.auth.mfa.TOTP.issuer.description')"
+          >
+            <InputText
+              v-model="settings['auth.multi-factor.totp.issuer']"
+              placeholder="@Human"
+              class="w-full"
+            />
+          </CFormGroup>
+
+          <CInputToggleCard
+            v-if="settings['auth.multi-factor.totp.enabled']"
+            v-model="settings['auth.multi-factor.totp.enforced']"
+            :label="$t('system.settings.editor.auth.mfa.TOTP.enforced')"
+            :description="$t('system.settings.editor.auth.mfa.TOTP.enforcedDescription')"
+          />
+        </CFormSection>
+      </CEditorSection>
+
+      <!-- Authentication email sender -->
+      <CEditorSection
+        id="mail"
+        icon="pi pi-envelope"
+        :title="$t('system.settings.editor.auth.mail.title')"
+        :description="$t('system.settings.editor.auth.mail.description')"
+      >
+        <CFormSection :columns="2">
+          <CFormGroup :label="$t('system.settings.editor.auth.mail.from-address')">
+            <InputText v-model="settings['auth.mail.from-address']" type="email" class="w-full" />
+          </CFormGroup>
+
+          <CFormGroup :label="$t('system.settings.editor.auth.mail.from-name')">
+            <InputText v-model="settings['auth.mail.from-name']" class="w-full" />
+          </CFormGroup>
+        </CFormSection>
+      </CEditorSection>
+
+      <!-- Invite email -->
+      <CEditorSection
+        id="inviteEmail"
+        icon="pi pi-send"
+        :title="$t('system.settings.editor.auth.internal.send-user-invite-email.title')"
+        :description="
+          $t('system.settings.editor.auth.internal.send-user-invite-email.sectionDescription')
+        "
+      >
+        <CFormSection :columns="2">
+          <CInputToggleCard
+            v-model="settings['auth.internal.send-user-invite-email.enabled']"
+            :label="$t('system.settings.editor.auth.internal.send-user-invite-email.enabled')"
+            :description="
+              $t('system.settings.editor.auth.internal.send-user-invite-email.description')
+            "
+          />
+
+          <CFormGroup
+            v-if="settings['auth.internal.send-user-invite-email.enabled']"
+            :label="$t('system.settings.editor.auth.internal.send-user-invite-email.expires.label')"
+            :description="
+              $t('system.settings.editor.auth.internal.send-user-invite-email.expires.description')
+            "
+          >
+            <InputGroup>
+              <InputNumber v-model="settings['auth.internal.send-user-invite-email.expires']" />
+              <InputGroupAddon>{{ $t('general.label.hours') }}</InputGroupAddon>
+            </InputGroup>
+          </CFormGroup>
+        </CFormSection>
+      </CEditorSection>
+
+      <!-- Auto logout -->
+      <CEditorSection
+        id="autoLogout"
+        icon="pi pi-clock"
+        :title="$t('system.settings.editor.auth.auto-logout.title')"
+        :description="$t('system.settings.editor.auth.auto-logout.description')"
+      >
+        <CFormSection :columns="2">
+          <CInputToggleCard
+            v-model="settings['auth.auto-logout.enabled']"
+            :label="$t('system.settings.editor.auth.auto-logout.enabled.label')"
+            :description="$t('system.settings.editor.auth.auto-logout.enabled.description')"
+          />
+
+          <CFormGroup
+            v-if="settings['auth.auto-logout.enabled']"
+            :label="$t('system.settings.editor.auth.auto-logout.timeout.label')"
+            :description="$t('system.settings.editor.auth.auto-logout.timeout.description')"
+          >
+            <InputGroup>
+              <InputNumber v-model="settings['auth.auto-logout.timeout']" :min="IDLE_MIN_SECONDS" />
+              <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
+            </InputGroup>
+          </CFormGroup>
+        </CFormSection>
+      </CEditorSection>
+
+      <!-- External Authentication Providers -->
+      <CEditorSection
+        id="externalProviders"
+        icon="pi pi-globe"
+        :title="$t('system.settings.editor.external.title')"
+        :description="$t('system.settings.editor.external.description')"
+      >
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <Button
+              :label="$t('system.settings.editor.external.oidc.add')"
+              icon="pi pi-plus"
+              severity="primary"
+              @click="newOIDC"
+            />
+            <CInputToggleCard
+              v-model="external.enabled"
+              :label="$t('system.settings.editor.external.enabled')"
+              :description="$t('system.settings.editor.external.enabledDescription')"
+            />
+          </div>
+
+          <CResourceTable
+            v-if="external.enabled"
+            :items="providerItems"
+            :fields="providerFields"
+            primary-key="tag"
+          >
+            <template #body-enabled="{ data }">
+              <ToggleSwitch
+                :key="`${data.tag || ''}:${data.provider}:${tickRedirects}`"
+                :model-value="data.enabled"
+                :aria-label="$t('general.enabled')"
+                :data-test-id="`provider-enabled-${data.provider || data.tag}`"
+                @update:model-value="data.enable($event)"
               />
             </template>
-          </CFormSection>
-        </CEditorSection>
 
-        <!-- Password Constraints -->
-        <CEditorSection
-          v-if="settings['auth.internal.enabled']"
-          id="passwordConstraints"
-          icon="pi pi-key"
-          :title="$t('system.settings.editor.auth.internal.password-constraints.title')"
-          :description="$t('system.settings.editor.auth.internal.password-constraints.description')"
-        >
-          <CNotice v-if="!passwordSecurityEnabled" tone="attention" class="mb-4">
-            {{ $t('system.settings.editor.auth.internal.password-constraints.ignored-security') }}
-          </CNotice>
+            <template #body-provider="{ data }">
+              <span :class="{ 'line-through opacity-40': data.deleted }">
+                {{ data.label || data.provider || data.tag }}
+              </span>
+            </template>
 
-          <CFormSection :columns="2">
-            <CFormGroup
-              :label="$t('system.settings.editor.auth.internal.password-constraints.min-length')"
-              :description="
-                $t(
-                  'system.settings.editor.auth.internal.password-constraints.min-length-description',
-                )
-              "
-            >
-              <InputNumber
-                v-model="settings['auth.internal.password-constraints.min-length']"
-                :min="8"
-                placeholder="8"
-                class="w-full"
-              />
-            </CFormGroup>
-
-            <CFormGroup
-              :label="$t('system.settings.editor.auth.internal.password-constraints.min-num-count')"
-              :description="
-                $t(
-                  'system.settings.editor.auth.internal.password-constraints.min-num-count-description',
-                )
-              "
-            >
-              <InputNumber
-                v-model="settings['auth.internal.password-constraints.min-num-count']"
-                :min="0"
-                placeholder="0"
-                class="w-full"
-              />
-            </CFormGroup>
-
-            <CFormGroup
-              :label="
-                $t(
-                  'system.settings.editor.auth.internal.password-constraints.min-upper-case-length',
-                )
-              "
-              :description="
-                $t(
-                  'system.settings.editor.auth.internal.password-constraints.min-upper-case-description',
-                )
-              "
-            >
-              <InputNumber
-                v-model="settings['auth.internal.password-constraints.min-upper-case']"
-                :min="0"
-                placeholder="0"
-                class="w-full"
-              />
-            </CFormGroup>
-
-            <CFormGroup
-              :label="
-                $t(
-                  'system.settings.editor.auth.internal.password-constraints.min-lower-case-length',
-                )
-              "
-              :description="
-                $t(
-                  'system.settings.editor.auth.internal.password-constraints.min-lower-case-description',
-                )
-              "
-            >
-              <InputNumber
-                v-model="settings['auth.internal.password-constraints.min-lower-case']"
-                :min="0"
-                placeholder="0"
-                class="w-full"
-              />
-            </CFormGroup>
-
-            <CFormGroup
-              :label="
-                $t('system.settings.editor.auth.internal.password-constraints.min-special-count')
-              "
-              :description="
-                $t(
-                  'system.settings.editor.auth.internal.password-constraints.min-special-count-description',
-                )
-              "
-            >
-              <InputNumber
-                v-model="settings['auth.internal.password-constraints.min-special-count']"
-                :min="0"
-                placeholder="0"
-                class="w-full"
-              />
-            </CFormGroup>
-          </CFormSection>
-        </CEditorSection>
-
-        <!-- Multi-factor authentication -->
-        <CEditorSection
-          id="mfa"
-          icon="pi pi-shield"
-          :title="$t('system.settings.editor.auth.mfa.title')"
-          :description="$t('system.settings.editor.auth.mfa.description')"
-        >
-          <CFormSection :columns="2" class="mb-4">
-            <CInputToggleCard
-              v-model="settings['auth.multi-factor.email-otp.enabled']"
-              :label="$t('system.settings.editor.auth.mfa.emailOTP.enabled')"
-              :description="$t('system.settings.editor.auth.mfa.emailOTP.enabledDescription')"
-              @update:modelValue="onEmailOtpToggle"
-            />
-
-            <CFormGroup
-              v-if="settings['auth.multi-factor.email-otp.enabled']"
-              :label="$t('system.settings.editor.auth.mfa.emailOTP.expires.label')"
-              :description="$t('system.settings.editor.auth.mfa.emailOTP.expires.description')"
-            >
-              <InputGroup>
-                <InputNumber
-                  v-model="settings['auth.multi-factor.email-otp.expires']"
-                  placeholder="60"
-                />
-                <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
-              </InputGroup>
-            </CFormGroup>
-
-            <CInputToggleCard
-              v-if="settings['auth.multi-factor.email-otp.enabled']"
-              v-model="settings['auth.multi-factor.email-otp.enforced']"
-              :label="$t('system.settings.editor.auth.mfa.emailOTP.enforced')"
-              :description="$t('system.settings.editor.auth.mfa.emailOTP.enforcedDescription')"
-            />
-          </CFormSection>
-
-          <Divider />
-
-          <CFormSection :columns="2">
-            <CInputToggleCard
-              v-model="settings['auth.multi-factor.totp.enabled']"
-              :label="$t('system.settings.editor.auth.mfa.TOTP.enabled')"
-              :description="$t('system.settings.editor.auth.mfa.TOTP.enabledDescription')"
-              @update:modelValue="onTotpToggle"
-            />
-
-            <CFormGroup
-              v-if="settings['auth.multi-factor.totp.enabled']"
-              :label="$t('system.settings.editor.auth.mfa.TOTP.issuer.label')"
-              :description="$t('system.settings.editor.auth.mfa.TOTP.issuer.description')"
-            >
-              <InputText
-                v-model="settings['auth.multi-factor.totp.issuer']"
-                placeholder="@Human"
-                class="w-full"
-              />
-            </CFormGroup>
-
-            <CInputToggleCard
-              v-if="settings['auth.multi-factor.totp.enabled']"
-              v-model="settings['auth.multi-factor.totp.enforced']"
-              :label="$t('system.settings.editor.auth.mfa.TOTP.enforced')"
-              :description="$t('system.settings.editor.auth.mfa.TOTP.enforcedDescription')"
-            />
-          </CFormSection>
-        </CEditorSection>
-
-        <!-- Authentication email sender -->
-        <CEditorSection
-          id="mail"
-          icon="pi pi-envelope"
-          :title="$t('system.settings.editor.auth.mail.title')"
-          :description="$t('system.settings.editor.auth.mail.description')"
-        >
-          <CFormSection :columns="2">
-            <CFormGroup :label="$t('system.settings.editor.auth.mail.from-address')">
-              <InputText v-model="settings['auth.mail.from-address']" type="email" class="w-full" />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('system.settings.editor.auth.mail.from-name')">
-              <InputText v-model="settings['auth.mail.from-name']" class="w-full" />
-            </CFormGroup>
-          </CFormSection>
-        </CEditorSection>
-
-        <!-- Invite email -->
-        <CEditorSection
-          id="inviteEmail"
-          icon="pi pi-send"
-          :title="$t('system.settings.editor.auth.internal.send-user-invite-email.title')"
-          :description="
-            $t('system.settings.editor.auth.internal.send-user-invite-email.sectionDescription')
-          "
-        >
-          <CFormSection :columns="2">
-            <CInputToggleCard
-              v-model="settings['auth.internal.send-user-invite-email.enabled']"
-              :label="$t('system.settings.editor.auth.internal.send-user-invite-email.enabled')"
-              :description="
-                $t('system.settings.editor.auth.internal.send-user-invite-email.description')
-              "
-            />
-
-            <CFormGroup
-              v-if="settings['auth.internal.send-user-invite-email.enabled']"
-              :label="
-                $t('system.settings.editor.auth.internal.send-user-invite-email.expires.label')
-              "
-              :description="
-                $t(
-                  'system.settings.editor.auth.internal.send-user-invite-email.expires.description',
-                )
-              "
-            >
-              <InputGroup>
-                <InputNumber v-model="settings['auth.internal.send-user-invite-email.expires']" />
-                <InputGroupAddon>{{ $t('general.label.hours') }}</InputGroupAddon>
-              </InputGroup>
-            </CFormGroup>
-          </CFormSection>
-        </CEditorSection>
-
-        <!-- Auto logout -->
-        <CEditorSection
-          id="autoLogout"
-          icon="pi pi-clock"
-          :title="$t('system.settings.editor.auth.auto-logout.title')"
-          :description="$t('system.settings.editor.auth.auto-logout.description')"
-        >
-          <CFormSection :columns="2">
-            <CInputToggleCard
-              v-model="settings['auth.auto-logout.enabled']"
-              :label="$t('system.settings.editor.auth.auto-logout.enabled.label')"
-              :description="$t('system.settings.editor.auth.auto-logout.enabled.description')"
-            />
-
-            <CFormGroup
-              v-if="settings['auth.auto-logout.enabled']"
-              :label="$t('system.settings.editor.auth.auto-logout.timeout.label')"
-              :description="$t('system.settings.editor.auth.auto-logout.timeout.description')"
-            >
-              <InputGroup>
-                <InputNumber
-                  v-model="settings['auth.auto-logout.timeout']"
-                  :min="IDLE_MIN_SECONDS"
-                />
-                <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
-              </InputGroup>
-            </CFormGroup>
-          </CFormSection>
-        </CEditorSection>
-
-        <!-- External Authentication Providers -->
-        <CEditorSection
-          id="externalProviders"
-          icon="pi pi-globe"
-          :title="$t('system.settings.editor.external.title')"
-          :description="$t('system.settings.editor.external.description')"
-        >
-          <div class="flex flex-col gap-4">
-            <div class="flex items-center justify-between flex-wrap gap-2">
-              <Button
-                :label="$t('system.settings.editor.external.oidc.add')"
-                icon="pi pi-plus"
-                severity="primary"
-                @click="newOIDC"
-              />
-              <CInputToggleCard
-                v-model="external.enabled"
-                :label="$t('system.settings.editor.external.enabled')"
-                :description="$t('system.settings.editor.external.enabledDescription')"
-              />
-            </div>
-
-            <CResourceTable
-              v-if="external.enabled"
-              :items="providerItems"
-              :fields="providerFields"
-              primary-key="tag"
-            >
-              <template #body-enabled="{ data }">
-                <ToggleSwitch
-                  :key="`${data.tag || ''}:${data.provider}:${tickRedirects}`"
-                  :model-value="data.enabled"
-                  :aria-label="$t('general.enabled')"
-                  :data-test-id="`provider-enabled-${data.provider || data.tag}`"
-                  @update:model-value="data.enable($event)"
-                />
-              </template>
-
-              <template #body-provider="{ data }">
+            <template #body-info="{ data }">
+              <div class="flex flex-wrap items-center gap-2">
                 <span :class="{ 'line-through opacity-40': data.deleted }">
-                  {{ data.label || data.provider || data.tag }}
+                  {{ data.info }}
                 </span>
-              </template>
+                <CPill
+                  v-if="data.notConfigured && !data.deleted"
+                  v-tooltip.top="$t('system.settings.editor.external.notConfiguredHint')"
+                  tone="amber"
+                  data-test-id="provider-not-configured"
+                >
+                  {{ $t('system.settings.editor.external.notConfigured') }}
+                </CPill>
+              </div>
+            </template>
 
-              <template #body-info="{ data }">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span :class="{ 'line-through opacity-40': data.deleted }">
-                    {{ data.info }}
-                  </span>
-                  <CPill
-                    v-if="data.notConfigured && !data.deleted"
-                    v-tooltip.top="$t('system.settings.editor.external.notConfiguredHint')"
-                    tone="amber"
-                    data-test-id="provider-not-configured"
-                  >
-                    {{ $t('system.settings.editor.external.notConfigured') }}
-                  </CPill>
-                </div>
-              </template>
+            <template #body-configure="{ data }">
+              <div class="flex items-center justify-end gap-1">
+                <Button
+                  :label="$t('system.settings.editor.external.configure')"
+                  :disabled="data.deleted"
+                  severity="secondary"
+                  size="small"
+                  outlined
+                  :data-test-id="`provider-configure-${data.provider || data.tag}`"
+                  @click="openEditor(data.editor)"
+                />
+                <Button
+                  v-if="data.canDelete && !data.deleted"
+                  v-tooltip.top="$t('general.label.delete')"
+                  icon="pi pi-trash"
+                  :aria-label="$t('general.label.delete')"
+                  severity="danger"
+                  size="small"
+                  text
+                  @click="data.toggleDelete()"
+                />
+                <Button
+                  v-if="data.canDelete && data.deleted"
+                  v-tooltip.top="$t('general.label.restore')"
+                  icon="pi pi-replay"
+                  :aria-label="$t('general.label.restore')"
+                  severity="warn"
+                  size="small"
+                  text
+                  @click="data.toggleDelete()"
+                />
+              </div>
+            </template>
+          </CResourceTable>
+        </div>
+      </CEditorSection>
 
-              <template #body-configure="{ data }">
-                <div class="flex items-center justify-end gap-1">
-                  <Button
-                    :label="$t('system.settings.editor.external.configure')"
-                    :disabled="data.deleted"
-                    severity="secondary"
-                    size="small"
-                    outlined
-                    :data-test-id="`provider-configure-${data.provider || data.tag}`"
-                    @click="openEditor(data.editor)"
-                  />
-                  <Button
-                    v-if="data.canDelete && !data.deleted"
-                    v-tooltip.top="$t('general.label.delete')"
-                    icon="pi pi-trash"
-                    :aria-label="$t('general.label.delete')"
-                    severity="danger"
-                    size="small"
-                    text
-                    @click="data.toggleDelete()"
-                  />
-                  <Button
-                    v-if="data.canDelete && data.deleted"
-                    v-tooltip.top="$t('general.label.restore')"
-                    icon="pi pi-replay"
-                    :aria-label="$t('general.label.restore')"
-                    severity="warn"
-                    size="small"
-                    text
-                    @click="data.toggleDelete()"
-                  />
-                </div>
-              </template>
-            </CResourceTable>
-          </div>
-        </CEditorSection>
-
-        <!-- Encryption the server cannot see, declared for every project -->
-        <CEditorSection
-          id="encryption"
-          icon="pi pi-lock"
-          :title="$t('system.settings.editor.encryption.title')"
-          :description="$t('system.settings.editor.encryption.description')"
-        >
-          <CFormSection :columns="2">
-            <CFormGroup
-              v-for="d in ENCRYPTION"
-              :key="d.key"
-              :label="$t(`system.settings.editor.encryption.${d.label}.label`)"
-            >
-              <InputText
-                v-model="settings[`encryption.${d.key}`]"
-                :placeholder="$t(`system.settings.editor.encryption.${d.label}.placeholder`)"
-                class="w-full"
-                :data-test-id="`settings-encryption-${d.key}`"
-              />
-            </CFormGroup>
-          </CFormSection>
-        </CEditorSection>
-      </CEditorSections>
-      <!-- Provider editor dialog -->
-      <CDialog v-model:visible="modal.open" :title="modal.title" size="lg">
-        <component
-          :is="modal.component"
-          v-if="modal.component && modal.data"
-          v-model="modal.data"
-        />
-        <template #footer>
-          <div class="flex justify-end gap-2">
-            <Button
-              :label="$t('general.label.cancel')"
-              severity="secondary"
-              text
-              size="small"
-              @click="modal.open = false"
+      <!-- Encryption the server cannot see, declared for every project -->
+      <CEditorSection
+        id="encryption"
+        icon="pi pi-lock"
+        :title="$t('system.settings.editor.encryption.title')"
+        :description="$t('system.settings.editor.encryption.description')"
+      >
+        <CFormSection :columns="2">
+          <CFormGroup
+            v-for="d in ENCRYPTION"
+            :key="d.key"
+            :label="$t(`system.settings.editor.encryption.${d.label}.label`)"
+          >
+            <InputText
+              v-model="settings[`encryption.${d.key}`]"
+              :placeholder="$t(`system.settings.editor.encryption.${d.label}.placeholder`)"
+              class="w-full"
+              :data-test-id="`settings-encryption-${d.key}`"
             />
-            <Button
-              :label="$t('general.label.save')"
-              :disabled="modalIncomplete"
-              size="small"
-              @click="applyModal"
-            />
-          </div>
-        </template>
-      </CDialog>
-    </CViewContainer>
+          </CFormGroup>
+        </CFormSection>
+      </CEditorSection>
+    </CEditorSections>
+    <!-- Provider editor dialog -->
+    <CDialog v-model:visible="modal.open" :title="modal.title" size="lg">
+      <component :is="modal.component" v-if="modal.component && modal.data" v-model="modal.data" />
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <Button
+            :label="$t('general.label.cancel')"
+            severity="secondary"
+            text
+            size="small"
+            @click="modal.open = false"
+          />
+          <Button
+            :label="$t('general.label.save')"
+            :disabled="modalIncomplete"
+            size="small"
+            @click="applyModal"
+          />
+        </div>
+      </template>
+    </CDialog>
 
     <CEditorActions>
       <Button
@@ -510,7 +489,6 @@ const {
   CNotice,
   CPill,
   CResourceTable,
-  CViewContainer,
 } = components
 
 const { t } = useI18n()

@@ -57,7 +57,7 @@
       "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/admin/admin-nav.spec.ts": {
-      "h": "7ffa71aa7a90",
+      "h": "54a6563b20f6",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-12-01"
     },
@@ -992,9 +992,9 @@
       "t": "2026-10-20"
     },
     "client/web/unify/src/sections/admin/views/compose/Settings/Index.vue": {
-      "h": "fd33f7b94a63",
+      "h": "db3de6ed4f64",
       "doc": "client/web/unify/src/sections/admin/views/compose/Settings/Index.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-12-01"
     },
     "client/web/unify/src/sections/admin/views/Dashboard.vue": {
       "h": "8d496197dca9",
@@ -1097,9 +1097,9 @@
       "t": "2026-11-23"
     },
     "client/web/unify/src/sections/admin/views/system/Assistant/Index.vue": {
-      "h": "59d99f93f721",
+      "h": "c6bd11a3716c",
       "doc": "client/web/unify/src/sections/admin/views/system/Assistant/Index.intent.md",
-      "t": "2026-11-26"
+      "t": "2026-12-01"
     },
     "client/web/unify/src/sections/admin/views/system/AuthClient/Editor.vue": {
       "h": "25c29643d32b",
@@ -1227,9 +1227,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/admin/views/system/Email/Index.vue": {
-      "h": "1ff584bbe350",
+      "h": "8ba8657f11b6",
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Index.intent.md",
-      "t": "2026-11-27"
+      "t": "2026-12-01"
     },
     "client/web/unify/src/sections/admin/views/system/Email/smtp.js": {
       "h": "45b8291584fb",
@@ -1332,7 +1332,7 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/system/Settings/Index.vue": {
-      "h": "a8ae7c827022",
+      "h": "e8bb93d0d984",
       "doc": "client/web/unify/src/sections/admin/views/system/Settings/Index.intent.md",
       "t": "2026-12-01"
     },
@@ -1372,7 +1372,7 @@
       "t": "2026-12-01"
     },
     "client/web/unify/src/sections/admin/views/ui/Appearance/Index.vue": {
-      "h": "fa1b1eb85135",
+      "h": "1799cb4b1778",
       "doc": "client/web/unify/src/sections/admin/views/ui/ui.intent.md",
       "t": "2026-12-01"
     },

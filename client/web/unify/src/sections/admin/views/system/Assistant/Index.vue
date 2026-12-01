@@ -16,85 +16,85 @@
   </CViewContainer>
 
   <div v-else-if="held" class="flex flex-col h-full" data-testid="admin-assistant">
-    <CViewContainer width="sections" class="flex-1 min-h-0 flex flex-col gap-4">
-      <CPageHeader
-        resource="system:ai-conversation"
-        :title="$t('system.assistant.editor.title')"
-        :description="$t('system.assistant.editor.description')"
-        data-test-id="assistant-header"
-      />
+    <CEditorSections class="flex-1 min-h-0 w-full p-4 md:p-6">
+      <template #toolbar>
+        <CPageHeader
+          resource="system:ai-conversation"
+          :title="$t('system.assistant.editor.title')"
+          :description="$t('system.assistant.editor.description')"
+          data-test-id="assistant-header"
+        />
+      </template>
 
-      <CEditorSections fill>
-        <CEditorSection
-          id="assistant"
-          resource="corteza::system:ai-conversation"
-          :title="$t('system.assistant.editor.assistant.title')"
-          :description="$t('system.assistant.editor.assistant.description')"
-        >
-          <div class="flex flex-col gap-3">
-            <CInputToggleCard
-              v-model="draft.enabled"
-              :label="$t('system.assistant.editor.assistant.enabled.label')"
-              :description="$t('system.assistant.editor.assistant.enabled.description')"
-              data-testid="admin-assistant-enabled"
-            />
-            <p class="m-0 text-sm text-muted-color" data-testid="admin-assistant-access">
-              {{ $t('system.assistant.editor.assistant.access') }}
-              <router-link
-                v-if="assistantApp"
-                :to="{
-                  name: 'system.applications.edit',
-                  params: { applicationID: assistantApp.applicationID },
-                }"
-                class="text-primary"
-                data-testid="admin-assistant-access-link"
-              >
-                {{ $t('system.assistant.editor.assistant.accessLink') }}
-              </router-link>
-            </p>
-          </div>
-        </CEditorSection>
+      <CEditorSection
+        id="assistant"
+        resource="corteza::system:ai-conversation"
+        :title="$t('system.assistant.editor.assistant.title')"
+        :description="$t('system.assistant.editor.assistant.description')"
+      >
+        <div class="flex flex-col gap-3">
+          <CInputToggleCard
+            v-model="draft.enabled"
+            :label="$t('system.assistant.editor.assistant.enabled.label')"
+            :description="$t('system.assistant.editor.assistant.enabled.description')"
+            data-testid="admin-assistant-enabled"
+          />
+          <p class="m-0 text-sm text-muted-color" data-testid="admin-assistant-access">
+            {{ $t('system.assistant.editor.assistant.access') }}
+            <router-link
+              v-if="assistantApp"
+              :to="{
+                name: 'system.applications.edit',
+                params: { applicationID: assistantApp.applicationID },
+              }"
+              class="text-primary"
+              data-testid="admin-assistant-access-link"
+            >
+              {{ $t('system.assistant.editor.assistant.accessLink') }}
+            </router-link>
+          </p>
+        </div>
+      </CEditorSection>
 
-        <CEditorSection
-          v-for="place in PLACES"
-          :id="place.key"
-          :key="place.key"
-          :icon="place.icon"
-          :title="$t(`system.assistant.editor.${place.key}.title`)"
-          :description="$t(`system.assistant.editor.${place.key}.description`)"
-        >
-          <div :data-testid="`admin-assistant-${place.key}`">
-            <CFormSection :columns="2">
-              <CFormGroup
-                :label="$t('system.assistant.editor.agent.label')"
-                :description="$t(`system.assistant.editor.agent.${place.key}Description`)"
+      <CEditorSection
+        v-for="place in PLACES"
+        :id="place.key"
+        :key="place.key"
+        :icon="place.icon"
+        :title="$t(`system.assistant.editor.${place.key}.title`)"
+        :description="$t(`system.assistant.editor.${place.key}.description`)"
+      >
+        <div :data-testid="`admin-assistant-${place.key}`">
+          <CFormSection :columns="2">
+            <CFormGroup
+              :label="$t('system.assistant.editor.agent.label')"
+              :description="$t(`system.assistant.editor.agent.${place.key}Description`)"
+              :input-id="`admin-assistant-${place.key}-agent`"
+            >
+              <CInputSelect
+                :model-value="draft[place.key].agentID || SHIPPED"
                 :input-id="`admin-assistant-${place.key}-agent`"
-              >
-                <CInputSelect
-                  :model-value="draft[place.key].agentID || SHIPPED"
-                  :input-id="`admin-assistant-${place.key}-agent`"
-                  :options="agentOptions(place)"
-                  option-label="label"
-                  option-value="value"
-                  :disabled="!draft.enabled"
-                  :data-testid="`admin-assistant-${place.key}-agent`"
-                  @update:model-value="v => (draft[place.key].agentID = v === SHIPPED ? '' : v)"
-                />
-              </CFormGroup>
-              <CInputToggleCard
-                v-if="place.pick"
-                :model-value="!draft[place.key].pickDisabled"
-                :label="$t(`system.assistant.editor.${place.key}.pick.label`)"
-                :description="$t(`system.assistant.editor.${place.key}.pick.description`)"
+                :options="agentOptions(place)"
+                option-label="label"
+                option-value="value"
                 :disabled="!draft.enabled"
-                :data-testid="`admin-assistant-${place.key}-pick`"
-                @update:model-value="v => (draft[place.key].pickDisabled = !v)"
+                :data-testid="`admin-assistant-${place.key}-agent`"
+                @update:model-value="v => (draft[place.key].agentID = v === SHIPPED ? '' : v)"
               />
-            </CFormSection>
-          </div>
-        </CEditorSection>
-      </CEditorSections>
-    </CViewContainer>
+            </CFormGroup>
+            <CInputToggleCard
+              v-if="place.pick"
+              :model-value="!draft[place.key].pickDisabled"
+              :label="$t(`system.assistant.editor.${place.key}.pick.label`)"
+              :description="$t(`system.assistant.editor.${place.key}.pick.description`)"
+              :disabled="!draft.enabled"
+              :data-testid="`admin-assistant-${place.key}-pick`"
+              @update:model-value="v => (draft[place.key].pickDisabled = !v)"
+            />
+          </CFormSection>
+        </div>
+      </CEditorSection>
+    </CEditorSections>
 
     <CEditorActions>
       <Button

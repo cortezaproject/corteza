@@ -348,3 +348,33 @@ test('the sign-in background image uploads and clears from Appearance', async ({
     await api.system('settingsUpdate', { values: [{ name: KEY, value: before }] })
   }
 })
+
+test('a settings page header keeps the width of its cards, the rail level with it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2400, height: 900 })
+  const pages = [
+    ['/admin/system/settings', 'security-header'],
+    ['/admin/system/email', 'email-header'],
+    ['/admin/system/assistant', 'assistant-header'],
+    ['/admin/compose/settings', 'records-files-header'],
+    ['/admin/ui/appearance', 'appearance-header'],
+  ]
+  for (const [path, header] of pages) {
+    await page.goto(path)
+    const head = byTestId(page, header)
+    const card = page.locator('[data-editor-section]').first()
+    const rail = page.locator('[data-editor-sections] nav').first()
+    await expect(card).toBeVisible({ timeout: 30000 })
+    // The drawer slides in on load, so the boxes are compared once they settle.
+    const edges = async () => {
+      const [h, c, r] = [
+        await head.boundingBox(),
+        await card.boundingBox(),
+        await rail.boundingBox(),
+      ]
+      return [h!.x - c!.x, h!.width - c!.width, h!.y - r!.y].map(Math.round)
+    }
+    await expect.poll(edges, { message: path, timeout: 5000 }).toEqual([0, 0, 0])
+  }
+})

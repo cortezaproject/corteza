@@ -4,21 +4,21 @@
   </Teleport>
 
   <div class="flex flex-col h-full">
-    <CViewContainer scroll width="sections" gap="5">
-      <CPageHeader
-        resource="console:theming"
-        :title="$t('ui.settings.editor.appearance.title')"
-        :description="$t('ui.settings.editor.appearance.description')"
-        data-test-id="appearance-header"
-      />
+    <CEditorSections class="flex-1 min-h-0 w-full p-4 md:p-6">
+      <template #toolbar>
+        <CPageHeader
+          resource="console:theming"
+          :title="$t('ui.settings.editor.appearance.title')"
+          :description="$t('ui.settings.editor.appearance.description')"
+          data-test-id="appearance-header"
+        />
+      </template>
 
-      <CEditorSections>
-        <ThemeSection ref="theme" />
-        <SignInSection ref="signIn" />
-        <TopBarSection ref="topBar" />
-        <MapSearchSection ref="mapSearch" />
-      </CEditorSections>
-    </CViewContainer>
+      <ThemeSection ref="theme" />
+      <SignInSection ref="signIn" />
+      <TopBarSection ref="topBar" />
+      <MapSearchSection ref="mapSearch" />
+    </CEditorSections>
 
     <CEditorActions>
       <Button
@@ -43,7 +43,7 @@ import SignInSection from './SignInSection.vue'
 import ThemeSection from './ThemeSection.vue'
 import TopBarSection from './TopBarSection.vue'
 
-const { CEditorSections, CPageHeader, CViewContainer } = components
+const { CEditorSections, CPageHeader } = components
 const { t } = useI18n()
 const route = useRoute()
 const $toast = inject('$toast')

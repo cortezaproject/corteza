@@ -6,180 +6,175 @@
   <CLoadingState v-if="loading" fill />
 
   <div v-else class="flex flex-col h-full">
-    <CViewContainer scroll width="sections">
-      <CPageHeader
-        resource="console:compose"
-        :title="$t('compose.settings.editor.title')"
-        :description="$t('compose.settings.editor.description')"
-        data-test-id="records-files-header"
-      />
+    <CEditorSections class="flex-1 min-h-0 w-full p-4 md:p-6">
+      <template #toolbar>
+        <CPageHeader
+          resource="console:compose"
+          :title="$t('compose.settings.editor.title')"
+          :description="$t('compose.settings.editor.description')"
+          data-test-id="records-files-header"
+        />
+      </template>
 
-      <CEditorSections>
-        <!-- Governance -->
-        <CEditorSection
-          id="governance"
-          icon="pi pi-shield"
-          :title="$t('compose.settings.editor.group.governance')"
-          :description="$t('compose.settings.editor.group.governanceDescription')"
-          data-test-id="compose-settings-governance"
-        >
+      <!-- Governance -->
+      <CEditorSection
+        id="governance"
+        icon="pi pi-shield"
+        :title="$t('compose.settings.editor.group.governance')"
+        :description="$t('compose.settings.editor.group.governanceDescription')"
+        data-test-id="compose-settings-governance"
+      >
+        <CInputToggleCard
+          v-model="settings['compose.namespace.governed-only']"
+          :label="$t('compose.settings.editor.governance.governed-only.label')"
+          :description="$t('compose.settings.editor.governance.governed-only.description')"
+          :hint="$t('compose.settings.editor.governance.governed-only.hint')"
+          data-test-id="compose-settings-governed-only"
+        />
+      </CEditorSection>
+
+      <!-- Basic / Attachments -->
+      <CEditorSection
+        id="general"
+        icon="pi pi-paperclip"
+        :title="$t('compose.settings.editor.group.general')"
+        :description="$t('compose.settings.editor.group.generalDescription')"
+      >
+        <!-- Namespace logos -->
+        <h5 class="text-sm font-semibold mb-2">
+          {{ $t('compose.settings.editor.basic.attachments.namespace') }}
+        </h5>
+        <CFormSection :columns="2" class="mb-4">
+          <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
+            <InputNumber
+              v-model="settings['compose.namespace.attachments.max-size']"
+              class="w-full"
+              data-test-id="compose-settings-namespace-max-size"
+            />
+          </CFormGroup>
+          <CFormGroup
+            :label="$t('compose.settings.editor.basic.attachments.type.whitelist')"
+            :description="$t('compose.settings.editor.basic.attachments.type.namespaceDescription')"
+          >
+            <InputText
+              v-model="namespaceAttachmentWhitelist"
+              class="w-full"
+              data-test-id="compose-settings-namespace-mimetypes"
+            />
+          </CFormGroup>
+        </CFormSection>
+
+        <Divider />
+
+        <!-- Page attachments -->
+        <h5 class="text-sm font-semibold mb-2">
+          {{ $t('compose.settings.editor.basic.attachments.page') }}
+        </h5>
+        <CFormSection :columns="2" class="mb-4">
+          <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
+            <InputNumber v-model="settings['compose.page.attachments.max-size']" class="w-full" />
+          </CFormGroup>
+          <CFormGroup
+            :label="$t('compose.settings.editor.basic.attachments.type.whitelist')"
+            :description="$t('compose.settings.editor.basic.attachments.type.description')"
+          >
+            <InputText v-model="pageAttachmentWhitelist" class="w-full" />
+          </CFormGroup>
+        </CFormSection>
+
+        <Divider />
+
+        <!-- Record attachments -->
+        <h5 class="text-sm font-semibold mb-2">
+          {{ $t('compose.settings.editor.basic.attachments.record') }}
+        </h5>
+        <CFormSection :columns="2" class="mb-4">
+          <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
+            <InputNumber v-model="settings['compose.record.attachments.max-size']" class="w-full" />
+          </CFormGroup>
+          <CFormGroup
+            :label="$t('compose.settings.editor.basic.attachments.type.whitelist')"
+            :description="$t('compose.settings.editor.basic.attachments.type.description')"
+          >
+            <InputText v-model="recordAttachmentWhitelist" class="w-full" />
+          </CFormGroup>
+        </CFormSection>
+
+        <Divider />
+
+        <!-- Icon attachments -->
+        <h5 class="text-sm font-semibold mb-2">
+          {{ $t('compose.settings.editor.basic.attachments.icon') }}
+        </h5>
+        <CFormSection :columns="2">
+          <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
+            <InputNumber v-model="settings['compose.icon.attachments.max-size']" class="w-full" />
+          </CFormGroup>
+          <CFormGroup
+            :label="$t('compose.settings.editor.basic.attachments.type.whitelist')"
+            :description="$t('compose.settings.editor.basic.attachments.type.description')"
+          >
+            <InputText v-model="iconAttachmentWhitelist" class="w-full" />
+          </CFormGroup>
+        </CFormSection>
+      </CEditorSection>
+
+      <!-- User Interface -->
+      <CEditorSection
+        id="ui"
+        icon="pi pi-desktop"
+        :title="$t('compose.settings.editor.ui.title')"
+        :description="$t('compose.settings.editor.ui.description')"
+      >
+        <!-- Sidebar -->
+        <h5 class="text-sm font-semibold mb-2">
+          {{ $t('compose.settings.editor.ui.sidebar.title') }}
+        </h5>
+        <CFormSection :columns="2" class="mb-4">
           <CInputToggleCard
-            v-model="settings['compose.namespace.governed-only']"
-            :label="$t('compose.settings.editor.governance.governed-only.label')"
-            :description="$t('compose.settings.editor.governance.governed-only.description')"
-            :hint="$t('compose.settings.editor.governance.governed-only.hint')"
-            data-test-id="compose-settings-governed-only"
+            v-model="sidebar.hideNamespaceList"
+            :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list')"
           />
-        </CEditorSection>
+          <CInputToggleCard
+            v-model="sidebar.hideNamespaceListLink"
+            :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list-link')"
+          />
+        </CFormSection>
 
-        <!-- Basic / Attachments -->
-        <CEditorSection
-          id="general"
-          icon="pi pi-paperclip"
-          :title="$t('compose.settings.editor.group.general')"
-          :description="$t('compose.settings.editor.group.generalDescription')"
-        >
-          <!-- Namespace logos -->
-          <h5 class="text-sm font-semibold mb-2">
-            {{ $t('compose.settings.editor.basic.attachments.namespace') }}
-          </h5>
-          <CFormSection :columns="2" class="mb-4">
-            <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
-              <InputNumber
-                v-model="settings['compose.namespace.attachments.max-size']"
-                class="w-full"
-                data-test-id="compose-settings-namespace-max-size"
-              />
-            </CFormGroup>
-            <CFormGroup
-              :label="$t('compose.settings.editor.basic.attachments.type.whitelist')"
-              :description="
-                $t('compose.settings.editor.basic.attachments.type.namespaceDescription')
-              "
-            >
-              <InputText
-                v-model="namespaceAttachmentWhitelist"
-                class="w-full"
-                data-test-id="compose-settings-namespace-mimetypes"
-              />
-            </CFormGroup>
-          </CFormSection>
+        <Divider />
 
-          <Divider />
-
-          <!-- Page attachments -->
-          <h5 class="text-sm font-semibold mb-2">
-            {{ $t('compose.settings.editor.basic.attachments.page') }}
-          </h5>
-          <CFormSection :columns="2" class="mb-4">
-            <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
-              <InputNumber v-model="settings['compose.page.attachments.max-size']" class="w-full" />
-            </CFormGroup>
-            <CFormGroup
-              :label="$t('compose.settings.editor.basic.attachments.type.whitelist')"
-              :description="$t('compose.settings.editor.basic.attachments.type.description')"
-            >
-              <InputText v-model="pageAttachmentWhitelist" class="w-full" />
-            </CFormGroup>
-          </CFormSection>
-
-          <Divider />
-
-          <!-- Record attachments -->
-          <h5 class="text-sm font-semibold mb-2">
-            {{ $t('compose.settings.editor.basic.attachments.record') }}
-          </h5>
-          <CFormSection :columns="2" class="mb-4">
-            <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
-              <InputNumber
-                v-model="settings['compose.record.attachments.max-size']"
-                class="w-full"
-              />
-            </CFormGroup>
-            <CFormGroup
-              :label="$t('compose.settings.editor.basic.attachments.type.whitelist')"
-              :description="$t('compose.settings.editor.basic.attachments.type.description')"
-            >
-              <InputText v-model="recordAttachmentWhitelist" class="w-full" />
-            </CFormGroup>
-          </CFormSection>
-
-          <Divider />
-
-          <!-- Icon attachments -->
-          <h5 class="text-sm font-semibold mb-2">
-            {{ $t('compose.settings.editor.basic.attachments.icon') }}
-          </h5>
-          <CFormSection :columns="2">
-            <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
-              <InputNumber v-model="settings['compose.icon.attachments.max-size']" class="w-full" />
-            </CFormGroup>
-            <CFormGroup
-              :label="$t('compose.settings.editor.basic.attachments.type.whitelist')"
-              :description="$t('compose.settings.editor.basic.attachments.type.description')"
-            >
-              <InputText v-model="iconAttachmentWhitelist" class="w-full" />
-            </CFormGroup>
-          </CFormSection>
-        </CEditorSection>
-
-        <!-- User Interface -->
-        <CEditorSection
-          id="ui"
-          icon="pi pi-desktop"
-          :title="$t('compose.settings.editor.ui.title')"
-          :description="$t('compose.settings.editor.ui.description')"
-        >
-          <!-- Sidebar -->
-          <h5 class="text-sm font-semibold mb-2">
-            {{ $t('compose.settings.editor.ui.sidebar.title') }}
-          </h5>
-          <CFormSection :columns="2" class="mb-4">
-            <CInputToggleCard
-              v-model="sidebar.hideNamespaceList"
-              :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list')"
-            />
-            <CInputToggleCard
-              v-model="sidebar.hideNamespaceListLink"
-              :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list-link')"
-            />
-          </CFormSection>
-
-          <Divider />
-
-          <!-- Record Toolbar -->
-          <h5 class="text-sm font-semibold mb-2">
-            {{ $t('compose.settings.editor.ui.record-toolbar.title') }}
-          </h5>
-          <CFormSection :columns="2">
-            <CInputToggleCard
-              v-model="recordToolbar.hideSubmit"
-              :label="$t('compose.settings.editor.ui.record-toolbar.hide-submit')"
-            />
-            <CInputToggleCard
-              v-model="recordToolbar.hideDelete"
-              :label="$t('compose.settings.editor.ui.record-toolbar.hide-delete')"
-            />
-            <CInputToggleCard
-              v-model="recordToolbar.hideEdit"
-              :label="$t('compose.settings.editor.ui.record-toolbar.hide-edit')"
-            />
-            <CInputToggleCard
-              v-model="recordToolbar.hideNew"
-              :label="$t('compose.settings.editor.ui.record-toolbar.hide-new')"
-            />
-            <CInputToggleCard
-              v-model="recordToolbar.hideClone"
-              :label="$t('compose.settings.editor.ui.record-toolbar.hide-clone')"
-            />
-            <CInputToggleCard
-              v-model="recordToolbar.hideBack"
-              :label="$t('compose.settings.editor.ui.record-toolbar.hide-back')"
-            />
-          </CFormSection>
-        </CEditorSection>
-      </CEditorSections>
-    </CViewContainer>
+        <!-- Record Toolbar -->
+        <h5 class="text-sm font-semibold mb-2">
+          {{ $t('compose.settings.editor.ui.record-toolbar.title') }}
+        </h5>
+        <CFormSection :columns="2">
+          <CInputToggleCard
+            v-model="recordToolbar.hideSubmit"
+            :label="$t('compose.settings.editor.ui.record-toolbar.hide-submit')"
+          />
+          <CInputToggleCard
+            v-model="recordToolbar.hideDelete"
+            :label="$t('compose.settings.editor.ui.record-toolbar.hide-delete')"
+          />
+          <CInputToggleCard
+            v-model="recordToolbar.hideEdit"
+            :label="$t('compose.settings.editor.ui.record-toolbar.hide-edit')"
+          />
+          <CInputToggleCard
+            v-model="recordToolbar.hideNew"
+            :label="$t('compose.settings.editor.ui.record-toolbar.hide-new')"
+          />
+          <CInputToggleCard
+            v-model="recordToolbar.hideClone"
+            :label="$t('compose.settings.editor.ui.record-toolbar.hide-clone')"
+          />
+          <CInputToggleCard
+            v-model="recordToolbar.hideBack"
+            :label="$t('compose.settings.editor.ui.record-toolbar.hide-back')"
+          />
+        </CFormSection>
+      </CEditorSection>
+    </CEditorSections>
 
     <CEditorActions>
       <Button
@@ -197,7 +192,7 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CLoadingState, CPageHeader, CViewContainer } = components
+const { CEditorSection, CEditorSections, CLoadingState, CPageHeader } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')
