@@ -2898,7 +2898,7 @@ List a project version's approval gates: the console's Setup › Approval Gates.
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Read whether this instance only allows governed projects (Global Admin › Compose settings). While it is on, a namespace exists only as a project's: compose_namespace_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system_project_create). Namespaces that already exist without a project are left as they are. Reading it takes the permission to read settings.
+Read whether this instance only allows governed projects (Admin › Projects). While it is on, a namespace exists only as a project's: compose_namespace_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system_project_create). Namespaces that already exist without a project are left as they are. Reading it takes the permission to read settings.
 
 No parameters.
 
@@ -2906,7 +2906,7 @@ No parameters.
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Turn 'only allow governed projects' on or off for the whole instance (Global Admin › Compose settings). While it is on, a namespace exists only as a project's: compose_namespace_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system_project_create). Namespaces that already exist without a project are left as they are. It applies to every user at once, so confirm with the person before changing it. Changing it takes the permission to manage settings.
+Turn 'only allow governed projects' on or off for the whole instance (Admin › Projects). While it is on, a namespace exists only as a project's: compose_namespace_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system_project_create). Namespaces that already exist without a project are left as they are. It applies to every user at once, so confirm with the person before changing it. Changing it takes the permission to manage settings.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

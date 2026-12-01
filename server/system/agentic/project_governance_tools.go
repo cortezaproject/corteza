@@ -27,7 +27,7 @@ func (h *projectHandler) registerGovernance() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_governance_lookup",
 			mcp.WithDescription(
-				"Read whether this instance only allows governed projects (Global Admin › Compose settings). "+
+				"Read whether this instance only allows governed projects (Admin › Projects). "+
 					governedOnlyDoc+" Reading it takes the permission to read settings.",
 			),
 			hmcp.InGroup(hmcp.GroupProject),
@@ -40,8 +40,8 @@ func (h *projectHandler) registerGovernance() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_governance_update",
 			mcp.WithDescription(
-				"Turn 'only allow governed projects' on or off for the whole instance (Global Admin › Compose "+
-					"settings). "+governedOnlyDoc+" It applies to every user at once, so confirm with the person "+
+				"Turn 'only allow governed projects' on or off for the whole instance (Admin › Projects). "+
+					governedOnlyDoc+" It applies to every user at once, so confirm with the person "+
 					"before changing it. Changing it takes the permission to manage settings.",
 			),
 			mcp.WithBoolean("governedOnly", mcp.Required(), mcp.Description("true allows only governed projects; false allows standalone namespaces again.")),
