@@ -6332,9 +6332,9 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingThread.layout.test.ts": {
-      "h": "5854934141bf",
+      "h": "8ddfb68fc716",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-30"
+      "t": "2026-12-01"
     },
     "lib/vue/src/components/messaging/CMessagingThread.openAt.test.ts": {
       "h": "aa0af5703b88",
@@ -6342,9 +6342,9 @@
       "t": "2026-11-24"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "afedff89425f",
+      "h": "123265075fea",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-30"
+      "t": "2026-12-01"
     },
     "lib/vue/src/components/messaging/galleryFixture.ts": {
       "h": "714c7d15cd63",

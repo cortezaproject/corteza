@@ -87,7 +87,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   or, where the person may not send (`canSend`), a muted line with a lock saying their access lets them read but not send.
   Messages one person writes within five minutes of each other, on one day,
   read as a run: the first names them, the rest are text only, with their
-  time at the end of the row on hover. A row lights up under the pointer,
+  hour and minute under the avatar's place on hover. A row lights up under the pointer,
   on the drawer's surface and the page's ground alike. Every sent message
   offers React and Reply while the person may send (`canSend`), and the person's own also Edit (`canEdit`) and Delete (`canDelete`), in a small bar at
   the row's top end, on hover or keyboard focus. React opens `CEmojiPicker`

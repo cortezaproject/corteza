@@ -174,7 +174,7 @@
                 {{ t('messaging.thread.newLine') }}
               </div>
               <!-- A run of one person's messages names them once; the ones
-                 after it show their time at the end of the row on hover -->
+                 after it show their time under the avatar on hover -->
               <div
                 class="message-row group relative flex items-start gap-2.5 rounded-border px-1.5"
                 :class="[
@@ -192,7 +192,14 @@
                 :data-message-id="row.key"
                 data-testid="messaging-message"
               >
-                <span v-if="row.grouped" class="message-face shrink-0" aria-hidden="true" />
+                <time
+                  v-if="row.grouped"
+                  class="message-face run-time flex shrink-0 justify-center text-caption leading-6 !whitespace-nowrap opacity-0 group-hover:opacity-100"
+                  :datetime="row.createdAt"
+                  data-testid="messaging-message-run-time"
+                >
+                  {{ row.clock }}
+                </time>
                 <CAgentFace
                   v-else-if="row.assistant"
                   round
@@ -415,22 +422,6 @@
                     />
                   </div>
                 </div>
-                <time
-                  v-if="row.grouped"
-                  class="run-time absolute top-1/2 -translate-y-1/2 rounded-border border border-surface bg-surface px-1.5 text-caption !whitespace-nowrap opacity-0 group-hover:opacity-100"
-                  :class="
-                    row.canEdit && row.canDelete
-                      ? 'end-32'
-                      : row.canReact || row.canEdit || row.canDelete
-                        ? 'end-16'
-                        : 'end-1.5'
-                  "
-                  :style="row.seenRoom ? { marginInlineEnd: `${row.seenRoom}px` } : undefined"
-                  :datetime="row.createdAt"
-                  data-testid="messaging-message-run-time"
-                >
-                  {{ row.time }}
-                </time>
                 <!-- Who has read up to this message, at the end of its last line -->
                 <button
                   v-if="row.readers.length"
@@ -892,6 +883,17 @@ const dayFormat = computed(
   () => new Intl.DateTimeFormat(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }),
 )
 
+// The hour and minute alone, for the narrow column beside a run's later
+// messages: the run's first line carries the AM or PM.
+function clockOf(at: Date): string {
+  return timeFormat.value
+    .formatToParts(at)
+    .filter(p => p.type !== 'dayPeriod')
+    .map(p => p.value)
+    .join('')
+    .trim()
+}
+
 function dayLabel(iso: string): string {
   const day = dayOf(iso)
   if (day === 'today') return t('messaging.thread.today')
@@ -1002,6 +1004,7 @@ const rows = computed(() => {
         ? t('messaging.you')
         : userDisplayName(users.findByID(String(m.createdBy))) || t('messaging.details.unknown'),
       time: m.createdAt ? timeFormat.value.format(new Date(m.createdAt)) : '',
+      clock: m.createdAt ? clockOf(new Date(m.createdAt)) : '',
       body: m.body,
       html: assistant ? '' : withLinks(withFaces(sanitizeHtml(String(m.body || '')))),
       emojiOnly: !assistant && !deleted && isEmojiOnly(htmlToText(String(m.body || ''))),
@@ -1918,8 +1921,8 @@ watch(
 .message-row:has(:focus-visible) .run-time {
   opacity: 1;
 }
-/* The picture beside a message, or the room it leaves in a run: a medium
-   avatar's width, and the assistant's tile that avatar's square. */
+/* The picture beside a message, or the time in its place later in a run: a
+   medium avatar's width, and the assistant's tile that avatar's square. */
 .message-face {
   width: 34px;
 }

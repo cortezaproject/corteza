@@ -75,9 +75,11 @@ describe('CMessagingThread layout', () => {
     expect(w.find('[data-testid="messaging-messages-spacer"]').exists()).toBe(false)
   })
 
-  // TL;DR: a message later in a run, a reply among them, keeps the whole
-  // width: its time is laid over the end of the row on hover, taking no room.
-  it('lays the time of a reply later in a run over the row', async () => {
+  // TL;DR: a message later in a run, a reply among them, shows its time in
+  // the avatar's column, the hour and minute alone (the run's first line has
+  // the AM or PM).
+  // Example: Bor writes twice within five minutes, the second a reply.
+  it('puts the time of a reply later in a run under the avatar', async () => {
     const at = new Date().toISOString()
     const msg = (seq: number, extra = {}) => ({
       messageID: String(300 + seq),
@@ -97,7 +99,11 @@ describe('CMessagingThread layout', () => {
     expect(row.find('[data-testid="messaging-reply-quote"]').exists()).toBe(true)
     const time = row.find('[data-testid="messaging-message-run-time"]')
     expect(time.exists()).toBe(true)
-    expect(time.classes()).toContain('absolute')
+    // in the avatar's column, ahead of the text, not laid over the row
+    expect(row.element.firstElementChild).toBe(time.element)
+    expect(time.classes()).toContain('message-face')
+    expect(time.classes()).not.toContain('absolute')
+    expect(time.text()).not.toMatch(/AM|PM/)
   })
 
   // TL;DR: an answer wears its agent's face, and so does a reply's quote of
