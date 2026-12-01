@@ -42,5 +42,23 @@ settings:
     description: Which files namespaces, pages, records and icons accept, and how large each may be.
     title: Files
   projects:
-    description: The rules every project and namespace on this instance follows.
+    description: The rules every project follows, how its data is protected, and the instances projects may be imported from.
+    encryption:
+      declaredNote: What you fill in is declared by your organisation and shown on every project's Setup › Encryption; a field left empty shows there as not known.
+      placeholders:
+        backups: e.g. nightly, AES-256, kept 35 days
+        cipherSuites: e.g. AES-256-GCM, forward secrecy only
+        deletion: e.g. purged from backups within 35 days
+        hsts: e.g. max-age 31536000, includeSubDomains
+        internalTraffic: e.g. mutual TLS between services
+        keyRotation: e.g. disk keys every 12 months
+        secrets: e.g. held in a vault
+    import:
+      description: The instances a project may be copied in from. An import fetches the export link another instance made, and only from a host listed here; with none, every import from a link is refused.
+      empty: No instance yet, so every import from a link is refused.
+      host: Host
+      http: Plain HTTP
+      httpDescription: A host is fetched over HTTPS. Tick Plain HTTP only for one that has no HTTPS, such as a local instance.
+      placeholder: staging.example.com
+      title: Import from other instances
     title: Projects

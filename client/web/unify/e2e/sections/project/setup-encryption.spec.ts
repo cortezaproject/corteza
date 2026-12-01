@@ -79,10 +79,10 @@ test.describe.serial('Setup › Encryption', () => {
     })
   })
 
-  test('the administrator declares it in Admin › Security', async ({ page }) => {
+  test('the administrator declares it in Admin › Projects', async ({ page }) => {
     await open(page)
     await byTestId(page, 'enc-admin-link').click()
-    await expect(page).toHaveURL(/\/system\/settings/)
-    await expect(byTestId(page, 'settings-encryption-backups')).toHaveValue(BACKUPS)
+    await expect(page).toHaveURL(/\/compose\/projects#transit$/)
+    await expect(byTestId(page, 'projects-encryption-backups')).toHaveValue(BACKUPS)
   })
 })

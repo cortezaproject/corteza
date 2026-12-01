@@ -343,16 +343,67 @@ test('Files and Projects each write only their own settings', async ({ page, api
   written = await body
   expect(JSON.parse(written).values.map((v: Setting) => v.name)).toEqual([
     'compose.namespace.governed-only',
+    'encryption.cipher-suites',
+    'encryption.hsts',
+    'encryption.internal-traffic',
+    'encryption.backups',
+    'encryption.key-rotation',
+    'encryption.secrets',
+    'encryption.deletion',
+    'promotion.fetch-hosts',
   ])
 })
 
-test('Security neither shows nor writes the sign-in screen settings', async ({ page, api }) => {
+test('Projects declares encryption and the import hosts in one save', async ({ page, api }) => {
+  const names = ['encryption.backups', 'promotion.fetch-hosts']
+  const before: Setting[] = [
+    ...(await api.system('settingsList', { prefix: 'encryption.' })),
+    ...(await api.system('settingsList', { prefix: 'promotion.' })),
+  ]
+  const was = (name: string) => before.find(s => s.name === name)?.value ?? null
+  try {
+    await page.goto('/admin/compose/projects')
+    const backups = byTestId(page, 'projects-encryption-backups')
+    await expect(backups).toBeVisible({ timeout: 30000 })
+    // What the server reports reads as on a project's Setup › Encryption.
+    await expect(byTestId(page, 'projects-enc-row-passwords')).toContainText('bcrypt')
+
+    await backups.fill(`e2e nightly ${STAMP}`)
+    await byTestId(page, 'projects-import-add').click()
+    const rows = page.locator('[data-test-id^="projects-import-host-"]')
+    const last = (await rows.count()) - 1
+    await byTestId(page, `projects-import-host-${last}`).fill(`e2e-${STAMP}.localhost:1043`)
+    await byTestId(page, `projects-import-http-${last}`).click()
+    await byTestId(page, 'projects-save').click()
+
+    await expect
+      .poll(async () => {
+        const saved: Setting[] = [
+          ...(await api.system('settingsList', { prefix: 'encryption.' })),
+          ...(await api.system('settingsList', { prefix: 'promotion.' })),
+        ]
+        const v = (name: string) => saved.find(s => s.name === name)?.value
+        return [v('encryption.backups'), v('promotion.fetch-hosts')]
+      })
+      .toEqual([
+        `e2e nightly ${STAMP}`,
+        expect.arrayContaining([`http://e2e-${STAMP}.localhost:1043`]),
+      ])
+  } finally {
+    await api.system('settingsUpdate', { values: names.map(name => ({ name, value: was(name) })) })
+  }
+})
+
+test('Security neither shows nor writes the sign-in screen or encryption settings', async ({
+  page,
+  api,
+}) => {
   // A stored sign-in setting, which Security would write back if it loaded it.
   await api.system('settingsUpdate', {
     values: [{ name: 'auth.ui.styles', value: `/* e2e ${STAMP} */` }],
   })
   await page.goto('/admin/system/settings')
-  await expect(page.locator('#section-encryption')).toBeVisible({ timeout: 30000 })
+  await expect(page.locator('#section-externalProviders')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('#section-background, #section-sign-in')).toHaveCount(0)
 
   // The write is caught and refused, so the stored settings stay as they are.
@@ -367,6 +418,7 @@ test('Security neither shows nor writes the sign-in screen settings', async ({ p
   const written = await body
   expect(written).toContain('auth.internal.enabled')
   expect(written).not.toContain('auth.ui.')
+  expect(written).not.toContain('encryption.')
 })
 
 test('the sign-in background image uploads and clears from Appearance', async ({ page, api }) => {

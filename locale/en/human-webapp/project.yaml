@@ -7821,8 +7821,8 @@ console:
       hours: '{count} hour | {count} hour | {count} hours'
   encryption:
     loadFailed: The encryption report could not be loaded.
-    admin: Declare in Admin › Security
-    source: "Reported by the {'@'}Human server as configured when it started, {at}. What the server cannot see is declared by your organisation in Admin › Security, the same for every project; a row nobody declared shows as not known."
+    admin: Declare in Admin › Projects
+    source: "Reported by the {'@'}Human server as configured when it started, {at}. What the server cannot see is declared by your organisation in Admin › Projects, the same for every project; a row nobody declared shows as not known."
     declared: Declared by your organisation
     unknown: Not known to {'@'}Human
     groups:

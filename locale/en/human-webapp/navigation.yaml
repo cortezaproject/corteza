@@ -157,11 +157,11 @@ search:
       messagingQueues: Queues that hand messages from workflows to the consumers that process them
       permissions: What each role may do, component by component
       profile: Your name, email, avatar, language and theme
-      projects: Whether namespaces may only be created inside a governed project
+      projects: Governed projects only, the encryption every project shows, and the instances projects are imported from
       roles: Roles that say what people may do, and who holds them
       runs: Every automation run, what started it, how it ended and how long it took
       scripts: Corredor automation scripts deployed to this server
-      signIn: Password rules, sign-up, invite email, two-factor, single sign-on, auto logout and encryption
+      signIn: Password rules, sign-up, invite email, two-factor, single sign-on and auto logout
       taq: Trigger Action Queries that react the moment something happens
       templates: HTML, plain-text and PDF templates for documents and messages
       userGroups: Groups of people that pass their roles on to every member
@@ -204,11 +204,11 @@ search:
       messagingQueues: queue, message bus
       permissions: access, rights, rbac, allow, deny
       profile: account, my details, name, email, avatar, language
-      projects: governed projects, governance, namespaces, governed only
+      projects: governed projects, governance, namespaces, governed only, encryption, cipher suites, hsts, backups, key rotation, import, promotion, fetch hosts, staging
       roles: access, rights
       runs: executions, sessions, logs, history
       scripts: corredor, server scripts
-      signIn: login, sign in, password, sso, saml, oidc, openid, mfa, two-factor, 2fa, totp, sign-up, signup, invite, auto logout, session timeout, encryption
+      signIn: login, sign in, password, sso, saml, oidc, openid, mfa, two-factor, 2fa, totp, sign-up, signup, invite, auto logout, session timeout
       taq: trigger, automation
       templates: pdf, documents, email templates
       userGroups: teams, groups

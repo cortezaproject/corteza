@@ -1586,7 +1586,7 @@ Close an import session without applying it and delete the export it fetched. No
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/site-promotion`.
 
-On the TARGET instance of a promotion (e.g. production): fetch an export by the link system_export_link gave on the source, and open an import session on it. Writes nothing to this instance's resources. Only a host this instance's promotion.fetch-hosts setting names is fetched from; a refusal says which host to add, which is a person's call (an administrator sets it). A link is good for one fetch: a second fetch of it is refused, so ask the source for a new one. Next: system_import_plan.
+On the TARGET instance of a promotion (e.g. production): fetch an export by the link system_export_link gave on the source, and open an import session on it. Writes nothing to this instance's resources. Only a host this instance's promotion.fetch-hosts setting names is fetched from; a refusal says which host to add, which is a person's call (an administrator adds it in Admin › Projects › Import from other instances). A link is good for one fetch: a second fetch of it is refused, so ask the source for a new one. Next: system_import_plan.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

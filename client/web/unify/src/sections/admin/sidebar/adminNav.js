@@ -98,7 +98,7 @@ export const adminNav = [
         },
       ),
       entry('files', 'console:files', 'compose.settings', ['compose/', 'settings.read']),
-      entry('projects', 'console:projects', 'compose.projects', ['compose/', 'settings.read']),
+      entry('projects', 'console:projects', 'compose.projects', SETTINGS),
       entry('labels', 'console:labels', 'system.labels', ['system/', 'labels.search']),
       entry('integrationGateway', 'system:apigw-route', 'system.apiGateway', [
         'system/',

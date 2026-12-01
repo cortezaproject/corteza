@@ -31,6 +31,58 @@
           data-test-id="compose-settings-governed-only"
         />
       </CEditorSection>
+
+      <EncryptionSections :declared="declared" :report="report" />
+
+      <CEditorSection
+        id="import"
+        icon="pi pi-download"
+        :title="$t('compose.settings.projects.import.title')"
+        :description="$t('compose.settings.projects.import.description')"
+        data-test-id="projects-import"
+      >
+        <template #actions>
+          <Button
+            :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
+            size="small"
+            data-test-id="projects-import-add"
+            @click="hosts.push({ host: '', http: false })"
+          />
+        </template>
+        <CFormList
+          v-model="hosts"
+          :empty-message="$t('compose.settings.projects.import.empty')"
+          :columns="[
+            { label: $t('compose.settings.projects.import.host'), width: '1fr' },
+            {
+              label: $t('compose.settings.projects.import.http'),
+              tooltip: $t('compose.settings.projects.import.httpDescription'),
+              width: '7rem',
+              headerClass: 'text-center',
+            },
+          ]"
+        >
+          <template #row="{ item, index }">
+            <InputText
+              v-model="item.host"
+              size="small"
+              class="w-full"
+              :placeholder="$t('compose.settings.projects.import.placeholder')"
+              :aria-label="$t('compose.settings.projects.import.host')"
+              :data-test-id="`projects-import-host-${index}`"
+            />
+            <div class="flex items-center justify-center">
+              <CCheckbox
+                v-model="item.http"
+                :aria-label="$t('compose.settings.projects.import.http')"
+                :data-test-id="`projects-import-http-${index}`"
+              />
+            </div>
+          </template>
+        </CFormList>
+      </CEditorSection>
     </CEditorSections>
 
     <CEditorActions>
@@ -46,39 +98,73 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from 'vue'
+import { inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
+import { DECLARED } from '@/sections/project/config/encryption'
+import EncryptionSections from './EncryptionSections.vue'
+import { hostRows, storedHosts } from './hosts'
 
+// Admin › Projects: the governed-only rule, the encryption every project's
+// Setup › Encryption shows, and the hosts a project may be imported from.
+// One Save writes the three.
 const { CEditorSection, CEditorSections, CLoadingState, CPageHeader } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 
-const KEY = 'compose.namespace.governed-only'
+const GOVERNED_ONLY = 'compose.namespace.governed-only'
+const FETCH_HOSTS = 'promotion.fetch-hosts'
+
+// A declared row's setting, by its row key (cipherSuites → encryption.cipher-suites)
+const encryptionKey = key => `encryption.${key.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`
 
 const loading = ref(false)
 const saving = ref(false)
 const governedOnly = ref(false)
+const declared = reactive(Object.fromEntries(DECLARED.map(k => [k, ''])))
+const hosts = ref([])
+const report = ref(null)
+
+const unwrap = raw => (raw && typeof raw === 'object' && '@value' in raw ? raw['@value'] : raw)
 
 async function loadSettings() {
   loading.value = true
   try {
-    const result = await $SystemAPI.settingsList({ prefix: KEY })
-    const raw = (result || []).find(s => s.name === KEY)?.value
-    governedOnly.value = !!(raw && typeof raw === 'object' && '@value' in raw ? raw['@value'] : raw)
+    const [governance, encryption, promotion] = await Promise.all([
+      $SystemAPI.settingsList({ prefix: GOVERNED_ONLY }),
+      $SystemAPI.settingsList({ prefix: 'encryption.' }),
+      $SystemAPI.settingsList({ prefix: 'promotion.' }),
+    ])
+    const valueOf = (list, name) => unwrap((list || []).find(s => s.name === name)?.value)
+    governedOnly.value = !!valueOf(governance, GOVERNED_ONLY)
+    for (const k of DECLARED) declared[k] = valueOf(encryption, encryptionKey(k)) || ''
+    hosts.value = hostRows(valueOf(promotion, FETCH_HOSTS))
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.fetch.error'))(e)
   } finally {
     loading.value = false
+  }
+  // The server's report only fills the read-only rows; without it they read as not known.
+  try {
+    report.value = await $SystemAPI.settingsEncryption()
+  } catch {
+    report.value = null
   }
 }
 
 async function handleSave() {
   saving.value = true
   try {
-    await $SystemAPI.settingsUpdate({ values: [{ name: KEY, value: governedOnly.value }] })
+    await $SystemAPI.settingsUpdate({
+      values: [
+        { name: GOVERNED_ONLY, value: governedOnly.value },
+        ...DECLARED.map(k => ({ name: encryptionKey(k), value: declared[k] })),
+        { name: FETCH_HOSTS, value: storedHosts(hosts.value) },
+      ],
+    })
+    hosts.value = hostRows(storedHosts(hosts.value))
     $toast.toastSuccess(t('notification.settings.update.success'))
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.update.error'))(e)

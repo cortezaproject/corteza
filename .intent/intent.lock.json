@@ -57,7 +57,7 @@
       "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/admin/admin-nav.spec.ts": {
-      "h": "d4e0c9d53a26",
+      "h": "b2ef5268c82d",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-12-01"
     },
@@ -400,6 +400,11 @@
       "h": "fe9ab2074f2b",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-23"
+    },
+    "client/web/unify/e2e/sections/project/setup-encryption.spec.ts": {
+      "h": "e8d64a11cd5b",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-12-01"
     },
     "client/web/unify/e2e/sections/shell/content-overflow.spec.ts": {
       "h": "6e2f16a009f4",
@@ -892,7 +897,7 @@
       "t": "2026-12-01"
     },
     "client/web/unify/src/sections/admin/sidebar/adminNav.js": {
-      "h": "d7190e194c10",
+      "h": "b6e638ba5dea",
       "doc": "client/web/unify/src/sections/admin/sidebar/sidebar.intent.md",
       "t": "2026-12-01"
     },
@@ -991,8 +996,23 @@
       "doc": "client/web/unify/src/sections/admin/views/automation/Workflow/List.intent.md",
       "t": "2026-10-20"
     },
+    "client/web/unify/src/sections/admin/views/compose/Projects/EncryptionSections.vue": {
+      "h": "bd0c000922b6",
+      "doc": "client/web/unify/src/sections/admin/views/compose/compose.intent.md",
+      "t": "2026-12-01"
+    },
+    "client/web/unify/src/sections/admin/views/compose/Projects/hosts.js": {
+      "h": "1a05db25eb49",
+      "doc": "client/web/unify/src/sections/admin/views/compose/compose.intent.md",
+      "t": "2026-12-01"
+    },
+    "client/web/unify/src/sections/admin/views/compose/Projects/hosts.test.js": {
+      "h": "3fc0dd817246",
+      "doc": "client/web/unify/src/sections/admin/views/compose/compose.intent.md",
+      "t": "2026-12-01"
+    },
     "client/web/unify/src/sections/admin/views/compose/Projects/Index.vue": {
-      "h": "cce897734614",
+      "h": "ba5fb462ab7a",
       "doc": "client/web/unify/src/sections/admin/views/compose/compose.intent.md",
       "t": "2026-12-01"
     },
@@ -1337,7 +1357,7 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/system/Settings/Index.vue": {
-      "h": "e8bb93d0d984",
+      "h": "22a760add974",
       "doc": "client/web/unify/src/sections/admin/views/system/Settings/Index.intent.md",
       "t": "2026-12-01"
     },

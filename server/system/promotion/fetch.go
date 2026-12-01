@@ -36,7 +36,7 @@ func fetchableExportLink(raw string, hosts []string) (*url.URL, error) {
 		return nil, errors.InvalidData("%q is not an export link", raw)
 	}
 	if len(hosts) == 0 {
-		return nil, errors.Unauthorized("this instance fetches from no host; name %s in the promotion.fetch-hosts setting first", u.Host)
+		return nil, errors.Unauthorized("this instance fetches from no host; add %s in Admin › Projects › Import from other instances (the promotion.fetch-hosts setting) first", u.Host)
 	}
 
 	host := strings.ToLower(u.Host)
@@ -49,9 +49,9 @@ func fetchableExportLink(raw string, hosts []string) (*url.URL, error) {
 		}
 	}
 	if u.Scheme == "http" {
-		return nil, errors.Unauthorized("%s is not a host this instance fetches from over http; the promotion.fetch-hosts setting names it as http://%s to allow that", u.Host, u.Host)
+		return nil, errors.Unauthorized("%s is not a host this instance fetches from over http; tick Plain HTTP for it in Admin › Projects › Import from other instances (the promotion.fetch-hosts setting names it as http://%s) to allow that", u.Host, u.Host)
 	}
-	return nil, errors.Unauthorized("%s is not a host this instance fetches from; the promotion.fetch-hosts setting names those", u.Host)
+	return nil, errors.Unauthorized("%s is not a host this instance fetches from; add it in Admin › Projects › Import from other instances (the promotion.fetch-hosts setting)", u.Host)
 }
 
 // limitedBody refuses an export larger than exportLinkMaxSize

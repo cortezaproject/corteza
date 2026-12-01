@@ -65,7 +65,7 @@
         <Button
           v-if="canManage"
           as="router-link"
-          :to="{ name: 'system.settings', hash: '#encryption' }"
+          :to="{ name: 'compose.projects', hash: '#transit' }"
           :label="$t(`${BASE}.admin`)"
           icon="pi pi-cog"
           severity="secondary"
@@ -84,12 +84,13 @@ import { components, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { encryption } from '../../config/encryption'
+import { encryptionText } from './encryptionText'
 import { formatDate } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 
 // Setup › Encryption: how the project's data is protected in transit and at
 // rest. The server reports what its own configuration says; the rest is what
-// the organisation declared in Admin › Security, or not known. Read-only
+// the organisation declared in Admin › Projects, or not known. Read-only
 // here, the same for every project.
 defineProps({
   project: { type: Object, required: true },
@@ -131,16 +132,5 @@ const groups = computed(() => encryption(report.value, settings.value))
 
 const readAt = computed(() => formatDate(report.value?.readAt, locale.value))
 
-const value = r => {
-  if (r.unknown) return t(`${BASE}.unknown`)
-  if (r.declared) return r.declared
-  return t(`${BASE}.rows.${r.key}.says.${r.says}`, r.params || {})
-}
-
-const note = r => {
-  if (r.unknown) return ''
-  if (r.declared) return t(`${BASE}.declared`)
-  const key = `${BASE}.rows.${r.key}.notes.${r.note || r.says}`
-  return te(key) ? t(key) : ''
-}
+const { value, note } = encryptionText(t, te)
 </script>

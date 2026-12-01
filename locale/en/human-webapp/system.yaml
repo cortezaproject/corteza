@@ -1592,30 +1592,6 @@ settings:
         title: Multi-factor authentication
       title: Authentication
       url: URL
-    encryption:
-      title: Encryption
-      description: How data is protected where the server cannot see it for itself — at the proxy in front of it, in backups and in key handling. Every project's Setup › Encryption shows what you enter here, marked as declared by your organisation; a field left empty shows as not known.
-      cipherSuites:
-        label: Cipher suites
-        placeholder: e.g. AES-256-GCM, forward secrecy only
-      hsts:
-        label: Strict transport (HSTS)
-        placeholder: e.g. max-age 31536000, includeSubDomains
-      internalTraffic:
-        label: Internal service traffic
-        placeholder: e.g. mutual TLS between services
-      backups:
-        label: Backups
-        placeholder: e.g. nightly, AES-256, kept 35 days
-      keyRotation:
-        label: Key rotation
-        placeholder: e.g. disk keys every 12 months
-      secrets:
-        label: Secrets and credentials
-        placeholder: e.g. held in a vault
-      deletion:
-        label: Deletion
-        placeholder: e.g. purged from backups within 35 days
     discovery:
       description: Enable Discovery API so indexed resources can be searched
       enabled: Enable discovery
@@ -1715,7 +1691,7 @@ settings:
       description: Enable federation nodes and sharing resources with other instances
       enabled: Enable federation
       title: Federation
-    description: "How people sign in and how long they stay signed in, for every project: passwords, second factors, invitations, auto logout and identity providers. Also what your organisation declares about encryption."
+    description: "How people sign in and how long they stay signed in, for every project: passwords, second factors, invitations, auto logout and identity providers."
     title: Security
 templates:
   editor:

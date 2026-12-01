@@ -117,7 +117,9 @@ func TestBundleExportLink(t *testing.T) {
 	t.Run("a fetch reaches only hosts the setting names", func(t *testing.T) {
 		l, _ := link("namespace:link_ns")
 
-		h.a.Contains(string(h.exportLinkFetch(l)), "fetches from no host")
+		refused := string(h.exportLinkFetch(l))
+		h.a.Contains(refused, "fetches from no host")
+		h.a.Contains(refused, "Admin › Projects")
 
 		service.CurrentSettings.Promotion.FetchHosts = []string{"staging.example.tld"}
 		h.a.Contains(string(h.exportLinkFetch(l)), srvURL.Host+" is not a host this instance fetches from")

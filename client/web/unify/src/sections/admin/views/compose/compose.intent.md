@@ -21,7 +21,17 @@ administration lives in the compose section itself, not here.
 ## Map
 
 - `Settings/Index.vue` — Admin › Files, the upload limits (see `Settings/Index.intent.md`).
-- `Projects/Index.vue` — Admin › Projects, `compose.namespace.governed-only` alone, at `compose.projects` (`/compose/projects`); its Save writes that one key.
+- `Projects/Index.vue` — Admin › Projects at `compose.projects` (`/compose/projects`),
+  shown to whoever may read system settings. One Save writes
+  `compose.namespace.governed-only`, the seven `encryption.*` declarations
+  and `promotion.fetch-hosts`, and nothing else.
+  - `EncryptionSections.vue` — Data in Transit and Data at Rest, the rows of a
+    project's Setup › Encryption (`project/config/encryption.js`, worded by
+    `encryptionText.js`): what the server reports read-only, the `DECLARED`
+    rows as inputs. The project screen's "Declare" link lands on `#transit`.
+  - `hosts.js` — the import hosts as rows: a host fetched over HTTPS is
+    stored bare, one ticked Plain HTTP as `http://host`, the form
+    `promotion/fetch.go` matches.
 - `Permissions/Index.vue` — `CPermissionGrid` wrapper (see `Permissions/Index.intent.md`).
 
 ## Data touched

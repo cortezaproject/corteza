@@ -48,7 +48,7 @@ func (h *promotionHandler) register() {
 					"system_export_link gave on the source, and open an import session on it. Writes nothing to "+
 					"this instance's resources. Only a host this instance's promotion.fetch-hosts setting names is "+
 					"fetched from; a refusal says which host to add, which is a person's call (an administrator "+
-					"sets it). A link is good for one fetch: a second fetch of it is refused, so ask the source for "+
+					"adds it in Admin › Projects › Import from other instances). A link is good for one fetch: a second fetch of it is refused, so ask the source for "+
 					"a new one. Next: system_import_plan.",
 			),
 			mcp.WithString("url", mcp.Required(), mcp.Description("The export link, exactly as system_export_link returned it.")),

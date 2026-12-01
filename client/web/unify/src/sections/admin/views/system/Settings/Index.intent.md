@@ -15,8 +15,9 @@ tests: []
 ## Intention
 
 Edit all authentication settings on one page: internal auth, password
-constraints, MFA, mail, auto-logout, external providers, encryption. The
-sign-in screen's background image and CSS (`auth.ui.*`) are Appearance's.
+constraints, MFA, mail, auto-logout, external providers. The
+sign-in screen's background image and CSS (`auth.ui.*`) are Appearance's;
+the declared encryption (`encryption.*`) is Admin › Projects'.
 
 ## UX capabilities
 
