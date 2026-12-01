@@ -9,18 +9,18 @@ touched-by:
 tests: []
 ---
 
-# Compose Settings Index view
+# Files (compose Settings Index view)
 
 ## Intention
 
-Edit instance-wide compose settings: attachment limits and mimetype
-whitelists (page/record/icon) plus compose UI toggles (sidebar, record
-toolbar).
+Admin › Files: the instance-wide upload limits, the largest size and the
+mimetype whitelist for namespace logos, page and record attachments, and
+icons. The governed-only rule is Admin › Projects (`../Projects/Index.vue`);
+the Records sidebar and record-toolbar toggles are Appearance's.
 
 ## UX capabilities
 
 - Max-size and mimetype-whitelist inputs per attachment kind; whitelists round-trip comma-separated strings to validated mimetype arrays (invalid entries silently dropped).
-- Toggle groups for hiding compose sidebar elements and record-toolbar buttons.
 - Single save writes the whole loaded setting set back via `$SystemAPI.settingsUpdate`.
 
 ## Routes
@@ -30,5 +30,4 @@ toolbar).
 ## When changing this
 
 - Compose settings are stored as system settings (`$SystemAPI.settingsList({ prefix: 'compose.' })`), not via the compose API.
-- UI toggle groups are single object-valued settings (`compose.ui.sidebar`, `compose.ui.record-toolbar`) merged back on save — new toggles must join those objects, not become flat keys.
-- Save is whole-set (every loaded key is written back) — parse values defensively (`@value` wrapper) when adding new setting types.
+- Only the `compose.<kind>.attachments.*` keys are loaded, and Save writes back everything loaded — a key left in the load is overwritten from here, so `compose.ui.*` and `compose.namespace.governed-only` stay out of it. Parse values defensively (`@value` wrapper) when adding new setting types.

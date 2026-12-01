@@ -12,7 +12,13 @@ import { byTestId, expect, fillsOnHover, test } from '../../fixtures'
 
 const STAMP = Date.now()
 const ROLE = `E2E nav role ${STAMP}`
-const SETTINGS = ['ui.studio.custom-css', 'auth.ui.styles', 'ui.topbar', 'ui.location']
+const SETTINGS = [
+  'ui.studio.custom-css',
+  'auth.ui.styles',
+  'ui.topbar',
+  'compose.ui.sidebar',
+  'ui.location',
+]
 
 type Setting = { name: string; value: unknown }
 
@@ -27,6 +33,7 @@ test.beforeAll(async ({ api }) => {
   const all: Setting[] = [
     ...(await api.system('settingsList', { prefix: 'ui.' })),
     ...(await api.system('settingsList', { prefix: 'auth.ui.' })),
+    ...(await api.system('settingsList', { prefix: 'compose.ui.' })),
   ]
   original = SETTINGS.map(name => ({ name, value: all.find(s => s.name === name)?.value ?? null }))
 })
@@ -36,6 +43,7 @@ test.afterAll(async ({ api }) => {
   // Appearance test sets are written back explicitly.
   const cleared: Record<string, object> = {
     'ui.topbar': { hideProfile: false },
+    'compose.ui.sidebar': { hideNamespaceListLink: false },
     'ui.location': { geoSearchProvider: 'openstreetmap' },
   }
   const values = original.map(({ name, value }) =>
@@ -253,10 +261,7 @@ test('System permissions group their types, each with its icon and its own creat
   await expect(general.locator('[data-permission-card-icon]')).toHaveClass(/bg-emphasis/)
 })
 
-test('Appearance saves the theme, the sign-in screen, the top bar and map search in one request', async ({
-  page,
-  api,
-}) => {
+test('Appearance saves all its sections in one request', async ({ page, api }) => {
   await page.goto('/admin/ui/location')
   await expect(page).toHaveURL(/\/admin\/ui\/appearance#map-search$/)
   await expect(row(page, 'appearance')).toHaveAttribute('aria-current', 'page')
@@ -269,6 +274,10 @@ test('Appearance saves the theme, the sign-in screen, the top bar and map search
   await page
     .locator('#section-top-bar')
     .getByText(/hide profile$/i)
+    .click()
+  await page
+    .locator('#section-records')
+    .getByText(/hide link to list of all namespaces$/i)
     .click()
   await page.locator('#section-map-search [data-pc-name="select"]').click()
   await page.getByRole('option', { name: 'Esri' }).click()
@@ -291,6 +300,50 @@ test('Appearance saves the theme, the sign-in screen, the top bar and map search
   expect(JSON.stringify(value('ui.studio.custom-css'))).toContain(css)
   const signIn: Setting[] = await api.system('settingsList', { prefix: 'auth.ui.' })
   expect(signIn.find(s => s.name === 'auth.ui.styles')?.value).toBe(css)
+  const records: Setting[] = await api.system('settingsList', { prefix: 'compose.ui.' })
+  expect(
+    (records.find(s => s.name === 'compose.ui.sidebar')?.value as any).hideNamespaceListLink,
+  ).toBe(true)
+})
+
+// The save a page sends, caught and refused so the stored settings stay as they are.
+const caughtSave = (page: Page) =>
+  new Promise<string>(resolve =>
+    page.route(/\/system\/settings\/?$/, route => {
+      if (route.request().method() === 'GET') return route.continue()
+      resolve(route.request().postData() || '')
+      return route.abort()
+    }),
+  )
+
+test('Files and Projects each write only their own settings', async ({ page, api }) => {
+  // A stored Records pages setting, which Files would write back if it loaded it.
+  await api.system('settingsUpdate', {
+    values: [{ name: 'compose.ui.sidebar', value: { hideNamespaceListLink: false } }],
+  })
+
+  await page.goto('/admin/compose/settings')
+  await expect(row(page, 'files')).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
+  await byTestId(page, 'compose-settings-namespace-max-size').locator('input').fill('5')
+  let body = caughtSave(page)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  let written = await body
+  expect(written).toContain('compose.namespace.attachments.max-size')
+  expect(written).not.toContain('compose.ui.')
+  expect(written).not.toContain('governed-only')
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await page.goto('/admin/compose/projects')
+  await expect(row(page, 'projects')).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
+  await byTestId(page, 'compose-settings-governed-only')
+    .getByText(/only allow governed projects/i)
+    .click()
+  body = caughtSave(page)
+  await byTestId(page, 'projects-save').click()
+  written = await body
+  expect(JSON.parse(written).values.map((v: Setting) => v.name)).toEqual([
+    'compose.namespace.governed-only',
+  ])
 })
 
 test('Security neither shows nor writes the sign-in screen settings', async ({ page, api }) => {
@@ -357,7 +410,8 @@ test('a settings page header keeps the width of its cards, the rail level with i
     ['/admin/system/settings', 'security-header'],
     ['/admin/system/email', 'email-header'],
     ['/admin/system/assistant', 'assistant-header'],
-    ['/admin/compose/settings', 'records-files-header'],
+    ['/admin/compose/settings', 'files-header'],
+    ['/admin/compose/projects', 'projects-header'],
     ['/admin/ui/appearance', 'appearance-header'],
   ]
   for (const [path, header] of pages) {
@@ -368,11 +422,9 @@ test('a settings page header keeps the width of its cards, the rail level with i
     await expect(card).toBeVisible({ timeout: 30000 })
     // The drawer slides in on load, so the boxes are compared once they settle.
     const edges = async () => {
-      const [h, c, r] = [
-        await head.boundingBox(),
-        await card.boundingBox(),
-        await rail.boundingBox(),
-      ]
+      const [h, c] = [await head.boundingBox(), await card.boundingBox()]
+      // A page of one section has no rail.
+      const r = (await rail.count()) ? await rail.boundingBox() : h
       return [h!.x - c!.x, h!.width - c!.width, h!.y - r!.y].map(Math.round)
     }
     await expect.poll(edges, { message: path, timeout: 5000 }).toEqual([0, 0, 0])

@@ -17,6 +17,7 @@
       <ThemeSection ref="theme" />
       <SignInSection ref="signIn" />
       <TopBarSection ref="topBar" />
+      <RecordsSection ref="records" />
       <MapSearchSection ref="mapSearch" />
     </CEditorSections>
 
@@ -39,6 +40,7 @@ import { computed, inject, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import MapSearchSection from './MapSearchSection.vue'
+import RecordsSection from './RecordsSection.vue'
 import SignInSection from './SignInSection.vue'
 import ThemeSection from './ThemeSection.vue'
 import TopBarSection from './TopBarSection.vue'
@@ -49,13 +51,14 @@ const route = useRoute()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 
-// The shell's look on one page: the theme, the sign-in screen, the top bar and
-// map search, each a section that loads its own settings; one Save writes them
-// all in one call.
+// The shell's look on one page: the theme, the sign-in screen, the top bar,
+// Records pages and map search, each a section that loads its own settings;
+// one Save writes them all in one call.
 const sections = [
   useTemplateRef('theme'),
   useTemplateRef('signIn'),
   useTemplateRef('topBar'),
+  useTemplateRef('records'),
   useTemplateRef('mapSearch'),
 ]
 

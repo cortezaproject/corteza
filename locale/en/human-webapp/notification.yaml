@@ -500,6 +500,9 @@ settings:
   navigation:
     fetch:
       error: Navigation settings fetch failed
+  records:
+    fetch:
+      error: Records pages settings fetch failed
   signIn:
     fetch:
       error: Sign-in screen settings fetch failed

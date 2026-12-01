@@ -25,12 +25,10 @@ settings:
         hint: Creating, cloning and importing a namespace on its own is refused for everyone, AI agents included. Namespaces that already exist without a project are left as they are.
         label: Only allow governed projects
     group:
-      general: General
-      generalDescription: The largest file size and the allowed file types for attachments on pages, on records and for icons.
+      general: Upload limits
+      generalDescription: The largest file size and the allowed file types for namespace logos, page and record attachments, and icons.
       governance: Governance
       governanceDescription: Whether new namespaces may only be created inside a governed project.
-      record-toolbar: Record Toolbar
-      ui: UI
     label:
       default-namespace: Default namespace slug
       namespace-switch: Namespace switcher enabled
@@ -41,20 +39,8 @@ settings:
       toolbar-delete: Show Delete button in record toolbar
       toolbar-edit: Show Edit button in record toolbar
       toolbar-new: Show New button in record toolbar
-    description: Where new namespaces may be created, which files records and pages accept, and what the sidebar and the record toolbar show.
-    title: Records & files
-    ui:
-      description: Which links the sidebar shows and which buttons the record toolbar shows on record pages.
-      record-toolbar:
-        hide-back: Hide back link
-        hide-clone: Hide clone button
-        hide-delete: Hide delete button
-        hide-edit: Hide edit button
-        hide-new: Hide new button
-        hide-submit: Hide submit button
-        title: Record Toolbar
-      sidebar:
-        hide-namespace-list: Hide list of namespaces
-        hide-namespace-list-link: Hide link to list of all namespaces
-        title: Sidebar
-      title: User interface
+    description: Which files namespaces, pages, records and icons accept, and how large each may be.
+    title: Files
+  projects:
+    description: The rules every project and namespace on this instance follows.
+    title: Projects

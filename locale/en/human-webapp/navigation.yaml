@@ -17,6 +17,7 @@ admin:
     email: Email
     eventLog: Event log
     federationNodes: Federation nodes
+    files: Files
     integrationGateway: Integration gateway
     labels: Labels
     llmProviders: LLM providers
@@ -24,7 +25,7 @@ admin:
     messaging: Messaging
     messagingQueues: Messaging queues
     permissions: Permissions
-    recordsAndFiles: Records & files
+    projects: Projects
     roles: Roles
     runs: Automation runs
     scripts: Corredor scripts
@@ -136,7 +137,7 @@ search:
   places:
     about:
       applications: The apps in the app menu, links elsewhere and custom apps built here
-      appearance: The logos, colours and CSS of each theme, the sign-in screen, the top bar and map search
+      appearance: The logos, colours and CSS of each theme, the sign-in screen, the top bar, Records pages and map search
       assistant: "Asking {'@'}Human from Home, the top bar and the Assistant app"
       authClients: OAuth2 clients that sign people in from other apps or call the API
       changePassword: Set a new password for your own account
@@ -147,6 +148,7 @@ search:
       email: The outgoing mail server and the emails sent for mentions
       eventLog: The audit trail of who did what, to which resource and when
       federationNodes: Other servers paired with this one to exchange records
+      files: The largest file size and the allowed file types for namespace logos, attachments and icons
       integrationGateway: Your own HTTP endpoints and the filters each request runs through
       labels: Names and colours that group resources across the console
       llmProviders: The AI model providers your agents run on, and whether each is connected
@@ -155,7 +157,7 @@ search:
       messagingQueues: Queues that hand messages from workflows to the consumers that process them
       permissions: What each role may do, component by component
       profile: Your name, email, avatar, language and theme
-      recordsAndFiles: Attachment size and file types, the record toolbar and sidebar, governed projects only
+      projects: Whether namespaces may only be created inside a governed project
       roles: Roles that say what people may do, and who holds them
       runs: Every automation run, what started it, how it ended and how long it took
       scripts: Corredor automation scripts deployed to this server
@@ -182,7 +184,7 @@ search:
         taq: automation, triggers
         workflow: automation, flows
       applications: app menu, app selector, launcher, custom app
-      appearance: branding, logo, colours, colors, theme, icon, custom css, sign-in screen, login background, background image, top bar, topbar, map search, geosearch
+      appearance: branding, logo, colours, colors, theme, icon, custom css, sign-in screen, login background, background image, top bar, topbar, map search, geosearch, records pages, record toolbar, namespace list
       assistant: ai, chat, ask
       authClients: oauth, api key, client secret, token
       changePassword: password, reset password
@@ -193,6 +195,7 @@ search:
       email: smtp, mail server, outgoing mail
       eventLog: audit, action log, history, activity
       federationNodes: federation, pairing
+      files: attachments, uploads, file size, mime types, upload limits
       integrationGateway: api gateway, endpoint, webhook, route
       labels: tags
       llmProviders: openai, anthropic, claude, mistral, models, ai
@@ -201,7 +204,7 @@ search:
       messagingQueues: queue, message bus
       permissions: access, rights, rbac, allow, deny
       profile: account, my details, name, email, avatar, language
-      recordsAndFiles: attachments, uploads, file size, mime types, record toolbar
+      projects: governed projects, governance, namespaces, governed only
       roles: access, rights
       runs: executions, sessions, logs, history
       scripts: corredor, server scripts

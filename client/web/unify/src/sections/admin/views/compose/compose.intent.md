@@ -20,7 +20,8 @@ administration lives in the compose section itself, not here.
 
 ## Map
 
-- `Settings/Index.vue` — compose settings editor (see `Settings/Index.intent.md`).
+- `Settings/Index.vue` — Admin › Files, the upload limits (see `Settings/Index.intent.md`).
+- `Projects/Index.vue` — Admin › Projects, `compose.namespace.governed-only` alone, at `compose.projects` (`/compose/projects`); its Save writes that one key.
 - `Permissions/Index.vue` — `CPermissionGrid` wrapper (see `Permissions/Index.intent.md`).
 
 ## Data touched
@@ -32,5 +33,7 @@ administration lives in the compose section itself, not here.
 ## When changing this
 
 - Permission grid behavior belongs in the shared `CPermissionGrid`.
-- Setting-shape contracts (whitelist round-trips, object-valued UI toggle
-  groups) live in the settings sidecar.
+- Setting-shape contracts (whitelist round-trips) live in the settings
+  sidecar; the object-valued `compose.ui.sidebar` and
+  `compose.ui.record-toolbar` toggles are edited on Appearance (see
+  `../ui/ui.intent.md`).

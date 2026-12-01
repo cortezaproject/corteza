@@ -342,6 +342,11 @@ export const adminRoutes = [
     component: () => import('./views/compose/Settings/Index.vue'),
   },
   {
+    path: '/compose/projects',
+    name: 'compose.projects',
+    component: () => import('./views/compose/Projects/Index.vue'),
+  },
+  {
     path: '/compose/permissions',
     name: 'compose.permissions',
     redirect: { name: 'admin.permissions', params: { component: 'compose' } },

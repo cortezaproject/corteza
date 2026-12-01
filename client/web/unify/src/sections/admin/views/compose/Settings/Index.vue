@@ -9,33 +9,15 @@
     <CEditorSections class="flex-1 min-h-0 w-full p-4 md:p-6">
       <template #toolbar>
         <CPageHeader
-          resource="console:compose"
+          resource="console:files"
           :title="$t('compose.settings.editor.title')"
           :description="$t('compose.settings.editor.description')"
-          data-test-id="records-files-header"
+          data-test-id="files-header"
         />
       </template>
 
-      <!-- Governance -->
       <CEditorSection
-        id="governance"
-        icon="pi pi-shield"
-        :title="$t('compose.settings.editor.group.governance')"
-        :description="$t('compose.settings.editor.group.governanceDescription')"
-        data-test-id="compose-settings-governance"
-      >
-        <CInputToggleCard
-          v-model="settings['compose.namespace.governed-only']"
-          :label="$t('compose.settings.editor.governance.governed-only.label')"
-          :description="$t('compose.settings.editor.governance.governed-only.description')"
-          :hint="$t('compose.settings.editor.governance.governed-only.hint')"
-          data-test-id="compose-settings-governed-only"
-        />
-      </CEditorSection>
-
-      <!-- Basic / Attachments -->
-      <CEditorSection
-        id="general"
+        id="limits"
         icon="pi pi-paperclip"
         :title="$t('compose.settings.editor.group.general')"
         :description="$t('compose.settings.editor.group.generalDescription')"
@@ -118,62 +100,6 @@
           </CFormGroup>
         </CFormSection>
       </CEditorSection>
-
-      <!-- User Interface -->
-      <CEditorSection
-        id="ui"
-        icon="pi pi-desktop"
-        :title="$t('compose.settings.editor.ui.title')"
-        :description="$t('compose.settings.editor.ui.description')"
-      >
-        <!-- Sidebar -->
-        <h5 class="text-sm font-semibold mb-2">
-          {{ $t('compose.settings.editor.ui.sidebar.title') }}
-        </h5>
-        <CFormSection :columns="2" class="mb-4">
-          <CInputToggleCard
-            v-model="sidebar.hideNamespaceList"
-            :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list')"
-          />
-          <CInputToggleCard
-            v-model="sidebar.hideNamespaceListLink"
-            :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list-link')"
-          />
-        </CFormSection>
-
-        <Divider />
-
-        <!-- Record Toolbar -->
-        <h5 class="text-sm font-semibold mb-2">
-          {{ $t('compose.settings.editor.ui.record-toolbar.title') }}
-        </h5>
-        <CFormSection :columns="2">
-          <CInputToggleCard
-            v-model="recordToolbar.hideSubmit"
-            :label="$t('compose.settings.editor.ui.record-toolbar.hide-submit')"
-          />
-          <CInputToggleCard
-            v-model="recordToolbar.hideDelete"
-            :label="$t('compose.settings.editor.ui.record-toolbar.hide-delete')"
-          />
-          <CInputToggleCard
-            v-model="recordToolbar.hideEdit"
-            :label="$t('compose.settings.editor.ui.record-toolbar.hide-edit')"
-          />
-          <CInputToggleCard
-            v-model="recordToolbar.hideNew"
-            :label="$t('compose.settings.editor.ui.record-toolbar.hide-new')"
-          />
-          <CInputToggleCard
-            v-model="recordToolbar.hideClone"
-            :label="$t('compose.settings.editor.ui.record-toolbar.hide-clone')"
-          />
-          <CInputToggleCard
-            v-model="recordToolbar.hideBack"
-            :label="$t('compose.settings.editor.ui.record-toolbar.hide-back')"
-          />
-        </CFormSection>
-      </CEditorSection>
     </CEditorSections>
 
     <CEditorActions>
@@ -202,20 +128,8 @@ const loading = ref(false)
 const saving = ref(false)
 const settings = reactive({})
 
-// UI sub-objects
-const sidebar = reactive({
-  hideNamespaceList: false,
-  hideNamespaceListLink: false,
-})
-
-const recordToolbar = reactive({
-  hideSubmit: false,
-  hideDelete: false,
-  hideEdit: false,
-  hideNew: false,
-  hideClone: false,
-  hideBack: false,
-})
+// The settings this page edits: each attachment kind's size and file types
+const LIMIT = /^compose\.(namespace|page|record|icon)\.attachments\./
 
 // Computed whitelist getters/setters (comma-separated string ↔ array)
 const namespaceAttachmentWhitelist = computed({
@@ -268,16 +182,10 @@ async function loadSettings() {
   loading.value = true
   try {
     const result = await $SystemAPI.settingsList({ prefix: 'compose.' })
-    for (const s of result || []) {
+    // Only the upload limits are this page's; Save writes back what it loaded.
+    for (const s of (result || []).filter(s => LIMIT.test(s.name))) {
       settings[s.name] = parseValue(s.value)
     }
-
-    // Hydrate UI sub-objects
-    const sidebarData = settings['compose.ui.sidebar'] || {}
-    Object.assign(sidebar, sidebarData)
-
-    const toolbarData = settings['compose.ui.record-toolbar'] || {}
-    Object.assign(recordToolbar, toolbarData)
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.fetch.error'))(e)
   } finally {
@@ -292,12 +200,6 @@ async function handleSave() {
       name,
       value,
     }))
-
-    // Merge UI sub-objects back
-    values.push(
-      { name: 'compose.ui.sidebar', value: { ...sidebar } },
-      { name: 'compose.ui.record-toolbar', value: { ...recordToolbar } },
-    )
 
     await $SystemAPI.settingsUpdate({ values })
     $toast.toastSuccess(t('notification.settings.update.success'))

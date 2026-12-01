@@ -132,7 +132,7 @@ describe('TAQ categories', () => {
       connector: { name: 'Gmail', logo: gmail },
     })
     expect(stepTile('emailSend', functions)).toEqual({
-      hue: CONCERN_HUES.interface,
+      hue: CONCERN_HUES.data,
       connector: undefined,
     })
     expect(stepTile('gone', functions).hue).toBe(CONCERN_HUES.automation)

@@ -45,9 +45,25 @@ describe('admin drawer', () => {
 
   it('lets the spotlight find Appearance by each of its sections', () => {
     const words = locale.search.places.words.appearance.split(',').map(w => w.trim())
-    for (const w of ['theme', 'sign-in screen', 'top bar', 'map search']) {
+    for (const w of ['theme', 'sign-in screen', 'top bar', 'records pages', 'map search']) {
       expect(words).toContain(w)
     }
+  })
+
+  it('keeps Email, Files and Projects under Data, each in the data hue', () => {
+    const data = adminNav.find(g => g.key === 'data').items
+    expect(data.map(e => e.key)).toEqual([
+      'dataSources',
+      'connections',
+      'email',
+      'federationNodes',
+      'files',
+      'projects',
+      'labels',
+      'integrationGateway',
+    ])
+    for (const e of data) expect(RESOURCE_KINDS[e.kind].hue, e.key).toBe(CONCERN_HUES.data)
+    expect(keys(adminNav.filter(g => g.key !== 'data'))).not.toContain('email')
   })
 
   it('takes every icon from a known resource kind', () => {

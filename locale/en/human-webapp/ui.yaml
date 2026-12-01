@@ -3,7 +3,7 @@ navGroup:
 settings:
   editor:
     appearance:
-      description: "How {'@'}Human looks for everyone: the logos, colours and CSS of each theme, the sign-in screen, the top bar, and the map search."
+      description: "How {'@'}Human looks for everyone: the logos, colours and CSS of each theme, the sign-in screen, the top bar, Records pages and the map search."
       title: Appearance
     human-studio:
       colorPicker: Choose a color
@@ -65,6 +65,21 @@ settings:
           description: Select the provider to use for place search in maps and forms
           label: Provider
         title: Geosearch
+    records:
+      description: Which namespace links the Records sidebar shows, and which buttons the record toolbar shows on record pages.
+      record-toolbar:
+        hide-back: Hide back link
+        hide-clone: Hide clone button
+        hide-delete: Hide delete button
+        hide-edit: Hide edit button
+        hide-new: Hide new button
+        hide-submit: Hide submit button
+        title: Record toolbar
+      sidebar:
+        hide-namespace-list: Hide list of namespaces
+        hide-namespace-list-link: Hide link to list of all namespaces
+        title: Sidebar
+      title: Records pages
     signIn:
       description: The background image and custom CSS shown behind the sign-in and other authentication screens.
       image:
