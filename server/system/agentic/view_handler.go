@@ -227,7 +227,11 @@ func chartOf(spec *viewSpec, args map[string]any) error {
 	}
 	for i, raw := range series {
 		s, _ := raw.(map[string]any)
-		vals, _ := s["values"].([]any)
+		vals, ok := s["values"].([]any)
+		if !ok {
+			// Chart.js names a series' numbers data.
+			vals, _ = s["data"].([]any)
+		}
 		if len(vals) != len(spec.Labels) {
 			return fmt.Errorf("series[%d] has %d values for %d labels", i, len(vals), len(spec.Labels))
 		}

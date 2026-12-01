@@ -58,6 +58,15 @@ func TestViewShow_TakesColumnsByName(t *testing.T) {
 	assert.Equal(t, []map[string]any{row}, spec.Rows)
 }
 
+func TestViewShow_TakesSeriesNumbersAsData(t *testing.T) {
+	_, view, err := showView(t, map[string]any{
+		"kind": "chart", "labels": []any{"x", "y"},
+		"series": []any{map[string]any{"name": "Weighted", "data": []any{1.0, 2.0}}},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []float64{1, 2}, view.Data.(viewSpec).Series[0].Values)
+}
+
 func TestViewShow_ChecksTheShape(t *testing.T) {
 	for name, args := range map[string]map[string]any{
 		"unknown kind":      {"kind": "map"},
