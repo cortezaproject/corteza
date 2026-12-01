@@ -21,6 +21,7 @@ type (
 	AiConversationAPI interface {
 		List(context.Context, *request.AiConversationList) (interface{}, error)
 		Starters(context.Context, *request.AiConversationStarters) (interface{}, error)
+		Links(context.Context, *request.AiConversationLinks) (interface{}, error)
 		Read(context.Context, *request.AiConversationRead) (interface{}, error)
 		Delete(context.Context, *request.AiConversationDelete) (interface{}, error)
 		Undelete(context.Context, *request.AiConversationUndelete) (interface{}, error)
@@ -34,6 +35,7 @@ type (
 	AiConversation struct {
 		List     func(http.ResponseWriter, *http.Request)
 		Starters func(http.ResponseWriter, *http.Request)
+		Links    func(http.ResponseWriter, *http.Request)
 		Read     func(http.ResponseWriter, *http.Request)
 		Delete   func(http.ResponseWriter, *http.Request)
 		Undelete func(http.ResponseWriter, *http.Request)
@@ -71,6 +73,22 @@ func NewAiConversation(h AiConversationAPI) *AiConversation {
 			}
 
 			value, err := h.Starters(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Links: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAiConversationLinks()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Links(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -183,6 +201,7 @@ func (h AiConversation) MountRoutes(r chi.Router, middlewares ...func(http.Handl
 		r.Use(middlewares...)
 		r.Get("/ai-conversations/", h.List)
 		r.Get("/ai-conversations/starters", h.Starters)
+		r.Post("/ai-conversations/links", h.Links)
 		r.Get("/ai-conversations/{aiConversationID}", h.Read)
 		r.Delete("/ai-conversations/{aiConversationID}", h.Delete)
 		r.Post("/ai-conversations/{aiConversationID}/undelete", h.Undelete)

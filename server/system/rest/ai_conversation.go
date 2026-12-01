@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"github.com/crusttech/human/server/pkg/weblink"
 	"net/http"
 	"strconv"
 
@@ -31,6 +32,7 @@ type (
 		UndeleteByID(ctx context.Context, ID uint64) error
 		Search(ctx context.Context, filter types.AiConversationFilter) (types.AiConversationSet, types.AiConversationFilter, error)
 		Starters(ctx context.Context, agentID uint64) ([]uint64, error)
+		Links(ctx context.Context, links []string) ([]weblink.Preview, error)
 		Continuable(ctx context.Context, ID uint64) error
 	}
 
@@ -211,6 +213,15 @@ func starterID(v string) (uint64, error) {
 type aiConversationStarters struct {
 	Starters      []string `json:"starters"`
 	WebsiteUserID string   `json:"websiteUserID"`
+}
+
+// Links names the @Human links an assistant's reply holds.
+func (ctrl *AiConversation) Links(ctx context.Context, r *request.AiConversationLinks) (interface{}, error) {
+	set, err := ctrl.svc.Links(ctx, r.Links)
+	if err != nil {
+		return nil, err
+	}
+	return &chatLinkSetPayload{Set: set}, nil
 }
 
 // Starters lists who started the agent's conversations.

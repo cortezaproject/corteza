@@ -20,15 +20,5 @@ func (svc *chat) Links(ctx context.Context, links []string) ([]weblink.Preview, 
 		return nil, ChatErrTooManyLinks()
 	}
 
-	out := make([]weblink.Preview, 0, len(links))
-	named := map[string]weblink.Preview{}
-	for _, link := range links {
-		p, ok := named[link]
-		if !ok {
-			p = weblink.Resolve(ctx, link)
-			named[link] = p
-		}
-		out = append(out, p)
-	}
-	return out, nil
+	return weblink.ResolveAll(ctx, links), nil
 }

@@ -531,6 +531,39 @@ func AiConversationErrNotFound(mm ...*aiConversationActionProps) *errors.Error {
 	return e
 }
 
+// AiConversationErrTooManyLinks returns "system:ai-conversation.tooManyLinks" as *errors.Error
+//
+// This function is auto-generated.
+func AiConversationErrTooManyLinks(mm ...*aiConversationActionProps) *errors.Error {
+	var p = &aiConversationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("at most 50 links are named at once", nil),
+
+		errors.Meta("type", "tooManyLinks"),
+		errors.Meta("resource", "system:ai-conversation"),
+
+		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "ai-conversation.errors.tooManyLinks"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // AiConversationErrInvalidID returns "system:ai-conversation.invalidID" as *errors.Error
 //
 // This function is auto-generated.

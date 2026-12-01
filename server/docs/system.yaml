@@ -929,6 +929,33 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/ai-conversations/links:
+        post:
+            operationId: aiConversation.links
+            summary: Name the @Human links an assistant's reply holds, as the caller may see them
+            tags:
+                - AI Conversations
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                links:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Links to name, at most 50
+                            required:
+                                - links
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/ai-conversations/running:
         get:
             operationId: aiConversation.running

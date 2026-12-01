@@ -1860,6 +1860,12 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.aiConversationStarters(args, extra)
   }
 
+  // Name the @Human links an assistant's reply holds, as the caller may see them
+  aiConversationLinks(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.aiConversationLinks(args, extra)
+  }
+
   // Read AI conversation details
   // Mirrors SystemAPI.aiConversationRead.
   async findAiConversationByID(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

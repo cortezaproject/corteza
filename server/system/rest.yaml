@@ -4441,6 +4441,13 @@ endpoints:
         parameters:
           get:
             - { type: uint64, name: agentID, required: true, title: Agent ID }
+      - name: links
+        method: POST
+        title: Name the @Human links an assistant's reply holds, as the caller may see them
+        path: '/links'
+        parameters:
+          post:
+            - { type: '[]string', name: links, required: true, title: 'Links to name, at most 50' }
       - name: read
         method: GET
         title: Read AI conversation details

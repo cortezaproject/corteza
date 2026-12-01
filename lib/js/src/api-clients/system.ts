@@ -10754,6 +10754,44 @@ export default class System {
     return '/ai-conversations/starters'
   }
 
+  // Name the @Human links an assistant&#x27;s reply holds, as the caller may see them
+  async aiConversationLinks(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { links } = (a as KV) || {}
+    if (!links) {
+      throw Error('field links is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.aiConversationLinksEndpoint(),
+    }
+    cfg.data = {
+      links,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  aiConversationLinksCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.aiConversationLinks(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  aiConversationLinksEndpoint(): string {
+    return '/ai-conversations/links'
+  }
+
   // Read AI conversation details
   async aiConversationRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { aiConversationID } = (a as KV) || {}

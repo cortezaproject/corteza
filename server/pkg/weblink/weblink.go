@@ -27,17 +27,32 @@ type (
 		// module, a page's namespace).
 		Label   string `json:"label,omitempty"`
 		Context string `json:"context,omitempty"`
+		// Status is the state the thing is in (a record's first Select
+		// field), for kinds that have one.
+		Status string `json:"status,omitempty"`
 	}
 
 	// Lookup gives the label and context of what ref points at, or an error
 	// when the caller in ctx may not read it or it is not there.
 	Lookup func(ctx context.Context, ref weburl.Ref) (label, context string, err error)
+
+	// StatusLookup gives the status of what ref points at, once Lookup has
+	// named it; "" when it has none.
+	StatusLookup func(ctx context.Context, ref weburl.Ref) string
 )
 
 var (
-	mux     sync.RWMutex
-	lookups = map[string]Lookup{}
+	mux      sync.RWMutex
+	lookups  = map[string]Lookup{}
+	statuses = map[string]StatusLookup{}
 )
+
+// RegisterStatus sets how the status of a link of kind is looked up.
+func RegisterStatus(kind string, fn StatusLookup) {
+	mux.Lock()
+	defer mux.Unlock()
+	statuses[kind] = fn
+}
 
 // Register sets how links of kind are looked up.
 func Register(kind string, fn Lookup) {
@@ -56,7 +71,7 @@ func Resolve(ctx context.Context, link string) (p Preview) {
 	}
 
 	mux.RLock()
-	fn := lookups[ref.Kind]
+	fn, status := lookups[ref.Kind], statuses[ref.Kind]
 	mux.RUnlock()
 	if fn == nil {
 		return
@@ -77,5 +92,24 @@ func Resolve(ctx context.Context, link string) (p Preview) {
 		return
 	}
 	p.Readable, p.Label, p.Context = true, label, where
+	if status != nil {
+		p.Status = status(ctx, ref)
+	}
 	return
+}
+
+// ResolveAll is each link as the caller in ctx sees it, in order, each
+// distinct link looked up once.
+func ResolveAll(ctx context.Context, links []string) []Preview {
+	out := make([]Preview, 0, len(links))
+	named := map[string]Preview{}
+	for _, link := range links {
+		p, ok := named[link]
+		if !ok {
+			p = Resolve(ctx, link)
+			named[link] = p
+		}
+		out = append(out, p)
+	}
+	return out
 }

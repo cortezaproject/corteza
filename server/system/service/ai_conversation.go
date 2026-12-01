@@ -6,6 +6,8 @@ import (
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/pkg/scope"
+	"github.com/crusttech/human/server/pkg/weblink"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -156,6 +158,23 @@ func (svc *aiConversation) Starters(ctx context.Context, agentID uint64) ([]uint
 		}
 	}
 	return []uint64{}, nil
+}
+
+// Links names the @Human links an assistant's reply holds, each as the caller
+// may see it: a link to something they may not read, or that is not there,
+// carries only its kind. Naming reads only what the caller could open
+// themselves, so signing in is the one check.
+func (svc *aiConversation) Links(ctx context.Context, links []string) ([]weblink.Preview, error) {
+	if i := a.GetIdentityFromContext(ctx); i == nil || !i.Valid() {
+		return nil, AiConversationErrNotAllowedToSearch()
+	}
+	if err := scope.RequireTenantMembership(ctx); err != nil {
+		return nil, err
+	}
+	if len(links) > types.ChatMaxLinks {
+		return nil, AiConversationErrTooManyLinks()
+	}
+	return weblink.ResolveAll(ctx, links), nil
 }
 
 // Continuable answers whether the person acting may add a turn to the

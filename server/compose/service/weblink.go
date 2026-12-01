@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"github.com/crusttech/human/server/compose/types"
@@ -63,6 +64,7 @@ func registerWeblinks() {
 	})
 
 	weblink.Register("compose:record", weblinkRecord)
+	weblink.RegisterStatus("compose:record", weblinkRecordStatus)
 }
 
 // namespaceIDPart reads the namespace part of a link as an ID, which is how a
@@ -89,6 +91,25 @@ func weblinkNamespace(ctx context.Context, part string) (*types.Namespace, error
 // lives. Reading the record is the one check: the namespace and page only
 // locate it.
 func weblinkRecord(ctx context.Context, ref weburl.Ref) (string, string, error) {
+	r, m, err := weblinkFindRecord(ctx, ref)
+	if err != nil {
+		return "", "", err
+	}
+	return recordLabel(m, r), m.Name, nil
+}
+
+// weblinkRecordStatus is the record's first single Select field with a value,
+// as the option's text.
+func weblinkRecordStatus(ctx context.Context, ref weburl.Ref) string {
+	r, m, err := weblinkFindRecord(ctx, ref)
+	if err != nil {
+		return ""
+	}
+	return recordStatus(m, r)
+}
+
+// weblinkFindRecord is the record a link names, and its module.
+func weblinkFindRecord(ctx context.Context, ref weburl.Ref) (*types.Record, *types.Module, error) {
 	var (
 		ns  *types.Namespace
 		err error
@@ -99,29 +120,63 @@ func weblinkRecord(ctx context.Context, ref weburl.Ref) (string, string, error) 
 		ns, err = store.LookupComposeNamespaceBySlug(ctx, DefaultStore, ref.Slug)
 	}
 	if err != nil {
-		return "", "", err
+		return nil, nil, err
 	}
 	moduleID := ref.ModuleID
 	if ref.PageID > 0 {
 		p, err := store.LookupComposePageByID(ctx, DefaultStore, ref.PageID)
 		if err != nil {
-			return "", "", err
+			return nil, nil, err
 		}
 		if p.NamespaceID != ns.ID || p.ModuleID == 0 {
-			return "", "", RecordErrNotFound()
+			return nil, nil, RecordErrNotFound()
 		}
 		moduleID = p.ModuleID
 	}
 
 	r, _, err := DefaultRecord.FindByID(ctx, ns.ID, moduleID, ref.ID)
 	if err != nil {
-		return "", "", err
+		return nil, nil, err
 	}
 	m := r.GetModule()
 	if m == nil {
-		return "", "", RecordErrNotFound()
+		return nil, nil, RecordErrNotFound()
 	}
-	return recordLabel(m, r), m.Name, nil
+	return r, m, nil
+}
+
+// recordStatus is the value of the module's first single Select field the
+// record has one for, as its option's text.
+func recordStatus(m *types.Module, r *types.Record) string {
+	for _, f := range m.Fields {
+		if f.Kind != "Select" || f.Multi {
+			continue
+		}
+		v := r.Values.Get(f.Name, 0)
+		if v == nil || v.Value == "" {
+			continue
+		}
+		return selectOptionText(f, v.Value)
+	}
+	return ""
+}
+
+// selectOptionText is the text a Select field shows for value: its option's
+// text, or the value when the option has none.
+func selectOptionText(f *types.ModuleField, value string) string {
+	opts, _ := f.Options["options"].([]any)
+	for _, o := range opts {
+		switch opt := o.(type) {
+		case map[string]any:
+			if fmt.Sprint(opt["value"]) == value {
+				if text, _ := opt["text"].(string); text != "" {
+					return text
+				}
+				return value
+			}
+		}
+	}
+	return value
 }
 
 // recordLabel is the first label-kind field value the record holds, as plain

@@ -500,7 +500,8 @@
       "chatAdmin roomPurge": "chatAdminRoomPurge",
       "chatAdmin fileList": "chatAdminFileList",
       "chatAdmin fileDelete": "chatAdminFileDelete",
-      "chatAdmin roomHistory": "chatAdminRoomHistory"
+      "chatAdmin roomHistory": "chatAdminRoomHistory",
+      "aiConversation links": "aiConversationLinks"
     },
     "compose": {
       "namespace list": "findNamespaces",

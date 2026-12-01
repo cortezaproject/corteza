@@ -93,6 +93,13 @@ type (
 		AgentID uint64 `json:",string"`
 	}
 
+	AiConversationLinks struct {
+		// Links POST parameter
+		//
+		// Links to name, at most 50
+		Links []string
+	}
+
 	AiConversationRead struct {
 		// AiConversationID PATH parameter
 		//
@@ -317,6 +324,65 @@ func (r *AiConversationStarters) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+	}
+
+	return err
+}
+
+// NewAiConversationLinks request
+func NewAiConversationLinks() *AiConversationLinks {
+	return &AiConversationLinks{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationLinks) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"links": r.Links,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationLinks) GetLinks() []string {
+	return r.Links
+}
+
+// Fill processes request and fills internal variables
+func (r *AiConversationLinks) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		//if val, ok := req.Form["links[]"]; ok && len(val) > 0  {
+		//    r.Links, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 	}
 
 	return err

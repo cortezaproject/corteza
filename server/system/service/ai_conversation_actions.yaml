@@ -59,6 +59,10 @@ errors:
     message: "AI conversation not found"
     severity: warning
 
+  - error: tooManyLinks
+    message: "at most 50 links are named at once"
+    severity: warning
+
   - error: invalidID
     message: "invalid ID"
     severity: warning
