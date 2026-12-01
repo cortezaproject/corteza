@@ -177,6 +177,10 @@ Outside compose, `getScopeNodes` is a stub, so a scoped decode reads every row, 
 
 @Human IDs exceed 2^53, so any decode into `any` or JavaScript rounds them; `rejectUnsafeNumbers` (`pkg/mcpkit/unsafe_numbers.go`) refuses such numbers in tool arguments. `,string` has no effect on a slice — use `id.Uint64s` — and cannot be added to a struct already stored as JSON (shadow `MarshalJSON`, as `pkg/wfexec/frame_json.go`). Decode untyped JSON with `UseNumber`.
 
+### Secret settings read back as a placeholder, and attachments are read by kind
+
+`GET /settings/` and `/settings/{key}` return every `….secret`, `….client-secret` and `auth.external.saml.key` that holds a value as `service.SecretSettingPlaceholder`; `Set` and `BulkSet` drop a write of that placeholder, so a form or tool that saves what it read leaves the secret alone. The service's `FindByPrefix` and `Get` still return the real value: masking is at the REST boundary, and the settings CLI's export depends on that. `GET /attachment/{kind}/{id}`, the one call that issues a file's signed URL, passes `canRead`: settings images and avatars are public, a knowledge file takes read on its knowledge base (`Meta.Labels["knowledgeBaseID"]`), a chatbot file read on its chatbot, and anything else belongs to its `OwnerID`, or to whoever manages settings. A test file with no owner and a made-up kind is refused.
+
 ### A provisioned setting's value may be a map, and decode errors are swallowed
 
 `settings:` in provision YAML takes scalars, lists and maps (`ui.topbar: {showSearch: true}`); a map that has a `name` key is read as the setting spelled out (`name`, `value`) instead. The generated decoder appends whatever nodes a custom handler returned and drops its error (`system/envoy/yaml_decode.gen.go`, the `default:` branch returns nil), so a setting that fails to decode is simply absent after a clean-looking import — pin a provisioned default with a test like `TestProvisionEnablesSearch`.
