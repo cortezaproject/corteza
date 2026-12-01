@@ -19,9 +19,8 @@ covered by this doc.
 
 ## Data touched
 
-- `$SystemAPI.settingsList({ prefix: 'auth.' })` / `settingsUpdate`;
-  background image via `settingsSetEndpoint` + access token; `$Settings`
-  runtime service for applied values.
+- `$SystemAPI.settingsList({ prefix: 'auth.' })` / `settingsUpdate`, leaving
+  out `auth.ui.*` (the sign-in screen, edited on Appearance).
 
 ## Map
 

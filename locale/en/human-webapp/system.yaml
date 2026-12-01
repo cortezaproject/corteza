@@ -1616,14 +1616,6 @@ settings:
       deletion:
         label: Deletion
         placeholder: e.g. purged from backups within 35 days
-    bgScreen:
-      description: The background image and custom CSS styles shown behind the sign-in and other authentication screens.
-      image:
-        editor:
-          label: Custom CSS
-        uploader:
-          label: Background image
-      title: Auth background screen
     discovery:
       description: Enable Discovery API so indexed resources can be searched
       enabled: Enable discovery

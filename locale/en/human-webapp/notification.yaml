@@ -500,6 +500,12 @@ settings:
   navigation:
     fetch:
       error: Navigation settings fetch failed
+  signIn:
+    fetch:
+      error: Sign-in screen settings fetch failed
+    image:
+      error: The sign-in background image could not be removed
+      success: Sign-in background image saved
   system:
     apigw:
       error: Integration gateway settings update failed
@@ -507,10 +513,6 @@ settings:
     auth:
       error: Auth settings update failed
       success: Auth settings updated
-    bgScreen:
-      style:
-        error: Auth background styles update failed
-        success: Auth background styles updated
     external:
       error: External settings update failed
       success: External settings updated

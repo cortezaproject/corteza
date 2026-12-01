@@ -57,9 +57,9 @@
       "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/admin/admin-nav.spec.ts": {
-      "h": "6ef4fdbbc84c",
+      "h": "7ffa71aa7a90",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-23"
+      "t": "2026-12-01"
     },
     "client/web/unify/e2e/sections/admin/api-gateway-profiler-hit.spec.ts": {
       "h": "36949fa1cee7",
@@ -1327,9 +1327,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/system/Settings/Index.vue": {
-      "h": "c080f0680744",
+      "h": "a8ae7c827022",
       "doc": "client/web/unify/src/sections/admin/views/system/Settings/Index.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-12-01"
     },
     "client/web/unify/src/sections/admin/views/system/Template/Editor.vue": {
       "h": "a4a2d7d14ed4",
@@ -1361,10 +1361,35 @@
       "doc": "client/web/unify/src/sections/admin/views/system/UserGroup/List.intent.md",
       "t": "2026-09-25"
     },
+    "client/web/unify/src/sections/admin/views/ui/Appearance/Appearance.test.js": {
+      "h": "48af06fb57b2",
+      "doc": "client/web/unify/src/sections/admin/views/ui/ui.intent.md",
+      "t": "2026-12-01"
+    },
+    "client/web/unify/src/sections/admin/views/ui/Appearance/Index.vue": {
+      "h": "fa1b1eb85135",
+      "doc": "client/web/unify/src/sections/admin/views/ui/ui.intent.md",
+      "t": "2026-12-01"
+    },
     "client/web/unify/src/sections/admin/views/ui/Appearance/MapSearchSection.vue": {
       "h": "92ae70c963d3",
       "doc": "client/web/unify/src/sections/admin/views/ui/ui.intent.md",
       "t": "2026-11-10"
+    },
+    "client/web/unify/src/sections/admin/views/ui/Appearance/sectionBaseline.js": {
+      "h": "c175f6492d13",
+      "doc": "client/web/unify/src/sections/admin/views/ui/ui.intent.md",
+      "t": "2026-12-01"
+    },
+    "client/web/unify/src/sections/admin/views/ui/Appearance/SignInSection.vue": {
+      "h": "af6e56de3ee3",
+      "doc": "client/web/unify/src/sections/admin/views/ui/ui.intent.md",
+      "t": "2026-12-01"
+    },
+    "client/web/unify/src/sections/admin/views/ui/Appearance/ThemeSection.vue": {
+      "h": "b4260f025766",
+      "doc": "client/web/unify/src/sections/admin/views/ui/ui.intent.md",
+      "t": "2026-12-01"
     },
     "client/web/unify/src/sections/admin/views/ui/Appearance/TopBarSection.vue": {
       "h": "8d62ad5ba366",

@@ -3,7 +3,7 @@ navGroup:
 settings:
   editor:
     appearance:
-      description: "How {'@'}Human looks for everyone: the logos, colours and CSS of each theme, the top bar, and the map search."
+      description: "How {'@'}Human looks for everyone: the logos, colours and CSS of each theme, the sign-in screen, the top bar, and the map search."
       title: Appearance
     human-studio:
       colorPicker: Choose a color
@@ -65,6 +65,13 @@ settings:
           description: Select the provider to use for place search in maps and forms
           label: Provider
         title: Geosearch
+    signIn:
+      description: The background image and custom CSS shown behind the sign-in and other authentication screens.
+      image:
+        label: Background image
+      styles:
+        label: Custom CSS
+      title: Sign-in screen
     title: User Interface Settings
     topbar:
       app-selector:

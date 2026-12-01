@@ -4,14 +4,15 @@ import { byTestId, expect, fillsOnHover, test } from '../../fixtures'
 // Contract under test: the admin drawer groups its entries under the colour
 // key's concern headings, keeps an entry current on the routes under it, and
 // leads to the merged screens. Permissions is one page with a part switch that
-// asks before unsaved cells are left behind; the theme, top bar and map search
-// are one Appearance page whose one Save writes all three in one request. The
+// asks before unsaved cells are left behind; the theme, the sign-in screen, the
+// top bar and map search are one Appearance page whose one Save writes them all
+// in one request, and Security leaves the sign-in screen's settings alone. The
 // role made here is deleted and the settings changed here are put back in
 // `afterAll`.
 
 const STAMP = Date.now()
 const ROLE = `E2E nav role ${STAMP}`
-const SETTINGS = ['ui.studio.custom-css', 'ui.topbar', 'ui.location']
+const SETTINGS = ['ui.studio.custom-css', 'auth.ui.styles', 'ui.topbar', 'ui.location']
 
 type Setting = { name: string; value: unknown }
 
@@ -23,7 +24,10 @@ const row = (page: Page, key: string) => nav(page).locator(`[data-nav-item="${ke
 
 test.beforeAll(async ({ api }) => {
   roleID = (await api.system('roleCreate', { name: ROLE, handle: `e2e_nav_role_${STAMP}` })).roleID
-  const all: Setting[] = await api.system('settingsList', { prefix: 'ui.' })
+  const all: Setting[] = [
+    ...(await api.system('settingsList', { prefix: 'ui.' })),
+    ...(await api.system('settingsList', { prefix: 'auth.ui.' })),
+  ]
   original = SETTINGS.map(name => ({ name, value: all.find(s => s.name === name)?.value ?? null }))
 })
 
@@ -249,7 +253,7 @@ test('System permissions group their types, each with its icon and its own creat
   await expect(general.locator('[data-permission-card-icon]')).toHaveClass(/bg-emphasis/)
 })
 
-test('Appearance saves the theme, the top bar and map search in one request', async ({
+test('Appearance saves the theme, the sign-in screen, the top bar and map search in one request', async ({
   page,
   api,
 }) => {
@@ -261,6 +265,7 @@ test('Appearance saves the theme, the top bar and map search in one request', as
 
   const css = `/* e2e ${STAMP} */`
   await page.locator('#section-theme textarea').first().fill(css)
+  await byTestId(page, 'sign-in-styles').fill(css)
   await page
     .locator('#section-top-bar')
     .getByText(/hide profile$/i)
@@ -284,4 +289,62 @@ test('Appearance saves the theme, the top bar and map search in one request', as
   expect(value('ui.location').geoSearchProvider).toBe('esri')
   expect(value('ui.topbar').hideProfile).toBe(true)
   expect(JSON.stringify(value('ui.studio.custom-css'))).toContain(css)
+  const signIn: Setting[] = await api.system('settingsList', { prefix: 'auth.ui.' })
+  expect(signIn.find(s => s.name === 'auth.ui.styles')?.value).toBe(css)
+})
+
+test('Security neither shows nor writes the sign-in screen settings', async ({ page, api }) => {
+  // A stored sign-in setting, which Security would write back if it loaded it.
+  await api.system('settingsUpdate', {
+    values: [{ name: 'auth.ui.styles', value: `/* e2e ${STAMP} */` }],
+  })
+  await page.goto('/admin/system/settings')
+  await expect(page.locator('#section-encryption')).toBeVisible({ timeout: 30000 })
+  await expect(page.locator('#section-background, #section-sign-in')).toHaveCount(0)
+
+  // The write is caught and refused, so the stored settings stay as they are.
+  const body = new Promise<string>(resolve =>
+    page.route(/\/system\/settings\/?$/, route => {
+      if (route.request().method() === 'GET') return route.continue()
+      resolve(route.request().postData() || '')
+      return route.abort()
+    }),
+  )
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  const written = await body
+  expect(written).toContain('auth.internal.enabled')
+  expect(written).not.toContain('auth.ui.')
+})
+
+test('the sign-in background image uploads and clears from Appearance', async ({ page, api }) => {
+  const KEY = 'auth.ui.background-image-src'
+  const stored = async (): Promise<unknown> =>
+    ((await api.system('settingsList', { prefix: 'auth.ui.' })) as Setting[]).find(
+      s => s.name === KEY,
+    )?.value ?? null
+  const before = await stored()
+  try {
+    await page.goto('/admin/ui/appearance#sign-in')
+    const zone = byTestId(page, 'sign-in-image')
+    await expect(zone).toBeVisible({ timeout: 30000 })
+
+    // A 1×1 PNG.
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+      'base64',
+    )
+    await zone.locator('input[type="file"]').setInputFiles({
+      name: 'sign-in.png',
+      mimeType: 'image/png',
+      buffer: png,
+    })
+    await expect(zone.locator('img')).toBeVisible()
+    await expect.poll(stored).toMatch(/^attachment:\d+/)
+
+    await zone.locator('img').locator('xpath=..').getByRole('button').click()
+    await expect(zone.locator('img')).toHaveCount(0)
+    await expect.poll(stored).toBeFalsy()
+  } finally {
+    await api.system('settingsUpdate', { values: [{ name: KEY, value: before }] })
+  }
 })

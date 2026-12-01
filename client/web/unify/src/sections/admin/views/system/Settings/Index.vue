@@ -453,39 +453,6 @@
             </CFormGroup>
           </CFormSection>
         </CEditorSection>
-
-        <!-- Auth background -->
-        <CEditorSection
-          id="background"
-          icon="pi pi-image"
-          :title="$t('system.settings.editor.bgScreen.title')"
-          :description="$t('system.settings.editor.bgScreen.description')"
-        >
-          <div class="flex flex-col gap-6">
-            <CFormGroup :label="$t('system.settings.editor.bgScreen.image.uploader.label')">
-              <CFileDropZone
-                accept="image/*"
-                :uploading="bgUploading"
-                :error="bgUploadError"
-                :preview-url="bgImageUrl"
-                :clearable="bgImageIsCustom"
-                compact
-                preview-max-width="100%"
-                preview-max-height="200px"
-                @select="onBgImageSelect"
-                @clear="onBgImageClear"
-              />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('system.settings.editor.bgScreen.image.editor.label')">
-              <Textarea
-                v-model="settings['auth.ui.styles']"
-                rows="16"
-                class="w-full font-mono text-sm"
-              />
-            </CFormGroup>
-          </div>
-        </CEditorSection>
       </CEditorSections>
       <!-- Provider editor dialog -->
       <CDialog v-model:visible="modal.open" :title="modal.title" size="lg">
@@ -529,7 +496,7 @@
 import { computed, inject, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isEqual } from 'lodash-es'
-import { components, IDLE_MIN_SECONDS, useFileUpload } from '@planetcrust/human-vue'
+import { components, IDLE_MIN_SECONDS } from '@planetcrust/human-vue'
 import ExternalStd from './auth/ExternalStd.vue'
 import ExternalOIDC from './auth/ExternalOIDC.vue'
 import ExternalSAML from './auth/ExternalSAML.vue'
@@ -539,7 +506,6 @@ const {
   CEditorSection,
   CEditorSections,
   CPageHeader,
-  CFileDropZone,
   CLoadingState,
   CNotice,
   CPill,
@@ -551,7 +517,6 @@ const { t } = useI18n()
 
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
-const $Settings = inject('$Settings')
 
 const loading = ref(false)
 const saving = ref(false)
@@ -568,63 +533,6 @@ const ENCRYPTION = [
   { key: 'deletion', label: 'deletion' },
 ]
 const passwordSecurityEnabled = ref(true)
-
-// Auth background image upload state
-const {
-  uploading: bgUploading,
-  uploadError: bgUploadError,
-  uploadFileRaw: uploadBgRaw,
-} = useFileUpload()
-
-const bgImageUrl = ref('')
-const bgImageIsCustom = ref(false)
-
-function refreshBgImage() {
-  const raw = settings['auth.ui.background-image-src']
-  bgImageIsCustom.value = typeof raw === 'string' && raw.startsWith('attachment:')
-  if (bgImageIsCustom.value) {
-    const m = /^attachment:(\d+)/.exec(raw)
-    if (m) {
-      bgImageUrl.value =
-        $SystemAPI.baseURL +
-        $SystemAPI.attachmentOriginalEndpoint({
-          attachmentID: m[1],
-          kind: 'settings',
-          name: 'auth.ui.background-image-src',
-        })
-      return
-    }
-  }
-  bgImageUrl.value = ''
-}
-
-async function onBgImageSelect(files) {
-  const file = files[0]
-  if (!file) return
-  try {
-    const endpoint =
-      $SystemAPI.baseURL + $SystemAPI.settingsSetEndpoint({ key: 'auth.ui.background-image-src' })
-    const token = $SystemAPI.accessTokenFn ? $SystemAPI.accessTokenFn() : ''
-    await uploadBgRaw(file, { url: endpoint, token })
-    if ($Settings?.fetch) await $Settings.fetch()
-    await loadSettings()
-    $toast.toastSuccess(t('notification.settings.update.success'))
-  } catch {
-    // upload error tracked by composable
-  }
-}
-
-async function onBgImageClear() {
-  try {
-    await $SystemAPI.settingsUpdate({
-      values: [{ name: 'auth.ui.background-image-src', value: null }],
-    })
-    if ($Settings?.fetch) await $Settings.fetch()
-    await loadSettings()
-  } catch (e) {
-    $toast.toastErrorHandler(t('notification.settings.update.error'))(e)
-  }
-}
 
 function onEmailOtpToggle(v) {
   if (!v) settings['auth.multi-factor.email-otp.enforced'] = false
@@ -992,8 +900,9 @@ function getExternalChanges() {
 async function loadSettings() {
   loading.value = true
   try {
+    // The sign-in screen's auth.ui.* settings are Appearance's to load and write.
     const authResult = await $SystemAPI.settingsList({ prefix: 'auth.' })
-    const allSettings = authResult || []
+    const allSettings = (authResult || []).filter(s => !s.name.startsWith('auth.ui.'))
     const declared = (await $SystemAPI.settingsList({ prefix: 'encryption.' })) || []
 
     for (const s of [...allSettings, ...declared]) {
@@ -1002,8 +911,6 @@ async function loadSettings() {
 
     // Check password security from settings
     passwordSecurityEnabled.value = !!settings['auth.internal.passwordConstraints.passwordSecurity']
-
-    refreshBgImage()
 
     // Parse external auth into structured data
     const parsed = prepareExternal(allSettings)

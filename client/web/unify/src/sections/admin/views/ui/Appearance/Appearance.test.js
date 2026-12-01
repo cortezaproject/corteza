@@ -35,6 +35,7 @@ const section = (name, values) => {
 
 async function render({ settingsUpdate = vi.fn().mockResolvedValue({}) } = {}) {
   const theme = section('ThemeSection', [{ name: 'ui.studio.themes', value: [] }])
+  const signIn = section('SignInSection', [{ name: 'auth.ui.styles', value: '' }])
   const topBar = section('TopBarSection', [{ name: 'ui.topbar', value: { hideProfile: true } }])
   const mapSearch = section('MapSearchSection', [{ name: 'ui.location', value: { p: 'esri' } }])
   const router = createRouter({
@@ -51,6 +52,7 @@ async function render({ settingsUpdate = vi.fn().mockResolvedValue({}) } = {}) {
       stubs: {
         teleport: true,
         ThemeSection: theme.component,
+        SignInSection: signIn.component,
         TopBarSection: topBar.component,
         MapSearchSection: mapSearch.component,
         CEditorActions: { template: '<div><slot /></div>' },
@@ -63,17 +65,18 @@ async function render({ settingsUpdate = vi.fn().mockResolvedValue({}) } = {}) {
     },
   })
   await flushPromises()
-  return { w, settingsUpdate, toast, sections: [theme, topBar, mapSearch] }
+  return { w, settingsUpdate, toast, sections: [theme, signIn, topBar, mapSearch] }
 }
 
 describe('Appearance', () => {
-  it('saves the theme, the top bar and map search in one call', async () => {
+  it('saves the theme, the sign-in screen, the top bar and map search in one call', async () => {
     const { w, settingsUpdate, sections } = await render()
     await w.find('[data-test-id="appearance-save"]').trigger('click')
     await flushPromises()
     expect(settingsUpdate).toHaveBeenCalledTimes(1)
     expect(settingsUpdate.mock.calls[0][0].values.map(v => v.name)).toEqual([
       'ui.studio.themes',
+      'auth.ui.styles',
       'ui.topbar',
       'ui.location',
     ])
