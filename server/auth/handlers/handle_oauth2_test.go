@@ -297,7 +297,7 @@ func Test_oauth2Userinfo(t *testing.T) {
 
 	issuer, err := auth.NewTokenIssuer(
 		auth.WithSecretSigner("correct horse battery stable"),
-		auth.WithLookup(func(ctx context.Context, tokenID string) error { return nil }),
+		auth.WithLookup(func(ctx context.Context, tokenID string) ([]uint64, error) { return nil, nil }),
 	)
 	require.NoError(t, err)
 	auth.TokenIssuer = issuer

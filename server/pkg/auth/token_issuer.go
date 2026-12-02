@@ -61,7 +61,7 @@ type (
 	IssueOptFn func(*TokenRequest) error
 
 	tokenIssuerStore     func(context.Context, TokenRequest) error
-	tokenIssuerLookup    func(context.Context, string) error
+	tokenIssuerLookup    func(context.Context, string) ([]uint64, error)
 	tokenIssuerGenerator func(context.Context, TokenRequest) (string, string, error)
 	tokenIssuerSigner    func(token jwt.Token) ([]byte, error)
 )
@@ -86,9 +86,9 @@ func NewTokenIssuer(opt ...IssuerOptFn) (issuer *tokenIssuer, err error) {
 			return fmt.Errorf("token issuer store not configured")
 		},
 
-		lookup: func(context.Context, string) error {
+		lookup: func(context.Context, string) ([]uint64, error) {
 			// elegantly handle unconfigured lookup
-			return fmt.Errorf("token issuer lookup not configured")
+			return nil, fmt.Errorf("token issuer lookup not configured")
 		},
 
 		signer: func(token jwt.Token) ([]byte, error) {
@@ -154,11 +154,13 @@ func (i *tokenIssuer) newTokenRequest() *TokenRequest {
 
 // Validate performs token validation by checking existence of access-token in the store
 func (i *tokenIssuer) Validate(ctx context.Context, token jwt.Token) (err error) {
-	if err = i.lookup(ctx, token.JwtID()); err != nil {
+	revoked, err := i.lookup(ctx, token.JwtID())
+	if err != nil {
 		return errUnauthorized()
 	}
 
-	return nil
+	// the stored token's word on removed roles replaces anything the bearer sent
+	return token.Set(revokedRolesClaim, payload.Uint64stoa(revoked))
 }
 
 func makeToken(req *TokenRequest) (_ jwt.Token, err error) {
@@ -261,7 +263,7 @@ func IdentityFromToken(token jwt.Token) *identity {
 		sub = cast.ToUint64(token.Subject())
 		i   = Authenticated(
 			sub,
-			heldRoles(sub, token.IssuedAt(), payload.ParseUint64s(cast.ToStringSlice(roles)))...,
+			heldRoles(payload.ParseUint64s(cast.ToStringSlice(roles)), token)...,
 		)
 	)
 

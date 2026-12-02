@@ -374,11 +374,15 @@ func setMember(ctx context.Context, s store.Storer, rr types.RoleSet, resource s
 				if err := store.DeleteRoleMember(ctx, s, m); err != nil {
 					return err
 				}
-				intAuth.RevokeRole(userOfResource(resource), r.ID)
+				if err := markTokensRole(ctx, s, userOfResource(resource), r.ID, true); err != nil {
+					return err
+				}
 				continue
 			}
 
-			intAuth.RestoreRole(userOfResource(resource), r.ID)
+			if err := markTokensRole(ctx, s, userOfResource(resource), r.ID, false); err != nil {
+				return err
+			}
 
 			ex, _, err := store.SearchRoleMembers(ctx, s, types.RoleMemberFilter{RoleID: r.ID, Resource: resource})
 			if err != nil {
@@ -1430,6 +1434,32 @@ func UpdateRbacRoles(ctx context.Context, log *zap.Logger, ru rbacRoleUpdater, b
 	}
 
 	ru.UpdateRoles(rr...)
+	return nil
+}
+
+// markTokensRole records on every token the user holds that the role was taken
+// away (revoked) or given back, so a token issued before stops or resumes
+// carrying it from its next request
+func markTokensRole(ctx context.Context, s store.Storer, userID, roleID uint64, revoked bool) error {
+	if userID == 0 {
+		return nil
+	}
+
+	tt, _, err := store.SearchAuthOa2tokens(ctx, s, types.AuthOa2tokenFilter{UserID: userID})
+	if err != nil {
+		return err
+	}
+
+	for _, t := range tt {
+		data, changed := intAuth.SetRoleRevoked(t.Data, roleID, revoked)
+		if !changed {
+			continue
+		}
+		t.Data = data
+		if err = store.UpdateAuthOa2token(ctx, s, t); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

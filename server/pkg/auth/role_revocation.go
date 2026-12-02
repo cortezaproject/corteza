@@ -1,85 +1,101 @@
 package auth
 
 import (
-	"sync"
-	"time"
+	"encoding/json"
+	"strconv"
+
+	"github.com/crusttech/human/server/pkg/payload"
+	"github.com/lestrrat-go/jwx/jwt"
+	"github.com/spf13/cast"
 )
 
-// revocationHorizon is how long a removal is remembered: longer than any
-// access token lives, so no token issued before it is still in use after
-const revocationHorizon = 48 * time.Hour
+const (
+	// revokedRolesClaim carries, on a validated token, the roles its holder
+	// was removed from after it was issued
+	revokedRolesClaim = "revokedRoles"
 
-type roleRevocations struct {
-	mu sync.RWMutex
-	m  map[uint64]map[uint64]time.Time
-}
+	// revokedRolesKey is where a stored token's data records them
+	revokedRolesKey = "rbacRevokedRoles"
+)
 
-var revoked = &roleRevocations{m: map[uint64]map[uint64]time.Time{}}
-
-// RevokeRole records that the user no longer holds the role: tokens issued
-// before now stop carrying it, so a removal takes effect on the next request
-// instead of when the token expires
-func RevokeRole(userID, roleID uint64) {
-	if userID == 0 || roleID == 0 {
-		return
+// RevokedRoles reads the roles a stored token's data says were taken away
+func RevokedRoles(data []byte) []uint64 {
+	var m struct {
+		Roles []string `json:"rbacRevokedRoles"`
+	}
+	if len(data) == 0 || json.Unmarshal(data, &m) != nil {
+		return nil
 	}
 
-	revoked.mu.Lock()
-	defer revoked.mu.Unlock()
+	return payload.ParseUint64s(m.Roles)
+}
 
-	cutoff := (*now()).Add(-revocationHorizon)
-	for u, rr := range revoked.m {
-		for r, at := range rr {
-			if at.Before(cutoff) {
-				delete(rr, r)
+// SetRoleRevoked records in a stored token's data that its holder no longer
+// holds the role (revoked) or holds it again; the rest of the data is kept as
+// it was. It reports whether anything changed.
+func SetRoleRevoked(data []byte, roleID uint64, revoked bool) ([]byte, bool) {
+	m := map[string]json.RawMessage{}
+	if len(data) > 0 && string(data) != "null" {
+		if err := json.Unmarshal(data, &m); err != nil {
+			return data, false
+		}
+	}
+
+	var (
+		had = RevokedRoles(data)
+		out = make([]string, 0, len(had)+1)
+		was bool
+	)
+	for _, r := range had {
+		if r == roleID {
+			was = true
+			if !revoked {
+				continue
 			}
 		}
-		if len(rr) == 0 {
-			delete(revoked.m, u)
-		}
+		out = append(out, strconv.FormatUint(r, 10))
+	}
+	if was == revoked {
+		return data, false
+	}
+	if revoked {
+		out = append(out, strconv.FormatUint(roleID, 10))
 	}
 
-	if revoked.m[userID] == nil {
-		revoked.m[userID] = map[uint64]time.Time{}
+	if len(out) == 0 {
+		delete(m, revokedRolesKey)
+	} else {
+		m[revokedRolesKey], _ = json.Marshal(out)
 	}
-	revoked.m[userID][roleID] = *now()
+
+	b, err := json.Marshal(m)
+	if err != nil {
+		return data, false
+	}
+	return b, true
 }
 
-// RestoreRole forgets a removal once the user holds the role again
-func RestoreRole(userID, roleID uint64) {
-	revoked.mu.Lock()
-	defer revoked.mu.Unlock()
-
-	if rr := revoked.m[userID]; rr != nil {
-		delete(rr, roleID)
-		if len(rr) == 0 {
-			delete(revoked.m, userID)
-		}
-	}
-}
-
-// heldRoles drops from a token's roles those the user was removed from after
-// the token was issued
-func heldRoles(userID uint64, issuedAt time.Time, roles []uint64) []uint64 {
-	revoked.mu.RLock()
-	defer revoked.mu.RUnlock()
-
-	rr := revoked.m[userID]
-	if len(rr) == 0 {
+// heldRoles drops from a token's roles those its stored record says were
+// taken away
+func heldRoles(roles []uint64, token jwt.Token) []uint64 {
+	v, ok := token.Get(revokedRolesClaim)
+	if !ok {
 		return roles
 	}
 
-	// iat has whole seconds; a removal in the second a token was issued drops
-	// the role from it too
-	issuedAt = issuedAt.Truncate(time.Second)
+	gone := map[uint64]bool{}
+	for _, r := range payload.ParseUint64s(cast.ToStringSlice(v)) {
+		gone[r] = true
+	}
+	if len(gone) == 0 {
+		return roles
+	}
 
 	out := make([]uint64, 0, len(roles))
 	for _, r := range roles {
-		if at, ok := rr[r]; ok && !at.Before(issuedAt) {
-			continue
+		if !gone[r] {
+			out = append(out, r)
 		}
-		out = append(out, r)
 	}
-
 	return out
 }

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/id"
@@ -201,11 +200,18 @@ func TestRoleMemberRemove_revokesTheRoleOnIssuedTokens(t *testing.T) {
 	u := h.createUserWithEmail(h.randEmail())
 	h.createRoleMember(u.ID, r.ID)
 
-	tkn := jwt.New()
-	h.noError(tkn.Set(jwt.SubjectKey, fmt.Sprint(u.ID)))
-	h.noError(tkn.Set(jwt.IssuedAtKey, time.Now().Add(-time.Minute).Unix()))
-	h.noError(tkn.Set("roles", []string{fmt.Sprint(r.ID)}))
-	h.a.Contains(auth.IdentityFromToken(tkn).Roles(), r.ID)
+	u.SetRoles(r.ID)
+	signed, err := auth.TokenIssuer.Issue(context.Background(), auth.WithIdentity(u))
+	h.noError(err)
+
+	// what each request does with the token it is sent
+	roles := func() []uint64 {
+		tkn, err := jwt.Parse(signed)
+		h.noError(err)
+		h.noError(auth.TokenIssuer.Validate(context.Background(), tkn))
+		return auth.IdentityFromToken(tkn).Roles()
+	}
+	h.a.Contains(roles(), r.ID)
 
 	member := func(method string) {
 		h.apiInit().
@@ -219,8 +225,8 @@ func TestRoleMemberRemove_revokesTheRoleOnIssuedTokens(t *testing.T) {
 	}
 
 	member(http.MethodDelete)
-	h.a.NotContains(auth.IdentityFromToken(tkn).Roles(), r.ID)
+	h.a.NotContains(roles(), r.ID)
 
 	member(http.MethodPost)
-	h.a.Contains(auth.IdentityFromToken(tkn).Roles(), r.ID, "holding it again restores it")
+	h.a.Contains(roles(), r.ID, "holding it again restores it")
 }

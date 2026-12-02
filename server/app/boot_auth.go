@@ -79,9 +79,12 @@ func (app *HumanApp) initAuth(ctx context.Context) (err error) {
 		//auth.WithDefaultIssuer(app.Opt.Auth.TokenClaimIssuer),
 		auth.WithDefaultExpiration(app.Opt.Auth.AccessTokenLifetime),
 		auth.WithDefaultClientID(app.DefaultAuthClient.ID),
-		auth.WithLookup(func(ctx context.Context, accessToken string) (err error) {
-			_, err = store.LookupAuthOa2tokenByAccess(ctx, app.Store, accessToken)
-			return err
+		auth.WithLookup(func(ctx context.Context, accessToken string) ([]uint64, error) {
+			t, err := store.LookupAuthOa2tokenByAccess(ctx, app.Store, accessToken)
+			if err != nil {
+				return nil, err
+			}
+			return auth.RevokedRoles(t.Data), nil
 		}),
 		auth.WithStore(func(ctx context.Context, req auth.TokenRequest) error {
 			var (

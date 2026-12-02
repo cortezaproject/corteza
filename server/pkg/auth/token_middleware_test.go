@@ -93,7 +93,7 @@ func TestVerifierAllowsClockSkew(t *testing.T) {
 	t.Cleanup(func() { TokenIssuer = prev })
 
 	var err error
-	TokenIssuer, err = NewTokenIssuer(WithLookup(func(context.Context, string) error { return nil }))
+	TokenIssuer, err = NewTokenIssuer(WithLookup(func(context.Context, string) ([]uint64, error) { return nil, nil }))
 	require.NoError(t, err)
 
 	t.Run("iat a few seconds ahead", func(t *testing.T) {

@@ -1,44 +1,51 @@
 package auth
 
 import (
-	"strconv"
+	"context"
 	"testing"
-	"time"
 
 	"github.com/lestrrat-go/jwx/jwt"
 	"github.com/stretchr/testify/require"
 )
 
-func tokenFor(t *testing.T, userID uint64, issued time.Time, roles ...string) jwt.Token {
-	t.Helper()
-	tkn := jwt.New()
-	require.NoError(t, tkn.Set(jwt.SubjectKey, strconv.FormatUint(userID, 10)))
-	require.NoError(t, tkn.Set(jwt.IssuedAtKey, issued.Unix()))
-	require.NoError(t, tkn.Set("roles", roles))
-	return tkn
+// A stored token's data records a removed role beside what the OAuth library
+// keeps there, and forgets it once the role is given back
+func TestSetRoleRevoked(t *testing.T) {
+	data := []byte(`{"ClientID":"7","Scope":"api"}`)
+
+	data, changed := SetRoleRevoked(data, 2, true)
+	require.True(t, changed)
+	require.JSONEq(t, `{"ClientID":"7","Scope":"api","rbacRevokedRoles":["2"]}`, string(data))
+	require.Equal(t, []uint64{2}, RevokedRoles(data))
+
+	_, changed = SetRoleRevoked(data, 2, true)
+	require.False(t, changed, "already recorded")
+
+	data, changed = SetRoleRevoked(data, 2, false)
+	require.True(t, changed)
+	require.JSONEq(t, `{"ClientID":"7","Scope":"api"}`, string(data))
+
+	data, changed = SetRoleRevoked(nil, 3, true)
+	require.True(t, changed)
+	require.Equal(t, []uint64{3}, RevokedRoles(data))
 }
 
-// A role taken away stops working on tokens issued before; one issued after,
-// which carries it only if a sign-in provider forces it, keeps it; holding the
-// role again restores it
-func TestRoleRevocation(t *testing.T) {
-	const user = 7001
-	t.Cleanup(func() { RestoreRole(user, 2) })
+// A validated token leaves out the roles its stored record says were taken
+// away, whatever the bearer sent in its place
+func TestValidateDropsRevokedRoles(t *testing.T) {
+	var revoked []uint64
+	ti, err := NewTokenIssuer(WithLookup(func(context.Context, string) ([]uint64, error) { return revoked, nil }))
+	require.NoError(t, err)
 
-	before := time.Now().Add(-time.Minute)
-	old := tokenFor(t, user, before, "1", "2")
-	require.ElementsMatch(t, []uint64{1, 2}, IdentityFromToken(old).Roles())
+	tkn := jwt.New()
+	require.NoError(t, tkn.Set(jwt.SubjectKey, "7001"))
+	require.NoError(t, tkn.Set("roles", []string{"1", "2"}))
+	require.NoError(t, tkn.Set(revokedRolesClaim, []string{"1"}))
 
-	RevokeRole(user, 2)
-	require.ElementsMatch(t, []uint64{1}, IdentityFromToken(old).Roles(), "removed before the next request")
+	require.NoError(t, ti.Validate(context.Background(), tkn))
+	require.ElementsMatch(t, []uint64{1, 2}, IdentityFromToken(tkn).Roles(), "the bearer's claim is replaced")
 
-	later := tokenFor(t, user, time.Now().Add(time.Minute), "1", "2")
-	require.ElementsMatch(t, []uint64{1, 2}, IdentityFromToken(later).Roles(), "issued after the removal")
-
-	other := tokenFor(t, user, before, "1", "2")
-	require.NoError(t, other.Set(jwt.SubjectKey, "7002"))
-	require.ElementsMatch(t, []uint64{1, 2}, IdentityFromToken(other).Roles(), "another person keeps it")
-
-	RestoreRole(user, 2)
-	require.ElementsMatch(t, []uint64{1, 2}, IdentityFromToken(old).Roles())
+	revoked = []uint64{2}
+	require.NoError(t, ti.Validate(context.Background(), tkn))
+	require.ElementsMatch(t, []uint64{1}, IdentityFromToken(tkn).Roles())
 }
