@@ -23,7 +23,6 @@ type (
 	chatbotSession struct {
 		actionlog actionlog.Recorder
 		store     store.Storer
-		ac        chatbotSessionAccessController
 
 		// Orchestration deps; wired post-init via WithDeps. nil-safe — methods
 		// that need them no-op or error when unset.
@@ -39,18 +38,10 @@ type (
 	chatbotHookRunner interface {
 		ExecAndWait(ctx context.Context, automationID uint64, p automationTypes.NgAutomationExecParams) (*execTypes.ExecutionResult, error)
 	}
-
-	chatbotSessionAccessController interface {
-		CanCreateChatbotSession(ctx context.Context) bool
-		CanReadChatbotSession(ctx context.Context, s *types.ChatbotSession) bool
-		CanUpdateChatbotSession(ctx context.Context, s *types.ChatbotSession) bool
-		CanDeleteChatbotSession(ctx context.Context, s *types.ChatbotSession) bool
-	}
 )
 
 func ChatbotSession() *chatbotSession {
 	return &chatbotSession{
-		ac:        DefaultAccessControl,
 		actionlog: DefaultActionlog,
 		store:     DefaultStore,
 	}
@@ -59,10 +50,6 @@ func ChatbotSession() *chatbotSession {
 // Create new chatbot session
 func (svc *chatbotSession) Create(ctx context.Context, new *types.ChatbotSession) (*types.ChatbotSession, error) {
 	err := func() error {
-		if !svc.ac.CanCreateChatbotSession(ctx) {
-			return fmt.Errorf("not allowed to create chatbot session")
-		}
-
 		if new.ID == 0 {
 			new.ID = nextID()
 		}

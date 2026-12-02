@@ -137,13 +137,6 @@ chatbot_session: {
 		byNilState: ["deleted"]
 	}
 
-	rbac: {
-		operations: {
-			read: description:   "Read chatbot session"
-			update: description: "Update chatbot session"
-			delete: description: "Delete chatbot session"
-		}
-	}
 
 	envoy: {
 		omit: true
@@ -238,13 +231,6 @@ chatbot_session_step: {
 		byNilState: ["deleted"]
 	}
 
-	rbac: {
-		operations: {
-			read: description:   "Read chatbot session step"
-			update: description: "Update chatbot session step"
-			delete: description: "Delete chatbot session step"
-		}
-	}
 
 	envoy: {
 		omit: true
@@ -352,13 +338,6 @@ chatbot_session_handoff: {
 		byNilState: ["deleted"]
 	}
 
-	rbac: {
-		operations: {
-			read: description:   "Read chatbot session handoff"
-			update: description: "Update chatbot session handoff"
-			delete: description: "Delete chatbot session handoff"
-		}
-	}
 
 	envoy: {
 		omit: true

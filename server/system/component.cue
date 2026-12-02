@@ -169,15 +169,6 @@ component: schema.#component & {
 		"messaging-direct.create": description:   "Start private conversations"
 		"messaging-rooms.manage": description:    "Manage every room and private conversation"
 
-		"chatbot-session.create": description:  "Create chatbot sessions"
-		"chatbot-sessions.search": description: "List, search or filter chatbot sessions"
-
-		"chatbot-session-step.create": description:  "Create chatbot session steps"
-		"chatbot-session-steps.search": description: "List, search or filter chatbot session steps"
-
-		"chatbot-session-handoff.create": description:  "Create chatbot session handoffs"
-		"chatbot-session-handoffs.search": description: "List, search or filter chatbot session handoffs"
-
 		"tenant.create": description:  "Create tenants"
 		"tenants.search": description: "List, search or filter tenants"
 

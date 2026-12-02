@@ -72,12 +72,6 @@ Every operation is denied unless a role is granted it.
 | `messaging-room.update` | Manage rooms you can moderate |
 | `messaging-direct.create` | Start private conversations |
 | `messaging-rooms.manage` | Manage every room and private conversation |
-| `chatbot-session.create` | Create chatbot sessions |
-| `chatbot-sessions.search` | List, search or filter chatbot sessions |
-| `chatbot-session-step.create` | Create chatbot session steps |
-| `chatbot-session-steps.search` | List, search or filter chatbot session steps |
-| `chatbot-session-handoff.create` | Create chatbot session handoffs |
-| `chatbot-session-handoffs.search` | List, search or filter chatbot session handoffs |
 | `tenant.create` | Create tenants |
 | `tenants.search` | List, search or filter tenants |
 | `project.create` | Create projects |
@@ -142,7 +136,6 @@ Every operation is denied unless a role is granted it.
 | `read` | Read queue |
 | `update` | Update queue |
 | `delete` | Delete queue |
-| `queue.read` | Read from queue |
 | `queue.write` | Write to queue |
 
 ## Role
@@ -202,7 +195,6 @@ Every operation is denied unless a role is granted it.
 | `read` | Read connection |
 | `update` | Update connection |
 | `delete` | Delete connection |
-| `install` | Install connection |
 
 ## Configured Connection
 
@@ -263,30 +255,6 @@ Every operation is denied unless a role is granted it.
 | `sessions.view` | View chatbot sessions |
 | `sessions.manage` | Manage chatbot sessions (advance, close) |
 | `sessions.handoff.manage` | Manage chatbot session handoffs |
-
-## Chatbot Session
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read chatbot session |
-| `update` | Update chatbot session |
-| `delete` | Delete chatbot session |
-
-## Chatbot Session Step
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read chatbot session step |
-| `update` | Update chatbot session step |
-| `delete` | Delete chatbot session step |
-
-## Chatbot Session Handoff
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read chatbot session handoff |
-| `update` | Update chatbot session handoff |
-| `delete` | Delete chatbot session handoff |
 
 ## Tenant
 

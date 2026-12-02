@@ -90,10 +90,9 @@ var baseMarkers = []baseMarker{
 	// Labels and Corredor scripts were listed by endpoints that checked nothing
 	// at all, so no rule for them existed anywhere.
 	{"label permissions", "admin", "corteza::system/", "labels.search", false},
-	// Chatbot sessions, page layouts and TAQs all shipped their screens without
-	// the operations those screens run on, and the compose half of the legacy
-	// everyone-may-read baseline is revoked by the same re-import.
-	{"chatbot session permissions", "admin", "corteza::system:chatbot-session/*", "read", false},
+	// Page layouts and TAQs shipped their screens without the operations those
+	// screens run on, and the compose half of the legacy everyone-may-read
+	// baseline is revoked by the same re-import.
 	{"page layout permissions", "admin", "corteza::compose:page/*/*", "page-layout.create", false},
 	// A project's members reached it only when somebody also made them admin.
 	{"project member access", "project-member", "corteza::system:user/*", "name.unmask", false},

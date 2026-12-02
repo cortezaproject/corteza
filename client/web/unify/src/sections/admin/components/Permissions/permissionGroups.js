@@ -14,7 +14,7 @@ const GROUPS = {
     ['platform', ['component']],
     ['access', ['user', 'user-group', 'role', 'auth-client', 'tenant']],
     ['ai', ['agent', 'llm-provider', 'ai-conversation', 'knowledge-base']],
-    ['chatbots', ['chatbot', 'chatbot-session', 'chatbot-session-step', 'chatbot-session-handoff']],
+    ['chatbots', ['chatbot']],
     [
       'data',
       ['dal-connection', 'connection', 'configured-connection', 'label-definition', 'apigw-route'],

@@ -92,7 +92,6 @@ queue: {
 			"read": description:        "Read queue"
 			"update": description:      "Update queue"
 			"delete": description:      "Delete queue"
-			"queue.read": description:  "Read from queue"
 			"queue.write": description: "Write to queue"
 		}
 	}

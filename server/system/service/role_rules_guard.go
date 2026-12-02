@@ -29,9 +29,6 @@ var namespacedRuleKinds = map[string]bool{
 // may not be granted or denied anything on them.
 var unresolvedProjectRuleKinds = map[string]bool{
 	types.AiConversationResourceType:              true,
-	types.ChatbotSessionResourceType:              true,
-	types.ChatbotSessionStepResourceType:          true,
-	types.ChatbotSessionHandoffResourceType:       true,
 	types.ProjectMemberResourceType:               true,
 	types.ProjectAiSystemResourceType:             true,
 	types.ProjectAiSystemEntryResourceType:        true,

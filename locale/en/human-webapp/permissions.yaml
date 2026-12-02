@@ -511,42 +511,6 @@ resources:
           specific: Update chatbot "{target}"
           title: Update any chatbot
       specific: chatbot "{target}"
-    chatbot-session:
-      all: all chatbot sessions
-      item: chatbot session
-      label: Chatbot sessions
-      operations:
-        delete:
-          title: Delete any chatbot session
-        read:
-          title: Read any chatbot session
-        update:
-          title: Update any chatbot session
-      specific: chatbot session "{target}"
-    chatbot-session-handoff:
-      all: all chatbot session handoffs
-      item: handoff
-      label: Session handoffs
-      operations:
-        delete:
-          title: Delete any chatbot session handoff
-        read:
-          title: Read any chatbot session handoff
-        update:
-          title: Update any chatbot session handoff
-      specific: chatbot session handoff "{target}"
-    chatbot-session-step:
-      all: all chatbot session steps
-      item: step
-      label: Session steps
-      operations:
-        delete:
-          title: Delete any chatbot session step
-        read:
-          title: Read any chatbot session step
-        update:
-          title: Update any chatbot session step
-      specific: chatbot session step "{target}"
     component:
       label: General
       operations:
@@ -597,24 +561,6 @@ resources:
         chatbot:
           create:
             title: Create new chatbot
-        chatbot-session:
-          create:
-            title: Create new chatbot session
-        chatbot-session-handoff:
-          create:
-            title: Create new chatbot session handoff
-        chatbot-session-handoffs:
-          search:
-            title: List and search chatbot session handoffs
-        chatbot-session-step:
-          create:
-            title: Create new chatbot session step
-        chatbot-session-steps:
-          search:
-            title: List and search chatbot session steps
-        chatbot-sessions:
-          search:
-            title: List and search chatbot sessions
         chatbots:
           search:
             title: List and search chatbots
@@ -849,8 +795,6 @@ resources:
       operations:
         delete:
           title: Delete any connection
-        install:
-          title: Install any connection
         read:
           title: Read any connection
         update:
@@ -1139,10 +1083,6 @@ resources:
             specific: Manage members for {target}
             title: Manage members for any queue
         queue:
-          read:
-            description: 'Default: deny'
-            specific: Read messages from {target}
-            title: Read messages from any queue
           write:
             description: 'Default: deny'
             specific: Write messages to {target}

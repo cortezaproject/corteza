@@ -37,7 +37,6 @@ func newTestChatbotSession(t *testing.T) (*chatbotSession, store.Storer, uint64)
 	svc := &chatbotSession{
 		actionlog: actionlog.NewService(s, zap.NewNop(), zap.NewNop(), actionlog.MakeDisabledPolicy()),
 		store:     s,
-		ac:        DefaultAccessControl,
 	}
 	return svc, s, sessionID
 }

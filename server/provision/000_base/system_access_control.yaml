@@ -302,15 +302,6 @@ allow:
       - labels.search
       - corredor-scripts.search
 
-      # The chatbot inbox reads and advances sessions; without these the
-      # section's own list call is refused for the role that owns it.
-      - chatbot-session.create
-      - chatbot-sessions.search
-      - chatbot-session-step.create
-      - chatbot-session-steps.search
-      - chatbot-session-handoff.create
-      - chatbot-session-handoffs.search
-
     corteza::system:auth-client/*:
       - read
       - update
@@ -348,7 +339,6 @@ allow:
       - read
       - update
       - delete
-      - install
 
     corteza::system:configured-connection/*:
       - read
@@ -371,7 +361,6 @@ allow:
       - read
       - update
       - delete
-      - queue.read
       - queue.write
 
     corteza::system:apigw-route/*:
@@ -392,21 +381,6 @@ allow:
       - sessions.view
       - sessions.manage
       - sessions.handoff.manage
-
-    corteza::system:chatbot-session/*:
-      - read
-      - update
-      - delete
-
-    corteza::system:chatbot-session-step/*:
-      - read
-      - update
-      - delete
-
-    corteza::system:chatbot-session-handoff/*:
-      - read
-      - update
-      - delete
 
     corteza::system:ai-conversation/*:
       - read
