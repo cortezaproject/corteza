@@ -10,6 +10,13 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice
+      v-if="editable && !loading && !failed && roles.length && !mayChangeAny"
+      data-test-id="perm-read-only"
+    >
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
+
     <CLoadingState v-if="loading" data-test-id="perm-loading" />
 
     <CEmptyState v-else-if="failed" data-test-id="perm-failed">
@@ -233,7 +240,7 @@
 </template>
 
 <script setup>
-import { components, hue, resourceKind, tile } from '@planetcrust/human-vue'
+import { components, hue, resourceKind, tile, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -242,6 +249,7 @@ import {
   RECORD_VERBS,
   accessIn,
   buildPermissionGroups,
+  componentOf,
   fieldVerbFor,
   ownerResources,
   readOwnerRules,
@@ -255,6 +263,7 @@ import {
 } from '../../config/permissions'
 import { useConsoleStore } from '../../stores/console'
 import KindChip from '../dataLayer/KindChip.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import { listAll } from '@/utils/listAll'
 
@@ -300,6 +309,7 @@ const $ComposeAPI = inject('$ComposeAPI')
 const $AutomationAPI = inject('$AutomationAPI')
 const apis = { system: $SystemAPI, compose: $ComposeAPI, automation: $AutomationAPI }
 const store = useConsoleStore()
+const rbac = useRBACStore()
 
 const loading = ref(true)
 const failed = ref(false)
@@ -414,10 +424,24 @@ const cellState = (row, r) => verbState(row.verbs[verbOf(row)], accessOf(r))
 
 const cellBusy = (row, r) => !!busy.value[busyKey(row, r)]
 
+// A row changes only on a draft and for someone who may grant permissions on
+// every component its rules are written to, as the server asks.
+const rowComponents = row =>
+  new Set(
+    Object.values(row.verbs || {})
+      .flatMap(v => [...(v.ops || []), ...(v.needs || []), ...(v.shares || [])])
+      .map(o => componentOf(o.resource))
+      .filter(Boolean),
+  )
+const rowEditable = row =>
+  props.editable && [...rowComponents(row)].every(c => rbac.can(`${c}/`, 'grant'))
+
+const mayChangeAny = computed(() => groups.value.some(g => g.rows.some(rowEditable)))
+
 // A field can be hidden while its module shows it, and shown again; with
 // the module not granting it there is nothing to change.
 const cellActionable = (row, r) => {
-  if (!props.editable || cellBusy(row, r)) return false
+  if (!rowEditable(row) || cellBusy(row, r)) return false
   const state = cellState(row, r)
   if (row.kind === 'field') return state === 'allow' || state === 'hidden'
   return state !== 'unknown'
@@ -433,13 +457,13 @@ const scopeActive = (row, r, s) =>
   cellState(row, r) !== 'deny' && cellState(row, r) !== 'unknown' && cellScope(row, r) === s
 
 const scopeActionable = (row, r, s) =>
-  props.editable &&
+  rowEditable(row) &&
   !cellBusy(row, r) &&
   cellState(row, r) !== 'unknown' &&
   !(scopeActive(row, r, s) && cellState(row, r) === 'allow')
 
 const scopeTip = (row, r, s) =>
-  props.editable && !scopeActive(row, r, s)
+  rowEditable(row) && !scopeActive(row, r, s)
     ? t(`${BASE}.scope.${s === 'own' ? 'allowOwn' : 'allowAll'}`)
     : t(`${BASE}.scope.${s}Tip`)
 
@@ -456,10 +480,10 @@ const cellTone = (row, r) => (cellBusy(row, r) ? 'text-muted-color' : STATE_TONE
 const cellTip = (row, r) => {
   if (cellBusy(row, r)) return t(`${BASE}.cell.busy`)
   const state = cellState(row, r)
-  if (props.editable && row.kind === 'field' && state !== 'hidden' && state !== 'unknown') {
+  if (rowEditable(row) && row.kind === 'field' && state !== 'hidden' && state !== 'unknown') {
     return t(`${BASE}.cell.${state === 'allow' ? 'fieldAllow' : 'fieldDeny'}`)
   }
-  return t(`${BASE}.${props.editable ? 'cell' : 'cellReadOnly'}.${state}`)
+  return t(`${BASE}.${rowEditable(row) ? 'cell' : 'cellReadOnly'}.${state}`)
 }
 
 const cellLabel = (row, r) =>

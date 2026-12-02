@@ -6388,6 +6388,7 @@ console:
     goRoles: Open Roles
     loadFailed: The permissions of this project version could not be loaded
     saveFailed: The permission could not be saved
+    readOnly: Your access lets you read what each end-user role may do, but not change it.
   endUsers:
     privacyStates:
       pending: Needs to read and acknowledge the current notice
