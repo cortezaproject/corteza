@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { resourceKind } from '@planetcrust/human-vue'
 import {
   accessIn,
   absorbOwnerRules,
@@ -129,7 +130,7 @@ describe('what each row shows besides its cells', () => {
       state: '',
     })
     expect(find(rows, 'customApp:80')).toMatchObject({
-      icon: 'pi pi-window-maximize',
+      icon: resourceKind('system:application').icon,
       hue: 'blue',
       state: '',
     })

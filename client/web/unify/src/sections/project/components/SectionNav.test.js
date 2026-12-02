@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { resourceKind } from '@planetcrust/human-vue'
 import { DESK, readableStage, STAGES, withSubs } from '../config/stages'
 import SectionNav from './SectionNav.vue'
 
@@ -173,7 +174,7 @@ describe('SectionNav', () => {
     expect(mountNav({ current: 'pages' }).get('[data-test-id="nav-fold-toggle"]').html()).toContain(
       'pi-box',
     )
-    expect(BUILD.sections.find(s => s.key === 'pages').icon).toBe('pi pi-th-large')
+    expect(BUILD.sections.find(s => s.key === 'pages').icon).toBe(resourceKind('compose:page').icon)
   })
 
   // Tiles are soft, the current row's solid: in the steps, on the fold row and

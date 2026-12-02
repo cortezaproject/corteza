@@ -10,6 +10,7 @@ touched-by: []
 tests:
   - lib/vue/src/components/navigation/CSidebarNav.expand.test.ts
   - lib/vue/src/components/navigation/CTopbar.version.test.ts
+  - lib/vue/src/components/navigation/topbarIcons.test.ts
 ---
 
 # navigation/
@@ -28,7 +29,10 @@ so branding/visibility changes need no code.
   app-selector / agent / notifications / profile menus. The build version is
   a disabled last entry of the profile menu — the only place the UI states it. An
   app's profile items (`customProfileItems`) may carry `badge`, a count shown
-  as a `CCount` pill after the label.
+  as a `CCount` pill after the label. A button that opens a drawer shows the
+  glyph of the drawer's kind from `resourceKinds.ts`, the one the drawer's
+  header tile shows (`topbarIcons.test.ts`); the Menu's is the application
+  kind's.
 - `CSidebar.vue` — collapsible sidebar shell (v-model expanded, theme-aware logo via `useBrandLogo('main')`, scaled down to the header slot whatever the uploaded image measures). `CTopbar` shows that same logo, capped to the bar's height, where the sidebar is disabled, with a short rule before the page title while a screen has teleported one into `#topbar-title`. The `#body` slot sits inside the shell's own `flex-1 overflow-auto`, so a section sidebar owns no scroller, only a column that must fit: keep the body root `h-full`, size children `flex-1 min-h-0`, and let one child own the single `overflow-auto`. A child that is also `h-full` beside a fixed-height sibling overflows the shell's scroller and shows two scrollbars, visible only at a short viewport. To bottom-align a block when content is short, wrap the scroller's contents in `flex flex-col min-h-full` and give the part above `flex-1`.
 - `CSidebarNav.vue` / `CSidebarNavItem.vue` — generic nav tree; item id/parent/
   label/icon/weight fields are configurable via `*Key` props (defaults are the

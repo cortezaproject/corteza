@@ -136,6 +136,7 @@ import {
   components,
   openTint,
   providePageHue,
+  resourceKind,
   providePermissions,
   useAgentRouteContextProvider,
   agentScreen,
@@ -302,7 +303,7 @@ const agentContextProvider = () => {
 const customProfileItems = computed(() => [
   {
     label: t('navigation.userSettings.reminders'),
-    icon: 'pi pi-clock',
+    icon: resourceKind('system:reminder').icon,
     badge: reminderStore.activeCount || undefined,
     command: () => rightSidebarStore.toggle('reminders'),
   },

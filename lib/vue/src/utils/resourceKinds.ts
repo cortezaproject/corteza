@@ -27,7 +27,7 @@ export const RESOURCE_KINDS = {
   'compose:namespace': kind('pi-box', 'interface'),
   'compose:module': kind('pi-database', 'data'),
   'compose:record': kind('pi-table', 'data'),
-  'compose:page': kind('pi-th-large', 'interface'),
+  'compose:page': kind('pi-file-o', 'interface'),
   'compose:page-layout': kind('pi-objects-column', 'interface'),
   'compose:chart': kind('pi-chart-bar', 'interface', 'teal'),
 
@@ -45,7 +45,7 @@ export const RESOURCE_KINDS = {
   'system:project-knowledge-register': kind('pi-bookmark', 'ai'),
   'system:ai-conversation': kind('pi-comment', 'ai'),
 
-  'system:application': kind('pi-window-maximize', 'interface'),
+  'system:application': kind('pi-th-large', 'interface'),
   'system:template': kind('pi-file', 'interface'),
   'system:notification': kind('pi-bell', 'interface'),
   'system:reminder': kind('pi-clock', 'interface'),

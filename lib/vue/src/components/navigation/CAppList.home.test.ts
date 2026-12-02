@@ -5,6 +5,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import PrimeVue from 'primevue/config'
 import CAppList from './CAppList.vue'
 import { useRBACStore } from '../../composables/useRBAC'
+import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import { useApplicationsStore } from '../../stores/useApplicationsStore'
 
 const toastAdd = vi.fn()
@@ -102,7 +103,8 @@ describe('CAppList home menu', () => {
   it("draws the application kind's icon for an app with neither an icon nor a logo", async () => {
     const { wrapper } = await mountList({ canPick: false })
     const tiles = wrapper.findAll('[data-entity-part="tile"]')
-    expect(tiles.some(t => t.find('.pi-window-maximize').exists())).toBe(true)
+    const glyph = RESOURCE_KINDS['system:application'].icon.replace('pi ', '.')
+    expect(tiles.some(t => t.find(glyph).exists())).toBe(true)
     expect(wrapper.findAll('img')).toHaveLength(0)
     wrapper.unmount()
   })

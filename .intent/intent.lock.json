@@ -497,9 +497,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "4b20efa902f1",
+      "h": "1e26897316b0",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-11-30"
+      "t": "2026-12-02"
     },
     "client/web/unify/src/brand-name.test.js": {
       "h": "5a23b22a3d18",
@@ -6396,6 +6396,11 @@
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-23"
     },
+    "lib/vue/src/components/navigation/CAppList.home.test.ts": {
+      "h": "809c232a1bd9",
+      "doc": "lib/vue/src/components/navigation/navigation.intent.md",
+      "t": "2026-12-02"
+    },
     "lib/vue/src/components/navigation/CAppList.vue": {
       "h": "d4114b167adb",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
@@ -6492,14 +6497,19 @@
       "t": "2026-10-01"
     },
     "lib/vue/src/components/navigation/CTopbar.vue": {
-      "h": "e34dd01253c2",
+      "h": "0f73476350fa",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-11-18"
+      "t": "2026-12-02"
     },
     "lib/vue/src/components/navigation/index.ts": {
       "h": "929828136c25",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-20"
+    },
+    "lib/vue/src/components/navigation/topbarIcons.test.ts": {
+      "h": "6c9deb4749c8",
+      "doc": "lib/vue/src/components/navigation/navigation.intent.md",
+      "t": "2026-12-02"
     },
     "lib/vue/src/components/navigation/topbarTools.ts": {
       "h": "0d02aaf35099",
@@ -6512,9 +6522,9 @@
       "t": "2026-12-02"
     },
     "lib/vue/src/components/notifications/CNotificationButton.vue": {
-      "h": "67c3a01ac43f",
+      "h": "5a2a3376d8e8",
       "doc": "lib/vue/src/components/notifications/notifications.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-12-02"
     },
     "lib/vue/src/components/notifications/CNotificationsDigest.gallery.ts": {
       "h": "a02ce9fedc2b",
@@ -7492,9 +7502,9 @@
       "t": "2026-11-27"
     },
     "lib/vue/src/utils/resourceKinds.ts": {
-      "h": "94b0afca9a2a",
+      "h": "61d061daf88e",
       "doc": "lib/vue/src/utils/utils.intent.md",
-      "t": "2026-12-01"
+      "t": "2026-12-02"
     },
     "lib/vue/src/utils/resourceSubject.ts": {
       "h": "19dc7693e12d",

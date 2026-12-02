@@ -98,7 +98,7 @@
           v-if="!hideAppSelector && !settings?.hideAppSelector"
           v-tooltip.bottom="labels.appMenu"
           data-test-id="app-selector"
-          icon="pi pi-th-large"
+          :icon="RESOURCE_KINDS['system:application'].icon"
           severity="secondary"
           variant="text"
           rounded
@@ -169,7 +169,7 @@ import CNotificationButton from '../notifications/CNotificationButton.vue'
 import CCount from '../chip/CCount.vue'
 import CAgentSidebarButton from '../agent/CAgentSidebarButton.vue'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
-import { openTint } from '../../utils/resourceKinds'
+import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 import { followTheme, resolveTheme } from '../../composables/useThemeSetting'
 import { applyPageDirection, pageDirection } from '../../plugins/page-direction'
 import { setTopbarToolsShown } from './topbarTools'

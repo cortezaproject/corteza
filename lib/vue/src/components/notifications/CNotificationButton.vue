@@ -4,7 +4,7 @@
       v-tooltip.bottom="
         $t(notifications.muted ? 'notifications.titleMuted' : 'notifications.title')
       "
-      :icon="notifications.muted ? 'pi pi-bell-slash' : 'pi pi-bell'"
+      :icon="notifications.muted ? 'pi pi-bell-slash' : RESOURCE_KINDS['system:notification'].icon"
       :severity="notifications.badgeCount > 0 ? undefined : 'secondary'"
       :class="[
         { 'notification-bell-ring': ringing },
@@ -29,7 +29,7 @@
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { useNotificationsStore } from '../../stores/useNotificationsStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
-import { openTint } from '../../utils/resourceKinds'
+import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 
 const RING_MS = 900
 
