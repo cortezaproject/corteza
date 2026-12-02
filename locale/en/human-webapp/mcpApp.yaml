@@ -11,6 +11,11 @@ recordReport:
   count: Number of records
   empty: (empty)
   group: Group
+  metric:
+    AVG: Average {field}
+    MAX: Highest {field}
+    MIN: Lowest {field}
+    SUM: Total {field}
   table: Table
   waiting: Waiting for the report result…
 recordForm:

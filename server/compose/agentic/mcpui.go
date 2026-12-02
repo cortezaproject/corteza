@@ -1,6 +1,7 @@
 package agentic
 
 import (
+	"cmp"
 	"context"
 	_ "embed"
 	"regexp"
@@ -85,10 +86,14 @@ type (
 	}
 
 	// reportMetric is a metric's key in the result rows and the field it
-	// aggregates, which is what the result's units are keyed by.
+	// aggregates, which is what the result's units are keyed by. A metric that
+	// is one aggregate of one field (SUM(amount)) also carries the aggregate
+	// and the field's label, so it can be titled by what it is.
 	reportMetric struct {
-		Key   string `json:"key"`
-		Field string `json:"field,omitempty"`
+		Key       string `json:"key"`
+		Field     string `json:"field,omitempty"`
+		Aggregate string `json:"aggregate,omitempty"`
+		Label     string `json:"label,omitempty"`
 	}
 
 	// recordFormView is what the record form needs to edit a draft: every
@@ -196,7 +201,7 @@ func viewFieldOf(f *cmpTypes.ModuleField) recordViewField {
 func reportViewOf(mod *cmpTypes.Module, dimension, metrics, display string) reportView {
 	v := reportView{
 		Module:  recordViewModule{Name: mod.Name, Handle: mod.Handle},
-		Metrics: reportMetrics(metrics),
+		Metrics: reportMetrics(mod, metrics),
 		Display: display,
 	}
 
@@ -216,7 +221,9 @@ var dateBucket = regexp.MustCompile(`(?i)^(DATE|WEEK|MONTH|QUARTER|YEAR)\(\s*([A
 
 // reportMetrics names each metric by its result key — its alias, or the
 // expression itself when it has none — and the field inside its aggregate.
-func reportMetrics(metrics string) []reportMetric {
+// A metric that is one aggregate of one field of mod (or a count) gets the
+// aggregate and that field's label.
+func reportMetrics(mod *cmpTypes.Module, metrics string) []reportMetric {
 	out := []reportMetric{}
 	for _, m := range splitMetrics(metrics) {
 		rm := reportMetric{Key: strings.TrimSpace(m)}
@@ -229,10 +236,22 @@ func reportMetrics(metrics string) []reportMetric {
 				rm.Field = ids[0]
 			}
 		}
+		if a := singleAggregate.FindStringSubmatch(asAlias.ReplaceAllString(m, "")); a != nil {
+			agg, f := strings.ToUpper(a[1]), mod.Fields.FindByName(a[2])
+			switch {
+			case agg == "COUNT":
+				rm.Aggregate = agg
+			case f != nil:
+				rm.Aggregate, rm.Label = agg, cmp.Or(f.Label, f.Name)
+			}
+		}
 		out = append(out, rm)
 	}
 	return out
 }
+
+// singleAggregate matches one aggregate of one field, or a count of anything.
+var singleAggregate = regexp.MustCompile(`(?i)^\s*(SUM|AVG|MIN|MAX|COUNT)\(\s*([A-Za-z_][A-Za-z0-9_]*|\*)\s*\)\s*$`)
 
 // recordFormViewOf describes mod's fields for the record form.
 func recordFormViewOf(mod *cmpTypes.Module, choices map[string]fieldChoices) recordFormView {

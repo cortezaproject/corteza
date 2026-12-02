@@ -55,6 +55,7 @@ import {
   formOf,
   formatValue,
   groupLabel,
+  metricTitleOf,
   metricsOf,
   palette,
   tilesOf,
@@ -90,8 +91,7 @@ const dimensionName = computed(() => {
 })
 
 function metricTitle(m: Metric) {
-  if (m.key === 'count') return t('mcpApp.recordReport.count')
-  return m.key
+  return metricTitleOf(m, t)
 }
 
 function format(value: unknown, m: Metric) {

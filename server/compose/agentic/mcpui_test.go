@@ -53,19 +53,24 @@ func TestReportViewNamesMetricsAndTheDimensionField(t *testing.T) {
 				"options": []any{"lead", "won"},
 			}},
 			{Name: "closed", Kind: "DateTime"},
+			{Name: "amount", Label: "Amount (EUR)", Kind: "Number"},
+			{Name: "quantity", Kind: "Number"},
 		},
 	}
 
-	v := reportViewOf(mod, "stage", "SUM(amount) AS total, AVG(quantity * price), COUNT(id)", "")
+	v := reportViewOf(mod, "stage", "SUM(amount) AS total, AVG(quantity * price), COUNT(id), max( quantity ), MIN(createdAt)", "")
 
 	require.NotNil(t, v.Dimension)
 	assert.Equal(t, "Stage", v.Dimension.Label)
 	assert.Equal(t, []any{"lead", "won"}, v.Dimension.Options)
 	assert.Equal(t, []reportMetric{
-		{Key: "total", Field: "amount"},
+		{Key: "total", Field: "amount", Aggregate: "SUM", Label: "Amount (EUR)"},
 		{Key: "AVG(quantity * price)", Field: "quantity"},
-		{Key: "COUNT(id)", Field: "id"},
-	}, v.Metrics, "each metric keeps the key the rows carry it under, in the order asked")
+		{Key: "COUNT(id)", Field: "id", Aggregate: "COUNT"},
+		{Key: "max( quantity )", Field: "quantity", Aggregate: "MAX", Label: "quantity"},
+		{Key: "MIN(createdAt)", Field: "createdAt"},
+	}, v.Metrics, "each metric keeps the key the rows carry it under, in the order asked; "+
+		"one aggregate of one module field also carries the aggregate and the field's label")
 }
 
 func TestReportViewReadsTheFieldInsideADateBucket(t *testing.T) {

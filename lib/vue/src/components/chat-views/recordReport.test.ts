@@ -5,6 +5,7 @@ import {
   formatValue,
   groupLabel,
   isTotal,
+  metricTitleOf,
   metricsOf,
   parseReport,
   tilesOf,
@@ -29,6 +30,21 @@ describe('metricsOf', () => {
     expect(metricsOf(report([], { module: { name: 'x' }, metrics: [] }))).toEqual([
       { key: 'count' },
     ])
+  })
+})
+
+describe('metricTitleOf', () => {
+  const t = (key: string, p?: object) => `${key}${p ? JSON.stringify(p) : ''}`
+
+  it('titles a count, an aggregate of a field, and an alias in words', () => {
+    expect(metricTitleOf({ key: 'count' }, t)).toBe('mcpApp.recordReport.count')
+    expect(metricTitleOf({ key: 'n', aggregate: 'COUNT' }, t)).toBe('mcpApp.recordReport.count')
+    expect(metricTitleOf({ key: 'total', aggregate: 'SUM', label: 'Amount (EUR)' }, t)).toBe(
+      'mcpApp.recordReport.metric.SUM{"field":"Amount (EUR)"}',
+    )
+    expect(metricTitleOf({ key: 'weighted_value', field: 'amount' }, t)).toBe('Weighted value')
+    expect(metricTitleOf({ key: 'avgDealSize' }, t)).toBe('Avg deal size')
+    expect(metricTitleOf({ key: 'AVG(quantity * price)' }, t)).toBe('AVG(quantity * price)')
   })
 })
 

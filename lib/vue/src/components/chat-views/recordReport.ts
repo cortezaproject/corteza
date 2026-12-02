@@ -4,7 +4,9 @@
 import type { ViewField } from './recordLookup'
 import { type ToolResultLike as ToolResult, viewDataKey } from './toolResult'
 
-export type Metric = { key: string; field?: string }
+// A metric's key in the rows and the field it aggregates; one aggregate of one
+// field (SUM(amount)) also has the aggregate and the field's label.
+export type Metric = { key: string; field?: string; aggregate?: string; label?: string }
 
 export type ReportView = {
   module: { name: string; handle?: string }
@@ -59,6 +61,24 @@ export function parseReport(result: ToolResult): Report {
 // The metrics to chart: those asked for, or the record count when none were.
 export function metricsOf(report: Report): Metric[] {
   return report.view?.metrics?.length ? report.view.metrics : [{ key: 'count' }]
+}
+
+const titledAggregates = new Set(['SUM', 'AVG', 'MIN', 'MAX'])
+
+// A metric's title: a count says so, one aggregate of a field names both
+// ("Total Amount (EUR)"), and anything else is its key, an alias written as
+// words ("weighted_value" is "Weighted value").
+export function metricTitleOf(m: Metric, t: (key: string, params?: object) => string): string {
+  if (m.key === 'count' || m.aggregate === 'COUNT') return t('mcpApp.recordReport.count')
+  if (m.aggregate && m.label && titledAggregates.has(m.aggregate))
+    return t(`mcpApp.recordReport.metric.${m.aggregate}`, { field: m.label })
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(m.key)) return m.key
+  const words = m.key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/_+/g, ' ')
+    .trim()
+    .toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export function isTotal(report: Report) {

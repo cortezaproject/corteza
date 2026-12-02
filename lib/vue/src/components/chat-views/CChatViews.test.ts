@@ -92,14 +92,15 @@ describe('CChatViews', () => {
     expect(cells.map(c => c.classes().includes('text-end'))).toEqual([false, false, true])
   })
 
-  // TL;DR: a report's switch is as small as the chip beside its title.
-  it('heads a report with a small switch', async () => {
+  // TL;DR: a report's switch is as small as the chip beside its title, and a
+  // figure is titled by what it is rather than by its alias.
+  it('heads a report with a small switch and readable figure titles', async () => {
     const report = {
       resource: VIEW_RECORD_REPORT,
       data: {
         module: { name: 'Opportunities' },
         dimension: fields[1],
-        metrics: [{ key: 'total_amount', field: 'amount' }],
+        metrics: [{ key: 'total_amount', field: 'amount', aggregate: 'SUM', label: 'Amount' }],
       },
       result: JSON.stringify({
         rows: [
@@ -117,7 +118,7 @@ describe('CChatViews', () => {
     await mode.trigger('click')
 
     const heads = w.findAll('[data-test-id="chat-view-report"] th').map(h => h.text())
-    expect(heads).toEqual(['Stage', 'total_amount'])
+    expect(heads).toEqual(['Stage', 'mcpApp.recordReport.metric.SUM'])
     const cells = w.findAll('[data-test-id="chat-view-report"] tbody tr')[0].findAll('td')
     expect(cells.map(c => c.classes().includes('text-end'))).toEqual([false, true])
   })
