@@ -107,12 +107,14 @@ type (
 	}
 
 	// guideOAuthApp is how the provider sign-in is registered, for the
-	// administrator who does it.
+	// administrator who does it. RedirectURI is the one the instance sends:
+	// the provider's client must list it exactly.
 	guideOAuthApp struct {
-		Handle     string   `json:"handle"`
-		ConsoleURL string   `json:"consoleURL,omitempty"`
-		Steps      []string `json:"steps,omitempty"`
-		DocsURL    string   `json:"docsURL,omitempty"`
+		Handle      string   `json:"handle"`
+		RedirectURI string   `json:"redirectURI,omitempty"`
+		ConsoleURL  string   `json:"consoleURL,omitempty"`
+		Steps       []string `json:"steps,omitempty"`
+		DocsURL     string   `json:"docsURL,omitempty"`
 	}
 
 	// guideContext is what a guide needs beyond the definition.
@@ -133,6 +135,9 @@ type (
 
 		// registerAt is where an administrator registers a provider sign-in.
 		registerAt string
+
+		// redirectURI is where a provider sends a person back after sign-in.
+		redirectURI string
 
 		// tools names the tools the guide tells the reader to call.
 		tools guideTools
@@ -193,7 +198,7 @@ func buildConnectionGuide(c *sysTypes.Connection, gc guideContext) *connectionGu
 			s.How = "A person signs in to the provider in the browser, on the connection's screen (the 'url' a create returns). No value is entered and no tool can do it."
 			if !reg {
 				s.RegisterAt = gc.registerAt
-				s.How += fmt.Sprintf(" Not available yet: an administrator first registers the %q sign-in with its client ID and secret (registerAt).", a.OAuthApp)
+				s.How += fmt.Sprintf(" Not available yet: an administrator first registers the %q sign-in with its client ID and secret (registerAt), as providerSetup.oauthApp says.", a.OAuthApp)
 			}
 			oauthApp = a.OAuthApp
 		} else {
@@ -374,8 +379,14 @@ func guideProviderSetup(c *sysTypes.Connection, oauthApp string, gc guideContext
 			p.Webhooks = s.Webhooks
 		}
 	}
-	if oauthApp != "" && gc.oauthApp != nil {
-		p.OAuthApp = gc.oauthApp(oauthApp)
+	if oauthApp != "" {
+		if gc.oauthApp != nil {
+			p.OAuthApp = gc.oauthApp(oauthApp)
+		}
+		if p.OAuthApp == nil {
+			p.OAuthApp = &guideOAuthApp{Handle: oauthApp}
+		}
+		p.OAuthApp.RedirectURI = gc.redirectURI
 	}
 	if p.Credentials == "" && p.Webhooks == "" && p.OAuthApp == nil {
 		return nil

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/crusttech/human/server/system/agentic/projectlink"
+	sysService "github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/service/appstore"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -378,6 +379,9 @@ func guideOf(t *testing.T, out map[string]any) map[string]any {
 func TestConnectorGuide(t *testing.T) {
 	connectors, _ := connectionFixture(t)
 	connectors.apps = []appstore.OAuthApp{{Handle: "google", ConsoleURL: "https://console.cloud.google.com", SetupSteps: []string{"Create an OAuth client"}}}
+	origRedirect := oauthRedirectURI
+	oauthRedirectURI = func() string { return "https://human.example.com/auth/oauth2/connection/callback" }
+	t.Cleanup(func() { oauthRedirectURI = origRedirect })
 	reg := connectionTools(t)
 
 	out, err := reg.call(t, "system_connection_lookup", map[string]any{"connection": "google-sheets-v4"})
@@ -429,6 +433,8 @@ func TestConnectorGuide(t *testing.T) {
 	assert.Contains(t, provider["credentials"], "Create a Service Account")
 	assert.Nil(t, provider["webhooks"], "a connector whose events are all polled has nothing to register")
 	assert.Equal(t, "https://console.cloud.google.com", provider["oauthApp"].(map[string]any)["consoleURL"])
+	assert.Equal(t, "https://human.example.com/auth/oauth2/connection/callback", provider["oauthApp"].(map[string]any)["redirectURI"])
+	assert.Contains(t, oauth["how"], "providerSetup.oauthApp")
 
 	howTo := asJSON(t, map[string]any{"h": g["howTo"]})
 	for _, want := range []string{"system_configured_connection_create", "system_configured_connection_check", "system_configured_connection_enable", "configurationID", "providerSetup.credentials"} {
@@ -460,9 +466,25 @@ func TestConnectorGuide(t *testing.T) {
 	out, err = reg.call(t, "system_connection_lookup", map[string]any{"connection": pid(sheetsConnectorID)})
 	require.NoError(t, err)
 	g = guideOf(t, out)
-	assert.Nil(t, g["providerSetup"])
+	assert.Equal(t, map[string]any{"oauthApp": map[string]any{
+		"handle":      "google",
+		"redirectURI": "https://human.example.com/auth/oauth2/connection/callback",
+	}}, g["providerSetup"], "the redirect URI stands without the app store's text")
 	assert.Len(t, g["signIn"], 2)
 	assert.NotContains(t, asJSON(t, g), "providerSetup.credentials")
+}
+
+// TL;DR: the redirect URI a guide gives is the instance's setting, and where
+// the setting defaults to while nobody has saved it.
+func TestOAuthRedirectURI(t *testing.T) {
+	orig := sysService.CurrentSettings
+	t.Cleanup(func() { sysService.CurrentSettings = orig })
+
+	sysService.CurrentSettings = &sysTypes.AppSettings{}
+	assert.True(t, strings.HasSuffix(oauthRedirectURI(), "/auth/oauth2/connection/callback"), oauthRedirectURI())
+
+	sysService.CurrentSettings.Connection.OAuth.RedirectURL = "https://human.example.com/auth/oauth2/connection/callback"
+	assert.Equal(t, "https://human.example.com/auth/oauth2/connection/callback", oauthRedirectURI())
 }
 
 // TL;DR: an app-store connector nobody installed has no step refs yet, and

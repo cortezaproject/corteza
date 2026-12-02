@@ -9,6 +9,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/pkg/weburl"
 	sysService "github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/service/appstore"
@@ -51,6 +52,16 @@ var oauthAppRegistered = func(oauthApp string) bool {
 	}
 	_, _, ok := sysService.CurrentSettings.ConnectionOAuthApp(oauthApp)
 	return ok
+}
+
+// oauthRedirectURI is where a provider sends a person back after a
+// connection's sign-in: the instance's setting, else where it defaults to; a
+// variable so tests can stand in for the settings.
+var oauthRedirectURI = func() string {
+	if s := sysService.CurrentSettings; s != nil && s.Connection.OAuth.RedirectURL != "" {
+		return s.Connection.OAuth.RedirectURL
+	}
+	return strings.TrimSuffix(options.EnvString("AUTH_BASE_URL", options.FullURL("/auth")), "/") + "/oauth2/connection/callback"
 }
 
 // catalogBit marks the ID of an app-store connector that is not installed.
@@ -141,6 +152,7 @@ func connectorGuide(ctx context.Context, c *sysTypes.Connection, tools guideTool
 		registered:  oauthAppRegistered,
 		oauthApp:    oauthAppBlueprints(ctx),
 		registerAt:  weburl.AdminConnectionOAuthApps(),
+		redirectURI: oauthRedirectURI(),
 		tools:       tools,
 	})
 }
