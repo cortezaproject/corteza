@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	cmpTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -131,7 +132,7 @@ func TestReportViewWithoutAKnownDimensionHasNone(t *testing.T) {
 // is nothing to draw.
 func TestEmptyResultsCarryNoView(t *testing.T) {
 	res := mcp.NewToolResultText(`{"records":[]}`)
-	out := withRecordView(res, &cmpTypes.Module{ID: 1, Name: "Deals"}, nil, recordLinker{}, nil, false)
+	out := withRecordView(res, &cmpTypes.Module{ID: 1, Name: "Deals"}, nil, recordLinker{}, nil, false, nil)
 	assert.Nil(t, out.Meta, "a lookup with no records")
 
 	assert.False(t, hasRows([]map[string]any{}))
@@ -152,4 +153,22 @@ func TestSystemRefFieldStandsInForIDColumns(t *testing.T) {
 	assert.Equal(t, "User", systemRefField(mod, "ownedBy").Kind)
 	assert.Nil(t, systemRefField(mod, "createdAt"), "a date holds no ID")
 	assert.Nil(t, systemRefField(mod, "stage"))
+}
+
+// A lookup's view names the fields its filter and sort use, filter first,
+// each once, and only the module's own.
+func TestNamedFieldsAreTheFilterAndSortFields(t *testing.T) {
+	mod := &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{
+		{Name: "name"}, {Name: "country"}, {Name: "revenue"}, {Name: "account"}, {Name: "stage"},
+	}}
+
+	var sort filter.SortExprSet
+	require.NoError(t, sort.Set("revenue DESC, createdAt"))
+
+	assert.Equal(t,
+		[]string{"country", "account", "revenue"},
+		namedFields(mod, "country IN ('Germany', 'Austria') AND account.name LIKE 'H%' AND country <> ''", sort))
+	assert.Equal(t, []string{"revenue"}, namedFields(mod, "", sort), "sort alone")
+	assert.Equal(t, []string{"revenue"}, namedFields(mod, "country = ", sort), "a filter that does not parse")
+	assert.Nil(t, namedFields(nil, "country = 'x'", sort))
 }

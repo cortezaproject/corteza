@@ -9,7 +9,9 @@ import (
 
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/filter"
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/ql"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -69,6 +71,9 @@ type (
 		Links    map[string]string `json:"links,omitempty"`
 		List     string            `json:"list,omitempty"`
 		Filtered bool              `json:"filtered,omitempty"`
+		// Named are the fields the lookup's filter and sort use, which a view
+		// shows before the rest.
+		Named []string `json:"named,omitempty"`
 	}
 
 	// reportView is what the record report page needs to label a report: the
@@ -152,16 +157,16 @@ func lookupLinks(ctx context.Context, mod *cmpTypes.Module) (*cmpTypes.Namespace
 }
 
 // withRecordView attaches the record lookup page's data to a lookup result;
-// filtered says a filter narrowed the lookup. Without the module there are no
-// columns to describe, and without records nothing to draw, so the result goes
-// out as it is.
-func withRecordView(res *mcp.CallToolResult, mod *cmpTypes.Module, ns *cmpTypes.Namespace, links recordLinker, set cmpTypes.RecordSet, filtered bool) *mcp.CallToolResult {
+// filtered says a filter narrowed the lookup, and named are the fields it and
+// the sort use. Without the module there are no columns to describe, and
+// without records nothing to draw, so the result goes out as it is.
+func withRecordView(res *mcp.CallToolResult, mod *cmpTypes.Module, ns *cmpTypes.Namespace, links recordLinker, set cmpTypes.RecordSet, filtered bool, named []string) *mcp.CallToolResult {
 	if res == nil || mod == nil || len(set) == 0 {
 		return res
 	}
 
 	v := recordViewOf(mod, links, set)
-	v.List, v.Filtered = links.list(), filtered
+	v.List, v.Filtered, v.Named = links.list(), filtered, named
 	if ns != nil {
 		v.Module.Namespace = ns.Name
 	}
@@ -182,6 +187,47 @@ func recordViewOf(mod *cmpTypes.Module, links recordLinker, set cmpTypes.RecordS
 
 	v.Links = links.urls(set)
 	return v
+}
+
+// namedFields is the fields of mod that query and sort name, in the order
+// they first appear, the filter's before the sort's. A query that does not
+// parse names none.
+func namedFields(mod *cmpTypes.Module, query string, sort filter.SortExprSet) []string {
+	if mod == nil {
+		return nil
+	}
+
+	var (
+		out  []string
+		seen = map[string]bool{}
+	)
+	// A reference path (account.name) names the field it starts from.
+	add := func(name string) {
+		name, _, _ = strings.Cut(name, ".")
+		if f := mod.Fields.FindByName(name); f != nil && !seen[f.Name] {
+			seen[f.Name] = true
+			out = append(out, f.Name)
+		}
+	}
+
+	if strings.TrimSpace(query) != "" {
+		var idents []string
+		p := ql.NewParser()
+		p.OnIdent = func(i ql.Ident) (ql.Ident, error) {
+			idents = append(idents, i.Value)
+			return i, nil
+		}
+		if _, err := p.Parse(query); err == nil {
+			for _, name := range idents {
+				add(name)
+			}
+		}
+	}
+
+	for _, e := range sort {
+		add(e.Column)
+	}
+	return out
 }
 
 // viewFieldOf describes one field as a column, with the options its viewer

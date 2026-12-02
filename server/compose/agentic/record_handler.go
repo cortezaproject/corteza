@@ -241,7 +241,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 			return nil, err
 		}
 		res, err := toolkit.JSONResultWithAny(rec, extra)
-		return withRecordView(res, mod, ns, links, cmpTypes.RecordSet{rec}, false), err
+		return withRecordView(res, mod, ns, links, cmpTypes.RecordSet{rec}, false, nil), err
 	}
 
 	// A caller holding several IDs — the group keys of a report, say — asks for
@@ -314,7 +314,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	}
 
 	result, err := toolkit.JSONResult(res)
-	return withRecordView(result, mod, ns, links, set, query != ""), err
+	return withRecordView(result, mod, ns, links, set, query != "", namedFields(mod, query, f.Sort)), err
 }
 
 // addExpansion puts the values behind the requested reference paths into res
@@ -1113,7 +1113,7 @@ func (h *recordHandler) lookupByIDs(ctx context.Context, args map[string]any, ns
 	}
 
 	out, err := toolkit.JSONResult(res)
-	return withRecordView(out, mod, ns, links, set, true), err
+	return withRecordView(out, mod, ns, links, set, true, nil), err
 }
 
 // sortSpec is one "column DESC" ordering over report rows.
