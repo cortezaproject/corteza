@@ -443,6 +443,7 @@ term read on screen can be found in the API without guessing.
 | **Mail server**     | The outgoing SMTP server the instance sends its email through.                                                                                                                                                                                                                          | Admin Area → Email                                           | `system_email_server`            |
 | **Top bar**         | The bar across the top of the webapp: which of its controls are shown, the extra links in the profile menu and its page buttons.                                                                                                                                                        | Admin Area → Appearance                                      | `system_topbar`                  |
 | **Link**            | The address of a screen in @Human. An AI client that is handed one can ask what it points at, as the person may see it.                                                                                                                                                                 | The browser's address bar                                    | `system_link`                    |
+| **View**            | A table, chart or headline figures the Assistant draws in its reply from figures it already has, marked as its own.                                                                                                                                                                     | The Assistant's replies                                      | `system_view`                    |
 | **Label**           | A catalogue entry with a name, a colour and an icon that resources carry to be grouped and filtered. Global labels go on any resource; a project's own only on its resources.                                                                                                           | Admin Area → System → Labels, project Setup → Labels         | `system_label`                   |
 | **Connector**       | A third-party service @Human can talk to, such as Google Sheets: how it signs in, the operations automations can call and the events they can start on. Installed from the app store or written on the instance.                                                                        | Admin Area → Connections, project Setup → Connections        | `system_connection`              |
 | **Connection**      | One configured use of a connector, with its own settings and sign-in. Automations name an active one to call the service; a project's connections are its own.                                                                                                                          | Admin Area → Connections, project Build → Connections        | `system_configured_connection`   |
@@ -5719,7 +5720,7 @@ Put a proposed record in front of the user as an editable form, without saving a
 
 &#x20;Listed under `/api/mcp/usage`.
 
-Look up a record by ID, or list and filter records in a module. Provide 'recordID' to fetch one; omit it and use 'filter' to search by field values. Do NOT call this before a create just to check for duplicates: the module's own unique constraints decide. Records are returned in full, including their values, so use 'limit' and narrow with 'filter' rather than listing a whole module: a large module will exceed the result size limit and the call will fail. To count records, set 'total' and read the number from the response: it is counted on the server, where counting listed pages yourself is easy to get wrong. To sum or average a field, use compose\_record\_report when you hold it. A Record or User value is stored as the bare ID of what it points at. The response carries 'refs', a dictionary of every such ID to the name a person would see — read the name from there rather than looking each reference up one by one.
+Look up a record by ID, or list and filter records in a module. Provide 'recordID' to fetch one; omit it and use 'filter' to search by field values. Do NOT call this before a create just to check for duplicates: the module's own unique constraints decide. Records are returned in full, including their values, so use 'limit' and narrow with 'filter' rather than listing a whole module: a large module will exceed the result size limit and the call will fail. To count records, set 'total' and read the number from the response: it is counted on the server, where counting listed pages yourself is easy to get wrong. To sum or average a field, use compose\_record\_report when you hold it. A Record or User value is stored as the bare ID of what it points at. The response carries 'refs', a dictionary of every such ID to the name a person would see — read the name from there rather than looking each reference up one by one. Where each record opens is in 'links', record ID to URL ('url' for one fetched by 'recordID'): link a record with that URL and never build one yourself. A record missing from 'links' has no screen the caller can open it on.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5746,6 +5747,7 @@ Aggregate records server-side: sums, averages, extremes and counts, optionally g
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
 | `dimension` | string |  | Alias of 'dimensions', taking the same value. Pass one or the other; both is an error. |
 | `dimensions` | string |  | Comma-separated fields ON THIS MODULE to group by, e.g. "rarity" or "region, stage" — one row per combination, keyed dimension\_0, dimension\_1, … in this order. Only top-level commas separate dimensions: a comma inside parentheses or a quoted literal belongs to its expression, so "region, DATE\_FORMAT(created\_at, '%Y-%m-01')" is two. Not a dotted path through a Record reference: "card.rarity" is not a field and the call fails. To group by something held on a referenced record, aggregate that module instead, or denormalise the field. Omit for one row covering every record. A date field is bucketed the way a chart's modifiers bucket it: DATE(field) gives "2026-01-07", WEEK(field) the week number, MONTH(field) "2026-01-01" (the first of the month), QUARTER(field) 1 to 4 and YEAR(field) "2026-01-01". WEEK and QUARTER carry no year; add YEAR(field) as a second dimension when the records span years. |
+| `display` | string |  | How the person is shown the result: chart (default), or metrics — each metric as a headline figure. For metrics grouped by one date bucket ("MONTH(closed\_at)"), each figure is the latest bucket's, with its change against the one before and a sparkline of the rest. |
 | `filter` | string |  | Filter expression narrowing which records are aggregated, e.g. "rarity = 'Mythic'". Same syntax as compose\_record\_lookup's filter, ${userID} and ${user.email} included. |
 | `limit` | string |  | Keep only the first N groups after sorting. Every group is still aggregated; this trims the answer. |
 | `metrics` | string |  | Comma-separated aggregate expressions over numeric fields, e.g. "SUM(line\_value) AS total, AVG(price) AS avg\_price". Functions: SUM, AVG, MIN, MAX, COUNT. The alias after AS is the key in the result; without one the expression itself is the key. 'count' is always returned and needs no metric. |
@@ -6739,7 +6741,7 @@ Close an import session without applying it and delete the export it fetched. No
 
 &#x20;Listed under `/api/mcp/site-promotion`.
 
-On the TARGET instance of a promotion (e.g. production): fetch an export by the link system\_export\_link gave on the source, and open an import session on it. Writes nothing to this instance's resources. Only a host this instance's promotion.fetch-hosts setting names is fetched from; a refusal says which host to add, which is a person's call (an administrator sets it). A link is good for one fetch: a second fetch of it is refused, so ask the source for a new one. Next: system\_import\_plan.
+On the TARGET instance of a promotion (e.g. production): fetch an export by the link system\_export\_link gave on the source, and open an import session on it. Writes nothing to this instance's resources. Only a host this instance's promotion.fetch-hosts setting names is fetched from; a refusal says which host to add, which is a person's call (an administrator adds it in Admin › Projects › Import from other instances). A link is good for one fetch: a second fetch of it is refused, so ask the source for a new one. Next: system\_import\_plan.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -8052,7 +8054,7 @@ List a project version's approval gates: the console's Setup › Approval Gates.
 
 &#x20;Listed under `/api/mcp/project`.
 
-Read whether this instance only allows governed projects (Global Admin › Compose settings). While it is on, a namespace exists only as a project's: compose\_namespace\_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system\_project\_create). Namespaces that already exist without a project are left as they are. Reading it takes the permission to read settings.
+Read whether this instance only allows governed projects (Admin › Projects). While it is on, a namespace exists only as a project's: compose\_namespace\_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system\_project\_create). Namespaces that already exist without a project are left as they are. Reading it takes the permission to read settings.
 
 No parameters.
 
@@ -8060,7 +8062,7 @@ No parameters.
 
 &#x20;Listed under `/api/mcp/project`.
 
-Turn 'only allow governed projects' on or off for the whole instance (Global Admin › Compose settings). While it is on, a namespace exists only as a project's: compose\_namespace\_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system\_project\_create). Namespaces that already exist without a project are left as they are. It applies to every user at once, so confirm with the person before changing it. Changing it takes the permission to manage settings.
+Turn 'only allow governed projects' on or off for the whole instance (Admin › Projects). While it is on, a namespace exists only as a project's: compose\_namespace\_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system\_project\_create). Namespaces that already exist without a project are left as they are. It applies to every user at once, so confirm with the person before changing it. Changing it takes the permission to manage settings.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -9057,7 +9059,7 @@ Put a proposed record in front of the user as an editable form, without saving a
 
 &#x20;Listed under `/api/mcp/project`.
 
-Look up a record by ID, or list and filter records in a module. Scoped to a project: resolves the project's namespace and links what it creates to the project. Provide 'recordID' to fetch one; omit it and use 'filter' to search by field values. Do NOT call this before a create just to check for duplicates: the module's own unique constraints decide. Records are returned in full, including their values, so use 'limit' and narrow with 'filter' rather than listing a whole module: a large module will exceed the result size limit and the call will fail. To count records, set 'total' and read the number from the response: it is counted on the server, where counting listed pages yourself is easy to get wrong. To sum or average a field, use system\_project\_record\_report when you hold it. A Record or User value is stored as the bare ID of what it points at. The response carries 'refs', a dictionary of every such ID to the name a person would see — read the name from there rather than looking each reference up one by one.
+Look up a record by ID, or list and filter records in a module. Scoped to a project: resolves the project's namespace and links what it creates to the project. Provide 'recordID' to fetch one; omit it and use 'filter' to search by field values. Do NOT call this before a create just to check for duplicates: the module's own unique constraints decide. Records are returned in full, including their values, so use 'limit' and narrow with 'filter' rather than listing a whole module: a large module will exceed the result size limit and the call will fail. To count records, set 'total' and read the number from the response: it is counted on the server, where counting listed pages yourself is easy to get wrong. To sum or average a field, use system\_project\_record\_report when you hold it. A Record or User value is stored as the bare ID of what it points at. The response carries 'refs', a dictionary of every such ID to the name a person would see — read the name from there rather than looking each reference up one by one. Where each record opens is in 'links', record ID to URL ('url' for one fetched by 'recordID'): link a record with that URL and never build one yourself. A record missing from 'links' has no screen the caller can open it on.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -9084,6 +9086,7 @@ Aggregate records server-side: sums, averages, extremes and counts, optionally g
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `dimension` | string |  | Alias of 'dimensions', taking the same value. Pass one or the other; both is an error. |
 | `dimensions` | string |  | Comma-separated fields ON THIS MODULE to group by, e.g. "rarity" or "region, stage" — one row per combination, keyed dimension\_0, dimension\_1, … in this order. Only top-level commas separate dimensions: a comma inside parentheses or a quoted literal belongs to its expression, so "region, DATE\_FORMAT(created\_at, '%Y-%m-01')" is two. Not a dotted path through a Record reference: "card.rarity" is not a field and the call fails. To group by something held on a referenced record, aggregate that module instead, or denormalise the field. Omit for one row covering every record. A date field is bucketed the way a chart's modifiers bucket it: DATE(field) gives "2026-01-07", WEEK(field) the week number, MONTH(field) "2026-01-01" (the first of the month), QUARTER(field) 1 to 4 and YEAR(field) "2026-01-01". WEEK and QUARTER carry no year; add YEAR(field) as a second dimension when the records span years. |
+| `display` | string |  | How the person is shown the result: chart (default), or metrics — each metric as a headline figure. For metrics grouped by one date bucket ("MONTH(closed\_at)"), each figure is the latest bucket's, with its change against the one before and a sparkline of the rest. |
 | `filter` | string |  | Filter expression narrowing which records are aggregated, e.g. "rarity = 'Mythic'". Same syntax as system\_project\_record\_lookup's filter, ${userID} and ${user.email} included. |
 | `limit` | string |  | Keep only the first N groups after sorting. Every group is still aggregated; this trims the answer. |
 | `metrics` | string |  | Comma-separated aggregate expressions over numeric fields, e.g. "SUM(line\_value) AS total, AVG(price) AS avg\_price". Functions: SUM, AVG, MIN, MAX, COUNT. The alias after AS is the key in the result; without one the expression itself is the key. 'count' is always returned and needs no metric. |
@@ -10798,6 +10801,23 @@ Update a user's email address, display name or handle. Omit a field to leave it 
 | `labels` | string |  | JSON array of label keys from the label catalogue, e.g. \["gdpr","high-priority"]: the labels the resource carries afterwards, replacing the ones it had. Omit to leave them as they are; \[] removes them all. Only catalogue keys are accepted: system\_label\_lookup lists them (the global labels, and inside a project its own as well), system\_label\_create adds one. Bookkeeping keys the platform keeps on a resource are never changed. |
 | `name` | string |  | New display name. Empty clears it. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+
+### `system_view_show` {#system\_view\_show}
+
+&#x20;Listed under `/api/mcp/usage`.
+
+Show the person a table, chart or metrics in the chat, drawn from figures you already have: rows you combined from several lookups, a comparison, a figure you worked out. The view is labelled as the assistant's figures. Records a single compose\_record\_lookup or compose\_record\_report returned are already drawn: do not show them again. 'kind' picks the view. table: 'rows' (objects keyed by column, at most 200) and 'columns' (each a key and label, in order, at most 12; left out, the rows' keys). chart: 'chartType' (bar, line or pie), 'labels' (the categories, at most 100) and 'series' (name and one number per label, at most 8 series; pie takes one). metrics: 'metrics', at most 6, each a 'label', a 'value' as it should read ("€190k", "46%") and an optional 'note' saying how it was worked out. 'title' heads the view. Returns what was shown; the person sees the view, so do not repeat its figures in your answer.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `kind` | string | Yes | table, chart or metrics. |
+| `chartType` | string |  | chart: bar (default), line or pie. |
+| `columns` | array |  | table: the columns, in order; left out, the first row's keys. |
+| `labels` | array |  | chart: the categories along the axis, or the slices of a pie. |
+| `metrics` | array |  | metrics: the headline figures. |
+| `rows` | array |  | table: the rows, each an object keyed by the column keys; a value is a string, number or boolean. |
+| `series` | array |  | chart: each series' name and one number per label. |
+| `title` | string |  | What the view shows, in a few words. |
 
 ## Automation
 
@@ -12668,6 +12688,7 @@ Every operation is denied unless a role is granted it.
 | `messaging-room.create` | Create rooms |
 | `messaging-room.update` | Manage rooms you can moderate |
 | `messaging-direct.create` | Start private conversations |
+| `messaging-rooms.manage` | Manage every room and private conversation |
 | `chatbot-session.create` | Create chatbot sessions |
 | `chatbot-sessions.search` | List, search or filter chatbot sessions |
 | `chatbot-session-step.create` | Create chatbot session steps |
