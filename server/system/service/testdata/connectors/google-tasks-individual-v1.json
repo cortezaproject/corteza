@@ -1,0 +1,1183 @@
+{
+  "id": "planetcrust:google-tasks-individual-v1",
+  "author": "planetcrust",
+  "handle": "google-tasks-individual-v1",
+  "status": "active",
+  "meta": {
+    "short": "Google Tasks",
+    "description": "Create and manage task lists and tasks in Google Tasks.",
+    "icon": "googletasks",
+    "tags": ["productivity", "tasks", "google"]
+  },
+  "service": {
+    "auth": {
+      "method": "oauth2_client_credentials",
+      "params": {
+        "oauth2ClientCredentials": {
+          "placeholders": [
+            {
+              "default": "",
+              "description": "The credentials for the Google Calendar API.",
+              "name": "serviceAccountJSON",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "value": "{{serviceAccountJSON}}"
+        }
+      }
+    },
+    "authOptions": [
+      {
+        "method": "oauth2_client_credentials",
+        "params": {
+          "oauth2ClientCredentials": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The credentials for the Google Calendar API.",
+                "name": "serviceAccountJSON",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "value": "{{serviceAccountJSON}}"
+          }
+        }
+      },
+      {
+        "method": "oauth2_authorization_code",
+        "oauthApp": "google",
+        "scopes": ["openid", "email", "https://www.googleapis.com/auth/tasks"]
+      }
+    ],
+    "baseURL": {
+      "value": "https://tasks.googleapis.com/tasks/v1"
+    },
+    "contentType": "application/json",
+    "protocol": "https"
+  },
+  "operations": [
+    {
+      "id": "planetcrust:create-task",
+      "handle": "create-task",
+      "meta": {
+        "short": "Create Task",
+        "description": "Creates a new task in Google Tasks.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the task list to add the task to."
+          },
+          "name": "taskListId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the task."
+          },
+          "name": "title",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Notes or description for the task."
+          },
+          "name": "notes",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Due date of the task in RFC 3339 format."
+          },
+          "name": "due",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the created task."
+          },
+          "name": "taskId",
+          "selector": ["id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "The title of the task.",
+                  "name": "title",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "Notes or description for the task.",
+                  "name": "notes",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "description": "Due date of the task in RFC 3339 format.",
+                  "name": "due",
+                  "required": false,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"due\": \"{{due}}\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "/tasks/v1/lists/{{taskListId}}/tasks"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:find-task",
+      "handle": "find-task",
+      "meta": {
+        "short": "Find Task",
+        "description": "Finds a task in Google Tasks based on the provided task ID or title.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the task to find."
+          },
+          "name": "taskID",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the task to find."
+          },
+          "name": "title",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the task list to search in."
+          },
+          "name": "tasklist",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the corresponding task."
+          },
+          "name": "taskId",
+          "selector": ["id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/tasks/v1/lists/{{tasklist}}/tasks",
+            "queryParams": {
+              "taskID": "{{taskID}}",
+              "title": "{{title}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:get-tasks-by-list",
+      "handle": "get-tasks-by-list",
+      "meta": {
+        "short": "Get Tasks by List",
+        "description": "Retrieves tasks from a specified task list in Google Tasks.",
+        "icon": {
+          "type": "name",
+          "value": "list"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the task list to retrieve tasks from."
+          },
+          "name": "taskListId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "100",
+            "description": "Maximum number of tasks to return in one page. Optional. Default is 100."
+          },
+          "name": "maxResults",
+          "required": false,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "default": "false",
+            "description": "Whether to include completed tasks in the response. Optional. Default is false."
+          },
+          "name": "showCompleted",
+          "required": false,
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "default": "false",
+            "description": "Whether to include hidden tasks in the response. Optional. Default is false."
+          },
+          "name": "showHidden",
+          "required": false,
+          "type": "Boolean"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "List of tasks retrieved from the specified task list."
+          },
+          "name": "tasks",
+          "selector": ["items"],
+          "type": "Array"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "path": "/tasks/v1/lists/{{taskListId}}/tasks",
+            "queryParams": {
+              "maxResults": "{{maxResults}}",
+              "showCompleted": "{{showCompleted}}",
+              "showHidden": "{{showHidden}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:find-or-create-task",
+      "handle": "find-or-create-task",
+      "meta": {
+        "short": "Find or Create Task",
+        "description": "Finds an existing task by title or creates a new one if it doesn't exist.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "Title of the task to find or create."
+          },
+          "name": "title",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "ID of the task list where the task should be found or created."
+          },
+          "name": "taskList",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Additional notes for the task."
+          },
+          "name": "notes",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Due date for the task in RFC 3339 format."
+          },
+          "name": "due",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "ID of the found or created task."
+          },
+          "name": "taskId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Status of the task (e.g., 'needsAction', 'completed')."
+          },
+          "name": "taskStatus",
+          "selector": ["status"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/tasks",
+            "queryParams": {
+              "showCompleted": "false",
+              "showHidden": "false",
+              "tasklist": "{{taskList}}"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "taq": {
+            "action": "if",
+            "condition": "{{#if (eq (len .response.tasks) 0)}}",
+            "steps": [
+              {
+                "http": {
+                  "bodyTemplate": {
+                    "placeholders": [
+                      {
+                        "description": "Title of the task.",
+                        "name": "title",
+                        "required": true,
+                        "type": "String"
+                      },
+                      {
+                        "description": "Additional notes for the task.",
+                        "name": "notes",
+                        "required": false,
+                        "type": "String"
+                      },
+                      {
+                        "description": "Due date for the task in RFC 3339 format.",
+                        "name": "due",
+                        "required": false,
+                        "type": "String"
+                      }
+                    ],
+                    "value": "{\"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"due\": \"{{due}}\"}"
+                  },
+                  "method": "POST",
+                  "path": "/tasks",
+                  "queryParams": {
+                    "tasklist": "{{taskList}}"
+                  }
+                },
+                "type": "http"
+              }
+            ]
+          },
+          "type": "taq"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "handle": "tasklists",
+      "meta": {
+        "short": "Task Lists",
+        "description": "Manage task lists in Google Tasks."
+      },
+      "endpoint": {
+        "value": "/users/@me/lists"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The unique identifier for the task list."
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the task list."
+          },
+          "name": "title",
+          "selector": ["title"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Last modification time of the task list in RFC 3339 timestamp format."
+          },
+          "name": "updated",
+          "selector": ["updated"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "Title of the task list.",
+                "name": "title",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"title\": \"{{title}}\"}"
+          },
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "value": ""
+          },
+          "queryParams": {}
+        },
+        "delete": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The task list identifier.",
+                "name": "tasklistId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{tasklistId}}"
+          },
+          "queryParams": {}
+        },
+        "list": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "value": ""
+          },
+          "queryParams": {
+            "maxResults": "100"
+          }
+        },
+        "patch": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "The new title of the task list.",
+                "name": "title",
+                "required": false,
+                "type": "String"
+              }
+            ],
+            "value": "{\"title\": \"{{title}}\"}"
+          },
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PATCH",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The task list identifier.",
+                "name": "tasklistId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{tasklistId}}"
+          },
+          "queryParams": {}
+        },
+        "read": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The task list identifier.",
+                "name": "tasklistId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{tasklistId}}"
+          },
+          "queryParams": {}
+        },
+        "update": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "The task list identifier.",
+                "name": "tasklistId",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "description": "The new title of the task list.",
+                "name": "title",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"id\": \"{{tasklistId}}\", \"title\": \"{{title}}\"}"
+          },
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PUT",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The task list identifier.",
+                "name": "tasklistId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{tasklistId}}"
+          },
+          "queryParams": {}
+        }
+      },
+      "webhooks": [
+        {
+          "event": "tasklists/created",
+          "path": "/webhooks/google-tasks/tasklists/created",
+          "meta": {
+            "short": "Task List Created",
+            "description": "Triggers when a new task list is created.",
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The unique identifier for the task list."
+              },
+              "name": "id",
+              "selector": ["id"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The title of the task list."
+              },
+              "name": "title",
+              "selector": ["title"],
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "event": "tasklists/updated",
+          "path": "/webhooks/google-tasks/tasklists/updated",
+          "meta": {
+            "short": "Task List Updated",
+            "description": "Triggers when a task list is updated.",
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The unique identifier for the task list."
+              },
+              "name": "id",
+              "selector": ["id"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The title of the task list."
+              },
+              "name": "title",
+              "selector": ["title"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Last modification time of the task list."
+              },
+              "name": "updated",
+              "selector": ["updated"],
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "event": "tasklists/deleted",
+          "path": "/webhooks/google-tasks/tasklists/deleted",
+          "meta": {
+            "short": "Task List Deleted",
+            "description": "Triggers when a task list is deleted.",
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The unique identifier for the task list."
+              },
+              "name": "id",
+              "selector": ["id"],
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "handle": "tasks",
+      "meta": {
+        "short": "Tasks",
+        "description": "Manage tasks within a Google Tasks task list."
+      },
+      "endpoint": {
+        "placeholders": [
+          {
+            "description": "The ID of the task list.",
+            "name": "tasklistId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "/lists/{{tasklistId}}/tasks"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The unique identifier for the task."
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the task."
+          },
+          "name": "title",
+          "selector": ["title"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Notes describing the task."
+          },
+          "name": "notes",
+          "selector": ["notes"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Status of the task. Allowed values: needsAction, completed."
+          },
+          "name": "status",
+          "selector": ["status"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Due date of the task in RFC 3339 timestamp format."
+          },
+          "name": "due",
+          "selector": ["due"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Completion date of the task in RFC 3339 timestamp format."
+          },
+          "name": "completed",
+          "selector": ["completed"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Whether the task has been deleted."
+          },
+          "name": "deleted",
+          "selector": ["deleted"],
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "description": "Whether the task is hidden."
+          },
+          "name": "hidden",
+          "selector": ["hidden"],
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "description": "Last modification time of the task in RFC 3339 timestamp format."
+          },
+          "name": "updated",
+          "selector": ["updated"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The parent task identifier. Omitted if the task is a top-level task."
+          },
+          "name": "parent",
+          "selector": ["parent"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "String indicating the position of the task among its sibling tasks."
+          },
+          "name": "position",
+          "selector": ["position"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "URL pointing to this task."
+          },
+          "name": "selfLink",
+          "selector": ["selfLink"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "clear": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eraser"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "value": "/../clear"
+          },
+          "queryParams": {}
+        },
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "Title of the task.",
+                "name": "title",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "description": "Notes for the task.",
+                "name": "notes",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "description": "Due date in RFC 3339 timestamp format.",
+                "name": "due",
+                "required": false,
+                "type": "String"
+              }
+            ],
+            "value": "{\"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"due\": \"{{due}}\"}"
+          },
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "value": ""
+          },
+          "queryParams": {}
+        },
+        "delete": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The task identifier.",
+                "name": "taskId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{taskId}}"
+          },
+          "queryParams": {}
+        },
+        "list": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "value": ""
+          },
+          "queryParams": {
+            "maxResults": "100",
+            "showCompleted": "false",
+            "showHidden": "false"
+          }
+        },
+        "move": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "arrows-alt"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The task identifier.",
+                "name": "taskId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{taskId}}/move"
+          },
+          "queryParams": {
+            "parent": "{{parentTaskId}}",
+            "previous": "{{previousTaskId}}"
+          }
+        },
+        "patch": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "Title of the task.",
+                "name": "title",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "description": "Notes for the task.",
+                "name": "notes",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "description": "Status of the task (needsAction or completed).",
+                "name": "status",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "description": "Due date in RFC 3339 timestamp format.",
+                "name": "due",
+                "required": false,
+                "type": "String"
+              }
+            ],
+            "value": "{\"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"status\": \"{{status}}\", \"due\": \"{{due}}\"}"
+          },
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PATCH",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The task identifier.",
+                "name": "taskId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{taskId}}"
+          },
+          "queryParams": {}
+        },
+        "read": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The task identifier.",
+                "name": "taskId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{taskId}}"
+          },
+          "queryParams": {}
+        },
+        "update": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "The task identifier.",
+                "name": "taskId",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "description": "Title of the task.",
+                "name": "title",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "description": "Notes for the task.",
+                "name": "notes",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "description": "Status of the task (needsAction or completed).",
+                "name": "status",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "description": "Due date in RFC 3339 timestamp format.",
+                "name": "due",
+                "required": false,
+                "type": "String"
+              }
+            ],
+            "value": "{\"id\": \"{{taskId}}\", \"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"status\": \"{{status}}\", \"due\": \"{{due}}\"}"
+          },
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PUT",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The task identifier.",
+                "name": "taskId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{taskId}}"
+          },
+          "queryParams": {}
+        }
+      },
+      "webhooks": [
+        {
+          "event": "tasks/created",
+          "path": "/webhooks/google-tasks/tasks/created",
+          "meta": {
+            "short": "Task Created",
+            "description": "Triggers when a new task is created.",
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The unique identifier for the task."
+              },
+              "name": "id",
+              "selector": ["id"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The title of the task."
+              },
+              "name": "title",
+              "selector": ["title"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Notes describing the task."
+              },
+              "name": "notes",
+              "selector": ["notes"],
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "event": "tasks/updated",
+          "path": "/webhooks/google-tasks/tasks/updated",
+          "meta": {
+            "short": "Task Updated",
+            "description": "Triggers when a task is updated.",
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The unique identifier for the task."
+              },
+              "name": "id",
+              "selector": ["id"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The title of the task."
+              },
+              "name": "title",
+              "selector": ["title"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Status of the task (needsAction, completed)."
+              },
+              "name": "status",
+              "selector": ["status"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Last modification time of the task."
+              },
+              "name": "updated",
+              "selector": ["updated"],
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "event": "tasks/deleted",
+          "path": "/webhooks/google-tasks/tasks/deleted",
+          "meta": {
+            "short": "Task Deleted",
+            "description": "Triggers when a task is deleted.",
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The unique identifier for the task."
+              },
+              "name": "id",
+              "selector": ["id"],
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "setup": {
+    "credentials": "To obtain a **Personal Access Token (PAT)** for **Google Tasks API** (system-to-system access), follow these steps:\n\n#### **Prerequisites:**\n\n1. A **Google Workspace account** (or a personal Google account if allowed by the API).\n2. **Google Cloud Project** with the **Google Tasks API enabled**.\n\n#### **Step-by-Step Guide:**\n\n**1. Set Up a Google Cloud Project**\n\n* Go to [Google Cloud Console](https://console.cloud.google.com/).\n* **Create a new project** (or select an existing one).\n* **Enable the Google Tasks API**:\n  * Navigate to **APIs & Services > Library**.\n  * Search for **\"Google Tasks API\"** and enable it.\n\n**2. Create Service Account Credentials**\n\n* Go to **APIs & Services > Credentials**.\n* Click **\"Create Credentials\"** > **\"Service Account\"**.\n* Fill in:\n  * **Service account name** (e.g., `tasks-api-access`).\n  * **Service account ID** (auto-generated).\n  * **Description** (optional).\n* Click **\"Create and Continue\"**, then **\"Done\"**.\n\n**3. Generate a Key for the Service Account**\n\n* In **Credentials**, find your service account.\n* Click **\"Keys\"** > **\"Add Key\"** > **\"Create New Key\"**.\n* Select **JSON** format and download the key file (contains `private_key` and `client_email`).\n\n**4. Delegate Domain-Wide Authority (For Workspace Accounts)**\n\n* Open the downloaded JSON key file and note the **`client_email`**.\n* Go to **Google Workspace Admin Console** > **Security** > **API Controls** > **Domain-wide Delegation**.\n* Click **\"Manage Domain-Wide Delegation\"** > **\"Add New\"**.\n* Enter:\n  * **Client ID** (the `client_email` from the JSON file).\n  * **OAuth Scopes**: `https://www.googleapis.com/auth/tasks`\n* Click **\"Authorize\"**.\n\n**Note:** Google does not provide a manual PAT UI for Tasks API. Authentication is done via service accounts + OAuth 2.0.",
+    "webhooks": "**1. Enable the Google Tasks API**\n\n* Go to the [Google Cloud Console](https://console.cloud.google.com/).\n* Navigate to **APIs & Services > Library**.\n* Search for **\"Google Tasks API\"** and ensure it is enabled for your project.\n\n**2. Verify Service Account Scopes**\n\n* In the **Credentials** section, ensure your service account has the necessary OAuth scope: `https://www.googleapis.com/auth/tasks`.\n* This permission is required for the system to poll for changes in your task lists and tasks.\n\n**3. Configure the Connection**\n\n* Use the **Service Account JSON key** obtained in the credentials section to set up your Google Tasks connection.\n* Triggers will use these credentials to monitor your account for updates.\n\n**4. Automated Event Monitoring**\n\n* The Google Tasks API does not currently support native push notifications (webhooks).\n* @Human automatically implements webhook-like functionality through an optimized polling mechanism that checks for changes at regular intervals.\n* No manual registration of a webhook URL or domain verification is required in the Google Cloud Console."
+  }
+}

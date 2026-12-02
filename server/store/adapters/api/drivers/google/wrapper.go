@@ -12,6 +12,10 @@ import (
 	"github.com/crusttech/human/server/store/adapters/api/cred_registry"
 )
 
+// Transport carries every new wrapper's requests when set; nil gives each
+// wrapper its own pooled transport.
+var Transport http.RoundTripper
+
 type (
 	Wrapper struct {
 		client       *http.Client
@@ -21,13 +25,16 @@ type (
 )
 
 func NewWrapper(baseURL string, connectionID uint64) *Wrapper {
-	transport := &http.Transport{
+	var transport http.RoundTripper = &http.Transport{
 		MaxIdleConns:          100,
 		MaxIdleConnsPerHost:   10,
 		IdleConnTimeout:       90 * time.Second,
 		TLSHandshakeTimeout:   10 * time.Second,
 		ResponseHeaderTimeout: 10 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
+	}
+	if Transport != nil {
+		transport = Transport
 	}
 
 	return &Wrapper{

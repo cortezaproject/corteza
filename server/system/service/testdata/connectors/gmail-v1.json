@@ -1,0 +1,1460 @@
+{
+  "id": "planetcrust:gmail-v1",
+  "author": "planetcrust",
+  "handle": "gmail-v1",
+  "status": "active",
+  "meta": {
+    "short": "Gmail",
+    "description": "Send, receive and manage email in Gmail.",
+    "icon": "gmail",
+    "tags": ["email", "google", "communication"]
+  },
+  "service": {
+    "auth": {
+      "method": "google_service_account",
+      "params": {
+        "googleServiceAccount": {
+          "placeholders": [
+            {
+              "default": "",
+              "description": "The full JSON key file content for the Google service account.",
+              "name": "serviceAccountJSON",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "value": "{{serviceAccountJSON}}"
+        },
+        "subject": {
+          "placeholders": [
+            {
+              "default": "",
+              "description": "Email of the Workspace user to impersonate via domain-wide delegation (e.g. user@yourcompany.com). Leave empty if not using DWD.",
+              "name": "subject",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": "{{subject}}"
+        }
+      }
+    },
+    "authOptions": [
+      {
+        "method": "google_service_account",
+        "params": {
+          "googleServiceAccount": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The full JSON key file content for the Google service account.",
+                "name": "serviceAccountJSON",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "value": "{{serviceAccountJSON}}"
+          },
+          "subject": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "Email of the Workspace user to impersonate via domain-wide delegation (e.g. user@yourcompany.com). Leave empty if not using DWD.",
+                "name": "subject",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "value": "{{subject}}"
+          }
+        }
+      },
+      {
+        "method": "oauth2_authorization_code",
+        "oauthApp": "google",
+        "scopes": ["openid", "email", "https://mail.google.com/"]
+      }
+    ],
+    "baseURL": {
+      "value": "https://gmail.googleapis.com/gmail/v1"
+    },
+    "contentType": "application/json",
+    "protocol": "https"
+  },
+  "operations": [
+    {
+      "id": "planetcrust:send-email",
+      "handle": "send-email",
+      "meta": {
+        "short": "Send Email",
+        "description": "Sends an email using the Gmail API.",
+        "icon": {
+          "type": "name",
+          "value": "send"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "Recipient email address"
+          },
+          "name": "to",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Email subject"
+          },
+          "name": "subject",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Email body (plain text)"
+          },
+          "name": "body",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Sender email address (defaults to authenticated user)"
+          },
+          "name": "from",
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "ID of the sent email message"
+          },
+          "name": "messageId",
+          "selector": ["id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "mime_build": {
+            "body": "{{body}}",
+            "from": "{{from}}",
+            "output": "raw",
+            "subject": "{{subject}}",
+            "to": "{{to}}"
+          },
+          "type": "mime_build"
+        },
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"raw\": \"{{raw}}\"}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/messages/send"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:find-or-send-email",
+      "handle": "find-or-send-email",
+      "meta": {
+        "short": "Find or Send Email",
+        "description": "Find an email in Gmail or send a new email if not found.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "Search query to find the email."
+          },
+          "name": "query",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Recipient email address."
+          },
+          "name": "to",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Subject of the email."
+          },
+          "name": "subject",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Body content of the email."
+          },
+          "name": "body",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "Indicates if an email was found."
+          },
+          "name": "emailFound",
+          "selector": ["found"],
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "description": "ID of the found or sent email."
+          },
+          "name": "emailId",
+          "selector": ["id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "users/me/messages",
+            "queryParams": {
+              "q": "{{query}}"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "taq": {
+            "condition": "{{not .found}}",
+            "steps": [
+              {
+                "http": {
+                  "bodyTemplate": {
+                    "placeholders": [
+                      {
+                        "description": "Base64 encoded email body.",
+                        "name": "body",
+                        "required": true,
+                        "type": "String"
+                      }
+                    ],
+                    "value": "{\"raw\": \"{{base64Encode .body}}\"}"
+                  },
+                  "headers": {
+                    "Content-Type": "application/json"
+                  },
+                  "method": "POST",
+                  "path": "users/me/messages/send"
+                },
+                "type": "http"
+              }
+            ]
+          },
+          "type": "taq"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:create-draft",
+      "handle": "create-draft",
+      "meta": {
+        "short": "Create Draft",
+        "description": "Creates a new draft email in Gmail.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "Recipient email address"
+          },
+          "name": "to",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Subject of the email"
+          },
+          "name": "subject",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Body content of the email"
+          },
+          "name": "body",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "ID of the created draft"
+          },
+          "name": "draftId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "ID of the message in the draft"
+          },
+          "name": "messageId",
+          "selector": ["message", "id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "mime_build": {
+            "body": "{{body}}",
+            "output": "base64EncodedEmail",
+            "subject": "{{subject}}",
+            "to": "{{to}}"
+          },
+          "type": "mime_build"
+        },
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "OAuth access token for Gmail API",
+                  "name": "accessToken",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "Base64 URL-safe encoded email message",
+                  "name": "base64EncodedEmail",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"message\": {\"raw\": \"{{base64EncodedEmail}}\"}}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "users/me/drafts"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:find-email",
+      "handle": "find-email",
+      "meta": {
+        "short": "Find Email",
+        "description": "Finds emails matching a Gmail search query and returns their message IDs.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The search query to find emails (e.g., 'from:user@example.com')."
+          },
+          "name": "query",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "10",
+            "description": "Maximum number of emails to return."
+          },
+          "name": "maxResults",
+          "required": false,
+          "type": "Integer"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID and thread ID of each matching email, without subject, sender or body."
+          },
+          "name": "emails",
+          "selector": ["messages"],
+          "type": "Array"
+        },
+        {
+          "meta": {
+            "description": "The id of the first matching message, exposed as a scalar String so it can be referenced into scalar fields (e.g. reply-to-email's Message ID)."
+          },
+          "name": "firstMessageId",
+          "selector": ["messages", 0, "id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "headers": {},
+            "method": "GET",
+            "path": "users/me/messages",
+            "queryParams": {
+              "maxResults": "{{maxResults}}",
+              "q": "{{query}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "handle": "emails",
+      "meta": {
+        "short": "Emails",
+        "description": "Manage emails in the user's Gmail account"
+      },
+      "endpoint": {
+        "placeholders": [
+          {
+            "default": "",
+            "description": "The user's email address or unique identifier",
+            "name": "userId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "users/{{userId}}/messages"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The unique identifier of the email"
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The unique identifier of the thread"
+          },
+          "name": "threadId",
+          "selector": ["threadId"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "A short snippet of the email"
+          },
+          "name": "snippet",
+          "selector": ["snippet"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The subject of the email"
+          },
+          "name": "subject",
+          "selector": ["payload", "headers", "", "value"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The sender of the email"
+          },
+          "name": "from",
+          "selector": ["payload", "headers", "", "value"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The recipient of the email"
+          },
+          "name": "to",
+          "selector": ["payload", "headers", "", "value"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The date the email was sent"
+          },
+          "name": "date",
+          "selector": ["payload", "headers", "", "value"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The raw email content in base64url format",
+                "name": "raw",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"raw\": \"{{raw}}\"}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "send"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "value": "send"
+          }
+        },
+        "delete": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The unique identifier of the email",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        },
+        "list": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "value": ""
+          },
+          "queryParams": {
+            "includeSpamTrash": {
+              "value": "false"
+            },
+            "maxResults": {
+              "value": "50"
+            }
+          }
+        },
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The unique identifier of the email",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        }
+      },
+      "webhooks": [
+        {
+          "event": "emailReceived",
+          "path": "/webhooks/gmail/emails",
+          "meta": {
+            "short": "Email Received",
+            "description": "Triggers when a new email arrives in the user's Gmail inbox.",
+            "icon": {
+              "type": "name",
+              "value": "envelope"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The Gmail API message id of the received email"
+              },
+              "name": "messageId",
+              "selector": ["id"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The unique identifier of the thread the email belongs to"
+              },
+              "name": "threadId",
+              "selector": ["threadId"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The sender of the email (From header)"
+              },
+              "name": "from",
+              "selector": ["payload", "headers[name=From]", "value"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The subject of the email (Subject header)"
+              },
+              "name": "subject",
+              "selector": ["payload", "headers[name=Subject]", "value"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "A short snippet of the email"
+              },
+              "name": "snippet",
+              "selector": ["snippet"],
+              "type": "String"
+            }
+          ],
+          "poll": {
+            "cursor": ["historyId"],
+            "enrich": {
+              "method": "GET",
+              "path": {
+                "value": "/users/me/messages/{{id}}?format=metadata&metadataHeaders=From&metadataHeaders=Subject"
+              }
+            },
+            "enrichKey": "id",
+            "filter": {
+              "contains": "INBOX",
+              "field": ["labelIds"]
+            },
+            "items": ["history", "*", "messagesAdded", "*", "message"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/users/me/history"
+              },
+              "queryParams": {
+                "historyTypes": {
+                  "value": "messageAdded"
+                },
+                "startHistoryId": {
+                  "value": "{{cursor}}"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"],
+            "seed": {
+              "method": "GET",
+              "path": {
+                "value": "/users/me/profile"
+              }
+            },
+            "seedCursor": ["historyId"]
+          }
+        }
+      ]
+    },
+    {
+      "handle": "labels",
+      "meta": {
+        "short": "Labels",
+        "description": "Manage labels in the user's Gmail account"
+      },
+      "endpoint": {
+        "placeholders": [
+          {
+            "default": "",
+            "description": "The user's email address or unique identifier",
+            "name": "userId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "users/{{userId}}/labels"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The unique identifier of the label"
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The name of the label"
+          },
+          "name": "name",
+          "selector": ["name"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The type of the label"
+          },
+          "name": "type",
+          "selector": ["type"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The name of the label",
+                "name": "name",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "default": "labelShow",
+                "description": "The visibility of the label in the label list",
+                "name": "labelListVisibility",
+                "options": ["labelShow", "labelHide"],
+                "required": false,
+                "type": "String"
+              },
+              {
+                "default": "show",
+                "description": "The visibility of the label in the message list",
+                "name": "messageListVisibility",
+                "options": ["show", "hide"],
+                "required": false,
+                "type": "String"
+              }
+            ],
+            "value": "{\"name\": \"{{name}}\", \"labelListVisibility\": \"{{labelListVisibility}}\", \"messageListVisibility\": \"{{messageListVisibility}}\"}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "value": ""
+          }
+        },
+        "delete": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The unique identifier of the label",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        },
+        "list": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "value": ""
+          }
+        },
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The unique identifier of the label",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        },
+        "update": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The name of the label",
+                "name": "name",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "default": "",
+                "description": "The visibility of the label in the label list",
+                "name": "labelListVisibility",
+                "options": ["labelShow", "labelHide"],
+                "required": false,
+                "type": "String"
+              },
+              {
+                "default": "",
+                "description": "The visibility of the label in the message list",
+                "name": "messageListVisibility",
+                "options": ["show", "hide"],
+                "required": false,
+                "type": "String"
+              }
+            ],
+            "value": "{\"name\": \"{{name}}\", \"labelListVisibility\": \"{{labelListVisibility}}\", \"messageListVisibility\": \"{{messageListVisibility}}\"}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PATCH",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The unique identifier of the label",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        }
+      }
+    },
+    {
+      "handle": "drafts",
+      "meta": {
+        "short": "Drafts",
+        "description": "Manage drafts in the user's Gmail account"
+      },
+      "endpoint": {
+        "placeholders": [
+          {
+            "default": "",
+            "description": "The user's email address or unique identifier",
+            "name": "userId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "users/{{userId}}/drafts"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The unique identifier of the draft"
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The unique identifier of the draft message"
+          },
+          "name": "messageId",
+          "selector": ["message", "id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The thread ID of the draft message"
+          },
+          "name": "messageThreadId",
+          "selector": ["message", "threadId"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "A short snippet of the draft message content"
+          },
+          "name": "messageSnippet",
+          "selector": ["message", "snippet"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The raw email content of the draft in base64url format",
+                "name": "raw",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"message\": {\"raw\": \"{{raw}}\"}}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "value": ""
+          }
+        },
+        "delete": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The unique identifier of the draft",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        },
+        "list": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "value": ""
+          }
+        },
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The unique identifier of the draft",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        },
+        "update": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The raw email content of the updated draft in base64url format",
+                "name": "raw",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"message\": {\"raw\": \"{{raw}}\"}}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PUT",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The unique identifier of the draft",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        }
+      }
+    },
+    {
+      "handle": "threads",
+      "meta": {
+        "short": "Threads",
+        "description": "Manage email threads (conversation groups) in the user's Gmail account"
+      },
+      "endpoint": {
+        "placeholders": [
+          {
+            "default": "",
+            "description": "The user's email address or 'me'",
+            "name": "userId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "users/{{userId}}/threads"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The unique identifier of the thread"
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "A short snippet of the thread"
+          },
+          "name": "snippet",
+          "selector": ["snippet"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the last history record that modified this thread"
+          },
+          "name": "historyId",
+          "selector": ["historyId"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "delete": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The thread identifier",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        },
+        "list": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "value": ""
+          },
+          "queryParams": {
+            "includeSpamTrash": {
+              "value": "false"
+            },
+            "maxResults": {
+              "value": "50"
+            }
+          }
+        },
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The thread identifier",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        }
+      }
+    },
+    {
+      "handle": "history",
+      "meta": {
+        "short": "History",
+        "description": "List the history of changes to the user's mailbox"
+      },
+      "endpoint": {
+        "placeholders": [
+          {
+            "default": "",
+            "description": "The user's email address or 'me'",
+            "name": "userId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "users/{{userId}}/history"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The mailbox history record ID"
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Messages added to the mailbox in this history record"
+          },
+          "name": "messagesAdded",
+          "selector": ["messagesAdded"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Messages deleted from the mailbox in this history record"
+          },
+          "name": "messagesDeleted",
+          "selector": ["messagesDeleted"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Labels added to messages in this history record"
+          },
+          "name": "labelsAdded",
+          "selector": ["labelsAdded"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Labels removed from messages in this history record"
+          },
+          "name": "labelsRemoved",
+          "selector": ["labelsRemoved"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "list": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "value": ""
+          },
+          "queryParams": {
+            "historyTypes": {
+              "value": "{{historyTypes}}"
+            },
+            "maxResults": {
+              "value": "100"
+            },
+            "startHistoryId": {
+              "value": "{{startHistoryId}}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "handle": "attachments",
+      "meta": {
+        "short": "Message Attachments",
+        "description": "Retrieve attachments from Gmail messages"
+      },
+      "endpoint": {
+        "placeholders": [
+          {
+            "default": "",
+            "description": "The user's email address or 'me'",
+            "name": "userId",
+            "required": true,
+            "type": "String"
+          },
+          {
+            "default": "",
+            "description": "The ID of the message containing the attachment",
+            "name": "messageId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "users/{{userId}}/messages/{{messageId}}/attachments"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The ID of the attachment"
+          },
+          "name": "attachmentId",
+          "selector": ["attachmentId"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The size of the attachment in bytes"
+          },
+          "name": "size",
+          "selector": ["size"],
+          "type": "Number"
+        },
+        {
+          "meta": {
+            "description": "The attachment data encoded in base64url"
+          },
+          "name": "data",
+          "selector": ["data"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The attachment identifier",
+                "name": "id",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{{id}}"
+          }
+        }
+      }
+    },
+    {
+      "handle": "profile",
+      "meta": {
+        "short": "User Profile",
+        "description": "Retrieve the authenticated user's Gmail profile"
+      },
+      "endpoint": {
+        "placeholders": [
+          {
+            "default": "",
+            "description": "The user's email address or 'me'",
+            "name": "userId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "users/{{userId}}/profile"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The user's email address"
+          },
+          "name": "emailAddress",
+          "selector": ["emailAddress"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The total number of messages in the mailbox"
+          },
+          "name": "messagesTotal",
+          "selector": ["messagesTotal"],
+          "type": "Number"
+        },
+        {
+          "meta": {
+            "description": "The total number of threads in the mailbox"
+          },
+          "name": "threadsTotal",
+          "selector": ["threadsTotal"],
+          "type": "Number"
+        },
+        {
+          "meta": {
+            "description": "The ID of the mailbox's current history record"
+          },
+          "name": "historyId",
+          "selector": ["historyId"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "value": ""
+          }
+        }
+      }
+    }
+  ],
+  "setup": {
+    "credentials": "This guide covers setting up Gmail for server-side (non-interactive) use via a Google service account with Domain-Wide Delegation (DWD). This allows @Human to send email **as any user in your Google Workspace domain** without requiring individual OAuth consent screens.\n\n> **Important:** Domain-Wide Delegation is only available for **Google Workspace organisations** (paid). It is not supported on personal Gmail accounts.\n\n#### **1. Google Cloud \u2014 Enable the Gmail API**\n\n* Go to [**Google Cloud Console**](https://console.cloud.google.com/) and select (or create) your project.\n* Navigate to **APIs & Services > Library**.\n* Search for **Gmail API** and click **Enable**.\n\n#### **2. Google Cloud \u2014 Create a Service Account**\n\n* Navigate to **IAM & Admin > Service Accounts**.\n* Click **+ Create Service Account**.\n* Fill in a name, e.g. `at-human-gmail`, and click **Create and Continue**.\n* Skip role assignment (roles are not needed for DWD) \u2192 click **Done**.\n* Copy the **Unique ID (Client ID)** of the newly created service account \u2014 you will need it in Step 3.\n\n#### **3. Google Workspace Admin \u2014 Grant Domain-Wide Delegation**\n\n* Go to [**Google Workspace Admin Console**](https://admin.google.com/) \u2192 **Security > API controls > Domain-wide Delegation**. Direct link: `https://admin.google.com/ac/owl/domainwidedelegation`\n* Click **+ Add new**.\n* **Client ID**: paste the service account's **Unique ID (Client ID)** from Step 2.\n*   **OAuth Scopes**: add the following scope (grants full Gmail access):\n\n    ```\n    https://mail.google.com/\n    ```\n\n    > Use the full `https://mail.google.com/` scope. The broader `https://www.googleapis.com` will not work for Gmail API calls.\n* Click **Authorize**.\n\n> **Propagation delay**: DWD grants can take up to 15 minutes to propagate before they become effective.\n\n#### **4. Google Cloud \u2014 Generate a Service Account Key**\n\n* Go back to **IAM & Admin > Service Accounts** in Google Cloud Console.\n* Click on your service account (`at-human-gmail`).\n* Go to the **Keys** tab \u2192 **Add Key > Create new key**.\n* Choose **JSON** format \u2192 click **Create**.\n* The key file downloads automatically. Store it securely \u2014 it cannot be re-downloaded.",
+    "webhooks": "**1. Enable Cloud Pub/Sub API**\n\n* Go to [**Google Cloud Console**](https://console.cloud.google.com/).\n* Select or create a **project**.\n* Navigate to **APIs & Services > Library**.\n* Search for **\"Cloud Pub/Sub API\"** and enable it.\n\n**2. Create a Pub/Sub Topic**\n\n* Navigate to **Pub/Sub > Topics**.\n* Click **CREATE TOPIC**.\n* Enter a **Topic ID** (e.g., `gmail-notifications`).\n* Click **CREATE**.\n\n**3. Configure Permissions**\n\n* In the topic details, click **SHOW INFO PANEL** then **ADD PRINCIPAL**.\n* Enter `gmail-api-push@system.gserviceaccount.com`.\n* Assign the **\"Pub/Sub Publisher\"** role.\n* Click **SAVE**.\n\n**4. Create a Push Subscription**\n\n* Navigate to **Pub/Sub > Subscriptions**.\n* Click **CREATE SUBSCRIPTION**.\n* Enter a **Subscription ID**.\n* Select the **Topic** created in step 2.\n* Set **Delivery type** to **Push**.\n* Enter your **Endpoint URL**.\n* Click **CREATE**.\n\n**5. Register the Mailbox for Notifications**\n\n* Call the Gmail API `users.watch` endpoint.\n* In the request body, provide the `topicName`: `projects/{PROJECT_ID}/topics/{TOPIC_NAME}`.\n* (Optional) Specify `labelIds` or `labelFilterAction`."
+  }
+}

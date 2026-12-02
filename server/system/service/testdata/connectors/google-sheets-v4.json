@@ -1,0 +1,1934 @@
+{
+  "id": "planetcrust:google-sheets-v4",
+  "author": "planetcrust",
+  "handle": "google-sheets-v4",
+  "status": "active",
+  "meta": {
+    "short": "Google Sheets",
+    "description": "Connect to Google Sheets to read and write data across all accessible spreadsheets.",
+    "icon": "googlesheets",
+    "tags": ["spreadsheet", "google", "data"]
+  },
+  "service": {
+    "auth": {
+      "method": "oauth2_client_credentials",
+      "params": {
+        "oauth2ClientCredentials": {
+          "placeholders": [
+            {
+              "default": "",
+              "description": "Google Service Account key JSON (downloaded from Google Cloud Console \u2192 IAM \u2192 Service Accounts \u2192 Keys).",
+              "name": "serviceAccountJSON",
+              "required": true,
+              "type": "password"
+            }
+          ],
+          "value": "{{serviceAccountJSON}}"
+        }
+      }
+    },
+    "authOptions": [
+      {
+        "method": "oauth2_client_credentials",
+        "params": {
+          "oauth2ClientCredentials": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "Google Service Account key JSON (downloaded from Google Cloud Console \u2192 IAM \u2192 Service Accounts \u2192 Keys).",
+                "name": "serviceAccountJSON",
+                "required": true,
+                "type": "password"
+              }
+            ],
+            "value": "{{serviceAccountJSON}}"
+          }
+        }
+      },
+      {
+        "method": "oauth2_authorization_code",
+        "oauthApp": "google",
+        "scopes": [
+          "openid",
+          "email",
+          "https://www.googleapis.com/auth/spreadsheets",
+          "https://www.googleapis.com/auth/drive.readonly"
+        ]
+      }
+    ],
+    "baseURL": {
+      "value": "https://sheets.googleapis.com/v4/spreadsheets"
+    },
+    "contentType": "application/json",
+    "protocol": "https"
+  },
+  "operations": [
+    {
+      "id": "planetcrust:create-conditional-formatting-rule",
+      "handle": "create-conditional-formatting-rule",
+      "meta": {
+        "short": "Create Conditional Formatting Rule",
+        "description": "Creates a new conditional formatting rule for a specified range in a Google Sheet.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to apply the rule to."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the sheet tab (0 = first sheet)."
+          },
+          "name": "sheetId",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "First row of the range (0-based, inclusive)."
+          },
+          "name": "startRowIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "Last row of the range (0-based, exclusive)."
+          },
+          "name": "endRowIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "First column of the range (0-based, inclusive)."
+          },
+          "name": "startColumnIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "Last column of the range (0-based, exclusive)."
+          },
+          "name": "endColumnIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The type of condition.",
+            "options": [
+              "TEXT_CONTAINS",
+              "TEXT_NOT_CONTAINS",
+              "TEXT_STARTS_WITH",
+              "TEXT_ENDS_WITH",
+              "NUMBER_GREATER_THAN",
+              "NUMBER_LESS_THAN",
+              "NUMBER_BETWEEN",
+              "DATE_AFTER",
+              "DATE_BEFORE",
+              "CUSTOM_FORMULA"
+            ]
+          },
+          "name": "conditionType",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Value(s) for the condition (e.g. a number, text string, or formula)."
+          },
+          "name": "conditionValues",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Red component of background color (0.0\u20131.0). Default: 1.0"
+          },
+          "name": "backgroundColorRed",
+          "required": false,
+          "type": "Float"
+        },
+        {
+          "meta": {
+            "description": "Green component of background color (0.0\u20131.0). Default: 1.0"
+          },
+          "name": "backgroundColorGreen",
+          "required": false,
+          "type": "Float"
+        },
+        {
+          "meta": {
+            "description": "Blue component of background color (0.0\u20131.0). Default: 1.0"
+          },
+          "name": "backgroundColorBlue",
+          "required": false,
+          "type": "Float"
+        },
+        {
+          "meta": {
+            "description": "Red component of text color (0.0\u20131.0). Default: 0.0"
+          },
+          "name": "textColorRed",
+          "required": false,
+          "type": "Float"
+        },
+        {
+          "meta": {
+            "description": "Green component of text color (0.0\u20131.0). Default: 0.0"
+          },
+          "name": "textColorGreen",
+          "required": false,
+          "type": "Float"
+        },
+        {
+          "meta": {
+            "description": "Blue component of text color (0.0\u20131.0). Default: 0.0"
+          },
+          "name": "textColorBlue",
+          "required": false,
+          "type": "Float"
+        },
+        {
+          "meta": {
+            "description": "Priority index for the rule (0 = highest priority). Default: 0"
+          },
+          "name": "ruleIndex",
+          "required": false,
+          "type": "Integer"
+        }
+      ],
+      "output": [],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "The ID of the sheet tab (0 = first sheet).",
+                  "name": "sheetId",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "description": "First row of the range (0-based, inclusive).",
+                  "name": "startRowIndex",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "description": "Last row of the range (0-based, exclusive).",
+                  "name": "endRowIndex",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "description": "First column of the range (0-based, inclusive).",
+                  "name": "startColumnIndex",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "description": "Last column of the range (0-based, exclusive).",
+                  "name": "endColumnIndex",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "description": "The type of condition.",
+                  "name": "conditionType",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "default": "",
+                  "description": "Value(s) for the condition (e.g. a number, text, or formula).",
+                  "name": "conditionValues",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "default": "1.0",
+                  "description": "Red component of background color (0.0\u20131.0).",
+                  "name": "backgroundColorRed",
+                  "required": false,
+                  "type": "Float"
+                },
+                {
+                  "default": "1.0",
+                  "description": "Green component of background color (0.0\u20131.0).",
+                  "name": "backgroundColorGreen",
+                  "required": false,
+                  "type": "Float"
+                },
+                {
+                  "default": "1.0",
+                  "description": "Blue component of background color (0.0\u20131.0).",
+                  "name": "backgroundColorBlue",
+                  "required": false,
+                  "type": "Float"
+                },
+                {
+                  "default": "0.0",
+                  "description": "Red component of text color (0.0\u20131.0).",
+                  "name": "textColorRed",
+                  "required": false,
+                  "type": "Float"
+                },
+                {
+                  "default": "0.0",
+                  "description": "Green component of text color (0.0\u20131.0).",
+                  "name": "textColorGreen",
+                  "required": false,
+                  "type": "Float"
+                },
+                {
+                  "default": "0.0",
+                  "description": "Blue component of text color (0.0\u20131.0).",
+                  "name": "textColorBlue",
+                  "required": false,
+                  "type": "Float"
+                },
+                {
+                  "default": "0",
+                  "description": "Priority index for the rule (0 = highest priority).",
+                  "name": "ruleIndex",
+                  "required": false,
+                  "type": "Integer"
+                }
+              ],
+              "value": "{\"requests\": [{\"addConditionalFormatRule\": {\"rule\": {\"ranges\": [{\"sheetId\": {{sheetId}}, \"startRowIndex\": {{startRowIndex}}, \"endRowIndex\": {{endRowIndex}}, \"startColumnIndex\": {{startColumnIndex}}, \"endColumnIndex\": {{endColumnIndex}}}], \"booleanRule\": {\"condition\": {\"type\": \"{{conditionType}}\", \"values\": [{\"userEnteredValue\": \"{{conditionValues}}\"}]}, \"format\": {\"backgroundColor\": {\"red\": {{backgroundColorRed}}, \"green\": {{backgroundColorGreen}}, \"blue\": {{backgroundColorBlue}}}, \"textFormat\": {\"foregroundColor\": {\"red\": {{textColorRed}}, \"green\": {{textColorGreen}}, \"blue\": {{textColorBlue}}}}}}}, \"index\": {{ruleIndex}}}}]}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "/{{spreadsheetId}}:batchUpdate"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:create-spreadsheet-rows",
+      "handle": "create-spreadsheet-rows",
+      "meta": {
+        "short": "Add rows",
+        "description": "Adds one or more rows to a Google Sheet, appended at the bottom or inserted at the top.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to add rows to."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The worksheet/tab to add rows to (range picker). Also resolves the numeric sheetId used by the top-insert flow."
+          },
+          "name": "sheetName",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "aggregate": true,
+          "meta": {
+            "description": "The rows to add, as a 2-D array ([[cell, cell], [cell, cell]]). A single row is a length-1 array."
+          },
+          "name": "values",
+          "required": true,
+          "type": "Array"
+        },
+        {
+          "meta": {
+            "default": "bottom",
+            "description": "Where to add the rows.",
+            "options": ["bottom", "top"]
+          },
+          "name": "position",
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the spreadsheet that was updated."
+          },
+          "name": "spreadsheetId",
+          "selector": ["spreadsheetId"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The range of cells that were updated. For position=top the final update returns updatedRange at the top level (no updates wrapper)."
+          },
+          "name": "updatedRange",
+          "selector": ["updates", "updatedRange"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The number of rows that were updated. For position=top this is returned at the top level."
+          },
+          "name": "updatedRows",
+          "selector": ["updates", "updatedRows"],
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The number of columns that were updated. For position=top this is returned at the top level."
+          },
+          "name": "updatedColumns",
+          "selector": ["updates", "updatedColumns"],
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The number of cells that were updated. For position=top this is returned at the top level."
+          },
+          "name": "updatedCells",
+          "selector": ["updates", "updatedCells"],
+          "type": "Integer"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "default": "",
+                  "description": "The 2-D array of rows to append.",
+                  "name": "values",
+                  "required": true,
+                  "type": "Array"
+                }
+              ],
+              "value": "{\"values\": {{values}}}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "/{{spreadsheetId}}/values/{{sheetName}}:append"
+            },
+            "queryParams": {
+              "valueInputOption": {
+                "value": "USER_ENTERED"
+              }
+            }
+          },
+          "type": "http",
+          "when": {
+            "arg": "position",
+            "equals": "bottom"
+          }
+        },
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "default": "",
+                  "description": "Numeric ID of the target tab, resolved by the worksheet picker.",
+                  "name": "sheetId",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "default": "",
+                  "description": "First row to insert at (0-based, inclusive). Injected by the Human side; 1 under the header assumption.",
+                  "name": "insertStartIndex",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "default": "",
+                  "description": "Exclusive end row for the insert. Injected by the Human side as 1 + number of rows in values.",
+                  "name": "insertEndIndex",
+                  "required": true,
+                  "type": "Integer"
+                }
+              ],
+              "value": "{\"requests\": [{\"insertDimension\": {\"range\": {\"sheetId\": {{sheetId}}, \"dimension\": \"ROWS\", \"startIndex\": {{insertStartIndex}}, \"endIndex\": {{insertEndIndex}}}, \"inheritFromBefore\": false}}]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "/{{spreadsheetId}}:batchUpdate"
+            }
+          },
+          "type": "http",
+          "when": {
+            "arg": "position",
+            "equals": "top"
+          }
+        },
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "default": "",
+                  "description": "The 2-D array of rows to write into the freed space at the top.",
+                  "name": "values",
+                  "required": true,
+                  "type": "Array"
+                }
+              ],
+              "value": "{\"values\": {{values}}}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "PUT",
+            "path": {
+              "value": "/{{spreadsheetId}}/values/{{sheetName}}!A2"
+            },
+            "queryParams": {
+              "valueInputOption": {
+                "value": "USER_ENTERED"
+              }
+            }
+          },
+          "type": "http",
+          "when": {
+            "arg": "position",
+            "equals": "top"
+          }
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:change-sheet-properties",
+      "handle": "change-sheet-properties",
+      "meta": {
+        "short": "Change Sheet Properties",
+        "description": "Updates properties of a Google Sheet, such as title, locale, or time zone.",
+        "icon": {
+          "type": "name",
+          "value": "pencil"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to update."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the spreadsheet."
+          },
+          "name": "title",
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "en_US",
+            "description": "The locale of the spreadsheet.",
+            "options": [
+              "af",
+              "am",
+              "ar",
+              "az",
+              "be",
+              "bg",
+              "bn",
+              "bs",
+              "ca",
+              "cs",
+              "cy",
+              "da",
+              "de",
+              "el",
+              "en",
+              "en_AU",
+              "en_CA",
+              "en_GB",
+              "en_IE",
+              "en_IN",
+              "en_NZ",
+              "en_SG",
+              "en_US",
+              "en_ZA",
+              "es",
+              "es_419",
+              "es_AR",
+              "es_BO",
+              "es_CL",
+              "es_CO",
+              "es_CR",
+              "es_DO",
+              "es_EC",
+              "es_GT",
+              "es_HN",
+              "es_MX",
+              "es_NI",
+              "es_PA",
+              "es_PE",
+              "es_PR",
+              "es_PY",
+              "es_SV",
+              "es_UY",
+              "es_VE",
+              "et",
+              "eu",
+              "fa",
+              "fi",
+              "fil",
+              "fr",
+              "fr_BE",
+              "fr_CA",
+              "fr_CH",
+              "gl",
+              "gu",
+              "he",
+              "hi",
+              "hr",
+              "hu",
+              "hy",
+              "id",
+              "is",
+              "it",
+              "it_CH",
+              "ja",
+              "ka",
+              "kk",
+              "km",
+              "kn",
+              "ko",
+              "ky",
+              "lo",
+              "lt",
+              "lv",
+              "mk",
+              "ml",
+              "mn",
+              "mr",
+              "ms",
+              "my",
+              "ne",
+              "nl",
+              "nl_BE",
+              "no",
+              "pa",
+              "pl",
+              "pt",
+              "pt_BR",
+              "pt_PT",
+              "ro",
+              "ru",
+              "si",
+              "sk",
+              "sl",
+              "sq",
+              "sr",
+              "sv",
+              "sw",
+              "ta",
+              "te",
+              "th",
+              "tr",
+              "uk",
+              "ur",
+              "uz",
+              "vi",
+              "zh_CN",
+              "zh_HK",
+              "zh_TW",
+              "zu"
+            ]
+          },
+          "name": "locale",
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "Etc/GMT",
+            "description": "The time zone of the spreadsheet (IANA format).",
+            "options": [
+              "Africa/Abidjan",
+              "Africa/Accra",
+              "Africa/Addis_Ababa",
+              "Africa/Algiers",
+              "Africa/Cairo",
+              "Africa/Casablanca",
+              "Africa/Johannesburg",
+              "Africa/Lagos",
+              "Africa/Nairobi",
+              "Africa/Tunis",
+              "America/Anchorage",
+              "America/Argentina/Buenos_Aires",
+              "America/Bogota",
+              "America/Chicago",
+              "America/Denver",
+              "America/Halifax",
+              "America/Lima",
+              "America/Los_Angeles",
+              "America/Mexico_City",
+              "America/New_York",
+              "America/Phoenix",
+              "America/Santiago",
+              "America/Sao_Paulo",
+              "America/St_Johns",
+              "America/Toronto",
+              "America/Vancouver",
+              "Asia/Almaty",
+              "Asia/Baghdad",
+              "Asia/Bangkok",
+              "Asia/Beirut",
+              "Asia/Colombo",
+              "Asia/Dhaka",
+              "Asia/Dubai",
+              "Asia/Ho_Chi_Minh",
+              "Asia/Hong_Kong",
+              "Asia/Jakarta",
+              "Asia/Jerusalem",
+              "Asia/Kabul",
+              "Asia/Karachi",
+              "Asia/Kathmandu",
+              "Asia/Kolkata",
+              "Asia/Kuala_Lumpur",
+              "Asia/Kuwait",
+              "Asia/Manila",
+              "Asia/Muscat",
+              "Asia/Nicosia",
+              "Asia/Rangoon",
+              "Asia/Riyadh",
+              "Asia/Seoul",
+              "Asia/Shanghai",
+              "Asia/Singapore",
+              "Asia/Taipei",
+              "Asia/Tashkent",
+              "Asia/Tehran",
+              "Asia/Tokyo",
+              "Asia/Ulaanbaatar",
+              "Asia/Yekaterinburg",
+              "Atlantic/Azores",
+              "Atlantic/Cape_Verde",
+              "Atlantic/Reykjavik",
+              "Australia/Adelaide",
+              "Australia/Brisbane",
+              "Australia/Darwin",
+              "Australia/Hobart",
+              "Australia/Melbourne",
+              "Australia/Perth",
+              "Australia/Sydney",
+              "Europe/Amsterdam",
+              "Europe/Athens",
+              "Europe/Belgrade",
+              "Europe/Berlin",
+              "Europe/Brussels",
+              "Europe/Bucharest",
+              "Europe/Budapest",
+              "Europe/Copenhagen",
+              "Europe/Dublin",
+              "Europe/Helsinki",
+              "Europe/Istanbul",
+              "Europe/Kiev",
+              "Europe/Lisbon",
+              "Europe/Ljubljana",
+              "Europe/London",
+              "Europe/Luxembourg",
+              "Europe/Madrid",
+              "Europe/Minsk",
+              "Europe/Moscow",
+              "Europe/Oslo",
+              "Europe/Paris",
+              "Europe/Prague",
+              "Europe/Rome",
+              "Europe/Sarajevo",
+              "Europe/Skopje",
+              "Europe/Sofia",
+              "Europe/Stockholm",
+              "Europe/Tallinn",
+              "Europe/Vienna",
+              "Europe/Vilnius",
+              "Europe/Warsaw",
+              "Europe/Zagreb",
+              "Europe/Zurich",
+              "Pacific/Auckland",
+              "Pacific/Fiji",
+              "Pacific/Guam",
+              "Pacific/Honolulu",
+              "Pacific/Midway",
+              "Pacific/Noumea",
+              "Pacific/Pago_Pago",
+              "Pacific/Port_Moresby",
+              "Pacific/Tongatapu",
+              "UTC"
+            ]
+          },
+          "name": "timeZone",
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The updated spreadsheet ID."
+          },
+          "name": "spreadsheetId",
+          "selector": ["spreadsheetId"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"requests\": [{\"updateSpreadsheetProperties\": {\"properties\": {\"title\": \"{{title}}\", \"locale\": \"{{locale}}\", \"timeZone\": \"{{timeZone}}\"}, \"fields\": \"title,locale,timeZone\"}}]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "/{{spreadsheetId}}:batchUpdate"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:copy-range",
+      "handle": "copy-range",
+      "meta": {
+        "short": "Copy Range",
+        "description": "Copies a range of cells from one location to another within a Google Sheet.",
+        "icon": {
+          "type": "name",
+          "value": "copy"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to operate on."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Sheet ID of the source range (0 = first sheet)."
+          },
+          "name": "sourceSheetId",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "First row of the source range (0-based, inclusive)."
+          },
+          "name": "sourceStartRowIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "Last row of the source range (0-based, exclusive)."
+          },
+          "name": "sourceEndRowIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "First column of the source range (0-based, inclusive)."
+          },
+          "name": "sourceStartColumnIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "Last column of the source range (0-based, exclusive)."
+          },
+          "name": "sourceEndColumnIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "Sheet ID of the destination (0 = first sheet)."
+          },
+          "name": "destSheetId",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "First row of the destination (0-based, inclusive)."
+          },
+          "name": "destStartRowIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "Last row of the destination (0-based, exclusive)."
+          },
+          "name": "destEndRowIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "First column of the destination (0-based, inclusive)."
+          },
+          "name": "destStartColumnIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "Last column of the destination (0-based, exclusive)."
+          },
+          "name": "destEndColumnIndex",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "default": "PASTE_NORMAL",
+            "description": "The type of paste operation to perform.",
+            "options": [
+              "PASTE_NORMAL",
+              "PASTE_VALUES",
+              "PASTE_FORMAT",
+              "PASTE_NO_BORDERS",
+              "PASTE_FORMULA",
+              "PASTE_DATA_VALIDATION",
+              "PASTE_CONDITIONAL_FORMATTING"
+            ]
+          },
+          "name": "pasteType",
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the spreadsheet the operation was applied to."
+          },
+          "name": "spreadsheetId",
+          "selector": ["spreadsheetId"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "default": "PASTE_NORMAL",
+                  "description": "",
+                  "name": "pasteType",
+                  "required": false,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"requests\":[{\"copyPaste\":{\"source\":{\"sheetId\":{{sourceSheetId}},\"startRowIndex\":{{sourceStartRowIndex}},\"endRowIndex\":{{sourceEndRowIndex}},\"startColumnIndex\":{{sourceStartColumnIndex}},\"endColumnIndex\":{{sourceEndColumnIndex}}},\"destination\":{\"sheetId\":{{destSheetId}},\"startRowIndex\":{{destStartRowIndex}},\"endRowIndex\":{{destEndRowIndex}},\"startColumnIndex\":{{destStartColumnIndex}},\"endColumnIndex\":{{destEndColumnIndex}}},\"pasteType\":\"{{pasteType}}\"}}]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "/{{spreadsheetId}}:batchUpdate"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:copy-worksheet",
+      "handle": "copy-worksheet",
+      "meta": {
+        "short": "Copy Worksheet",
+        "description": "Copies a worksheet within a Google Sheet to a new worksheet.",
+        "icon": {
+          "type": "name",
+          "value": "copy"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to copy the sheet within."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the worksheet to copy."
+          },
+          "name": "sheetId",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The name of the new worksheet."
+          },
+          "name": "newSheetName",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the newly created worksheet."
+          },
+          "name": "newSheetId",
+          "selector": ["body", "sheetId"],
+          "type": "Integer"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "default": "",
+                  "description": "The ID of the worksheet to copy.",
+                  "name": "sheetId",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "default": "",
+                  "description": "The name of the new worksheet.",
+                  "name": "newSheetName",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"requests\": [{\"duplicateSheet\": {\"sourceSheetId\": {{sheetId}}, \"newSheetName\": \"{{newSheetName}}\"}}]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "/{{spreadsheetId}}:batchUpdate"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "handle": "spreadsheets",
+      "meta": {
+        "short": "Spreadsheets",
+        "description": "Read and batch-update the spreadsheet scoped to this connection."
+      },
+      "endpoint": {
+        "value": ""
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The ID of the spreadsheet."
+          },
+          "name": "spreadsheetId",
+          "selector": ["spreadsheetId"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the spreadsheet."
+          },
+          "name": "title",
+          "selector": ["properties", "title"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The locale of the spreadsheet (BCP 47 language tag)."
+          },
+          "name": "locale",
+          "selector": ["properties", "locale"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The time zone of the spreadsheet (CLDR format)."
+          },
+          "name": "timeZone",
+          "selector": ["properties", "timeZone"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The amount of time to wait before volatile functions are recalculated."
+          },
+          "name": "autoRecalc",
+          "selector": ["properties", "autoRecalc"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "value": ""
+          }
+        },
+        "update": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "JSON array of Request objects describing the updates to apply.",
+                "name": "requests",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"requests\": {{requests}}}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "value": ":batchUpdate"
+          }
+        }
+      },
+      "webhooks": [
+        {
+          "event": "spreadsheet.updated",
+          "path": "/webhooks/google-sheets/spreadsheet/updated",
+          "meta": {
+            "short": "Spreadsheet Updated",
+            "description": "Triggers when a spreadsheet's properties or contents change.",
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The unique ID of the spreadsheet.",
+                "short": "Spreadsheet"
+              },
+              "name": "spreadsheetId",
+              "selector": ["spreadsheetId"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The title of the spreadsheet.",
+                "filterable": false
+              },
+              "name": "title",
+              "selector": ["properties", "title"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The time the spreadsheet was last modified.",
+                "filterable": false
+              },
+              "name": "modifiedTime",
+              "selector": ["modifiedTime"],
+              "type": "String"
+            }
+          ],
+          "poll": {
+            "cursorMode": "snapshot",
+            "emit": "changed",
+            "items": [],
+            "key": ["spreadsheetId"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{spreadsheetId}}"
+              }
+            }
+          }
+        },
+        {
+          "event": "spreadsheet.deleted",
+          "path": "/webhooks/google-sheets/spreadsheet/deleted",
+          "meta": {
+            "short": "Spreadsheet Deleted",
+            "description": "Triggers when a spreadsheet is deleted.",
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The ID of the deleted spreadsheet.",
+                "short": "Spreadsheet"
+              },
+              "name": "spreadsheetId",
+              "selector": ["spreadsheetId"],
+              "type": "String"
+            }
+          ],
+          "poll": {
+            "cursorMode": "notfound",
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{spreadsheetId}}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "handle": "spreadsheets-developer-metadata",
+      "meta": {
+        "short": "Developer Metadata",
+        "description": "Read and search developer metadata attached to the spreadsheet."
+      },
+      "endpoint": {
+        "value": "/developerMetadata"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The unique ID of the metadata entry."
+          },
+          "name": "metadataId",
+          "selector": ["metadataId"],
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The metadata key."
+          },
+          "name": "metadataKey",
+          "selector": ["metadataKey"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The metadata value."
+          },
+          "name": "metadataValue",
+          "selector": ["metadataValue"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The metadata visibility (DOCUMENT or PROJECT)."
+          },
+          "name": "visibility",
+          "selector": ["visibility"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The ID of the developer metadata entry to retrieve.",
+                "name": "metadataId",
+                "required": true,
+                "type": "Integer"
+              }
+            ],
+            "value": "/{{metadataId}}"
+          }
+        }
+      }
+    },
+    {
+      "handle": "spreadsheets-sheets",
+      "meta": {
+        "short": "Sheets",
+        "description": "Copy individual sheets within or across spreadsheets."
+      },
+      "endpoint": {
+        "value": "/sheets"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The ID of the sheet."
+          },
+          "name": "sheetId",
+          "selector": ["sheetId"],
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The title (tab name) of the sheet."
+          },
+          "name": "title",
+          "selector": ["properties", "title"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The zero-based index of the sheet within the spreadsheet."
+          },
+          "name": "index",
+          "selector": ["properties", "index"],
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The type of the sheet (GRID, OBJECT, DATA_SOURCE)."
+          },
+          "name": "sheetType",
+          "selector": ["properties", "sheetType"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The number of rows in the grid."
+          },
+          "name": "rowCount",
+          "selector": ["properties", "gridProperties", "rowCount"],
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The number of columns in the grid."
+          },
+          "name": "columnCount",
+          "selector": ["properties", "gridProperties", "columnCount"],
+          "type": "Integer"
+        }
+      ],
+      "operations": {},
+      "webhooks": [
+        {
+          "event": "sheet.created",
+          "path": "/webhooks/google-sheets/sheet/created",
+          "meta": {
+            "short": "Sheet Created",
+            "description": "Triggers when a new sheet (tab) is added to the spreadsheet.",
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The spreadsheet the sheet belongs to.",
+                "filterable": true,
+                "short": "Spreadsheet"
+              },
+              "name": "spreadsheetId",
+              "selector": [],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The ID of the new sheet.",
+                "filterable": false,
+                "short": "Sheet / Tab ID"
+              },
+              "name": "sheetId",
+              "selector": ["properties", "sheetId"],
+              "type": "Integer"
+            },
+            {
+              "meta": {
+                "description": "The title of the new sheet.",
+                "filterable": false,
+                "short": "Sheet / Tab"
+              },
+              "name": "title",
+              "selector": ["properties", "title"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The index of the sheet.",
+                "filterable": false
+              },
+              "name": "index",
+              "selector": ["properties", "index"],
+              "type": "Integer"
+            }
+          ],
+          "poll": {
+            "cursorMode": "snapshot",
+            "emit": "added",
+            "items": ["sheets", "*"],
+            "key": ["properties", "sheetId"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{spreadsheetId}}"
+              }
+            }
+          }
+        },
+        {
+          "event": "sheet.updated",
+          "path": "/webhooks/google-sheets/sheet/updated",
+          "meta": {
+            "short": "Sheet Updated",
+            "description": "Triggers when a sheet (tab) within the spreadsheet is updated.",
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The spreadsheet the sheet belongs to.",
+                "filterable": true,
+                "short": "Spreadsheet"
+              },
+              "name": "spreadsheetId",
+              "selector": [],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The ID of the updated sheet.",
+                "filterable": false,
+                "short": "Sheet / Tab ID"
+              },
+              "name": "sheetId",
+              "selector": ["properties", "sheetId"],
+              "type": "Integer"
+            },
+            {
+              "meta": {
+                "description": "The new title of the sheet.",
+                "filterable": false,
+                "short": "Sheet / Tab"
+              },
+              "name": "title",
+              "selector": ["properties", "title"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The new index of the sheet.",
+                "filterable": false
+              },
+              "name": "index",
+              "selector": ["properties", "index"],
+              "type": "Integer"
+            }
+          ],
+          "poll": {
+            "cursorMode": "snapshot",
+            "emit": "changed",
+            "items": ["sheets", "*"],
+            "key": ["properties", "sheetId"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{spreadsheetId}}"
+              }
+            }
+          }
+        },
+        {
+          "event": "sheet.deleted",
+          "path": "/webhooks/google-sheets/sheet/deleted",
+          "meta": {
+            "short": "Sheet Deleted",
+            "description": "Triggers when a sheet (tab) is removed from the spreadsheet.",
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The spreadsheet the sheet belonged to.",
+                "filterable": true,
+                "short": "Spreadsheet"
+              },
+              "name": "spreadsheetId",
+              "selector": [],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The ID of the deleted sheet.",
+                "filterable": false,
+                "short": "Sheet / Tab ID"
+              },
+              "name": "sheetId",
+              "selector": ["properties", "sheetId"],
+              "type": "Integer"
+            }
+          ],
+          "poll": {
+            "cursorMode": "snapshot",
+            "emit": "removed",
+            "items": ["sheets", "*"],
+            "key": ["properties", "sheetId"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{spreadsheetId}}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "handle": "spreadsheets-values",
+      "meta": {
+        "short": "Values",
+        "description": "Read and write cell values in the spreadsheet."
+      },
+      "endpoint": {
+        "value": "/values"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The A1 notation of the range (e.g. Sheet1!A1:Z1000)."
+          },
+          "name": "range",
+          "selector": ["range"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The major dimension of the values (ROWS or COLUMNS)."
+          },
+          "name": "majorDimension",
+          "selector": ["majorDimension"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The cell values as a 2D array of strings."
+          },
+          "name": "values",
+          "selector": ["values"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "JSON 2D array of values to append.",
+                "name": "values",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"values\": {{values}}}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "A1 notation of the range to search for a table to append to.",
+                "name": "range",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{range}}:append"
+          },
+          "queryParams": {
+            "valueInputOption": {
+              "value": "RAW"
+            }
+          }
+        },
+        "delete": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "A1 notation of the range to clear.",
+                "name": "range",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{range}}:clear"
+          }
+        },
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "A1 notation of the range to retrieve (e.g. Sheet1!A1:D10).",
+                "name": "range",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{range}}"
+          },
+          "queryParams": {
+            "majorDimension": {
+              "value": "{{majorDimension}}"
+            },
+            "valueRenderOption": {
+              "value": "{{valueRenderOption}}"
+            }
+          }
+        },
+        "update": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "JSON 2D array of values to write.",
+                "name": "values",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"values\": {{values}}}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PUT",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "A1 notation of the range to update.",
+                "name": "range",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{range}}"
+          },
+          "queryParams": {
+            "valueInputOption": {
+              "value": "RAW"
+            }
+          }
+        }
+      },
+      "webhooks": [
+        {
+          "event": "values.updated",
+          "path": "/webhooks/google-sheets/values/updated",
+          "meta": {
+            "short": "Values Updated",
+            "description": "Triggers when cell values in the spreadsheet are changed.",
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The ID of the spreadsheet whose values were updated.",
+                "short": "Spreadsheet"
+              },
+              "name": "spreadsheetId",
+              "selector": ["spreadsheetId"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The name of the sheet/tab whose values were updated.",
+                "short": "Sheet / Tab"
+              },
+              "name": "sheetName",
+              "selector": ["sheetName"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The A1 range that was updated.",
+                "filterable": false,
+                "short": "Range"
+              },
+              "name": "range",
+              "selector": ["range"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The number of rows updated in the range.",
+                "filterable": false
+              },
+              "name": "updatedRows",
+              "selector": ["updatedRows"],
+              "type": "Integer"
+            },
+            {
+              "meta": {
+                "description": "The number of columns updated in the range.",
+                "filterable": false
+              },
+              "name": "updatedColumns",
+              "selector": ["updatedColumns"],
+              "type": "Integer"
+            }
+          ],
+          "poll": {
+            "cursorMode": "snapshot",
+            "emit": "changed",
+            "items": ["values", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{spreadsheetId}}/values/{{sheetName}}"
+              }
+            }
+          }
+        },
+        {
+          "event": "values.appended",
+          "path": "/webhooks/google-sheets/values/appended",
+          "meta": {
+            "short": "Row Added",
+            "description": "Triggers when a new row of values is appended to a sheet.",
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The ID of the spreadsheet the row was appended to.",
+                "short": "Spreadsheet"
+              },
+              "name": "spreadsheetId",
+              "selector": ["spreadsheetId"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The name of the sheet/tab the row was appended to.",
+                "short": "Sheet / Tab"
+              },
+              "name": "sheetName",
+              "selector": ["sheetName"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The A1 range where values were appended.",
+                "filterable": false,
+                "short": "Range"
+              },
+              "name": "range",
+              "selector": ["range"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The number of rows appended.",
+                "filterable": false
+              },
+              "name": "updatedRows",
+              "selector": ["updatedRows"],
+              "type": "Integer"
+            }
+          ],
+          "poll": {
+            "cursorMode": "count",
+            "items": ["values", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{spreadsheetId}}/values/{{sheetName}}"
+              }
+            }
+          }
+        },
+        {
+          "event": "values.cleared",
+          "path": "/webhooks/google-sheets/values/cleared",
+          "meta": {
+            "short": "Values Cleared",
+            "description": "Triggers when cell values in the spreadsheet are cleared.",
+            "icon": {
+              "type": "name",
+              "value": "eraser"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The ID of the spreadsheet whose values were cleared.",
+                "short": "Spreadsheet"
+              },
+              "name": "spreadsheetId",
+              "selector": ["spreadsheetId"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The name of the sheet/tab whose values were cleared.",
+                "short": "Sheet / Tab"
+              },
+              "name": "sheetName",
+              "selector": ["sheetName"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The A1 range that was cleared.",
+                "filterable": false,
+                "short": "Range"
+              },
+              "name": "range",
+              "selector": ["range"],
+              "type": "String"
+            }
+          ],
+          "poll": {
+            "cursorMode": "snapshot",
+            "emit": "removed",
+            "items": ["values", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{spreadsheetId}}/values/{{sheetName}}"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "setup": {
+    "credentials": "> **Note:** @Human can access all Sheets the service account has access to. Share individual sheets or an entire Google Drive folder to control which Sheets are available.\n\n**1. Create a Google Cloud project**\n\n* Go to [Google Cloud Console](https://console.cloud.google.com/) and create a new project (or select an existing one).\n\n**2. Enable required APIs**\n\n* Navigate to **APIs & Services \u2192 Library**.\n* Enable both the **Google Sheets API** and the **Google Drive API**.\n\n**3. Create a Service Account**\n\n* Under **Google Sheets API**, go to the **Credentials** tab and add a new **Service Account**.\n\n**4. Download the JSON key**\n\n* Open the newly created service account and go to the **Keys** tab.\n* Click **Create new key**, select **JSON**, and click **Create**.",
+    "webhooks": "**1. Enable Google Drive API**\n\n* In the [**Google Cloud Console**](https://console.cloud.google.com/), navigate to **APIs & Services > Library**.\n* Search for **\"Google Drive API\"** and click **Enable**.\n\n**2. Verify Webhook Destination Domain**\n\n* Go to **APIs & Services > Domain Verification**.\n* Click **\"Add domain\"** and enter the top-level domain of your webhook URL.\n* Complete the site ownership verification through **Google Search Console**.\n\n**3. Configure Service Account Permissions**\n\n* Open the **Google Sheet** you wish to monitor.\n* Click **\"Share\"** and add the service account email.\n* Assign at least **\"Viewer\"** permissions.\n\n**4. Register the Webhook (Watch)**\n\n* Send an authenticated `POST` request to the Google Drive API `watch` endpoint for the spreadsheet file.\n* Specify the verified webhook URL and a unique channel ID in the request body.\n\n**5. Renew Webhook Subscriptions**\n\n* Monitor the expiration timestamp returned by the registration response (usually 7 days).\n* Re-register the webhook channel before the expiration time to ensure continuous monitoring."
+  }
+}
