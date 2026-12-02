@@ -178,13 +178,23 @@ print(json.dumps({
 }))
 ' "$conn" "$config" "$op" "$@")"
 
-  taq="$("$AGENT_DIR/api.sh" --json POST /automation/ng-automation/ -H 'Content-Type: application/json' -d "$body")"
+  # A TAQ the runtime refuses (an unknown input name) is stored all the same,
+  # and api.sh exits non-zero on it: delete it before reporting why.
+  local created=0
+  taq="$("$AGENT_DIR/api.sh" --json POST /automation/ng-automation/ -H 'Content-Type: application/json' -d "$body")" || created=$?
   aid="$(json_get response.automationID <<<"$taq")" || die "TAQ not created: $taq"
   trap "\"$AGENT_DIR/api.sh\" --json DELETE /automation/ng-automation/$aid >/dev/null" EXIT
+  if ((created != 0)); then
+    die "$op refused: $(python3 -c '
+import json, sys
+issues = (json.loads(sys.argv[1]).get("response") or {}).get("issues") or []
+print("; ".join(i.get("message", "") for i in issues if i.get("severity") == "error"))
+' "$taq")"
+  fi
 
   local exec eid
   exec="$("$AGENT_DIR/api.sh" --json POST "/automation/ng-automation/$aid/exec" \
-    -H 'Content-Type: application/json' -d '{"wait":true,"trace":true}')"
+    -H 'Content-Type: application/json' -d '{"wait":true,"trace":true}')" || die "not run: $exec"
   eid="$(json_get response.executionID <<<"$exec")" || die "not run: $exec"
   "$AGENT_DIR/api.sh" --json GET "/automation/ng-automation/$aid/execution/$eid/trace" |
     python3 -c '
@@ -195,7 +205,7 @@ step = next((f for f in frames if f.get("handle") == "op"), {})
 out = {"status": run.get("status"), "args": step.get("args"), "output": step.get("output"),
        "error": run.get("error") or step.get("error")}
 print(json.dumps({k: v for k, v in out.items() if v not in (None, "")}, indent=2))
-' "$exec"
+' "$exec" || die "no trace for execution $eid"
 }
 
 case "${1:-}" in
