@@ -177,6 +177,10 @@ Outside compose, `getScopeNodes` is a stub, so a scoped decode reads every row, 
 
 @Human IDs exceed 2^53, so any decode into `any` or JavaScript rounds them; `rejectUnsafeNumbers` (`pkg/mcpkit/unsafe_numbers.go`) refuses such numbers in tool arguments. `,string` has no effect on a slice — use `id.Uint64s` — and cannot be added to a struct already stored as JSON (shadow `MarshalJSON`, as `pkg/wfexec/frame_json.go`). Decode untyped JSON with `UseNumber`.
 
+### A role taken away stops working on tokens already issued
+
+An access token carries the person's direct roles in its `roles` claim. `setMember` records each removal (`auth.RevokeRole`) and `IdentityFromToken` drops a role removed after the token's `iat`, so the next request runs without it; adding the person back restores it. The record lives in the server's memory for 48 hours, longer than any token: a restart forgets it, and so does a second server instance. Roles through a user group are never in the token; the org tree answers them on every check. A membership written straight to the store (`store.DeleteRoleMember`) skips the record.
+
 ### A project role is given only by who holds it, unless they own the project
 
 Adding a project member, taking one away, widening a role's matrix and resetting it to a wider default pass `projectRoleCeiling`: every capability the role gives that it did not before must be one the caller holds on that version. A bypass holder and the project's owners are exempt, since an owner's own matrix leaves out capabilities other roles hold (the Data Protection Officer edits Comply, the owner does not) and an owner appoints them. RBAC `members.manage` on the project alone no longer lets a non-member add people. A unit test calling as `context.Background()` is a non-member; `adminCtx(t)` in `project_member_role_test.go` is an administrator.
