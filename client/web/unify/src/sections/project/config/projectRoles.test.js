@@ -223,6 +223,16 @@ describe('userCan', () => {
     expect(userCan(undefined, '2', 'setup', 'read')).toBe(false)
   })
 
+  it('lets someone holding none of the roles edit as the server lets them change the project', () => {
+    expect(userCan(roles, '9', 'setup.connections', 'edit', { canUpdateProject: true })).toBe(true)
+    expect(userCan(roles, '9', 'setup.connections', 'edit', { canUpdateProject: false })).toBe(
+      false,
+    )
+    expect(userCan(roles, '9', 'setup', 'grant', { canUpdateProject: true })).toBe(false)
+    expect(userCan([], '9', 'setup', 'edit', { canUpdateProject: true })).toBe(false)
+    expect(userCan(roles, '3', 'setup.connections', 'edit', { canUpdateProject: true })).toBe(false)
+  })
+
   it('reads by the matrix only for someone holding one of the roles', () => {
     expect(userReads(roles, '3', 'setup.connections')).toBe(false)
     expect(userReads(roles, '3', 'setup.members')).toBe(true)

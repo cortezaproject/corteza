@@ -522,8 +522,12 @@ const liveKinds = computed(() =>
 )
 
 // The matrix a chain's requests are worked by: the live version's, else the
-// root's while nothing is published.
-const chainProject = computed(() => ({ projectID: live.value?.id || rootID.value }))
+// root's while nothing is published; someone holding none of its roles edits
+// as the server lets them change the shown project.
+const chainProject = computed(() => ({
+  projectID: live.value?.id || rootID.value,
+  canUpdateProject: !!props.project?.canUpdateProject,
+}))
 const mayEdit = useAreaCapability(chainProject, area, 'edit')
 // Requests are raised on the draft, as tests, in Manage, and on one project's
 // live version in the Service Desk.
@@ -538,7 +542,9 @@ const raiseItems = computed(() => {
   const roles = store.rolesFor(chainProject.value)
   return Object.entries(SECTION_TYPES)
     .filter(([section]) => sectionHasViews('manage', section))
-    .filter(([section]) => userCan(roles, store.currentUserID, `manage.${section}`, 'edit'))
+    .filter(([section]) =>
+      userCan(roles, store.currentUserID, `manage.${section}`, 'edit', chainProject.value),
+    )
     .map(([section, type]) => ({
       type,
       label: kindLabel(type),

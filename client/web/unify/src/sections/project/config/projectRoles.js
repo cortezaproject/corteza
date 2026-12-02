@@ -128,21 +128,30 @@ export const roleCan = (role, cap, stage) => {
     .some(([, held]) => (cap ? (held || []).includes(cap) : (held || []).length > 0))
 }
 
+// Whether the user holds any of the roles.
+const holdsRole = (roles, userID) =>
+  (roles || []).some(r => (r.userIDs || []).map(String).includes(String(userID)))
+
 // Whether the user holds `cap` on `area` through any of their roles; holding
-// Organisation Owner allows everything.
-export const userCan = (roles, userID, area, cap) =>
-  (roles || []).some(
+// Organisation Owner allows everything. The matrix governs the project's
+// members only: once the roles have arrived, someone holding none of them
+// edits what the server lets them change on `project` (its canUpdateProject).
+export const userCan = (roles, userID, area, cap, project = null) => {
+  if (project && cap === 'edit' && roles?.length && !holdsRole(roles, userID)) {
+    return !!project.canUpdateProject
+  }
+  return (roles || []).some(
     r =>
       (r.userIDs || []).map(String).includes(String(userID)) &&
       (r.role === 'organisation-owner' || holdsCap(areaCaps(r.capabilities, area).caps, cap)),
   )
+}
 
 // Whether the user reads `area` by the matrix. The matrix governs the
 // project's members only: someone holding none of the roles, like anyone
 // before the roles arrive, is the server's to answer.
 export const userReads = (roles, userID, area) =>
-  !(roles || []).some(r => (r.userIDs || []).map(String).includes(String(userID))) ||
-  userCan(roles, userID, area, 'read')
+  !holdsRole(roles, userID) || userCan(roles, userID, area, 'read')
 
 // The chip of a stage on a role row: abbreviations in canonical order, Full
 // when all four, None when the stage grants nothing; the tone follows the

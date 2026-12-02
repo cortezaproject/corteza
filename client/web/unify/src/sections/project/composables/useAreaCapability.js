@@ -1,10 +1,12 @@
 import { computed, toValue, watch } from 'vue'
 import { userCan, userReads } from '../config/projectRoles'
-import { useConsoleStore } from '../stores/console'
+import { liveVersion, useConsoleStore, workingVersion } from '../stores/console'
 
 // Whether the signed-in user holds `cap` on `area` ("<stage>.<section>") of
-// the project, from the roles they hold on its chain. The roles are read once
-// per chain; until they arrive, or when they cannot be read, it is false.
+// the project, from the roles they hold on its chain; someone holding none
+// edits as the server lets them change the project (see userCan). The roles
+// are read once per chain; until they arrive, or when they cannot be read, it
+// is false.
 export function useAreaCapability(project, area, cap = 'edit') {
   const store = useConsoleStore()
 
@@ -18,7 +20,13 @@ export function useAreaCapability(project, area, cap = 'edit') {
   )
 
   return computed(() =>
-    userCan(store.rolesFor(toValue(project)), store.currentUserID, toValue(area), cap),
+    userCan(
+      store.rolesFor(toValue(project)),
+      store.currentUserID,
+      toValue(area),
+      cap,
+      toValue(project),
+    ),
   )
 }
 
@@ -45,5 +53,23 @@ export function useSectionReader(project) {
   return computed(() => {
     const roles = store.rolesFor(toValue(project))
     return areas => areas.some(area => userReads(roles, store.currentUserID, area))
+  })
+}
+
+// The version whose matrices say who edits a section the whole chain shares,
+// as the server reads them: the chain's live version, or its draft before the
+// first publish. It carries the shown project's canUpdateProject, which
+// decides for someone holding none of the roles.
+export function useRoleVersion(project) {
+  const store = useConsoleStore()
+  return computed(() => {
+    const p = toValue(project)
+    const v = liveVersion(store.versionsFor(p)) || workingVersion(store.versionsFor(p))
+    if (!v) return p
+    return {
+      projectID: v.id,
+      rootProjectID: store.rootOf(p),
+      canUpdateProject: !!p?.canUpdateProject,
+    }
   })
 }

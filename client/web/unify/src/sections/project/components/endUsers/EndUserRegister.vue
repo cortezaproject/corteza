@@ -302,10 +302,10 @@ import {
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { menuItemsOf, needsToAccept } from '../../config/endUsers'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
-import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
+import { useConsoleStore } from '../../stores/console'
 import { useImpersonate } from '@/utils/impersonate'
 import { formatDay } from '../../utils/time'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -352,15 +352,10 @@ const failed = ref(false)
 
 const roles = computed(() => store.endUserRolesFor(props.project))
 
-// The chain's live version, or its draft before the first publish: its
-// matrices say who edits End-users. Managing a role's members, as an
-// administrator outside the project does, also lets them.
-const roleVersion = computed(() => {
-  const versions = store.versionsFor(props.project)
-  const v = liveVersion(versions) || workingVersion(versions)
-  return v ? { projectID: v.id, rootProjectID: store.rootOf(props.project) } : props.project
-})
+const roleVersion = useRoleVersion(() => props.project)
 const editsUsers = useAreaCapability(roleVersion, 'build.users', 'edit')
+// Managing a role's members, as an administrator outside the project does,
+// also lets them edit End-users.
 const canManage = computed(() => editsUsers.value || roles.value.some(r => r.canManageMembers))
 const canCreateUsers = computed(() => rbac.can('system/', 'user.create'))
 

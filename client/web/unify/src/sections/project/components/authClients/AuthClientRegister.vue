@@ -223,10 +223,10 @@ import {
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { endUsersOf } from '../../config/endUsers'
 import { textMatches } from '../../config/registerFilters'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useAuthClientsStore } from '../../stores/authClients'
-import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
+import { useConsoleStore } from '../../stores/console'
 import { stampOf } from '../../composables/usePaneForm'
 import { useItemMenu } from '../../composables/useItemMenu'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -274,13 +274,7 @@ const loading = ref(true)
 const pending = useHeldLoading(loading)
 const failed = ref(false)
 
-// The chain's live version, or its draft before the first publish: its
-// matrices say who edits the section, its end-user roles are those clients name.
-const roleVersion = computed(() => {
-  const versions = consoleStore.versionsFor(props.project)
-  const v = liveVersion(versions) || workingVersion(versions)
-  return v ? { projectID: v.id, rootProjectID: consoleStore.rootOf(props.project) } : props.project
-})
+const roleVersion = useRoleVersion(() => props.project)
 
 const mayEdit = useAreaCapability(roleVersion, 'build.clients', 'edit')
 const canCreate = computed(() => mayEdit.value || rbac.can('system/', 'auth-client.create'))

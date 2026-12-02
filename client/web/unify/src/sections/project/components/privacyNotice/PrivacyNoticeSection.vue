@@ -26,8 +26,8 @@ import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useAreaCapability } from '../../composables/useAreaCapability'
-import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
+import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
+import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import PrivacyNoticeCard from './PrivacyNoticeCard.vue'
 import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
@@ -55,13 +55,7 @@ const failed = ref(false)
 
 const roles = computed(() => store.endUserRolesFor(props.project))
 
-// The chain's live version, or its draft before the first publish: its
-// matrices say who edits the notice.
-const roleVersion = computed(() => {
-  const versions = store.versionsFor(props.project)
-  const v = liveVersion(versions) || workingVersion(versions)
-  return v ? { projectID: v.id, rootProjectID: store.rootOf(props.project) } : props.project
-})
+const roleVersion = useRoleVersion(() => props.project)
 const editsContext = useAreaCapability(roleVersion, 'context.privacyNotice', 'edit')
 const editsGovern = useAreaCapability(roleVersion, 'govern.privacyNotice', 'edit')
 const canManage = computed(
