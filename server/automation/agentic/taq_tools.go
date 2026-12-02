@@ -259,7 +259,8 @@ func (h *taqHandler) register() {
 					"automation_taq_execution_trace for the step-by-step detail of one run. "+
 					"Returns the newest 100 stored runs, newest first, so the run you just caused is the first "+
 					"entry. A run is stored from the moment it starts and kept for the TAQ's keepSessions "+
-					"(forever when 0), so runs from before a server restart are still listed.",
+					"(forever when 0), so runs from before a server restart are still listed. "+
+					"Needs permission to manage the TAQ's runs, the same one that stops them; reading the TAQ is not enough.",
 			),
 			mcp.WithString("taq", mcp.Required(), mcp.Description("TAQ ID as a string (to prevent precision loss), or handle.")),
 			hmcp.InGroup(hmcp.GroupUsage),
@@ -283,7 +284,8 @@ func (h *taqHandler) register() {
 					"Get the executionID from automation_taq_executions, or from the result of "+
 					"automation_taq_exec. Only some runs have frames: a run started with 'trace' keeps every "+
 					"step, in memory for 30 minutes; a failed run keeps its last steps, stored with it; any "+
-					"other run has none. A long traced run can exceed the result size limit.",
+					"other run has none. A long traced run can exceed the result size limit. "+
+					"Needs permission to manage the TAQ's runs, the same one that stops them; reading the TAQ is not enough.",
 			),
 			mcp.WithString("taq", mcp.Required(), mcp.Description("TAQ ID as a string (to prevent precision loss), or handle.")),
 			mcp.WithString("executionID", mcp.Required(), mcp.Description("Execution ID as a string (to prevent precision loss), from automation_taq_executions or automation_taq_exec.")),

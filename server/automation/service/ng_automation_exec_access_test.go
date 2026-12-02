@@ -125,22 +125,23 @@ func (r *recordingActionlog) Report(context.Context, actionlog.ReportRequest) (a
 
 func (ngAutomationExecAccess) CanBuildInProject(context.Context, uint64) bool { return true }
 
-// ngAutomationRunsAccess reads only the TAQs it lists.
+// ngAutomationRunsAccess reads every TAQ and manages the runs only of those it
+// lists.
 type ngAutomationRunsAccess struct {
 	permissiveNgAutomationAccess
-	search   bool
-	readable map[uint64]bool
+	search  bool
+	managed map[uint64]bool
 }
 
 func (a ngAutomationRunsAccess) CanSearchNgAutomations(context.Context) bool { return a.search }
 
-func (a ngAutomationRunsAccess) CanReadNgAutomation(_ context.Context, atm *types.NgAutomation) bool {
-	return a.readable[atm.ID]
+func (a ngAutomationRunsAccess) CanManageExecutionsOnNgAutomation(_ context.Context, atm *types.NgAutomation) bool {
+	return a.managed[atm.ID]
 }
 
 // A TAQ's runs, its traces and the list of all runs are read only by whoever
-// can read the TAQ.
-func TestNgAutomation_ExecutionsNeedRead(t *testing.T) {
+// manages the TAQ's runs; reading the TAQ is not enough.
+func TestNgAutomation_ExecutionsNeedManageExecutions(t *testing.T) {
 	h := newTAQProjectHarness(t)
 	p := h.project(t, systemTypes.ProjectStatusDraft)
 	mine := h.seedTAQ(t, validTAQ(p.ID, "mine", false))
@@ -153,24 +154,25 @@ func TestNgAutomation_ExecutionsNeedRead(t *testing.T) {
 		}))
 	}
 
-	h.svc.ac = ngAutomationRunsAccess{search: true, readable: map[uint64]bool{mine.ID: true}}
+	h.svc.ac = ngAutomationRunsAccess{search: true, managed: map[uint64]bool{mine.ID: true}}
+	require.True(t, h.svc.ac.CanReadNgAutomation(h.ctx, theirs), "the caller reads the TAQ whose runs it may not read")
 
 	got, err := h.svc.GetExecutions(h.ctx, mine.ID)
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 
 	_, err = h.svc.GetExecutions(h.ctx, theirs.ID)
-	require.Equal(t, "notAllowedToRead", execRefusal(err), "%v", err)
+	require.Equal(t, "notAllowedToManageExecutions", execRefusal(err), "%v", err)
 
 	_, err = h.svc.GetExecutionTrace(h.ctx, theirs.ID, runs[theirs.ID], 0)
-	require.Equal(t, "notAllowedToRead", execRefusal(err), "%v", err)
+	require.Equal(t, "notAllowedToManageExecutions", execRefusal(err), "%v", err)
 
 	all, _, err := h.svc.GetAllExecutions(h.ctx, types.NgExecutionFilter{})
 	require.NoError(t, err)
 	require.Len(t, all, 1)
 	require.Equal(t, runs[mine.ID], all[0].ExecutionID.Num())
 
-	h.svc.ac = ngAutomationRunsAccess{readable: map[uint64]bool{mine.ID: true}}
+	h.svc.ac = ngAutomationRunsAccess{managed: map[uint64]bool{mine.ID: true}}
 	_, _, err = h.svc.GetAllExecutions(h.ctx, types.NgExecutionFilter{})
 	require.Equal(t, "notAllowedToSearch", execRefusal(err), "%v", err)
 }
@@ -271,7 +273,7 @@ func TestNgAutomation_TraceOfAMissingRun(t *testing.T) {
 		&types.NgExecution{ID: othersRun, AutomationID: other.ID, Status: "completed", CreatedAt: time.Now()},
 	))
 
-	h.svc.ac = ngAutomationRunsAccess{readable: map[uint64]bool{mine.ID: true, other.ID: true}}
+	h.svc.ac = ngAutomationRunsAccess{managed: map[uint64]bool{mine.ID: true, other.ID: true}}
 
 	// the engine holds none of them, the way it holds no run that ended a while ago
 	rt, _ := scope.Default.Get(scope.Scope{})

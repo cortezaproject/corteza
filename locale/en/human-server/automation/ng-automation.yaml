@@ -15,7 +15,7 @@ errors:
   notAllowedToDelete: You don't have permission to delete this TAQ.
   notAllowedToExecute: You don't have permission to run this TAQ.
   notAllowedToExecuteCorredorStep: This TAQ has a Corredor step, but Corredor is turned off on this server.
-  notAllowedToManageExecutions: You don't have permission to stop runs of this TAQ.
+  notAllowedToManageExecutions: You don't have permission to read or stop runs of this TAQ.
   notAllowedToRead: You don't have permission to view this TAQ.
   notAllowedToSearch: You don't have permission to search or list TAQs.
   notAllowedToSetRunAs: You don't have permission to make this TAQ run as the selected user, or to change it while it runs as someone else.
