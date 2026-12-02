@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import CChatMessages from '../agent/CChatMessages.vue'
 import CChatViews from './CChatViews.vue'
-import { VIEW_RECORD_LOOKUP, VIEW_SHOW } from './chatViews'
+import { VIEW_RECORD_LOOKUP, VIEW_RECORD_REPORT, VIEW_SHOW } from './chatViews'
 
 const metricsView = (label: string) => ({
   resource: VIEW_SHOW,
@@ -74,6 +74,52 @@ describe('CChatViews', () => {
     expect(many.find('[data-test-id="chat-view-open-list"]').attributes('href')).toBe(
       'https://human.example/records',
     )
+  })
+
+  // TL;DR: a view's table has the panel as its only frame, and its numbers
+  // sit right under headings that do not wrap.
+  it('draws a table without a frame of its own, numbers set right', () => {
+    const w = mount(CChatViews, {
+      props: { views: [lookupView([record('1', 'Fleet renewal'), record('2', 'Clinic rollout')])] },
+    })
+    const table = w.find('[data-test-id="chat-view-table"] [data-pc-name="datatable"]')
+    expect(table.classes()).not.toContain('border')
+    expect(table.classes()).not.toContain('rounded-border')
+
+    const heads = w.findAll('[data-test-id="chat-view-table"] th')
+    expect(heads.every(h => h.classes().includes('whitespace-nowrap'))).toBe(true)
+    const cells = w.findAll('[data-test-id="chat-view-table"] tbody tr')[0].findAll('td')
+    expect(cells.map(c => c.classes().includes('text-end'))).toEqual([false, false, true])
+  })
+
+  // TL;DR: a report's switch is as small as the chip beside its title.
+  it('heads a report with a small switch', async () => {
+    const report = {
+      resource: VIEW_RECORD_REPORT,
+      data: {
+        module: { name: 'Opportunities' },
+        dimension: fields[1],
+        metrics: [{ key: 'total_amount', field: 'amount' }],
+      },
+      result: JSON.stringify({
+        rows: [
+          { dimension_0: 'neg', total_amount: 185000 },
+          { dimension_0: 'won', total_amount: 12500 },
+        ],
+      }),
+    }
+    const w = mount(CChatViews, {
+      props: { views: [report] },
+      global: { stubs: { CChart: true } },
+    })
+    const mode = w.find('[data-test-id="chat-view-mode-table"]')
+    expect(mode.classes()).toContain('h-5')
+    await mode.trigger('click')
+
+    const heads = w.findAll('[data-test-id="chat-view-report"] th').map(h => h.text())
+    expect(heads).toEqual(['Stage', 'total_amount'])
+    const cells = w.findAll('[data-test-id="chat-view-report"] tbody tr')[0].findAll('td')
+    expect(cells.map(c => c.classes().includes('text-end'))).toEqual([false, true])
   })
 
   it('draws nothing for a lookup that found nothing', () => {

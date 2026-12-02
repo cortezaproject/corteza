@@ -33,3 +33,15 @@ defineOptions({ name: 'CChatViewPanel' })
 
 defineProps<{ title: string }>()
 </script>
+
+<style scoped>
+/* A table's outer columns line up with the panel's title and footer. */
+.chat-view :deep(.p-datatable th:first-child),
+.chat-view :deep(.p-datatable td:first-child) {
+  padding-inline-start: 1rem;
+}
+.chat-view :deep(.p-datatable th:last-child),
+.chat-view :deep(.p-datatable td:last-child) {
+  padding-inline-end: 1rem;
+}
+</style>

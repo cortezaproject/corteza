@@ -32,3 +32,9 @@ export function cellText(v: unknown, locale?: string): string {
   if (typeof v === 'number') return v.toLocaleString(locale, { maximumFractionDigits: 2 })
   return String(v)
 }
+
+// Whether a column holds only numbers: at least one, and nothing else.
+export function isNumberColumn(rows: Record<string, unknown>[], key: string) {
+  const values = rows.map(r => r[key]).filter(v => v !== null && v !== undefined && v !== '')
+  return values.length > 0 && values.every(v => typeof v === 'number')
+}

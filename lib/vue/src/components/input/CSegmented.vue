@@ -1,8 +1,8 @@
 <template>
   <div
     role="radiogroup"
-    class="bg-emphasis border border-surface rounded-lg p-0.5 gap-0.5"
-    :class="fluid ? 'flex w-full' : 'inline-flex w-fit'"
+    class="bg-emphasis border border-surface p-0.5 gap-0.5"
+    :class="[fluid ? 'flex w-full' : 'inline-flex w-fit', small ? 'rounded-md' : 'rounded-lg']"
     data-segmented
     @keydown="onKeydown"
   >
@@ -14,11 +14,12 @@
       :aria-checked="item.selected"
       :tabindex="item.selected || (!hasSelection && item.first) ? 0 : -1"
       :disabled="disabled || item.disabled"
-      class="flex items-center gap-2 px-3 rounded-md text-sm font-medium transition-colors disabled:cursor-default"
+      class="flex items-center font-medium transition-colors disabled:cursor-default"
       :class="[
+        sizeClass,
         fluid
-          ? 'flex-auto min-w-0 min-h-8 py-1 justify-center text-center whitespace-normal break-words'
-          : 'h-8 whitespace-nowrap',
+          ? `flex-auto min-w-0 ${small ? 'min-h-5' : 'min-h-8'} py-1 justify-center text-center whitespace-normal break-words`
+          : `${small ? 'h-5' : 'h-8'} whitespace-nowrap`,
         item.selected
           ? 'bg-surface text-color shadow-sm'
           : 'text-muted-color enabled:hover:text-color',
@@ -50,7 +51,8 @@ import { computed } from 'vue'
 // never clears the value. An option valued '' or null is tested as
 // `<testId>-all`. Disabled, it shows the choice and takes no clicks. Fluid, it
 // fills its container's width and wraps long labels; otherwise it is as wide
-// as its options, even in a column that stretches its children.
+// as its options, even in a column that stretches its children. Small, it is
+// as tall as a type chip, for a card's header row.
 defineOptions({ name: 'CSegmented' })
 
 type Option = Record<string, unknown>
@@ -64,6 +66,7 @@ const props = withDefaults(
     testId?: string
     disabled?: boolean
     fluid?: boolean
+    size?: 'small'
   }>(),
   {
     modelValue: undefined,
@@ -71,6 +74,11 @@ const props = withDefaults(
     optionValue: 'value',
     testId: 'segment',
   },
+)
+
+const small = computed(() => props.size === 'small')
+const sizeClass = computed(() =>
+  small.value ? 'gap-1.5 px-2 rounded text-xs' : 'gap-2 px-3 rounded-md text-sm',
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()

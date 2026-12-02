@@ -21,7 +21,7 @@
       :resizable-columns="resizable"
       column-resize-mode="expand"
       :row-class="rowClass"
-      class="border border-b-0 border-surface rounded-border"
+      :class="embedded ? '' : 'border border-b-0 border-surface rounded-border'"
       :pt="{
         headerCell: { class: 'bg-highlight-emphasis' },
         ...pt,
@@ -201,6 +201,12 @@ const props = defineProps({
   pt: {
     type: Object,
     default: () => ({}),
+  },
+
+  /** The table sits inside another card, which is its frame: it draws none of its own. */
+  embedded: {
+    type: Boolean,
+    default: false,
   },
 
   /** Whether rows can be reordered via drag-and-drop */

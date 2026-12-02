@@ -9,3 +9,17 @@ export const CHAT_VIEWS = new Set([VIEW_RECORD_LOOKUP, VIEW_RECORD_REPORT, VIEW_
 
 // How many of a reply's views are drawn before the rest fold away.
 export const VIEWS_SHOWN = 3
+
+// A view table's column: its heading on one line, and a number column's
+// cells and heading set right in tabular figures.
+export function viewColumn(key: string, header: string, numeric = false) {
+  return numeric
+    ? {
+        key,
+        header,
+        headerClass: 'whitespace-nowrap',
+        bodyClass: 'text-end tabular-nums whitespace-nowrap',
+        pt: { columnHeaderContent: 'justify-end' },
+      }
+    : { key, header, headerClass: 'whitespace-nowrap' }
+}

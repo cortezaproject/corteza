@@ -52,6 +52,7 @@
       :items="page.rows"
       :fields="tableFields"
       size="small"
+      embedded
       scrollable
       scroll-height="24rem"
       :row-class="(row: Row) => (linkOf(row) ? 'cursor-pointer' : '')"
@@ -105,6 +106,7 @@ import CTypeChip from '../chip/CTypeChip.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
 import CRecordValue from './CRecordValue.vue'
+import { viewColumn } from './chatViews'
 import { type Page, type Row, columnsOf, optionText, statusField, titleField } from './recordLookup'
 
 // What a compose_record_lookup returned: a table of the records, or a card
@@ -132,7 +134,7 @@ const cardFieldsMax = 6
 
 const fields = computed(() => columnsOf(props.page))
 const tableFields = computed(() =>
-  fields.value.map(f => ({ key: f.name, header: f.label || f.name })),
+  fields.value.map(f => viewColumn(f.name, f.label || f.name, f.kind === 'Number' && !f.multi)),
 )
 
 const card = computed(() =>

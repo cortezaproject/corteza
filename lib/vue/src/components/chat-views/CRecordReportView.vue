@@ -4,7 +4,7 @@
       <CTypeChip resource="compose:module" :label="t('mcpApp.view.module')" />
     </template>
     <template v-if="form !== 'total'" #aside>
-      <CSegmented v-model="mode" :options="modes" test-id="chat-view-mode" />
+      <CSegmented v-model="mode" :options="modes" size="small" test-id="chat-view-mode" />
     </template>
 
     <CMetricTiles v-if="form === 'total'" :tiles="tiles" />
@@ -14,6 +14,7 @@
       :items="tableRows"
       :fields="tableFields"
       size="small"
+      embedded
     />
 
     <div v-else class="flex flex-col gap-4 px-4 py-3" data-test-id="chat-view-chart">
@@ -45,6 +46,7 @@ import CTypeChip from '../chip/CTypeChip.vue'
 import CSegmented from '../input/CSegmented.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
+import { viewColumn } from './chatViews'
 import CMetricTiles, { type MetricTile } from './CMetricTiles.vue'
 import {
   type Metric,
@@ -179,8 +181,8 @@ const chartHeight = computed(() =>
 )
 
 const tableFields = computed(() => [
-  { key: 'group', header: dimensionName.value },
-  ...metrics.value.map(m => ({ key: m.key, header: metricTitle(m) })),
+  viewColumn('group', dimensionName.value),
+  ...metrics.value.map(m => viewColumn(m.key, metricTitle(m), true)),
 ])
 const tableRows = computed(() =>
   props.report.rows.map((r, i) => ({

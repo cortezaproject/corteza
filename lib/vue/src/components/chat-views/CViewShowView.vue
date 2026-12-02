@@ -7,6 +7,7 @@
       :items="tableRows"
       :fields="tableFields"
       size="small"
+      embedded
       scrollable
       scroll-height="24rem"
     />
@@ -34,7 +35,8 @@ import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
 import CMetricTiles, { type MetricTile } from './CMetricTiles.vue'
 import { palette } from './recordReport'
-import { type ShowSpec, cellText } from './viewShow'
+import { viewColumn } from './chatViews'
+import { type ShowSpec, cellText, isNumberColumn } from './viewShow'
 
 // A table, chart or metrics the assistant drew from figures it supplied,
 // marked as its own so they are never mistaken for figures read from a
@@ -56,7 +58,9 @@ const tiles = computed<MetricTile[]>(() =>
 )
 
 const tableFields = computed(() =>
-  (props.spec.columns ?? []).map(c => ({ key: c.key, header: c.label || c.key })),
+  (props.spec.columns ?? []).map(c =>
+    viewColumn(c.key, c.label || c.key, isNumberColumn(props.spec.rows ?? [], c.key)),
+  ),
 )
 const tableRows = computed(() =>
   (props.spec.rows ?? []).map((r, i) => ({
