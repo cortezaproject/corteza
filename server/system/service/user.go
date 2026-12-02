@@ -1029,10 +1029,11 @@ func (svc *user) onToggleEmailConfirmation(ctx context.Context, aProps *userActi
 
 	aProps.setUser(u)
 
-	if userID != internalAuth.GetIdentityFromContext(ctx).Identity() {
-		if !svc.ac.CanUpdateUser(ctx, u) {
-			return UserErrNotAllowedToUpdate()
-		}
+	// a person confirms their own email through the link sent to it; marking
+	// one confirmed by hand, one's own included, takes update on the person
+	self := userID == internalAuth.GetIdentityFromContext(ctx).Identity()
+	if (confirmed || !self) && !svc.ac.CanUpdateUser(ctx, u) {
+		return UserErrNotAllowedToUpdate()
 	}
 
 	u.EmailConfirmed = confirmed

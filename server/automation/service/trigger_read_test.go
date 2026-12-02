@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	sysTypes "github.com/crusttech/human/server/system/types"
 	"testing"
 
 	"github.com/crusttech/human/server/automation/types"
@@ -21,6 +22,7 @@ func (a triggerReadAC) CanManageTriggersOnWorkflow(_ context.Context, wf *types.
 	return a.manageable[wf.ID]
 }
 func (triggerReadAC) CanExecuteWorkflow(context.Context, *types.Workflow) bool { return true }
+func (triggerReadAC) CanImpersonateUser(context.Context, *sysTypes.User) bool  { return true }
 
 // A trigger is shown to whoever may read its workflow or manage its triggers:
 // being allowed to list triggers does not open every trigger by ID, and the

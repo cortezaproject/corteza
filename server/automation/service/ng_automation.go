@@ -974,6 +974,11 @@ func (svc ngAutomation) handleUndelete(ctx context.Context, res *types.NgAutomat
 		return ngAutomationUnchanged, nil
 	}
 
+	// restoring puts it back to running as its run-as user
+	if !svc.canRunAs(ctx, res.RunAs) {
+		return ngAutomationUnchanged, NgAutomationErrNotAllowedToSetRunAs()
+	}
+
 	res.DeletedAt = nil
 	return ngAutomationChanged, nil
 }

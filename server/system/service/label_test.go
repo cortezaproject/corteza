@@ -13,6 +13,7 @@ import (
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
+	"github.com/crusttech/human/server/system/types"
 )
 
 // newLabelTestStore opens the package's shared in-memory store; other tests'
@@ -50,9 +51,17 @@ func TestLabelListSkipsDeletedNamespaces(t *testing.T) {
 	require.Equal(t, live.ID, set[0].ResourceID)
 }
 
+// labelAdmin manages settings and deletes every label definition
+type labelAdmin struct{}
+
+func (labelAdmin) CanManageSettings(context.Context) bool { return true }
+func (labelAdmin) CanDeleteLabelDefinition(context.Context, *types.LabelDefinition) bool {
+	return true
+}
+
 func TestLabelDeleteRemovesOnlyThatName(t *testing.T) {
 	s, ctx := newLabelTestStore(t)
-	svc := labelSvc{store: s}
+	svc := labelSvc{store: s, ac: labelAdmin{}}
 
 	keep := fmt.Sprintf("keep-%d", nextID())
 	drop := fmt.Sprintf("drop-%d", nextID())

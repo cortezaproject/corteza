@@ -376,6 +376,7 @@ func (svc *workflow) onUpdate(ctx context.Context, s store.Storer, upd, res *typ
 	}
 	if res.Enabled != upd.Enabled {
 		changed = true
+		logicChanged = logicChanged || upd.Enabled
 		res.Enabled = upd.Enabled
 	}
 	if upd.Labels != nil && label.Changed(res.Labels, upd.Labels) {
@@ -491,6 +492,11 @@ func (svc *workflow) onDelete(ctx context.Context, s store.Storer, res *types.Wo
 func (svc *workflow) onUndelete(ctx context.Context, s store.Storer, res *types.Workflow, aProps *workflowActionProps) error {
 	if !svc.ac.CanUndeleteWorkflow(ctx, res) {
 		return WorkflowErrNotAllowedToUndelete()
+	}
+
+	// restoring puts it back to running as its run-as user
+	if res.DeletedAt != nil && !svc.canRunAs(ctx, res.RunAs) {
+		return WorkflowErrNotAllowedToSetRunAs()
 	}
 
 	if res.DeletedAt == nil {

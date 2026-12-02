@@ -184,7 +184,7 @@ func TestChangelogKeepsDistinctMembersAndSkipsBranching(t *testing.T) {
 	p := seedRevisionProject(t, s, "changelog-members")
 
 	for i, user := range []uint64{nextID(), nextID()} {
-		_, err := svc.AddMember(context.Background(), &types.ProjectMember{
+		_, err := svc.AddMember(adminCtx(t), &types.ProjectMember{
 			ProjectID: p.ID, UserID: user, Role: types.ProjectMemberRoleBuilder,
 		})
 		require.NoError(t, err)

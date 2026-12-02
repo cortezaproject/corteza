@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	sysTypes "github.com/crusttech/human/server/system/types"
 	"reflect"
 	"strconv"
 	"sync"
@@ -46,6 +47,7 @@ type (
 		CanReadWorkflow(context.Context, *types.Workflow) bool
 		CanManageTriggersOnWorkflow(context.Context, *types.Workflow) bool
 		CanExecuteWorkflow(context.Context, *types.Workflow) bool
+		CanImpersonateUser(context.Context, *sysTypes.User) bool
 	}
 
 	triggerEventTriggerHandler interface {
@@ -244,6 +246,10 @@ func (svc *trigger) onCreate(ctx context.Context, new *types.Trigger) (err error
 			return TriggerErrNotAllowedToCreate()
 		}
 
+		if !svc.mayRunAs(ctx, wf) {
+			return WorkflowErrNotAllowedToSetRunAs()
+		}
+
 		if new.ProjectID > 0 && new.ProjectID != wf.ProjectID {
 			return errTriggerProjectMismatch()
 		}
@@ -303,6 +309,10 @@ func (svc *trigger) onCreate(ctx context.Context, new *types.Trigger) (err error
 // scaffold. It verifies access, applies field changes, and persists to store.
 func (svc *trigger) onUpdate(ctx context.Context, s store.Storer, upd, res *types.Trigger, aProps *triggerActionProps, _, _ func() error) error {
 	if err := svc.canManageTrigger(ctx, res, TriggerErrNotAllowedToUpdate()); err != nil {
+		return err
+	}
+
+	if err := svc.canRunTriggerAs(ctx, res.WorkflowID, upd.WorkflowID); err != nil {
 		return err
 	}
 
@@ -418,6 +428,10 @@ func (svc *trigger) onUndelete(ctx context.Context, s store.Storer, res *types.T
 		return err
 	}
 
+	if err := svc.canRunTriggerAs(ctx, res.WorkflowID); err != nil {
+		return err
+	}
+
 	if res.DeletedAt == nil {
 		return nil
 	}
@@ -471,6 +485,36 @@ func (svc trigger) canManageTrigger(ctx context.Context, res *types.Trigger, per
 	} else {
 		return nil
 	}
+}
+
+// mayRunAs is whether the caller may start the workflow as its run-as user: a
+// trigger fires the workflow with that person's rights, so creating,
+// changing or restoring one takes what making the workflow run as them takes
+func (svc trigger) mayRunAs(ctx context.Context, wf *types.Workflow) bool {
+	if wf == nil || wf.RunAs == 0 || wf.RunAs == auth.GetIdentityFromContext(ctx).Identity() {
+		return true
+	}
+
+	return svc.ac.CanImpersonateUser(ctx, &sysTypes.User{ID: wf.RunAs})
+}
+
+func (svc trigger) canRunTriggerAs(ctx context.Context, workflowIDs ...uint64) error {
+	for _, wfID := range workflowIDs {
+		if wfID == 0 {
+			continue
+		}
+
+		wf, err := loadWorkflow(ctx, svc.store, wfID)
+		if err != nil {
+			return err
+		}
+
+		if !svc.mayRunAs(ctx, wf) {
+			return WorkflowErrNotAllowedToSetRunAs()
+		}
+	}
+
+	return nil
 }
 
 // registers all triggers on all given workflows

@@ -878,6 +878,11 @@ func (svc *project) onAddMember(ctx context.Context, aProps *projectActionProps,
 		return nil, err
 	}
 
+	matrix, _ := p.Config.RoleMatrix(m.Role)
+	if err = svc.projectRoleCeiling(ctx, p, m.Role, matrix, nil); err != nil {
+		return nil, err
+	}
+
 	m.ProjectID = p.RootProjectID()
 
 	if existing, e := store.LookupProjectMemberByProjectIDUserIDRole(ctx, svc.store, m.ProjectID, m.UserID, m.Role); e == nil {
@@ -941,6 +946,13 @@ func (svc *project) onRemoveMember(ctx context.Context, aProps *projectActionPro
 		}
 		if len(rows) == 0 {
 			return ProjectErrMemberNotFound()
+		}
+	}
+
+	for _, m := range rows {
+		matrix, _ := p.Config.RoleMatrix(m.Role)
+		if err = svc.projectRoleCeiling(ctx, p, m.Role, matrix, nil); err != nil {
+			return err
 		}
 	}
 

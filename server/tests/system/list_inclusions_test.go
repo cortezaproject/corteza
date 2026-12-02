@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/pkg/auth"
 	"io"
 	"net/http"
 	"slices"
@@ -92,15 +93,11 @@ func TestProjectList_incViewer(t *testing.T) {
 		Handle: "draft_" + rs(), Status: types.ProjectStatusDraft, CreatedAt: time.Now(),
 	}
 	h.noError(store.CreateProject(ctx, service.DefaultStore, lone, single, live, draft))
-	// Through the API, so the server's cache of who works on what hears it.
-	helpers.AllowMe(h, types.ProjectRbacResource(0), "members.manage")
-	h.apiInit().
-		Post(fmt.Sprintf("/projects/%d/members", live.ID)).
-		JSON(fmt.Sprintf(`{"userID":"%d","role":"builder"}`, h.cUser.ID)).
-		Expect(t).
-		Status(http.StatusOK).
-		Assert(helpers.AssertNoErrors).
-		End()
+	// Through the service, so the server's cache of who works on what hears
+	// it; as the service user, since a role is given only by who holds it.
+	_, err := service.DefaultProject.AddMember(auth.SetIdentityToContext(ctx, auth.ServiceUser()),
+		&types.ProjectMember{ProjectID: live.ID, UserID: h.cUser.ID, Role: types.ProjectMemberRoleBuilder})
+	h.noError(err)
 
 	viewer := func(p *types.Project, key string) string {
 		return fmt.Sprintf(`$.response.set[?(@.projectID=="%d")].viewer.%s`, p.ID, key)

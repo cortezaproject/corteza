@@ -161,6 +161,12 @@ func (svc *tenant) Update(ctx context.Context, upd *types.Tenant) (t *types.Tena
 			return err
 		}
 
+		// a status change suspends or restores the tenant, which takes
+		// suspend, as setStatus does
+		if upd.Status != existing.Status && !svc.ac.CanSuspendTenant(ctx, existing) {
+			return TenantErrNotAllowedToSuspend()
+		}
+
 		if upd.Handle != existing.Handle {
 			if err = svc.uniqueCheck(ctx, upd); err != nil {
 				return err

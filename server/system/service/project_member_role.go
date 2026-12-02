@@ -70,6 +70,11 @@ func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps
 		roles[r] = m
 	}
 
+	current, _ := p.Config.RoleMatrix(role)
+	if err = svc.projectRoleCeiling(ctx, p, role, norm, current); err != nil {
+		return nil, err
+	}
+
 	// A matrix equal to the default is no customisation at all.
 	if norm.Equal(role.DefaultMatrix()) {
 		delete(roles, role)
@@ -102,7 +107,11 @@ func (svc *project) onResetRole(ctx context.Context, aProps *projectActionProps,
 		return nil, err
 	}
 
-	if _, ok := p.Config.Roles[role]; ok {
+	if current, ok := p.Config.Roles[role]; ok {
+		if err = svc.projectRoleCeiling(ctx, p, role, role.DefaultMatrix(), current); err != nil {
+			return nil, err
+		}
+
 		roles := make(map[types.ProjectMemberRole]types.ProjectRoleMatrix, len(p.Config.Roles))
 		for r, m := range p.Config.Roles {
 			if r != role {

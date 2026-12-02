@@ -6,6 +6,7 @@ import (
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/store"
@@ -15,6 +16,12 @@ import (
 type (
 	labelSvc struct {
 		store store.Storer
+		ac    labelAccessController
+	}
+
+	labelAccessController interface {
+		CanManageSettings(context.Context) bool
+		CanDeleteLabelDefinition(context.Context, *systemTypes.LabelDefinition) bool
 	}
 	LabelService interface {
 		List(ctx context.Context, filter types.LabelFilter) (types.LabelSet, types.LabelFilter, error)
@@ -25,6 +32,7 @@ type (
 func Label() LabelService {
 	return &labelSvc{
 		store: DefaultStore,
+		ac:    DefaultAccessControl,
 	}
 }
 
@@ -39,11 +47,16 @@ func (svc labelSvc) List(ctx context.Context, f types.LabelFilter) (set types.La
 }
 
 // Delete removes every label entry with the given name, optionally restricted
-// to a single resource kind. The route is auth-protected; like List, no
-// per-resource access control is applied (labels are cross-resource metadata).
+// to a single resource kind. It takes what Admin › Labels takes to delete the
+// label: delete on every label definition with that key, or managing settings
+// for a name no definition describes
 func (svc labelSvc) Delete(ctx context.Context, name, kind string) error {
 	if name == "" {
 		return nil
+	}
+
+	if err := svc.canDelete(ctx, name); err != nil {
+		return err
 	}
 
 	set, _, err := store.SearchLabels(ctx, svc.store, types.LabelFilter{Name: name, Kind: kind})
@@ -243,4 +256,28 @@ func (svc labelSvc) activeIDsForKind(ctx context.Context, kind string, ids []uin
 	}
 
 	return result, nil
+}
+
+func (svc labelSvc) canDelete(ctx context.Context, name string) error {
+	refused := errors.Unauthorized("not allowed to delete this label: it takes delete on its label definition in Admin › Labels")
+
+	dd, _, err := store.SearchLabelDefinitions(ctx, svc.store, systemTypes.LabelDefinitionFilter{Key: []string{name}})
+	if err != nil {
+		return err
+	}
+
+	if len(dd) == 0 {
+		if !svc.ac.CanManageSettings(ctx) {
+			return refused
+		}
+		return nil
+	}
+
+	for _, d := range dd {
+		if !svc.ac.CanDeleteLabelDefinition(ctx, d) {
+			return refused
+		}
+	}
+
+	return nil
 }

@@ -29,6 +29,11 @@ func withBypassRole(t *testing.T) uint64 {
 	return testBypassRoleID
 }
 
+// adminCtx is an administrator: someone holding a bypass role
+func adminCtx(t *testing.T) context.Context {
+	return a.SetIdentityToContext(context.Background(), a.Authenticated(nextID(), withBypassRole(t)))
+}
+
 // seedRoleChain is a root project with one revision on top of it.
 func seedRoleChain(t *testing.T, svc *project, s store.Storer, handle string) (root, rev *types.Project) {
 	t.Helper()
@@ -108,7 +113,7 @@ func TestProjectRolesServeDefaults(t *testing.T) {
 
 func TestProjectRoleOverrideAndReset(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
-	ctx := context.Background()
+	ctx := adminCtx(t)
 	root, rev := seedRoleChain(t, svc, s, "project-roles-override")
 
 	item, err := svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, types.ProjectRoleMatrix{
@@ -161,7 +166,7 @@ func TestProjectRoleOverrideAndReset(t *testing.T) {
 // between is no conflict, as it changes no matrix.
 func TestProjectRoleMatrixStale(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
-	ctx := context.Background()
+	ctx := adminCtx(t)
 	root, rev := seedRoleChain(t, svc, s, "project-roles-stale")
 	builder := types.ProjectMemberRoleBuilder
 	stamp := func() *time.Time {
@@ -226,7 +231,7 @@ func TestProjectRoleRefusals(t *testing.T) {
 
 func TestProjectMembersHoldSeveralRoles(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
-	ctx := context.Background()
+	ctx := adminCtx(t)
 	root, rev := seedRoleChain(t, svc, s, "project-members-several")
 	user := nextID()
 
@@ -333,7 +338,7 @@ func TestProjectUpdateKeepsRoleMatrices(t *testing.T) {
 // its matrix last changed; an untouched role and the implicit one have none.
 func TestProjectRoleUpdatedAt(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
-	ctx := context.Background()
+	ctx := adminCtx(t)
 	_, rev := seedRoleChain(t, svc, s, "project-roles-updated")
 
 	updatedAt := func(r types.ProjectMemberRole) *time.Time {
@@ -376,7 +381,7 @@ func TestProjectRoleMatricesTravelWithTheVersion(t *testing.T) {
 	svc.services.dalSvc = fakeProjectPublishDeps{}
 	svc.services.dalConns = fakeProjectPublishDeps{}
 	svc.services.recordSvc = &countingRecordSvc{}
-	ctx := context.Background()
+	ctx := adminCtx(t)
 	root, rev := seedRoleChain(t, svc, s, "project-roles-travel")
 
 	// The builder may also grant approval on Build; everything else as default.
