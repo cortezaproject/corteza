@@ -80,7 +80,7 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watchEffect } from '
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { regimeOf, submissionFromApi } from '../../config/comply'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useConsoleStore } from '../../stores/console'
 import NewSubmissionDialog from './NewSubmissionDialog.vue'
@@ -120,7 +120,12 @@ const regime = regimeOf(route.params.section)
 provideComplyRegime(regime.key)
 const { w } = useComplyWords(regime.key)
 const projectID = computed(() => String(props.project.projectID))
-const canGenerate = useAreaCapability(() => props.project, regime.area, 'edit')
+// The live version's matrices say who generates, as the server reads them.
+const canGenerate = useAreaCapability(
+  useRoleVersion(() => props.project),
+  regime.area,
+  'edit',
+)
 
 const shown = ref('submissions')
 

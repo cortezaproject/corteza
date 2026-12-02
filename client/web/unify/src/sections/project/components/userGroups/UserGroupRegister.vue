@@ -363,7 +363,7 @@ import {
 } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
 import { useI18n } from 'vue-i18n'
 import { heldByAll, nextUserGroupNumber, rolesGivenBy } from '../../config/userGroups'
 import { textMatches } from '../../config/registerFilters'
@@ -392,7 +392,12 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
 })
 
-const mayEdit = useAreaCapability(() => props.project, 'build.userGroups', 'edit')
+// The live version's matrices say who edits user groups, as the server reads them.
+const mayEdit = useAreaCapability(
+  useRoleVersion(() => props.project),
+  'build.userGroups',
+  'edit',
+)
 const editable = computed(() => props.editable && mayEdit.value)
 
 defineOptions({ inheritAttrs: false })
