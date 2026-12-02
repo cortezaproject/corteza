@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/messagebus"
 	mt "github.com/crusttech/human/server/pkg/messagebus/types"
@@ -20,6 +21,23 @@ type (
 		CanDeleteQueue(ctx context.Context, c *types.Queue) bool
 	}
 )
+
+// queueWriteGuard refuses a write to a queue that is not set up, or that the
+// caller may not write to
+func queueWriteGuard(s store.Queues, mayWrite func(context.Context, *types.Queue) bool) func(context.Context, string) error {
+	return func(ctx context.Context, name string) error {
+		q, err := store.LookupQueueByQueue(ctx, s, name)
+		if errors.IsNotFound(err) || (err == nil && q.DeletedAt != nil) {
+			return errors.NotFound("no queue %q", name)
+		} else if err != nil {
+			return err
+		}
+		if !mayWrite(ctx, q) {
+			return errors.Unauthorized("not allowed to write to queue %q", name)
+		}
+		return nil
+	}
+}
 
 func Queue() *queue {
 	return &queue{

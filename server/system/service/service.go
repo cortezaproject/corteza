@@ -333,6 +333,9 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	// Let email automation steps attach uploaded files by ID without the base
 	// automation package depending on the attachment service.
 	baseAutomation.SetAttachmentOpener(emailAttachmentOpener{svc: DefaultAttachment})
+	baseAutomation.SetQueueWriteGuard(queueWriteGuard(DefaultStore, func(ctx context.Context, q *types.Queue) bool {
+		return DefaultAccessControl.CanWriteQueueOnQueue(ctx, q)
+	}))
 	DefaultUser = User(UserOptions{LimitUsers: c.Limit.SystemUsers})
 	DefaultCredentials = Credentials()
 	DefaultRole = Role(rbac.Global())
