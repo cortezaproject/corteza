@@ -113,6 +113,7 @@ var (
 // policyDetail is one policy as the tools return it, keyed by the same names
 // the create and update tools take.
 type policyDetail struct {
+	src        toolkit.Resource
 	PolicyID   string                               `json:"policyID"`
 	ProjectID  string                               `json:"projectID"`
 	Title      string                               `json:"title"`
@@ -133,6 +134,7 @@ type policyDetail struct {
 
 func newPolicyDetail(p *sysTypes.ProjectPolicy) policyDetail {
 	return policyDetail{
+		src:        p,
 		PolicyID:   idStr(p.ID),
 		ProjectID:  idStr(p.ProjectID),
 		Title:      p.Title,
@@ -153,6 +155,7 @@ func newPolicyDetail(p *sysTypes.ProjectPolicy) policyDetail {
 }
 
 type policyItem struct {
+	src      toolkit.Resource
 	PolicyID string `json:"policyID"`
 	Title    string `json:"title"`
 	Category string `json:"category,omitempty"`
@@ -202,6 +205,7 @@ func (h *projectHandler) policyLookup(ctx context.Context, req mcp.CallToolReque
 	items := make([]policyItem, 0, len(set))
 	for _, p := range set {
 		items = append(items, policyItem{
+			src:      p,
 			PolicyID: idStr(p.ID),
 			Title:    p.Title,
 			Category: p.Category,
@@ -461,6 +465,7 @@ func policyLinks(projectID uint64) map[string]string {
 // --- sensitive data register ---
 
 type sensitiveDataDetail struct {
+	src             toolkit.Resource
 	SensitiveDataID string                                  `json:"sensitiveDataID"`
 	ProjectID       string                                  `json:"projectID"`
 	Name            string                                  `json:"name"`
@@ -486,6 +491,7 @@ type sensitiveDataDetail struct {
 
 func newSensitiveDataDetail(d *sysTypes.ProjectSensitiveData) sensitiveDataDetail {
 	return sensitiveDataDetail{
+		src:             d,
 		SensitiveDataID: idStr(d.ID),
 		ProjectID:       idStr(d.ProjectID),
 		Name:            d.Name,
@@ -511,6 +517,7 @@ func newSensitiveDataDetail(d *sysTypes.ProjectSensitiveData) sensitiveDataDetai
 }
 
 type sensitiveDataItem struct {
+	src             toolkit.Resource
 	SensitiveDataID string `json:"sensitiveDataID"`
 	Name            string `json:"name"`
 	Category        string `json:"category,omitempty"`
@@ -560,6 +567,7 @@ func (h *projectHandler) sensitiveDataLookup(ctx context.Context, req mcp.CallTo
 	items := make([]sensitiveDataItem, 0, len(set))
 	for _, d := range set {
 		items = append(items, sensitiveDataItem{
+			src:             d,
 			SensitiveDataID: idStr(d.ID),
 			Name:            d.Name,
 			Category:        d.Category,
@@ -713,6 +721,7 @@ func sensitiveDataLinks(projectID uint64) map[string]string {
 // --- DPIA processes ---
 
 type dpiaDetail struct {
+	src            toolkit.Resource
 	DpiaID         string                              `json:"dpiaID"`
 	ProjectID      string                              `json:"projectID"`
 	Name           string                              `json:"name"`
@@ -732,6 +741,7 @@ func newDpiaDetail(d *sysTypes.ProjectDpia) dpiaDetail {
 		c = &sysTypes.ProjectDpiaClassification{}
 	}
 	return dpiaDetail{
+		src:            d,
 		DpiaID:         idStr(d.ID),
 		ProjectID:      idStr(d.ProjectID),
 		Name:           d.Name,
@@ -747,6 +757,7 @@ func newDpiaDetail(d *sysTypes.ProjectDpia) dpiaDetail {
 }
 
 type dpiaItem struct {
+	src       toolkit.Resource
 	DpiaID    string `json:"dpiaID"`
 	Name      string `json:"name"`
 	Basis     string `json:"basis,omitempty"`
@@ -791,6 +802,7 @@ func (h *projectHandler) dpiaLookup(ctx context.Context, req mcp.CallToolRequest
 	items := make([]dpiaItem, 0, len(set))
 	for _, d := range set {
 		items = append(items, dpiaItem{
+			src:       d,
 			DpiaID:    idStr(d.ID),
 			Name:      d.Name,
 			Basis:     d.Basis,
@@ -961,6 +973,7 @@ func dpiaLinks(projectID uint64) map[string]string {
 // --- knowledge register ---
 
 type knowledgeRegisterDetail struct {
+	src                 toolkit.Resource
 	KnowledgeRegisterID string                                    `json:"knowledgeRegisterID"`
 	ProjectID           string                                    `json:"projectID"`
 	Name                string                                    `json:"name"`
@@ -988,6 +1001,7 @@ type knowledgeRegisterDetail struct {
 
 func newKnowledgeRegisterDetail(k *sysTypes.ProjectKnowledgeRegister) knowledgeRegisterDetail {
 	return knowledgeRegisterDetail{
+		src:                 k,
 		KnowledgeRegisterID: idStr(k.ID),
 		ProjectID:           idStr(k.ProjectID),
 		Name:                k.Name,
@@ -1015,6 +1029,7 @@ func newKnowledgeRegisterDetail(k *sysTypes.ProjectKnowledgeRegister) knowledgeR
 }
 
 type knowledgeRegisterItem struct {
+	src                 toolkit.Resource
 	KnowledgeRegisterID string `json:"knowledgeRegisterID"`
 	Name                string `json:"name"`
 	Status              string `json:"status"`
@@ -1067,6 +1082,7 @@ func (h *projectHandler) knowledgeRegisterLookup(ctx context.Context, req mcp.Ca
 	items := make([]knowledgeRegisterItem, 0, len(set))
 	for _, k := range set {
 		items = append(items, knowledgeRegisterItem{
+			src:                 k,
 			KnowledgeRegisterID: idStr(k.ID),
 			Name:                k.Name,
 			Status:              k.Status,
@@ -1258,6 +1274,7 @@ func knowledgeRegisterLinks(projectID uint64) map[string]string {
 // --- runtime enforcement ---
 
 type runtimeEnforcementDetail struct {
+	src                  toolkit.Resource
 	RuntimeEnforcementID string     `json:"runtimeEnforcementID"`
 	ProjectID            string     `json:"projectID"`
 	Title                string     `json:"title"`
@@ -1286,6 +1303,7 @@ type runtimeEnforcementDetail struct {
 }
 
 type runtimeEnforcementItem struct {
+	src                  toolkit.Resource
 	RuntimeEnforcementID string `json:"runtimeEnforcementID"`
 	Title                string `json:"title"`
 	Status               string `json:"status"`
@@ -1316,6 +1334,7 @@ func runtimeEnforcementTarget(ref string) (agentID, chatbotID string) {
 func newRuntimeEnforcementDetail(r *sysTypes.ProjectRuntimeEnforcement, fires int) runtimeEnforcementDetail {
 	agentID, chatbotID := runtimeEnforcementTarget(r.ResourceRef)
 	return runtimeEnforcementDetail{
+		src:                  r,
 		RuntimeEnforcementID: idStr(r.ID),
 		ProjectID:            idStr(r.ProjectID),
 		Title:                r.Title,
@@ -1422,6 +1441,7 @@ func (h *projectHandler) runtimeEnforcementLookup(ctx context.Context, req mcp.C
 	for _, r := range set {
 		agentID, chatbotID := runtimeEnforcementTarget(r.ResourceRef)
 		items = append(items, runtimeEnforcementItem{
+			src:                  r,
 			RuntimeEnforcementID: idStr(r.ID),
 			Title:                r.Title,
 			Status:               r.Status,
@@ -1610,6 +1630,7 @@ func runtimeEnforcementLinks(projectID uint64) map[string]string {
 // --- risk scenarios ---
 
 type riskScenarioDetail struct {
+	src                    toolkit.Resource
 	RiskScenarioID         string     `json:"riskScenarioID"`
 	ProjectID              string     `json:"projectID"`
 	Title                  string     `json:"title"`
@@ -1632,6 +1653,7 @@ type riskScenarioDetail struct {
 
 func newRiskScenarioDetail(s *sysTypes.ProjectFriaScenario) riskScenarioDetail {
 	return riskScenarioDetail{
+		src:                    s,
 		RiskScenarioID:         idStr(s.ID),
 		ProjectID:              idStr(s.ProjectID),
 		Title:                  s.Title,
@@ -1670,6 +1692,7 @@ func scenarioKind(s *sysTypes.ProjectFriaScenario) string {
 }
 
 type riskScenarioItem struct {
+	src            toolkit.Resource
 	RiskScenarioID string     `json:"riskScenarioID"`
 	Title          string     `json:"title"`
 	Framework      string     `json:"framework"`
@@ -1725,6 +1748,7 @@ func (h *projectHandler) riskScenarioLookup(ctx context.Context, req mcp.CallToo
 	items := make([]riskScenarioItem, 0, len(set))
 	for _, s := range set.LinkedTo(f.AiSystemID) {
 		items = append(items, riskScenarioItem{
+			src:            s,
 			RiskScenarioID: idStr(s.ID),
 			Title:          s.Title,
 			Framework:      scenarioFramework(s),
@@ -2064,6 +2088,7 @@ func riskLinks(projectID uint64) map[string]string {
 // scenario can pick carries the key the scenario stores: a taxonomy key under
 // the built-in framework, the option's label under a custom one.
 type riskFrameworkDetail struct {
+	src             toolkit.Resource
 	RiskFrameworkID string                   `json:"riskFrameworkID,omitempty"`
 	ProjectID       string                   `json:"projectID,omitempty"`
 	Handle          string                   `json:"handle"`
@@ -2109,6 +2134,7 @@ type (
 
 func newRiskFrameworkDetail(fw *sysTypes.ProjectRiskFramework) riskFrameworkDetail {
 	d := riskFrameworkDetail{
+		src:             fw,
 		RiskFrameworkID: idStr(fw.ID),
 		ProjectID:       idStr(fw.ProjectID),
 		Handle:          fw.Handle,
@@ -2188,6 +2214,7 @@ func rightsOptions(oo []rightsOption) []riskFrameworkOptionOut {
 }
 
 type riskFrameworkItem struct {
+	src             toolkit.Resource
 	RiskFrameworkID string `json:"riskFrameworkID,omitempty"`
 	Handle          string `json:"handle"`
 	Name            string `json:"name"`
@@ -2250,6 +2277,7 @@ func (h *projectHandler) riskFrameworkLookup(ctx context.Context, req mcp.CallTo
 	}
 	for _, fw := range set {
 		items = append(items, riskFrameworkItem{
+			src:             fw,
 			RiskFrameworkID: idStr(fw.ID),
 			Handle:          fw.Handle,
 			Name:            fw.Name,
@@ -2794,6 +2822,7 @@ func nonNil[T any](s []T) []T {
 // --- monitoring rule ---
 
 type monitoringRuleDetail struct {
+	src              toolkit.Resource
 	MonitoringRuleID string                                 `json:"monitoringRuleID"`
 	ProjectID        string                                 `json:"projectID"`
 	Name             string                                 `json:"name"`
@@ -2821,6 +2850,7 @@ type monitoringFiringItem struct {
 }
 
 type monitoringRuleItem struct {
+	src              toolkit.Resource
 	MonitoringRuleID string   `json:"monitoringRuleID"`
 	Name             string   `json:"name"`
 	Status           string   `json:"status"`
@@ -2832,6 +2862,7 @@ type monitoringRuleItem struct {
 
 func newMonitoringRuleDetail(r *sysTypes.ProjectMonitoringRule, fires int) monitoringRuleDetail {
 	return monitoringRuleDetail{
+		src:              r,
 		MonitoringRuleID: idStr(r.ID),
 		ProjectID:        idStr(r.ProjectID),
 		Name:             r.Name,
@@ -3043,6 +3074,7 @@ func (h *projectHandler) monitoringRuleLookup(ctx context.Context, req mcp.CallT
 			events = append(events, st.Event)
 		}
 		items = append(items, monitoringRuleItem{
+			src:              r,
 			MonitoringRuleID: idStr(r.ID),
 			Name:             r.Name,
 			Status:           r.Status,
@@ -3316,3 +3348,35 @@ func setCount(args map[string]any, key string, dst *int) error {
 func monitoringRuleLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectMonitoringRules(projectID)}
 }
+
+func (i dpiaDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i dpiaItem) ItemSource() toolkit.Resource { return i.src }
+
+func (i knowledgeRegisterDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i knowledgeRegisterItem) ItemSource() toolkit.Resource { return i.src }
+
+func (i monitoringRuleDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i monitoringRuleItem) ItemSource() toolkit.Resource { return i.src }
+
+func (i policyDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i policyItem) ItemSource() toolkit.Resource { return i.src }
+
+func (i riskFrameworkDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i riskFrameworkItem) ItemSource() toolkit.Resource { return i.src }
+
+func (i riskScenarioDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i riskScenarioItem) ItemSource() toolkit.Resource { return i.src }
+
+func (i runtimeEnforcementDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i runtimeEnforcementItem) ItemSource() toolkit.Resource { return i.src }
+
+func (i sensitiveDataDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i sensitiveDataItem) ItemSource() toolkit.Resource { return i.src }

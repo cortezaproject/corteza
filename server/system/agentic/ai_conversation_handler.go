@@ -44,6 +44,7 @@ func AiConversationHandler(reg toolRegistrar) *aiConversationHandler {
 
 type (
 	conversationItem struct {
+		src        toolkit.Resource
 		ID         uint64     `json:"aiConversationID,string"`
 		AgentID    uint64     `json:"agentID,string"`
 		Title      string     `json:"title,omitempty"`
@@ -76,7 +77,8 @@ type (
 
 func newConversationItem(c *sysTypes.AiConversation) conversationItem {
 	return conversationItem{
-		ID: c.ID, AgentID: c.AgentID, Title: c.Title, Messages: len(c.Messages), TokenCount: c.TokenCount,
+		src: c,
+		ID:  c.ID, AgentID: c.AgentID, Title: c.Title, Messages: len(c.Messages), TokenCount: c.TokenCount,
 		CreatedBy: c.CreatedBy, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
 }
@@ -175,3 +177,5 @@ func argInt(args map[string]any, key string, def int) int {
 	}
 	return def
 }
+
+func (i conversationItem) ItemSource() toolkit.Resource { return i.src }

@@ -40,6 +40,7 @@ type (
 		List() []map[string]string
 		FindRulesByRoleID(ctx context.Context, roleID uint64) (rbac.RuleSet, error)
 		Grant(ctx context.Context, rr ...*rbac.Rule) error
+		Effective(ctx context.Context, rr ...rbac.Resource) rbac.EffectiveSet
 	}
 
 	// component pairs a component's RBAC prefix with the controller that owns

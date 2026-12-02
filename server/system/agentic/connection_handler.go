@@ -62,6 +62,7 @@ func connectorInstalled(c *sysTypes.Connection) bool {
 
 // connectorItem is a connector in list mode.
 type connectorItem struct {
+	src             toolkit.Resource
 	ConnectionID    string   `json:"connectionID"`
 	Handle          string   `json:"handle"`
 	Name            string   `json:"name"`
@@ -82,6 +83,7 @@ type connectorDetail struct {
 
 func connectorItemOf(c *sysTypes.Connection) connectorItem {
 	it := connectorItem{
+		src:             c,
 		ConnectionID:    strconv.FormatUint(c.ID, 10),
 		Handle:          c.Handle,
 		Name:            c.Meta.Short,
@@ -329,3 +331,5 @@ func (h *connectionHandler) resync(ctx context.Context, req mcp.CallToolRequest)
 
 	return connectorResult(ctx, synced, nil)
 }
+
+func (i connectorItem) ItemSource() toolkit.Resource { return i.src }

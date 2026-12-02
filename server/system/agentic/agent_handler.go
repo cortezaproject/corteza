@@ -37,6 +37,7 @@ func AgentHandler(reg toolRegistrar) *agentHandler {
 // listing carries only what identifies it. A single-agent lookup returns the
 // service type whole.
 type agentItem struct {
+	src    toolkit.Resource
 	ID     uint64   `json:"agentID,string"`
 	Handle string   `json:"handle,omitempty"`
 	Short  string   `json:"short,omitempty"`
@@ -121,7 +122,7 @@ func (h *agentHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 
 	items := make([]agentItem, 0, len(set))
 	for _, a := range set {
-		items = append(items, agentItem{ID: a.ID, Handle: a.Handle, Short: a.Meta.Short, Status: a.Status, Labels: labelargs.Keys(a.Labels)})
+		items = append(items, agentItem{src: a, ID: a.ID, Handle: a.Handle, Short: a.Meta.Short, Status: a.Status, Labels: labelargs.Keys(a.Labels)})
 	}
 
 	return toolkit.JSONResult(map[string]any{
@@ -460,3 +461,5 @@ func joinNotes(nn ...string) string {
 	}
 	return strings.Join(out, " ")
 }
+
+func (i agentItem) ItemSource() toolkit.Resource { return i.src }

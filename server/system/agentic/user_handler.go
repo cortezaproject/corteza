@@ -32,6 +32,7 @@ func UserHandler(reg toolRegistrar) *userHandler {
 // return the service type unchanged; lists must not, because meta and settings
 // per row are noise when the caller is picking one user out of many.
 type userItem struct {
+	src         toolkit.Resource
 	UserID      string     `json:"userID"`
 	Email       string     `json:"email"`
 	Handle      string     `json:"handle"`
@@ -126,6 +127,7 @@ func (h *userHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	items := make([]userItem, 0, len(set))
 	for _, u := range set {
 		items = append(items, userItem{
+			src:         u,
 			UserID:      strconv.FormatUint(u.ID, 10),
 			Email:       u.Email,
 			Handle:      u.Handle,
@@ -450,3 +452,5 @@ func resolveUser(ctx context.Context, args map[string]any) (*sysTypes.User, erro
 	}
 	return u, nil
 }
+
+func (i userItem) ItemSource() toolkit.Resource { return i.src }

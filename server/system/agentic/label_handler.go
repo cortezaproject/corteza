@@ -27,6 +27,7 @@ func LabelHandler(reg toolRegistrar) *labelHandler {
 
 // labelItem is the list projection.
 type labelItem struct {
+	src   toolkit.Resource
 	ID    uint64 `json:"labelDefinitionID,string"`
 	Key   string `json:"key"`
 	Name  string `json:"name"`
@@ -131,7 +132,8 @@ func (h *labelHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 	items := make([]labelItem, 0, len(set))
 	for _, d := range set {
 		items = append(items, labelItem{
-			ID: d.ID, Key: d.Key, Name: d.Name, Color: d.Color, Icon: d.Icon, Scope: labelScope(d),
+			src: d,
+			ID:  d.ID, Key: d.Key, Name: d.Name, Color: d.Color, Icon: d.Icon, Scope: labelScope(d),
 		})
 	}
 
@@ -229,3 +231,5 @@ func (h *labelHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.C
 
 	return toolkit.Done("Label %q (%s) deleted. Resources that carried it keep the key, which is no longer shown.", d.Name, d.Key), nil
 }
+
+func (i labelItem) ItemSource() toolkit.Resource { return i.src }

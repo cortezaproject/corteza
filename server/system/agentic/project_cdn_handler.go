@@ -27,6 +27,7 @@ var cdnService = func() sysService.ProjectCdnService {
 // cdnDetail is one CDN as the tools return it, keyed by the same names the
 // create and update tools take where they are flat.
 type cdnDetail struct {
+	src            toolkit.Resource
 	CdnID          string                     `json:"cdnID"`
 	ProjectID      string                     `json:"projectID"`
 	Name           string                     `json:"name"`
@@ -52,6 +53,7 @@ type cdnDetail struct {
 
 // cdnItem is a CDN in list mode.
 type cdnItem struct {
+	src    toolkit.Resource
 	CdnID  string                   `json:"cdnID"`
 	Name   string                   `json:"name"`
 	Hosts  []string                 `json:"hosts"`
@@ -109,6 +111,7 @@ func (h *projectHandler) cdnLookup(ctx context.Context, req mcp.CallToolRequest)
 			continue
 		}
 		items = append(items, cdnItem{
+			src:    c,
 			CdnID:  idStr(c.ID),
 			Name:   c.Name,
 			Hosts:  nonNil(c.Meta.Hosts),
@@ -254,6 +257,7 @@ func cdnResult(ctx context.Context, c *sysTypes.ProjectCdn) (*mcp.CallToolResult
 	}
 	m := c.Meta
 	return toolkit.JSONResultWith(cdnDetail{
+		src:            c,
 		CdnID:          idStr(c.ID),
 		ProjectID:      idStr(c.ProjectID),
 		Name:           c.Name,
@@ -345,3 +349,7 @@ func setCdnHosts(args map[string]any, dst *[]string) error {
 func cdnLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectCdns(projectID)}
 }
+
+func (i cdnDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i cdnItem) ItemSource() toolkit.Resource { return i.src }

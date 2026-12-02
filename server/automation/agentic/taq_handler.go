@@ -48,6 +48,7 @@ func TAQHandler(reg toolRegistrar) *taqHandler {
 // TAQ carries its full trigger, step and path graph and one graph per row
 // would flood the caller's context.
 type taqItem struct {
+	src          toolkit.Resource
 	AutomationID string   `json:"automationID"`
 	Handle       string   `json:"handle"`
 	Name         string   `json:"name"`
@@ -104,6 +105,7 @@ func (h *taqHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	items := make([]taqItem, 0, len(set))
 	for _, taq := range set {
 		item := taqItem{
+			src:          taq,
 			AutomationID: strconv.FormatUint(taq.ID, 10),
 			Handle:       taq.Handle,
 			Enabled:      taq.Enabled,
@@ -872,3 +874,5 @@ func applyTaqIcon(meta *autoTypes.NgAutomationMeta, args map[string]any) error {
 	}
 	return nil
 }
+
+func (i taqItem) ItemSource() toolkit.Resource { return i.src }

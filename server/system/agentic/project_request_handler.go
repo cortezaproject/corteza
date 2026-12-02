@@ -28,6 +28,7 @@ var requestStatusAliases = map[string]string{
 }
 
 type requestDetail struct {
+	src            toolkit.Resource
 	RequestID      string `json:"requestID"`
 	Ref            string `json:"ref"`
 	ProjectID      string `json:"projectID"`
@@ -75,6 +76,7 @@ type requestDetail struct {
 }
 
 type requestItem struct {
+	src        toolkit.Resource
 	RequestID  string        `json:"requestID"`
 	ProjectID  string        `json:"projectID"`
 	Ref        string        `json:"ref"`
@@ -150,6 +152,7 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 		fields = map[string]string{}
 	}
 	return requestDetail{
+		src:            r,
 		RequestID:      idStr(r.ID),
 		Ref:            r.Ref(),
 		ProjectID:      idStr(r.ProjectID),
@@ -188,6 +191,7 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 
 func newRequestItem(r *sysTypes.ProjectRequest) requestItem {
 	return requestItem{
+		src:        r,
 		RequestID:  idStr(r.ID),
 		ProjectID:  idStr(r.ProjectID),
 		Ref:        r.Ref(),
@@ -528,3 +532,7 @@ func requestKey(v string, allowed []string) (string, bool) {
 	}
 	return "", false
 }
+
+func (i requestDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i requestItem) ItemSource() toolkit.Resource { return i.src }

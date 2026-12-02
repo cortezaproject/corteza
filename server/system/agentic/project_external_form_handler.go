@@ -32,6 +32,7 @@ var (
 // externalFormDetail is one form as the tools return it, keyed by the same
 // names the create and update tools take where they are flat.
 type externalFormDetail struct {
+	src              toolkit.Resource
 	ExternalFormID   string                                `json:"externalFormID"`
 	ProjectID        string                                `json:"projectID"`
 	Name             string                                `json:"name"`
@@ -51,6 +52,7 @@ type externalFormDetail struct {
 
 // externalFormItem is a form in list mode.
 type externalFormItem struct {
+	src            toolkit.Resource
 	ExternalFormID string   `json:"externalFormID"`
 	Name           string   `json:"name"`
 	URL            string   `json:"formURL,omitempty"`
@@ -103,6 +105,7 @@ func (h *projectHandler) externalFormLookup(ctx context.Context, req mcp.CallToo
 			return nil, toolkit.Errf("external form requirements", err)
 		}
 		items = append(items, externalFormItem{
+			src:            f,
 			ExternalFormID: idStr(f.ID),
 			Name:           f.Name,
 			URL:            f.URL,
@@ -213,6 +216,7 @@ func externalFormResult(ctx context.Context, f *sysTypes.ProjectExternalForm) (*
 		return nil, toolkit.Errf("external form requirements", err)
 	}
 	return toolkit.JSONResultWith(externalFormDetail{
+		src:              f,
 		ExternalFormID:   idStr(f.ID),
 		ProjectID:        idStr(f.ProjectID),
 		Name:             f.Name,
@@ -329,3 +333,7 @@ func setExternalControls(args map[string]any, cc []sysTypes.ExternalControl, dst
 func externalFormLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectExternalForms(projectID)}
 }
+
+func (i externalFormDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i externalFormItem) ItemSource() toolkit.Resource { return i.src }

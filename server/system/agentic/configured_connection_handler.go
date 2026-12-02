@@ -63,6 +63,7 @@ const (
 
 // configuredConnectionItem is a connection in list mode.
 type configuredConnectionItem struct {
+	src                    toolkit.Resource
 	ConfiguredConnectionID string   `json:"configuredConnectionID"`
 	Name                   string   `json:"name"`
 	ConnectionID           string   `json:"connectionID"`
@@ -194,6 +195,7 @@ func connectionState(cc *sysTypes.ConfiguredConnection, p connectionProgress) st
 func configuredConnectionItemOf(cc *sysTypes.ConfiguredConnection) (configuredConnectionItem, connectionProgress) {
 	p := progressOf(cc)
 	it := configuredConnectionItem{
+		src:                    cc,
 		ConfiguredConnectionID: strconv.FormatUint(cc.ID, 10),
 		Name:                   cc.Name,
 		ConnectionID:           strconv.FormatUint(cc.ConnectionID, 10),
@@ -749,3 +751,5 @@ func (h *configuredConnectionHandler) enable(ctx context.Context, req mcp.CallTo
 
 	return configuredConnectionResult(ctx, res, nil)
 }
+
+func (i configuredConnectionItem) ItemSource() toolkit.Resource { return i.src }

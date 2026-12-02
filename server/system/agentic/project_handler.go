@@ -169,6 +169,7 @@ func projectName(p *sysTypes.Project) string {
 // projectDetail is a single project as the tools return it: identity, place in
 // its revision chain, and the namespace its build lives in.
 type projectDetail struct {
+	src              toolkit.Resource
 	ProjectID        string     `json:"projectID"`
 	Handle           string     `json:"handle,omitempty"`
 	Name             string     `json:"name"`
@@ -187,6 +188,7 @@ type projectDetail struct {
 
 func newProjectDetail(p *sysTypes.Project) projectDetail {
 	d := projectDetail{
+		src:           p,
 		ProjectID:     fmt.Sprintf("%d", p.ID),
 		Handle:        p.Handle,
 		Name:          p.Meta.Short,
@@ -209,6 +211,7 @@ func newProjectDetail(p *sysTypes.Project) projectDetail {
 
 // projectItem is the compact projection returned by list mode.
 type projectItem struct {
+	src           toolkit.Resource
 	ProjectID     string   `json:"projectID"`
 	Handle        string   `json:"handle,omitempty"`
 	Name          string   `json:"name"`
@@ -295,6 +298,7 @@ func (h *projectHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 
 func newProjectItem(p *sysTypes.Project) projectItem {
 	return projectItem{
+		src:           p,
 		ProjectID:     fmt.Sprintf("%d", p.ID),
 		Handle:        p.Handle,
 		Name:          p.Meta.Short,
@@ -898,3 +902,7 @@ func statusNext(p *sysTypes.Project, stages []*stageStatus) string {
 	}
 	return "everything the tools can build is in place; approval and publishing are done by a person in the console"
 }
+
+func (i projectDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i projectItem) ItemSource() toolkit.Resource { return i.src }

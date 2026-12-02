@@ -32,6 +32,7 @@ type (
 	// translations are incidental to picking one out of a list, so a list drops
 	// them; a single-namespace lookup returns the full service type.
 	nsItem struct {
+		src    toolkit.Resource
 		ID     uint64   `json:"namespaceID,string"`
 		Name   string   `json:"name"`
 		Slug   string   `json:"slug"`
@@ -66,7 +67,7 @@ func (h *namespaceHandler) searchNamespaces(ctx context.Context, args map[string
 
 	items := make([]nsItem, len(set))
 	for i, ns := range set {
-		items[i] = nsItem{ID: ns.ID, Name: ns.Name, Slug: ns.Slug, Labels: labelargs.Keys(ns.Labels)}
+		items[i] = nsItem{src: ns, ID: ns.ID, Name: ns.Name, Slug: ns.Slug, Labels: labelargs.Keys(ns.Labels)}
 	}
 
 	return items, out.NextPage, nil
@@ -314,3 +315,5 @@ func parseBoolArg(v any, fallback bool) bool {
 		return fallback
 	}
 }
+
+func (i nsItem) ItemSource() toolkit.Resource { return i.src }

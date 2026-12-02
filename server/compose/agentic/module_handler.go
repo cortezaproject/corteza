@@ -78,7 +78,8 @@ func (h *moduleHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 			return toolkit.JSONResultWith(mod, moduleLinks(ctx, mod))
 		}
 
-		return toolkit.JSONResultWith(moduleSummary(mod), moduleLinks(ctx, mod))
+		res, err := toolkit.JSONResultWith(moduleSummary(mod), moduleLinks(ctx, mod))
+		return toolkit.AsItem(res, mod), err
 	}
 
 	f := cmpTypes.ModuleFilter{NamespaceID: ns.ID}
@@ -99,17 +100,9 @@ func (h *moduleHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	// List mode is a slim projection and carries no fields at all: a module's
 	// field list is the heavy part, and it is incidental when the caller is
 	// picking one module out of many. Fetch a single module for the definition.
-	type modItem struct {
-		ID          uint64   `json:"moduleID,string"`
-		NamespaceID uint64   `json:"namespaceID,string"`
-		Name        string   `json:"name"`
-		Handle      string   `json:"handle"`
-		Labels      []string `json:"labels,omitempty"`
-	}
-
 	items := make([]modItem, len(set))
 	for i, mod := range set {
-		items[i] = modItem{ID: mod.ID, NamespaceID: mod.NamespaceID, Name: mod.Name, Handle: mod.Handle, Labels: labelargs.Keys(mod.Labels)}
+		items[i] = modItem{src: mod, ID: mod.ID, NamespaceID: mod.NamespaceID, Name: mod.Name, Handle: mod.Handle, Labels: labelargs.Keys(mod.Labels)}
 	}
 
 	return toolkit.JSONResult(map[string]any{
@@ -948,3 +941,15 @@ func editDistance(a, b string) int {
 	}
 	return prev[len(b)]
 }
+
+// modItem is a module in list mode.
+type modItem struct {
+	src         toolkit.Resource
+	ID          uint64   `json:"moduleID,string"`
+	NamespaceID uint64   `json:"namespaceID,string"`
+	Name        string   `json:"name"`
+	Handle      string   `json:"handle"`
+	Labels      []string `json:"labels,omitempty"`
+}
+
+func (i modItem) ItemSource() toolkit.Resource { return i.src }

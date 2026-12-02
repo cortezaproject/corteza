@@ -274,7 +274,7 @@ func JSONResult(v any) (*mcp.CallToolResult, error) {
 		), CodeTooLarge, "narrow the query, or use limit and pageCursor")
 	}
 
-	return mcp.NewToolResultText(string(out)), nil
+	return withItems(mcp.NewToolResultText(string(out)), Items(v)), nil
 }
 
 // JSONResultWith is JSONResult with extra top-level fields — a link to the
@@ -325,7 +325,8 @@ func JSONResultWithAny(v any, extra map[string]any) (*mcp.CallToolResult, error)
 		obj[k] = enc
 	}
 
-	return JSONResult(obj)
+	res, err := JSONResult(obj)
+	return withItems(res, Items(v)), err
 }
 
 // Done is the result of a call that changed something and has nothing to

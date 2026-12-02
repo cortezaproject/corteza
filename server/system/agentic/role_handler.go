@@ -35,6 +35,7 @@ func RoleHandler(reg toolRegistrar) *roleHandler {
 // a model learns which roles it cannot touch only by trying and failing, once
 // per role. isClosed is the same argument for membership changes.
 type roleItem struct {
+	src        toolkit.Resource
 	RoleID     string     `json:"roleID"`
 	Name       string     `json:"name"`
 	Handle     string     `json:"handle"`
@@ -51,6 +52,7 @@ type roleItem struct {
 // cannot be read off the role itself — the REST payload adds them for the same
 // reason.
 type roleDetail struct {
+	src toolkit.Resource
 	*sysTypes.Role
 	IsSystem bool `json:"isSystem"`
 	IsClosed bool `json:"isClosed"`
@@ -154,6 +156,7 @@ func (h *roleHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	items := make([]roleItem, 0, len(set))
 	for _, r := range set {
 		items = append(items, roleItem{
+			src:        r,
 			RoleID:     fmt.Sprintf("%d", r.ID),
 			Name:       r.Name,
 			Handle:     r.Handle,
@@ -413,6 +416,7 @@ func (h *roleHandler) cloneRules(ctx context.Context, req mcp.CallToolRequest) (
 // newRoleDetail attaches the two configuration-derived predicates to a role.
 func newRoleDetail(r *sysTypes.Role) roleDetail {
 	return roleDetail{
+		src:      r,
 		Role:     r,
 		IsSystem: sysService.DefaultRole.IsSystem(r),
 		IsClosed: sysService.DefaultRole.IsClosed(r),
@@ -507,3 +511,7 @@ func roleMemberArgs(ctx context.Context, req mcp.CallToolRequest) (roleID, userI
 
 	return roleID, userID, groupID, nil
 }
+
+func (i roleDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i roleItem) ItemSource() toolkit.Resource { return i.src }

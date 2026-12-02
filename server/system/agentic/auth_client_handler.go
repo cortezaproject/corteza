@@ -35,6 +35,7 @@ func AuthClientHandler(reg toolRegistrar) *authClientHandler {
 // projection is the one place that guarantee can be lost, which is why this
 // struct enumerates its fields rather than embedding the type.
 type authClientItem struct {
+	src          toolkit.Resource
 	AuthClientID string     `json:"authClientID"`
 	Handle       string     `json:"handle"`
 	Name         string     `json:"name"`
@@ -366,6 +367,7 @@ func (h *authClientHandler) resolve(ctx context.Context, ref string, includeDele
 // secret field.
 func authClientProjection(client *sysTypes.AuthClient) authClientItem {
 	item := authClientItem{
+		src:          client,
 		AuthClientID: strconv.FormatUint(client.ID, 10),
 		Handle:       client.Handle,
 		Enabled:      client.Enabled,
@@ -382,3 +384,5 @@ func authClientProjection(client *sysTypes.AuthClient) authClientItem {
 
 	return item
 }
+
+func (i authClientItem) ItemSource() toolkit.Resource { return i.src }

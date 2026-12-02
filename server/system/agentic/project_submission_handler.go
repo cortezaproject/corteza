@@ -19,6 +19,7 @@ var submissionService = func() sysService.ProjectSubmissionService {
 }
 
 type submissionDetail struct {
+	src            toolkit.Resource
 	SubmissionID   string                              `json:"submissionID"`
 	Ref            string                              `json:"ref"`
 	ProjectID      string                              `json:"projectID"`
@@ -42,6 +43,7 @@ type submissionDetail struct {
 }
 
 type submissionItem struct {
+	src          toolkit.Resource
 	SubmissionID string                             `json:"submissionID"`
 	Ref          string                             `json:"ref"`
 	Obligation   string                             `json:"obligation"`
@@ -72,6 +74,7 @@ func submissionRef(s *sysTypes.ProjectSubmission) string {
 
 func newSubmissionDetail(s *sysTypes.ProjectSubmission) submissionDetail {
 	return submissionDetail{
+		src:            s,
 		SubmissionID:   idStr(s.ID),
 		Ref:            submissionRef(s),
 		ProjectID:      idStr(s.ProjectID),
@@ -97,6 +100,7 @@ func newSubmissionDetail(s *sysTypes.ProjectSubmission) submissionDetail {
 
 func newSubmissionItem(s *sysTypes.ProjectSubmission) submissionItem {
 	return submissionItem{
+		src:          s,
 		SubmissionID: idStr(s.ID),
 		Ref:          submissionRef(s),
 		Obligation:   s.Obligation,
@@ -296,3 +300,7 @@ func obligationKeys(regime string) []string {
 	}
 	return out
 }
+
+func (i submissionDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i submissionItem) ItemSource() toolkit.Resource { return i.src }

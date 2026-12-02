@@ -515,6 +515,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	sysAgentic.UserGroupHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.RoleHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.PermissionHandler(sysService.DefaultMCPRegistry)
+	sysService.DefaultMCPRegistry.SetItemAccess(sysAgentic.ItemAccess)
 	sysAgentic.AuthClientHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.FederationHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ApplicationHandler(sysService.DefaultMCPRegistry)

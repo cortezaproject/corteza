@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
@@ -37,6 +38,7 @@ type (
 		instructions []string
 		classify     Classifier
 		groupNames   map[Group]func(string) string
+		itemAccess   atomic.Pointer[ItemAccess]
 	}
 
 	// RegisterOption adjusts how a tool is registered. These are
@@ -118,7 +120,7 @@ func (r *Registry) RegisterTool(tool mcp.Tool, title string, handler server.Tool
 
 	t := registeredTool{
 		Tool:        tool,
-		Handler:     handler,
+		Handler:     r.withItemAccess(tool.Name, handler),
 		InputSchema: inputSchema(tool),
 		Title:       title,
 	}

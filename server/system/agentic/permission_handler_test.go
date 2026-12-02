@@ -25,6 +25,9 @@ func (stubAccessControl) FindRulesByRoleID(context.Context, uint64) (rbac.RuleSe
 	return nil, nil
 }
 func (stubAccessControl) Grant(context.Context, ...*rbac.Rule) error { return nil }
+func (stubAccessControl) Effective(context.Context, ...rbac.Resource) rbac.EffectiveSet {
+	return nil
+}
 
 // holdsOnly builds the predicate buildRules gates on: the caller holds exactly
 // the resource/operation pairs listed and nothing else.

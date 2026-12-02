@@ -35,6 +35,7 @@ func UserGroupHandler(reg toolRegistrar) *userGroupHandler {
 // field to project — types.UserGroup has only a handle, so Meta.Short stands in
 // as the human label.
 type userGroupItem struct {
+	src         toolkit.Resource
 	UserGroupID string     `json:"userGroupID"`
 	Handle      string     `json:"handle"`
 	Short       string     `json:"short"`
@@ -427,6 +428,7 @@ func (h *userGroupHandler) parsePaths(ctx context.Context, raw string) ([]sysTyp
 // newUserGroupItem builds the list projection for one group.
 func newUserGroupItem(g *sysTypes.UserGroup) userGroupItem {
 	item := userGroupItem{
+		src:         g,
 		UserGroupID: strconv.FormatUint(g.ID, 10),
 		Handle:      g.Handle,
 		IsRoot:      g.IsRoot,
@@ -458,3 +460,5 @@ func userGroupState(include bool) filter.State {
 	}
 	return filter.StateExcluded
 }
+
+func (i userGroupItem) ItemSource() toolkit.Resource { return i.src }

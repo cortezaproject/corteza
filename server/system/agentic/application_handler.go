@@ -38,6 +38,7 @@ func ApplicationHandler(reg toolRegistrar) *applicationHandler {
 // block — URL, config string, icon and logo — is bulky and tells the caller
 // nothing useful about which application to pick.
 type applicationItem struct {
+	src           toolkit.Resource
 	ApplicationID string     `json:"applicationID"`
 	Name          string     `json:"name"`
 	Enabled       bool       `json:"enabled"`
@@ -99,6 +100,7 @@ func (h *applicationHandler) lookup(ctx context.Context, req mcp.CallToolRequest
 	items := make([]applicationItem, 0, len(set))
 	for _, app := range set {
 		items = append(items, applicationItem{
+			src:           app,
 			ApplicationID: strconv.FormatUint(app.ID, 10),
 			Name:          app.Name,
 			Enabled:       app.Enabled,
@@ -933,3 +935,5 @@ func applyApplicationMeta(app *sysTypes.Application, args map[string]any) error 
 	}
 	return iconargs.Apply(args, &app.Meta.Icon, &app.Meta.Color)
 }
+
+func (i applicationItem) ItemSource() toolkit.Resource { return i.src }

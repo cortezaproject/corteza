@@ -76,16 +76,9 @@ func (h *chartHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 	// List mode is a slim projection: a chart's config is incidental when the
 	// caller is picking one out of a list, and a namespace's worth of configs
 	// would swamp the result ceiling.
-	type chartItem struct {
-		ID     uint64   `json:"chartID,string"`
-		Name   string   `json:"name"`
-		Handle string   `json:"handle"`
-		Labels []string `json:"labels,omitempty"`
-	}
-
 	items := make([]chartItem, len(set))
 	for i, c := range set {
-		items[i] = chartItem{ID: c.ID, Name: c.Name, Handle: c.Handle, Labels: labelargs.Keys(c.Labels)}
+		items[i] = chartItem{src: c, ID: c.ID, Name: c.Name, Handle: c.Handle, Labels: labelargs.Keys(c.Labels)}
 	}
 
 	return toolkit.JSONResult(map[string]any{
@@ -767,3 +760,14 @@ func applyChartTile(c *cmpTypes.Chart, args map[string]any) error {
 	}
 	return nil
 }
+
+// chartItem is a chart in list mode.
+type chartItem struct {
+	src    toolkit.Resource
+	ID     uint64   `json:"chartID,string"`
+	Name   string   `json:"name"`
+	Handle string   `json:"handle"`
+	Labels []string `json:"labels,omitempty"`
+}
+
+func (i chartItem) ItemSource() toolkit.Resource { return i.src }

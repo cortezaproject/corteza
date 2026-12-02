@@ -32,6 +32,7 @@ type (
 	// made of, and dropping them would make a flat listing unreadable as a tree.
 	// A single-page lookup returns the full service type.
 	pageItem struct {
+		src      toolkit.Resource
 		ID       uint64   `json:"pageID,string"`
 		Title    string   `json:"title"`
 		Handle   string   `json:"handle,omitempty"`
@@ -633,6 +634,7 @@ func (h *pageHandler) blockSchema(_ context.Context, req mcp.CallToolRequest) (*
 // newPageItem projects a page onto the slim list shape.
 func newPageItem(p *cmpTypes.Page) pageItem {
 	return pageItem{
+		src:      p,
 		ID:       p.ID,
 		Title:    p.Title,
 		Handle:   p.Handle,
@@ -1291,3 +1293,5 @@ func parsePageMeta(raw any) (cmpTypes.PageMeta, error) {
 
 	return meta, nil
 }
+
+func (i pageItem) ItemSource() toolkit.Resource { return i.src }

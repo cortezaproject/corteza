@@ -114,6 +114,7 @@ func (h *projectHandler) memberLookup(ctx context.Context, req mcp.CallToolReque
 
 // projectUserItem is a person as system_project_user_lookup returns them.
 type projectUserItem struct {
+	src          toolkit.Resource
 	UserID       string   `json:"userID"`
 	Name         string   `json:"name,omitempty"`
 	Handle       string   `json:"handle,omitempty"`
@@ -173,6 +174,7 @@ func (h *projectHandler) userLookup(ctx context.Context, req mcp.CallToolRequest
 	items := make([]projectUserItem, 0, len(users))
 	for _, u := range users {
 		it := projectUserItem{
+			src:    u,
 			UserID: idStr(u.ID), Name: u.Name, Handle: u.Handle, Email: u.Email,
 			MemberRoles: append([]string{}, memberRoles[u.ID]...), EndUserRoles: []string{},
 		}
@@ -471,3 +473,5 @@ func stageSectionsDoc() string {
 	}
 	return strings.Join(parts, "; ")
 }
+
+func (i projectUserItem) ItemSource() toolkit.Resource { return i.src }

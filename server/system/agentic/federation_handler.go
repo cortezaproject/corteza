@@ -29,6 +29,7 @@ func FederationHandler(reg toolRegistrar) *federationHandler {
 
 type (
 	fedNodeItem struct {
+		src          toolkit.Resource
 		NodeID       string     `json:"nodeID"`
 		Name         string     `json:"name"`
 		BaseURL      string     `json:"baseURL"`
@@ -122,6 +123,7 @@ func (h *federationHandler) nodeLookup(ctx context.Context, req mcp.CallToolRequ
 	items := make([]fedNodeItem, 0, len(set))
 	for _, n := range set {
 		items = append(items, fedNodeItem{
+			src:          n,
 			NodeID:       strconv.FormatUint(n.ID, 10),
 			Name:         n.Name,
 			BaseURL:      n.BaseURL,
@@ -792,3 +794,5 @@ func fedComposeFieldNames(m *cmpTypes.Module) []string {
 	}
 	return out
 }
+
+func (i fedNodeItem) ItemSource() toolkit.Resource { return i.src }

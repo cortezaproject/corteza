@@ -26,6 +26,7 @@ func LlmProviderHandler(reg toolRegistrar) *llmProviderHandler {
 
 // llmProviderItem is the compact projection returned by list mode.
 type llmProviderItem struct {
+	src           toolkit.Resource
 	LlmProviderID string `json:"llmProviderID"`
 	Handle        string `json:"handle"`
 	Name          string `json:"name"`
@@ -160,6 +161,7 @@ func (h *llmProviderHandler) list(ctx context.Context, args map[string]any) (*mc
 	items := make([]llmProviderItem, 0, len(set))
 	for _, p := range set {
 		items = append(items, llmProviderItem{
+			src:           p,
 			LlmProviderID: fmt.Sprint(p.ID),
 			Handle:        p.Handle,
 			Name:          p.Meta.Short,
@@ -204,3 +206,5 @@ func (h *llmProviderHandler) resolve(ctx context.Context, ref string) (*sysTypes
 		return nil, fmt.Errorf("llm provider %q matches several: %s", ref, strings.Join(handles, ", "))
 	}
 }
+
+func (i llmProviderItem) ItemSource() toolkit.Resource { return i.src }

@@ -35,6 +35,7 @@ func ChatbotHandler(reg toolRegistrar) *chatbotHandler {
 // restricts use — but a listing has no reason to hand out every embed key on the
 // instance at once. A single-chatbot lookup returns it, matching REST.
 type chatbotItem struct {
+	src     toolkit.Resource
 	ID      uint64   `json:"chatbotID,string"`
 	Handle  string   `json:"handle,omitempty"`
 	Name    string   `json:"name,omitempty"`
@@ -113,7 +114,7 @@ func (h *chatbotHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 
 	items := make([]chatbotItem, 0, len(set))
 	for _, c := range set {
-		items = append(items, chatbotItem{ID: c.ID, Handle: c.Handle, Name: c.Name, Enabled: c.Enabled, Labels: labelargs.Keys(c.Labels)})
+		items = append(items, chatbotItem{src: c, ID: c.ID, Handle: c.Handle, Name: c.Name, Enabled: c.Enabled, Labels: labelargs.Keys(c.Labels)})
 	}
 
 	return toolkit.JSONResult(map[string]any{
@@ -404,3 +405,5 @@ func applyChatbotSections(c *sysTypes.Chatbot, args map[string]any) error {
 
 	return nil
 }
+
+func (i chatbotItem) ItemSource() toolkit.Resource { return i.src }

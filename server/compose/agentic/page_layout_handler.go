@@ -104,17 +104,10 @@ func (h *pageLayoutHandler) lookup(ctx context.Context, req mcp.CallToolRequest)
 		return nil, err
 	}
 
-	type brief struct {
-		PageLayoutID string `json:"pageLayoutID"`
-		Handle       string `json:"handle"`
-		Title        string `json:"title"`
-		Weight       int    `json:"weight"`
-		Blocks       int    `json:"placedBlocks"`
-	}
-
-	out := make([]brief, 0, len(set))
+	out := make([]layoutBrief, 0, len(set))
 	for _, l := range set {
-		out = append(out, brief{
+		out = append(out, layoutBrief{
+			src:          l,
 			PageLayoutID: fmt.Sprintf("%d", l.ID),
 			Handle:       l.Handle,
 			Title:        l.Meta.Title,
@@ -274,3 +267,15 @@ func applyLayoutArgs(layout *cmpTypes.PageLayout, args map[string]any) error {
 
 	return nil
 }
+
+// layoutBrief is a page layout in list mode.
+type layoutBrief struct {
+	src          toolkit.Resource
+	PageLayoutID string `json:"pageLayoutID"`
+	Handle       string `json:"handle"`
+	Title        string `json:"title"`
+	Weight       int    `json:"weight"`
+	Blocks       int    `json:"placedBlocks"`
+}
+
+func (i layoutBrief) ItemSource() toolkit.Resource { return i.src }

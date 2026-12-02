@@ -31,6 +31,7 @@ type (
 	// for. The summary carries only what is needed to pick one out of a list;
 	// the caller then fetches that one workflow in full.
 	workflowSummary struct {
+		src        toolkit.Resource
 		WorkflowID string   `json:"workflowID"`
 		Handle     string   `json:"handle"`
 		Name       string   `json:"name,omitempty"`
@@ -111,6 +112,7 @@ func (h *workflowHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (
 	items := make([]workflowSummary, len(set))
 	for i, wf := range set {
 		items[i] = workflowSummary{
+			src:        wf,
 			WorkflowID: strconv.FormatUint(wf.ID, 10),
 			Handle:     wf.Handle,
 			Enabled:    wf.Enabled,
@@ -699,3 +701,5 @@ func (h *workflowHandler) refuseNumericRef(args map[string]any, key string) erro
 	}
 	return nil
 }
+
+func (i workflowSummary) ItemSource() toolkit.Resource { return i.src }

@@ -457,6 +457,7 @@ func withoutSecret(c *sysTypes.AuthClient) *sysTypes.AuthClient {
 // for why it carries no secret.
 func projectAuthClientItem(c *sysTypes.AuthClient) authClientItem {
 	item := authClientItem{
+		src:          c,
 		AuthClientID: idStr(c.ID),
 		Handle:       c.Handle,
 		Enabled:      c.Enabled,

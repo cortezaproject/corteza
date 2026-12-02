@@ -73,6 +73,7 @@ type (
 	}
 
 	kbDetail struct {
+		src             toolkit.Resource
 		KnowledgeBaseID string         `json:"knowledgeBaseID"`
 		ProjectID       string         `json:"projectID"`
 		Handle          string         `json:"handle,omitempty"`
@@ -87,6 +88,7 @@ type (
 	}
 
 	kbItem struct {
+		src             toolkit.Resource
 		KnowledgeBaseID string     `json:"knowledgeBaseID"`
 		Handle          string     `json:"handle,omitempty"`
 		Title           string     `json:"title"`
@@ -144,6 +146,7 @@ func (h *projectHandler) knowledgeBaseLookup(ctx context.Context, req mcp.CallTo
 	items := make([]kbItem, 0, len(set))
 	for _, kb := range set {
 		items = append(items, kbItem{
+			src:             kb,
 			KnowledgeBaseID: idStr(kb.ID),
 			Handle:          kb.Handle,
 			Title:           kb.Title,
@@ -423,6 +426,7 @@ func kbModuleIDs(kb *sysTypes.KnowledgeBase, namespaceID uint64) []uint64 {
 
 func kbResult(ctx context.Context, p *sysTypes.Project, kb *sysTypes.KnowledgeBase) (*mcp.CallToolResult, error) {
 	d := kbDetail{
+		src:             kb,
 		KnowledgeBaseID: idStr(kb.ID),
 		ProjectID:       idStr(kb.ProjectID),
 		Handle:          kb.Handle,
@@ -466,3 +470,7 @@ func kbLinks(p *sysTypes.Project) map[string]string {
 func projectSectionURL(projectID uint64, stage, section string) string {
 	return weburl.ProjectStage(projectID, stage) + "/" + section
 }
+
+func (i kbDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i kbItem) ItemSource() toolkit.Resource { return i.src }

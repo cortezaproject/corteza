@@ -32,6 +32,7 @@ var (
 // pwaDetail is one PWA as the tools return it, keyed by the same
 // names the create and update tools take where they are flat.
 type pwaDetail struct {
+	src              toolkit.Resource
 	PwaID            string                                `json:"pwaID"`
 	ProjectID        string                                `json:"projectID"`
 	Name             string                                `json:"name"`
@@ -52,6 +53,7 @@ type pwaDetail struct {
 
 // pwaItem is a PWA in list mode.
 type pwaItem struct {
+	src      toolkit.Resource
 	PwaID    string   `json:"pwaID"`
 	Name     string   `json:"name"`
 	URL      string   `json:"startURL,omitempty"`
@@ -104,6 +106,7 @@ func (h *projectHandler) pwaLookup(ctx context.Context, req mcp.CallToolRequest)
 			return nil, toolkit.Errf("progressive web app requirements", err)
 		}
 		items = append(items, pwaItem{
+			src:      f,
 			PwaID:    idStr(f.ID),
 			Name:     f.Name,
 			URL:      f.URL,
@@ -214,6 +217,7 @@ func pwaResult(ctx context.Context, f *sysTypes.ProjectPwa) (*mcp.CallToolResult
 		return nil, toolkit.Errf("progressive web app requirements", err)
 	}
 	return toolkit.JSONResultWith(pwaDetail{
+		src:              f,
 		PwaID:            idStr(f.ID),
 		ProjectID:        idStr(f.ProjectID),
 		Name:             f.Name,
@@ -310,3 +314,7 @@ func setPwaStores(args map[string]any, dst *[]sysTypes.ProjectPwaStore) error {
 func pwaLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectPwas(projectID)}
 }
+
+func (i pwaDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i pwaItem) ItemSource() toolkit.Resource { return i.src }

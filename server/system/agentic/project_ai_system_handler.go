@@ -30,6 +30,7 @@ var aiSystemRiskClasses = []string{
 }
 
 type aiSystemDetail struct {
+	src              toolkit.Resource
 	AiSystemID       string                                  `json:"aiSystemID"`
 	ProjectID        string                                  `json:"projectID"`
 	Name             string                                  `json:"name"`
@@ -57,6 +58,7 @@ func newAiSystemDetail(a *sysTypes.ProjectAiSystem, entries sysTypes.ProjectAiSy
 		refs = append(refs, e.ResourceRef)
 	}
 	return aiSystemDetail{
+		src:              a,
 		AiSystemID:       idStr(a.ID),
 		ProjectID:        idStr(a.ProjectID),
 		Name:             a.Meta.Short,
@@ -76,6 +78,7 @@ func newAiSystemDetail(a *sysTypes.ProjectAiSystem, entries sysTypes.ProjectAiSy
 }
 
 type aiSystemItem struct {
+	src        toolkit.Resource
 	AiSystemID string `json:"aiSystemID"`
 	Name       string `json:"name"`
 	Handle     string `json:"handle,omitempty"`
@@ -125,6 +128,7 @@ func (h *projectHandler) aiSystemLookup(ctx context.Context, req mcp.CallToolReq
 	items := make([]aiSystemItem, 0, len(set))
 	for _, a := range set {
 		items = append(items, aiSystemItem{
+			src:        a,
 			AiSystemID: idStr(a.ID),
 			Name:       a.Meta.Short,
 			Handle:     a.Handle,
@@ -374,3 +378,7 @@ func syncAiSystemEntries(ctx context.Context, id uint64, want []string) error {
 func aiSystemLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectAiSystems(projectID)}
 }
+
+func (i aiSystemDetail) ItemSource() toolkit.Resource { return i.src }
+
+func (i aiSystemItem) ItemSource() toolkit.Resource { return i.src }
