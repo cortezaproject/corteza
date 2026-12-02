@@ -349,3 +349,7 @@ Vue ignores an event stamped earlier than its listener was attached, and `@vue/t
 ## Checking browser error reporting locally
 
 The webapp reports errors only when config.js carries `window.SentryDSN` (the server writes it from `SENTRY_WEBAPP_DSN`), and the dev config.js never does. To see it work, set it from the browser before the app loads (`page.addInitScript(d => { window.SentryDSN = d }, 'https://key@sentry.example.com/1')` in a `drive.mjs` suite) and catch the requests with `page.route('https://sentry.example.com/**', …)`. The first load after `@sentry/browser` enters a checkout fails with "the app never mounted": vite is preparing the package and reloads; run it again. Sentry's `BrowserSession` integration is filtered out on purpose: left in, it sends a "session" message for every page view.
+
+## A date-only test passes in any zone east of UTC
+
+`new Date('2026-09-30')` is UTC midnight, so formatting it in local time shows the 30th everywhere east of Greenwich and the 29th west of it. A test that compares the rendered day passes on a CET machine whether or not the code pins `timeZone: 'UTC'`; run it with `TZ=America/Los_Angeles npx vitest run …`, or spy on `toLocaleDateString` and assert the options it got (`CFieldDateTimeViewer.test.ts`).
