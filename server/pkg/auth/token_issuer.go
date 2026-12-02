@@ -258,9 +258,10 @@ func IdentityFromToken(token jwt.Token) *identity {
 		act, _      = token.Get("act")
 		clientID, _ = token.Get("clientID")
 
-		i = Authenticated(
-			cast.ToUint64(token.Subject()),
-			payload.ParseUint64s(cast.ToStringSlice(roles))...,
+		sub = cast.ToUint64(token.Subject())
+		i   = Authenticated(
+			sub,
+			heldRoles(sub, token.IssuedAt(), payload.ParseUint64s(cast.ToStringSlice(roles)))...,
 		)
 	)
 

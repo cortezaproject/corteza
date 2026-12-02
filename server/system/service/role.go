@@ -374,8 +374,11 @@ func setMember(ctx context.Context, s store.Storer, rr types.RoleSet, resource s
 				if err := store.DeleteRoleMember(ctx, s, m); err != nil {
 					return err
 				}
+				intAuth.RevokeRole(userOfResource(resource), r.ID)
 				continue
 			}
+
+			intAuth.RestoreRole(userOfResource(resource), r.ID)
 
 			ex, _, err := store.SearchRoleMembers(ctx, s, types.RoleMemberFilter{RoleID: r.ID, Resource: resource})
 			if err != nil {
@@ -1428,4 +1431,15 @@ func UpdateRbacRoles(ctx context.Context, log *zap.Logger, ru rbacRoleUpdater, b
 
 	ru.UpdateRoles(rr...)
 	return nil
+}
+
+// userOfResource is the user a role member resource names, or 0 for a group
+func userOfResource(resource string) uint64 {
+	const prefix = "corteza::system:user/"
+	if !strings.HasPrefix(resource, prefix) {
+		return 0
+	}
+
+	id, _ := strconv.ParseUint(resource[len(prefix):], 10, 64)
+	return id
 }

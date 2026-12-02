@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/id"
@@ -13,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/lestrrat-go/jwx/jwt"
 	"github.com/steinfletcher/apitest"
 	jsonpath "github.com/steinfletcher/apitest-jsonpath"
 )
@@ -185,4 +187,40 @@ func TestGroupMove_groupRolesBeyondCaller(t *testing.T) {
 		Status(http.StatusOK).
 		Assert(jsonpath.Contains(`$.error.message`, "refused:")).
 		End()
+}
+
+// Taking someone out of a role stops the role on the tokens they already
+// hold, from the next request on
+func TestRoleMemberRemove_revokesTheRoleOnIssuedTokens(t *testing.T) {
+	h := newHelper(t)
+	r := h.repoMakeRole(h.randEmail())
+	helpers.UpdateRBAC(h.roleID, r.ID)
+	helpers.AllowMe(h, types.UserRbacResource(0), "read")
+	helpers.AllowMe(h, types.RoleRbacResource(0), "read", "members.manage")
+
+	u := h.createUserWithEmail(h.randEmail())
+	h.createRoleMember(u.ID, r.ID)
+
+	tkn := jwt.New()
+	h.noError(tkn.Set(jwt.SubjectKey, fmt.Sprint(u.ID)))
+	h.noError(tkn.Set(jwt.IssuedAtKey, time.Now().Add(-time.Minute).Unix()))
+	h.noError(tkn.Set("roles", []string{fmt.Sprint(r.ID)}))
+	h.a.Contains(auth.IdentityFromToken(tkn).Roles(), r.ID)
+
+	member := func(method string) {
+		h.apiInit().
+			Method(method).
+			URL(fmt.Sprintf("/roles/%d/member/%d", r.ID, u.ID)).
+			Header("Accept", "application/json").
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			End()
+	}
+
+	member(http.MethodDelete)
+	h.a.NotContains(auth.IdentityFromToken(tkn).Roles(), r.ID)
+
+	member(http.MethodPost)
+	h.a.Contains(auth.IdentityFromToken(tkn).Roles(), r.ID, "holding it again restores it")
 }
