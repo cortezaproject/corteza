@@ -136,9 +136,9 @@ export function applyRunEvent(run: ChatRun, event: string, data: any) {
       }
       const status: ChatStepStatus = data?.waiting ? 'waiting' : data?.error ? 'failed' : 'done'
       const view = status === 'done' ? viewOf(data?.view, data?.result) : undefined
-      const open = [...run.steps]
-        .reverse()
-        .find(s => s.tool === data?.tool && s.status === 'running')
+      // Calls end in the order they were made: the first of its tool still
+      // running is the one this is about.
+      const open = run.steps.find(s => s.tool === data?.tool && s.status === 'running')
       if (open) {
         open.status = status
         if (view) open.view = view
@@ -156,18 +156,34 @@ export function applyRunEvent(run: ChatRun, event: string, data: any) {
 
 // toChatMessages turns a stored conversation into the chat's messages: each
 // question, and each reply with the tool calls made since the question folded
-// into its activity. Context, tool and empty messages are not shown.
+// into its activity. Context, tool and empty messages are not shown. Calls
+// whose views were drawn but that no text followed, a turn answered by its
+// views alone or cut short, are a reply of their own.
 export function toChatMessages(stored: any[]): ChatMessage[] {
   const out: ChatMessage[] = []
   let asked: string | undefined
   let steps: ChatStep[] = []
   let thinking = ''
   let trail: ChatTrailEntry[] = []
+  let last: string | undefined
+
+  const flushViews = () => {
+    const views = viewsOf(steps)
+    if (!views.length) return
+    const msg: ChatMessage = { role: 'agent', content: '', thinking, createdAt: last, views }
+    if (trail.length) msg.trail = trail
+    const durationMs =
+      asked && last ? new Date(last).getTime() - new Date(asked).getTime() : undefined
+    msg.activity = { steps, durationMs }
+    out.push(msg)
+  }
 
   for (const m of stored || []) {
     const role = m.role === 'assistant' ? 'agent' : m.role
+    if (m.createdAt && role !== 'user' && role !== 'notice') last = m.createdAt
     if (role === 'user') {
       if (!m.content) continue
+      flushViews()
       out.push({ role, content: m.content, createdAt: m.createdAt })
       asked = m.createdAt
       steps = []
@@ -176,6 +192,7 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
       continue
     }
     if (role === 'notice') {
+      flushViews()
       out.push(noticeMessage(m.code, m.detail, m.content, m.createdAt))
       steps = []
       thinking = ''
@@ -226,6 +243,7 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
     trail = []
     asked = undefined
   }
+  flushViews()
 
   return out
 }

@@ -17,8 +17,9 @@ export type ChatToolView = {
 }
 
 // The result a chat view draws from what the model read. The text may open
-// with a bracketed note line ("[PARTIAL DATA: …]") the runtime added; the JSON
-// object after it is the result. Anything that is not an object draws nothing.
+// with bracketed note lines ("[PARTIAL DATA: …]") the runtime added, and a
+// skill may follow the result; the JSON object between them is the result.
+// Anything that is not an object draws nothing.
 export function resultOf(view: ChatToolView): ToolResultLike | undefined {
   let text = (view.result || '').trim()
   while (text.startsWith('[')) {
@@ -26,7 +27,8 @@ export function resultOf(view: ChatToolView): ToolResultLike | undefined {
     if (end < 0 || !text.slice(0, end).trimEnd().endsWith(']')) break
     text = text.slice(end + 1).trim()
   }
-  if (!text.startsWith('{')) return undefined
+  text = leadingObject(text)
+  if (!text) return undefined
 
   try {
     const data = JSON.parse(text)
@@ -37,4 +39,22 @@ export function resultOf(view: ChatToolView): ToolResultLike | undefined {
   } catch {
     return undefined
   }
+}
+
+// leadingObject is the JSON object text starts with, without what follows
+// it; '' when text does not start with one that closes.
+function leadingObject(text: string): string {
+  if (!text.startsWith('{')) return ''
+  let depth = 0
+  let inString = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (inString) {
+      if (c === '\\') i++
+      else if (c === '"') inString = false
+    } else if (c === '"') inString = true
+    else if (c === '{') depth++
+    else if (c === '}' && --depth === 0) return text.slice(0, i + 1)
+  }
+  return ''
 }

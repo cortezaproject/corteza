@@ -79,9 +79,11 @@ export function useAgentTurn(opts: AgentTurnOptions) {
 
   // A run that stopped to ask usually has nothing to say yet, and the fallback
   // would print the whole response object as the agent's answer. Only fall back
-  // when the run actually finished.
+  // when the run actually finished. A finished run whose output is empty
+  // answered with its views alone.
   function replyOf(res: any): string {
     if (isPaused(res)) return res?.output || ''
+    if (res && typeof res === 'object' && typeof res.output === 'string') return res.output
 
     return (
       res?.output || (typeof res === 'string' ? res : res?.response?.text || JSON.stringify(res))

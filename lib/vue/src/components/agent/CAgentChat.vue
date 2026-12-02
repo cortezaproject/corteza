@@ -423,7 +423,7 @@ const conversations = computed(() => {
 const filteredMessages = computed(() => {
   if (!activeConversation.value) return []
   return (activeConversation.value as any).messages.filter(
-    (m: any) => m.role === 'notice' || m.content || m.thinking,
+    (m: any) => m.role === 'notice' || m.content || m.thinking || m.views?.length,
   )
 })
 

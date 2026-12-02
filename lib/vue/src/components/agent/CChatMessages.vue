@@ -466,7 +466,8 @@ const visibleMessages = computed(() =>
   props.messages.filter(
     m =>
       m.role === 'notice' ||
-      (['user', 'agent', 'assistant'].includes(m.role) && (m.content || m.thinking)),
+      (['user', 'agent', 'assistant'].includes(m.role) &&
+        (m.content || m.thinking || (!props.hideViews && m.views?.length))),
   ),
 )
 

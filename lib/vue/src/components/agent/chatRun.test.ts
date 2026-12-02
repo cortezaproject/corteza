@@ -244,6 +244,74 @@ describe('views', () => {
     expect(msgs[1].activity?.steps.map(s => s.status)).toEqual(['done', 'failed'])
   })
 
+  // TL;DR: a turn answered by its views alone has no closing text; its views
+  // are a reply of their own rather than lost.
+  it('keeps the views of a turn that ended without text', () => {
+    const msgs = toChatMessages([
+      { role: 'user', content: 'chart it', createdAt: '2026-12-01T10:00:00Z' },
+      { role: 'assistant', content: '', toolCalls: [{ name: 'system_view_show', callID: 'a' }] },
+      {
+        role: 'tool',
+        createdAt: '2026-12-01T10:00:04Z',
+        toolResults: [{ callID: 'a', data: '{"shown":"chart"}', view: lookupView }],
+      },
+      { role: 'user', content: 'thanks', createdAt: '2026-12-01T10:01:00Z' },
+      { role: 'assistant', content: 'Glad to help.' },
+    ])
+
+    expect(msgs.map(m => m.role)).toEqual(['user', 'agent', 'user', 'agent'])
+    expect(msgs[1].content).toBe('')
+    expect(msgs[1].views).toEqual([{ ...lookupView, result: '{"shown":"chart"}' }])
+    expect(msgs[1].activity?.durationMs).toBe(4000)
+    expect(msgs[3].views).toBeUndefined()
+  })
+
+  // TL;DR: a run cut short keeps what it drew, ahead of the notice that says
+  // why it stopped; so does the last turn of a conversation.
+  it('keeps the views of a run cut short, and of the last turn', () => {
+    const cut = toChatMessages([
+      { role: 'user', content: 'deals?' },
+      {
+        role: 'assistant',
+        content: '',
+        toolCalls: [{ name: 'compose_record_lookup', callID: 'a' }],
+      },
+      { role: 'tool', toolResults: [{ callID: 'a', data: '{"records":[1]}', view: lookupView }] },
+      { role: 'notice', code: 'stopped' },
+    ])
+    expect(cut.map(m => m.role)).toEqual(['user', 'agent', 'notice'])
+    expect(cut[1].views).toHaveLength(1)
+
+    const last = toChatMessages([
+      { role: 'user', content: 'deals?' },
+      {
+        role: 'assistant',
+        content: '',
+        toolCalls: [{ name: 'compose_record_lookup', callID: 'a' }],
+      },
+      { role: 'tool', toolResults: [{ callID: 'a', data: '{"records":[1]}', view: lookupView }] },
+    ])
+    expect(last.map(m => m.role)).toEqual(['user', 'agent'])
+    expect(last[1].views).toHaveLength(1)
+  })
+
+  // TL;DR: calls of one tool end in the order they were made, so each result
+  // lands on its own call while the run goes.
+  it('gives each of two calls of one tool its own result', () => {
+    const run = newRun(0)
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'compose_record_lookup' })
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'compose_record_lookup' })
+    for (const result of ['{"records":[1]}', '{"records":[2]}'])
+      applyRunEvent(run, 'tool', {
+        phase: 'end',
+        tool: 'compose_record_lookup',
+        view: lookupView,
+        result,
+      })
+
+    expect(run.steps.map(s => s.view?.result)).toEqual(['{"records":[1]}', '{"records":[2]}'])
+  })
+
   it('gives a reply without drawn results no views', () => {
     const msgs = toChatMessages([
       { role: 'user', content: 'hi' },

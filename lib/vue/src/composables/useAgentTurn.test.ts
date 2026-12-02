@@ -51,6 +51,18 @@ describe('useAgentTurn', () => {
     expect(turn.pending.value).toBeNull()
   })
 
+  // A run answered by its views alone has no text; the response object is
+  // not its reply.
+  it('says nothing for a finished run with an empty output', async () => {
+    const { turn, replies } = setup(
+      vi.fn().mockResolvedValue({ conversationID: '9', output: '', status: 'complete' }),
+    )
+
+    await turn.send('chart it')
+
+    expect(replies).toEqual([])
+  })
+
   // A pending approval left standing after the run resumes would ask twice.
   it('clears the question once the run carries on', async () => {
     const exec = vi

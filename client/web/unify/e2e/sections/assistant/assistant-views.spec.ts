@@ -116,16 +116,60 @@ const conversation = (agentID: string) => ({
   ],
 })
 
+// A conversation as it is stored after two turns answered by their views: the
+// first lookup carries the skill it needed after its result, and neither turn
+// wrote any text.
+const viewsOnly = (agentID: string) => ({
+  aiConversationID: CONV,
+  agentID,
+  title: 'Open deals',
+  createdAt: '2026-12-01T10:00:00Z',
+  updatedAt: '2026-12-01T10:01:10Z',
+  messages: [
+    { role: 'user', content: 'Show my open deals', createdAt: '2026-12-01T10:00:00Z' },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: [{ callID: 'a', name: 'compose_record_lookup', data: '{}' }],
+    },
+    {
+      role: 'tool',
+      createdAt: '2026-12-01T10:00:05Z',
+      toolResults: [
+        {
+          callID: 'a',
+          data:
+            '[SHOWN: the person sees this result drawn in the chat above your answer.]\n' +
+            JSON.stringify(calls[0].data) +
+            '\n\n## SKILL: record_handling\n\n# Records\n\nA record is a single data entry.',
+          view: calls[0].view,
+        },
+      ],
+    },
+    { role: 'user', content: 'Now as figures', createdAt: '2026-12-01T10:01:00Z' },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: [{ callID: 'b', name: 'system_view_show', data: '{}' }],
+    },
+    {
+      role: 'tool',
+      createdAt: '2026-12-01T10:01:10Z',
+      toolResults: [{ callID: 'b', data: JSON.stringify(calls[4].data), view: calls[4].view }],
+    },
+  ],
+})
+
 // The person's conversations: this one only, for whichever agent is asked
 // about; and the link in it named for the reader.
-const serveConversation = async (page: Page) => {
+const serveConversation = async (page: Page, conv = conversation) => {
   await page.route(/\/api\/system\/ai-conversations\/(\?.*)?$/, route => {
     if (route.request().method() !== 'GET') return route.continue()
     const agentID = new URL(route.request().url()).searchParams.get('agentID') || '0'
-    return route.fulfill({ json: { response: { set: [conversation(agentID)], filter: {} } } })
+    return route.fulfill({ json: { response: { set: [conv(agentID)], filter: {} } } })
   })
   await page.route(new RegExp(`/api/system/ai-conversations/${CONV}(\\?.*)?$`), route =>
-    route.fulfill({ json: { response: conversation('0') } }),
+    route.fulfill({ json: { response: conv('0') } }),
   )
   await page.route(/\/api\/system\/ai-conversations\/links(\?.*)?$/, route =>
     route.fulfill({
@@ -198,4 +242,18 @@ test('an agent set not to show views answers in text only', async ({ page }) => 
 
   await expect(reply(page)).toContainText('is the largest', { timeout: 20000 })
   await expect(page.locator('[data-test-id="chat-views"]')).toHaveCount(0)
+})
+
+test('turns answered by their views alone keep them, a skill after the result included', async ({
+  page,
+}) => {
+  await serveConversation(page, viewsOnly)
+  await page.goto('/assistant')
+
+  const replies = page.locator('[data-test-id="assistant"] .chat-reply')
+  await expect(replies).toHaveCount(2, { timeout: 20000 })
+  await expect(replies.nth(0).locator('[data-test-id="chat-view-table"]')).toContainText(
+    'Clinic rollout',
+  )
+  await expect(replies.nth(1).locator('[data-test-id="metric-tile"]')).toContainText('€190k')
 })

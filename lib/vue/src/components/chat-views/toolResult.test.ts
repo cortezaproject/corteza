@@ -20,6 +20,17 @@ describe('resultOf', () => {
     expect(r?._meta).toBeUndefined()
   })
 
+  // TL;DR: the first result to need a skill carries it after the JSON, in
+  // the stored conversation; the view still draws the result.
+  it('reads the result in front of a skill the runtime appended', () => {
+    const r = resultOf({
+      resource: 'ui://x',
+      result:
+        '[SHOWN: the person sees this]\n{"records":[{"name":"a } \\" {"}]}\n\n## SKILL: record_handling\n\n{ not json',
+    })
+    expect(r?.structuredContent).toEqual({ records: [{ name: 'a } " {' }] })
+  })
+
   it('draws nothing from text that is not one JSON object', () => {
     expect(resultOf({ resource: 'ui://x', result: '[1,2]' })).toBeUndefined()
     expect(resultOf({ resource: 'ui://x', result: 'Error: boom' })).toBeUndefined()
