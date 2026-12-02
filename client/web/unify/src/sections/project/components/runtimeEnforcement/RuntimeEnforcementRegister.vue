@@ -267,8 +267,8 @@
       :tint="ownOver(draft, ENFORCEMENT).hue"
       :back-label="$t(`${T}.back`)"
       :delete-label="$t(`${T}.delete`)"
-      :deletable="!!draft.id"
-      :editable="editable"
+      :deletable="!!draft.id && itemDeletable"
+      :editable="itemEditable"
       savable
       :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
@@ -284,7 +284,7 @@
           {{ $t(`${T}.statuses.${draft.status}`) }}
         </StatusPill>
       </template>
-      <template v-if="editable && draft.id" #actions>
+      <template v-if="itemEditable && draft.id" #actions>
         <Button
           :label="$t(`${T}.duplicate`)"
           icon="pi pi-copy"
@@ -298,6 +298,18 @@
       </template>
     </PanelHeader>
 
+    <ReadOnlyNotice
+      v-if="editable && draft.id && !itemEditable"
+      class="mt-3"
+      data-test-id="item-read-only"
+    >
+      {{
+        $t(
+          `project.console.panel.readOnlyItem.runtimeEnforcement${itemDeletable ? '' : 'NoDelete'}`,
+        )
+      }}
+    </ReadOnlyNotice>
+
     <PanelBody aside-first class="flex flex-col gap-4">
       <template #aside>
         <CPanel data-test-id="rte-settings">
@@ -306,7 +318,7 @@
               id="rte-title"
               v-model="draft.title"
               :placeholder="$t(`${T}.fields.titlePlaceholder`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="rte-title"
             />
             <template #description>{{ $t(`${T}.fields.titleHint`) }}</template>
@@ -314,7 +326,7 @@
           <ItemTileInput
             :icon="draft.icon"
             :color="draft.color"
-            :disabled="!editable"
+            :disabled="!itemEditable"
             test-id="rte"
             @update:icon="draft.icon = $event || ''"
             @update:color="draft.color = $event || ''"
@@ -328,7 +340,7 @@
               option-label="label"
               option-value="value"
               :pt="WRAP"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="rte-system"
               @update:model-value="pickSystem(unNone($event))"
             />
@@ -342,7 +354,7 @@
               option-label="label"
               option-value="value"
               :pt="WRAP"
-              :disabled="!editable || !draft.aiSystemID || !targets.length"
+              :disabled="!itemEditable || !draft.aiSystemID || !targets.length"
               data-test-id="rte-target"
               @update:model-value="draft.resourceRef = unNone($event)"
             />
@@ -366,7 +378,7 @@
               option-label="label"
               option-value="value"
               :pt="WRAP"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="rte-scenario"
               @update:model-value="draft.riskScenarioID = unNone($event)"
             />
@@ -378,7 +390,7 @@
               option-value="key"
               v-model="draft.matching"
               :options="matchingOptions"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               fluid
               test-id="rte-matching"
             />
@@ -390,7 +402,7 @@
               option-value="key"
               v-model="draft.status"
               :options="statusOptions"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               fluid
               test-id="rte-state"
             />
@@ -413,7 +425,7 @@
               rows="3"
               auto-resize
               :placeholder="$t(`${T}.fields.notesPlaceholder`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="rte-notes"
             />
           </CFormGroup>
@@ -424,7 +436,7 @@
               v-model="draft.ownerID"
               input-id="rte-owner"
               :users="members.map(m => m.id)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="rte-owner"
             />
           </CFormGroup>
@@ -448,7 +460,7 @@
           :model-value="draft.stage"
           :options="stageOptions"
           :label="$t(`${T}.checks.stage`)"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           cards
           layout="grid"
           :columns="2"
@@ -459,7 +471,7 @@
           :model-value="draft.kind"
           :options="kindOptions"
           :label="$t(`${T}.checks.kind`)"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           cards
           layout="grid"
           :columns="2"
@@ -480,7 +492,7 @@
             type="button"
             role="radio"
             :aria-checked="draft.action === a"
-            :disabled="!editable"
+            :disabled="!itemEditable"
             class="w-full rounded-lg border px-3.5 py-3 text-start transition-colors disabled:cursor-default"
             :class="
               draft.action === a
@@ -517,7 +529,7 @@
           rows="3"
           auto-resize
           :placeholder="fallbackNotice"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           :aria-label="$t(`${T}.message.title`)"
           data-test-id="rte-message-text"
         />
@@ -529,7 +541,7 @@
             option-value="key"
             :model-value="draft.revealTerm ? 'on' : 'off'"
             :options="revealOptions"
-            :disabled="!editable"
+            :disabled="!itemEditable"
             test-id="rte-reveal"
             @update:model-value="draft.revealTerm = $event === 'on'"
           />
@@ -569,7 +581,7 @@
         :description="$t(`${T}.blacklist.hint`)"
         data-test-id="rte-blacklist"
       >
-        <template v-if="editable" #actions>
+        <template v-if="itemEditable" #actions>
           <Button
             :label="$t(`${T}.blacklist.attach`)"
             icon="pi pi-paperclip"
@@ -603,7 +615,7 @@
             {{ draft.fileName }}
           </span>
           <Button
-            v-if="editable"
+            v-if="itemEditable"
             v-tooltip.top="$t(`${T}.blacklist.detach`)"
             icon="pi pi-times"
             size="small"
@@ -621,7 +633,7 @@
           auto-resize
           class="font-mono text-sm"
           :placeholder="$t(`${T}.blacklist.placeholder`)"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           :aria-label="$t(`${T}.blacklist.title`)"
           data-test-id="rte-terms"
           @update:model-value="typeTerms"
@@ -648,7 +660,7 @@
           >
             {{ term }}
             <button
-              v-if="editable"
+              v-if="itemEditable"
               type="button"
               class="grid place-items-center w-4 h-4 rounded hover:bg-[var(--p-content-background)]"
               :aria-label="$t(`${T}.blacklist.remove`, { term })"
@@ -673,7 +685,7 @@
           auto-resize
           class="font-mono text-sm"
           :placeholder="$t(`${T}.patterns.placeholder`)"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           :aria-label="$t(`${T}.patterns.title`)"
           data-test-id="rte-pattern-text"
           @update:model-value="draft.patterns = parsePatterns($event)"
@@ -749,7 +761,7 @@
         <CInputChoices
           v-model="draft.detectors"
           :options="detectorOptions"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           multiple
           layout="grid"
           :columns="2"
@@ -778,7 +790,7 @@
             option-label="label"
             option-value="value"
             :pt="WRAP"
-            :disabled="!editable || providerOptions.length <= 1"
+            :disabled="!itemEditable || providerOptions.length <= 1"
             data-test-id="rte-classifier-provider"
             @update:model-value="draft.classifierProviderID = unNone($event)"
           />
@@ -798,7 +810,7 @@
           :options="categoryOptions"
           :label="$t(`${T}.classifier.categories`)"
           :description="$t(`${T}.classifier.categoriesHint`)"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           multiple
           layout="grid"
           :columns="2"
@@ -918,6 +930,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import { relativeTime } from '../../utils/time'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -943,6 +956,11 @@ const props = defineProps({
 
 const mayEdit = useAreaCapability(() => props.project, 'govern.runtimeEnforcement', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+
+// The open item changes, and goes, only as far as the server lets the person:
+// its own canUpdate and canDelete; a new one is the register's to create.
+const itemEditable = computed(() => editable.value && (!original.value || original.value.canUpdate))
+const itemDeletable = computed(() => editable.value && !!original.value?.canDelete)
 const mayEditRules = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
 const mayWriteRules = computed(() => props.editable && mayEditRules.value)
 
@@ -1230,7 +1248,7 @@ usePresence(() => (draft.value?.id ? [`${RESOURCE_TYPE}/${draft.value.id}`] : []
 
 const saving = usePanelSave({
   draft,
-  editable,
+  editable: itemEditable,
   snapshot: enforcementSnapshot,
   write: (d, opts) => records.save(d, opts),
   meta: ['id', 'fires', 'createdAt', 'updatedAt'],
@@ -1458,7 +1476,7 @@ const remove = () =>
   })
 
 // An enforcement's ⋮: Duplicate on an editable version, then Permissions and
-// Delete.
+// Delete for whoever may delete it.
 const itemMenu = useItemMenu()
 const nameOf = e => e.title || t(`${T}.untitled`)
 const menuLabel = e => itemMenu.label(nameOf(e))
@@ -1476,7 +1494,7 @@ const menuOf = e => [
   ...itemMenu.tail({
     resource: `${RESOURCE_TYPE}/${e.id}`,
     name: nameOf(e),
-    onDelete: editable.value ? () => removeOf(e) : null,
+    onDelete: editable.value && e.canDelete ? () => removeOf(e) : null,
   }),
 ]
 </script>

@@ -147,8 +147,8 @@
       :tint="policyTile(draft).hue"
       :back-label="$t('project.console.policies.back')"
       :delete-label="$t('project.console.policies.delete')"
-      :deletable="!!draft.id"
-      :editable="editable"
+      :deletable="!!draft.id && itemDeletable"
+      :editable="itemEditable"
       savable
       :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
@@ -214,6 +214,14 @@
       </template>
     </PanelHeader>
 
+    <ReadOnlyNotice
+      v-if="editable && draft.id && !itemEditable"
+      class="mt-3"
+      data-test-id="item-read-only"
+    >
+      {{ $t(`project.console.panel.readOnlyItem.policy${itemDeletable ? '' : 'NoDelete'}`) }}
+    </ReadOnlyNotice>
+
     <PanelBody>
       <div class="flex flex-col gap-4">
         <CPanel>
@@ -226,14 +234,14 @@
                 id="policy-title"
                 v-model="draft.title"
                 :placeholder="$t('project.console.policies.titlePlaceholder')"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="policy-title"
               />
             </CFormGroup>
             <ItemTileInput
               :icon="draft.icon"
               :color="draft.color"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               test-id="policy"
               @update:icon="draft.icon = $event || ''"
               @update:color="draft.color = $event || ''"
@@ -248,7 +256,7 @@
                 :options="categoryChoices"
                 option-label="label"
                 option-value="value"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="policy-category-select"
               />
             </CFormGroup>
@@ -261,7 +269,7 @@
                 v-model="draft.ownerID"
                 input-id="policy-owner"
                 :users="members.map(m => m.id)"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="policy-owner"
               />
             </CFormGroup>
@@ -291,7 +299,7 @@
               auto-resize
               class="text-sm leading-relaxed"
               :placeholder="$t('project.console.policies.bodyPlaceholder')"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="policy-body"
             />
           </template>
@@ -373,6 +381,7 @@ import {
 } from '../../config/policies'
 import { toVersion, useConsoleStore } from '../../stores/console'
 import { formatDate, relativeTime } from '../../utils/time'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -396,6 +405,11 @@ const props = defineProps({
 // Writable on a draft by a role whose matrix allows edit here.
 const mayEdit = useAreaCapability(() => props.project, 'context.policies', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+
+// The open item changes, and goes, only as far as the server lets the person:
+// its own canUpdate and canDelete; a new one is the register's to create.
+const itemEditable = computed(() => editable.value && (!original.value || original.value.canUpdate))
+const itemDeletable = computed(() => editable.value && !!original.value?.canDelete)
 
 const {
   CCard,
@@ -537,7 +551,7 @@ usePresence(() => (draft.value?.id ? [`corteza::system:project-policy/${draft.va
 
 const saving = usePanelSave({
   draft,
-  editable: editable,
+  editable: itemEditable,
   snapshot: policySnapshot,
   write: (p, opts) =>
     records.save(

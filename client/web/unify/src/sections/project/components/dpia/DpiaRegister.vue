@@ -178,8 +178,8 @@
       :tint="ownOver(draft, DPIA).hue"
       :back-label="$t('project.console.dpia.back')"
       :delete-label="$t('project.console.dpia.delete')"
-      :deletable="!!draft.id"
-      :editable="editable"
+      :deletable="!!draft.id && itemDeletable"
+      :editable="itemEditable"
       savable
       :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
@@ -195,6 +195,14 @@
       </template>
     </PanelHeader>
 
+    <ReadOnlyNotice
+      v-if="editable && draft.id && !itemEditable"
+      class="mt-3"
+      data-test-id="item-read-only"
+    >
+      {{ $t(`project.console.panel.readOnlyItem.dpia${itemDeletable ? '' : 'NoDelete'}`) }}
+    </ReadOnlyNotice>
+
     <PanelBody v-if="tab === 'components'" role="tabpanel" aside-first>
       <template #aside>
         <div class="flex flex-col gap-4 min-w-0">
@@ -204,14 +212,14 @@
                 id="dpia-name"
                 v-model="draft.name"
                 :placeholder="$t('project.console.dpia.fields.namePlaceholder')"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="dpia-name"
               />
             </CFormGroup>
             <ItemTileInput
               :icon="draft.icon"
               :color="draft.color"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               test-id="dpia"
               @update:icon="draft.icon = $event || ''"
               @update:color="draft.color = $event || ''"
@@ -223,7 +231,7 @@
                 rows="4"
                 auto-resize
                 :placeholder="$t('project.console.dpia.fields.purposePlaceholder')"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="dpia-purpose"
               />
             </CFormGroup>
@@ -235,7 +243,7 @@
                 id="dpia-subjects"
                 v-model="draft.subjects"
                 :placeholder="$t('project.console.dpia.fields.subjectsPlaceholder')"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="dpia-subjects"
               />
             </CFormGroup>
@@ -246,7 +254,7 @@
                 :options="basisOptions"
                 option-label="label"
                 option-value="value"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="dpia-basis"
               />
             </CFormGroup>
@@ -274,7 +282,7 @@
         v-model="draft.resources"
         :nodes="nodes"
         :edges="edges"
-        :editable="editable"
+        :editable="itemEditable"
         :project="project"
         copy="project.console.dpia.picker"
         test-id="dpia-picker"
@@ -286,7 +294,7 @@
       v-model="draft.classification"
       role="tabpanel"
       :has-agent="agents > 0"
-      :editable="editable"
+      :editable="itemEditable"
     />
   </div>
 
@@ -327,6 +335,7 @@ import { useItemMenu } from '../../composables/useItemMenu'
 import { useRecords } from '../../composables/useRecords'
 import { relativeTime } from '../../utils/time'
 import ComponentPicker from '../aiSystems/ComponentPicker.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -357,6 +366,11 @@ const props = defineProps({
 // Writable on a draft by a role whose matrix allows edit here.
 const mayEdit = useAreaCapability(() => props.project, 'govern.dpia', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+
+// The open item changes, and goes, only as far as the server lets the person:
+// its own canUpdate and canDelete; a new one is the register's to create.
+const itemEditable = computed(() => editable.value && (!original.value || original.value.canUpdate))
+const itemDeletable = computed(() => editable.value && !!original.value?.canDelete)
 
 const {
   CCard,
@@ -483,7 +497,7 @@ usePresence(() => (draft.value?.id ? [`corteza::system:project-dpia/${draft.valu
 
 const saving = usePanelSave({
   draft,
-  editable,
+  editable: itemEditable,
   snapshot: dpiaSnapshot,
   write: (d, opts) => records.save(d, opts),
   meta: ['id', 'result', 'createdAt', 'updatedAt'],

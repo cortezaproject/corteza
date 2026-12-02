@@ -943,6 +943,23 @@ console:
     notFoundTitle: Not found
     notFound: This record does not exist, or it has been deleted.
     noOwner: No owner
+    readOnlyItem:
+      policy: Your access lets you read and delete this policy, but not change it.
+      policyNoDelete: Your access lets you read this policy, but not change or delete it.
+      sensitiveData: Your access lets you read and delete this sensitive data entry, but not change it.
+      sensitiveDataNoDelete: Your access lets you read this sensitive data entry, but not change or delete it.
+      dpia: Your access lets you read and delete this DPIA, but not change it.
+      dpiaNoDelete: Your access lets you read this DPIA, but not change or delete it.
+      aiSystem: Your access lets you read and delete this AI system, but not change it.
+      aiSystemNoDelete: Your access lets you read this AI system, but not change or delete it.
+      riskScenario: Your access lets you read and delete this risk scenario, but not change it.
+      riskScenarioNoDelete: Your access lets you read this risk scenario, but not change or delete it.
+      runtimeEnforcement: Your access lets you read and delete this runtime enforcement, but not change it.
+      runtimeEnforcementNoDelete: Your access lets you read this runtime enforcement, but not change or delete it.
+      knowledgeEntry: Your access lets you read and delete this knowledge register entry, but not change it.
+      knowledgeEntryNoDelete: Your access lets you read this knowledge register entry, but not change or delete it.
+      monitoringRule: Your access lets you read and delete this monitoring rule, but not change it.
+      monitoringRuleNoDelete: Your access lets you read this monitoring rule, but not change or delete it.
   register:
     all: All
     allStatuses: All statuses

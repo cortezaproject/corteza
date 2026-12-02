@@ -196,8 +196,8 @@
       :tint="ownOver(draft, KB).hue"
       :back-label="$t(`${T}.back`)"
       :delete-label="$t(`${T}.delete`)"
-      :editable="editable"
-      :deletable="!!draft.id"
+      :editable="itemEditable"
+      :deletable="!!draft.id && itemDeletable"
       savable
       :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
@@ -215,6 +215,16 @@
       </template>
     </PanelHeader>
 
+    <ReadOnlyNotice
+      v-if="editable && draft.id && !itemEditable"
+      class="mt-3"
+      data-test-id="item-read-only"
+    >
+      {{
+        $t(`project.console.panel.readOnlyItem.knowledgeEntry${itemDeletable ? '' : 'NoDelete'}`)
+      }}
+    </ReadOnlyNotice>
+
     <PanelBody class="flex flex-col gap-4">
       <CPanel
         :title="$t(`${T}.cards.entry.title`)"
@@ -227,14 +237,14 @@
               id="kr-name"
               v-model="draft.name"
               :placeholder="$t(`${T}.placeholders.name`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-name"
             />
           </CFormGroup>
           <ItemTileInput
             :icon="draft.icon"
             :color="draft.color"
-            :disabled="!editable"
+            :disabled="!itemEditable"
             test-id="kr"
             class="md:col-span-2 xl:col-span-3"
             @update:icon="draft.icon = $event || ''"
@@ -247,7 +257,7 @@
               :options="choices('statuses', KR_STATUSES, draft.status)"
               option-label="label"
               option-value="value"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-status-select"
             />
           </CFormGroup>
@@ -264,7 +274,7 @@
               option-value="value"
               show-clear
               :placeholder="$t(`${T}.placeholders.knowledgeBase`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-knowledge-base"
               @update:model-value="bindKnowledgeBase"
             />
@@ -284,7 +294,7 @@
               option-look="chip"
               :hide-search="false"
               :placeholder="$t(`${T}.placeholders.modules`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-modules"
             />
           </CFormGroup>
@@ -302,7 +312,7 @@
               id="kr-doc-types"
               v-model="draft.docTypes"
               :placeholder="$t(`${T}.placeholders.docTypes`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-doc-types"
             />
           </CFormGroup>
@@ -315,7 +325,7 @@
               id="kr-provenance"
               v-model="draft.provenance"
               :placeholder="$t(`${T}.placeholders.provenance`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-provenance"
             />
           </CFormGroup>
@@ -326,7 +336,7 @@
               :options="choices('uses', KR_USES, draft.intendedUse)"
               option-label="label"
               option-value="value"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-use-select"
             />
           </CFormGroup>
@@ -336,7 +346,7 @@
             input-id="kr-third-party"
             :label="$t(`${T}.fields.thirdParty`)"
             :options="thirdPartyAnswers"
-            :disabled="!editable"
+            :disabled="!itemEditable"
           />
           <CFormGroup
             v-if="draft.thirdParty === 'yes'"
@@ -350,7 +360,7 @@
               option-label="label"
               option-value="value"
               :placeholder="$t(`${T}.placeholders.thirdPartyCategory`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-category"
             />
           </CFormGroup>
@@ -367,7 +377,7 @@
             <CInputDateTime
               v-model="draft.createdOn"
               show-time
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-created-on"
             />
           </CFormGroup>
@@ -375,7 +385,7 @@
             <CInputDateTime
               v-model="draft.updatedOn"
               show-time
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-updated-on"
             />
           </CFormGroup>
@@ -391,10 +401,10 @@
                   v-model="draft.importDates[i]"
                   show-time
                   class="flex-1 min-w-0"
-                  :disabled="!editable"
+                  :disabled="!itemEditable"
                 />
                 <Button
-                  v-if="editable"
+                  v-if="itemEditable"
                   v-tooltip.bottom="$t(`${T}.removeImport`)"
                   icon="pi pi-times"
                   size="small"
@@ -406,7 +416,7 @@
                 />
               </div>
               <button
-                v-if="editable"
+                v-if="itemEditable"
                 type="button"
                 class="flex items-center gap-2 h-9 px-3 rounded-lg border border-dashed border-surface text-sm font-semibold text-muted-color hover:text-color hover:bg-emphasis transition-colors"
                 data-test-id="kr-add-import"
@@ -435,7 +445,7 @@
               editable
               show-clear
               :placeholder="$t(`${T}.placeholders.country`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-country"
             />
           </CFormGroup>
@@ -444,7 +454,7 @@
               id="kr-unit"
               v-model="draft.businessUnit"
               :placeholder="$t(`${T}.placeholders.businessUnit`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-unit"
             />
           </CFormGroup>
@@ -454,7 +464,7 @@
               v-model="draft.ownerID"
               input-id="kr-owner"
               :users="members.map(m => m.id)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-owner"
             />
           </CFormGroup>
@@ -463,7 +473,7 @@
               id="kr-legal"
               v-model="draft.legalDomain"
               :placeholder="$t(`${T}.placeholders.legalDomain`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-legal"
             />
           </CFormGroup>
@@ -474,7 +484,7 @@
               input-id="kr-languages"
               :options="languageOptions"
               :placeholder="$t(`${T}.placeholders.languages`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="kr-languages"
             />
           </CFormGroup>
@@ -529,7 +539,7 @@
             rows="2"
             auto-resize
             :placeholder="$t(`${T}.placeholders.notes`)"
-            :disabled="!editable"
+            :disabled="!itemEditable"
             data-test-id="kr-notes"
           />
         </CFormGroup>
@@ -549,7 +559,7 @@
             <StatusPill :tone="REVIEW_STATUS_TONE[r.status] || 'draft'">
               {{ reviewLabel('statuses', r.status) }}
             </StatusPill>
-            <template v-if="editable">
+            <template v-if="itemEditable">
               <Button
                 v-tooltip.bottom="$t(`${T}.review.edit`)"
                 icon="pi pi-pencil"
@@ -575,7 +585,7 @@
         </ul>
         <div v-else class="text-sm text-muted-color">{{ $t(`${T}.noReviews`) }}</div>
         <button
-          v-if="editable"
+          v-if="itemEditable"
           type="button"
           class="flex items-center gap-2 h-9 px-3 rounded-lg border border-dashed border-surface text-sm font-semibold text-muted-color hover:text-color hover:bg-emphasis transition-colors self-start"
           data-test-id="kr-new-review"
@@ -640,6 +650,7 @@ import {
 import { aiSystemFromApi, knowledgeBaseFromApi, systemsUsingModules } from '../../config/aiSystems'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { formatDay } from '../../utils/time'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import StatusPill from '../StatusPill.vue'
@@ -671,6 +682,11 @@ const mayEdit = useAreaCapability(() => props.project, 'govern.knowledgeBases', 
 // project roles do not read them.
 const readsAiSystems = useSectionRead(() => props.project, REGISTER_SECTIONS.aiSystems)
 const editable = computed(() => props.editable && mayEdit.value)
+
+// The open item changes, and goes, only as far as the server lets the person:
+// its own canUpdate and canDelete; a new one is the register's to create.
+const itemEditable = computed(() => editable.value && (!original.value || original.value.canUpdate))
+const itemDeletable = computed(() => editable.value && !!original.value?.canDelete)
 
 const {
   CCard,
@@ -900,7 +916,7 @@ usePresence(
 
 const saving = usePanelSave({
   draft,
-  editable,
+  editable: itemEditable,
   snapshot,
   write: records.save,
 

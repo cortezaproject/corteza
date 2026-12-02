@@ -316,7 +316,8 @@ const shown = computed(() =>
     .sort((a, b) => (a.name || '').localeCompare(b.name || '')),
 )
 
-// A rule's ⋮: Duplicate on an editable version, then Permissions and Delete.
+// A rule's ⋮: Duplicate on an editable version, then Permissions, and Delete
+// for whoever may delete it.
 const itemMenu = useItemMenu()
 const nameOf = r => r.name || t(`${T}.untitled`)
 const menuLabel = r => itemMenu.label(nameOf(r))
@@ -334,7 +335,7 @@ const menuOf = r => [
   ...itemMenu.tail({
     resource: `${RULE_RESOURCE}/${r.id}`,
     name: nameOf(r),
-    onDelete: editable.value ? () => remove(r) : null,
+    onDelete: editable.value && r.canDelete ? () => remove(r) : null,
   }),
 ]
 

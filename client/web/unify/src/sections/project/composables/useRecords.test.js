@@ -57,6 +57,15 @@ describe('useRecords load', () => {
 
     await r.load()
     expect(r.failed.value).toBe(false)
-    expect(r.items.value).toEqual([{ id: '1', name: 'a' }])
+    expect(r.items.value).toEqual([{ id: '1', name: 'a', canUpdate: false, canDelete: false }])
+  })
+
+  it('keeps what the server says the person may do with each row', async () => {
+    const r = records()
+    api.thingList.mockResolvedValueOnce({
+      set: [{ thingID: '2', name: 'b', canUpdate: true, canDelete: false }],
+    })
+    await r.load()
+    expect(r.items.value).toEqual([{ id: '2', name: 'b', canUpdate: true, canDelete: false }])
   })
 })

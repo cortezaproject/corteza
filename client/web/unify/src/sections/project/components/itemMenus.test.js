@@ -110,7 +110,7 @@ const run = async (items, key) => {
 }
 
 describe('Monitoring rule ⋮', () => {
-  const rule = { id: '5', name: 'Bulk ticket deletion' }
+  const rule = { id: '5', name: 'Bulk ticket deletion', canDelete: true }
   const menuOf = async opts => {
     const w = await mountWith(MonitoringRuleRegister, { stage: 'govern', shallow: false, ...opts })
     return w.findComponent(RuleList).vm.$.setupState.menuOf
@@ -126,6 +126,13 @@ describe('Monitoring rule ⋮', () => {
 
   it('leaves Permissions out for whoever may not grant', async () => {
     expect(keys((await menuOf({ grants: false }))(rule))).toEqual(['duplicate', 'delete'])
+  })
+
+  it('leaves Delete out of a rule the server says the person may not delete', async () => {
+    expect(keys((await menuOf())({ ...rule, canDelete: false }))).toEqual([
+      'duplicate',
+      'permissions',
+    ])
   })
 
   it("opens the rule's own permissions and deletes it once confirmed", async () => {
@@ -144,7 +151,7 @@ describe('Monitoring rule ⋮', () => {
 })
 
 describe('Runtime enforcement ⋮', () => {
-  const enforcement = { id: '7', title: 'No refund promises' }
+  const enforcement = { id: '7', title: 'No refund promises', canDelete: true }
   const menuOf = async opts =>
     (await mountWith(RuntimeEnforcementRegister, { stage: 'govern', ...opts })).vm.$.setupState
       .menuOf

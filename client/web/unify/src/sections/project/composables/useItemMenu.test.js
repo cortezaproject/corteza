@@ -49,7 +49,7 @@ const run = async (items, key) => {
 }
 
 describe('useItemMenu', () => {
-  const item = { id: '7', name: 'Retention policy' }
+  const item = { id: '7', name: 'Retention policy', canDelete: true }
 
   it('ends a register menu with Permissions on the item and Delete', async () => {
     const { api, open } = setup()
@@ -80,6 +80,9 @@ describe('useItemMenu', () => {
     expect(keys(api.registerMenu({ ...base, editable: false })(item))).toEqual(['permissions'])
     expect(
       keys(api.registerMenu({ ...base, editable: true, canDelete: () => false })(item)),
+    ).toEqual(['permissions'])
+    expect(
+      keys(api.registerMenu({ ...base, editable: true })({ ...item, canDelete: false })),
     ).toEqual(['permissions'])
   })
 

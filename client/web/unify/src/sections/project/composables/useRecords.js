@@ -3,7 +3,8 @@ import { listAll } from '@/utils/listAll'
 
 // One project-scoped register on the backend: list, save (create or update
 // by whether the record has an id) and delete. `fromApi` maps a row to the
-// flat record the views edit; `toPayload` maps it back to the request body.
+// flat record the views edit, which also keeps the row's canUpdate and
+// canDelete; `toPayload` maps it back to the request body.
 // `failed` holds while the last load of the list failed; the load still
 // rejects, for the caller to report.
 export function useRecords(project, { list, create, update, remove, idKey, fromApi, toPayload }) {
@@ -15,6 +16,12 @@ export function useRecords(project, { list, create, update, remove, idKey, fromA
   const failed = ref(false)
   const projectID = computed(() => String(unref(project)?.projectID || ''))
 
+  const toRecord = row => ({
+    ...fromApi(row),
+    canUpdate: !!row?.canUpdate,
+    canDelete: !!row?.canDelete,
+  })
+
   async function load() {
     loading.value = true
     failed.value = false
@@ -23,7 +30,7 @@ export function useRecords(project, { list, create, update, remove, idKey, fromA
         projectID: projectID.value,
         limit: 500,
       })
-      items.value = (set || []).map(fromApi)
+      items.value = (set || []).map(toRecord)
       loaded.value = true
     } catch (err) {
       failed.value = true
@@ -44,7 +51,7 @@ export function useRecords(project, { list, create, update, remove, idKey, fromA
     const raw = record.id
       ? await $SystemAPI[update]({ ...body, [idKey]: record.id })
       : await $SystemAPI[create](body)
-    const saved = fromApi(raw)
+    const saved = toRecord(raw)
     const at = items.value.findIndex(r => r.id === saved.id)
     if (at < 0) items.value.push(saved)
     else items.value.splice(at, 1, saved)

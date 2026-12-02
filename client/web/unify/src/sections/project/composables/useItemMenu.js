@@ -8,7 +8,8 @@ import { useI18n } from 'vue-i18n'
 //
 // `registerMenu` builds a register's `menuOf(item)` from what it knows: its
 // resource type, how to name and delete an item, whether the version can be
-// edited and its own actions; a register whose delete already asks first
+// edited, whether the person may delete an item (its own canDelete unless
+// told otherwise) and its own actions; a register whose delete already asks first
 // passes it as `onDelete` instead of `remove`. `recordsMenu` does the same for a register
 // loaded through useRecords, whose `destroy` deletes. `tail` is the closing
 // Permissions and Delete alone, for a register that builds its own list.
@@ -68,7 +69,7 @@ export function useItemMenu() {
       nameOf,
       editable,
       canGrant = null,
-      canDelete = () => true,
+      canDelete = item => !!item?.canDelete,
       remove = null,
       onDelete = null,
       header = () => '',

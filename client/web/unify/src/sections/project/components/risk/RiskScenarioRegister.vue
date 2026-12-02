@@ -280,8 +280,8 @@
       :tint="scenarioTile(draft).hue"
       :back-label="$t('project.console.risk.back')"
       :delete-label="$t('project.console.risk.delete')"
-      :editable="editable"
-      :deletable="!!draft.id"
+      :editable="itemEditable"
+      :deletable="!!draft.id && itemDeletable"
       savable
       :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
@@ -298,6 +298,14 @@
         </StatusPill>
       </template>
     </PanelHeader>
+
+    <ReadOnlyNotice
+      v-if="editable && draft.id && !itemEditable"
+      class="mt-3"
+      data-test-id="item-read-only"
+    >
+      {{ $t(`project.console.panel.readOnlyItem.riskScenario${itemDeletable ? '' : 'NoDelete'}`) }}
+    </ReadOnlyNotice>
 
     <PanelBody class="flex flex-col gap-4">
       <CPanel :description="sectionText('description')">
@@ -318,14 +326,14 @@
           <InputText
             id="risk-title"
             v-model="draft.title"
-            :disabled="!editable"
+            :disabled="!itemEditable"
             data-test-id="risk-title"
           />
         </CFormGroup>
         <ItemTileInput
           :icon="draft.icon"
           :color="draft.color"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           test-id="risk"
           @update:icon="draft.icon = $event || ''"
           @update:color="draft.color = $event || ''"
@@ -339,7 +347,7 @@
             v-model="draft.description"
             rows="3"
             auto-resize
-            :disabled="!editable"
+            :disabled="!itemEditable"
             data-test-id="risk-description"
           />
         </CFormGroup>
@@ -362,7 +370,7 @@
               layout="grid"
               :columns="3"
               option-hint="hint"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="risk-ai-system"
             />
             <p
@@ -388,7 +396,7 @@
           clearable
           layout="grid"
           :columns="4"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           data-test-id="risk-severity-pick"
           @update:model-value="draft.severity = $event || ''"
         />
@@ -410,7 +418,7 @@
           :columns="3"
           option-hint="blurb"
           option-value="key"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           data-test-id="risk-triggers"
         >
           <template #option="{ option }">
@@ -437,7 +445,7 @@
             v-model="draft.triggerDescription"
             rows="2"
             auto-resize
-            :disabled="!editable"
+            :disabled="!itemEditable"
             data-test-id="risk-trigger-description"
           />
         </CFormGroup>
@@ -457,7 +465,7 @@
           buttons
           multiple
           option-value="key"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           data-test-id="risk-parties"
         >
           <template #option="{ option }">
@@ -485,7 +493,7 @@
           :columns="3"
           option-hint="blurb"
           option-value="key"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           data-test-id="risk-groups"
         >
           <template #option="{ option }">
@@ -512,7 +520,7 @@
             v-model="draft.vulnerableGroupsNotes"
             rows="2"
             auto-resize
-            :disabled="!editable"
+            :disabled="!itemEditable"
             data-test-id="risk-groups-notes"
           />
         </CFormGroup>
@@ -541,7 +549,7 @@
           :columns="3"
           option-hint="blurb"
           option-value="key"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           data-test-id="risk-values"
         >
           <template #option="{ option }">
@@ -574,7 +582,7 @@
           :columns="3"
           option-hint="blurb"
           option-value="key"
-          :disabled="!editable"
+          :disabled="!itemEditable"
           data-test-id="risk-vectors"
         >
           <template #option="{ option }">
@@ -601,7 +609,7 @@
             v-model="draft.harmVectorsDescription"
             rows="2"
             auto-resize
-            :disabled="!editable"
+            :disabled="!itemEditable"
             data-test-id="risk-vectors-description"
           />
         </CFormGroup>
@@ -658,6 +666,7 @@ import {
   severityKey,
   withSelected,
 } from '../../config/riskFrameworks'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -696,6 +705,11 @@ const mayEditGovern = useAreaCapability(() => props.project, 'govern.riskScenari
 // project roles do not read them.
 const readsAiSystems = useSectionRead(() => props.project, REGISTER_SECTIONS.aiSystems)
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
+
+// The open item changes, and goes, only as far as the server lets the person:
+// its own canUpdate and canDelete; a new one is the register's to create.
+const itemEditable = computed(() => editable.value && (!original.value || original.value.canUpdate))
+const itemDeletable = computed(() => editable.value && !!original.value?.canDelete)
 
 const {
   CCard,
@@ -1030,7 +1044,7 @@ usePresence(
 
 const saving = usePanelSave({
   draft,
-  editable: editable,
+  editable: itemEditable,
   snapshot,
   write: scenarios.save,
   meta: ['id', 'createdAt', 'updatedAt'],

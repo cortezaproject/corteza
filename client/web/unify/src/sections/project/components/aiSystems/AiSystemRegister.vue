@@ -185,8 +185,8 @@
       :tint="ownOver(draft, AI_SYSTEM).hue"
       :back-label="$t('project.console.aiSystems.back')"
       :delete-label="$t('project.console.aiSystems.delete')"
-      :deletable="!!draft.id"
-      :editable="editable"
+      :deletable="!!draft.id && itemDeletable"
+      :editable="itemEditable"
       savable
       :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
@@ -210,6 +210,14 @@
       </template>
     </PanelHeader>
 
+    <ReadOnlyNotice
+      v-if="editable && draft.id && !itemEditable"
+      class="mt-3"
+      data-test-id="item-read-only"
+    >
+      {{ $t(`project.console.panel.readOnlyItem.aiSystem${itemDeletable ? '' : 'NoDelete'}`) }}
+    </ReadOnlyNotice>
+
     <PanelBody v-if="tab === 'components'" role="tabpanel" aside-first>
       <template #aside>
         <div class="flex flex-col gap-4 min-w-0">
@@ -219,14 +227,14 @@
                 id="ais-name"
                 v-model="draft.name"
                 :placeholder="$t('project.console.aiSystems.fields.namePlaceholder')"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="ais-name"
               />
             </CFormGroup>
             <ItemTileInput
               :icon="draft.icon"
               :color="draft.color"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               test-id="ais"
               @update:icon="draft.icon = $event || ''"
               @update:color="draft.color = $event || ''"
@@ -241,7 +249,7 @@
                 rows="3"
                 auto-resize
                 :placeholder="$t('project.console.aiSystems.fields.purposePlaceholder')"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="ais-purpose"
               />
             </CFormGroup>
@@ -256,7 +264,7 @@
                 rows="2"
                 auto-resize
                 :placeholder="$t('project.console.aiSystems.fields.endUsersPlaceholder')"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 data-test-id="ais-end-users"
               />
             </CFormGroup>
@@ -299,7 +307,7 @@
         v-model="draft.entries"
         :nodes="nodes"
         :edges="edges"
-        :editable="editable"
+        :editable="itemEditable"
         :project="project"
         test-id="ais-picker"
       />
@@ -309,7 +317,7 @@
       v-else-if="tab === 'classification'"
       v-model="draft.classification"
       role="tabpanel"
-      :editable="editable"
+      :editable="itemEditable"
     />
 
     <DocumentationTab
@@ -320,7 +328,7 @@
       :points="OVERSIGHT_POINTS"
       icon="pi pi-user-edit"
       hue="blue"
-      :editable="editable"
+      :editable="itemEditable"
       test-id="ais-oversight"
     />
 
@@ -332,7 +340,7 @@
       :points="TRANSPARENCY_POINTS"
       icon="pi pi-eye"
       hue="purple"
-      :editable="editable"
+      :editable="itemEditable"
       test-id="ais-transparency"
     />
 
@@ -353,7 +361,7 @@
           >
             {{ related.length }}
           </span>
-          <template v-if="editable && draft.id">
+          <template v-if="itemEditable && draft.id">
             <Button
               size="small"
               aria-haspopup="true"
@@ -536,6 +544,7 @@ import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import { useItemMenu } from '../../composables/useItemMenu'
 import { relativeTime } from '../../utils/time'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -570,6 +579,11 @@ const props = defineProps({
 // Writable on a draft by a role whose matrix allows edit here.
 const mayEdit = useAreaCapability(() => props.project, 'govern.aiSystems', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+
+// The open item changes, and goes, only as far as the server lets the person:
+// its own canUpdate and canDelete; a new one is the register's to create.
+const itemEditable = computed(() => editable.value && (!original.value || original.value.canUpdate))
+const itemDeletable = computed(() => editable.value && !!original.value?.canDelete)
 
 // The registers this one shows from, each hidden when the viewer's project
 // roles do not read it.
@@ -809,7 +823,7 @@ usePresence(
 
 const saving = usePanelSave({
   draft,
-  editable,
+  editable: itemEditable,
   snapshot: aiSystemSnapshot,
   write,
   meta: ['id', 'createdAt', 'updatedAt'],

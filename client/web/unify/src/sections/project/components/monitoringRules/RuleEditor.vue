@@ -16,8 +16,8 @@
       :tint="ownOver(draft, RULE).hue"
       :back-label="$t(`${T}.back`)"
       :delete-label="$t(`${T}.delete`)"
-      :deletable="!!draft.id"
-      :editable="editable"
+      :deletable="!!draft.id && itemDeletable"
+      :editable="itemEditable"
       savable
       :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
@@ -33,7 +33,7 @@
           {{ $t(`${T}.statuses.${draft.status}`) }}
         </StatusPill>
       </template>
-      <template v-if="editable && draft.id" #actions>
+      <template v-if="itemEditable && draft.id" #actions>
         <Button
           :label="$t(`${T}.duplicate`)"
           icon="pi pi-copy"
@@ -50,11 +50,21 @@
       </template>
     </PanelHeader>
 
+    <ReadOnlyNotice
+      v-if="editable && draft.id && !itemEditable"
+      class="mt-3"
+      data-test-id="item-read-only"
+    >
+      {{
+        $t(`project.console.panel.readOnlyItem.monitoringRule${itemDeletable ? '' : 'NoDelete'}`)
+      }}
+    </ReadOnlyNotice>
+
     <PanelBody v-if="tab === 'actions'" role="tabpanel" class="flex flex-col gap-4">
       <RuleActions
         v-model="draft.actions"
         :rule-name="draft.name"
-        :editable="editable"
+        :editable="itemEditable"
         :not-current-note="notCurrentNote"
         :members="members"
         :scenario-label="draft.riskScenarioID ? scenarioName(draft.riskScenarioID) : ''"
@@ -70,14 +80,14 @@
               id="mr-name"
               v-model="draft.name"
               :placeholder="$t(`${T}.fields.namePlaceholder`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="mr-name"
             />
           </CFormGroup>
           <ItemTileInput
             :icon="draft.icon"
             :color="draft.color"
-            :disabled="!editable"
+            :disabled="!itemEditable"
             test-id="mr"
             @update:icon="draft.icon = $event || ''"
             @update:color="draft.color = $event || ''"
@@ -90,7 +100,7 @@
               :options="scenarioOptions"
               option-label="label"
               option-value="value"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="mr-scenario"
               @update:model-value="draft.riskScenarioID = unNone($event)"
             />
@@ -104,7 +114,7 @@
               option-value="key"
               v-model="draft.status"
               :options="statusOptions"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               fluid
               test-id="mr-state"
             />
@@ -118,7 +128,7 @@
               rows="3"
               auto-resize
               :placeholder="$t(`${T}.fields.notesPlaceholder`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="mr-notes"
             />
           </CFormGroup>
@@ -129,7 +139,7 @@
               v-model="draft.ownerID"
               input-id="mr-owner"
               :users="members.map(m => m.id)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="mr-owner"
             />
           </CFormGroup>
@@ -164,7 +174,7 @@
                 type="button"
                 role="radio"
                 :aria-checked="draft.pattern === p"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 class="w-full rounded-lg border px-3.5 py-3 text-start transition-colors disabled:cursor-default"
                 :class="
                   draft.pattern === p
@@ -199,7 +209,7 @@
                 input-id="mr-window"
                 :min="1"
                 :use-grouping="false"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 input-class="w-20"
                 data-test-id="mr-window"
               />
@@ -208,7 +218,7 @@
                 :options="unitOptions"
                 option-label="label"
                 option-value="value"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 :aria-label="$t(`${T}.fields.windowUnit`)"
                 data-test-id="mr-window-unit"
               />
@@ -225,7 +235,7 @@
               input-id="mr-count"
               :min="2"
               :use-grouping="false"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               input-class="w-20"
               data-test-id="mr-count"
             />
@@ -286,6 +296,7 @@ import { usePanelSave } from '../../composables/usePanelSave'
 import { useConsoleStore } from '../../stores/console'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import PanelTabs from '../shared/PanelTabs.vue'
 import StatusPill from '../StatusPill.vue'
@@ -335,6 +346,11 @@ const original = computed(() =>
   openId.value && openId.value !== 'new' ? records.byId(openId.value) : null,
 )
 
+// The open rule changes, and goes, only as far as the server lets the person:
+// its own canUpdate and canDelete; a new one is the register's to create.
+const itemEditable = computed(() => editable.value && (!original.value || original.value.canUpdate))
+const itemDeletable = computed(() => editable.value && !!original.value?.canDelete)
+
 async function reloadOpen() {
   await records.load()
   draft.value = original.value ? clone(original.value) : null
@@ -347,7 +363,7 @@ usePresence(() => (draft.value?.id ? [`${RULE_RESOURCE}/${draft.value.id}`] : []
 
 const saving = usePanelSave({
   draft,
-  editable,
+  editable: itemEditable,
   snapshot: ruleSnapshot,
   write: (d, opts) => records.save(d, opts),
   // The actions come back with the IDs the server gave the new ones.

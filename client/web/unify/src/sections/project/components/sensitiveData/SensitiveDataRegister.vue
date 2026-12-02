@@ -200,8 +200,8 @@
       :tint="ownOver(draft, { icon: categoryIcon(draft.category), hue: 'teal' }).hue"
       :back-label="$t('project.console.sensitiveData.back')"
       :delete-label="$t('project.console.sensitiveData.delete')"
-      :editable="editable"
-      :deletable="!!draft.id"
+      :editable="itemEditable"
+      :deletable="!!draft.id && itemDeletable"
       savable
       :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
@@ -234,6 +234,14 @@
       </template>
     </PanelHeader>
 
+    <ReadOnlyNotice
+      v-if="editable && draft.id && !itemEditable"
+      class="mt-3"
+      data-test-id="item-read-only"
+    >
+      {{ $t(`project.console.panel.readOnlyItem.sensitiveData${itemDeletable ? '' : 'NoDelete'}`) }}
+    </ReadOnlyNotice>
+
     <PanelBody class="flex flex-col gap-4">
       <CPanel
         :title="$t('project.console.sensitiveData.cards.entry.title')"
@@ -249,14 +257,14 @@
               id="sdr-name"
               v-model="draft.name"
               :placeholder="$t('project.console.sensitiveData.placeholders.name')"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-name"
             />
           </CFormGroup>
           <ItemTileInput
             :icon="draft.icon"
             :color="draft.color"
-            :disabled="!editable"
+            :disabled="!itemEditable"
             test-id="sdr"
             @update:icon="draft.icon = $event || ''"
             @update:color="draft.color = $event || ''"
@@ -272,7 +280,7 @@
               rows="2"
               auto-resize
               :placeholder="$t('project.console.sensitiveData.placeholders.description')"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-description"
             />
           </CFormGroup>
@@ -288,7 +296,7 @@
               option-look="tile"
               :option-hue="() => ROW_HUE"
               :show-clear="false"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-category"
             />
           </CFormGroup>
@@ -302,7 +310,7 @@
               :options="choices('levels', SD_LEVELS, draft.level)"
               option-label="label"
               option-value="value"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-level"
             />
           </CFormGroup>
@@ -314,7 +322,7 @@
               id="sdr-subject"
               v-model="draft.subject"
               :placeholder="$t('project.console.sensitiveData.placeholders.subject')"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-subject"
             />
           </CFormGroup>
@@ -326,7 +334,7 @@
               id="sdr-source"
               v-model="draft.source"
               :placeholder="$t('project.console.sensitiveData.placeholders.source')"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-source"
             />
           </CFormGroup>
@@ -341,7 +349,7 @@
               rows="2"
               auto-resize
               :placeholder="$t('project.console.sensitiveData.placeholders.purpose')"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-purpose"
             />
           </CFormGroup>
@@ -354,7 +362,7 @@
               v-model="draft.ownerID"
               input-id="sdr-owner"
               :users="members.map(m => m.id)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-owner"
             />
           </CFormGroup>
@@ -371,7 +379,7 @@
                 }}
               </span>
               <Button
-                v-if="editable"
+                v-if="itemEditable"
                 :label="$t('project.console.sensitiveData.markReviewed')"
                 icon="pi pi-check-circle"
                 size="small"
@@ -413,7 +421,7 @@
             </CEntityLabel>
             <span class="font-mono text-xs text-muted-color">{{ loc.id }}</span>
             <Button
-              v-if="editable"
+              v-if="itemEditable"
               v-tooltip.bottom="$t('project.console.sensitiveData.removeLocation')"
               icon="pi pi-times"
               size="small"
@@ -436,7 +444,7 @@
                 option-look="tile"
                 :option-hue="() => 'blue'"
                 :show-clear="false"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 :data-test-id="`sdr-location-${i}-kind`"
               />
             </CFormGroup>
@@ -451,7 +459,7 @@
                   :placeholder="
                     loc.place || $t('project.console.sensitiveData.location.pickModule')
                   "
-                  :disabled="!editable"
+                  :disabled="!itemEditable"
                   :data-test-id="`sdr-location-${i}-module`"
                   @update:model-value="pickModule(loc, $event)"
                 />
@@ -468,7 +476,7 @@
                       ? $t('project.console.sensitiveData.location.pickField')
                       : loc.field
                   "
-                  :disabled="!editable || !loc.moduleID"
+                  :disabled="!itemEditable || !loc.moduleID"
                   :data-test-id="`sdr-location-${i}-module-field`"
                 />
               </CFormGroup>
@@ -477,7 +485,7 @@
               <InputText
                 v-model="loc.place"
                 :placeholder="$t('project.console.sensitiveData.location.placePlaceholder')"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 :data-test-id="`sdr-location-${i}-place`"
               />
             </CFormGroup>
@@ -488,7 +496,7 @@
               <InputText
                 v-model="loc.field"
                 :placeholder="$t('project.console.sensitiveData.location.fieldPlaceholder')"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 :data-test-id="`sdr-location-${i}-field`"
               />
             </CFormGroup>
@@ -497,7 +505,7 @@
                 v-model="loc.region"
                 :options="withValue(REGIONS, loc.region)"
                 editable
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 :data-test-id="`sdr-location-${i}-region`"
               />
             </CFormGroup>
@@ -507,7 +515,7 @@
                 :options="choices('persistence', PERSISTENCE, loc.persistence)"
                 option-label="label"
                 option-value="value"
-                :disabled="!editable"
+                :disabled="!itemEditable"
                 :data-test-id="`sdr-location-${i}-persistence`"
               />
             </CFormGroup>
@@ -517,7 +525,7 @@
           {{ $t('project.console.sensitiveData.noLocations') }}
         </div>
         <button
-          v-if="editable"
+          v-if="itemEditable"
           type="button"
           class="flex items-center gap-2 h-9 px-3 rounded-lg border border-dashed border-surface text-sm font-semibold text-muted-color hover:text-color hover:bg-emphasis transition-colors"
           data-test-id="sdr-add-location"
@@ -541,7 +549,7 @@
             <CInputTags
               v-model="draft[group]"
               :placeholder="$t(`project.console.sensitiveData.placeholders.${group}`)"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               :test-id="`sdr-${group}`"
             />
           </CFormGroup>
@@ -553,7 +561,7 @@
               id="sdr-retention"
               v-model="draft.retention"
               :placeholder="$t('project.console.sensitiveData.placeholders.retention')"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-retention"
             />
           </CFormGroup>
@@ -568,7 +576,7 @@
               option-label="label"
               option-value="value"
               :placeholder="$t('project.console.sensitiveData.placeholders.deletion')"
-              :disabled="!editable"
+              :disabled="!itemEditable"
               data-test-id="sdr-deletion"
             />
           </CFormGroup>
@@ -627,6 +635,7 @@ import {
   withValue,
 } from '../../config/sensitiveData'
 import { formatDay } from '../../utils/time'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -654,6 +663,11 @@ const props = defineProps({
 const mayEditContext = useAreaCapability(() => props.project, 'context.sensitiveData', 'edit')
 const mayEditGovern = useAreaCapability(() => props.project, 'govern.sensitiveData', 'edit')
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
+
+// The open item changes, and goes, only as far as the server lets the person:
+// its own canUpdate and canDelete; a new one is the register's to create.
+const itemEditable = computed(() => editable.value && (!original.value || original.value.canUpdate))
+const itemDeletable = computed(() => editable.value && !!original.value?.canDelete)
 
 const {
   CCard,
@@ -837,7 +851,7 @@ usePresence(
 
 const saving = usePanelSave({
   draft,
-  editable: editable,
+  editable: itemEditable,
   snapshot,
   write: records.save,
   meta: ['id', 'createdAt', 'updatedAt', 'updatedBy'],
