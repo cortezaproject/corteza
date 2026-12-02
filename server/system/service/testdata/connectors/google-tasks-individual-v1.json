@@ -150,6 +150,126 @@
       ]
     },
     {
+      "id": "planetcrust:find-or-create-task",
+      "handle": "find-or-create-task",
+      "meta": {
+        "short": "Find or Create Task",
+        "description": "Finds an existing task by title or creates a new one if it doesn't exist.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "Title of the task to find or create."
+          },
+          "name": "title",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "ID of the task list where the task should be found or created."
+          },
+          "name": "taskList",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Additional notes for the task."
+          },
+          "name": "notes",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Due date for the task in RFC 3339 format."
+          },
+          "name": "due",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "ID of the found or created task."
+          },
+          "name": "taskId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Status of the task (e.g., 'needsAction', 'completed')."
+          },
+          "name": "taskStatus",
+          "selector": ["status"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/tasks",
+            "queryParams": {
+              "showCompleted": "false",
+              "showHidden": "false",
+              "tasklist": "{{taskList}}"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "taq": {
+            "action": "if",
+            "condition": "{{#if (eq (len .response.tasks) 0)}}",
+            "steps": [
+              {
+                "http": {
+                  "bodyTemplate": {
+                    "placeholders": [
+                      {
+                        "description": "Title of the task.",
+                        "name": "title",
+                        "required": true,
+                        "type": "String"
+                      },
+                      {
+                        "description": "Additional notes for the task.",
+                        "name": "notes",
+                        "required": false,
+                        "type": "String"
+                      },
+                      {
+                        "description": "Due date for the task in RFC 3339 format.",
+                        "name": "due",
+                        "required": false,
+                        "type": "String"
+                      }
+                    ],
+                    "value": "{\"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"due\": \"{{due}}\"}"
+                  },
+                  "method": "POST",
+                  "path": "/tasks",
+                  "queryParams": {
+                    "tasklist": "{{taskList}}"
+                  }
+                },
+                "type": "http"
+              }
+            ]
+          },
+          "type": "taq"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:find-task",
       "handle": "find-task",
       "meta": {
@@ -283,126 +403,6 @@
             }
           },
           "type": "http"
-        }
-      ]
-    },
-    {
-      "id": "planetcrust:find-or-create-task",
-      "handle": "find-or-create-task",
-      "meta": {
-        "short": "Find or Create Task",
-        "description": "Finds an existing task by title or creates a new one if it doesn't exist.",
-        "icon": {
-          "type": "name",
-          "value": "search"
-        }
-      },
-      "input": [
-        {
-          "meta": {
-            "description": "Title of the task to find or create."
-          },
-          "name": "title",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "ID of the task list where the task should be found or created."
-          },
-          "name": "taskList",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Additional notes for the task."
-          },
-          "name": "notes",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Due date for the task in RFC 3339 format."
-          },
-          "name": "due",
-          "required": false,
-          "type": "String"
-        }
-      ],
-      "output": [
-        {
-          "meta": {
-            "description": "ID of the found or created task."
-          },
-          "name": "taskId",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Status of the task (e.g., 'needsAction', 'completed')."
-          },
-          "name": "taskStatus",
-          "selector": ["status"],
-          "type": "String"
-        }
-      ],
-      "steps": [
-        {
-          "http": {
-            "method": "GET",
-            "path": "/tasks",
-            "queryParams": {
-              "showCompleted": "false",
-              "showHidden": "false",
-              "tasklist": "{{taskList}}"
-            }
-          },
-          "type": "http"
-        },
-        {
-          "taq": {
-            "action": "if",
-            "condition": "{{#if (eq (len .response.tasks) 0)}}",
-            "steps": [
-              {
-                "http": {
-                  "bodyTemplate": {
-                    "placeholders": [
-                      {
-                        "description": "Title of the task.",
-                        "name": "title",
-                        "required": true,
-                        "type": "String"
-                      },
-                      {
-                        "description": "Additional notes for the task.",
-                        "name": "notes",
-                        "required": false,
-                        "type": "String"
-                      },
-                      {
-                        "description": "Due date for the task in RFC 3339 format.",
-                        "name": "due",
-                        "required": false,
-                        "type": "String"
-                      }
-                    ],
-                    "value": "{\"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"due\": \"{{due}}\"}"
-                  },
-                  "method": "POST",
-                  "path": "/tasks",
-                  "queryParams": {
-                    "tasklist": "{{taskList}}"
-                  }
-                },
-                "type": "http"
-              }
-            ]
-          },
-          "type": "taq"
         }
       ]
     }

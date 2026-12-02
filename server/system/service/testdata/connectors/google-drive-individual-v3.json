@@ -64,308 +64,6 @@
   },
   "operations": [
     {
-      "id": "planetcrust:upload-file",
-      "handle": "upload-file",
-      "meta": {
-        "short": "Upload File",
-        "description": "Uploads a file to Google Drive.",
-        "icon": {
-          "type": "name",
-          "value": "upload"
-        }
-      },
-      "input": [
-        {
-          "meta": {
-            "description": "Name of the file to upload."
-          },
-          "name": "fileName",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Base64 encoded content of the file."
-          },
-          "name": "fileContent",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "ID of the folder where the file will be uploaded. If not provided, the file will be uploaded to the root directory."
-          },
-          "name": "folderId",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "MIME type of the file. If not provided, it will be auto-detected."
-          },
-          "name": "mimeType",
-          "required": false,
-          "type": "String"
-        }
-      ],
-      "output": [
-        {
-          "meta": {
-            "description": "ID of the uploaded file."
-          },
-          "name": "fileId",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "URL to view the uploaded file."
-          },
-          "name": "fileUrl",
-          "selector": ["webViewLink"],
-          "type": "String"
-        }
-      ],
-      "steps": [
-        {
-          "http": {
-            "bodyTemplate": {
-              "placeholders": [
-                {
-                  "description": "Name of the file to upload.",
-                  "name": "fileName",
-                  "required": true,
-                  "type": "String"
-                },
-                {
-                  "description": "ID of the folder where the file will be uploaded.",
-                  "name": "folderId",
-                  "required": false,
-                  "type": "String"
-                }
-              ],
-              "value": "{\n  \"name\": \"{{fileName}}\",\n  \"parents\": [\"{{folderId}}\"]\n}"
-            },
-            "headers": {
-              "Content-Type": "application/json"
-            },
-            "method": "POST",
-            "path": "/upload/drive/v3/files",
-            "queryParams": {
-              "uploadType": "media"
-            }
-          },
-          "type": "http"
-        }
-      ]
-    },
-    {
-      "id": "planetcrust:create-folder",
-      "handle": "create-folder",
-      "meta": {
-        "short": "Create Folder",
-        "description": "Creates a new folder in Google Drive.",
-        "icon": {
-          "type": "name",
-          "value": "plus"
-        }
-      },
-      "input": [
-        {
-          "meta": {
-            "description": "Name of the folder to create."
-          },
-          "name": "folderName",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "ID of the parent folder where the new folder will be created. If not provided, the folder will be created in the root directory."
-          },
-          "name": "parentFolderId",
-          "required": false,
-          "type": "String"
-        }
-      ],
-      "output": [
-        {
-          "meta": {
-            "description": "The ID of the created folder."
-          },
-          "name": "folderId",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The name of the created folder."
-          },
-          "name": "folderName",
-          "selector": ["name"],
-          "type": "String"
-        }
-      ],
-      "steps": [
-        {
-          "http": {
-            "bodyTemplate": {
-              "placeholders": [
-                {
-                  "description": "Name of the folder to create.",
-                  "name": "folderName",
-                  "required": true,
-                  "type": "String"
-                },
-                {
-                  "description": "ID of the parent folder where the new folder will be created.",
-                  "name": "parentFolderId",
-                  "required": false,
-                  "type": "String"
-                }
-              ],
-              "value": "{\"name\": \"{{folderName}}\", \"mimeType\": \"application/vnd.google-apps.folder\", \"parents\": [\"{{parentFolderId}}\"]}"
-            },
-            "headers": {
-              "Content-Type": "application/json"
-            },
-            "method": "POST",
-            "path": "/drive/v3/files"
-          },
-          "type": "http"
-        }
-      ]
-    },
-    {
-      "id": "planetcrust:move-file",
-      "handle": "move-file",
-      "meta": {
-        "short": "Move File",
-        "description": "Move a file from one location to another in Google Drive.",
-        "icon": {
-          "type": "name",
-          "value": "arrows-alt"
-        }
-      },
-      "input": [
-        {
-          "meta": {
-            "description": "The ID of the file to move."
-          },
-          "name": "fileId",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The ID of the new parent folder."
-          },
-          "name": "newParentId",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The new name for the file (optional)."
-          },
-          "name": "newName",
-          "required": false,
-          "type": "String"
-        }
-      ],
-      "output": [
-        {
-          "meta": {
-            "description": "The moved file object."
-          },
-          "name": "fileId",
-          "selector": ["id"],
-          "type": "String"
-        }
-      ],
-      "steps": [
-        {
-          "http": {
-            "bodyTemplate": {
-              "placeholders": [
-                {
-                  "description": "The ID of the new parent folder.",
-                  "name": "newParentId",
-                  "required": true,
-                  "type": "String"
-                },
-                {
-                  "description": "The new name for the file (optional).",
-                  "name": "newName",
-                  "required": false,
-                  "type": "String"
-                }
-              ],
-              "value": "{\"parents\": [\"{{newParentId}}\"], \"name\": \"{{newName}}\"}"
-            },
-            "headers": {
-              "Content-Type": "application/json"
-            },
-            "method": "PATCH",
-            "path": "/drive/v3/files/{{fileId}}"
-          },
-          "type": "http"
-        }
-      ]
-    },
-    {
-      "id": "planetcrust:export-file",
-      "handle": "export-file",
-      "meta": {
-        "short": "Export File",
-        "description": "Exports a file from Google Drive.",
-        "icon": {
-          "type": "name",
-          "value": "download"
-        }
-      },
-      "input": [
-        {
-          "meta": {
-            "description": "The ID of the file to export."
-          },
-          "name": "fileId",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The MIME type of the file to export."
-          },
-          "name": "mimeType",
-          "required": true,
-          "type": "String"
-        }
-      ],
-      "output": [
-        {
-          "meta": {
-            "description": "The URL to download the exported file."
-          },
-          "name": "exportLink",
-          "selector": ["exportLinks", "{{mimeType}}"],
-          "type": "String"
-        }
-      ],
-      "steps": [
-        {
-          "http": {
-            "method": "GET",
-            "path": "/drive/v3/files/{{fileId}}/export",
-            "queryParams": {
-              "mimeType": "{{mimeType}}"
-            }
-          },
-          "type": "http"
-        }
-      ]
-    },
-    {
       "id": "planetcrust:create-file-from-text",
       "handle": "create-file-from-text",
       "meta": {
@@ -475,6 +173,212 @@
       ]
     },
     {
+      "id": "planetcrust:create-folder",
+      "handle": "create-folder",
+      "meta": {
+        "short": "Create Folder",
+        "description": "Creates a new folder in Google Drive.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "Name of the folder to create."
+          },
+          "name": "folderName",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "ID of the parent folder where the new folder will be created. If not provided, the folder will be created in the root directory."
+          },
+          "name": "parentFolderId",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the created folder."
+          },
+          "name": "folderId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The name of the created folder."
+          },
+          "name": "folderName",
+          "selector": ["name"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "Name of the folder to create.",
+                  "name": "folderName",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "ID of the parent folder where the new folder will be created.",
+                  "name": "parentFolderId",
+                  "required": false,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"name\": \"{{folderName}}\", \"mimeType\": \"application/vnd.google-apps.folder\", \"parents\": [\"{{parentFolderId}}\"]}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "/drive/v3/files"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:export-file",
+      "handle": "export-file",
+      "meta": {
+        "short": "Export File",
+        "description": "Exports a file from Google Drive.",
+        "icon": {
+          "type": "name",
+          "value": "download"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the file to export."
+          },
+          "name": "fileId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The MIME type of the file to export."
+          },
+          "name": "mimeType",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The URL to download the exported file."
+          },
+          "name": "exportLink",
+          "selector": ["exportLinks", "{{mimeType}}"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/drive/v3/files/{{fileId}}/export",
+            "queryParams": {
+              "mimeType": "{{mimeType}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:move-file",
+      "handle": "move-file",
+      "meta": {
+        "short": "Move File",
+        "description": "Move a file from one location to another in Google Drive.",
+        "icon": {
+          "type": "name",
+          "value": "arrows-alt"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the file to move."
+          },
+          "name": "fileId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the new parent folder."
+          },
+          "name": "newParentId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The new name for the file (optional)."
+          },
+          "name": "newName",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The moved file object."
+          },
+          "name": "fileId",
+          "selector": ["id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "The ID of the new parent folder.",
+                  "name": "newParentId",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "The new name for the file (optional).",
+                  "name": "newName",
+                  "required": false,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"parents\": [\"{{newParentId}}\"], \"name\": \"{{newName}}\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "PATCH",
+            "path": "/drive/v3/files/{{fileId}}"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:remove-file-permission",
       "handle": "remove-file-permission",
       "meta": {
@@ -539,151 +443,166 @@
           "type": "http"
         }
       ]
-    }
-  ],
-  "resources": [
+    },
     {
-      "handle": "files",
+      "id": "planetcrust:upload-file",
+      "handle": "upload-file",
       "meta": {
-        "short": "Files",
-        "description": "Manage files stored in Google Drive, including uploads, downloads, and metadata."
+        "short": "Upload File",
+        "description": "Uploads a file to Google Drive.",
+        "icon": {
+          "type": "name",
+          "value": "upload"
+        }
       },
-      "endpoint": {
-        "placeholders": [],
-        "value": "/files"
-      },
-      "fields": [
+      "input": [
         {
           "meta": {
-            "description": "The unique identifier for the file."
+            "description": "Name of the file to upload."
           },
-          "name": "id",
+          "name": "fileName",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Base64 encoded content of the file."
+          },
+          "name": "fileContent",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "ID of the folder where the file will be uploaded. If not provided, the file will be uploaded to the root directory."
+          },
+          "name": "folderId",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "MIME type of the file. If not provided, it will be auto-detected."
+          },
+          "name": "mimeType",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "ID of the uploaded file."
+          },
+          "name": "fileId",
           "selector": ["id"],
           "type": "String"
         },
         {
           "meta": {
-            "description": "The name of the file."
+            "description": "URL to view the uploaded file."
           },
-          "name": "name",
-          "selector": ["name"],
+          "name": "fileUrl",
+          "selector": ["webViewLink"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "Name of the file to upload.",
+                  "name": "fileName",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "ID of the folder where the file will be uploaded.",
+                  "name": "folderId",
+                  "required": false,
+                  "type": "String"
+                }
+              ],
+              "value": "{\n  \"name\": \"{{fileName}}\",\n  \"parents\": [\"{{folderId}}\"]\n}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "/upload/drive/v3/files",
+            "queryParams": {
+              "uploadType": "media"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "handle": "about",
+      "meta": {
+        "short": "About",
+        "description": "Retrieve metadata about the current user's Drive and system capabilities."
+      },
+      "endpoint": {
+        "placeholders": [],
+        "value": "/about"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "Identifies what kind of resource this is."
+          },
+          "name": "kind",
+          "selector": ["kind"],
           "type": "String"
         },
         {
           "meta": {
-            "description": "The MIME type of the file."
+            "description": "The authenticated user's display name."
           },
-          "name": "mimeType",
-          "selector": ["mimeType"],
+          "name": "userDisplayName",
+          "selector": ["user", "displayName"],
           "type": "String"
         },
         {
           "meta": {
-            "description": "The size of the file in bytes."
+            "description": "The authenticated user's email address."
           },
-          "name": "size",
-          "selector": ["size"],
+          "name": "userEmailAddress",
+          "selector": ["user", "emailAddress"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The usage limit in bytes, if applicable."
+          },
+          "name": "storageQuotaLimit",
+          "selector": ["storageQuota", "limit"],
           "type": "Integer"
         },
         {
           "meta": {
-            "description": "The time at which the file was created."
+            "description": "The total usage across all services in bytes."
           },
-          "name": "createdTime",
-          "selector": ["createdTime"],
-          "type": "String"
+          "name": "storageQuotaUsage",
+          "selector": ["storageQuota", "usage"],
+          "type": "Integer"
         },
         {
           "meta": {
-            "description": "The time at which the file was last modified."
+            "description": "The usage by all files in Google Drive in bytes."
           },
-          "name": "modifiedTime",
-          "selector": ["modifiedTime"],
-          "type": "String"
+          "name": "storageQuotaUsageInDrive",
+          "selector": ["storageQuota", "usageInDrive"],
+          "type": "Integer"
         }
       ],
       "operations": {
-        "create": {
-          "bodyTemplate": {
-            "placeholders": [
-              {
-                "description": "The name of the file.",
-                "name": "name",
-                "required": true,
-                "type": "String"
-              },
-              {
-                "description": "The MIME type of the file.",
-                "name": "mimeType",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "{\"name\": \"{{name}}\", \"mimeType\": \"{{mimeType}}\"}"
-          },
-          "headers": {
-            "Content-Type": {
-              "placeholders": [],
-              "value": "application/json"
-            }
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "plus"
-            }
-          },
-          "method": "POST",
-          "path": {
-            "placeholders": [],
-            "value": ""
-          },
-          "queryParams": {}
-        },
-        "delete": {
-          "bodyTemplate": null,
-          "headers": {},
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "trash"
-            }
-          },
-          "method": "DELETE",
-          "path": {
-            "placeholders": [
-              {
-                "description": "The ID of the file to delete.",
-                "name": "id",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{id}}"
-          },
-          "queryParams": {}
-        },
-        "list": {
-          "bodyTemplate": null,
-          "headers": {},
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "list"
-            }
-          },
-          "method": "GET",
-          "path": {
-            "placeholders": [],
-            "value": ""
-          },
-          "queryParams": {
-            "pageSize": {
-              "placeholders": [],
-              "value": "100"
-            }
-          }
-        },
         "read": {
           "bodyTemplate": null,
           "headers": {},
@@ -695,384 +614,15 @@
           },
           "method": "GET",
           "path": {
-            "placeholders": [
-              {
-                "description": "The ID of the file to retrieve.",
-                "name": "id",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{id}}"
-          },
-          "queryParams": {}
-        },
-        "update": {
-          "bodyTemplate": {
-            "placeholders": [
-              {
-                "description": "The new name of the file.",
-                "name": "name",
-                "required": false,
-                "type": "String"
-              }
-            ],
-            "value": "{\"name\": \"{{name}}\"}"
-          },
-          "headers": {
-            "Content-Type": {
-              "placeholders": [],
-              "value": "application/json"
-            }
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "pencil"
-            }
-          },
-          "method": "PATCH",
-          "path": {
-            "placeholders": [
-              {
-                "description": "The ID of the file to update.",
-                "name": "id",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{id}}"
-          },
-          "queryParams": {}
-        }
-      },
-      "webhooks": [
-        {
-          "event": "fileCreated",
-          "path": "/webhooks/google-drive-individual/files/created",
-          "meta": {
-            "short": "File Created",
-            "description": "Triggers when a new file is created in Google Drive.",
-            "icon": {
-              "type": "name",
-              "value": "plus"
-            }
-          },
-          "payload": [
-            {
-              "meta": {
-                "description": "The ID of the created file."
-              },
-              "name": "fileId",
-              "selector": ["id"],
-              "type": "String"
-            },
-            {
-              "meta": {
-                "description": "The name of the created file."
-              },
-              "name": "fileName",
-              "selector": ["name"],
-              "type": "String"
-            }
-          ]
-        },
-        {
-          "event": "fileUpdated",
-          "path": "/webhooks/google-drive-individual/files/updated",
-          "meta": {
-            "short": "File Updated",
-            "description": "Triggers when a file is updated in Google Drive.",
-            "icon": {
-              "type": "name",
-              "value": "pencil"
-            }
-          },
-          "payload": [
-            {
-              "meta": {
-                "description": "The ID of the updated file."
-              },
-              "name": "fileId",
-              "selector": ["id"],
-              "type": "String"
-            },
-            {
-              "meta": {
-                "description": "The name of the updated file."
-              },
-              "name": "fileName",
-              "selector": ["name"],
-              "type": "String"
-            }
-          ]
-        },
-        {
-          "event": "fileDeleted",
-          "path": "/webhooks/google-drive-individual/files/deleted",
-          "meta": {
-            "short": "File Deleted",
-            "description": "Triggers when a file is deleted from Google Drive.",
-            "icon": {
-              "type": "name",
-              "value": "trash"
-            }
-          },
-          "payload": [
-            {
-              "meta": {
-                "description": "The ID of the deleted file."
-              },
-              "name": "fileId",
-              "selector": ["id"],
-              "type": "String"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "handle": "folders",
-      "meta": {
-        "short": "Folders",
-        "description": "Manage folders in Google Drive, including creation and organization."
-      },
-      "endpoint": {
-        "placeholders": [],
-        "value": "/files"
-      },
-      "fields": [
-        {
-          "meta": {
-            "description": "The unique identifier for the folder."
-          },
-          "name": "id",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The name of the folder."
-          },
-          "name": "name",
-          "selector": ["name"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The time at which the folder was created."
-          },
-          "name": "createdTime",
-          "selector": ["createdTime"],
-          "type": "String"
-        }
-      ],
-      "operations": {
-        "create": {
-          "bodyTemplate": {
-            "placeholders": [
-              {
-                "description": "The name of the folder.",
-                "name": "name",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "{\"name\": \"{{name}}\", \"mimeType\": \"application/vnd.google-apps.folder\"}"
-          },
-          "headers": {
-            "Content-Type": {
-              "placeholders": [],
-              "value": "application/json"
-            }
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "plus"
-            }
-          },
-          "method": "POST",
-          "path": {
-            "placeholders": [],
-            "value": ""
-          },
-          "queryParams": {}
-        },
-        "list": {
-          "bodyTemplate": null,
-          "headers": {},
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "list"
-            }
-          },
-          "method": "GET",
-          "path": {
             "placeholders": [],
             "value": ""
           },
           "queryParams": {
-            "q": {
+            "fields": {
               "placeholders": [],
-              "value": "mimeType='application/vnd.google-apps.folder'"
+              "value": "*"
             }
           }
-        }
-      },
-      "webhooks": [
-        {
-          "event": "folderCreated",
-          "path": "/webhooks/google-drive-individual/folders/created",
-          "meta": {
-            "short": "Folder Created",
-            "description": "Triggers when a new folder is created in Google Drive.",
-            "icon": {
-              "type": "name",
-              "value": "plus"
-            }
-          },
-          "payload": [
-            {
-              "meta": {
-                "description": "The ID of the created folder."
-              },
-              "name": "folderId",
-              "selector": ["id"],
-              "type": "String"
-            },
-            {
-              "meta": {
-                "description": "The name of the created folder."
-              },
-              "name": "folderName",
-              "selector": ["name"],
-              "type": "String"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "handle": "permissions",
-      "meta": {
-        "short": "Permissions",
-        "description": "Manage permissions for files and folders in Google Drive."
-      },
-      "endpoint": {
-        "placeholders": [
-          {
-            "description": "The ID of the file or folder.",
-            "name": "fileId",
-            "required": true,
-            "type": "String"
-          }
-        ],
-        "value": "/files/{{fileId}}/permissions"
-      },
-      "fields": [
-        {
-          "meta": {
-            "description": "The unique identifier for the permission."
-          },
-          "name": "id",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The email address of the user or group."
-          },
-          "name": "emailAddress",
-          "selector": ["emailAddress"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The role assigned to the user or group."
-          },
-          "name": "role",
-          "selector": ["role"],
-          "type": "String"
-        }
-      ],
-      "operations": {
-        "create": {
-          "bodyTemplate": {
-            "placeholders": [
-              {
-                "description": "The role to assign (e.g., 'reader', 'writer', 'owner').",
-                "name": "role",
-                "required": true,
-                "type": "String"
-              },
-              {
-                "description": "The email address of the user or group.",
-                "name": "emailAddress",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "{\"role\": \"{{role}}\", \"type\": \"user\", \"emailAddress\": \"{{emailAddress}}\"}"
-          },
-          "headers": {
-            "Content-Type": {
-              "placeholders": [],
-              "value": "application/json"
-            }
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "plus"
-            }
-          },
-          "method": "POST",
-          "path": {
-            "placeholders": [],
-            "value": ""
-          },
-          "queryParams": {}
-        },
-        "delete": {
-          "bodyTemplate": null,
-          "headers": {},
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "trash"
-            }
-          },
-          "method": "DELETE",
-          "path": {
-            "placeholders": [
-              {
-                "description": "The ID of the permission to delete.",
-                "name": "permissionId",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{permissionId}}"
-          },
-          "queryParams": {}
-        },
-        "list": {
-          "bodyTemplate": null,
-          "headers": {},
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "list"
-            }
-          },
-          "method": "GET",
-          "path": {
-            "placeholders": [],
-            "value": ""
-          },
-          "queryParams": {}
         }
       }
     },
@@ -1781,26 +1331,19 @@
       }
     },
     {
-      "handle": "revisions",
+      "handle": "files",
       "meta": {
-        "short": "Revisions",
-        "description": "Manage revisions of files in Google Drive."
+        "short": "Files",
+        "description": "Manage files stored in Google Drive, including uploads, downloads, and metadata."
       },
       "endpoint": {
-        "placeholders": [
-          {
-            "description": "The ID of the file.",
-            "name": "fileId",
-            "required": true,
-            "type": "String"
-          }
-        ],
-        "value": "/files/{{fileId}}/revisions"
+        "placeholders": [],
+        "value": "/files"
       },
       "fields": [
         {
           "meta": {
-            "description": "The ID of the revision."
+            "description": "The unique identifier for the file."
           },
           "name": "id",
           "selector": ["id"],
@@ -1808,7 +1351,15 @@
         },
         {
           "meta": {
-            "description": "The MIME type of the revision."
+            "description": "The name of the file."
+          },
+          "name": "name",
+          "selector": ["name"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The MIME type of the file."
           },
           "name": "mimeType",
           "selector": ["mimeType"],
@@ -1816,38 +1367,67 @@
         },
         {
           "meta": {
-            "description": "The last time the revision was modified (RFC3339)."
-          },
-          "name": "modifiedTime",
-          "selector": ["modifiedTime"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Whether to keep this revision forever, even if it is no longer the head revision."
-          },
-          "name": "keepForever",
-          "selector": ["keepForever"],
-          "type": "Boolean"
-        },
-        {
-          "meta": {
-            "description": "Whether this revision is published."
-          },
-          "name": "published",
-          "selector": ["published"],
-          "type": "Boolean"
-        },
-        {
-          "meta": {
-            "description": "The size of the revision's content in bytes."
+            "description": "The size of the file in bytes."
           },
           "name": "size",
           "selector": ["size"],
           "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The time at which the file was created."
+          },
+          "name": "createdTime",
+          "selector": ["createdTime"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The time at which the file was last modified."
+          },
+          "name": "modifiedTime",
+          "selector": ["modifiedTime"],
+          "type": "String"
         }
       ],
       "operations": {
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "The name of the file.",
+                "name": "name",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "description": "The MIME type of the file.",
+                "name": "mimeType",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"name\": \"{{name}}\", \"mimeType\": \"{{mimeType}}\"}"
+          },
+          "headers": {
+            "Content-Type": {
+              "placeholders": [],
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "placeholders": [],
+            "value": ""
+          },
+          "queryParams": {}
+        },
         "delete": {
           "bodyTemplate": null,
           "headers": {},
@@ -1861,13 +1441,13 @@
           "path": {
             "placeholders": [
               {
-                "description": "The ID of the revision to delete.",
-                "name": "revisionId",
+                "description": "The ID of the file to delete.",
+                "name": "id",
                 "required": true,
                 "type": "String"
               }
             ],
-            "value": "/{{revisionId}}"
+            "value": "/{{id}}"
           },
           "queryParams": {}
         },
@@ -1885,7 +1465,12 @@
             "placeholders": [],
             "value": ""
           },
-          "queryParams": {}
+          "queryParams": {
+            "pageSize": {
+              "placeholders": [],
+              "value": "100"
+            }
+          }
         },
         "read": {
           "bodyTemplate": null,
@@ -1900,13 +1485,13 @@
           "path": {
             "placeholders": [
               {
-                "description": "The ID of the revision.",
-                "name": "revisionId",
+                "description": "The ID of the file to retrieve.",
+                "name": "id",
                 "required": true,
                 "type": "String"
               }
             ],
-            "value": "/{{revisionId}}"
+            "value": "/{{id}}"
           },
           "queryParams": {}
         },
@@ -1914,13 +1499,13 @@
           "bodyTemplate": {
             "placeholders": [
               {
-                "description": "Whether to keep this revision forever.",
-                "name": "keepForever",
+                "description": "The new name of the file.",
+                "name": "name",
                 "required": false,
-                "type": "Boolean"
+                "type": "String"
               }
             ],
-            "value": "{\"keepForever\": {{keepForever}}}"
+            "value": "{\"name\": \"{{name}}\"}"
           },
           "headers": {
             "Content-Type": {
@@ -1938,13 +1523,342 @@
           "path": {
             "placeholders": [
               {
-                "description": "The ID of the revision.",
-                "name": "revisionId",
+                "description": "The ID of the file to update.",
+                "name": "id",
                 "required": true,
                 "type": "String"
               }
             ],
-            "value": "/{{revisionId}}"
+            "value": "/{{id}}"
+          },
+          "queryParams": {}
+        }
+      },
+      "webhooks": [
+        {
+          "event": "fileCreated",
+          "path": "/webhooks/google-drive-individual/files/created",
+          "meta": {
+            "short": "File Created",
+            "description": "Triggers when a new file is created in Google Drive.",
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The ID of the created file."
+              },
+              "name": "fileId",
+              "selector": ["id"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The name of the created file."
+              },
+              "name": "fileName",
+              "selector": ["name"],
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "event": "fileUpdated",
+          "path": "/webhooks/google-drive-individual/files/updated",
+          "meta": {
+            "short": "File Updated",
+            "description": "Triggers when a file is updated in Google Drive.",
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The ID of the updated file."
+              },
+              "name": "fileId",
+              "selector": ["id"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The name of the updated file."
+              },
+              "name": "fileName",
+              "selector": ["name"],
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "event": "fileDeleted",
+          "path": "/webhooks/google-drive-individual/files/deleted",
+          "meta": {
+            "short": "File Deleted",
+            "description": "Triggers when a file is deleted from Google Drive.",
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The ID of the deleted file."
+              },
+              "name": "fileId",
+              "selector": ["id"],
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "handle": "folders",
+      "meta": {
+        "short": "Folders",
+        "description": "Manage folders in Google Drive, including creation and organization."
+      },
+      "endpoint": {
+        "placeholders": [],
+        "value": "/files"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The unique identifier for the folder."
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The name of the folder."
+          },
+          "name": "name",
+          "selector": ["name"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The time at which the folder was created."
+          },
+          "name": "createdTime",
+          "selector": ["createdTime"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "The name of the folder.",
+                "name": "name",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"name\": \"{{name}}\", \"mimeType\": \"application/vnd.google-apps.folder\"}"
+          },
+          "headers": {
+            "Content-Type": {
+              "placeholders": [],
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "placeholders": [],
+            "value": ""
+          },
+          "queryParams": {}
+        },
+        "list": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [],
+            "value": ""
+          },
+          "queryParams": {
+            "q": {
+              "placeholders": [],
+              "value": "mimeType='application/vnd.google-apps.folder'"
+            }
+          }
+        }
+      },
+      "webhooks": [
+        {
+          "event": "folderCreated",
+          "path": "/webhooks/google-drive-individual/folders/created",
+          "meta": {
+            "short": "Folder Created",
+            "description": "Triggers when a new folder is created in Google Drive.",
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "payload": [
+            {
+              "meta": {
+                "description": "The ID of the created folder."
+              },
+              "name": "folderId",
+              "selector": ["id"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The name of the created folder."
+              },
+              "name": "folderName",
+              "selector": ["name"],
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "handle": "permissions",
+      "meta": {
+        "short": "Permissions",
+        "description": "Manage permissions for files and folders in Google Drive."
+      },
+      "endpoint": {
+        "placeholders": [
+          {
+            "description": "The ID of the file or folder.",
+            "name": "fileId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "/files/{{fileId}}/permissions"
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The unique identifier for the permission."
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The email address of the user or group."
+          },
+          "name": "emailAddress",
+          "selector": ["emailAddress"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The role assigned to the user or group."
+          },
+          "name": "role",
+          "selector": ["role"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "The role to assign (e.g., 'reader', 'writer', 'owner').",
+                "name": "role",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "description": "The email address of the user or group.",
+                "name": "emailAddress",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"role\": \"{{role}}\", \"type\": \"user\", \"emailAddress\": \"{{emailAddress}}\"}"
+          },
+          "headers": {
+            "Content-Type": {
+              "placeholders": [],
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "placeholders": [],
+            "value": ""
+          },
+          "queryParams": {}
+        },
+        "delete": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The ID of the permission to delete.",
+                "name": "permissionId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{permissionId}}"
+          },
+          "queryParams": {}
+        },
+        "list": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [],
+            "value": ""
           },
           "queryParams": {}
         }
@@ -2163,66 +2077,112 @@
       }
     },
     {
-      "handle": "about",
+      "handle": "revisions",
       "meta": {
-        "short": "About",
-        "description": "Retrieve metadata about the current user's Drive and system capabilities."
+        "short": "Revisions",
+        "description": "Manage revisions of files in Google Drive."
       },
       "endpoint": {
-        "placeholders": [],
-        "value": "/about"
+        "placeholders": [
+          {
+            "description": "The ID of the file.",
+            "name": "fileId",
+            "required": true,
+            "type": "String"
+          }
+        ],
+        "value": "/files/{{fileId}}/revisions"
       },
       "fields": [
         {
           "meta": {
-            "description": "Identifies what kind of resource this is."
+            "description": "The ID of the revision."
           },
-          "name": "kind",
-          "selector": ["kind"],
+          "name": "id",
+          "selector": ["id"],
           "type": "String"
         },
         {
           "meta": {
-            "description": "The authenticated user's display name."
+            "description": "The MIME type of the revision."
           },
-          "name": "userDisplayName",
-          "selector": ["user", "displayName"],
+          "name": "mimeType",
+          "selector": ["mimeType"],
           "type": "String"
         },
         {
           "meta": {
-            "description": "The authenticated user's email address."
+            "description": "The last time the revision was modified (RFC3339)."
           },
-          "name": "userEmailAddress",
-          "selector": ["user", "emailAddress"],
+          "name": "modifiedTime",
+          "selector": ["modifiedTime"],
           "type": "String"
         },
         {
           "meta": {
-            "description": "The usage limit in bytes, if applicable."
+            "description": "Whether to keep this revision forever, even if it is no longer the head revision."
           },
-          "name": "storageQuotaLimit",
-          "selector": ["storageQuota", "limit"],
-          "type": "Integer"
+          "name": "keepForever",
+          "selector": ["keepForever"],
+          "type": "Boolean"
         },
         {
           "meta": {
-            "description": "The total usage across all services in bytes."
+            "description": "Whether this revision is published."
           },
-          "name": "storageQuotaUsage",
-          "selector": ["storageQuota", "usage"],
-          "type": "Integer"
+          "name": "published",
+          "selector": ["published"],
+          "type": "Boolean"
         },
         {
           "meta": {
-            "description": "The usage by all files in Google Drive in bytes."
+            "description": "The size of the revision's content in bytes."
           },
-          "name": "storageQuotaUsageInDrive",
-          "selector": ["storageQuota", "usageInDrive"],
+          "name": "size",
+          "selector": ["size"],
           "type": "Integer"
         }
       ],
       "operations": {
+        "delete": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The ID of the revision to delete.",
+                "name": "revisionId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{revisionId}}"
+          },
+          "queryParams": {}
+        },
+        "list": {
+          "bodyTemplate": null,
+          "headers": {},
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [],
+            "value": ""
+          },
+          "queryParams": {}
+        },
         "read": {
           "bodyTemplate": null,
           "headers": {},
@@ -2234,21 +2194,61 @@
           },
           "method": "GET",
           "path": {
-            "placeholders": [],
-            "value": ""
+            "placeholders": [
+              {
+                "description": "The ID of the revision.",
+                "name": "revisionId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{revisionId}}"
           },
-          "queryParams": {
-            "fields": {
+          "queryParams": {}
+        },
+        "update": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "description": "Whether to keep this revision forever.",
+                "name": "keepForever",
+                "required": false,
+                "type": "Boolean"
+              }
+            ],
+            "value": "{\"keepForever\": {{keepForever}}}"
+          },
+          "headers": {
+            "Content-Type": {
               "placeholders": [],
-              "value": "*"
+              "value": "application/json"
             }
-          }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PATCH",
+          "path": {
+            "placeholders": [
+              {
+                "description": "The ID of the revision.",
+                "name": "revisionId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{revisionId}}"
+          },
+          "queryParams": {}
         }
       }
     }
   ],
   "setup": {
-    "credentials": "To obtain a **Personal Access Token (PAT)** for **Google Drive** (system-to-system access via the UI), follow these steps:\n\n#### **Prerequisites**\n\n* A **Google Workspace account** (personal Google accounts cannot generate PATs for system-to-system access).\n* Admin access to the **Google Cloud Console** (if setting up a service account).\n\n#### **Steps to Generate a PAT for Google Drive**\n\n1. **Go to** [**Google Cloud Console**](https://console.cloud.google.com/)\n   * Sign in with your **Google Workspace admin account**.\n2. **Create or Select a Project**\n   * Navigate to **IAM & Admin** > **Manage Resources** > **Create Project** (if needed).\n3. **Enable the Google Drive API**\n   * Go to **APIs & Services** > **Library**.\n   * Search for **\"Google Drive API\"** and enable it.\n4. **Create a Service Account (for system-to-system access)**\n   * Go to **IAM & Admin** > **Service Accounts** > **Create Service Account**.\n   * Fill in details (name, description) and grant **Project Owner** or **Drive API roles**.\n   * Click **Done**.\n5. **Generate a JSON Key (PAT Alternative for System Access)**\n   * In **Service Accounts**, select your account > **Keys** > **Add Key** > **Create New Key** (JSON).\n   * Download the `.json` file (this acts as your credential for system access).\n6. **Grant Drive Access to the Service Account (Optional)**\n   * If accessing specific files/folders, share them with the service account email (found in the `.json` file).\n\n***\n\n**Token Usage:** The `.json` key file contains credentials for OAuth2 authentication (not a traditional PAT). Use it in your application to generate short-lived access tokens via Google\u2019s OAuth2 flow.",
+    "credentials": "To obtain a **Personal Access Token (PAT)** for **Google Drive** (system-to-system access via the UI), follow these steps:\n\n#### **Prerequisites**\n\n* A **Google Workspace account** (personal Google accounts cannot generate PATs for system-to-system access).\n* Admin access to the **Google Cloud Console** (if setting up a service account).\n\n#### **Steps to Generate a PAT for Google Drive**\n\n1. **Go to** [**Google Cloud Console**](https://console.cloud.google.com/)\n   * Sign in with your **Google Workspace admin account**.\n2. **Create or Select a Project**\n   * Navigate to **IAM & Admin** > **Manage Resources** > **Create Project** (if needed).\n3. **Enable the Google Drive API**\n   * Go to **APIs & Services** > **Library**.\n   * Search for **\"Google Drive API\"** and enable it.\n4. **Create a Service Account (for system-to-system access)**\n   * Go to **IAM & Admin** > **Service Accounts** > **Create Service Account**.\n   * Fill in details (name, description) and grant **Project Owner** or **Drive API roles**.\n   * Click **Done**.\n5. **Generate a JSON Key (PAT Alternative for System Access)**\n   * In **Service Accounts**, select your account > **Keys** > **Add Key** > **Create New Key** (JSON).\n   * Download the `.json` file (this acts as your credential for system access).\n6. **Grant Drive Access to the Service Account (Optional)**\n   * If accessing specific files/folders, share them with the service account email (found in the `.json` file).\n\n***\n\n**Token Usage:** The `.json` key file contains credentials for OAuth2 authentication (not a traditional PAT). Use it in your application to generate short-lived access tokens via Google’s OAuth2 flow.",
     "webhooks": "1. **Verify Your Domain**\n   * Register and verify the domain where your webhook listener will be hosted in the [**Google Search Console**](https://search.google.com/search-console/welcome).\n2. **Register Your Domain in Google Cloud Console**\n   * Navigate to the [**Google Cloud Console**](https://console.cloud.google.com/) and select your project.\n   * Go to **APIs & Services** > **Domain Verification**.\n   * Click **Add domain** and enter your verified domain name.\n3. **Configure the HTTPS Listener**\n   * Host an HTTPS server with a valid SSL certificate on the verified domain to listen for notifications.\n4. **Subscribe to Notifications**\n   * Make a `watch` request to the resource you want to monitor (e.g., `files.watch` or `changes.watch`).\n   * Include a unique **Channel ID** and the **webhook URL** (address) in the request body to initiate the notification channel."
   }
 }

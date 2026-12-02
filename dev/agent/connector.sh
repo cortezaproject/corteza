@@ -137,7 +137,16 @@ d = json.load(sys.stdin)
 for c in d if isinstance(d, list) else d.get("items", []):
     print(c["id"], c["handle"])
 ' | while read -r id handle; do
-    appstore_get "/v1/connections/$id/config" | python3 -m json.tool --indent 2 >"$SNAPSHOT_DIR/$handle.json"
+    # The app store's operation order changes with each start; sorted, a refresh diffs only on content.
+    appstore_get "/v1/connections/$id/config" | python3 -c '
+import json, sys
+c = json.load(sys.stdin)
+for key in ("operations", "resources"):
+    if isinstance(c.get(key), list):
+        c[key].sort(key=lambda x: x.get("handle", ""))
+json.dump(c, sys.stdout, indent=2, ensure_ascii=False)
+print()
+' >"$SNAPSHOT_DIR/$handle.json"
     echo "wrote ${SNAPSHOT_DIR#"$REPO_DIR/"}/$handle.json"
   done
   # The repo's formatter owns JSON layout; a refresh then diffs only on content.

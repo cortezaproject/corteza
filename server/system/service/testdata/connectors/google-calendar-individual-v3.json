@@ -17,7 +17,7 @@
           "placeholders": [
             {
               "default": "",
-              "description": "Google Service Account key JSON (downloaded from Google Cloud Console \u2192 IAM \u2192 Service Accounts \u2192 Keys).",
+              "description": "Google Service Account key JSON (downloaded from Google Cloud Console → IAM → Service Accounts → Keys).",
               "name": "serviceAccountJSON",
               "required": true,
               "type": "password"
@@ -35,7 +35,7 @@
             "placeholders": [
               {
                 "default": "",
-                "description": "Google Service Account key JSON (downloaded from Google Cloud Console \u2192 IAM \u2192 Service Accounts \u2192 Keys).",
+                "description": "Google Service Account key JSON (downloaded from Google Cloud Console → IAM → Service Accounts → Keys).",
                 "name": "serviceAccountJSON",
                 "required": true,
                 "type": "password"
@@ -68,237 +68,6 @@
     "protocol": "https"
   },
   "operations": [
-    {
-      "id": "planetcrust:update-event",
-      "handle": "update-event",
-      "meta": {
-        "short": "Update Event",
-        "description": "Updates an existing event in Google Calendar.",
-        "icon": {
-          "type": "name",
-          "value": "pencil"
-        }
-      },
-      "input": [
-        {
-          "meta": {
-            "description": "Calendar identifier."
-          },
-          "name": "calendarId",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Event identifier."
-          },
-          "name": "eventId",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Event summary/title."
-          },
-          "name": "summary",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Event description."
-          },
-          "name": "description",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Event start time (RFC3339 format)."
-          },
-          "name": "startTime",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Event end time (RFC3339 format)."
-          },
-          "name": "endTime",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Time zone for the event (e.g., 'America/New_York')."
-          },
-          "name": "timeZone",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Location of the event."
-          },
-          "name": "location",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "aggregate": true,
-          "meta": {
-            "description": "List of attendees' email addresses."
-          },
-          "name": "attendees",
-          "required": false,
-          "type": "Array"
-        }
-      ],
-      "output": [
-        {
-          "meta": {
-            "description": "The updated event ID."
-          },
-          "name": "eventId",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The absolute link to the updated event."
-          },
-          "name": "htmlLink",
-          "selector": ["htmlLink"],
-          "type": "String"
-        }
-      ],
-      "steps": [
-        {
-          "http": {
-            "bodyTemplate": {
-              "value": "{}"
-            },
-            "headers": {
-              "Content-Type": "application/json"
-            },
-            "method": "PATCH",
-            "path": {
-              "placeholders": [
-                {
-                  "description": "Calendar identifier.",
-                  "name": "calendarId",
-                  "required": true,
-                  "type": "String"
-                },
-                {
-                  "description": "Event identifier.",
-                  "name": "eventId",
-                  "required": true,
-                  "type": "String"
-                }
-              ],
-              "value": "/{{calendarId}}/events/{{eventId}}"
-            }
-          },
-          "type": "http"
-        }
-      ]
-    },
-    {
-      "id": "planetcrust:move-event-to-another-calendar",
-      "handle": "move-event-to-another-calendar",
-      "meta": {
-        "short": "Move Event to Another Calendar",
-        "description": "Moves an event from one calendar to another in Google Calendar.",
-        "icon": {
-          "type": "name",
-          "value": "arrows-alt"
-        }
-      },
-      "input": [
-        {
-          "meta": {
-            "description": "The source calendar identifier. Populated from discovered calendars."
-          },
-          "name": "calendarId",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The ID of the event to move."
-          },
-          "name": "eventId",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The ID of the destination calendar to which the event will be moved."
-          },
-          "name": "destinationCalendarId",
-          "required": true,
-          "type": "String"
-        }
-      ],
-      "output": [
-        {
-          "meta": {
-            "description": "Indicates whether the event was successfully moved."
-          },
-          "name": "success",
-          "selector": ["success"],
-          "type": "Boolean"
-        },
-        {
-          "meta": {
-            "description": "The ID of the moved event."
-          },
-          "name": "eventId",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "An absolute link to the moved event."
-          },
-          "name": "htmlLink",
-          "selector": ["htmlLink"],
-          "type": "String"
-        }
-      ],
-      "steps": [
-        {
-          "http": {
-            "headers": {
-              "Content-Type": "application/json"
-            },
-            "method": "POST",
-            "path": {
-              "placeholders": [
-                {
-                  "description": "The source calendar identifier.",
-                  "name": "calendarId",
-                  "required": true,
-                  "type": "String"
-                },
-                {
-                  "description": "The ID of the event to move.",
-                  "name": "eventId",
-                  "required": true,
-                  "type": "String"
-                }
-              ],
-              "value": "/{{calendarId}}/events/{{eventId}}/move"
-            },
-            "queryParams": {
-              "destination": "{{destinationCalendarId}}"
-            }
-          },
-          "type": "http"
-        }
-      ]
-    },
     {
       "id": "planetcrust:add-attendees-to-event",
       "handle": "add-attendees-to-event",
@@ -423,148 +192,6 @@
                 }
               ],
               "value": "/{{calendarId}}/events/{{eventId}}"
-            }
-          },
-          "type": "http"
-        }
-      ]
-    },
-    {
-      "id": "planetcrust:delete-event",
-      "handle": "delete-event",
-      "meta": {
-        "short": "Delete Event",
-        "description": "Deletes an event from Google Calendar.",
-        "icon": {
-          "type": "name",
-          "value": "trash"
-        }
-      },
-      "input": [
-        {
-          "meta": {
-            "description": "The ID of the calendar from which the event will be deleted."
-          },
-          "name": "calendarId",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The ID of the event to delete."
-          },
-          "name": "eventId",
-          "required": true,
-          "type": "String"
-        }
-      ],
-      "output": [
-        {
-          "meta": {
-            "description": "Status of the deletion operation."
-          },
-          "name": "status",
-          "selector": [],
-          "type": "String"
-        }
-      ],
-      "steps": [
-        {
-          "http": {
-            "headers": {},
-            "method": "DELETE",
-            "path": {
-              "placeholders": [
-                {
-                  "description": "The ID of the calendar.",
-                  "name": "calendarId",
-                  "required": true,
-                  "type": "String"
-                },
-                {
-                  "description": "The ID of the event.",
-                  "name": "eventId",
-                  "required": true,
-                  "type": "String"
-                }
-              ],
-              "value": "/{{calendarId}}/events/{{eventId}}"
-            }
-          },
-          "type": "http"
-        }
-      ]
-    },
-    {
-      "id": "planetcrust:quick-add-event",
-      "handle": "quick-add-event",
-      "meta": {
-        "short": "Quick Add Event",
-        "description": "Quickly add an event to Google Calendar using natural language input.",
-        "icon": {
-          "type": "name",
-          "value": "plus"
-        }
-      },
-      "input": [
-        {
-          "meta": {
-            "description": "The calendar identifier. Populated from discovered calendars."
-          },
-          "name": "calendarId",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Natural language text describing the event (e.g., 'Meeting with John at 3pm tomorrow')."
-          },
-          "name": "text",
-          "required": true,
-          "type": "String"
-        }
-      ],
-      "output": [
-        {
-          "meta": {
-            "description": "The ID of the created event."
-          },
-          "name": "eventID",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The status of the event (e.g., 'confirmed')."
-          },
-          "name": "status",
-          "selector": ["status"],
-          "type": "String"
-        }
-      ],
-      "steps": [
-        {
-          "http": {
-            "bodyTemplate": {
-              "value": ""
-            },
-            "method": "POST",
-            "path": {
-              "placeholders": [
-                {
-                  "default": "",
-                  "description": "The calendar identifier.",
-                  "name": "calendarId",
-                  "required": true,
-                  "type": "String"
-                }
-              ],
-              "value": "/{{calendarId}}/events/quickAdd"
-            },
-            "queryParams": {
-              "text": {
-                "value": "{{text}}"
-              }
             }
           },
           "type": "http"
@@ -737,9 +364,757 @@
           "type": "http"
         }
       ]
+    },
+    {
+      "id": "planetcrust:delete-event",
+      "handle": "delete-event",
+      "meta": {
+        "short": "Delete Event",
+        "description": "Deletes an event from Google Calendar.",
+        "icon": {
+          "type": "name",
+          "value": "trash"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the calendar from which the event will be deleted."
+          },
+          "name": "calendarId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the event to delete."
+          },
+          "name": "eventId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "Status of the deletion operation."
+          },
+          "name": "status",
+          "selector": [],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "headers": {},
+            "method": "DELETE",
+            "path": {
+              "placeholders": [
+                {
+                  "description": "The ID of the calendar.",
+                  "name": "calendarId",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "The ID of the event.",
+                  "name": "eventId",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "/{{calendarId}}/events/{{eventId}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:move-event-to-another-calendar",
+      "handle": "move-event-to-another-calendar",
+      "meta": {
+        "short": "Move Event to Another Calendar",
+        "description": "Moves an event from one calendar to another in Google Calendar.",
+        "icon": {
+          "type": "name",
+          "value": "arrows-alt"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The source calendar identifier. Populated from discovered calendars."
+          },
+          "name": "calendarId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the event to move."
+          },
+          "name": "eventId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the destination calendar to which the event will be moved."
+          },
+          "name": "destinationCalendarId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "Indicates whether the event was successfully moved."
+          },
+          "name": "success",
+          "selector": ["success"],
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "description": "The ID of the moved event."
+          },
+          "name": "eventId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "An absolute link to the moved event."
+          },
+          "name": "htmlLink",
+          "selector": ["htmlLink"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": {
+              "placeholders": [
+                {
+                  "description": "The source calendar identifier.",
+                  "name": "calendarId",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "The ID of the event to move.",
+                  "name": "eventId",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "/{{calendarId}}/events/{{eventId}}/move"
+            },
+            "queryParams": {
+              "destination": "{{destinationCalendarId}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:quick-add-event",
+      "handle": "quick-add-event",
+      "meta": {
+        "short": "Quick Add Event",
+        "description": "Quickly add an event to Google Calendar using natural language input.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The calendar identifier. Populated from discovered calendars."
+          },
+          "name": "calendarId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Natural language text describing the event (e.g., 'Meeting with John at 3pm tomorrow')."
+          },
+          "name": "text",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the created event."
+          },
+          "name": "eventID",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The status of the event (e.g., 'confirmed')."
+          },
+          "name": "status",
+          "selector": ["status"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": ""
+            },
+            "method": "POST",
+            "path": {
+              "placeholders": [
+                {
+                  "default": "",
+                  "description": "The calendar identifier.",
+                  "name": "calendarId",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "/{{calendarId}}/events/quickAdd"
+            },
+            "queryParams": {
+              "text": {
+                "value": "{{text}}"
+              }
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:update-event",
+      "handle": "update-event",
+      "meta": {
+        "short": "Update Event",
+        "description": "Updates an existing event in Google Calendar.",
+        "icon": {
+          "type": "name",
+          "value": "pencil"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "Calendar identifier."
+          },
+          "name": "calendarId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Event identifier."
+          },
+          "name": "eventId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Event summary/title."
+          },
+          "name": "summary",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Event description."
+          },
+          "name": "description",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Event start time (RFC3339 format)."
+          },
+          "name": "startTime",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Event end time (RFC3339 format)."
+          },
+          "name": "endTime",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Time zone for the event (e.g., 'America/New_York')."
+          },
+          "name": "timeZone",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Location of the event."
+          },
+          "name": "location",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "aggregate": true,
+          "meta": {
+            "description": "List of attendees' email addresses."
+          },
+          "name": "attendees",
+          "required": false,
+          "type": "Array"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The updated event ID."
+          },
+          "name": "eventId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The absolute link to the updated event."
+          },
+          "name": "htmlLink",
+          "selector": ["htmlLink"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "PATCH",
+            "path": {
+              "placeholders": [
+                {
+                  "description": "Calendar identifier.",
+                  "name": "calendarId",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "Event identifier.",
+                  "name": "eventId",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "/{{calendarId}}/events/{{eventId}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
     }
   ],
   "resources": [
+    {
+      "handle": "acl",
+      "meta": {
+        "short": "ACL",
+        "description": "Manage access control rules for the specific Google Calendar configured for this connection."
+      },
+      "endpoint": {
+        "value": ""
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "Identifier of the ACL rule."
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The role assigned to the scope. Allowed values: none, freeBusyReader, reader, writer, owner."
+          },
+          "name": "role",
+          "selector": ["role"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The type of the ACL scope. Allowed values: default, user, group, domain."
+          },
+          "name": "scopeType",
+          "selector": ["scope", "type"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The email address of a user or group, or the name of a domain, depending on the scope type."
+          },
+          "name": "scopeValue",
+          "selector": ["scope", "value"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "create": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The role to assign (none, freeBusyReader, reader, writer, owner).",
+                "name": "role",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "default": "",
+                "description": "The type of the scope (default, user, group, domain).",
+                "name": "scopeType",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "default": "",
+                "description": "The email or domain for the scope.",
+                "name": "scopeValue",
+                "required": false,
+                "type": "String"
+              }
+            ],
+            "value": "{\"role\": \"{{role}}\", \"scope\": {\"type\": \"{{scopeType}}\", \"value\": \"{{scopeValue}}\"}}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "plus"
+            }
+          },
+          "method": "POST",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The calendar identifier. Populated from discovered calendars.",
+                "name": "calendarId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{calendarId}}/acl"
+          }
+        },
+        "delete": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The calendar identifier. Populated from discovered calendars.",
+                "name": "calendarId",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "default": "",
+                "description": "ACL rule identifier.",
+                "name": "ruleId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{calendarId}}/acl/{{ruleId}}"
+          }
+        },
+        "list": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "list"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The calendar identifier. Populated from discovered calendars.",
+                "name": "calendarId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{calendarId}}/acl"
+          }
+        },
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The calendar identifier. Populated from discovered calendars.",
+                "name": "calendarId",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "default": "",
+                "description": "ACL rule identifier.",
+                "name": "ruleId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{calendarId}}/acl/{{ruleId}}"
+          }
+        },
+        "update": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The new role to assign.",
+                "name": "role",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "{\"role\": \"{{role}}\"}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PUT",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The calendar identifier. Populated from discovered calendars.",
+                "name": "calendarId",
+                "required": true,
+                "type": "String"
+              },
+              {
+                "default": "",
+                "description": "ACL rule identifier.",
+                "name": "ruleId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{calendarId}}/acl/{{ruleId}}"
+          }
+        }
+      }
+    },
+    {
+      "handle": "calendar",
+      "meta": {
+        "short": "Calendar",
+        "description": "Manage the specific Google Calendar configured for this connection."
+      },
+      "endpoint": {
+        "value": ""
+      },
+      "fields": [
+        {
+          "meta": {
+            "description": "The calendar ID."
+          },
+          "name": "id",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The calendar title."
+          },
+          "name": "summary",
+          "selector": ["summary"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The calendar description."
+          },
+          "name": "description",
+          "selector": ["description"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The time zone of the calendar."
+          },
+          "name": "timeZone",
+          "selector": ["timeZone"],
+          "type": "String"
+        }
+      ],
+      "operations": {
+        "delete": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "trash"
+            }
+          },
+          "method": "DELETE",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The calendar identifier. Populated from discovered calendars.",
+                "name": "calendarId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{calendarId}}"
+          }
+        },
+        "read": {
+          "bodyTemplate": {
+            "value": ""
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "eye"
+            }
+          },
+          "method": "GET",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The calendar identifier. Populated from discovered calendars.",
+                "name": "calendarId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{calendarId}}"
+          }
+        },
+        "update": {
+          "bodyTemplate": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The calendar title.",
+                "name": "summary",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "default": "",
+                "description": "The calendar description.",
+                "name": "description",
+                "required": false,
+                "type": "String"
+              },
+              {
+                "default": "",
+                "description": "The time zone of the calendar.",
+                "name": "timeZone",
+                "required": false,
+                "type": "String"
+              }
+            ],
+            "value": "{\"summary\": \"{{summary}}\", \"description\": \"{{description}}\", \"timeZone\": \"{{timeZone}}\"}"
+          },
+          "headers": {
+            "Content-Type": {
+              "value": "application/json"
+            }
+          },
+          "meta": {
+            "icon": {
+              "type": "name",
+              "value": "pencil"
+            }
+          },
+          "method": "PUT",
+          "path": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "The calendar identifier. Populated from discovered calendars.",
+                "name": "calendarId",
+                "required": true,
+                "type": "String"
+              }
+            ],
+            "value": "/{{calendarId}}"
+          }
+        }
+      }
+    },
     {
       "handle": "events",
       "meta": {
@@ -1215,385 +1590,10 @@
           ]
         }
       ]
-    },
-    {
-      "handle": "acl",
-      "meta": {
-        "short": "ACL",
-        "description": "Manage access control rules for the specific Google Calendar configured for this connection."
-      },
-      "endpoint": {
-        "value": ""
-      },
-      "fields": [
-        {
-          "meta": {
-            "description": "Identifier of the ACL rule."
-          },
-          "name": "id",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The role assigned to the scope. Allowed values: none, freeBusyReader, reader, writer, owner."
-          },
-          "name": "role",
-          "selector": ["role"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The type of the ACL scope. Allowed values: default, user, group, domain."
-          },
-          "name": "scopeType",
-          "selector": ["scope", "type"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The email address of a user or group, or the name of a domain, depending on the scope type."
-          },
-          "name": "scopeValue",
-          "selector": ["scope", "value"],
-          "type": "String"
-        }
-      ],
-      "operations": {
-        "create": {
-          "bodyTemplate": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The role to assign (none, freeBusyReader, reader, writer, owner).",
-                "name": "role",
-                "required": true,
-                "type": "String"
-              },
-              {
-                "default": "",
-                "description": "The type of the scope (default, user, group, domain).",
-                "name": "scopeType",
-                "required": true,
-                "type": "String"
-              },
-              {
-                "default": "",
-                "description": "The email or domain for the scope.",
-                "name": "scopeValue",
-                "required": false,
-                "type": "String"
-              }
-            ],
-            "value": "{\"role\": \"{{role}}\", \"scope\": {\"type\": \"{{scopeType}}\", \"value\": \"{{scopeValue}}\"}}"
-          },
-          "headers": {
-            "Content-Type": {
-              "value": "application/json"
-            }
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "plus"
-            }
-          },
-          "method": "POST",
-          "path": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The calendar identifier. Populated from discovered calendars.",
-                "name": "calendarId",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{calendarId}}/acl"
-          }
-        },
-        "delete": {
-          "bodyTemplate": {
-            "value": ""
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "trash"
-            }
-          },
-          "method": "DELETE",
-          "path": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The calendar identifier. Populated from discovered calendars.",
-                "name": "calendarId",
-                "required": true,
-                "type": "String"
-              },
-              {
-                "default": "",
-                "description": "ACL rule identifier.",
-                "name": "ruleId",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{calendarId}}/acl/{{ruleId}}"
-          }
-        },
-        "list": {
-          "bodyTemplate": {
-            "value": ""
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "list"
-            }
-          },
-          "method": "GET",
-          "path": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The calendar identifier. Populated from discovered calendars.",
-                "name": "calendarId",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{calendarId}}/acl"
-          }
-        },
-        "read": {
-          "bodyTemplate": {
-            "value": ""
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "eye"
-            }
-          },
-          "method": "GET",
-          "path": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The calendar identifier. Populated from discovered calendars.",
-                "name": "calendarId",
-                "required": true,
-                "type": "String"
-              },
-              {
-                "default": "",
-                "description": "ACL rule identifier.",
-                "name": "ruleId",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{calendarId}}/acl/{{ruleId}}"
-          }
-        },
-        "update": {
-          "bodyTemplate": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The new role to assign.",
-                "name": "role",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "{\"role\": \"{{role}}\"}"
-          },
-          "headers": {
-            "Content-Type": {
-              "value": "application/json"
-            }
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "pencil"
-            }
-          },
-          "method": "PUT",
-          "path": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The calendar identifier. Populated from discovered calendars.",
-                "name": "calendarId",
-                "required": true,
-                "type": "String"
-              },
-              {
-                "default": "",
-                "description": "ACL rule identifier.",
-                "name": "ruleId",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{calendarId}}/acl/{{ruleId}}"
-          }
-        }
-      }
-    },
-    {
-      "handle": "calendar",
-      "meta": {
-        "short": "Calendar",
-        "description": "Manage the specific Google Calendar configured for this connection."
-      },
-      "endpoint": {
-        "value": ""
-      },
-      "fields": [
-        {
-          "meta": {
-            "description": "The calendar ID."
-          },
-          "name": "id",
-          "selector": ["id"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The calendar title."
-          },
-          "name": "summary",
-          "selector": ["summary"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The calendar description."
-          },
-          "name": "description",
-          "selector": ["description"],
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The time zone of the calendar."
-          },
-          "name": "timeZone",
-          "selector": ["timeZone"],
-          "type": "String"
-        }
-      ],
-      "operations": {
-        "delete": {
-          "bodyTemplate": {
-            "value": ""
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "trash"
-            }
-          },
-          "method": "DELETE",
-          "path": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The calendar identifier. Populated from discovered calendars.",
-                "name": "calendarId",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{calendarId}}"
-          }
-        },
-        "read": {
-          "bodyTemplate": {
-            "value": ""
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "eye"
-            }
-          },
-          "method": "GET",
-          "path": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The calendar identifier. Populated from discovered calendars.",
-                "name": "calendarId",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{calendarId}}"
-          }
-        },
-        "update": {
-          "bodyTemplate": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The calendar title.",
-                "name": "summary",
-                "required": false,
-                "type": "String"
-              },
-              {
-                "default": "",
-                "description": "The calendar description.",
-                "name": "description",
-                "required": false,
-                "type": "String"
-              },
-              {
-                "default": "",
-                "description": "The time zone of the calendar.",
-                "name": "timeZone",
-                "required": false,
-                "type": "String"
-              }
-            ],
-            "value": "{\"summary\": \"{{summary}}\", \"description\": \"{{description}}\", \"timeZone\": \"{{timeZone}}\"}"
-          },
-          "headers": {
-            "Content-Type": {
-              "value": "application/json"
-            }
-          },
-          "meta": {
-            "icon": {
-              "type": "name",
-              "value": "pencil"
-            }
-          },
-          "method": "PUT",
-          "path": {
-            "placeholders": [
-              {
-                "default": "",
-                "description": "The calendar identifier. Populated from discovered calendars.",
-                "name": "calendarId",
-                "required": true,
-                "type": "String"
-              }
-            ],
-            "value": "/{{calendarId}}"
-          }
-        }
-      }
     }
   ],
   "setup": {
-    "credentials": "> **Note:** @Human can access all Calendars the service account has access to. Use Domain-Wide Delegation to grant access to calendars across your Google Workspace organization.\n\n**1. Create a Google Cloud project**\n\n* Go to [Google Cloud Console](https://console.cloud.google.com/) and create a new project (or select an existing one).\n\n**2. Enable required APIs**\n\n* Navigate to **APIs & Services \u2192 Library**.\n* Enable the **Google Calendar API**.\n\n**3. Create a Service Account**\n\n* Under **Google Calendar API**, go to the **Credentials** tab and add a new **Service Account**.\n\n**4. Configure Domain-Wide Delegation (DWD)**\n\n* Go to [Google Admin Console](https://admin.google.com/) \u2192 **Security \u2192 Access and data control \u2192 API controls**.\n* Click **Manage domain-wide delegation** \u2192 **Add new**.\n* Enter the **Client ID** (Service Account ID) and set the scope to `https://www.googleapis.com/auth/calendar`.\n* Click **Authorize**.\n\n**5. Download the JSON key**\n\n* Open the newly created service account and go to the **Keys** tab.\n* Click **Create new key**, select **JSON**, and click **Create**.",
+    "credentials": "> **Note:** @Human can access all Calendars the service account has access to. Use Domain-Wide Delegation to grant access to calendars across your Google Workspace organization.\n\n**1. Create a Google Cloud project**\n\n* Go to [Google Cloud Console](https://console.cloud.google.com/) and create a new project (or select an existing one).\n\n**2. Enable required APIs**\n\n* Navigate to **APIs & Services → Library**.\n* Enable the **Google Calendar API**.\n\n**3. Create a Service Account**\n\n* Under **Google Calendar API**, go to the **Credentials** tab and add a new **Service Account**.\n\n**4. Configure Domain-Wide Delegation (DWD)**\n\n* Go to [Google Admin Console](https://admin.google.com/) → **Security → Access and data control → API controls**.\n* Click **Manage domain-wide delegation** → **Add new**.\n* Enter the **Client ID** (Service Account ID) and set the scope to `https://www.googleapis.com/auth/calendar`.\n* Click **Authorize**.\n\n**5. Download the JSON key**\n\n* Open the newly created service account and go to the **Keys** tab.\n* Click **Create new key**, select **JSON**, and click **Create**.",
     "webhooks": "1. **Verify Domain Ownership**\n   * Navigate to the [Google Search Console](https://search.google.com/search-console/welcome).\n   * Add the domain where your webhook endpoint is hosted and complete the verification process.\n2. **Register the Domain in Google Cloud**\n   * Open the [Google Cloud Console](https://console.cloud.google.com/) and select your project.\n   * Navigate to **APIs & Services > Domain Verification**.\n   * Click **Add domain**, enter your verified domain, and confirm the addition.\n3. **Set Up an HTTPS Endpoint**\n   * Deploy a publicly accessible server that uses a valid SSL certificate (self-signed certificates are not supported).\n   * Ensure your endpoint can receive `POST` notifications and responds with a `200 OK` status code.\n4. **Subscribe to Notification Channels**\n   * Send a `POST` request to the `watch` endpoint for the resource you want to monitor (e.g., `https://www.googleapis.com/calendar/v3/calendars/primary/events/watch`).\n   * In the request body, include a unique `id` for the channel, set `type` to `web_hook`, and provide your endpoint URL in the `address` field."
   }
 }
