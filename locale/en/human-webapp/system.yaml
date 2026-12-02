@@ -601,6 +601,8 @@ configuredConnections:
       reconnect: Reconnect
       scopes: Scopes
       success: Connected successfully.
+    readOnly: Your access lets you read, check and delete this connection, but not change it.
+    readOnlyNoDelete: Your access lets you read and check this connection, but not change or delete it.
     title:
       create: Connection
       edit: Connection

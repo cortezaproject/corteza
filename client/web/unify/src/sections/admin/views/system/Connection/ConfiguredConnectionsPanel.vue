@@ -12,7 +12,7 @@
         {{ $t('system.configuredConnections.empty.body', { name: connectorName }) }}
       </span>
       <Button
-        v-if="!readOnly && canCreate"
+        v-if="mayCreate"
         :label="$t('system.configuredConnections.empty.action', { name: connectorName })"
         icon="pi pi-plus"
         size="small"
@@ -53,7 +53,7 @@
     <template #header>
       <div class="flex gap-2">
         <Button
-          v-if="!readOnly && canCreate"
+          v-if="mayCreate"
           :label="$t('system.configuredConnections.list.createLabel')"
           icon="pi pi-plus"
           size="small"
@@ -89,7 +89,7 @@
 
     <template #body-actions="{ data }">
       <Button
-        v-if="!readOnly"
+        v-if="mayDelete(data)"
         icon="pi pi-ellipsis-v"
         text
         severity="secondary"
@@ -123,6 +123,24 @@
     }"
     size="lg"
   >
+    <CNotice
+      v-if="
+        configuredConnectionModal && activeConfiguredConnection.configurationID && !mayChangeActive
+      "
+      tone="neutral"
+      icon="pi pi-lock"
+      class="m-4 mb-0"
+      data-test-id="cc-read-only"
+    >
+      {{
+        $t(
+          mayDelete(activeConfiguredConnection)
+            ? 'system.configuredConnections.editor.readOnly'
+            : 'system.configuredConnections.editor.readOnlyNoDelete',
+        )
+      }}
+    </CNotice>
+
     <Form
       v-if="configuredConnectionModal"
       ref="configuredConnectionFormRef"
@@ -131,7 +149,10 @@
       @submit="handleConfiguredConnectionSubmit"
       class="flex flex-col h-full min-h-0"
     >
-      <div class="p-4 flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto">
+      <fieldset
+        :disabled="!mayChangeActive"
+        class="p-4 flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto border-0 m-0 min-w-0"
+      >
         <CFormGroup
           name="name"
           input-id="ccName"
@@ -233,14 +254,14 @@
             {{ selectedOption.scopes.join(', ') }}
           </div>
         </div>
-      </div>
+      </fieldset>
     </Form>
 
     <template #footer>
       <div class="flex items-center gap-2 w-full">
         <div v-if="activeConfiguredConnection.configurationID" class="flex items-center gap-2">
           <CInputDelete
-            v-if="!readOnly"
+            v-if="mayDelete(activeConfiguredConnection)"
             :label="$t('general.label.delete')"
             :message="$t('system.configuredConnections.list.deleteConfirm')"
             :header="
@@ -251,7 +272,7 @@
             @confirm="handleConfiguredConnectionDeleteFromModal"
           />
 
-          <Divider layout="vertical" />
+          <Divider v-if="mayDelete(activeConfiguredConnection)" layout="vertical" />
           <Button
             :label="$t('system.configuredConnections.editor.check')"
             size="small"
@@ -261,7 +282,7 @@
             @click="handleConfiguredConnectionCheck"
           />
 
-          <template v-if="!readOnly && activeConfiguredConnection.status === 'active'">
+          <template v-if="mayChangeActive && activeConfiguredConnection.status === 'active'">
             <Divider layout="vertical" />
             <Button
               :label="$t('system.configuredConnections.editor.refreshResources', 'Refresh')"
@@ -273,7 +294,7 @@
             />
           </template>
 
-          <template v-if="!readOnly && activeConfiguredConnection.status !== 'active'">
+          <template v-if="mayChangeActive && activeConfiguredConnection.status !== 'active'">
             <Divider layout="vertical" />
             <Button
               :label="$t('system.configuredConnections.editor.enable')"
@@ -295,7 +316,7 @@
             @click="configuredConnectionModal = false"
           />
           <Button
-            v-if="!readOnly && isOAuthMethod(selectedAuthMethod)"
+            v-if="mayChangeActive && isOAuthMethod(selectedAuthMethod)"
             :label="
               isOAuthConnected
                 ? $t('system.configuredConnections.editor.oauth.reconnect')
@@ -307,7 +328,7 @@
             @click="handleOAuthConnect"
           />
           <Button
-            v-else-if="!readOnly"
+            v-else-if="mayChangeActive"
             :label="$t('general.label.save')"
             size="small"
             :loading="savingConfiguredConnection"
@@ -332,7 +353,7 @@ import {
   useRBACStore,
 } from '@planetcrust/human-vue'
 
-const { CEmptyState, CInputDelete, CInputSelect, CPill, CResourceList } = components
+const { CEmptyState, CInputDelete, CInputSelect, CNotice, CPill, CResourceList } = components
 
 // The configured connections of one connector. With a `projectID` they are
 // that project's: listed and saved with it, no permissions button, and a
@@ -363,6 +384,23 @@ const $Auth = inject('$Auth')
 
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('system/', 'grant'))
+
+// What the person may do: create, outside a project, takes the create right;
+// a connection carries whether they may change or delete it, and the
+// server's answer decides when it says nothing.
+const mayCreate = computed(
+  () =>
+    !props.readOnly &&
+    props.canCreate &&
+    (inProject.value || rbac.can('system/', 'configured-connection.create')),
+)
+const mayChange = cc => !props.readOnly && cc?.canUpdateConfiguredConnection !== false
+const mayDelete = cc => !props.readOnly && cc?.canDeleteConfiguredConnection !== false
+const mayChangeActive = computed(
+  () =>
+    !activeConfiguredConnection.value?.configurationID ||
+    mayChange(activeConfiguredConnection.value),
+)
 
 const configuredConnectionModal = ref(false)
 const configuredConnectionFormRef = ref(null)
