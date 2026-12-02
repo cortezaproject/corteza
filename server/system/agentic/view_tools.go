@@ -17,6 +17,7 @@ func (h *viewHandler) register() {
 		Name:        "View",
 		Description: "Draws the table, chart or metrics a system_view_show call describes.",
 		HTML:        uiViewShowHTML,
+		Chat:        true,
 	})
 
 	h.reg.RegisterTool(

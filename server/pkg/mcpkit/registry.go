@@ -33,6 +33,7 @@ type (
 		// The UI resources registered, by whether MCP clients are served them.
 		publicUI     map[string]bool
 		privateUI    map[string]bool
+		chatUI       map[string]bool
 		instructions []string
 		classify     Classifier
 		groupNames   map[Group]func(string) string
@@ -88,6 +89,7 @@ func NewRegistry() *Registry {
 		resources: make(map[string]registeredResource),
 		publicUI:  make(map[string]bool),
 		privateUI: make(map[string]bool),
+		chatUI:    make(map[string]bool),
 	}
 }
 
@@ -240,8 +242,9 @@ func (r *Registry) ExecuteTool(ctx context.Context, toolName string, args map[st
 }
 
 // ExecuteToolWithView runs a tool as ExecuteTool does and also returns the page
-// its result is drawn with: nil for a tool linked to none, or for a call that
-// failed.
+// @Human's chat draws its result with: nil for a tool linked to no page the
+// chat draws, for a call that failed, and for a result its handler attached no
+// view data to, which has nothing to draw.
 func (r *Registry) ExecuteToolWithView(ctx context.Context, toolName string, args map[string]any) (any, *ToolView, error) {
 	return r.execute(ctx, toolName, args)
 }
@@ -274,10 +277,9 @@ func (r *Registry) execute(ctx context.Context, toolName string, args map[string
 		return nil, nil, err
 	}
 
-	if uri := UIOf(t.Tool); uri != "" && !result.IsError {
-		view = &ToolView{Resource: uri}
-		if result.Meta != nil {
-			view.Data = result.Meta.AdditionalFields[MetaViewData]
+	if uri := UIOf(t.Tool); r.chatUI[uri] && !result.IsError && result.Meta != nil {
+		if data := result.Meta.AdditionalFields[MetaViewData]; data != nil {
+			view = &ToolView{Resource: uri, Data: data}
 		}
 	}
 

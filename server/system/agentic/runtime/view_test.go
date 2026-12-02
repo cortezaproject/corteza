@@ -47,19 +47,33 @@ func storedViews(c *types.AiConversation) (out []*types.AiConversationToolView) 
 
 func runWithView(t *testing.T, agent *types.Agent, result any, req *AgentRequest) (*keptStore, []ToolEvent) {
 	t.Helper()
+	store, events, _ := runWithViewLLM(t, agent, result, req, toolCallingLLM())
+	return store, events
+}
+
+func runWithViewLLM(t *testing.T, agent *types.Agent, result any, req *AgentRequest, llm *mockLLM) (*keptStore, []ToolEvent, *AgentResponse) {
+	t.Helper()
 
 	view := &types.AiConversationToolView{Resource: "ui://test/view", Data: map[string]any{"title": "T"}}
-	mcp := &viewMCP{mockMCP: mockMCP{tools: []Tool{{Name: "test_tool"}}, result: result}, view: view}
+	mcp := &viewMCP{mockMCP: mockMCP{tools: []Tool{{Name: "test_tool"}, {Name: "system_view_show"}}, result: result}, view: view}
 	store := &keptStore{}
-	rt := Runtime(&mockRegistry{agent: agent}, toolCallingLLM(), mcp, store, nil, nil)
+	rt := Runtime(&mockRegistry{agent: agent}, llm, mcp, store, nil, nil)
 
 	var events []ToolEvent
 	req.AgentID, req.Input = 42, "hi"
 	req.OnTool = func(e ToolEvent) { events = append(events, e) }
-	_, err := rt.Run(testCtx(), req)
+	resp, err := rt.Run(testCtx(), req)
 	require.NoError(t, err)
 	require.NotNil(t, store.last)
-	return store, events
+	return store, events, resp
+}
+
+// toolResults are the results stored in c, in order.
+func toolResults(c *types.AiConversation) (out []types.AiConversationToolResult) {
+	for _, m := range c.Messages {
+		out = append(out, m.ToolResults...)
+	}
+	return out
 }
 
 func endEvents(events []ToolEvent) (out []ToolEvent) {
@@ -72,7 +86,7 @@ func endEvents(events []ToolEvent) (out []ToolEvent) {
 }
 
 func TestRun_ToolResultKeepsItsView(t *testing.T) {
-	store, events := runWithView(t, activeAgent(), map[string]any{"rows": []any{1}}, &AgentRequest{})
+	store, events := runWithView(t, activeAgent(), map[string]any{"rows": []any{1}}, &AgentRequest{Webapp: true})
 
 	want := &types.AiConversationToolView{Resource: "ui://test/view", Data: map[string]any{"title": "T"}}
 	assert.Equal(t, []*types.AiConversationToolView{want}, storedViews(store.last), "the saved result keeps its view")
@@ -80,13 +94,77 @@ func TestRun_ToolResultKeepsItsView(t *testing.T) {
 	ends := endEvents(events)
 	require.Len(t, ends, 1)
 	assert.Equal(t, want, ends[0].View, "the stream carries the view on the call's end")
-	assert.JSONEq(t, `{"rows":[1]}`, ends[0].Result, "and the result it draws")
+	assert.Equal(t, shownNote+"\n"+`{"rows":[1]}`, ends[0].Result, "and the result it draws")
+}
+
+// A drawn result tells the model the person sees it; a view-only tool's own
+// result says so already.
+func TestRun_DrawnResultSaysItIsShown(t *testing.T) {
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}, {ID: "2", Name: "system_view_show", Args: map[string]any{}}}},
+		{Text: "final answer"},
+	}}
+	agent := activeAgent()
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: "system_view_show", Permission: "always"})
+	store, _, _ := runWithViewLLM(t, agent, map[string]any{"rows": []any{1}}, &AgentRequest{Webapp: true}, llm)
+
+	results := toolResults(store.last)
+	require.Len(t, results, 2)
+	assert.Equal(t, shownNote+"\n"+`{"rows":[1]}`, results[0].Data)
+	assert.Equal(t, `{"rows":[1]}`, results[1].Data, "a view-only tool gets no second note")
+}
+
+// Only someone chatting in the webapp sees views: a chatbot, a workflow step
+// or an MCP caller is given neither a view nor the note nor the view tool.
+func TestRun_ViewsOnlyForTheWebappChat(t *testing.T) {
+	llm := toolCallingLLM()
+	store, events, _ := runWithViewLLM(t, activeAgent(), map[string]any{"rows": []any{1}}, &AgentRequest{}, llm)
+
+	assert.Equal(t, []*types.AiConversationToolView{nil}, storedViews(store.last))
+	assert.Equal(t, `{"rows":[1]}`, toolResults(store.last)[0].Data, "no note")
+	for _, e := range endEvents(events) {
+		assert.Nil(t, e.View)
+	}
+	for _, tool := range llm.capturedTools[0] {
+		assert.False(t, ViewOnlyTools[tool.Name], "%s offered", tool.Name)
+	}
+}
+
+// A turn the model ends with nothing to add to its views has answered: it is
+// not asked to summarise, which would ask it to repeat them.
+func TestRun_EmptyAnswerAfterAViewIsNotAskedAgain(t *testing.T) {
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}},
+		{Text: " "},
+		{Text: "a summary nobody asked for"},
+	}}
+	store, _, resp := runWithViewLLM(t, activeAgent(), map[string]any{"rows": []any{1}}, &AgentRequest{Webapp: true}, llm)
+
+	assert.Equal(t, "", resp.Output)
+	assert.Len(t, llm.captured, 2, "no summarise request")
+	for _, m := range store.last.Messages {
+		if m.Role == "assistant" {
+			assert.True(t, m.Content != "" || len(m.ToolCalls) > 0, "an empty assistant turn: %+v", m)
+		}
+	}
+}
+
+// Without a view the empty answer is asked again, as before.
+func TestRun_EmptyAnswerWithoutAViewIsAskedAgain(t *testing.T) {
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}},
+		{Text: " "},
+		{Text: "Here is what I found."},
+	}}
+	_, _, resp := runWithViewLLM(t, activeAgent(), map[string]any{"rows": []any{1}}, &AgentRequest{}, llm)
+
+	assert.Equal(t, "Here is what I found.", resp.Output)
 }
 
 func TestRun_HiddenViewsAreNeitherStoredNorStreamed(t *testing.T) {
 	agent := activeAgent()
 	agent.Meta.HideViews = true
-	store, events := runWithView(t, agent, map[string]any{"rows": []any{1}}, &AgentRequest{})
+	store, events := runWithView(t, agent, map[string]any{"rows": []any{1}}, &AgentRequest{Webapp: true})
 
 	assert.Equal(t, []*types.AiConversationToolView{nil}, storedViews(store.last))
 	for _, e := range endEvents(events) {
@@ -95,7 +173,7 @@ func TestRun_HiddenViewsAreNeitherStoredNorStreamed(t *testing.T) {
 }
 
 func TestRun_EmptyResultHasNoView(t *testing.T) {
-	store, events := runWithView(t, activeAgent(), nil, &AgentRequest{})
+	store, events := runWithView(t, activeAgent(), nil, &AgentRequest{Webapp: true})
 
 	assert.Equal(t, []*types.AiConversationToolView{nil}, storedViews(store.last), "an empty result draws nothing")
 	for _, e := range endEvents(events) {
@@ -114,7 +192,7 @@ func TestRun_ViewOnlyToolsWithheldWhereNoViewIsDrawn(t *testing.T) {
 	offered := func(agent *types.Agent, roomID uint64) []string {
 		llm := &mockLLM{responses: []LLMResponse{{Text: "done"}}}
 		rt := newRuntime(&mockRegistry{agent: agent}, llm, &mockMCP{tools: tools})
-		_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi", ChatRoomID: roomID, Unattended: roomID != 0})
+		_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi", ChatRoomID: roomID, Unattended: roomID != 0, Webapp: roomID == 0})
 		require.NoError(t, err)
 		require.NotEmpty(t, llm.capturedTools)
 		var out []string

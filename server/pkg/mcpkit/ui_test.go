@@ -43,10 +43,15 @@ func uiTestServer(t *testing.T) *MCPServer {
 		CSP:    UICSP{ConnectDomains: []string{"https://api.example.tld"}},
 		Public: true,
 	})
+	reg.RegisterTool(mcp.NewTool("private_bare", InGroup(GroupUsage), WithRisk(RiskRead), WithUI("ui://test/private")),
+		"Private bare", func(context.Context, mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			return mcp.NewToolResultText(`{"rows":[]}`), nil
+		})
 	reg.RegisterUIResource(UIResource{
 		URI:  "ui://test/private",
 		Name: "Private view",
 		HTML: []byte("<p>not yet</p>"),
+		Chat: true,
 	})
 
 	return NewMCPServer(reg, "test", "0")
@@ -162,9 +167,13 @@ func TestExecuteToolWithView(t *testing.T) {
 	assert.Equal(t, map[string]any{"rows": []any{}}, res)
 	assert.Equal(t, &ToolView{Resource: "ui://test/private", Data: map[string]any{"title": "T"}}, view)
 
-	_, view, err = m.reg.ExecuteToolWithView(ctx, "ui_tool", nil)
+	_, view, err = m.reg.ExecuteToolWithView(ctx, "private_bare", nil)
 	require.NoError(t, err)
-	assert.Equal(t, &ToolView{Resource: "ui://test/view"}, view, "no view data, still a view")
+	assert.Nil(t, view, "no view data, nothing to draw")
+
+	_, view, err = m.reg.ExecuteToolWithView(ctx, "ui_view", nil)
+	require.NoError(t, err)
+	assert.Nil(t, view, "a page the chat does not draw")
 
 	_, view, err = m.reg.ExecuteToolWithView(ctx, "plain_tool", nil)
 	require.NoError(t, err)

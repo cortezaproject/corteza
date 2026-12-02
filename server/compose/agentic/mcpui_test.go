@@ -1,10 +1,12 @@
 package agentic
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	cmpTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -87,4 +89,16 @@ func TestReportViewReadsTheFieldInsideADateBucket(t *testing.T) {
 func TestReportViewWithoutAKnownDimensionHasNone(t *testing.T) {
 	assert.Nil(t, reportViewOf(&cmpTypes.Module{}, "", "", "").Dimension)
 	assert.Nil(t, reportViewOf(&cmpTypes.Module{}, "missing", "", "").Dimension)
+}
+
+// A lookup that found nothing, and a report with no rows, carry no view: there
+// is nothing to draw.
+func TestEmptyResultsCarryNoView(t *testing.T) {
+	res := mcp.NewToolResultText(`{"records":[]}`)
+	out := withRecordView(context.Background(), res, &cmpTypes.Module{ID: 1, Name: "Deals"}, nil, false)
+	assert.Nil(t, out.Meta, "a lookup with no records")
+
+	assert.False(t, hasRows([]map[string]any{}))
+	assert.False(t, hasRows(nil))
+	assert.True(t, hasRows([]map[string]any{{"count": 1}}))
 }

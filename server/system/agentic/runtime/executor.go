@@ -55,6 +55,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	ctx = projectlink.WithCaller(ctx, agent.ProjectID)
 	ctx = actionlog.WithProject(ctx, agent.ProjectID)
 	ctx = withChatRoom(ctx, req.ChatRoomID)
+	ctx = withViews(ctx, req.Webapp && req.ChatRoomID == 0 && !agent.Meta.HideViews)
 
 	// The run's action-log entry is the cause of everything the run does.
 	var run RunRecord
@@ -353,7 +354,7 @@ func (r *runtime) getAvailableTools(ctx context.Context, agent *types.Agent) ([]
 		return nil, errMCP(err)
 	}
 	answersChat := chatRoomOf(ctx) != 0
-	drawsViews := !answersChat && !agent.Meta.HideViews
+	drawsViews := drawsViewsOf(ctx)
 	for _, t := range baseTools {
 		if answersChat && chatAnswerWithholds[t.Name] {
 			continue
@@ -386,11 +387,30 @@ var chatAnswerWithholds = map[string]bool{
 }
 
 // ViewOnlyTools only draw a view: a run whose chat draws none is not given
-// them. A Messaging conversation draws none, nor does an agent's chat with
-// HideViews.
+// them.
 var ViewOnlyTools = map[string]bool{
 	"system_view_show": true,
 }
+
+// viewsKey says the run's results are drawn as views.
+type viewsKey struct{}
+
+// withViews is ctx with its results drawn as views or not. Only the webapp's
+// chat draws them, and not for an agent with HideViews: a chatbot, a
+// Messaging answer, a workflow or TAQ step and an MCP caller draw none.
+func withViews(ctx context.Context, on bool) context.Context {
+	return context.WithValue(ctx, viewsKey{}, on)
+}
+
+// drawsViewsOf says whether ctx's run draws its results as views.
+func drawsViewsOf(ctx context.Context) bool {
+	on, _ := ctx.Value(viewsKey{}).(bool)
+	return on
+}
+
+// shownNote heads a result the person is shown as a view, so the model does
+// not write out again what is on screen. A view-only tool says so itself.
+const shownNote = "[SHOWN: the person already sees this result as a table or chart directly above your reply. Do not list, tabulate or restate any of its records, values or counts. Reply in a sentence or two with only what the view does not show, or with nothing at all.]"
 
 func agentHasPageTools(agent *types.Agent) bool {
 	for _, t := range agent.Access.Tools {
@@ -631,6 +651,9 @@ func (r *runtime) runExecutionLoop(
 	var decisions []DecisionInfo
 	var runErr error
 	var windDownInjected bool
+	// answered says the model ended the turn itself rather than running out
+	// of steps.
+	var answered bool
 	var thinking string
 	activatedSkills := skillsIn(conversation.Messages)
 
@@ -837,6 +860,7 @@ func (r *runtime) runExecutionLoop(
 
 			// An empty reply is not kept: the summarise request below asks
 			// again, and an empty assistant turn is one providers refuse.
+			answered = true
 			if strings.TrimSpace(finalResponse) != "" {
 				conversation.Messages = append(conversation.Messages, types.AiConversationMessage{
 					Role:     "assistant",
@@ -887,7 +911,12 @@ func (r *runtime) runExecutionLoop(
 		}, nil
 	}
 
-	if strings.TrimSpace(finalResponse) == "" && ctx.Err() == nil {
+	if strings.TrimSpace(finalResponse) == "" {
+		finalResponse = ""
+	}
+	// A turn the model ended with nothing to add to the views it drew has
+	// answered: asking it to summarise asks it to repeat them.
+	if finalResponse == "" && ctx.Err() == nil && !(answered && drewView(executedTools)) {
 		// The runtime's own request, so a context message: the model reads it
 		// as the user's, and nobody sees it as something they typed.
 		conversation.Messages = append(conversation.Messages, types.AiConversationMessage{
@@ -951,6 +980,16 @@ func (r *runtime) runExecutionLoop(
 		Decisions:     decisions,
 		InitialTokens: initialTokenCount,
 	}, nil
+}
+
+// drewView says whether any of infos was drawn as a view.
+func drewView(infos []ToolCallInfo) bool {
+	for _, info := range infos {
+		if info.View != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // waitingPrefix starts the result of a call held for the person's approval.
@@ -1519,7 +1558,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		switch {
 		case call.Name == knowledgeToolName && toolset.grants(knowledgeToolName):
 			result, execErr = r.searchKnowledge(toolCtx, agent, executeArgs, hooks.cite)
-		case viewable && !agent.Meta.HideViews && chatRoomOf(ctx) == 0:
+		case viewable && drawsViewsOf(ctx):
 			result, view, execErr = viewer.ExecuteToolView(toolCtx, executeToolName, executeArgs)
 		default:
 			result, execErr = r.mcp.ExecuteTool(toolCtx, executeToolName, executeArgs)
@@ -1610,6 +1649,9 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		// empty or failed has none. One cut to fit keeps its view, which draws
 		// the items that were kept.
 		if execErr == nil && view != nil {
+			if !ViewOnlyTools[call.Name] {
+				toolResult.Data = shownNote + "\n" + toolResult.Data
+			}
 			toolResult.View, info.View, info.ViewResult = view, view, toolResult.Data
 		}
 

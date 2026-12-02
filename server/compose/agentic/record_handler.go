@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"regexp"
 	"sort"
 	"strconv"
@@ -418,7 +419,7 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 	}
 
 	result, err := toolkit.JSONResult(res)
-	if mod != nil {
+	if mod != nil && hasRows(out) {
 		// The report page charts dimension_0 only, so it is the one it labels.
 		first := ""
 		if len(dims) > 0 {
@@ -1092,6 +1093,13 @@ func parseSortSpec(raw string) *sortSpec {
 // exceeds the size ceiling. The ranking happens here instead. It is applied to
 // the computed groups rather than pushed into the query: the database still
 // aggregates everything, and only the answer is trimmed.
+// hasRows says whether a report's rows hold any; a report with none has
+// nothing to draw.
+func hasRows(rows any) bool {
+	v := reflect.ValueOf(rows)
+	return v.IsValid() && (v.Kind() == reflect.Slice || v.Kind() == reflect.Array) && v.Len() > 0
+}
+
 func sortAndLimitRows(rows any, spec *sortSpec, limit int) any {
 	if spec == nil && limit <= 0 {
 		return rows

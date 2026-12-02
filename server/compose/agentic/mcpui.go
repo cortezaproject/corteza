@@ -41,6 +41,7 @@ func registerUIResources(reg toolRegistrar) {
 		Description: "Renders the records a compose_record_lookup call returned.",
 		HTML:        uiRecordLookupHTML,
 		Public:      true,
+		Chat:        true,
 	})
 	reg.RegisterUIResource(hmcp.UIResource{
 		URI:         uiRecordReport,
@@ -48,6 +49,7 @@ func registerUIResources(reg toolRegistrar) {
 		Description: "Charts the groups a compose_record_report call returned.",
 		HTML:        uiRecordReportHTML,
 		Public:      true,
+		Chat:        true,
 	})
 	reg.RegisterUIResource(hmcp.UIResource{
 		URI:         uiRecordForm,
@@ -138,9 +140,10 @@ type (
 
 // withRecordView attaches the record lookup page's data to a lookup result;
 // filtered says a filter narrowed the lookup. Without the module there are no
-// columns to describe, so the result goes out as it is.
+// columns to describe, and without records nothing to draw, so the result goes
+// out as it is.
 func withRecordView(ctx context.Context, res *mcp.CallToolResult, mod *cmpTypes.Module, set cmpTypes.RecordSet, filtered bool) *mcp.CallToolResult {
-	if res == nil || mod == nil {
+	if res == nil || mod == nil || len(set) == 0 {
 		return res
 	}
 

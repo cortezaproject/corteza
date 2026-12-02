@@ -33,7 +33,8 @@ type UICSP struct {
 //
 // Public serves it to MCP clients. A page that is not public is still linked
 // for callers inside @Human (ExecuteToolWithView), but an MCP client sees
-// neither the page nor the link to it.
+// neither the page nor the link to it. Chat says @Human's own chat draws it;
+// ExecuteToolWithView returns no view for a page it does not.
 type UIResource struct {
 	URI         string
 	Name        string
@@ -41,6 +42,7 @@ type UIResource struct {
 	HTML        []byte
 	CSP         UICSP
 	Public      bool
+	Chat        bool
 }
 
 // WithUI links a tool to the UI resource that renders its result.
@@ -74,6 +76,9 @@ func (r *Registry) RegisterUIResource(ui UIResource) {
 		r.publicUI[ui.URI] = true
 	} else {
 		r.privateUI[ui.URI] = true
+	}
+	if ui.Chat {
+		r.chatUI[ui.URI] = true
 	}
 
 	res := mcp.NewResource(ui.URI, ui.Name,
