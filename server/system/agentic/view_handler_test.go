@@ -115,3 +115,24 @@ func TestViewShow_ChartAndMetrics(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []viewMetric{{Label: "Projected", Value: "€190k", Note: "pipeline × 46%"}}, view.Data.(viewSpec).Metrics)
 }
+
+// Arguments a kind does not draw from are named back to the model, so it
+// learns they were left out; a series' label is read as its name.
+func TestViewShow_NamesWhatItIgnored(t *testing.T) {
+	res, view, err := showView(t, map[string]any{
+		"kind": "chart", "labels": []any{"x"},
+		"series":  []any{map[string]any{"label": "Weighted", "values": []any{1.0}}},
+		"rows":    []any{map[string]any{"x": 1.0}},
+		"metrics": []any{},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "Weighted", view.Data.(viewSpec).Series[0].Name)
+
+	shown := res.(map[string]any)
+	assert.Equal(t, []any{"metrics", "rows"}, shown["ignored"])
+	assert.Contains(t, shown["note"], "does not use metrics, rows")
+
+	res, _, err = showView(t, map[string]any{"kind": "metrics", "title": "T", "metrics": []any{map[string]any{"label": "a", "value": "1"}}})
+	require.NoError(t, err)
+	assert.NotContains(t, res, "ignored", "nothing ignored, nothing said")
+}

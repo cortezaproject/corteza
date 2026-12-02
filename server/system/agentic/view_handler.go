@@ -1,6 +1,7 @@
 package agentic
 
 import (
+	"cmp"
 	"context"
 	_ "embed"
 	"fmt"
@@ -72,9 +73,10 @@ type (
 	// viewShown is what the model reads back: what was drawn, not the figures
 	// it sent.
 	viewShown struct {
-		Shown string `json:"shown"`
-		Items int    `json:"items"`
-		Note  string `json:"note"`
+		Shown   string   `json:"shown"`
+		Items   int      `json:"items"`
+		Ignored []string `json:"ignored,omitempty"`
+		Note    string   `json:"note"`
 	}
 )
 
@@ -96,15 +98,44 @@ func (h *viewHandler) show(_ context.Context, req mcp.CallToolRequest) (*mcp.Cal
 	}
 
 	items := len(spec.Rows) + len(spec.Labels) + len(spec.Metrics)
-	res, err := toolkit.JSONResult(viewShown{
-		Shown: spec.Kind,
-		Items: items,
-		Note:  "The person sees this " + spec.Kind + " in the chat. Do not repeat its figures.",
-	})
+	shown := viewShown{
+		Shown:   spec.Kind,
+		Items:   items,
+		Ignored: ignoredArgs(spec.Kind, args),
+		Note:    "The person sees this " + spec.Kind + " in the chat. Do not repeat its figures.",
+	}
+	if len(shown.Ignored) > 0 {
+		shown.Note += " Kind " + spec.Kind + " does not use " + strings.Join(shown.Ignored, ", ") + "; they were left out."
+	}
+	res, err := toolkit.JSONResult(shown)
 	if err != nil {
 		return nil, err
 	}
 	return hmcp.WithViewData(res, spec), nil
+}
+
+// viewArgs are the arguments each kind draws from, beside kind and title.
+var viewArgs = map[string][]string{
+	"table":   {"columns", "rows"},
+	"chart":   {"chartType", "labels", "series"},
+	"metrics": {"metrics"},
+}
+
+// ignoredArgs are the arguments of a call that its kind does not draw from,
+// sorted.
+func ignoredArgs(kind string, args map[string]any) []string {
+	used := map[string]bool{"kind": true, "title": true}
+	for _, a := range viewArgs[kind] {
+		used[a] = true
+	}
+	var out []string
+	for k := range args {
+		if !used[k] {
+			out = append(out, k)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // viewSpecOf reads and checks a view from the call's arguments.
@@ -235,7 +266,9 @@ func chartOf(spec *viewSpec, args map[string]any) error {
 		if len(vals) != len(spec.Labels) {
 			return fmt.Errorf("series[%d] has %d values for %d labels", i, len(vals), len(spec.Labels))
 		}
-		out := viewSeries{Name: clip(toolkit.Str(s, "name")), Values: make([]float64, 0, len(vals))}
+		// Chart.js names a series label.
+		name := cmp.Or(toolkit.Str(s, "name"), toolkit.Str(s, "label"))
+		out := viewSeries{Name: clip(name), Values: make([]float64, 0, len(vals))}
 		for j, v := range vals {
 			n, ok := v.(float64)
 			if !ok || math.IsNaN(n) || math.IsInf(n, 0) {
