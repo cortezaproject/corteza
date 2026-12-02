@@ -177,6 +177,12 @@ Outside compose, `getScopeNodes` is a stub, so a scoped decode reads every row, 
 
 @Human IDs exceed 2^53, so any decode into `any` or JavaScript rounds them; `rejectUnsafeNumbers` (`pkg/mcpkit/unsafe_numbers.go`) refuses such numbers in tool arguments. `,string` has no effect on a slice — use `id.Uint64s` — and cannot be added to a struct already stored as JSON (shadow `MarshalJSON`, as `pkg/wfexec/frame_json.go`). Decode untyped JSON with `UseNumber`.
 
+### A project role is given only by who holds it, unless they own the project
+
+Adding a project member, taking one away, widening a role's matrix and resetting it to a wider default pass `projectRoleCeiling`: every capability the role gives that it did not before must be one the caller holds on that version. A bypass holder and the project's owners are exempt, since an owner's own matrix leaves out capabilities other roles hold (the Data Protection Officer edits Comply, the owner does not) and an owner appoints them. RBAC `members.manage` on the project alone no longer lets a non-member add people. A unit test calling as `context.Background()` is a non-member; `adminCtx(t)` in `project_member_role_test.go` is an administrator.
+
+A workflow's or TAQ's run-as is checked wherever it starts running again: creating, changing or restoring a trigger on a run-as workflow, enabling one, and restoring either takes impersonate on the run-as user (`trigger.mayRunAs`, `canRunAs`).
+
 ### Secret settings read back as a placeholder, and attachments are read by kind
 
 `GET /settings/` and `/settings/{key}` return every `….secret`, `….client-secret` and `auth.external.saml.key` that holds a value as `service.SecretSettingPlaceholder`; `Set` and `BulkSet` drop a write of that placeholder, so a form or tool that saves what it read leaves the secret alone. The service's `FindByPrefix` and `Get` still return the real value: masking is at the REST boundary, and the settings CLI's export depends on that. `GET /attachment/{kind}/{id}`, the one call that issues a file's signed URL, passes `canRead`: settings images and avatars are public, a knowledge file takes read on its knowledge base (`Meta.Labels["knowledgeBaseID"]`), a chatbot file read on its chatbot, and anything else belongs to its `OwnerID`, or to whoever manages settings. A test file with no owner and a made-up kind is refused.
