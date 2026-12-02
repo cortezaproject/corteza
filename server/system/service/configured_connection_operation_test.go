@@ -46,8 +46,9 @@ type (
 	}
 
 	fakeReply struct {
-		Status int
-		Body   string
+		Status      int
+		ContentType string
+		Body        string
 	}
 
 	// fakeGoogleTransport records a request, then sends it to the fake server.
@@ -77,11 +78,16 @@ func newFakeGoogle(t *testing.T) *fakeGoogle {
 	return f
 }
 
-// reply queues the answer to the next request.
+// reply queues a JSON answer to the next request.
 func (f *fakeGoogle) reply(status int, body string) *fakeGoogle {
+	return f.replyAs(status, "application/json; charset=UTF-8", body)
+}
+
+// replyAs queues an answer of the given content type to the next request.
+func (f *fakeGoogle) replyAs(status int, contentType, body string) *fakeGoogle {
 	f.mux.Lock()
 	defer f.mux.Unlock()
-	f.replies = append(f.replies, fakeReply{Status: status, Body: body})
+	f.replies = append(f.replies, fakeReply{Status: status, ContentType: contentType, Body: body})
 	return f
 }
 
@@ -104,7 +110,7 @@ func (f *fakeGoogle) serve(w http.ResponseWriter, r *http.Request) {
 
 	rep := f.replies[0]
 	f.replies = f.replies[1:]
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", rep.ContentType)
 	w.WriteHeader(rep.Status)
 	_, _ = io.WriteString(w, rep.Body)
 }
@@ -272,4 +278,177 @@ func TestCatalogOperation_DriveRemoveFilePermission(t *testing.T) {
 	require.Equal(t, "DELETE", sent[0].Method)
 	require.Equal(t, "https://www.googleapis.com/drive/v3/files/file-1/permissions/perm-1", sent[0].URL)
 	require.Empty(t, sent[0].Body)
+}
+
+func TestCatalogOperation_TasksGetTasksByList(t *testing.T) {
+	g := newFakeGoogle(t).reply(200, `{"kind":"tasks#tasks","items":[{"id":"t-1","title":"Buy milk"}]}`)
+	conn := loadCatalogConnector(t, "google-tasks-individual-v1")
+
+	out, err := runCatalogOperation(t, conn, "get-tasks-by-list", map[string]any{"taskListId": "@default"})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	require.Equal(t, "GET", sent[0].Method)
+	require.Equal(t, "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks?maxResults=100&showCompleted=false&showHidden=false", sent[0].URL)
+	require.Equal(t, []string{"application/json"}, sent[0].Header.Values("Content-Type"))
+	require.Len(t, out["tasks"], 1)
+}
+
+func TestCatalogOperation_TasksCreateTask(t *testing.T) {
+	g := newFakeGoogle(t).reply(200, `{"id":"t-1","title":"Buy milk","status":"needsAction"}`)
+	conn := loadCatalogConnector(t, "google-tasks-individual-v1")
+
+	out, err := runCatalogOperation(t, conn, "create-task", map[string]any{"taskListId": "@default", "title": "Buy milk"})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	require.Equal(t, "POST", sent[0].Method)
+	require.Equal(t, "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks", sent[0].URL)
+	require.JSONEq(t, `{"title":"Buy milk"}`, sent[0].Body)
+	require.Equal(t, "t-1", out["taskId"])
+}
+
+func TestCatalogOperation_TasksFindTask(t *testing.T) {
+	list := `{"items":[
+		{"id":"t-1","title":"Call Ana","status":"needsAction"},
+		{"id":"t-2","title":"Buy milk","notes":"two litres","status":"completed","due":"2026-12-03T00:00:00.000Z"}]}`
+	conn := loadCatalogConnector(t, "google-tasks-individual-v1")
+
+	t.Run("a title in the list", func(t *testing.T) {
+		g := newFakeGoogle(t).reply(200, list)
+		out, err := runCatalogOperation(t, conn, "find-task", map[string]any{"tasklist": "@default", "title": "buy MILK"})
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 1)
+		require.Equal(t, "GET", sent[0].Method)
+		require.Equal(t, "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks?maxResults=100&showCompleted=true", sent[0].URL)
+
+		require.Equal(t, "t-2", out["taskId"])
+		require.Equal(t, "Buy milk", out["title"])
+		require.Equal(t, "two litres", out["notes"])
+		require.Equal(t, "completed", out["status"])
+		require.Equal(t, "2026-12-03T00:00:00.000Z", out["due"])
+	})
+
+	t.Run("a title not in the list", func(t *testing.T) {
+		newFakeGoogle(t).reply(200, list)
+		out, err := runCatalogOperation(t, conn, "find-task", map[string]any{"tasklist": "@default", "title": "Walk the dog"})
+		require.NoError(t, err)
+		require.Nil(t, out["taskId"])
+	})
+}
+
+func TestCatalogOperation_DriveCreateFolder(t *testing.T) {
+	g := newFakeGoogle(t).reply(200, `{"kind":"drive#file","id":"fld-1","name":"Invoices","mimeType":"application/vnd.google-apps.folder"}`)
+	conn := loadCatalogConnector(t, "google-drive-individual-v3")
+
+	out, err := runCatalogOperation(t, conn, "create-folder", map[string]any{"folderName": "Invoices"})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	require.Equal(t, "POST", sent[0].Method)
+	require.Equal(t, "https://www.googleapis.com/drive/v3/files", sent[0].URL)
+	require.JSONEq(t, `{"name":"Invoices","mimeType":"application/vnd.google-apps.folder"}`, sent[0].Body)
+	require.Equal(t, "fld-1", out["folderId"])
+	require.Equal(t, "Invoices", out["folderName"])
+}
+
+func TestCatalogOperation_DriveMoveFile(t *testing.T) {
+	g := newFakeGoogle(t).
+		reply(200, `{"parents":["fld-old"]}`).
+		reply(200, `{"kind":"drive#file","id":"file-1","name":"report.txt"}`)
+	conn := loadCatalogConnector(t, "google-drive-individual-v3")
+
+	out, err := runCatalogOperation(t, conn, "move-file", map[string]any{"fileId": "file-1", "newParentId": "fld-new"})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 2)
+	require.Equal(t, "GET", sent[0].Method)
+	require.Equal(t, "https://www.googleapis.com/drive/v3/files/file-1?fields=parents", sent[0].URL)
+	require.Equal(t, "PATCH", sent[1].Method)
+	require.Equal(t, "https://www.googleapis.com/drive/v3/files/file-1?addParents=fld-new&removeParents=fld-old", sent[1].URL)
+	require.JSONEq(t, `{}`, sent[1].Body)
+	require.Equal(t, "file-1", out["fileId"])
+}
+
+func TestCatalogOperation_DriveExportFile(t *testing.T) {
+	conn := loadCatalogConnector(t, "google-drive-individual-v3")
+
+	t.Run("a text format", func(t *testing.T) {
+		g := newFakeGoogle(t).replyAs(200, "text/plain", "Quarterly numbers\r\n")
+		out, err := runCatalogOperation(t, conn, "export-file", map[string]any{"fileId": "doc-1", "mimeType": "text/plain"})
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 1)
+		require.Equal(t, "GET", sent[0].Method)
+		require.Equal(t, "https://www.googleapis.com/drive/v3/files/doc-1/export?mimeType=text%2Fplain", sent[0].URL)
+		require.Equal(t, "Quarterly numbers\r\n", out["content"])
+		require.Equal(t, "text/plain", out["contentType"])
+	})
+
+	t.Run("a binary format", func(t *testing.T) {
+		newFakeGoogle(t).replyAs(200, "application/pdf", "%PDF-1.4")
+		_, err := runCatalogOperation(t, conn, "export-file", map[string]any{"fileId": "doc-1", "mimeType": "application/pdf"})
+		require.ErrorContains(t, err, "a file of type application/pdf, and operations return text only")
+	})
+}
+
+func TestCatalogOperation_DriveUploadFile(t *testing.T) {
+	g := newFakeGoogle(t).reply(200, `{"id":"file-1","name":"hello.txt","webViewLink":"https://drive.google.com/file/d/file-1/view"}`)
+	conn := loadCatalogConnector(t, "google-drive-individual-v3")
+
+	out, err := runCatalogOperation(t, conn, "upload-file", map[string]any{
+		"fileName":    "hello.txt",
+		"fileContent": base64.StdEncoding.EncodeToString([]byte("hello")),
+	})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	require.Equal(t, "POST", sent[0].Method)
+	require.Equal(t, "https://www.googleapis.com/upload/drive/v3/files?fields=id%2Cname%2CmimeType%2CwebViewLink&uploadType=multipart", sent[0].URL)
+	require.Equal(t, []string{"multipart/related; boundary=human-upload-boundary"}, sent[0].Header.Values("Content-Type"))
+	require.Equal(t, "--human-upload-boundary\r\n"+
+		"Content-Type: application/json; charset=UTF-8\r\n\r\n"+
+		`{"name":"hello.txt"}`+"\r\n"+
+		"--human-upload-boundary\r\n"+
+		"Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\n"+
+		"aGVsbG8=\r\n"+
+		"--human-upload-boundary--", sent[0].Body)
+
+	require.Equal(t, "file-1", out["fileId"])
+	require.Equal(t, "https://drive.google.com/file/d/file-1/view", out["fileUrl"])
+}
+
+func TestCatalogOperation_DriveCreateFileFromText(t *testing.T) {
+	g := newFakeGoogle(t).reply(200, `{"id":"file-1","name":"notes.txt","webViewLink":"https://drive.google.com/file/d/file-1/view"}`)
+	conn := loadCatalogConnector(t, "google-drive-individual-v3")
+
+	out, err := runCatalogOperation(t, conn, "create-file-from-text", map[string]any{
+		"fileName":    "notes.txt",
+		"fileContent": "first line\nsecond line",
+		"folderId":    "fld-1",
+	})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	require.Equal(t, "POST", sent[0].Method)
+	require.Equal(t, "https://www.googleapis.com/upload/drive/v3/files?fields=id%2Cname%2CmimeType%2CwebViewLink&uploadType=multipart", sent[0].URL)
+	require.Equal(t, []string{"multipart/related; boundary=human-upload-boundary"}, sent[0].Header.Values("Content-Type"))
+	require.Equal(t, "--human-upload-boundary\r\n"+
+		"Content-Type: application/json; charset=UTF-8\r\n\r\n"+
+		`{"name": "notes.txt", "parents": ["fld-1"], "mimeType": "text/plain"}`+"\r\n"+
+		"--human-upload-boundary\r\n"+
+		"Content-Type: text/plain\r\n\r\n"+
+		"first line\nsecond line\r\n"+
+		"--human-upload-boundary--", sent[0].Body)
+
+	require.Equal(t, "file-1", out["fileId"])
 }

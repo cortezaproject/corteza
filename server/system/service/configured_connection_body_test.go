@@ -1,0 +1,118 @@
+package service
+
+import (
+	"testing"
+
+	"github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/require"
+)
+
+func TestResolveBody(t *testing.T) {
+	optional := func(names ...string) []types.ConnectionPlaceholder {
+		out := make([]types.ConnectionPlaceholder, len(names))
+		for i, n := range names {
+			out[i] = types.ConnectionPlaceholder{Name: n}
+		}
+		return out
+	}
+
+	cases := []struct {
+		name        string
+		value       string
+		contentType string
+		vars        map[string]any
+		want        string
+	}{
+		{
+			name:  "set values are sent as written",
+			value: `{"title": "{{title}}", "due": "{{due}}"}`,
+			vars:  map[string]any{"title": "Buy milk", "due": "2026-12-03T00:00:00Z"},
+			want:  `{"title": "Buy milk", "due": "2026-12-03T00:00:00Z"}`,
+		},
+		{
+			name:  "an unset field is left out",
+			value: `{"title": "{{title}}", "notes": "{{notes}}", "due": "{{due}}"}`,
+			vars:  map[string]any{"title": "Buy milk", "notes": ""},
+			want:  `{"title":"Buy milk"}`,
+		},
+		{
+			name:  "an array emptied by unset values is left out, a written one is kept",
+			value: `{"name": "F", "parents": ["{{folderId}}"], "labels": []}`,
+			vars:  map[string]any{},
+			want:  `{"labels":[],"name":"F"}`,
+		},
+		{
+			name:  "an unset placeholder inside a longer string resolves to empty",
+			value: `{"summary": "Call {{who}} <now>"}`,
+			vars:  map[string]any{},
+			want:  `{"summary":"Call  <now>"}`,
+		},
+		{
+			name:        "a body that is not JSON gets empty strings",
+			value:       `name={{title}}&due={{due}}`,
+			contentType: "application/x-www-form-urlencoded",
+			vars:        map[string]any{"title": "x"},
+			want:        `name=x&due=`,
+		},
+		{
+			name:        "the JSON part of a multipart body is pruned, the rest kept",
+			value:       "--b\r\nContent-Type: application/json\r\n\r\n{\"name\": \"{{title}}\", \"parents\": [\"{{folderId}}\"]}\r\n--b\r\nContent-Type: text/plain\r\n\r\n{{notes}}\r\n--b--",
+			contentType: "multipart/related; boundary=b",
+			vars:        map[string]any{"title": "a.txt"},
+			want:        "--b\r\nContent-Type: application/json\r\n\r\n{\"name\":\"a.txt\"}\r\n--b\r\nContent-Type: text/plain\r\n\r\n\r\n--b--",
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			tpl := types.ConnectionTemplate{Value: c.value, Placeholders: optional("title", "notes", "due", "folderId", "who")}
+			got, err := resolveBody(tpl, c.vars, c.contentType)
+			require.NoError(t, err)
+			require.Equal(t, c.want, got)
+		})
+	}
+
+	t.Run("an optional placeholder with a default sends the default", func(t *testing.T) {
+		tpl := types.ConnectionTemplate{Value: `{"mimeType": "{{mimeType}}"}`, Placeholders: []types.ConnectionPlaceholder{{Name: "mimeType", Default: "text/plain"}}}
+		got, err := resolveBody(tpl, map[string]any{"mimeType": ""}, "")
+		require.NoError(t, err)
+		require.Equal(t, `{"mimeType": "text/plain"}`, got)
+	})
+
+	t.Run("a required placeholder left unset is an error", func(t *testing.T) {
+		tpl := types.ConnectionTemplate{Value: `{"title": "{{title}}"}`, Placeholders: []types.ConnectionPlaceholder{{Name: "title", Required: true}}}
+		_, err := resolveBody(tpl, map[string]any{}, "")
+		require.ErrorContains(t, err, `missing required placeholder "title"`)
+	})
+}
+
+func TestResolveSelector(t *testing.T) {
+	vars := map[string]any{"title": "Buy milk"}
+	require.Equal(t, []string{"items[title=Buy milk]", "id"}, resolveSelector([]string{"items[title={{title}}]", "id"}, vars))
+	require.Equal(t, []string{"items[title={{missing}}]", "id"}, resolveSelector([]string{"items[title={{missing}}]", "id"}, vars))
+}
+
+func TestTextResponse(t *testing.T) {
+	h := func(ct string) map[string][]string { return map[string][]string{"Content-Type": {ct}} }
+
+	got, ok, err := textResponse(h("text/csv; charset=utf-8"), []byte("a,b\n"))
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.Equal(t, map[string]any{"content": "a,b\n", "contentType": "text/csv"}, got)
+
+	got, _, err = textResponse(h("text/plain"), []byte("\ufeffExport me"))
+	require.NoError(t, err)
+	require.Equal(t, "Export me", got["content"], "a leading byte-order mark is dropped")
+
+	_, ok, err = textResponse(h("application/json; charset=UTF-8"), []byte("{}"))
+	require.NoError(t, err)
+	require.False(t, ok)
+
+	_, ok, err = textResponse(nil, []byte("{}"))
+	require.NoError(t, err)
+	require.False(t, ok)
+
+	_, ok, err = textResponse(h("application/pdf"), []byte("%PDF"))
+	require.True(t, ok)
+	require.ErrorContains(t, err, "a file of type application/pdf")
+}

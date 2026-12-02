@@ -1187,7 +1187,10 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 				wrapCalendarAttendees(vars)
 			}
 
-			var respBody []byte
+			var (
+				respBody    []byte
+				respHeaders map[string][]string
+			)
 			for _, step := range op.Steps {
 				// A step with a when-condition runs only when the named arg matches.
 				if step.When != nil && varString(vars[step.When.Arg]) != step.When.Equals {
@@ -1249,7 +1252,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 						return nil, err
 					}
 
-					respBody = body
+					respBody, respHeaders = body, outHeaders
 
 					// Feed mapped response values into vars so later steps can
 					// reference them (e.g. a fetched threadId in the send body).
@@ -1278,7 +1281,11 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			}
 
 			var respData any
-			if err := json.Unmarshal(respBody, &respData); err != nil {
+			if text, ok, err := textResponse(respHeaders, respBody); err != nil {
+				return out, err
+			} else if ok {
+				respData = text
+			} else if err := json.Unmarshal(respBody, &respData); err != nil {
 				return out, fmt.Errorf("failed to parse response JSON: %w", err)
 			}
 
@@ -1300,7 +1307,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 					_ = out.Set(outField.Name, extractByPath(respData, []string{outField.Name}))
 					continue
 				}
-				_ = out.Set(outField.Name, extractByPath(respData, outField.Selector))
+				_ = out.Set(outField.Name, extractByPath(respData, resolveSelector(outField.Selector, vars)))
 			}
 
 			return
@@ -1358,7 +1365,7 @@ func buildHTTPRequest(http types.ConnectionHTTPAction, in *expr.Vars, vars map[s
 	}
 
 	if http.BodyTemplate.Value != "" {
-		body, e := resolveTemplate(http.BodyTemplate, vars)
+		body, e := resolveBody(http.BodyTemplate, vars, headerValue(headers, "Content-Type"))
 		if e != nil {
 			return "", nil, nil, fmt.Errorf("bodyTemplate: %w", e)
 		}
@@ -1413,6 +1420,12 @@ func resolveTemplatePath(tpl types.ConnectionTemplate, vars map[string]any) (str
 // resolveTemplateEscaped interpolates values and omits missing optional
 // placeholders. When escape is non-nil it is applied to each substituted value.
 func resolveTemplateEscaped(tpl types.ConnectionTemplate, vars map[string]any, escape func(string) string) (string, error) {
+	return resolveTemplateMarked(tpl, vars, escape, "")
+}
+
+// resolveTemplateMarked interpolates values and writes unset in place of an
+// optional placeholder with no default that is missing or empty.
+func resolveTemplateMarked(tpl types.ConnectionTemplate, vars map[string]any, escape func(string) string, unset string) (string, error) {
 	if tpl.Value == "" {
 		return "", nil
 	}
@@ -1458,6 +1471,12 @@ func resolveTemplateEscaped(tpl types.ConnectionTemplate, vars map[string]any, e
 
 			switch s := raw.(type) {
 			case string:
+				if p, ok := meta[name]; ok && s == "" && !p.Required {
+					if p.Default != "" {
+						return esc(p.Default)
+					}
+					return unset
+				}
 				return esc(s)
 			default:
 				b, _ := json.Marshal(s)
@@ -1468,6 +1487,9 @@ func resolveTemplateEscaped(tpl types.ConnectionTemplate, vars map[string]any, e
 		// Not provided — consult placeholder metadata
 		if p, ok := meta[name]; ok {
 			if !p.Required {
+				if p.Default == "" {
+					return unset
+				}
 				return esc(p.Default)
 			}
 		}

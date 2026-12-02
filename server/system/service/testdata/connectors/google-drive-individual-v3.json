@@ -157,14 +157,15 @@
                   "type": "String"
                 }
               ],
-              "value": "--boundary\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n{\"name\": \"{{fileName}}\", \"parents\": [\"{{folderId}}\"], \"mimeType\": \"{{mimeType}}\"}\\r\\n\\r\\n--boundary\\r\\nContent-Type: {{mimeType}}\\r\\n\\r\\n{{fileContent}}\\r\\n--boundary--"
+              "value": "--human-upload-boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"name\": \"{{fileName}}\", \"parents\": [\"{{folderId}}\"], \"mimeType\": \"{{mimeType}}\"}\r\n--human-upload-boundary\r\nContent-Type: {{mimeType}}\r\n\r\n{{fileContent}}\r\n--human-upload-boundary--"
             },
             "headers": {
-              "Content-Type": "application/json"
+              "Content-Type": "multipart/related; boundary=human-upload-boundary"
             },
             "method": "POST",
-            "path": "/upload/drive/v3/files",
+            "path": "https://www.googleapis.com/upload/drive/v3/files",
             "queryParams": {
+              "fields": "id,name,mimeType,webViewLink",
               "uploadType": "multipart"
             }
           },
@@ -243,7 +244,7 @@
               "Content-Type": "application/json"
             },
             "method": "POST",
-            "path": "/drive/v3/files"
+            "path": "/files"
           },
           "type": "http"
         }
@@ -254,7 +255,7 @@
       "handle": "export-file",
       "meta": {
         "short": "Export File",
-        "description": "Exports a file from Google Drive.",
+        "description": "Exports a Google Docs, Sheets or Slides file from Google Drive as text.",
         "icon": {
           "type": "name",
           "value": "download"
@@ -271,7 +272,7 @@
         },
         {
           "meta": {
-            "description": "The MIME type of the file to export."
+            "description": "The text format to export to, such as text/plain, text/html or text/csv. Binary formats such as PDF are not returned yet."
           },
           "name": "mimeType",
           "required": true,
@@ -281,10 +282,18 @@
       "output": [
         {
           "meta": {
-            "description": "The URL to download the exported file."
+            "description": "The exported file's text."
           },
-          "name": "exportLink",
-          "selector": ["exportLinks", "{{mimeType}}"],
+          "name": "content",
+          "selector": ["content"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The MIME type of the exported text."
+          },
+          "name": "contentType",
+          "selector": ["contentType"],
           "type": "String"
         }
       ],
@@ -292,7 +301,7 @@
         {
           "http": {
             "method": "GET",
-            "path": "/drive/v3/files/{{fileId}}/export",
+            "path": "/files/{{fileId}}/export",
             "queryParams": {
               "mimeType": "{{mimeType}}"
             }
@@ -351,14 +360,21 @@
       "steps": [
         {
           "http": {
+            "method": "GET",
+            "path": "/files/{{fileId}}",
+            "queryParams": {
+              "fields": "parents"
+            },
+            "responseMap": {
+              "currentParent": "parents.0"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "http": {
             "bodyTemplate": {
               "placeholders": [
-                {
-                  "description": "The ID of the new parent folder.",
-                  "name": "newParentId",
-                  "required": true,
-                  "type": "String"
-                },
                 {
                   "description": "The new name for the file (optional).",
                   "name": "newName",
@@ -366,13 +382,27 @@
                   "type": "String"
                 }
               ],
-              "value": "{\"parents\": [\"{{newParentId}}\"], \"name\": \"{{newName}}\"}"
+              "value": "{\"name\": \"{{newName}}\"}"
             },
             "headers": {
               "Content-Type": "application/json"
             },
             "method": "PATCH",
-            "path": "/drive/v3/files/{{fileId}}"
+            "path": "/files/{{fileId}}",
+            "queryParams": {
+              "addParents": "{{newParentId}}",
+              "removeParents": {
+                "placeholders": [
+                  {
+                    "description": "The folder the file is in now.",
+                    "name": "currentParent",
+                    "required": false,
+                    "type": "String"
+                  }
+                ],
+                "value": "{{currentParent}}"
+              }
+            }
           },
           "type": "http"
         }
@@ -482,7 +512,7 @@
         },
         {
           "meta": {
-            "description": "MIME type of the file. If not provided, it will be auto-detected."
+            "description": "MIME type of the file. If not provided, Google Drive works it out from the file name."
           },
           "name": "mimeType",
           "required": false,
@@ -523,17 +553,30 @@
                   "name": "folderId",
                   "required": false,
                   "type": "String"
+                },
+                {
+                  "description": "MIME type of the file.",
+                  "name": "mimeType",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "description": "Base64 encoded content of the file.",
+                  "name": "fileContent",
+                  "required": true,
+                  "type": "String"
                 }
               ],
-              "value": "{\n  \"name\": \"{{fileName}}\",\n  \"parents\": [\"{{folderId}}\"]\n}"
+              "value": "--human-upload-boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"name\": \"{{fileName}}\", \"parents\": [\"{{folderId}}\"], \"mimeType\": \"{{mimeType}}\"}\r\n--human-upload-boundary\r\nContent-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\n{{fileContent}}\r\n--human-upload-boundary--"
             },
             "headers": {
-              "Content-Type": "application/json"
+              "Content-Type": "multipart/related; boundary=human-upload-boundary"
             },
             "method": "POST",
-            "path": "/upload/drive/v3/files",
+            "path": "https://www.googleapis.com/upload/drive/v3/files",
             "queryParams": {
-              "uploadType": "media"
+              "fields": "id,name,mimeType,webViewLink",
+              "uploadType": "multipart"
             }
           },
           "type": "http"

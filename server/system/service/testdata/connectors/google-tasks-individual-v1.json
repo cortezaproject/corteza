@@ -143,7 +143,7 @@
               "Content-Type": "application/json"
             },
             "method": "POST",
-            "path": "/tasks/v1/lists/{{taskListId}}/tasks"
+            "path": "/lists/{{taskListId}}/tasks"
           },
           "type": "http"
         }
@@ -274,7 +274,7 @@
       "handle": "find-task",
       "meta": {
         "short": "Find Task",
-        "description": "Finds a task in Google Tasks based on the provided task ID or title.",
+        "description": "Finds a task in a task list by its title.",
         "icon": {
           "type": "name",
           "value": "search"
@@ -283,25 +283,17 @@
       "input": [
         {
           "meta": {
-            "description": "The ID of the task to find."
-          },
-          "name": "taskID",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "The title of the task to find."
-          },
-          "name": "title",
-          "required": false,
-          "type": "String"
-        },
-        {
-          "meta": {
             "description": "The ID of the task list to search in."
           },
           "name": "tasklist",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the task to find. It matches the whole title, ignoring case."
+          },
+          "name": "title",
           "required": true,
           "type": "String"
         }
@@ -309,10 +301,42 @@
       "output": [
         {
           "meta": {
-            "description": "The ID of the corresponding task."
+            "description": "The ID of the task found. Empty when no task has that title."
           },
           "name": "taskId",
-          "selector": ["id"],
+          "selector": ["items[title={{title}}]", "id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the task found."
+          },
+          "name": "title",
+          "selector": ["items[title={{title}}]", "title"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The notes of the task found."
+          },
+          "name": "notes",
+          "selector": ["items[title={{title}}]", "notes"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Whether the task found is needsAction or completed."
+          },
+          "name": "status",
+          "selector": ["items[title={{title}}]", "status"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The due date of the task found, in RFC 3339 format."
+          },
+          "name": "due",
+          "selector": ["items[title={{title}}]", "due"],
           "type": "String"
         }
       ],
@@ -320,10 +344,10 @@
         {
           "http": {
             "method": "GET",
-            "path": "/tasks/v1/lists/{{tasklist}}/tasks",
+            "path": "/lists/{{tasklist}}/tasks",
             "queryParams": {
-              "taskID": "{{taskID}}",
-              "title": "{{title}}"
+              "maxResults": "100",
+              "showCompleted": "true"
             }
           },
           "type": "http"
@@ -395,7 +419,7 @@
               "Content-Type": "application/json"
             },
             "method": "GET",
-            "path": "/tasks/v1/lists/{{taskListId}}/tasks",
+            "path": "/lists/{{taskListId}}/tasks",
             "queryParams": {
               "maxResults": "{{maxResults}}",
               "showCompleted": "{{showCompleted}}",
