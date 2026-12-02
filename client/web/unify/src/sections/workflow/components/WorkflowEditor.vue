@@ -1644,10 +1644,10 @@ function isEditableTarget(event) {
 function keybinds(event) {
   const editable = isEditableTarget(event)
 
-  // Ctrl+S
+  // Ctrl+S, for whoever the Save button shows to
   if ((event.ctrlKey || event.metaKey) && event.key === 's') {
     event.preventDefault()
-    if (!document.getElementById('expression-editor')) {
+    if (canUpdateWorkflow.value && !document.getElementById('expression-editor')) {
       saveWorkflow()
     }
   }
