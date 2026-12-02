@@ -111,7 +111,7 @@
             icon="pi pi-plus"
             size="small"
             :loading="saving && pending === connectorID(e)"
-            :disabled="saving || e.missing"
+            :disabled="saving || e.missing || installRefused(e)"
             :data-test-id="`cp-add-${connectorID(e)}`"
             @click="toggle(e, true)"
           />
@@ -210,8 +210,10 @@ import SectionLead from '../shared/SectionLead.vue'
 
 // Setup › Connections: every connector this project could use, by name, as
 // cards or a list, with whether it may. Adding or removing one saves the whole
-// list at once; adding one not installed on the instance yet installs it. Changing it takes a draft and Edit on Setup › Connections; a
-// connector the project still has configured connections of stays ticked.
+// list at once; adding one not installed on the instance yet installs it,
+// for someone who may install connectors. Changing it takes a draft and Edit
+// on Setup › Connections; a connector the project still has configured
+// connections of stays ticked.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -251,10 +253,13 @@ const lockedOn = e => e.permitted && e.configured > 0
 // An administrator's own connector they have not enabled yet.
 const isDraft = e => !e.installable && !e.missing && e.connection?.status === 'draft'
 
-const checkDisabled = e =>
-  !canEdit.value || saving.value || (e.missing && !e.permitted) || lockedOn(e)
+// An app-store connector the person may not install on the instance.
+const installRefused = e => e.installable && !e.canInstall
 
-const showRestore = e => e.missing && e.installID && canEdit.value
+const checkDisabled = e =>
+  !canEdit.value || saving.value || (e.missing && !e.permitted) || lockedOn(e) || installRefused(e)
+
+const showRestore = e => e.missing && e.installID && e.canInstall && canEdit.value
 
 const providerOf = e => connectorProvider(e, tagLabel)
 
@@ -263,8 +268,11 @@ const noteOf = e => {
   if (e.missing) {
     return {
       id: 'missing',
-      text: t(e.installID ? `${BASE}.missingInstallable` : `${BASE}.missing`),
+      text: t(e.installID && e.canInstall ? `${BASE}.missingInstallable` : `${BASE}.missing`),
     }
+  }
+  if (installRefused(e) && canEdit.value) {
+    return { id: 'install-refused', text: t(`${BASE}.installRefused`) }
   }
   if (lockedOn(e)) {
     return { id: 'in-use', text: t(`${BASE}.inUse`, { count: e.configured }, e.configured) }

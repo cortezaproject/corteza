@@ -40,7 +40,8 @@ func (h *projectHandler) registerConnections() {
 		mcp.NewTool("system_project_connection_permit",
 			mcp.WithDescription(
 				"Permit a draft project to use a connector (Setup › Connections), so the project can make connections of it. "+
-					"An app-store connector nobody installed yet is installed on the instance by this. Permitting sends "+
+					"An app-store connector nobody installed yet is installed on the instance by this, for a person who may "+
+					"create connectors, and refused for anyone else. Permitting sends "+
 					"nothing to the provider and makes no sign-in. Which third-party services a project reaches is a "+
 					"governance decision: permit only what the person asked for. Returns the connector with its guide; "+
 					"next is system_project_configured_connection_create."+draftRuleNote,

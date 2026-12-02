@@ -172,7 +172,7 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
     api.projectListConnections = vi.fn().mockResolvedValue({
       set: [
         connector('2', 'GitHub', { permitted: true }),
-        connector('77', 'Notion', { installable: true }),
+        connector('77', 'Notion', { installable: true, canInstall: true }),
         connector('1', 'Asana'),
       ],
     })
@@ -192,6 +192,42 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
       projectID: '11',
       connectionIDs: ['2', '77'],
     })
+  })
+
+  it('offers no app-store connector to someone who may not install it, and says why', async () => {
+    api.projectListConnections = vi.fn().mockResolvedValue({
+      set: [connector('77', 'Notion', { installable: true }), connector('1', 'Asana')],
+    })
+    const w = mountPermits(api)
+    await flushPromises()
+
+    expect(changeable(w, '77')).toBe(false)
+    expect(w.find('[data-test-id="cp-install-refused-77"]').text()).toBe(
+      'project.console.connections.permits.installRefused',
+    )
+    expect(changeable(w, '1')).toBe(true)
+    expect(w.find('[data-test-id="cp-install-refused-1"]').exists()).toBe(false)
+  })
+
+  it('offers Restore for a removed connector only to someone who may install it', async () => {
+    const removed = canInstall => ({
+      set: [connector('9', 'Old', { permitted: true, missing: true, installID: '99', canInstall })],
+    })
+    api.projectListConnections = vi.fn().mockResolvedValue(removed(false))
+    let w = mountPermits(api)
+    await flushPromises()
+    expect(w.find('[data-test-id="cp-restore-9"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="cp-missing-9"]').text()).toBe(
+      'project.console.connections.permits.missing',
+    )
+
+    api.projectListConnections = vi.fn().mockResolvedValue(removed(true))
+    w = mountPermits(api)
+    await flushPromises()
+    expect(w.find('[data-test-id="cp-restore-9"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="cp-missing-9"]').text()).toBe(
+      'project.console.connections.permits.missingInstallable',
+    )
   })
 
   it('names the provider under the title, else the connector itself', async () => {

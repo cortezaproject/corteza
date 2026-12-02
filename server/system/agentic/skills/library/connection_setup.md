@@ -107,7 +107,7 @@ method.
 
 - A project uses only connectors it permits: `system_project_connection_lookup`
   lists them, `system_project_connection_permit` permits one and installs it if
-  nobody has. Which third parties a project reaches is a governance decision:
+  nobody has, when the person may create connectors. Which third parties a project reaches is a governance decision:
   permit what the person asked for, nothing more.
 - A project's connections are its own
   (`system_project_configured_connection_create` and the rest), made in a

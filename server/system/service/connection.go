@@ -923,12 +923,22 @@ func (svc *connection) catalogConnectors(ctx context.Context) ([]*types.Connecti
 	return out, nil
 }
 
-// installForProject installs an app-store connector, as the system user, and
-// labels it with the project it was installed for.
+// mayInstall is whether the person may install an app-store connector.
+func (svc *connection) mayInstall(ctx context.Context) bool {
+	return svc.ac.CanCreateConnection(ctx)
+}
+
+// installForProject installs an app-store connector, as the person and with
+// their right to create connectors, and labels it with the project it was
+// installed for.
 // One the app store has that an administrator uninstalled comes back as the
 // same connector.
 func (svc *connection) installForProject(ctx context.Context, catalogID string, projectID uint64) (*types.Connection, error) {
-	conn, err := svc.Import(a.SetIdentityToContext(ctx, a.ServiceUser()), catalogID)
+	if !svc.mayInstall(ctx) {
+		return nil, ConnectionErrNotAllowedToCreate()
+	}
+
+	conn, err := svc.Import(ctx, catalogID)
 	if err != nil {
 		return nil, err
 	}

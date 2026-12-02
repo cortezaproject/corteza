@@ -15,7 +15,8 @@ import (
 // connections of the permitted ones (Build › Connections). Permitting an
 // app-store connector nobody installed yet installs it. The permits are the
 // version's Config.ResourceManagement.Connections, copied when a version is
-// branched.
+// branched. Installing takes the person's own right to create connectors,
+// the right Admin › Connections installs with.
 
 // connectorInstalledByProjectLabel names the project an app-store connector
 // was installed for.
@@ -25,6 +26,7 @@ const connectorInstalledByProjectLabel = "installedByProject"
 type projectConnectorCatalog interface {
 	catalogConnectors(ctx context.Context) ([]*types.Connection, error)
 	installForProject(ctx context.Context, catalogID string, projectID uint64) (*types.Connection, error)
+	mayInstall(ctx context.Context) bool
 }
 
 // ListConnections is every installed connector and every app-store connector
@@ -46,7 +48,8 @@ func (svc *project) ListConnections(ctx context.Context, projectID uint64) (type
 
 // SetConnections replaces the connectors the project permits. It takes Edit
 // on Setup › Connections and a draft; a new permit takes an installed
-// connector or an app-store one, which it installs, a permit the project
+// connector or an app-store one, which it installs when the person may
+// install connectors and refuses otherwise, a permit the project
 // already holds stays whether or not its connector is still installed, and a
 // connector the project still has configured connections of cannot be
 // withdrawn.
@@ -108,6 +111,10 @@ func (svc *project) SetConnections(ctx context.Context, projectID uint64, connec
 			keep[id] = true
 		}
 
+		if len(toInstall) > 0 && !svc.mayInstallConnectors(ctx) {
+			return nil, ConnectionErrNotAllowedToCreate()
+		}
+
 		for _, entry := range toInstall {
 			c, err := svc.services.connectors.installForProject(ctx, entry.CatalogID, p.RootProjectID())
 			if err != nil {
@@ -156,6 +163,7 @@ func (svc *project) projectConnectors(ctx context.Context, p *types.Project) (ty
 	}
 
 	permitted := permittedConnectors(p)
+	mayInstall := svc.mayInstallConnectors(ctx)
 
 	// Without the app store, only what is installed is listed.
 	catalog, err := svc.catalogConnectors(ctx)
@@ -201,6 +209,7 @@ func (svc *project) projectConnectors(ctx context.Context, p *types.Project) (ty
 		}
 		if e, ok := catalogByHandle[pc.Connector]; ok && !listedHandles[pc.Connector] {
 			row.InstallID = strconv.FormatUint(e.ID, 10)
+			row.CanInstall = mayInstall
 		}
 		listedHandles[pc.Connector] = true
 		out = append(out, row)
@@ -210,10 +219,16 @@ func (svc *project) projectConnectors(ctx context.Context, p *types.Project) (ty
 		if listedHandles[e.Handle] {
 			continue
 		}
-		out = append(out, &types.ProjectConnector{Connection: e, Installable: true})
+		out = append(out, &types.ProjectConnector{Connection: e, Installable: true, CanInstall: mayInstall})
 	}
 
 	return out, nil
+}
+
+// mayInstallConnectors is whether the person may install an app-store
+// connector on the instance.
+func (svc *project) mayInstallConnectors(ctx context.Context) bool {
+	return svc.services != nil && svc.services.connectors != nil && svc.services.connectors.mayInstall(ctx)
 }
 
 // catalogConnectors are the app store's connectors by their synthetic ID;

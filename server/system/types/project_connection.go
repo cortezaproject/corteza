@@ -22,6 +22,10 @@ type (
 		// again from, when the app store still has it.
 		InstallID string `json:"installID,omitempty"`
 
+		// CanInstall is whether the person may install an Installable
+		// connector, or one with an InstallID.
+		CanInstall bool `json:"canInstall,omitempty"`
+
 		// OAuthApp names the OAuth app the connector signs in with, and
 		// OAuthReady whether that app is registered on the instance.
 		OAuthApp   string `json:"oauthApp,omitempty"`

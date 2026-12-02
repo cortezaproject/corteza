@@ -9,6 +9,7 @@ import (
 	"go.uber.org/zap"
 
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/appstore"
@@ -33,38 +34,37 @@ func (oneEntryAppstore) GetOAuthApp(context.Context, string) (*appstore.OAuthApp
 }
 func (oneEntryAppstore) ListOAuthApps(context.Context) ([]appstore.OAuthApp, error) { return nil, nil }
 
-// systemOnlyConnectionAccess lets only the system user change connectors.
-type systemOnlyConnectionAccess struct{}
+// creatorConnectionAccess lets only the listed people change connectors.
+type creatorConnectionAccess struct{ creators map[uint64]bool }
 
-func isSystemUser(ctx context.Context) bool {
-	return a.GetIdentityFromContext(ctx).Identity() == a.ServiceUser().Identity()
+func (c creatorConnectionAccess) creates(ctx context.Context) bool {
+	return c.creators[a.GetIdentityFromContext(ctx).Identity()]
 }
-func (systemOnlyConnectionAccess) CanSearchConnections(context.Context) bool { return true }
-func (systemOnlyConnectionAccess) CanCreateConnection(ctx context.Context) bool {
-	return isSystemUser(ctx)
+func (creatorConnectionAccess) CanSearchConnections(context.Context) bool { return true }
+func (c creatorConnectionAccess) CanCreateConnection(ctx context.Context) bool {
+	return c.creates(ctx)
 }
-func (systemOnlyConnectionAccess) CanReadConnection(context.Context, *types.Connection) bool {
+func (creatorConnectionAccess) CanReadConnection(context.Context, *types.Connection) bool {
 	return true
 }
-func (systemOnlyConnectionAccess) CanUpdateConnection(ctx context.Context, _ *types.Connection) bool {
-	return isSystemUser(ctx)
+func (c creatorConnectionAccess) CanUpdateConnection(ctx context.Context, _ *types.Connection) bool {
+	return c.creates(ctx)
 }
-func (systemOnlyConnectionAccess) CanDeleteConnection(ctx context.Context, _ *types.Connection) bool {
-	return isSystemUser(ctx)
+func (c creatorConnectionAccess) CanDeleteConnection(ctx context.Context, _ *types.Connection) bool {
+	return c.creates(ctx)
 }
 
-// TL;DR: a project member who may not install connectors still installs the
-// one their project picks, and an uninstalled one comes back as itself.
+// TL;DR: installing the connector a project picks takes the person's own
+// right to create connectors; without it nothing is installed, and an
+// uninstalled one comes back as itself.
 func TestConnection_InstallForProject(t *testing.T) {
 	ctx, s := newScenarioTestStore(t)
 
-	bypass := &types.Role{ID: nextID(), Handle: a.BypassRoleHandle}
-	a.SetSystemUsers(types.UserSet{{ID: nextID(), Handle: a.ServiceUserHandle}}, types.RoleSet{bypass})
-
+	memberID, adminID := nextID(), nextID()
 	catalogID := "cat-notion-" + strconv.FormatUint(nextID(), 10)
 	svc := (&connection{
 		store: s,
-		ac:    systemOnlyConnectionAccess{},
+		ac:    creatorConnectionAccess{creators: map[uint64]bool{adminID: true}},
 		services: &connectionServices{
 			logger:         zap.NewNop(),
 			catalogUpdates: map[uint64]bool{},
@@ -74,7 +74,7 @@ func TestConnection_InstallForProject(t *testing.T) {
 		Service: map[string]any{"baseURL": map[string]any{"value": "https://api.notion.example"}, "auth": map[string]any{"method": "apiKey"}},
 	}})
 
-	member := asUser(nextID())
+	member, admin := asUser(memberID), asUser(adminID)
 	projectID := nextID()
 
 	listed, err := svc.catalogConnectors(member)
@@ -82,9 +82,19 @@ func TestConnection_InstallForProject(t *testing.T) {
 	require.Len(t, listed, 1)
 	require.Equal(t, catalogIDToSyntheticID(catalogID), listed[0].ID)
 
-	c, err := svc.installForProject(member, catalogID, projectID)
-	require.NoError(t, err, "installed as the system user")
+	require.False(t, svc.mayInstall(member))
+	require.True(t, svc.mayInstall(admin))
+
+	_, err = svc.installForProject(member, catalogID, projectID)
+	require.Equal(t, "notAllowedToCreate", errType(err), "a member who may not create connectors installs nothing")
+	none, _, err := store.SearchConnections(ctx, s, types.ConnectionFilter{Handle: catalogID, Deleted: filter.StateInclusive})
+	require.NoError(t, err)
+	require.Empty(t, none)
+
+	c, err := svc.installForProject(admin, catalogID, projectID)
+	require.NoError(t, err)
 	require.Equal(t, "active", c.Status)
+	require.Equal(t, adminID, c.CreatedBy, "installed as the person")
 
 	stored, err := store.LookupConnectionByID(ctx, s, c.ID)
 	require.NoError(t, err)
@@ -94,7 +104,10 @@ func TestConnection_InstallForProject(t *testing.T) {
 	stored.DeletedAt = now()
 	require.NoError(t, store.UpdateConnection(ctx, s, stored))
 
-	again, err := svc.installForProject(member, catalogID, nextID())
+	_, err = svc.installForProject(member, catalogID, nextID())
+	require.Equal(t, "notAllowedToCreate", errType(err), "nor brings an uninstalled one back")
+
+	again, err := svc.installForProject(admin, catalogID, nextID())
 	require.NoError(t, err)
 	require.Equal(t, c.ID, again.ID, "an uninstalled connector comes back as the same one")
 	require.Nil(t, again.DeletedAt)

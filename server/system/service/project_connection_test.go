@@ -64,7 +64,12 @@ type fakeConnectorCatalog struct {
 	s        store.Storer
 	entries  []*types.Connection
 	installs []string
+
+	// refuse is whether the person may not install connectors.
+	refuse bool
 }
+
+func (f *fakeConnectorCatalog) mayInstall(context.Context) bool { return !f.refuse }
 
 func (f *fakeConnectorCatalog) catalogConnectors(context.Context) ([]*types.Connection, error) {
 	return f.entries, nil
@@ -313,6 +318,44 @@ func TestProject_SetConnections(t *testing.T) {
 		require.Equal(t, []string{"notion"}, installable, "the app store's connectors not yet installed, each once")
 	})
 
+	t.Run("an app-store connector says whether the person may install it", func(t *testing.T) {
+		canInstall := func() bool {
+			set, err := svc.ListConnections(asUser(owner), draft.ID)
+			require.NoError(t, err)
+			for _, pc := range set {
+				if pc.Installable && pc.Connection.ID == notion.ID {
+					return pc.CanInstall
+				}
+			}
+			t.Fatal("notion is not listed as installable")
+			return false
+		}
+		require.True(t, canInstall())
+
+		catalog.refuse = true
+		defer func() { catalog.refuse = false }()
+		require.False(t, canInstall())
+	})
+
+	t.Run("an owner who may not install connectors installs nothing", func(t *testing.T) {
+		catalog.refuse = true
+		defer func() { catalog.refuse = false }()
+
+		_, err := svc.SetConnections(asUser(owner), draft.ID, ids(github, notion))
+		require.Equal(t, "notAllowedToCreate", errType(err))
+		require.Empty(t, catalog.installs)
+
+		p, err := loadProject(ctx, s, draft.ID)
+		require.NoError(t, err)
+		require.Len(t, p.Config.ResourceManagement.Connections, 1, "the permits are unchanged")
+
+		set, err := svc.SetConnections(asUser(owner), draft.ID, ids(github, slack))
+		require.NoError(t, err, "an installed connector is still permitted")
+		require.ElementsMatch(t, []string{"github", "slack"}, permitted(set))
+		_, err = svc.SetConnections(asUser(owner), draft.ID, ids(github))
+		require.NoError(t, err)
+	})
+
 	t.Run("a builder picking an app-store connector installs nothing", func(t *testing.T) {
 		_, err := svc.SetConnections(asUser(builder), draft.ID, ids(github, notion))
 		require.Equal(t, "notAllowedToEditConnections", errType(err))
@@ -406,6 +449,7 @@ func TestProject_SetConnections(t *testing.T) {
 		require.Len(t, rows, 1, "the permit and the app-store entry are one row")
 		require.True(t, rows[0].Missing)
 		require.Equal(t, strconv.FormatUint(entry.ID, 10), rows[0].InstallID)
+		require.True(t, rows[0].CanInstall)
 
 		set, err = svc.SetConnections(asUser(owner), draft.ID, []string{rows[0].InstallID, strconv.FormatUint(slack.ID, 10)})
 		require.NoError(t, err)

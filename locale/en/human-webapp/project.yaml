@@ -8030,6 +8030,7 @@ console:
       noDescription: No description given for this connector.
       missing: An administrator has removed this connector from the instance, so nothing in this project can use it. It stays on this project until you remove it.
       missingInstallable: An administrator has removed this connector from the instance, so nothing in this project can use it. Restore it to bring back this project's connections of it, or remove it from this project.
+      installRefused: Not installed on this instance yet. Your access lets you add installed connectors to this project, but not install new ones; once an administrator installs it in Admin › Connections, you can add it here.
       restore: Restore
       add: Add to project
       remove: Remove

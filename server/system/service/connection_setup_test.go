@@ -42,7 +42,7 @@ func TestConnectionFindByIDCountsItsConnections(t *testing.T) {
 
 	svc := &connection{
 		store: s,
-		ac:    systemOnlyConnectionAccess{},
+		ac:    creatorConnectionAccess{},
 		services: &connectionServices{
 			logger:         zap.NewNop(),
 			catalogUpdates: map[uint64]bool{},
