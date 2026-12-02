@@ -121,4 +121,45 @@ describe('PanelHeader', () => {
     expect(theirs.emitted('retry')).toHaveLength(1)
     expect(theirs.emitted('save')).toBeUndefined()
   })
+
+  it('sets the grant between Save and Delete, and keeps it on an item that cannot change', () => {
+    const slots = { grant: '<button data-test-id="grant" />' }
+    const order = w => w.findAll('button').map(b => b.attributes('data-test-id'))
+
+    const open = mount(PanelHeader, {
+      props: {
+        title: 'Hiring fairness',
+        backLabel: 'All',
+        editable: true,
+        savable: true,
+        deletable: true,
+        saveTestId: 'save',
+      },
+      slots,
+      global: {
+        components: { Button },
+        directives: { tooltip: {} },
+        provide: { projectPaneSection: computed(() => SECTION) },
+        mocks: { $t: k => k },
+      },
+    })
+    expect(order(open).filter(id => ['save', 'grant', 'panel-delete'].includes(id))).toEqual([
+      'save',
+      'grant',
+      'panel-delete',
+    ])
+
+    const locked = mount(PanelHeader, {
+      props: { title: 'Hiring fairness', backLabel: 'All', editable: false, deletable: true },
+      slots,
+      global: {
+        components: { Button },
+        directives: { tooltip: {} },
+        provide: { projectPaneSection: computed(() => SECTION) },
+        mocks: { $t: k => k },
+      },
+    })
+    expect(locked.find('[data-test-id="grant"]').exists()).toBe(true)
+    expect(locked.find('[data-test-id="panel-delete"]').exists()).toBe(false)
+  })
 })

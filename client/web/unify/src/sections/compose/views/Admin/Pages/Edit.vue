@@ -297,6 +297,17 @@
                     :disabled="item.pageLayoutID === NoID"
                     @click="goToLayoutBuilder(item)"
                   />
+                  <CPermissionsButton
+                    v-if="item.canGrant && item.pageLayoutID !== NoID"
+                    v-tooltip.top="$t('general.label.permissions')"
+                    :resource="`corteza::compose:page-layout/${item.namespaceID}/${item.pageID}/${item.pageLayoutID}`"
+                    :title="item.meta?.title || item.handle || item.pageLayoutID"
+                    :target="item.meta?.title || item.handle || item.pageLayoutID"
+                    :outlined="false"
+                    text-style
+                    :aria-label="$t('general.label.permissions')"
+                    :data-test-id="`layout-permissions-${item.pageLayoutID}`"
+                  />
                   <Button
                     icon="pi pi-trash"
                     severity="danger"

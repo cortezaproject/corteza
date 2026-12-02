@@ -21,7 +21,18 @@
       @back="$emit('back')"
       @save="submit"
       @delete="$emit('delete', framework)"
-    />
+    >
+      <template v-if="framework?.id && mayGrant" #grant>
+        <CPermissionsButton
+          v-tooltip.bottom="$t('general.label.permissions')"
+          :resource="`corteza::system:project-risk-framework/${framework.id}`"
+          :title="framework.name"
+          :target="framework.name"
+          :aria-label="$t('general.label.permissions')"
+          data-test-id="fw-permissions"
+        />
+      </template>
+    </PanelHeader>
 
     <PanelBody class="flex flex-col gap-4">
       <CPanel>
@@ -121,7 +132,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -155,6 +166,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['back', 'created', 'delete'])
+
+const rbac = useRBACStore()
+const mayGrant = computed(() => rbac.can('system/', 'grant'))
 
 const { t } = useI18n()
 const $toast = inject('$toast', null)

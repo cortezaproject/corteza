@@ -96,6 +96,8 @@ export class PageLayout {
 
   public ownedBy = NoID
 
+  public canGrant = false
+
   constructor(pl?: PageLayoutInput) {
     this.apply(pl)
   }
@@ -107,6 +109,7 @@ export class PageLayout {
     Apply(this, pl, String, 'handle')
     Apply(this, pl, Number, 'weight')
     Apply(this, pl, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')
+    Apply(this, pl, Boolean, 'canGrant')
 
     this.blocks = (pl.blocks || []).map(({ blockID, xywh, meta }) => ({ blockID, xywh, meta }))
 

@@ -62,20 +62,19 @@
             </span>
           </template>
         </Column>
-        <Column v-if="editable" class="w-px">
+        <Column v-if="hasMenus" class="w-px">
+          <template #header>
+            <span class="sr-only">{{ $t('project.console.register.actionsColumn') }}</span>
+          </template>
           <template #body="{ data: d }">
-            <Button
-              v-if="isOwn(d)"
-              v-tooltip.bottom="$t('general.label.delete')"
-              icon="pi pi-trash"
-              severity="danger"
-              text
-              rounded
-              size="small"
-              :aria-label="$t('general.label.delete')"
-              :data-test-id="`lbl-delete-${d.key}`"
-              @click.stop="remove(d)"
-            />
+            <span class="flex justify-end">
+              <CItemMenu
+                v-if="isOwn(d)"
+                :items="menuOf(d)"
+                :label="itemMenu.label(d.name)"
+                :test-id="`lbl-menu-${d.key}`"
+              />
+            </span>
           </template>
         </Column>
         <template #empty>
@@ -128,6 +127,7 @@ import {
   useLabelCatalogue,
 } from '@planetcrust/human-vue'
 import { LIST_PT } from '../../config/projects'
+import { useItemMenu } from '../../composables/useItemMenu'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -148,7 +148,7 @@ const editable = computed(() => props.editable && mayEdit.value)
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.labels'
-const { CEmptyState, CLabel, CLabelForm, CPanel } = components
+const { CEmptyState, CItemMenu, CLabel, CLabelForm, CPanel } = components
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
@@ -225,4 +225,18 @@ function remove(d) {
     },
   })
 }
+
+// An own label's ⋮: Permissions on the label for whoever may grant, then
+// Delete on an editable draft. Global labels are managed in Admin › Labels.
+const itemMenu = useItemMenu()
+const menuOf = itemMenu.registerMenu({
+  type: 'corteza::system:label-definition',
+  idOf: d => d.labelDefinitionID,
+  nameOf: d => d.name,
+  editable,
+  canGrant: d => !!d.canGrant,
+  canDelete: isOwn,
+  onDelete: remove,
+})
+const hasMenus = computed(() => own.value.some(d => menuOf(d).length))
 </script>

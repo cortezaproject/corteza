@@ -89,7 +89,7 @@
 
     <template #body-actions="{ data }">
       <Button
-        v-if="mayDelete(data)"
+        v-if="mayDelete(data) || data.canGrant"
         icon="pi pi-ellipsis-v"
         text
         severity="secondary"
@@ -349,11 +349,13 @@ import {
   changedAtText,
   components,
   useConfirmDelete,
+  usePermissions,
   useResourceList,
   useRBACStore,
 } from '@planetcrust/human-vue'
 
 const { CEmptyState, CInputDelete, CInputSelect, CNotice, CPill, CResourceList } = components
+const { open: openPermissions } = usePermissions()
 
 // The configured connections of one connector. With a `projectID` they are
 // that project's: listed and saved with it, no permissions button, and a
@@ -683,12 +685,30 @@ function createConfiguredConnection() {
 
 function toggleConfiguredConnectionActionsMenu(event, conn) {
   configuredConnectionActionsMenuItems.value = [
-    {
-      label: t('general.label.delete'),
-      icon: 'pi pi-trash',
-      class: 'text-red-500',
-      command: () => onConfirmConfiguredConnectionDelete(conn),
-    },
+    ...(conn.canGrant
+      ? [
+          {
+            label: t('general.label.permissions'),
+            icon: 'pi pi-lock',
+            command: () =>
+              openPermissions({
+                resource: `corteza::system:configured-connection/${conn.configurationID}`,
+                title: conn.name,
+                target: conn.name,
+              }),
+          },
+        ]
+      : []),
+    ...(mayDelete(conn)
+      ? [
+          {
+            label: t('general.label.delete'),
+            icon: 'pi pi-trash',
+            class: 'text-red-500',
+            command: () => onConfirmConfiguredConnectionDelete(conn),
+          },
+        ]
+      : []),
   ]
   // show() rather than toggle(): one popup serves every row, so clicking a
   // second row's button must re-anchor and open there rather than close the first.

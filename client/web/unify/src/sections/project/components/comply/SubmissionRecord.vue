@@ -17,6 +17,16 @@
           {{ w(`status.${sub.status}`) }}
         </CPill>
       </template>
+      <template v-if="mayGrant" #grant>
+        <CPermissionsButton
+          v-tooltip.bottom="$t('general.label.permissions')"
+          :resource="`corteza::system:project-submission/${sub.id}`"
+          :title="obligation.name || sub.obligation"
+          :target="obligation.name || sub.obligation"
+          :aria-label="$t('general.label.permissions')"
+          data-test-id="comply-record-permissions"
+        />
+      </template>
       <template #tabs>
         <PanelTabs v-model="tab" :tabs="tabs" test-id="comply-record" />
       </template>
@@ -64,7 +74,7 @@
 
 <script setup>
 import { useComplyWords } from '../../composables/useComplyWords'
-import { components, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, useConfirmDelete, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { obligationHue, obligationIcon, STATUS_TONE, submissionFromApi } from '../../config/comply'
@@ -99,6 +109,8 @@ const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const { confirmDelete } = useConfirmDelete()
+const rbac = useRBACStore()
+const mayGrant = computed(() => rbac.can('system/', 'grant'))
 
 const projectID = computed(() => String(props.project.projectID))
 const sub = ref(null)

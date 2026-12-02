@@ -113,12 +113,14 @@ import {
   invalidateLabelCatalogue,
   resourceKind,
   useConfirmDelete,
+  usePermissions,
   useResourceList,
 } from '@planetcrust/human-vue'
 
 const LABEL = resourceKind('system:label-definition')
 
 const { CLabel, CLabelForm, CResourceList, CViewContainer } = components
+const { open: openPermissions } = usePermissions()
 
 const { t } = useI18n()
 const router = useRouter()
@@ -206,6 +208,20 @@ function actionItems(d) {
       command: () => {
         resourceListRef.value?.hideActionsMenu?.()
         openForm(d)
+      },
+    })
+  }
+  if (d.canGrant) {
+    items.push({
+      label: t('general.label.permissions'),
+      icon: 'pi pi-lock',
+      command: () => {
+        resourceListRef.value?.hideActionsMenu?.()
+        openPermissions({
+          resource: `corteza::system:label-definition/${d.labelDefinitionID}`,
+          title: d.name,
+          target: d.name,
+        })
       },
     })
   }

@@ -118,6 +118,8 @@
             :hue="STATE_HUE[connectionState(cc)]"
             icon="pi pi-link"
             clickable
+            :items="menuOf(cc)"
+            :menu-label="itemMenu.label(cc.name)"
             :data-test-id="`cs-connection-${cc.configurationID}`"
             @click="form = cc"
           >
@@ -173,6 +175,7 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import ConnectionForm from './ConnectionForm.vue'
+import { useItemMenu } from '../../composables/useItemMenu'
 
 // A connector open in Build › Connections: what it is and who provides it,
 // this project's connections of it as cards, and the form for a new or a
@@ -295,4 +298,24 @@ const onRegistered = () => {
   registering.value = false
   emit('refresh')
 }
+
+// A connection card's ⋮: Permissions on the connection for whoever may grant,
+// then Delete for whoever may change the project's connections.
+const itemMenu = useItemMenu()
+const menuOf = itemMenu.registerMenu({
+  type: 'corteza::system:configured-connection',
+  idOf: cc => cc.configurationID,
+  nameOf: cc => cc.name,
+  editable: computed(() => props.canEdit),
+  canGrant: cc => !!cc.canGrant,
+  canDelete: cc => cc.canDeleteConfiguredConnection !== false,
+  onDelete: cc =>
+    itemMenu.confirmRemove({
+      name: cc.name,
+      header: cc.name,
+      message: t(`${BASE}.deleteConfirm`),
+      remove: () => $SystemAPI.configuredConnectionDelete({ connectionID: cc.configurationID }),
+      after: onDeleted,
+    }),
+})
 </script>

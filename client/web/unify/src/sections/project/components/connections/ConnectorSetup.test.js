@@ -3,7 +3,8 @@ import {
   createTestPinia,
   mountWithContext,
 } from '@planetcrust/human-test-utils'
-import { useRBACStore } from '@planetcrust/human-vue'
+import { PermissionsKey, useRBACStore } from '@planetcrust/human-vue'
+import ConfirmationService from 'primevue/confirmationservice'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ConnectorSetup from './ConnectorSetup.vue'
@@ -51,14 +52,16 @@ const cc = (id, name, status, config = {}) => ({ configurationID: id, name, stat
 describe('ConnectorSetup', () => {
   let api
   let mayRegister
+  let openPermissions
 
   const mountSetup = (entry, props = {}) =>
     mountWithContext(
       ConnectorSetup,
-      { systemAPI: api, auth },
+      { systemAPI: api, auth, additionalProvides: { [PermissionsKey]: { open: openPermissions } } },
       {
         props: { entry, projectID: '11', canEdit: true, ...props },
         global: {
+          plugins: [ConfirmationService],
           stubs: {
             ConnectionForm: FormStub,
             ConnectionAuthSetup: true,
@@ -78,6 +81,7 @@ describe('ConnectorSetup', () => {
     api = createMockSystemAPI()
     createTestPinia({ $SystemAPI: api, $Auth: auth })
     mayRegister = false
+    openPermissions = vi.fn()
     vi.spyOn(useRBACStore(), 'can').mockImplementation(
       (res, op) => res === 'system/' && op === 'settings.manage' && mayRegister,
     )
@@ -194,5 +198,40 @@ describe('ConnectorSetup', () => {
     const w = mountSetup(gmail())
     await flushPromises()
     expect(w.find('[data-test-id="cs-sign-in-missing"]').exists()).toBe(false)
+  })
+
+  describe("a connection card's ⋮", () => {
+    const menu = (w, id) =>
+      w
+        .findAllComponents({ name: 'CCard' })
+        .find(c => c.attributes('data-test-id') === `cs-connection-${id}`)
+        .props('items')
+
+    it('sets its own permissions for whoever may grant, then deletes', async () => {
+      api.configuredConnectionList = vi.fn().mockResolvedValue({
+        set: [{ ...cc('7', 'Support box', 'active'), canGrant: true }],
+      })
+      const w = mountSetup(gmail())
+      await flushPromises()
+
+      const items = menu(w, '7')
+      expect(items.map(i => i.key)).toEqual(['permissions', 'delete'])
+      items[0].command()
+      expect(openPermissions).toHaveBeenCalledWith(
+        expect.objectContaining({
+          resource: 'corteza::system:configured-connection/7',
+          title: 'Support box',
+        }),
+      )
+    })
+
+    it('offers neither to someone who may not grant nor change the connections', async () => {
+      api.configuredConnectionList = vi
+        .fn()
+        .mockResolvedValue({ set: [cc('7', 'Support box', 'active')] })
+      const w = mountSetup(gmail(), { canEdit: false })
+      await flushPromises()
+      expect(menu(w, '7')).toEqual([])
+    })
   })
 })

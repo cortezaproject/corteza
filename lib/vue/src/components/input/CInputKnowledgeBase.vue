@@ -51,6 +51,16 @@
         </div>
 
         <div class="flex items-center gap-1 shrink-0">
+          <CPermissionsButton
+            v-if="entry.kb.canGrant"
+            :resource="`corteza::system:knowledge-base/${entry.kb.knowledgeBaseID}`"
+            :title="entry.kb.title || entry.kb.handle"
+            :target="entry.kb.title || entry.kb.handle"
+            :outlined="false"
+            text-style
+            :aria-label="t('general.label.permissions')"
+            :data-test-id="`kb-permissions-${entry.kb.knowledgeBaseID}`"
+          />
           <Button
             icon="pi pi-pencil"
             severity="secondary"
@@ -222,6 +232,7 @@ import {
 } from 'vue'
 import CInputNamespace from './CInputNamespace.vue'
 import CInputDelete from './CInputDelete.vue'
+import CPermissionsButton from '../permissions/CPermissionsButton.vue'
 import CFormList from './CFormList.vue'
 import CMarkdownLine from '../CMarkdownLine.vue'
 import CInputSelect from './CInputSelect.vue'

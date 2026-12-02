@@ -21,6 +21,7 @@ type (
 
 		CanUpdateConfiguredConnection bool `json:"canUpdateConfiguredConnection"`
 		CanDeleteConfiguredConnection bool `json:"canDeleteConfiguredConnection"`
+		CanGrant                      bool `json:"canGrant"`
 
 		// MaskedParams names the credential params that hold a value the
 		// payload leaves out; a save that sends one blank keeps it.
@@ -36,6 +37,7 @@ type (
 		CanCreateConfiguredConnection(context.Context) bool
 		CanUpdateConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
 		CanDeleteConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
+		CanGrant(context.Context) bool
 	}
 
 	configuredConnectionService interface {
@@ -143,6 +145,7 @@ func (ctrl ConfiguredConnection) makePayload(ctx context.Context, c *types.Confi
 func newConfiguredConnectionPayload(ctx context.Context, ac interface {
 	CanUpdateConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
 	CanDeleteConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
+	CanGrant(context.Context) bool
 }, c *types.ConfiguredConnection) *configuredConnectionPayload {
 	masked, names := c.WithCredentialsMasked()
 
@@ -150,6 +153,7 @@ func newConfiguredConnectionPayload(ctx context.Context, ac interface {
 		ConfiguredConnection:          masked,
 		CanUpdateConfiguredConnection: ac.CanUpdateConfiguredConnection(ctx, c),
 		CanDeleteConfiguredConnection: ac.CanDeleteConfiguredConnection(ctx, c),
+		CanGrant:                      ac.CanGrant(ctx),
 		MaskedParams:                  names,
 	}
 }

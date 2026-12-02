@@ -15,9 +15,7 @@ type (
 	pageLayoutPayload struct {
 		*types.PageLayout
 
-		// CanGrant      bool `json:"canGrant"`
-		// CanUpdatePageLayout bool `json:"canUpdatePageLayout"`
-		// CanDeletePageLayout bool `json:"canDeletePageLayout"`
+		CanGrant bool `json:"canGrant"`
 	}
 
 	pageLayoutSetPayload struct {
@@ -46,6 +44,7 @@ type (
 	pageLayoutAccessController interface {
 		CanUpdatePageLayout(context.Context, *types.PageLayout) bool
 		CanManageResourceTranslations(context.Context) bool
+		CanGrant(context.Context) bool
 	}
 )
 
@@ -188,6 +187,7 @@ func (ctrl PageLayout) makePayload(ctx context.Context, c *types.PageLayout, err
 
 	return &pageLayoutPayload{
 		PageLayout: c,
+		CanGrant:   ctrl.ac.CanGrant(ctx),
 	}, nil
 }
 

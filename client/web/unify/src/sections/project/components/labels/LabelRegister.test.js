@@ -3,7 +3,7 @@ import {
   createTestPinia,
   mountWithContext,
 } from '@planetcrust/human-test-utils'
-import { invalidateLabelCatalogue } from '@planetcrust/human-vue'
+import { invalidateLabelCatalogue, PermissionsKey } from '@planetcrust/human-vue'
 import { flushPromises } from '@vue/test-utils'
 import Column from 'primevue/column'
 import PrimeVue from 'primevue/config'
@@ -40,10 +40,19 @@ const catalogue = [
 ]
 
 let api
-const mountRegister = editable =>
+
+// The ⋮ of the row with this key, as the keys of the entries it offers.
+const menuOf = (w, key) => {
+  const m = w
+    .findAllComponents({ name: 'CItemMenu' })
+    .find(c => c.props('testId') === `lbl-menu-${key}`)
+  return m ? m.props('items') : null
+}
+const keysOf = items => (items || []).map(i => i.key)
+const mountRegister = (editable, open = vi.fn()) =>
   mountWithContext(
     LabelRegister,
-    { systemAPI: api, auth },
+    { systemAPI: api, auth, additionalProvides: { [PermissionsKey]: { open } } },
     {
       props: { project: { projectID: '11' }, editable },
       global: {
@@ -83,8 +92,8 @@ describe('LabelRegister', () => {
     expect(w.find('[data-test-id="lbl-toolbar-actions"] [data-test-id="lbl-new"]').exists()).toBe(
       true,
     )
-    expect(w.find('[data-test-id="lbl-delete-onboarding"]').exists()).toBe(true)
-    expect(w.find('[data-test-id="lbl-delete-gdpr"]').exists()).toBe(false)
+    expect(keysOf(menuOf(w, 'onboarding'))).toEqual(['delete'])
+    expect(menuOf(w, 'gdpr')).toBe(null)
   })
 
   it('offers no changes on a draft to a member who may not edit Setup', async () => {
@@ -92,13 +101,36 @@ describe('LabelRegister', () => {
     const w = mountRegister(true)
     await flushPromises()
     expect(w.find('[data-test-id="lbl-new"]').exists()).toBe(false)
-    expect(w.find('[data-test-id^="lbl-delete-"]').exists()).toBe(false)
+    expect(keysOf(menuOf(w, 'onboarding'))).not.toContain('delete')
   })
 
   it('offers no changes outside a draft', async () => {
     const w = mountRegister(false)
     await flushPromises()
     expect(w.find('[data-test-id="lbl-new"]').exists()).toBe(false)
-    expect(w.find('[data-test-id^="lbl-delete-"]').exists()).toBe(false)
+    expect(keysOf(menuOf(w, 'onboarding'))).not.toContain('delete')
+  })
+
+  it("sets an own label's permissions for whoever may grant", async () => {
+    catalogue[1].canGrant = true
+    const open = vi.fn()
+    const w = mountRegister(false, open)
+    await flushPromises()
+    const items = menuOf(w, 'onboarding')
+    expect(keysOf(items)).toEqual(['permissions'])
+    items[0].command()
+    expect(open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resource: 'corteza::system:label-definition/2',
+        title: 'Onboarding',
+      }),
+    )
+    delete catalogue[1].canGrant
+  })
+
+  it('offers no Permissions to someone who may not grant', async () => {
+    const w = mountRegister(true)
+    await flushPromises()
+    expect(keysOf(menuOf(w, 'onboarding'))).toEqual(['delete'])
   })
 })

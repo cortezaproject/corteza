@@ -44,6 +44,9 @@
             :data-test-id="saveTestId"
             @click="$emit('save')"
           />
+        </template>
+        <slot name="grant" />
+        <template v-if="editable">
           <Button
             v-if="deletable"
             v-tooltip.bottom="deleteLabel"

@@ -36,6 +36,7 @@ type (
 
 		CanUpdateConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
 		CanDeleteConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
+		CanGrant(context.Context) bool
 	}
 
 	connectionService interface {

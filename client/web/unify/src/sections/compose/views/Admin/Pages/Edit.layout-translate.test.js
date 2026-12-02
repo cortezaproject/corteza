@@ -280,3 +280,23 @@ describe('layout row translate button', () => {
     ).toEqual(['pi pi-cog', 'pi pi-wrench', 'pi pi-trash'])
   })
 })
+
+describe('layout row permissions', () => {
+  const lock = w => actionCell(w).find('c-permissions-button-stub')
+
+  it("sets a saved layout's own permissions for whoever may grant", async () => {
+    layouts = layoutWith().map(l => ({ ...l, canGrant: true }))
+    const w = await mountEdit()
+    expect(lock(w).attributes('resource')).toBe('corteza::compose:page-layout/N1/P1/L1')
+    expect(lock(w).attributes('title')).toBe('Account')
+  })
+
+  it('offers it to nobody who may not grant, nor on a layout never saved', async () => {
+    const w = await mountEdit()
+    expect(lock(w).exists()).toBe(false)
+
+    layouts = layoutWith('0').map(l => ({ ...l, canGrant: true }))
+    const unsaved = await mountEdit()
+    expect(lock(unsaved).exists()).toBe(false)
+  })
+})

@@ -17,7 +17,6 @@ const NOT_ITEMS = {
   'admin/views/Dashboard.vue': 'a stat tile per resource kind, opening its drill-down',
   'project/components/approvals/ApprovalsInbox.vue': 'requests waiting for a decision',
   'project/components/compliance/ComplianceOverview.vue': 'a summary of regimes',
-  'project/components/connections/ConnectorSetup.vue': 'connectors to pick from',
   'project/components/desk/DeskRequests.vue': 'service requests, worked in the Desk',
   'project/components/gates/GateRegister.vue': 'a stage gate, signed off, not deleted',
   'project/components/mcpHistory/McpHistory.vue': 'a log of sessions',

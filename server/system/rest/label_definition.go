@@ -21,6 +21,7 @@ type (
 
 		CanUpdate bool `json:"canUpdate"`
 		CanDelete bool `json:"canDelete"`
+		CanGrant  bool `json:"canGrant"`
 	}
 
 	labelDefinitionSetPayload struct {
@@ -31,6 +32,7 @@ type (
 	labelDefinitionAccessController interface {
 		CanUpdateLabelDefinition(context.Context, *types.LabelDefinition) bool
 		CanDeleteLabelDefinition(context.Context, *types.LabelDefinition) bool
+		CanGrant(context.Context) bool
 	}
 )
 
@@ -86,6 +88,7 @@ func (ctrl *LabelDefinition) makePayload(ctx context.Context, d *types.LabelDefi
 		LabelDefinition: d,
 		CanUpdate:       ctrl.ac.CanUpdateLabelDefinition(ctx, d),
 		CanDelete:       ctrl.ac.CanDeleteLabelDefinition(ctx, d),
+		CanGrant:        ctrl.ac.CanGrant(ctx),
 	}, nil
 }
 

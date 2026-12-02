@@ -685,6 +685,9 @@ resources:
             title: Create rooms
           update:
             title: Manage rooms you can moderate
+        messaging-rooms:
+          manage:
+            title: Manage every room and private conversation
         notification:
           assign:
             title: Allow notification assignment
