@@ -127,9 +127,9 @@ describe('CChatViews', () => {
     expect(cells.map(c => c.classes().includes('text-end'))).toEqual([false, false, true])
   })
 
-  // TL;DR: a report's switch is the console's usual size, and a figure is
-  // titled by what it is rather than by its alias.
-  it('heads a report with a full-size switch and readable figure titles', async () => {
+  // TL;DR: a report's switch is the medium size, and a figure is titled by
+  // what it is rather than by its alias.
+  it('heads a report with a medium switch and readable figure titles', async () => {
     const report = {
       resource: VIEW_RECORD_REPORT,
       data: {
@@ -149,7 +149,7 @@ describe('CChatViews', () => {
       global: { stubs: { CChart: true } },
     })
     const mode = w.find('[data-test-id="chat-view-mode-table"]')
-    expect(mode.classes()).toContain('h-8')
+    expect(mode.classes()).toContain('h-7')
     await mode.trigger('click')
 
     const heads = w.findAll('[data-test-id="chat-view-report"] th').map(h => h.text())

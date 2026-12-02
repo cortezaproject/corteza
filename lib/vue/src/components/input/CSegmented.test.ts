@@ -16,6 +16,16 @@ describe('CSegmented', () => {
     expect(f.classes()).not.toContain('w-fit')
   })
 
+  // TL;DR: three heights: small 20px, medium 28px, the usual 32px.
+  it('is small, medium or the usual height', () => {
+    const heightOf = (size?: string) =>
+      mount(CSegmented, { props: { options: VIEWS, size } as never })
+        .find('button')
+        .classes()
+        .find(c => /^h-\d$/.test(c))
+    expect([heightOf('small'), heightOf('medium'), heightOf()]).toEqual(['h-5', 'h-7', 'h-8'])
+  })
+
   it('emits the picked value, and nothing when the chosen one is clicked again', async () => {
     const w = mount(CSegmented, { props: { modelValue: 'cards', options: VIEWS } })
     await w.get('[data-test-id="segment-cards"]').trigger('click')

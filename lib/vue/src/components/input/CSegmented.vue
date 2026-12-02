@@ -18,8 +18,8 @@
       :class="[
         sizeClass,
         fluid
-          ? `flex-auto min-w-0 ${small ? 'min-h-5' : 'min-h-8'} py-1 justify-center text-center whitespace-normal break-words`
-          : `${small ? 'h-5' : 'h-8'} whitespace-nowrap`,
+          ? `flex-auto min-w-0 ${height.min} py-1 justify-center text-center whitespace-normal break-words`
+          : `${height.fixed} whitespace-nowrap`,
         item.selected
           ? 'bg-surface text-color shadow-sm'
           : 'text-muted-color enabled:hover:text-color',
@@ -52,7 +52,8 @@ import { computed } from 'vue'
 // `<testId>-all`. Disabled, it shows the choice and takes no clicks. Fluid, it
 // fills its container's width and wraps long labels; otherwise it is as wide
 // as its options, even in a column that stretches its children. Small, it is
-// as tall as a type chip, for a card's header row.
+// as tall as a type chip, for a card's header row; medium sits between it and
+// the usual size.
 defineOptions({ name: 'CSegmented' })
 
 type Option = Record<string, unknown>
@@ -66,7 +67,7 @@ const props = withDefaults(
     testId?: string
     disabled?: boolean
     fluid?: boolean
-    size?: 'small'
+    size?: 'small' | 'medium'
   }>(),
   {
     modelValue: undefined,
@@ -79,6 +80,14 @@ const props = withDefaults(
 const small = computed(() => props.size === 'small')
 const sizeClass = computed(() =>
   small.value ? 'gap-1.5 px-2 rounded text-xs' : 'gap-2 px-3 rounded-md text-sm',
+)
+// A segment's height: small 20px, medium 28px, otherwise 32px.
+const height = computed(() =>
+  props.size === 'small'
+    ? { fixed: 'h-5', min: 'min-h-5' }
+    : props.size === 'medium'
+      ? { fixed: 'h-7', min: 'min-h-7' }
+      : { fixed: 'h-8', min: 'min-h-8' },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
