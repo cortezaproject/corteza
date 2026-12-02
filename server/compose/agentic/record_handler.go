@@ -949,7 +949,13 @@ var asAlias = regexp.MustCompile(`(?i)\s+AS\s+[A-Za-z_][A-Za-z0-9_]*\s*$`)
 func validateMetrics(metrics string, mod *cmpTypes.Module) error {
 	for _, m := range splitMetrics(metrics) {
 		expr := strings.TrimSpace(asAlias.ReplaceAllString(m, ""))
-		if expr == "" || aggregateCall.MatchString(expr) {
+		if expr == "" {
+			continue
+		}
+		if aggregateCall.MatchString(expr) {
+			if err := numericAggregate(expr, mod); err != nil {
+				return err
+			}
 			continue
 		}
 
@@ -979,6 +985,41 @@ func validateMetrics(metrics string, mod *cmpTypes.Module) error {
 		)
 	}
 	return nil
+}
+
+// numericAggregate refuses SUM, AVG, MIN or MAX of one field that is not a
+// number, a module field or a record's own column (its ID, dates, owner): the
+// store answers 0 for it, which reads as a real figure.
+func numericAggregate(expr string, mod *cmpTypes.Module) error {
+	a := singleAggregate.FindStringSubmatch(expr)
+	if a == nil || strings.EqualFold(a[1], "COUNT") {
+		return nil
+	}
+	f := fieldOf(mod, a[2])
+	if f == nil {
+		sf, ok := systemDimensions[strings.ToLower(a[2])]
+		if !ok {
+			return nil
+		}
+		f = &cmpTypes.ModuleField{Name: a[2], Kind: sf.Kind}
+	}
+	if aggregatableKind(f.Kind) {
+		return nil
+	}
+
+	numbers := []string{}
+	if mod != nil {
+		for _, nf := range mod.Fields {
+			if aggregatableKind(nf.Kind) {
+				numbers = append(numbers, nf.Name)
+			}
+		}
+	}
+	hint := "this module has no Number field; the record count is returned as 'count', and grouping by " + f.Name + " in 'dimensions' counts per value"
+	if len(numbers) > 0 {
+		hint = "Number fields here: " + strings.Join(numbers, ", ") + ". To count records per " + f.Name + ", group by it in 'dimensions'"
+	}
+	return fmt.Errorf("%q aggregates %q, a %s field: SUM, AVG, MIN and MAX take a Number field only (%s)", expr, f.Name, f.Kind, hint)
 }
 
 func fieldOf(mod *cmpTypes.Module, name string) *cmpTypes.ModuleField {

@@ -173,3 +173,27 @@ func TestValidateMetricsNamesTheUnknownFunction(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "MEDIAN")
 }
+
+// SUM, AVG, MIN or MAX of a field that is not a number comes back as 0 from
+// the store; the report refuses it and names the Number fields instead.
+func TestValidateMetricsRefusesAggregatesOfNonNumbers(t *testing.T) {
+	mod := &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{
+		{Name: "name", Kind: "String"},
+		{Name: "close_date", Kind: "DateTime"},
+		{Name: "amount", Kind: "Number"},
+	}}
+
+	for _, m := range []string{"MAX(name) AS top", "min( close_date )", "SUM(name)", "AVG(close_date) AS a", "MAX(createdAt)", "SUM(recordID)"} {
+		err := validateMetrics(m, mod)
+		require.Error(t, err, m)
+		assert.Contains(t, err.Error(), "Number fields here: amount", m)
+	}
+
+	for _, m := range []string{"SUM(amount) AS total", "COUNT(name)", "COUNT(createdAt)", "MAX(change_abs)", "AVG(amount * 2)"} {
+		assert.NoError(t, validateMetrics(m, mod), m)
+	}
+
+	err := validateMetrics("MAX(name)", &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{{Name: "name", Kind: "String"}}})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no Number field")
+}
