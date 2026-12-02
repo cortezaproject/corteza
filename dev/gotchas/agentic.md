@@ -155,3 +155,11 @@ An agent's `problems` (agent read and list; the list's "Can't run" pill and the 
 ## Watching a live run in the browser takes a poll, not a screenshot
 
 What the chat shows mid-run can last a fraction of a second (text written before a tool call streamed and was replaced within 0.2 s on Mistral), so one `dev_ui_verify` shot misses it. A `drive.mjs` check that sends a prompt and polls `[data-test-id=chat-live]` every 150 ms catches it; asking the Assistant to "tell me in one sentence what you are about to do before each tool call" makes the Mistral provider write that text on demand.
+
+## A stored tool result can carry a skill after its JSON
+
+The first result that needs a skill gets it appended after the result (`attachSkills`, `"\n\n## SKILL: <name>\n\n<body>"`), and the runtime may put bracketed note lines in front (`[NO DATA …]`, `[PARTIAL DATA …]`, `[SHOWN …]`). The stream's `tool` end event carries the result from before the skill, the stored conversation the one after it, so anything that parses a stored result reads the leading JSON object (`resultOf` in `chat-views/toolResult.ts`); a plain `JSON.parse` works live and fails after the run settles.
+
+## Views are drawn only in the webapp's chat
+
+A run draws its results as views, gets the `[SHOWN …]` note on them and is given `system_view_show` only when `AgentRequest.Webapp` is set, it answers no Messaging room and its agent does not hide views (`withViews` in `runtime/executor.go`). Chatbots, workflow and TAQ agent steps and `system_agent_exec` get none. In-product, a tool has a view only when its UI page is marked `Chat` and its handler attached view data (`ExecuteToolWithView`), so a lookup with no records has none. A turn the model ends empty after a view stores no closing assistant message and is not asked to summarise; the chat makes a reply of those views (`toChatMessages`), and the next turn follows the tool results directly.
