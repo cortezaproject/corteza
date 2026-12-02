@@ -184,18 +184,53 @@ func recordViewOf(mod *cmpTypes.Module, links recordLinker, set cmpTypes.RecordS
 	return v
 }
 
-// viewFieldOf describes one field as a column.
+// viewFieldOf describes one field as a column, with the options its viewer
+// reads a value by: a Select's options, a DateTime's date-only or time-only
+// setting, a Number's prefix, suffix and precision.
 func viewFieldOf(f *cmpTypes.ModuleField) recordViewField {
 	vf := recordViewField{Name: f.Name, Label: f.Label, Kind: f.Kind, Multi: f.Multi}
-	if f.Kind == "Select" {
+	switch f.Kind {
+	case "Select":
 		vf.Options = f.Options["options"]
+	case "DateTime":
+		vf.Options = pickOptions(f.Options, "onlyDate", "onlyTime")
+	case "Number":
+		vf.Options = pickOptions(f.Options, "prefix", "suffix", "precision")
 	}
 	return vf
 }
 
+// pickOptions is the named options a field sets, nil when it sets none.
+func pickOptions(opts cmpTypes.ModuleFieldOptions, names ...string) any {
+	out := map[string]any{}
+	for _, n := range names {
+		if v, ok := opts[n]; ok && v != nil && v != "" && v != false {
+			out[n] = v
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// systemDimensions are the columns every record has that a report may group
+// by, described as the field a view draws them as.
+var systemDimensions = map[string]recordViewField{
+	"id":        {Name: "recordID", Kind: "Record"},
+	"recordid":  {Name: "recordID", Kind: "Record"},
+	"createdat": {Name: "createdAt", Kind: "DateTime"},
+	"updatedat": {Name: "updatedAt", Kind: "DateTime"},
+	"deletedat": {Name: "deletedAt", Kind: "DateTime"},
+	"ownedby":   {Name: "ownedBy", Kind: "User"},
+	"createdby": {Name: "createdBy", Kind: "User"},
+	"updatedby": {Name: "updatedBy", Kind: "User"},
+}
+
 // reportViewOf labels a report over mod grouped by dimension, which may wrap
 // its field in a date bucket (DATE, WEEK, MONTH, QUARTER, YEAR), drawn as
-// display. A dimension naming no field of mod is left out.
+// display. A dimension naming neither a field of mod nor a system column is
+// left out.
 func reportViewOf(mod *cmpTypes.Module, dimension, metrics, display string) reportView {
 	v := reportView{
 		Module:  recordViewModule{Name: mod.Name, Handle: mod.Handle},
@@ -210,6 +245,8 @@ func reportViewOf(mod *cmpTypes.Module, dimension, metrics, display string) repo
 	if f := mod.Fields.FindByName(name); f != nil {
 		vf := viewFieldOf(f)
 		v.Dimension = &vf
+	} else if sf, ok := systemDimensions[strings.ToLower(name)]; ok {
+		v.Dimension = &sf
 	}
 
 	return v

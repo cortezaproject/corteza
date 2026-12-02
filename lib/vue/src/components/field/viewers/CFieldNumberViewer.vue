@@ -104,7 +104,14 @@ const formattedNumber = computed(() => {
       const num = Number(val)
       if (isNaN(num)) return val
 
-      let out = precision !== undefined ? num.toFixed(Number(precision)) : num.toLocaleString()
+      const digits = Number(precision)
+      const out =
+        precision !== undefined && precision !== '' && Number.isInteger(digits)
+          ? num.toLocaleString(undefined, {
+              minimumFractionDigits: digits,
+              maximumFractionDigits: digits,
+            })
+          : num.toLocaleString()
 
       return `${prefix}${out}${suffix}`
     })

@@ -47,6 +47,19 @@ describe('CFieldDateTimeViewer', () => {
   })
 
   describe('fallback formatting', () => {
+    it('reads a date with no time as that day in every time zone', () => {
+      const spy = vi.spyOn(Date.prototype, 'toLocaleDateString')
+      const wrapper = mountViewer({
+        field: field({ options: { onlyDate: true } }),
+        record: record({ createdAt: '2026-09-30' }),
+      })
+      expect(wrapper.text()).toBe(
+        new Date(Date.UTC(2026, 8, 30)).toLocaleDateString(undefined, { timeZone: 'UTC' }),
+      )
+      expect(spy.mock.calls[0]?.[1]).toEqual({ timeZone: 'UTC' })
+      spy.mockRestore()
+    })
+
     it('renders a date string via toLocaleString', () => {
       const wrapper = mountViewer({
         field: field(),

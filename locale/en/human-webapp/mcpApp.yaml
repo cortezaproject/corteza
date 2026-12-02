@@ -34,8 +34,18 @@ recordForm:
 view:
   assistantFigures: Assistant's figures
   assistantFiguresNote: Worked out by the assistant, not read from a record
+  bucket:
+    WEEK: Week {n}
+    QUARTER: Q{n}
   fieldsShown: '{shown} of {total} fields'
   fromRecords: From your records
+  fromZero:
+    DATE: up from 0 the day before | down from 0 the day before
+    WEEK: up from 0 the week before | down from 0 the week before
+    MONTH: up from 0 the month before | down from 0 the month before
+    QUARTER: up from 0 the quarter before | down from 0 the quarter before
+    YEAR: up from 0 the year before | down from 0 the year before
+    other: up from 0 the one before | down from 0 the one before
   module: Module
   moreViews: 'Show one more view | Show {count} more views'
   noChange: No change
@@ -44,6 +54,14 @@ view:
   openRecord: Open record
   record: Record
   shownOf: '{shown} of {total}'
+  systemField:
+    recordID: Record
+    createdAt: Created
+    updatedAt: Updated
+    deletedAt: Deleted
+    ownedBy: Owner
+    createdBy: Created by
+    updatedBy: Updated by
   waiting: Waiting for the view…
   vsPrevious:
     DATE: vs the day before

@@ -123,6 +123,138 @@ describe('CChatViews', () => {
     expect(cells.map(c => c.classes().includes('text-end'))).toEqual([false, true])
   })
 
+  // TL;DR: one record is a card even when the lookup could page on, and its
+  // values read by their field's options: a date with no time, an amount
+  // with its prefix.
+  it('draws one record as a card with its fields read by their options', () => {
+    const view = lookupView([record('1', 'Fleet renewal')], {
+      fields: [
+        fields[0],
+        fields[1],
+        {
+          name: 'amount',
+          label: 'Amount',
+          kind: 'Number',
+          options: { prefix: '€ ', precision: 0 },
+        },
+        { name: 'close', label: 'Close', kind: 'DateTime', options: { onlyDate: true } },
+      ],
+    })
+    view.result = JSON.stringify({
+      records: [
+        {
+          recordID: '1',
+          values: [...record('1', 'Fleet renewal').values, { name: 'close', value: '2026-09-30' }],
+        },
+      ],
+      nextPageCursor: 'more',
+    })
+    const w = mount(CChatViews, { props: { views: [view] } })
+    const card = w.find('[data-test-id="chat-view-record"]')
+    expect(card.exists()).toBe(true)
+    expect(card.text()).toContain('€ 84,000')
+    expect(card.text()).toContain(
+      new Date('2026-09-30T00:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC' }),
+    )
+    expect(card.text()).not.toMatch(/AM|PM|:00/)
+  })
+
+  // TL;DR: figures asked for over groups that are not dates name each group
+  // and give its own figures.
+  it('draws a figure tile per group', () => {
+    const report = {
+      resource: VIEW_RECORD_REPORT,
+      data: {
+        module: { name: 'Opportunities' },
+        dimension: { ...fields[1], options: [...fields[1].options, { value: 'won', text: 'Won' }] },
+        metrics: [
+          { key: 'count', aggregate: 'COUNT' },
+          { key: 'total', field: 'amount', aggregate: 'SUM', label: 'Amount' },
+        ],
+        display: 'metrics',
+      },
+      result: JSON.stringify({
+        rows: [
+          { dimension_0: 'neg', count: 1, total: 185000 },
+          { dimension_0: 'won', count: 7, total: 92000 },
+        ],
+      }),
+    }
+    const w = mount(CChatViews, { props: { views: [report] } })
+    const tiles = w.findAll('[data-test-id="metric-tile"]')
+    expect(tiles.map(t => t.find('[data-test-id="metric-group"]').text())).toEqual([
+      'Negotiation',
+      'Won',
+    ])
+    expect(tiles[1].text()).toContain('7')
+    expect(tiles[1].text()).toContain('92,000')
+    expect(w.find('[data-test-id="chat-view-mode"]').exists()).toBe(false)
+  })
+
+  // TL;DR: a monthly figure names its month and says it rose from nothing.
+  it('names the month of a figure and a rise from zero', () => {
+    const report = {
+      resource: VIEW_RECORD_REPORT,
+      data: {
+        module: { name: 'Opportunities' },
+        bucket: 'MONTH',
+        metrics: [{ key: 'count', aggregate: 'COUNT' }],
+        display: 'metrics',
+      },
+      result: JSON.stringify({
+        rows: [
+          { dimension_0: '2026-07-01', count: 0 },
+          { dimension_0: '2026-08-01', count: 5 },
+        ],
+      }),
+    }
+    const w = mount(CChatViews, { props: { views: [report] } })
+    const tile = w.find('[data-test-id="metric-tile"]')
+    expect(tile.text()).toContain('mcpApp.recordReport.count · August 2026')
+    expect(tile.find('[data-test-id="metric-change"]').text()).toBe('▲ mcpApp.view.fromZero.MONTH')
+  })
+
+  // TL;DR: counts step in whole numbers, and every category keeps its label;
+  // the assistant's chart lies on its side for long labels.
+  it('keeps every label and whole-number counts', () => {
+    const report = {
+      resource: VIEW_RECORD_REPORT,
+      data: {
+        module: { name: 'Opportunities' },
+        dimension: fields[1],
+        metrics: [{ key: 'count', aggregate: 'COUNT' }],
+      },
+      result: JSON.stringify({
+        rows: [
+          { dimension_0: 'neg', count: 1 },
+          { dimension_0: 'x', count: 1 },
+        ],
+      }),
+    }
+    const show = {
+      resource: VIEW_SHOW,
+      data: {
+        kind: 'chart',
+        labels: ['Helios — production line automation', 'Brightline', 'Vitala'],
+        series: [{ name: 'Weighted', values: [3, 2, 1] }],
+      },
+      result: '{"shown":"chart","items":3}',
+    }
+    const w = mount(CChatViews, {
+      props: { views: [report, show] },
+      global: { stubs: { CChart: true } },
+    })
+    const [r, v] = w.findAllComponents({ name: 'CChart' }).map(c => c.props('chart'))
+
+    expect(r.yAxis.minInterval).toBe(1)
+    expect(r.xAxis.axisLabel.interval).toBe(0)
+    expect(r.yAxis.axisLabel.hideOverlap).toBe(true)
+
+    expect(v.yAxis.type).toBe('category')
+    expect(v.yAxis.axisLabel).toMatchObject({ interval: 0, overflow: 'break' })
+    expect(v.xAxis.type).toBe('value')
+  })
+
   it('draws nothing for a lookup that found nothing', () => {
     const w = mount(CChatViews, { props: { views: [lookupView([])] } })
     expect(w.find('[data-test-id="chat-view"]').exists()).toBe(false)

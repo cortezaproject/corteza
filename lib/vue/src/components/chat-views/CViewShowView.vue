@@ -12,7 +12,7 @@
       scroll-height="24rem"
     />
 
-    <div v-else class="px-4 py-3" :style="{ height: '240px' }" data-test-id="chat-view-chart">
+    <div v-else class="px-4 py-3" :style="{ height: chartHeight }" data-test-id="chat-view-chart">
       <CChart :chart="chartOption" />
     </div>
 
@@ -34,7 +34,7 @@ import CPill from '../chip/CPill.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
 import CMetricTiles, { type MetricTile } from './CMetricTiles.vue'
-import { palette } from './recordReport'
+import { categoryForm, palette } from './recordReport'
 import { viewColumn } from './chatViews'
 import { type ShowSpec, cellText, isNumberColumn } from './viewShow'
 
@@ -96,19 +96,53 @@ const chartOption = computed(() => {
     }
   }
 
+  // Bars lie on their side when a label is long or there are many; no
+  // category label is ever skipped.
+  const horizontal = horizontalBars.value
+  const category = {
+    type: 'category',
+    data: labels,
+    axisTick: { show: false },
+    inverse: horizontal,
+    axisLabel: horizontal
+      ? { interval: 0, width: 160, overflow: 'break' }
+      : { interval: 0, hideOverlap: false },
+  }
+  const value = {
+    type: 'value',
+    splitLine: { lineStyle: { opacity: 0.35 } },
+    axisLabel: { hideOverlap: true },
+  }
+
   return {
     ...base,
     grid: { left: 8, right: 24, top: 16, bottom: series.length > 1 ? 32 : 8, containLabel: true },
-    xAxis: { type: 'category', data: labels, axisTick: { show: false } },
-    yAxis: { type: 'value', splitLine: { lineStyle: { opacity: 0.35 } } },
+    xAxis: horizontal ? value : category,
+    yAxis: horizontal ? category : value,
     series: series.map(s => ({
       type,
       name: s.name,
       data: s.values,
       ...(type === 'bar'
-        ? { barMaxWidth: 32, itemStyle: { borderRadius: [4, 4, 0, 0] } }
+        ? {
+            barMaxWidth: 32,
+            itemStyle: { borderRadius: horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0] },
+          }
         : { lineStyle: { width: 2 } }),
     })),
   }
+})
+
+const horizontalBars = computed(
+  () =>
+    (props.spec.chartType || 'bar') === 'bar' &&
+    categoryForm(props.spec.labels ?? []) === 'barHorizontal',
+)
+
+// A chart on its side grows with its bars.
+const chartHeight = computed(() => {
+  if (!horizontalBars.value) return '240px'
+  const bars = (props.spec.labels?.length ?? 0) * Math.max(1, props.spec.series?.length ?? 1)
+  return `${Math.max(160, bars * 28 + 56)}px`
 })
 </script>

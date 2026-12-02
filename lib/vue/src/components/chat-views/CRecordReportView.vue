@@ -3,11 +3,11 @@
     <template #kind>
       <CTypeChip resource="compose:module" :label="t('mcpApp.view.module')" />
     </template>
-    <template v-if="form !== 'total'" #aside>
+    <template v-if="!figures" #aside>
       <CSegmented v-model="mode" :options="modes" size="small" test-id="chat-view-mode" />
     </template>
 
-    <CMetricTiles v-if="form === 'total'" :tiles="tiles" />
+    <CMetricTiles v-if="figures" :tiles="tiles" />
 
     <CResourceTable
       v-else-if="mode === 'table'"
@@ -55,21 +55,25 @@ import {
   formOf,
   formatValue,
   groupLabel,
+  groupTilesOf,
+  isCount,
+  isTimeAxis,
   metricTitleOf,
   metricsOf,
   palette,
+  periodLabel,
   tilesOf,
   unitOf,
 } from './recordReport'
 
 // What a compose_record_report returned: a chart per metric with a table
 // view beside it, or headline figures for a report over the whole set or one
-// asked to be drawn as metrics.
+// asked to be drawn as metrics: the latest date bucket's, or a tile per group.
 defineOptions({ name: 'CRecordReportView' })
 
 const props = defineProps<{ report: Report }>()
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const isDark = useIsDark()
 
 const mode = ref<'chart' | 'table'>('chart')
@@ -79,16 +83,24 @@ const modes = computed(() => [
 ])
 
 const metrics = computed(() => metricsOf(props.report))
-const labels = computed(() =>
-  props.report.rows.map(r =>
-    groupLabel(r[dimensionKey], props.report, t('mcpApp.recordReport.empty')),
-  ),
-)
+const bucket = computed(() => props.report.view?.bucket || '')
+const labels = computed(() => props.report.rows.map(r => label(r[dimensionKey])))
 const form = computed(() => formOf(props.report, labels.value))
+const figures = computed(() => form.value === 'total' || form.value === 'groups')
 const dimensionName = computed(() => {
   const d = props.report.view?.dimension
-  return d ? d.label || d.name : t('mcpApp.recordReport.group')
+  if (!d) return t('mcpApp.recordReport.group')
+  const system = `mcpApp.view.systemField.${d.name}`
+  return d.label || (te(system) ? t(system) : d.name)
 })
+
+// A group as a person reads it: a date bucket by its name, anything else by
+// its option text or referenced name.
+function label(value: unknown) {
+  if (bucket.value && value !== null && value !== undefined && value !== '')
+    return periodLabel(value, bucket.value, t, locale.value)
+  return groupLabel(value, props.report, t('mcpApp.recordReport.empty'))
+}
 
 function metricTitle(m: Metric) {
   return metricTitleOf(m, t)
@@ -99,13 +111,35 @@ function format(value: unknown, m: Metric) {
 }
 
 const tiles = computed<MetricTile[]>(() => {
-  const bucket = props.report.view?.bucket || ''
-  const vs = ['DATE', 'WEEK', 'MONTH', 'QUARTER', 'YEAR'].includes(bucket) ? bucket : 'other'
   const byKey = Object.fromEntries(metrics.value.map(m => [m.key, m]))
+  if (form.value === 'groups')
+    return groupTilesOf(props.report).map((g, i) => ({
+      key: String(i),
+      label: label(g.group),
+      value: '',
+      rows: g.values.map(v => ({
+        label: metricTitle(byKey[v.key]),
+        value: format(v.value, byKey[v.key]),
+      })),
+    }))
+
+  const b = bucket.value
+  const vs = ['DATE', 'WEEK', 'MONTH', 'QUARTER', 'YEAR'].includes(b) ? b : 'other'
   return tilesOf(props.report).map(tile => {
     const m = byKey[tile.key]
-    const out: MetricTile = { key: tile.key, label: metricTitle(m), value: format(tile.value, m) }
-    if (tile.change !== undefined) {
+    const title = metricTitle(m)
+    const out: MetricTile = {
+      key: tile.key,
+      label: tile.period === undefined ? title : `${title} · ${label(tile.period)}`,
+      value: format(tile.value, m),
+    }
+    if (tile.fromZero) {
+      const up = Number(tile.value) > 0
+      out.change = {
+        text: `${up ? '▲' : '▼'} ${t(`mcpApp.view.fromZero.${vs}`, up ? 1 : 2)}`,
+        tone: up ? 'up' : 'down',
+      }
+    } else if (tile.change !== undefined) {
       const pct = Math.round(tile.change * 100)
       out.change = pct
         ? {
@@ -123,7 +157,7 @@ const tiles = computed<MetricTile[]>(() => {
 function optionFor(m: Metric) {
   const values = props.report.rows.map(r => r[m.key] as number)
   const horizontal = form.value === 'barHorizontal'
-  const category = {
+  const category: Record<string, unknown> = {
     type: 'category',
     data: labels.value,
     axisTick: { show: false },
@@ -131,19 +165,32 @@ function optionFor(m: Metric) {
   }
   const value = {
     type: 'value',
+    minInterval: isCount(m) ? 1 : undefined,
     splitLine: { lineStyle: { opacity: 0.35 } },
-    axisLabel: { formatter: (v: number) => format(v, m) },
+    axisLabel: { formatter: (v: number) => format(v, m), hideOverlap: true },
   }
   const directLabels = labels.value.length <= 12
 
-  // Dates sit on a time axis, so uneven gaps between groups read as uneven.
+  // Dates sit on a time axis, so uneven gaps between groups read as uneven,
+  // ticked no closer than one bucket apart. Every other group is a category
+  // whose label is never skipped.
   const line = form.value === 'line'
+  const time = line && isTimeAxis(props.report)
   const times = props.report.rows.map(r => r[dimensionKey] as string)
+  const timeAxis = {
+    type: 'time',
+    minInterval: bucketSpan[bucket.value],
+    splitLine: { show: false },
+    axisLabel: { hideOverlap: true },
+  }
+  category.axisLabel = horizontal
+    ? { interval: 0, width: 160, overflow: 'break' }
+    : { interval: 0, hideOverlap: false }
 
   const series = line
     ? {
         type: 'line',
-        data: values.map((v, i) => [times[i], v]),
+        data: time ? values.map((v, i) => [times[i], v]) : values,
         lineStyle: { width: 2 },
         symbolSize: 8,
         showSymbol: values.length <= 30,
@@ -170,11 +217,15 @@ function optionFor(m: Metric) {
       axisPointer: { type: line ? 'line' : 'shadow' },
       valueFormatter: (v: number) => format(v, m),
     },
-    xAxis: horizontal ? value : line ? { type: 'time', splitLine: { show: false } } : category,
+    xAxis: horizontal ? value : time ? timeAxis : category,
     yAxis: horizontal ? category : value,
     series: [{ ...series, name: metricTitle(m) }],
   }
 }
+
+// The least time between two ticks of a date bucket's axis.
+const day = 864e5
+const bucketSpan: Record<string, number> = { DATE: day, MONTH: 28 * day, YEAR: 365 * day }
 
 const chartHeight = computed(() =>
   form.value === 'barHorizontal' ? `${Math.max(160, labels.value.length * 28 + 40)}px` : '220px',

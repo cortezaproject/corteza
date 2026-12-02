@@ -43,6 +43,14 @@ describe('CFieldNumberViewer', () => {
       expect(wrapper.text()).toContain('3.14')
     })
 
+    it('groups thousands at a set precision', () => {
+      const wrapper = mountViewer({
+        field: field({ options: { precision: 0, prefix: '€ ' } }),
+        record: record({ score: '185000' }),
+      })
+      expect(wrapper.text()).toBe(`€ ${(185000).toLocaleString()}`)
+    })
+
     it('applies prefix and suffix', () => {
       const wrapper = mountViewer({
         field: field({ options: { prefix: '$', suffix: ' USD' } }),

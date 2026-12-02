@@ -88,13 +88,19 @@ function formatDate(val) {
   if (!val) return null
 
   try {
-    const date = new Date(val)
+    // A date with no time is that day wherever it is read.
+    const dateOnly = typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)
+    const date = new Date(dateOnly ? `${val}T00:00:00Z` : val)
     if (isNaN(date.getTime())) return String(val)
 
     const opts = props.field.options || {}
 
     if (opts.outputRelative) {
       return formatRelative(date)
+    }
+
+    if (dateOnly) {
+      return date.toLocaleDateString(undefined, { timeZone: 'UTC' })
     }
 
     if (opts.onlyTime) {

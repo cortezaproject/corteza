@@ -137,8 +137,11 @@ const tableFields = computed(() =>
   fields.value.map(f => viewColumn(f.name, f.label || f.name, f.kind === 'Number' && !f.multi)),
 )
 
+// One record is a card, unless a further page can be loaded here.
 const card = computed(() =>
-  props.page.rows.length === 1 && !props.page.cursor ? props.page.rows[0] : undefined,
+  props.page.rows.length === 1 && !(props.page.cursor && props.loadable)
+    ? props.page.rows[0]
+    : undefined,
 )
 const cardTitleField = computed(() => card.value && titleField(fields.value, card.value))
 const cardStatusField = computed(() => card.value && statusField(fields.value, card.value))

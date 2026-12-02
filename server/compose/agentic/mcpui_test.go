@@ -90,6 +90,38 @@ func TestReportViewReadsTheFieldInsideADateBucket(t *testing.T) {
 	assert.Empty(t, reportViewOf(mod, "closed", "", "").Bucket, "a bare field is not bucketed")
 }
 
+// A field's viewer options travel with it: a date-only DateTime, a Number's
+// prefix and precision. A field setting none carries none.
+func TestViewFieldCarriesItsViewerOptions(t *testing.T) {
+	date := viewFieldOf(&cmpTypes.ModuleField{Name: "close", Kind: "DateTime", Options: cmpTypes.ModuleFieldOptions{"onlyDate": true, "outputRelative": true}})
+	assert.Equal(t, map[string]any{"onlyDate": true}, date.Options)
+
+	num := viewFieldOf(&cmpTypes.ModuleField{Name: "amount", Kind: "Number", Options: cmpTypes.ModuleFieldOptions{"prefix": "€ ", "precision": 0, "suffix": "", "display": "number"}})
+	assert.Equal(t, map[string]any{"prefix": "€ ", "precision": 0}, num.Options)
+
+	assert.Nil(t, viewFieldOf(&cmpTypes.ModuleField{Name: "n", Kind: "Number"}).Options)
+	assert.Nil(t, viewFieldOf(&cmpTypes.ModuleField{Name: "s", Kind: "String", Options: cmpTypes.ModuleFieldOptions{"prefix": "x"}}).Options)
+}
+
+// A report grouped by a record's own columns names them as fields: its ID as
+// a Record, its dates as DateTime, bucketed or not.
+func TestReportViewNamesSystemDimensions(t *testing.T) {
+	mod := &cmpTypes.Module{Name: "Deals"}
+
+	v := reportViewOf(mod, "MONTH(createdAt)", "", "metrics")
+	require.NotNil(t, v.Dimension)
+	assert.Equal(t, recordViewField{Name: "createdAt", Kind: "DateTime"}, *v.Dimension)
+	assert.Equal(t, "MONTH", v.Bucket)
+
+	for _, d := range []string{"recordID", "ID"} {
+		v = reportViewOf(mod, d, "", "")
+		require.NotNil(t, v.Dimension, d)
+		assert.Equal(t, recordViewField{Name: "recordID", Kind: "Record"}, *v.Dimension, d)
+	}
+
+	assert.Equal(t, "createdBy", reportViewOf(mod, "createdBy", "", "").Dimension.Name)
+}
+
 func TestReportViewWithoutAKnownDimensionHasNone(t *testing.T) {
 	assert.Nil(t, reportViewOf(&cmpTypes.Module{}, "", "", "").Dimension)
 	assert.Nil(t, reportViewOf(&cmpTypes.Module{}, "missing", "", "").Dimension)
@@ -105,4 +137,19 @@ func TestEmptyResultsCarryNoView(t *testing.T) {
 	assert.False(t, hasRows([]map[string]any{}))
 	assert.False(t, hasRows(nil))
 	assert.True(t, hasRows([]map[string]any{{"count": 1}}))
+}
+
+// A report grouped by a record's ID resolves its groups as records of the
+// same module; by its owner or creator, as users.
+func TestSystemRefFieldStandsInForIDColumns(t *testing.T) {
+	mod := &cmpTypes.Module{ID: 42}
+
+	f := systemRefField(mod, " recordID ")
+	require.NotNil(t, f)
+	assert.Equal(t, "Record", f.Kind)
+	assert.Equal(t, "42", f.Options.String("moduleID"))
+
+	assert.Equal(t, "User", systemRefField(mod, "ownedBy").Kind)
+	assert.Nil(t, systemRefField(mod, "createdAt"), "a date holds no ID")
+	assert.Nil(t, systemRefField(mod, "stage"))
 }

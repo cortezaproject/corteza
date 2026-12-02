@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"strconv"
+	"strings"
 
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
@@ -292,6 +293,9 @@ func dimensionRefs(ctx context.Context, mod *cmpTypes.Module, dims []string, row
 	for i, dim := range dims {
 		f := mod.Fields.FindByName(dim)
 		if f == nil {
+			f = systemRefField(mod, dim)
+		}
+		if f == nil {
 			continue
 		}
 
@@ -325,6 +329,25 @@ func dimensionRefs(ctx context.Context, mod *cmpTypes.Module, dims []string, row
 		return nil
 	}
 	return out
+}
+
+// systemRefField is a system column holding IDs, as the field that would
+// hold them: the record's own ID a Record field of mod, its owner and its
+// creator and updater User fields. Anything else is nil.
+func systemRefField(mod *cmpTypes.Module, dim string) *cmpTypes.ModuleField {
+	sf, ok := systemDimensions[strings.ToLower(strings.TrimSpace(dim))]
+	if !ok {
+		return nil
+	}
+	switch sf.Kind {
+	case "Record":
+		return &cmpTypes.ModuleField{Kind: "Record", Options: cmpTypes.ModuleFieldOptions{
+			"moduleID": strconv.FormatUint(mod.ID, 10),
+		}}
+	case "User":
+		return &cmpTypes.ModuleField{Kind: "User"}
+	}
+	return nil
 }
 
 // reportRows reads report rows back through their JSON form.

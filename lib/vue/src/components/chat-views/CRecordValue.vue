@@ -46,11 +46,16 @@ const viewers: Record<string, unknown> = {
   Url: CFieldUrlViewer,
 }
 
-// The shape the webapp's viewers read a field in.
+// The shape the webapp's viewers read a field in: a Select's options as its
+// options list, any other kind's (a date-only DateTime, a Number's prefix) as
+// they are.
 const viewerField = computed(() => ({
   name: props.field.name,
   kind: props.field.kind,
   isMulti: !!props.field.multi,
-  options: props.field.kind === 'Select' ? { options: props.field.options ?? [] } : {},
+  options:
+    props.field.kind === 'Select'
+      ? { options: props.field.options ?? [] }
+      : ((props.field.options as Record<string, unknown> | undefined) ?? {}),
 }))
 </script>

@@ -27,7 +27,8 @@ export type Report = {
   view?: ReportView
 }
 
-export type Form = 'total' | 'line' | 'bar' | 'barHorizontal'
+// total: headline figures; groups: a figure tile per group; the rest a chart.
+export type Form = 'total' | 'groups' | 'line' | 'bar' | 'barHorizontal'
 
 // The key report rows carry each group under, and its value when there is no
 // grouping.
@@ -85,11 +86,42 @@ export function isTotal(report: Report) {
   return report.rows.length <= 1 && (report.rows[0]?.[dimensionKey] ?? wholeSet) === wholeSet
 }
 
-export function formOf(report: Report, labels: string[]): Form {
-  if (isTotal(report) || report.view?.display === 'metrics') return 'total'
-  if (report.view?.dimension?.kind === 'DateTime') return 'line'
+// Whether the groups are dates: a date bucket, or a DateTime field as it is.
+export function isDateGrouping(report: Report) {
+  return !!report.view?.bucket || report.view?.dimension?.kind === 'DateTime'
+}
+
+// Whether the groups sit on a time axis, so uneven gaps read as uneven. A
+// WEEK or QUARTER bucket returns its number within the year, not a date.
+export function isTimeAxis(report: Report) {
+  const bucket = report.view?.bucket
+  if (bucket) return ['DATE', 'MONTH', 'YEAR'].includes(bucket)
+  return report.view?.dimension?.kind === 'DateTime'
+}
+
+// The most groups drawn as a figure each; more are charted.
+export const groupTilesMax = 6
+
+// Bars stand on their side when a label is long or there are many, so every
+// label has room beside its bar.
+export function categoryForm(labels: string[]): 'bar' | 'barHorizontal' {
   const long = labels.some(l => l.length > 12)
   return long || labels.length > 8 ? 'barHorizontal' : 'bar'
+}
+
+export function formOf(report: Report, labels: string[]): Form {
+  if (isTotal(report)) return 'total'
+  if (report.view?.display === 'metrics') {
+    if (isDateGrouping(report)) return 'total'
+    if (report.rows.length <= groupTilesMax) return 'groups'
+  }
+  if (isDateGrouping(report)) return 'line'
+  return categoryForm(labels)
+}
+
+// A count's axis steps in whole numbers.
+export function isCount(m: Metric) {
+  return m.key === 'count' || m.aggregate === 'COUNT'
 }
 
 type SelectOption = { value: string; text?: string } | string
@@ -112,6 +144,27 @@ export function groupLabel(value: unknown, report: Report, empty: string): strin
   return report.refs[v] ?? v
 }
 
+// The name a person reads for a date bucket: a day, "Week 33", "August 2026",
+// "Q3", "2026". Anything it cannot read is shown as stored.
+export function periodLabel(
+  value: unknown,
+  bucket: string,
+  t: (key: string, params?: object) => string,
+  locale?: string,
+): string {
+  if (value === null || value === undefined || value === '') return ''
+  const v = String(value)
+  if (bucket === 'WEEK' || bucket === 'QUARTER') return t(`mcpApp.view.bucket.${bucket}`, { n: v })
+
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00Z` : v)
+  if (Number.isNaN(date.getTime())) return v
+  const utc = { timeZone: 'UTC' }
+  if (bucket === 'YEAR') return String(date.getUTCFullYear())
+  if (bucket === 'MONTH')
+    return date.toLocaleDateString(locale, { ...utc, month: 'long', year: 'numeric' })
+  return date.toLocaleDateString(locale, { ...utc, dateStyle: 'medium' })
+}
+
 export function unitOf(metric: Metric, report: Report): Unit {
   return (metric.field && report.units[metric.field]) || {}
 }
@@ -125,32 +178,66 @@ export function formatValue(value: unknown, unit: Unit, locale?: string) {
   return `${unit.prefix ?? ''}${text}${unit.suffix ?? ''}`
 }
 
-// One headline figure: its value, and over a date bucket its change against
-// the bucket before and the series it ends.
+// One headline figure: its value, the date bucket it is for, and over several
+// buckets its change against the one before and the series it ends. A bucket
+// before that held 0 gives no ratio, only that it rose from 0.
 export type Tile = {
   key: string
   value: unknown
+  period?: unknown
   change?: number
+  fromZero?: boolean
   series?: number[]
 }
 
-// The headline figures a report draws: each metric's value over the whole set,
-// or, grouped by a date bucket, the latest bucket's with its change and the
-// series. Groups that are not one date bucket give each metric's first row.
+// One group's figures: the group as the report returned it, and each
+// metric's value in it.
+export type GroupTile = {
+  group: unknown
+  values: { key: string; value: unknown }[]
+}
+
+// Date groups in time order: numbers (a week, a quarter) by value, dates as
+// text.
+function byBucket(a: Record<string, unknown>, b: Record<string, unknown>) {
+  const x = a[dimensionKey]
+  const y = b[dimensionKey]
+  if (typeof x === 'number' && typeof y === 'number') return x - y
+  return String(x ?? '').localeCompare(String(y ?? ''))
+}
+
+// The headline figures a report draws: each metric's value over the whole
+// set, or, grouped by dates, the latest group's with the bucket it is for,
+// its change and the series.
 export function tilesOf(report: Report): Tile[] {
   const metrics = metricsOf(report)
-  const byDate = !!report.view?.bucket && report.rows.length > 1
-  if (!byDate) return metrics.map(m => ({ key: m.key, value: report.rows[0]?.[m.key] }))
+  if (!isDateGrouping(report))
+    return metrics.map(m => ({ key: m.key, value: report.rows[0]?.[m.key] }))
 
-  const rows = [...report.rows].sort((a, b) =>
-    String(a[dimensionKey] ?? '').localeCompare(String(b[dimensionKey] ?? '')),
-  )
+  const rows = [...report.rows].sort(byBucket)
+  const lastRow = rows[rows.length - 1]
   return metrics.map(m => {
+    const tile: Tile = { key: m.key, value: lastRow?.[m.key] }
+    if (report.view?.bucket && lastRow) tile.period = lastRow[dimensionKey]
+    if (rows.length < 2) return tile
+
     const series = rows.map(r => Number(r[m.key]) || 0)
     const last = series[series.length - 1]
     const prev = series[series.length - 2]
-    const tile: Tile = { key: m.key, value: rows[rows.length - 1][m.key], series }
-    if (prev) tile.change = (last - prev) / Math.abs(prev)
+    tile.series = series
+    if (prev !== 0) tile.change = (last - prev) / Math.abs(prev)
+    else if (last !== 0) tile.fromZero = true
+    else tile.change = 0
     return tile
   })
+}
+
+// A figure tile per group, in the order returned, for a report grouped by
+// something that is not a date.
+export function groupTilesOf(report: Report): GroupTile[] {
+  const metrics = metricsOf(report)
+  return report.rows.map(r => ({
+    group: r[dimensionKey],
+    values: metrics.map(m => ({ key: m.key, value: r[m.key] })),
+  }))
 }

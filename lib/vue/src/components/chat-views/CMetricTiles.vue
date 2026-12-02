@@ -1,18 +1,38 @@
 <template>
   <div
-    class="grid gap-px bg-[var(--p-content-border-color)] grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
+    class="grid gap-px overflow-hidden grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
     data-test-id="metric-tiles"
   >
     <div
       v-for="tile in tiles"
       :key="tile.key"
-      class="bg-surface flex flex-col gap-0.5 px-4 py-3 min-w-0"
+      class="flex flex-col gap-0.5 px-4 py-3 min-w-0 shadow-[0_0_0_1px_var(--p-content-border-color)]"
       data-test-id="metric-tile"
     >
-      <span class="text-caption">{{ tile.label }}</span>
-      <span class="text-2xl font-semibold tabular-nums leading-tight whitespace-normal break-words">
-        {{ tile.value }}
-      </span>
+      <template v-if="tile.rows">
+        <span
+          class="text-xs font-semibold whitespace-normal break-words"
+          data-test-id="metric-group"
+        >
+          {{ tile.label }}
+        </span>
+        <div
+          v-for="row in tile.rows"
+          :key="row.label"
+          class="flex flex-wrap items-baseline justify-between gap-x-3"
+        >
+          <span class="text-caption">{{ row.label }}</span>
+          <span class="font-semibold tabular-nums whitespace-nowrap">{{ row.value }}</span>
+        </div>
+      </template>
+      <template v-else>
+        <span class="text-caption">{{ tile.label }}</span>
+        <span
+          class="text-2xl font-semibold tabular-nums leading-tight whitespace-normal break-words"
+        >
+          {{ tile.value }}
+        </span>
+      </template>
       <span
         v-if="tile.change"
         class="text-xs font-medium tabular-nums"
@@ -47,13 +67,14 @@
 <script setup lang="ts">
 // Headline figures side by side: each a label, its value, and optionally its
 // change, a note on how it was worked out and a sparkline of the series it
-// ends.
+// ends. A tile with rows is one group's figures, headed by the group.
 defineOptions({ name: 'CMetricTiles' })
 
 export type MetricTile = {
   key: string
   label: string
   value: string
+  rows?: { label: string; value: string }[]
   change?: { text: string; tone: 'up' | 'down' | 'flat' }
   note?: string
   series?: number[]

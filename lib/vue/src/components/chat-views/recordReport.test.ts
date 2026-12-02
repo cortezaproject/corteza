@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { viewDataKey } from './recordLookup'
 import {
+  categoryForm,
   formOf,
   formatValue,
   groupLabel,
+  groupTilesOf,
+  isTimeAxis,
   isTotal,
   metricTitleOf,
   metricsOf,
   parseReport,
+  periodLabel,
   tilesOf,
   unitOf,
 } from './recordReport'
@@ -129,12 +133,14 @@ describe('tilesOf', () => {
       view,
     )
     expect(tilesOf(r)).toEqual([
-      { key: 'total', value: 120, change: -0.2, series: [100, 150, 120] },
+      { key: 'total', value: 120, period: '2026-03-01', change: -0.2, series: [100, 150, 120] },
     ])
     expect(formOf(r, ['a', 'b', 'c'])).toBe('total')
   })
 
-  it('gives no change when the bucket before is zero', () => {
+  // TL;DR: a bucket before that held 0 gives no ratio, only that it rose
+  // from 0; two buckets of 0 are no change.
+  it('says a figure rose from zero', () => {
     const view = { module: { name: 'Deals' }, bucket: 'DATE', metrics: [{ key: 'total' }] }
     const r = report(
       [
@@ -143,6 +149,110 @@ describe('tilesOf', () => {
       ],
       view,
     )
+    expect(tilesOf(r)[0]).toMatchObject({ fromZero: true, period: '2026-01-02' })
     expect(tilesOf(r)[0].change).toBeUndefined()
+
+    const flat = report(
+      [
+        { dimension_0: '2026-01-01', total: 0 },
+        { dimension_0: '2026-01-02', total: 0 },
+      ],
+      view,
+    )
+    expect(tilesOf(flat)[0]).toMatchObject({ change: 0 })
+    expect(tilesOf(flat)[0].fromZero).toBeUndefined()
+  })
+
+  it('orders week numbers as numbers and names the latest one', () => {
+    const view = { module: { name: 'Deals' }, bucket: 'WEEK', metrics: [{ key: 'count' }] }
+    const r = report(
+      [
+        { dimension_0: 10, count: 2 },
+        { dimension_0: 9, count: 4 },
+      ],
+      view,
+    )
+    expect(tilesOf(r)[0]).toMatchObject({ value: 2, period: 10, series: [4, 2], change: -0.5 })
+  })
+
+  it('names the bucket of a single date group', () => {
+    const view = { module: { name: 'Deals' }, bucket: 'MONTH', metrics: [{ key: 'count' }] }
+    const r = report([{ dimension_0: '2026-08-01', count: 5 }], view)
+    expect(tilesOf(r)).toEqual([{ key: 'count', value: 5, period: '2026-08-01' }])
+  })
+})
+
+describe('figures per group', () => {
+  // TL;DR: asked for figures over groups that are not dates, each group gets
+  // its own tile, up to six; more are charted.
+  // Example: count and total per stage, three stages, three tiles.
+  const metricsView = {
+    ...selectView,
+    metrics: [{ key: 'count' }, { key: 'total', field: 'amount' }],
+    display: 'metrics',
+  }
+  const rows = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ dimension_0: `s${i}`, count: i, total: i * 10 }))
+
+  it('gives each group its metrics', () => {
+    const r = report(rows(3), metricsView)
+    expect(formOf(r, ['a', 'b', 'c'])).toBe('groups')
+    expect(groupTilesOf(r)[1]).toEqual({
+      group: 's1',
+      values: [
+        { key: 'count', value: 1 },
+        { key: 'total', value: 10 },
+      ],
+    })
+  })
+
+  it('charts more than six groups', () => {
+    const r = report(rows(7), metricsView)
+    expect(
+      formOf(
+        r,
+        rows(7).map(x => x.dimension_0),
+      ),
+    ).toBe('bar')
+  })
+
+  it('keeps a date grouping as the latest figure', () => {
+    const r = report(rows(3), { ...metricsView, dimension: undefined, bucket: 'MONTH' })
+    expect(formOf(r, ['a', 'b', 'c'])).toBe('total')
+  })
+})
+
+describe('date groups', () => {
+  it('sits days, months and years on a time axis, weeks and quarters on categories', () => {
+    const view = (bucket?: string, kind = 'DateTime') => ({
+      module: { name: 'x' },
+      bucket,
+      dimension: { name: 'createdAt', kind },
+      metrics: [],
+    })
+    const two = [{ dimension_0: 'a' }, { dimension_0: 'b' }]
+    for (const b of ['DATE', 'MONTH', 'YEAR']) expect(isTimeAxis(report(two, view(b)))).toBe(true)
+    for (const b of ['WEEK', 'QUARTER']) expect(isTimeAxis(report(two, view(b)))).toBe(false)
+    expect(isTimeAxis(report(two, view(undefined)))).toBe(true)
+    expect(isTimeAxis(report(two, view(undefined, 'Select')))).toBe(false)
+    expect(formOf(report(two, view('WEEK')), ['a', 'b'])).toBe('line')
+  })
+
+  it('names a bucket the way a person reads it', () => {
+    const t = (key: string, p?: { n?: string }) => `${key.split('.').pop()} ${p?.n}`
+    expect(periodLabel('2026-08-01', 'MONTH', t, 'en')).toBe('August 2026')
+    expect(periodLabel('2026-01-01', 'YEAR', t, 'en')).toBe('2026')
+    expect(periodLabel('2026-07-31', 'DATE', t, 'en')).toBe('Jul 31, 2026')
+    expect(periodLabel(33, 'WEEK', t, 'en')).toBe('WEEK 33')
+    expect(periodLabel(3, 'QUARTER', t, 'en')).toBe('QUARTER 3')
+    expect(periodLabel('soon', 'MONTH', t, 'en')).toBe('soon')
+  })
+})
+
+describe('categoryForm', () => {
+  it('lays bars on their side for a long label or more than eight', () => {
+    expect(categoryForm(['Helios', 'Vitala'])).toBe('bar')
+    expect(categoryForm(['Helios — production line automation', 'b'])).toBe('barHorizontal')
+    expect(categoryForm(Array.from({ length: 9 }, (_, i) => String(i)))).toBe('barHorizontal')
   })
 })
