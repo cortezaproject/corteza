@@ -1260,7 +1260,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 						var parsed any
 						if json.Unmarshal(body, &parsed) == nil {
 							for name, path := range step.HTTP.ResponseMap {
-								if v := extractByPath(parsed, splitPath(path)); v != nil {
+								if v := extractByPath(parsed, resolveSelector(splitPath(path), vars)); v != nil {
 									vars[name] = v
 								}
 							}
@@ -1273,6 +1273,12 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 					if op.Handle == "add-attendees-to-event" {
 						vars["mergedAttendees"] = mergeCalendarAttendees(vars["existingAttendees"], vars["attendees"])
 					}
+				}
+			}
+
+			for _, outField := range op.Output {
+				if v, ok := stepValueOutput(outField, vars); ok {
+					_ = out.Set(outField.Name, v)
 				}
 			}
 
@@ -1303,6 +1309,9 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			}
 
 			for _, outField := range op.Output {
+				if isStepValueSelector(outField.Selector) {
+					continue
+				}
 				if len(outField.Selector) == 0 {
 					_ = out.Set(outField.Name, extractByPath(respData, []string{outField.Name}))
 					continue

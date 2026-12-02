@@ -148,3 +148,25 @@ func resolveSelector(selector []string, vars map[string]any) []string {
 	}
 	return out
 }
+
+// isStepValueSelector reports whether a selector starts at "$name": a value a
+// step's responseMap set, rather than the last response.
+func isStepValueSelector(selector []string) bool {
+	return len(selector) > 0 && strings.HasPrefix(selector[0], "$")
+}
+
+// stepValueOutput reads an output whose selector starts at "$name". A Boolean
+// output says whether that value is there: false when no step set it.
+func stepValueOutput(field types.ConnectionOperationOutputField, vars map[string]any) (any, bool) {
+	if !isStepValueSelector(field.Selector) {
+		return nil, false
+	}
+	v := extractByPath(vars[field.Selector[0][1:]], resolveSelector(field.Selector[1:], vars))
+	if field.Type != "Boolean" {
+		return v, true
+	}
+	if b, ok := v.(bool); ok {
+		return b, true
+	}
+	return v != nil && varString(v) != "", true
+}

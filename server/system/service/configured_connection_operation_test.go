@@ -341,6 +341,111 @@ func TestCatalogOperation_TasksFindTask(t *testing.T) {
 	})
 }
 
+func TestCatalogOperation_TasksFindOrCreateTask(t *testing.T) {
+	list := `{"items":[
+		{"id":"t-1","title":"Call Ana","status":"needsAction"},
+		{"id":"t-2","title":"Buy milk","notes":"two litres","status":"needsAction","due":"2026-12-03T00:00:00.000Z"}]}`
+	const listURL = "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks?maxResults=100&showCompleted=false"
+	conn := loadCatalogConnector(t, "google-tasks-individual-v1")
+
+	t.Run("an open task has the title", func(t *testing.T) {
+		g := newFakeGoogle(t).
+			reply(200, list).
+			reply(200, `{"id":"t-2","title":"Buy milk","notes":"two litres","status":"needsAction","due":"2026-12-03T00:00:00.000Z"}`)
+		out, err := runCatalogOperation(t, conn, "find-or-create-task", map[string]any{"taskListId": "@default", "title": "buy MILK", "notes": "unused"})
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 2)
+		require.Equal(t, "GET", sent[0].Method)
+		require.Equal(t, listURL, sent[0].URL)
+		require.Equal(t, "GET", sent[1].Method)
+		require.Equal(t, "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/t-2", sent[1].URL)
+
+		require.Equal(t, true, out["found"])
+		require.Equal(t, "t-2", out["taskId"])
+		require.Equal(t, "Buy milk", out["title"])
+		require.Equal(t, "two litres", out["notes"])
+		require.Equal(t, "needsAction", out["status"])
+		require.Equal(t, "2026-12-03T00:00:00.000Z", out["due"])
+	})
+
+	t.Run("no open task has the title", func(t *testing.T) {
+		g := newFakeGoogle(t).
+			reply(200, list).
+			reply(200, `{"id":"t-3","title":"Walk the dog","status":"needsAction"}`).
+			reply(200, `{"id":"t-3","title":"Walk the dog","notes":"after lunch","status":"needsAction"}`)
+		out, err := runCatalogOperation(t, conn, "find-or-create-task", map[string]any{"taskListId": "@default", "title": "Walk the dog", "notes": "after lunch"})
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 3)
+		require.Equal(t, listURL, sent[0].URL)
+		require.Equal(t, "POST", sent[1].Method)
+		require.Equal(t, "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks", sent[1].URL)
+		require.JSONEq(t, `{"title":"Walk the dog","notes":"after lunch"}`, sent[1].Body)
+		require.Equal(t, "GET", sent[2].Method)
+		require.Equal(t, "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/t-3", sent[2].URL)
+
+		require.Equal(t, false, out["found"])
+		require.Equal(t, "t-3", out["taskId"])
+		require.Equal(t, "after lunch", out["notes"])
+	})
+}
+
+func TestCatalogOperation_GmailFindOrSendEmail(t *testing.T) {
+	const query = "in:sent to:ana@example.com subject:launch"
+	listURL := "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=1&q=" + url.QueryEscape(query)
+	args := map[string]any{"query": query, "to": "ana@example.com", "subject": "Launch", "body": "It is out."}
+	conn := loadCatalogConnector(t, "gmail-v1")
+
+	t.Run("the search matches an email", func(t *testing.T) {
+		g := newFakeGoogle(t).
+			reply(200, `{"messages":[{"id":"msg-1","threadId":"thr-1"}],"resultSizeEstimate":1}`).
+			reply(200, `{"id":"msg-1","threadId":"thr-1","labelIds":["SENT"]}`)
+		out, err := runCatalogOperation(t, conn, "find-or-send-email", args)
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 2)
+		require.Equal(t, "GET", sent[0].Method)
+		require.Equal(t, listURL, sent[0].URL)
+		require.Equal(t, "GET", sent[1].Method)
+		require.Equal(t, "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg-1?format=minimal", sent[1].URL)
+
+		require.Equal(t, true, out["found"])
+		require.Equal(t, "msg-1", out["emailId"])
+		require.Equal(t, "thr-1", out["threadId"])
+	})
+
+	t.Run("the search matches none", func(t *testing.T) {
+		g := newFakeGoogle(t).
+			reply(200, `{"resultSizeEstimate":0}`).
+			reply(200, `{"id":"msg-2","threadId":"thr-2","labelIds":["SENT"]}`).
+			reply(200, `{"id":"msg-2","threadId":"thr-2","labelIds":["SENT"]}`)
+		out, err := runCatalogOperation(t, conn, "find-or-send-email", args)
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 3)
+		require.Equal(t, listURL, sent[0].URL)
+		require.Equal(t, "POST", sent[1].Method)
+		require.Equal(t, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", sent[1].URL)
+		var body struct{ Raw string }
+		require.NoError(t, json.Unmarshal([]byte(sent[1].Body), &body))
+		mime, err := base64.URLEncoding.DecodeString(body.Raw)
+		require.NoError(t, err)
+		require.Equal(t,
+			"To: ana@example.com\r\nSubject: Launch\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nIt is out.",
+			string(mime))
+		require.Equal(t, "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg-2?format=minimal", sent[2].URL)
+
+		require.Equal(t, false, out["found"])
+		require.Equal(t, "msg-2", out["emailId"])
+		require.Equal(t, "thr-2", out["threadId"])
+	})
+}
+
 func TestCatalogOperation_DriveCreateFolder(t *testing.T) {
 	g := newFakeGoogle(t).reply(200, `{"kind":"drive#file","id":"fld-1","name":"Invoices","mimeType":"application/vnd.google-apps.folder"}`)
 	conn := loadCatalogConnector(t, "google-drive-individual-v3")

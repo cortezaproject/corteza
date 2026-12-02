@@ -244,7 +244,7 @@
       "handle": "find-or-send-email",
       "meta": {
         "short": "Find or Send Email",
-        "description": "Find an email in Gmail or send a new email if not found.",
+        "description": "Finds an email with a Gmail search, or sends a new email when the search matches none.",
         "icon": {
           "type": "name",
           "value": "search"
@@ -253,15 +253,15 @@
       "input": [
         {
           "meta": {
-            "description": "Search query to find the email."
+            "description": "The Gmail search that finds the email, as typed in Gmail's search box, e.g. in:sent to:ana@example.com subject:launch."
           },
           "name": "query",
-          "required": false,
+          "required": true,
           "type": "String"
         },
         {
           "meta": {
-            "description": "Recipient email address."
+            "description": "Recipient email address, used only when the email is sent."
           },
           "name": "to",
           "required": true,
@@ -269,7 +269,7 @@
         },
         {
           "meta": {
-            "description": "Subject of the email."
+            "description": "Subject of the email, used only when it is sent."
           },
           "name": "subject",
           "required": true,
@@ -277,7 +277,7 @@
         },
         {
           "meta": {
-            "description": "Body content of the email."
+            "description": "Plain-text body of the email, used only when it is sent."
           },
           "name": "body",
           "required": true,
@@ -287,18 +287,26 @@
       "output": [
         {
           "meta": {
-            "description": "Indicates if an email was found."
+            "description": "True when the search matched an email, false when the email was sent."
           },
-          "name": "emailFound",
-          "selector": ["found"],
+          "name": "found",
+          "selector": ["$foundEmailId"],
           "type": "Boolean"
         },
         {
           "meta": {
-            "description": "ID of the found or sent email."
+            "description": "The ID of the email found or sent."
           },
           "name": "emailId",
           "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the thread the email found or sent is in."
+          },
+          "name": "threadId",
+          "selector": ["threadId"],
           "type": "String"
         }
       ],
@@ -308,39 +316,58 @@
             "method": "GET",
             "path": "users/me/messages",
             "queryParams": {
+              "maxResults": "1",
               "q": "{{query}}"
+            },
+            "responseMap": {
+              "emailId": "messages.0.id",
+              "foundEmailId": "messages.0.id"
             }
           },
           "type": "http"
         },
         {
-          "taq": {
-            "condition": "{{not .found}}",
-            "steps": [
-              {
-                "http": {
-                  "bodyTemplate": {
-                    "placeholders": [
-                      {
-                        "description": "Base64 encoded email body.",
-                        "name": "body",
-                        "required": true,
-                        "type": "String"
-                      }
-                    ],
-                    "value": "{\"raw\": \"{{base64Encode .body}}\"}"
-                  },
-                  "headers": {
-                    "Content-Type": "application/json"
-                  },
-                  "method": "POST",
-                  "path": "users/me/messages/send"
-                },
-                "type": "http"
-              }
-            ]
+          "mime_build": {
+            "body": "{{body}}",
+            "output": "raw",
+            "subject": "{{subject}}",
+            "to": "{{to}}"
           },
-          "type": "taq"
+          "type": "mime_build",
+          "when": {
+            "arg": "foundEmailId",
+            "equals": ""
+          }
+        },
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"raw\": \"{{raw}}\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "users/me/messages/send",
+            "responseMap": {
+              "emailId": "id"
+            }
+          },
+          "type": "http",
+          "when": {
+            "arg": "foundEmailId",
+            "equals": ""
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "users/me/messages/{{emailId}}",
+            "queryParams": {
+              "format": "minimal"
+            }
+          },
+          "type": "http"
         }
       ]
     },

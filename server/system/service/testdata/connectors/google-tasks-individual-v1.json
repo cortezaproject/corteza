@@ -154,7 +154,7 @@
       "handle": "find-or-create-task",
       "meta": {
         "short": "Find or Create Task",
-        "description": "Finds an existing task by title or creates a new one if it doesn't exist.",
+        "description": "Finds an open task by its title in a task list, or creates it there when none has that title.",
         "icon": {
           "type": "name",
           "value": "search"
@@ -163,7 +163,15 @@
       "input": [
         {
           "meta": {
-            "description": "Title of the task to find or create."
+            "description": "The ID of the task list to search and create in; @default is your default list."
+          },
+          "name": "taskListId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title to find, matched against the whole title of each open task, ignoring case; the new task's title when none matches."
           },
           "name": "title",
           "required": true,
@@ -171,15 +179,7 @@
         },
         {
           "meta": {
-            "description": "ID of the task list where the task should be found or created."
-          },
-          "name": "taskList",
-          "required": true,
-          "type": "String"
-        },
-        {
-          "meta": {
-            "description": "Additional notes for the task."
+            "description": "Notes for the task, used only when it is created."
           },
           "name": "notes",
           "required": false,
@@ -187,7 +187,7 @@
         },
         {
           "meta": {
-            "description": "Due date for the task in RFC 3339 format."
+            "description": "Due date for the task in RFC 3339 format, used only when it is created."
           },
           "name": "due",
           "required": false,
@@ -197,7 +197,15 @@
       "output": [
         {
           "meta": {
-            "description": "ID of the found or created task."
+            "description": "True when an open task already had the title, false when the task was created."
+          },
+          "name": "found",
+          "selector": ["$foundTaskId"],
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "description": "The ID of the task found or created."
           },
           "name": "taskId",
           "selector": ["id"],
@@ -205,10 +213,34 @@
         },
         {
           "meta": {
-            "description": "Status of the task (e.g., 'needsAction', 'completed')."
+            "description": "The title of the task found or created."
           },
-          "name": "taskStatus",
+          "name": "title",
+          "selector": ["title"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The notes of the task found or created."
+          },
+          "name": "notes",
+          "selector": ["notes"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Whether the task is needsAction or completed."
+          },
+          "name": "status",
           "selector": ["status"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The due date of the task, in RFC 3339 format."
+          },
+          "name": "due",
+          "selector": ["due"],
           "type": "String"
         }
       ],
@@ -216,56 +248,64 @@
         {
           "http": {
             "method": "GET",
-            "path": "/tasks",
+            "path": "/lists/{{taskListId}}/tasks",
             "queryParams": {
-              "showCompleted": "false",
-              "showHidden": "false",
-              "tasklist": "{{taskList}}"
+              "maxResults": "100",
+              "showCompleted": "false"
+            },
+            "responseMap": {
+              "foundTaskId": "items[title={{title}}].id",
+              "taskId": "items[title={{title}}].id"
             }
           },
           "type": "http"
         },
         {
-          "taq": {
-            "action": "if",
-            "condition": "{{#if (eq (len .response.tasks) 0)}}",
-            "steps": [
-              {
-                "http": {
-                  "bodyTemplate": {
-                    "placeholders": [
-                      {
-                        "description": "Title of the task.",
-                        "name": "title",
-                        "required": true,
-                        "type": "String"
-                      },
-                      {
-                        "description": "Additional notes for the task.",
-                        "name": "notes",
-                        "required": false,
-                        "type": "String"
-                      },
-                      {
-                        "description": "Due date for the task in RFC 3339 format.",
-                        "name": "due",
-                        "required": false,
-                        "type": "String"
-                      }
-                    ],
-                    "value": "{\"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"due\": \"{{due}}\"}"
-                  },
-                  "method": "POST",
-                  "path": "/tasks",
-                  "queryParams": {
-                    "tasklist": "{{taskList}}"
-                  }
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "Title of the task.",
+                  "name": "title",
+                  "required": true,
+                  "type": "String"
                 },
-                "type": "http"
-              }
-            ]
+                {
+                  "description": "Notes for the task.",
+                  "name": "notes",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "description": "Due date for the task in RFC 3339 format.",
+                  "name": "due",
+                  "required": false,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"due\": \"{{due}}\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "/lists/{{taskListId}}/tasks",
+            "responseMap": {
+              "taskId": "id"
+            }
           },
-          "type": "taq"
+          "type": "http",
+          "when": {
+            "arg": "foundTaskId",
+            "equals": ""
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/lists/{{taskListId}}/tasks/{{taskId}}"
+          },
+          "type": "http"
         }
       ]
     },
