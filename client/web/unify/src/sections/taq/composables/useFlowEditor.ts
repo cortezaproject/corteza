@@ -205,7 +205,21 @@ export function useFlowEditor() {
   }
 
   // A TAQ of a project revision that is not a draft cannot be saved.
-  const readOnly = computed(() => !!projectStatus.value && projectStatus.value !== 'draft')
+  const locked = computed(() => !!projectStatus.value && projectStatus.value !== 'draft')
+
+  // What the server lets the signed-in user do on the loaded TAQ: change it
+  // and run it. Only a flag the server sends as false takes the right away;
+  // a TAQ not saved yet is the create right's, checked where it is opened.
+  const access = ref({ change: true, run: true })
+  const accessOf = (response: any) => ({
+    change: response?.canUpdateNgAutomation !== false,
+    run: response?.canExecuteNgAutomation !== false,
+  })
+  const mayRun = computed(() => access.value.run)
+
+  // Nothing on the builder changes the TAQ while its version is locked or
+  // the person may not change it.
+  const readOnly = computed(() => locked.value || !access.value.change)
 
   // Reads the status of the TAQ's project; a project that cannot be read counts
   // as locked.
@@ -255,6 +269,7 @@ export function useFlowEditor() {
       ])
       if (request !== loadRequest) return
       automation.value = loaded
+      access.value = accessOf(response)
       clearTrace()
 
       // Convert to VueFlow format (catalog resolves icons inline)
@@ -277,6 +292,7 @@ export function useFlowEditor() {
       if (request !== loadRequest) return
       console.error('Failed to load automation:', e)
       automation.value = new NgAutomation()
+      access.value = accessOf(null)
       clearTrace()
       nodes.value = []
       edges.value = []
@@ -455,6 +471,7 @@ export function useFlowEditor() {
   // route and history mark.
   function applySaved(response: unknown) {
     automation.value = new NgAutomation(response as Partial<NgAutomationInstance>)
+    access.value = accessOf(response)
 
     // Reload the flow to get proper IDs from backend
     const store = useAutomationStore()
@@ -579,6 +596,7 @@ export function useFlowEditor() {
     automation.value = projectID
       ? new NgAutomation({ projectID, enabled: false })
       : new NgAutomation()
+    access.value = accessOf(null)
     loadRequest++
     loading.value = false
     loadError.value = ''
@@ -2070,6 +2088,8 @@ export function useFlowEditor() {
     projectName,
     projectNamespaceID,
     readOnly,
+    locked,
+    mayRun,
     isEmpty,
     canUndo,
     canRedo,

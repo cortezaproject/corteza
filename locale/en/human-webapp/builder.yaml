@@ -241,6 +241,8 @@ properties:
   noSelection: Select a node to configure
   title: Properties
 readOnly:
+  access: Your access lets you read and run this automation, but not change it.
+  accessNoRun: Your access lets you read this automation, but not change or run it.
   notice: This automation belongs to a project version that is no longer a draft, so it is read-only. Create a new draft version of the project to change it.
 referencePanel:
   agentInvoked: Agent Invoked

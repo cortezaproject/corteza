@@ -60,12 +60,12 @@
 
       <CNotice
         v-if="editor.readOnly.value"
-        tone="attention"
+        :tone="editor.locked.value ? 'attention' : 'neutral'"
         icon="pi pi-lock"
         data-test-id="taq-read-only"
         class="w-fit max-w-lg"
       >
-        {{ $t('builder.readOnly.notice') }}
+        {{ $t(readOnlyNotice) }}
       </CNotice>
 
       <!-- Optional Description -->
@@ -90,7 +90,7 @@
             />
             <label for="taq-enabled" class="text-sm">{{ $t('builder.enabled') }}</label>
           </div>
-          <template v-if="editor.isSaved.value && !editor.isEmpty.value">
+          <template v-if="editor.isSaved.value && !editor.isEmpty.value && editor.mayRun.value">
             <Divider layout="vertical" class="!m-0" />
             <Button
               :label="$t('builder.run')"
@@ -697,6 +697,16 @@ watch(
 )
 const { exportOpen, exportSelect, exportName, openExport } = useTransfer()
 const mayExport = computed(() => editor.isSaved.value && mayExportTAQ(stored.value))
+
+// Why the builder is read-only: the version is no longer a draft, else the
+// person's access.
+const readOnlyNotice = computed(() =>
+  editor.locked.value
+    ? 'builder.readOnly.notice'
+    : editor.mayRun.value
+      ? 'builder.readOnly.access'
+      : 'builder.readOnly.accessNoRun',
+)
 
 // Who else has this TAQ open, for the topbar pill.
 usePresence(

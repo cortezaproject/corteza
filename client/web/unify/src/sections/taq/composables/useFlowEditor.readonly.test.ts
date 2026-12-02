@@ -43,8 +43,8 @@ const TAQ = {
   paths: [{ parentID: '1', childID: '2' }],
 }
 
-async function loaded(status: string) {
-  const automationAPI = { ngAutomationRead: vi.fn(async () => TAQ) }
+async function loaded(status: string, flags: Record<string, boolean> = {}) {
+  const automationAPI = { ngAutomationRead: vi.fn(async () => ({ ...TAQ, ...flags })) }
   const systemAPI = { projectRead: vi.fn(async () => ({ projectID: '100', status })) }
   let editor!: ReturnType<typeof useFlowEditor>
   mount(
@@ -101,5 +101,22 @@ describe('useFlowEditor read-only', () => {
     expect(editor.readOnly.value).toBe(false)
     editor.updateSettings({ enabled: false })
     expect(editor.isDirty.value).toBe(true)
+  })
+
+  it('refuses every edit on a draft when the server says the person may not change the TAQ', async () => {
+    const editor = await loaded('draft', {
+      canUpdateNgAutomation: false,
+      canExecuteNgAutomation: true,
+    })
+    expect(editor.locked.value).toBe(false)
+    expect(editor.readOnly.value).toBe(true)
+    expect(editor.mayRun.value).toBe(true)
+    editor.updateSettings({ enabled: false })
+    expect(editor.isDirty.value).toBe(false)
+  })
+
+  it('takes the right to run away only when the server says so', async () => {
+    expect((await loaded('draft', { canExecuteNgAutomation: false })).mayRun.value).toBe(false)
+    expect((await loaded('draft', { canUpdateNgAutomation: true })).mayRun.value).toBe(true)
   })
 })
