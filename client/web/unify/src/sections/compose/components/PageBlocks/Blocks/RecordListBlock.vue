@@ -347,7 +347,7 @@
         v-model:visible="showBulkEditModal"
         :module="recordListModule"
         :namespace="namespace"
-        :target="bulkTarget"
+        :target="bulkEditTarget"
         allow-add-field
         @save="fetchRecords(true)"
       />
@@ -1390,12 +1390,18 @@ const showFooter = computed(() => showPagination.value || showSummaries.value)
 // Permission-based helpers
 const canSelectRecords = computed(() => options.value.selectable !== false)
 const canDeleteSelected = computed(() => selectedRecords.value.some(r => r.canDeleteRecord))
+// The selected rows the person may delete, and change; unsaved rows have no ID.
+const savedRow = r => r.recordID && r.recordID !== '0'
+const deletableSelected = computed(() =>
+  selectedRecords.value.filter(r => r.canDeleteRecord && savedRow(r)),
+)
+const updatableSelected = computed(() =>
+  selectedRecords.value.filter(r => r.canUpdateRecord && savedRow(r)),
+)
 const canRestoreSelected = computed(
   () => showingDeletedRecords.value && selectedRecords.value.some(r => r.canUndeleteRecord),
 )
-const canUpdateSelected = computed(() =>
-  selectedRecords.value.some(r => r.canUpdateRecordValue !== false),
-)
+const canUpdateSelected = computed(() => updatableSelected.value.length > 0)
 const hasRowActions = computed(() => {
   const o = options.value
   // View/Edit/Clone require a record page to navigate to
@@ -2143,6 +2149,48 @@ const bulkTarget = computed(() =>
       },
 )
 
+// Bulk edit and delete send, of the selected rows, only those the person may
+// change or delete; the whole result goes as its query, for the server to judge.
+const bulkEditTarget = computed(() =>
+  selectedAllRecords.value
+    ? bulkTarget.value
+    : { recordID: updatableSelected.value.map(r => r.recordID) },
+)
+const bulkDeleteTarget = computed(() =>
+  selectedAllRecords.value
+    ? bulkTarget.value
+    : { recordID: deletableSelected.value.map(r => r.recordID) },
+)
+
+// What names a record in a sentence: its first text column's value, if any.
+const recordName = r => {
+  const col = columns.value.find(
+    c => c.kind === 'String' && !c.isPath && String(r.values?.[c.name] ?? '').trim(),
+  )
+  return col ? String(r.values[col.name]).trim() : ''
+}
+
+// The confirmation of a bulk delete: how many go and, of the selected rows,
+// which stay because the person may not delete them.
+const bulkDeleteMessage = () => {
+  const B = 'block.recordList.bulkDelete'
+  if (selectedAllRecords.value) return t(`${B}.allPages`)
+  const count = deletableSelected.value.length
+  const selected = selectedRecords.value.filter(savedRow)
+  const kept = selected.filter(r => !r.canDeleteRecord)
+  if (!kept.length) return t(`${B}.restore`, { count }, count)
+  const names = kept.map(recordName)
+  const named =
+    kept.length <= 3 && names.every(Boolean)
+      ? t(`${B}.keptNamed`, { names: names.map(n => `“${n}”`).join(', ') }, kept.length)
+      : t(`${B}.keptCount`, { count: kept.length }, kept.length)
+  return [
+    t(`${B}.someKept`, { count, selected: selected.length }),
+    named,
+    t(`${B}.restoreOthers`, { count }, count),
+  ].join(' ')
+}
+
 // Fetch a flat list of record IDs for prev/next navigation (mirrors @Human's loadPaginationRecords)
 async function loadNavigationIDs() {
   if (!recordListModule.value || prefilterUnresolved.value) return
@@ -2710,20 +2758,38 @@ async function restoreSelected() {
   }
 }
 
-async function deleteSelected() {
+// Asks first, naming how many go; then deletes the rows the person may delete.
+function deleteSelected() {
   if (!selectedRecords.value.length && !selectedAllRecords.value) return
+  const all = selectedAllRecords.value
+  const selected = all ? totalRecords.value : selectedRecords.value.filter(savedRow).length
+  const count = all ? totalRecords.value : deletableSelected.value.length
+  if (!count) return
+  confirmDelete({
+    header: t('block.recordList.bulkDelete.header', { count: selected }, selected),
+    message: bulkDeleteMessage(),
+    acceptProps: { label: t('block.recordList.bulkDelete.accept', { count }, count) },
+    onConfirm: () => runBulkDelete(all),
+  })
+}
+
+async function runBulkDelete(all) {
   loading.value = true
   try {
     await recordStore.bulkDelete({
       namespaceID: props.namespace.namespaceID,
       moduleID: recordListModule.value.moduleID,
-      ...bulkTarget.value,
+      ...bulkDeleteTarget.value,
     })
     selectedRecords.value = []
     selectedAllRecords.value = false
     fetchRecords(true)
   } catch (e) {
     console.error('Failed to delete selected records:', e)
+    loading.value = false
+    $toast?.toastErrorHandler(
+      t(all ? 'block.recordList.bulkDelete.refused' : 'notification.record.deleteBulkFailed'),
+    )(e)
   }
 }
 

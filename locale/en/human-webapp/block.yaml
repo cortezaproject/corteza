@@ -981,6 +981,16 @@ recordList:
       remove: Remove field
     reset: Reset
     title: Update selected records
+  bulkDelete:
+    header: 'Delete the selected record? | Delete {count} records?'
+    accept: 'Delete the record | Delete {count} records'
+    restore: 'It moves to deleted records, where it can be restored. | The {count} records move to deleted records, where they can be restored.'
+    someKept: 'You may delete {count} of the {selected} selected records.'
+    keptNamed: '{names} is not yours to delete and stays. | {names} are not yours to delete and stay.'
+    keptCount: 'One of them is not yours to delete and stays. | {count} of them are not yours to delete and stay.'
+    restoreOthers: 'The other one moves to deleted records, where it can be restored. | The {count} others move to deleted records, where they can be restored.'
+    allPages: 'Every record this list matches, on all its pages, moves to deleted records, where they can be restored. If any of them is not yours to delete, nothing is deleted.'
+    refused: 'Nothing was deleted: some of these records are not yours to delete.'
   cancelSelection: Cancel
   configureFields: Configure Fields
   customFilter: Custom filter
