@@ -4,7 +4,7 @@
       <CTypeChip resource="compose:module" :label="t('mcpApp.view.module')" />
     </template>
     <template v-if="!figures" #aside>
-      <CSegmented v-model="mode" :options="modes" size="small" test-id="chat-view-mode" />
+      <CSegmented v-model="mode" :options="modes" test-id="chat-view-mode" />
     </template>
 
     <CMetricTiles v-if="figures" :tiles="tiles" />
