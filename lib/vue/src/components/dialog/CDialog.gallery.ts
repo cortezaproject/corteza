@@ -3,7 +3,14 @@ import type { GalleryEntry } from '../gallery'
 import CDialog from './CDialog.vue'
 import { DIALOG_WIDTHS, type DialogSize } from './dialogSizes'
 
-const SIZES: DialogSize[] = [...(Object.keys(DIALOG_WIDTHS) as DialogSize[]), 'full']
+const SIZES: DialogSize[] = [...(Object.keys(DIALOG_WIDTHS) as DialogSize[]), 'full', 'fit']
+
+const widthOf = (size: DialogSize) =>
+  size === 'full'
+    ? '90vw × 90vh'
+    : size === 'fit'
+      ? 'as wide as its content, 32rem to 95% of the screen each way'
+      : DIALOG_WIDTHS[size]
 
 // One button per size, each opening a dialog of that size with the standard
 // footer: cancel, then the primary action, both small.
@@ -30,11 +37,7 @@ const Sizes = defineComponent(() => {
             size,
           },
           {
-            default: () =>
-              h(
-                'p',
-                `Width: ${size === 'full' ? '90vw × 90vh' : DIALOG_WIDTHS[size]}, never wider than the screen.`,
-              ),
+            default: () => h('p', `Width: ${widthOf(size)}, never wider than the screen.`),
             footer: () => [
               h(Button, {
                 label: 'Cancel',
@@ -55,6 +58,6 @@ export default {
   name: 'CDialog',
   family: 'dialog',
   summary:
-    'The dialog shell: a title, one of five widths, and a footer of small buttons, cancel first.',
+    'The dialog shell: a title, one of five widths or as wide as its content, and a footer of small buttons, cancel first.',
   variants: [{ name: 'Sizes', render: () => h(Sizes) }],
 } satisfies GalleryEntry

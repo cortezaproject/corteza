@@ -32,6 +32,15 @@ describe('CDialog', () => {
     expect(styleOf({ size: 'full' })).toEqual({ width: '90vw', height: '90vh' })
   })
 
+  it('is as wide as its content when fit, from 32rem up to 95% of the screen each way', () => {
+    expect(styleOf({ size: 'fit' })).toEqual({
+      width: 'fit-content',
+      minWidth: 'min(32rem, 95vw)',
+      maxWidth: '95vw',
+      maxHeight: '95vh',
+    })
+  })
+
   it('passes visibility and the other Dialog options through', () => {
     const w = mount(CDialog, { props: { visible: true, title: 'T' }, attrs: { closable: false } })
     expect(w.findComponent(Dialog).props('visible')).toBe(true)

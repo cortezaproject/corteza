@@ -5347,24 +5347,24 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/dialog/CDialog.gallery.ts": {
-      "h": "7d2e4f52a42d",
+      "h": "8bba95a61f4b",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-02"
     },
     "lib/vue/src/components/dialog/CDialog.test.ts": {
-      "h": "765c9cd1669c",
+      "h": "ee76cabdf22d",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-02"
     },
     "lib/vue/src/components/dialog/CDialog.vue": {
-      "h": "f54e4bf76a72",
+      "h": "4c09ed63aea3",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-02"
     },
     "lib/vue/src/components/dialog/dialogSizes.ts": {
-      "h": "abf9b3c35ca7",
+      "h": "ed797606f7da",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-02"
     },
     "lib/vue/src/components/dialog/index.ts": {
       "h": "1c7f8ce8bf20",
@@ -6251,10 +6251,15 @@
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-11-27"
     },
-    "lib/vue/src/components/messaging/CMessagingAttachments.vue": {
-      "h": "965fce30c43c",
+    "lib/vue/src/components/messaging/CMessagingAttachments.test.ts": {
+      "h": "4e492d3b89d3",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-27"
+      "t": "2026-12-02"
+    },
+    "lib/vue/src/components/messaging/CMessagingAttachments.vue": {
+      "h": "3ce1d3621bf1",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-12-02"
     },
     "lib/vue/src/components/messaging/CMessagingNewDialog.gallery.ts": {
       "h": "2828c81b0646",

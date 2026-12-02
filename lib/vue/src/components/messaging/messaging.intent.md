@@ -172,7 +172,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   "Could not answer".
 - `CMessagingAttachments.vue` — a message's files: pictures in their own
   shape (one inside 320 × 240, at least 48 px a side; more as 128 px squares
-  in a grid of two), opened at full size in a dialog with Download; every
+  in a grid of two), opened with Download in a dialog up to 95% of the
+  screen, never enlarged, a larger one clicked to 100% and back; every
   other file a row with its type as a square chip, its whole name, its size
   (a PDF's name and size are a button that opens it in the same dialog, in
   the browser's own viewer)

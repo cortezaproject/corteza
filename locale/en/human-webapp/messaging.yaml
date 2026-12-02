@@ -76,12 +76,14 @@ details:
 drawer:
   openPage: Open in Messaging
 files:
+  actualSize: Actual size
   attach: Attach files
   count: '{count} file | {count} files'
   download: Download {name}
   downloadFailed: The file could not be downloaded. Try again.
   drop: Drop files to attach them to your message in {room}
   file: File
+  fitToScreen: Fit to screen
   open: Open {name} at full size
   preview: Open a preview of {name}
   remove: Remove

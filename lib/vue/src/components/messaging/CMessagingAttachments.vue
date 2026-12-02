@@ -99,14 +99,14 @@
       {{ t('messaging.files.downloadFailed') }}
     </span>
 
-    <!-- A picture at full size, or a PDF in the browser's own viewer -->
+    <!-- A picture as large as the screen allows, or a PDF in the browser's own viewer -->
     <CDialog
       :visible="!!shown"
       :title="shown?.name"
-      :size="shown && isPDF(shown) ? 'xl' : 'lg'"
+      :size="shown && isPDF(shown) ? 'xl' : 'fit'"
       @update:visible="(v: boolean) => (v ? null : (shown = null))"
     >
-      <div class="flex justify-center" data-testid="messaging-attachment-full">
+      <div ref="frame" class="flex justify-center" data-testid="messaging-attachment-full">
         <iframe
           v-if="fullURL && shown && isPDF(shown)"
           :src="fullURL"
@@ -115,17 +115,43 @@
           style="height: 75vh"
           data-testid="messaging-attachment-pdf"
         />
-        <img
+        <div
           v-else-if="fullURL"
-          :src="fullURL"
-          :alt="shown?.name"
-          class="max-w-full object-contain"
-          style="max-height: 70vh"
-        />
+          ref="viewport"
+          class="picture-view"
+          :class="{ 'is-larger': larger && !actual, 'is-actual': actual, 'is-dragging': dragging }"
+          :style="viewStyle"
+          data-testid="messaging-attachment-view"
+          :data-actual="actual"
+          @pointerdown="dragStart"
+          @pointermove="dragMove"
+          @pointerup="dragEnd"
+          @pointercancel="dragEnd"
+          @click="onPictureClick"
+        >
+          <img
+            :src="fullURL"
+            :alt="shown?.name"
+            class="block max-w-none"
+            :style="pictureStyle"
+            draggable="false"
+            @load="onPictureLoad"
+          />
+        </div>
         <CLoadingState v-else-if="!fullFailed" size="sm" />
         <span v-else class="text-caption">{{ t('messaging.files.unavailable') }}</span>
       </div>
       <template #footer>
+        <!-- A picture larger than the screen switches between fitted and 100% -->
+        <Button
+          v-if="fullURL && larger"
+          :label="actual ? t('messaging.files.fitToScreen') : t('messaging.files.actualSize')"
+          :icon="actual ? 'pi pi-search-minus' : 'pi pi-search-plus'"
+          severity="secondary"
+          size="small"
+          data-testid="messaging-attachment-zoom"
+          @click="toggleActual()"
+        />
         <Button
           :label="t('messaging.files.save')"
           icon="pi pi-download"
@@ -140,7 +166,16 @@
 
 <script setup lang="ts">
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
-import { computed, reactive, ref, watch, type PropType } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+  type PropType,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isPDF, useChatStore } from '../../stores/useChatStore'
 import CTypeChip from '../chip/CTypeChip.vue'
@@ -217,9 +252,144 @@ const shown = ref<any>(null)
 const fullURL = ref('')
 const fullFailed = ref(false)
 
+// The opened picture's own size, from its attachment or, failing that, the
+// loaded image.
+const natural = ref({ w: 0, h: 0 })
+// The room the dialog leaves for a picture: 95% of the screen less its
+// header, footer and padding.
+const room = ref({ w: 0, h: 0 })
+// Shown at 100% rather than fitted.
+const actual = ref(false)
+const frame = ref<HTMLElement | null>(null)
+const viewport = ref<HTMLElement | null>(null)
+
+const px = (v: string | null | undefined) => parseFloat(v || '') || 0
+
+function measure() {
+  const content = frame.value?.parentElement
+  const dialog = frame.value?.closest('[role="dialog"]')
+  if (!content || !dialog) return
+  const pad = getComputedStyle(content)
+  const part = (name: string) =>
+    (dialog.querySelector(`[data-pc-section="${name}"]`) as HTMLElement | null)?.offsetHeight
+  const header = part('header')
+  const footer = part('footer')
+  const border = 2
+  room.value = {
+    w: Math.floor(window.innerWidth * 0.95 - px(pad.paddingLeft) - px(pad.paddingRight) - border),
+    h: Math.floor(
+      window.innerHeight * 0.95 -
+        (header || 0) -
+        (footer || 0) -
+        px(pad.paddingTop) -
+        px(pad.paddingBottom) -
+        border,
+    ),
+  }
+}
+
+watch(frame, el => el && nextTick(measure))
+onMounted(() => window.addEventListener('resize', measure))
+onBeforeUnmount(() => window.removeEventListener('resize', measure))
+
+// Scaled down to the room it has, never up.
+const scale = computed(() => {
+  const { w, h } = natural.value
+  if (!w || !h || room.value.w <= 0 || room.value.h <= 0) return 1
+  return Math.min(1, room.value.w / w, room.value.h / h)
+})
+const larger = computed(() => scale.value < 1)
+
+// The picture's box keeps its fitted size at 100%, and scrolls.
+const viewStyle = computed(() => {
+  const { w, h } = natural.value
+  if (!w || !h) return { maxWidth: '100%' }
+  return {
+    width: `${Math.round(w * scale.value)}px`,
+    height: `${Math.round(h * scale.value)}px`,
+  }
+})
+const pictureStyle = computed(() => {
+  const { w, h } = natural.value
+  if (!w || !h) return { maxWidth: '100%', maxHeight: '70vh' }
+  return actual.value ? { width: `${w}px`, height: `${h}px` } : { width: '100%', height: '100%' }
+})
+
+function onPictureLoad(e: Event) {
+  if (natural.value.w && natural.value.h) return
+  const img = e.target as HTMLImageElement
+  natural.value = { w: img.naturalWidth, h: img.naturalHeight }
+}
+
+// At 100% the picture is dragged to look around; a click without a drag
+// switches between fitted and 100%.
+const dragging = ref(false)
+let drag: { x: number; y: number; left: number; top: number; moved: boolean } | null = null
+let dragged = false
+
+function dragStart(e: PointerEvent) {
+  dragged = false
+  if (!actual.value || !viewport.value || e.button !== 0) return
+  drag = {
+    x: e.clientX,
+    y: e.clientY,
+    left: viewport.value.scrollLeft,
+    top: viewport.value.scrollTop,
+    moved: false,
+  }
+}
+
+function dragMove(e: PointerEvent) {
+  if (!drag || !viewport.value) return
+  const dx = e.clientX - drag.x
+  const dy = e.clientY - drag.y
+  if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return
+  if (!drag.moved) {
+    drag.moved = true
+    dragging.value = true
+    viewport.value.setPointerCapture?.(e.pointerId)
+  }
+  viewport.value.scrollLeft = drag.left - dx
+  viewport.value.scrollTop = drag.top - dy
+}
+
+function dragEnd() {
+  dragged = !!drag?.moved
+  drag = null
+  dragging.value = false
+}
+
+// Switching to 100% keeps the clicked point under the pointer, or the middle
+// of the picture from the footer button.
+function toggleActual(at?: { x: number; y: number }) {
+  const el = viewport.value
+  if (actual.value || !el) {
+    actual.value = false
+    return
+  }
+  const box = el.getBoundingClientRect()
+  const x = at ? at.x - box.left : box.width / 2
+  const y = at ? at.y - box.top : box.height / 2
+  actual.value = true
+  nextTick(() => {
+    el.scrollLeft = x / scale.value - x
+    el.scrollTop = y / scale.value - y
+  })
+}
+
+function onPictureClick(e: MouseEvent) {
+  if (dragged) {
+    dragged = false
+    return
+  }
+  if (larger.value) toggleActual({ x: e.clientX, y: e.clientY })
+}
+
 function open(p: any) {
   if (props.pending) return
   shown.value = p
+  natural.value = { w: Number(p.width) || 0, h: Number(p.height) || 0 }
+  actual.value = false
   fullURL.value = ''
   fullFailed.value = false
   chat
@@ -241,6 +411,18 @@ function download(f: any) {
 <style scoped>
 .attachment-picture {
   cursor: zoom-in;
+}
+.picture-view.is-larger {
+  cursor: zoom-in;
+}
+.picture-view.is-actual {
+  overflow: auto;
+  cursor: zoom-out;
+  touch-action: pan-x pan-y;
+}
+.picture-view.is-dragging {
+  cursor: grabbing;
+  user-select: none;
 }
 .attachment-picture:focus-visible {
   outline: 2px solid var(--p-primary-color);
