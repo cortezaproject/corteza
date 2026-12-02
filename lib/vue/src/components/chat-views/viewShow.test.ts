@@ -24,9 +24,12 @@ describe('specOf', () => {
 })
 
 describe('cellText', () => {
-  it('writes numbers in the locale and leaves the rest as they are', () => {
+  // TL;DR: numbers read in the locale, true and false as Yes and No.
+  it('writes numbers in the locale, true and false as words, and the rest as they are', () => {
     expect(cellText(1234.5, 'en')).toBe('1,234.5')
-    expect(cellText(true)).toBe('true')
+    expect(cellText(true)).toBe('Yes')
+    expect(cellText(false, 'de', { yes: 'Ja', no: 'Nein' })).toBe('Nein')
+    expect(cellText('true')).toBe('true')
     expect(cellText(undefined)).toBe('')
   })
 })

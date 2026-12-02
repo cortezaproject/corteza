@@ -256,6 +256,7 @@ import { CHANGED_AT_KEY, changedAtTitle, resourceState } from '../../composables
 import { statusFilter, statusOf } from '../../composables/useResourceStatus'
 import { useTableBusy } from '../../composables/useTableBusy'
 import { useGrowOnlyColumns } from '../../composables/useGrowOnlyColumns'
+import { LIST_HEADER_CELL } from './listHeader'
 
 const emit = defineEmits([
   'search',
@@ -435,7 +436,7 @@ const computedFields = computed(() => {
 })
 
 /** Every header cell, the frozen actions column included, shares one look. */
-const headerCellClass = 'bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide'
+const headerCellClass = LIST_HEADER_CELL
 
 // An expanded row's panel keeps the table's own row colours under the pointer;
 // the row hover is for the rows themselves.

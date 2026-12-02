@@ -1,12 +1,9 @@
 <template>
-  <div
-    class="grid gap-px overflow-hidden grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
-    data-test-id="metric-tiles"
-  >
+  <div class="flex flex-wrap gap-px overflow-hidden" data-test-id="metric-tiles">
     <div
       v-for="tile in tiles"
       :key="tile.key"
-      class="flex flex-col gap-0.5 px-4 py-3 min-w-0 shadow-[0_0_0_1px_var(--p-content-border-color)]"
+      class="flex flex-col gap-0.5 grow basis-36 max-w-64 px-4 py-3 min-w-0 shadow-[0_0_0_1px_var(--p-content-border-color)]"
       data-test-id="metric-tile"
     >
       <template v-if="tile.rows">
@@ -65,7 +62,8 @@
 </template>
 
 <script setup lang="ts">
-// Headline figures side by side: each a label, its value, and optionally its
+// Headline figures side by side, each at most 16rem wide so one or two do
+// not stretch across the view: each a label, its value, and optionally its
 // change, a note on how it was worked out and a sparkline of the series it
 // ends. A tile with rows is one group's figures, headed by the group.
 defineOptions({ name: 'CMetricTiles' })

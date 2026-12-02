@@ -1,3 +1,5 @@
+import { LIST_HEADER_CELL } from '../resource-list/listHeader'
+
 // The pages the chat draws a tool result with, by the UI resource the tool
 // links to. A result whose resource is not here is not drawn.
 
@@ -23,3 +25,6 @@ export function viewColumn(key: string, header: string, numeric = false) {
       }
     : { key, header, headerClass: 'whitespace-nowrap' }
 }
+
+// A view table's header cells look like a resource list's.
+export const VIEW_TABLE_PT = { column: { headerCell: { class: LIST_HEADER_CELL } } }

@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   appendPage,
   columnsOf,
+  optionColors,
   optionText,
   parseResult,
   refLabel,
   statusField,
+  tableColumnsOf,
   titleField,
   toRow,
   viewDataKey,
@@ -133,32 +135,149 @@ describe('a record card', () => {
   const fields = [
     { name: 'notes', kind: 'Text' },
     { name: 'name', kind: 'String' },
+    { name: 'industry', kind: 'Select', options: [{ value: 'mfg', text: 'Manufacturing' }] },
     { name: 'tags', kind: 'Select', multi: true },
-    { name: 'stage', kind: 'Select', options: [{ value: 'neg', text: 'Negotiation' }, 'won'] },
+    {
+      name: 'deal_stage',
+      kind: 'Select',
+      options: [
+        {
+          value: 'neg',
+          text: 'Negotiation',
+          style: { backgroundColor: '#dcfce7', textColor: '#166534' },
+        },
+        'won',
+      ],
+    },
   ]
   const row = toRow(
     {
       recordID: '1',
       values: [
         { name: 'name', value: 'Fleet renewal' },
+        { name: 'industry', value: 'mfg' },
         { name: 'tags', value: 'big' },
-        { name: 'stage', value: 'neg' },
+        { name: 'deal_stage', value: 'neg' },
       ],
     },
     fields,
   )
 
-  // TL;DR: a card is titled by the record's first text and shows its first
-  // single choice as its status, by the option's text.
-  it('takes its title from the first text field and its status from the first single Select', () => {
+  // TL;DR: a card is titled by the record's first text and its status is a
+  // choice named as a status, state or stage, in its option's colours; a
+  // first choice like Industry is not a status.
+  it('takes its title from the first text field and its status from a status-like Select', () => {
     expect(titleField(fields, row)?.name).toBe('name')
-    expect(statusField(fields, row)?.name).toBe('stage')
-    expect(optionText(fields[3], 'neg')).toBe('Negotiation')
-    expect(optionText(fields[3], 'won')).toBe('won')
+    expect(statusField(fields, row)?.name).toBe('deal_stage')
+    expect(
+      statusField(
+        [fields[2], { name: 'x', label: 'Status', kind: 'Select' }],
+        toRow(
+          {
+            recordID: '1',
+            values: [
+              { name: 'industry', value: 'mfg' },
+              { name: 'x', value: 'a' },
+            ],
+          },
+          [],
+        ),
+      )?.name,
+    ).toBe('x')
+    expect(optionText(fields[4], 'neg')).toBe('Negotiation')
+    expect(optionText(fields[4], 'won')).toBe('won')
+    expect(optionColors(fields[4], 'neg')).toEqual({ background: '#dcfce7', color: '#166534' })
+    expect(optionColors(fields[4], 'won')).toBeUndefined()
   })
 
-  it('has no status when no single Select holds a value', () => {
-    expect(statusField(fields.slice(0, 3), row)).toBeUndefined()
+  it('has no status without a status-like Select holding a value', () => {
+    expect(statusField(fields.slice(0, 4), row)).toBeUndefined()
+    expect(statusField([{ name: 'states', kind: 'Select', multi: true }], row)).toBeUndefined()
+  })
+})
+
+describe('a record table', () => {
+  const fields = [
+    'name',
+    'industry',
+    'status',
+    'owner',
+    'phone',
+    'email',
+    'website',
+    'city',
+    'country',
+    'employees',
+    'revenue',
+    'notes',
+  ].map(name => ({
+    name,
+    kind:
+      name === 'industry' || name === 'status'
+        ? 'Select'
+        : name === 'revenue'
+          ? 'Number'
+          : 'String',
+  }))
+  const values = (v: Record<string, string>) =>
+    Object.entries(v).map(([name, value]) => ({ name, value }))
+  const rows = [
+    toRow(
+      {
+        recordID: '1',
+        values: values({
+          name: 'Helios',
+          industry: 'm',
+          status: 'a',
+          owner: 'Maja',
+          phone: '1',
+          email: 'e',
+          website: 'w',
+          city: 'c',
+          country: 'SI',
+          revenue: '9',
+        }),
+      },
+      fields,
+    ),
+    toRow(
+      {
+        recordID: '2',
+        values: values({
+          name: 'Brightline',
+          industry: 'r',
+          status: 'p',
+          country: 'AT',
+          revenue: '2',
+        }),
+      },
+      fields,
+    ),
+  ]
+  const names = (fs: { name: string }[]) => fs.map(f => f.name)
+
+  // TL;DR: a wide module's table shows six columns: the name, the status,
+  // the fields the lookup filtered and sorted by, then fields holding values
+  // in the module's order; empty fields never.
+  it('draws the name, status and asked-about fields first, six at most', () => {
+    expect(names(tableColumnsOf(fields, rows, ['country', 'revenue']))).toEqual([
+      'name',
+      'status',
+      'country',
+      'revenue',
+      'industry',
+      'owner',
+    ])
+    expect(names(tableColumnsOf(fields, rows))).toEqual([
+      'name',
+      'status',
+      'industry',
+      'owner',
+      'phone',
+      'email',
+    ])
+    expect(names(tableColumnsOf(fields, rows, ['notes', 'missing']))).not.toContain('notes')
+    expect(names(tableColumnsOf(fields.slice(0, 3), rows))).toEqual(['name', 'status', 'industry'])
   })
 })
 

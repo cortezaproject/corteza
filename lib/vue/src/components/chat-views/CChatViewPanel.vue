@@ -1,8 +1,8 @@
 <template>
   <CPanel flush class="chat-view text-sm" data-test-id="chat-view">
-    <template v-if="title" #title>
+    <template v-if="title || $slots.kind" #title>
       <span class="inline-flex flex-wrap items-center gap-2 text-sm">
-        <span class="whitespace-normal break-words">{{ title }}</span>
+        <span v-if="title" class="whitespace-normal break-words">{{ title }}</span>
         <slot name="kind" />
       </span>
     </template>
@@ -28,7 +28,7 @@ import CPanel from '../card/CPanel.vue'
 // The frame every chat view sits in: a flush panel headed by what it shows,
 // its kind beside the title and its count or status on the right, and a
 // footer saying where the figures come from and where they open. Without a
-// title it has no header.
+// title or a kind it has no header.
 defineOptions({ name: 'CChatViewPanel' })
 
 defineProps<{ title: string }>()

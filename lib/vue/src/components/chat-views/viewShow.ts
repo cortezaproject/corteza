@@ -26,10 +26,15 @@ export function specOf(result: ToolResultLike | undefined): ShowSpec | undefined
   return spec
 }
 
-// A table cell as text.
-export function cellText(v: unknown, locale?: string): string {
+// A table cell as text; a true or false one as the words given for it.
+export function cellText(
+  v: unknown,
+  locale?: string,
+  words: { yes: string; no: string } = { yes: 'Yes', no: 'No' },
+): string {
   if (v === null || v === undefined) return ''
   if (typeof v === 'number') return v.toLocaleString(locale, { maximumFractionDigits: 2 })
+  if (typeof v === 'boolean') return v ? words.yes : words.no
   return String(v)
 }
 

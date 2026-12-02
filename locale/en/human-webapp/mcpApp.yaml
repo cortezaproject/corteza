@@ -37,7 +37,8 @@ view:
   bucket:
     WEEK: Week {n}
     QUARTER: Q{n}
-  fieldsShown: '{shown} of {total} fields'
+  fieldsShown: 'Showing {shown} of {total} fields'
+  fromModule: From {module}
   fromRecords: From your records
   fromZero:
     DATE: up from 0 the day before | down from 0 the day before
@@ -48,6 +49,7 @@ view:
     other: up from 0 the one before | down from 0 the one before
   module: Module
   moreViews: 'Show one more view | Show {count} more views'
+  no: 'No'
   noChange: No change
   openAll: Open all {count}
   openModule: Open {module}
@@ -70,3 +72,4 @@ view:
     QUARTER: vs the quarter before
     YEAR: vs the year before
     other: vs the one before
+  yes: 'Yes'

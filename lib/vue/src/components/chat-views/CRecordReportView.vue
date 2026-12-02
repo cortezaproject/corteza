@@ -15,6 +15,7 @@
       :fields="tableFields"
       size="small"
       embedded
+      :pt="VIEW_TABLE_PT"
     />
 
     <div v-else class="flex flex-col gap-4 px-4 py-3" data-test-id="chat-view-chart">
@@ -46,7 +47,7 @@ import CTypeChip from '../chip/CTypeChip.vue'
 import CSegmented from '../input/CSegmented.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
-import { viewColumn } from './chatViews'
+import { VIEW_TABLE_PT, viewColumn } from './chatViews'
 import CMetricTiles, { type MetricTile } from './CMetricTiles.vue'
 import {
   type Metric,

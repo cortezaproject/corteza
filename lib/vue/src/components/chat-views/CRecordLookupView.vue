@@ -2,13 +2,16 @@
   <!-- One record: a card of its fields -->
   <CChatViewPanel v-if="card" :title="cardTitle" data-test-id="chat-view-record">
     <template #kind>
-      <CTypeChip
-        resource="compose:record"
-        :label="page.view?.module.name || t('mcpApp.view.record')"
-      />
+      <CTypeChip resource="compose:record" :label="t('mcpApp.view.record')" />
     </template>
     <template v-if="cardStatus" #aside>
-      <CPill tone="info" data-test-id="chat-view-status">{{ cardStatus }}</CPill>
+      <CPill
+        :tone="cardStatusColors ? 'plain' : 'neutral'"
+        :style="cardStatusColors"
+        data-test-id="chat-view-status"
+      >
+        {{ cardStatus }}
+      </CPill>
     </template>
 
     <dl class="grid gap-x-4 gap-y-2 px-4 py-3 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
@@ -21,8 +24,12 @@
     </dl>
 
     <template #footer>
-      <span>
-        {{ t('mcpApp.view.fieldsShown', { shown: cardShown, total: fields.length }) }}
+      <span data-test-id="chat-view-source">
+        <template v-if="cardLeftOut">
+          {{ t('mcpApp.view.fieldsShown', { shown: cardShown, total: cardHeld }) }} ·
+        </template>
+        {{ t('mcpApp.view.fromModule', { module: page.view?.module.name || '' }) }}
+        <template v-if="page.view?.module.namespace">· {{ page.view.module.namespace }}</template>
       </span>
       <a
         v-if="linkOf(card)"
@@ -55,10 +62,11 @@
       embedded
       scrollable
       scroll-height="24rem"
+      :pt="VIEW_TABLE_PT"
       :row-class="(row: Row) => (linkOf(row) ? 'cursor-pointer' : '')"
       @row-click="openRow($event.data)"
     >
-      <template v-for="col in fields" :key="col.name" #[`body-${col.name}`]="{ data }">
+      <template v-for="col in columns" :key="col.name" #[`body-${col.name}`]="{ data }">
         <CRecordValue :field="col" :row="data" :refs="page.refs" />
       </template>
     </CResourceTable>
@@ -78,7 +86,10 @@
     </div>
 
     <template #footer>
-      <span>
+      <span data-test-id="chat-view-source">
+        <template v-if="columns.length < tableHeld">
+          {{ t('mcpApp.view.fieldsShown', { shown: columns.length, total: fields.length }) }} ·
+        </template>
         {{ t('mcpApp.view.fromRecords') }}
         <template v-if="page.view?.module.namespace">· {{ page.view.module.namespace }}</template>
       </span>
@@ -106,8 +117,17 @@ import CTypeChip from '../chip/CTypeChip.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
 import CRecordValue from './CRecordValue.vue'
-import { viewColumn } from './chatViews'
-import { type Page, type Row, columnsOf, optionText, statusField, titleField } from './recordLookup'
+import { VIEW_TABLE_PT, viewColumn } from './chatViews'
+import {
+  type Page,
+  type Row,
+  columnsOf,
+  optionColors,
+  optionText,
+  statusField,
+  tableColumnsOf,
+  titleField,
+} from './recordLookup'
 
 // What a compose_record_lookup returned: a table of the records, or a card
 // when it found exactly one. A link opens through `open`, which the caller
@@ -133,8 +153,16 @@ const { t } = useI18n()
 const cardFieldsMax = 6
 
 const fields = computed(() => columnsOf(props.page))
+
+// A table draws the name, status and asked-about fields first, up to a few.
+const columns = computed(() =>
+  tableColumnsOf(fields.value, props.page.rows, props.page.view?.named),
+)
+const tableHeld = computed(
+  () => fields.value.filter(f => props.page.rows.some(r => held(r, f.name))).length,
+)
 const tableFields = computed(() =>
-  fields.value.map(f => viewColumn(f.name, f.label || f.name, f.kind === 'Number' && !f.multi)),
+  columns.value.map(f => viewColumn(f.name, f.label || f.name, f.kind === 'Number' && !f.multi)),
 )
 
 // One record is a card, unless a further page can be loaded here.
@@ -150,24 +178,40 @@ const cardTitle = computed(() => {
   const v = f && card.value ? [card.value.values[f.name]].flat()[0] : ''
   return v || props.page.view?.module.name || ''
 })
-const cardStatus = computed(() => {
+const cardStatusValue = computed(() => {
   const f = cardStatusField.value
-  const v = f && card.value ? String([card.value.values[f.name]].flat()[0] ?? '') : ''
-  return f && v ? optionText(f, v) : ''
+  return f && card.value ? String([card.value.values[f.name]].flat()[0] ?? '') : ''
 })
+const cardStatus = computed(() =>
+  cardStatusField.value && cardStatusValue.value
+    ? optionText(cardStatusField.value, cardStatusValue.value)
+    : '',
+)
+const cardStatusColors = computed(() =>
+  cardStatusField.value && cardStatusValue.value
+    ? optionColors(cardStatusField.value, cardStatusValue.value)
+    : undefined,
+)
 const cardFields = computed(() => {
   const row = card.value
   if (!row) return []
   const skip = new Set([cardTitleField.value?.name, cardStatusField.value?.name])
-  return fields.value
-    .filter(f => !skip.has(f.name) && [row.values[f.name]].flat().filter(Boolean).length)
-    .slice(0, cardFieldsMax)
+  return fields.value.filter(f => !skip.has(f.name) && held(row, f.name)).slice(0, cardFieldsMax)
 })
 
-// The fields the card shows: its title's, its status's and the rest.
+// The fields the card shows (its title's, its status's and the rest) against
+// those holding a value; the footer counts them only when some were left out.
 const cardShown = computed(
   () => cardFields.value.length + (cardTitleField.value ? 1 : 0) + (cardStatus.value ? 1 : 0),
 )
+const cardHeld = computed(() =>
+  card.value ? fields.value.filter(f => held(card.value!, f.name)).length : 0,
+)
+const cardLeftOut = computed(() => cardShown.value < cardHeld.value)
+
+function held(row: Row, name: string) {
+  return [row.values[name]].flat().filter(Boolean).length > 0
+}
 
 const countText = computed(() => {
   const n = props.page.rows.length

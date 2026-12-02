@@ -52,10 +52,37 @@ describe('CChatViews', () => {
     expect(w.find('[data-test-id="chat-views-more"]').exists()).toBe(false)
   })
 
-  // TL;DR: the assistant's own figures say so.
-  it("marks the assistant's figures", () => {
+  // TL;DR: the assistant's own figures say so with a square kind chip in
+  // the header, titled or not, and one or two tiles keep a natural width.
+  it("marks the assistant's figures with a kind chip in the header", () => {
     const w = mount(CChatViews, { props: { views: [metricsView('a')] } })
-    expect(w.find('[data-test-id="chat-view-assistant"]').exists()).toBe(true)
+    const chip = w.find('header [data-test-id="chat-view-assistant"]')
+    expect(chip.exists()).toBe(true)
+    expect(chip.classes()).toContain('rounded-md')
+    expect(chip.find('.pi-sparkles').exists()).toBe(true)
+    expect(w.find('[data-test-id="metric-tile"]').classes()).toContain('max-w-64')
+  })
+
+  // TL;DR: the assistant's table reads true and false as words, under the
+  // headings of a resource list.
+  it("writes the assistant's yes and no in words, under list headings", () => {
+    const table = {
+      resource: VIEW_SHOW,
+      data: {
+        kind: 'table',
+        title: 'Deals at risk',
+        columns: [{ key: 'deal' }, { key: 'overdue' }],
+        rows: [
+          { deal: 'Helios', overdue: true },
+          { deal: 'Vitala', overdue: false },
+        ],
+      },
+      result: '{"shown":"table","items":2}',
+    }
+    const w = mount(CChatViews, { props: { views: [table] } })
+    const cells = w.findAll('tbody td').map(c => c.text())
+    expect(cells).toEqual(['Helios', 'mcpApp.view.yes', 'Vitala', 'mcpApp.view.no'])
+    expect(w.findAll('th').every(h => h.classes().includes('uppercase'))).toBe(true)
   })
 
   // TL;DR: one record is a card with its status; several are a table that
@@ -66,6 +93,12 @@ describe('CChatViews', () => {
     })
     expect(one.find('[data-test-id="chat-view-record"]').exists()).toBe(true)
     expect(one.find('[data-test-id="chat-view-status"]').text()).toBe('Negotiation')
+    expect(one.find('header .pi-table').exists()).toBe(true)
+    expect(one.find('header').text()).toContain('mcpApp.view.record')
+    // Every field it holds is shown, so the footer names only its module.
+    expect(one.find('[data-test-id="chat-view-source"]').text()).toBe(
+      'mcpApp.view.fromModule · Demo CRM',
+    )
 
     const many = mount(CChatViews, {
       props: { views: [lookupView([record('1', 'Fleet renewal'), record('2', 'Clinic rollout')])] },
@@ -88,6 +121,7 @@ describe('CChatViews', () => {
 
     const heads = w.findAll('[data-test-id="chat-view-table"] th')
     expect(heads.every(h => h.classes().includes('whitespace-nowrap'))).toBe(true)
+    expect(heads.every(h => h.classes().includes('uppercase'))).toBe(true)
     const cells = w.findAll('[data-test-id="chat-view-table"] tbody tr')[0].findAll('td')
     expect(cells.map(c => c.classes().includes('text-end'))).toEqual([false, false, true])
   })
@@ -253,6 +287,44 @@ describe('CChatViews', () => {
     expect(v.yAxis.type).toBe('category')
     expect(v.yAxis.axisLabel).toMatchObject({ interval: 0, overflow: 'break' })
     expect(v.xAxis.type).toBe('value')
+  })
+
+  // TL;DR: a lookup over a wide module draws six columns, the ones its
+  // filter and sort used among them, and says how many fields it left out.
+  it('draws a wide module as six columns, the asked-about ones first', () => {
+    const wide = Array.from({ length: 10 }, (_, i) => ({
+      name: `f${i}`,
+      label: `F${i}`,
+      kind: 'String',
+    }))
+    const rec = (id: string) => ({
+      recordID: id,
+      values: wide.map(f => ({ name: f.name, value: `${f.name}-${id}` })),
+    })
+    const view = lookupView([rec('1'), rec('2')], { fields: wide, named: ['f8', 'f9'] })
+    const w = mount(CChatViews, { props: { views: [view] } })
+    const heads = w.findAll('[data-test-id="chat-view-table"] th').map(h => h.text())
+    expect(heads).toEqual(['F0', 'F8', 'F9', 'F1', 'F2', 'F3'])
+    expect(w.find('[data-test-id="chat-view-source"]').text()).toContain('mcpApp.view.fieldsShown')
+  })
+
+  // TL;DR: a card's status takes its option's own colours.
+  it("draws a card's status in its option's colours", () => {
+    const view = lookupView([record('1', 'Fleet renewal')], {
+      fields: [
+        fields[0],
+        {
+          ...fields[1],
+          options: [
+            { value: 'neg', text: 'Negotiation', style: { backgroundColor: 'rgb(220, 252, 231)' } },
+          ],
+        },
+      ],
+    })
+    const w = mount(CChatViews, { props: { views: [view] } })
+    expect(w.find('[data-test-id="chat-view-status"]').attributes('style')).toContain(
+      'background: rgb(220, 252, 231)',
+    )
   })
 
   it('draws nothing for a lookup that found nothing', () => {

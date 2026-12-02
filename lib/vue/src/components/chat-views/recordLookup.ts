@@ -18,6 +18,8 @@ export type RecordView = {
   // lookup, so that list is not what was found.
   list?: string
   filtered?: boolean
+  // The fields the lookup's filter and sort use.
+  named?: string[]
 }
 
 type RawValue = { name: string; value: string }
@@ -132,18 +134,70 @@ export function titleField(fields: ViewField[], row: Row): ViewField | undefined
   return fields.find(f => f.kind === 'String' && !f.multi && [row.values[f.name]].flat()[0])
 }
 
-// The field a record's status is read from: its first single Select field
-// holding a value.
+// A field a record's status is read from: a single Select named or labelled
+// as a status, state or stage.
+const statusName = /(^|[^a-z])(status|state|stage)([^a-z]|$)/i
+
+export function isStatusField(f: ViewField) {
+  return (
+    f.kind === 'Select' && !f.multi && (statusName.test(f.name) || statusName.test(f.label || ''))
+  )
+}
+
+// The field a record's status is read from: its first status-like field
+// holding a value. A record without one has no status.
 export function statusField(fields: ViewField[], row: Row): ViewField | undefined {
-  return fields.find(f => f.kind === 'Select' && !f.multi && [row.values[f.name]].flat()[0])
+  return fields.find(f => isStatusField(f) && hasValue(row, f))
+}
+
+function hasValue(row: Row, f: ViewField) {
+  return [row.values[f.name]].flat().filter(Boolean).length > 0
+}
+
+// The most columns a record table draws.
+export const tableColumnsMax = 6
+
+// The columns a table of rows draws: the field the records are named by,
+// their status, the fields the lookup's filter and sort use, then the
+// fields holding a value in any row in the module's order, at most
+// tableColumnsMax, in that order.
+export function tableColumnsOf(fields: ViewField[], rows: Row[], named: string[] = []) {
+  const held = fields.filter(f => rows.some(r => hasValue(r, f)))
+  const pick = [
+    rows.map(r => titleField(fields, r)).find(Boolean),
+    held.find(isStatusField),
+    ...named.map(n => held.find(f => f.name === n)),
+    ...held,
+  ]
+  const out: ViewField[] = []
+  for (const f of pick) {
+    if (f && !out.includes(f)) out.push(f)
+  }
+  return out.slice(0, tableColumnsMax)
+}
+
+type SelectOption = {
+  value?: string
+  text?: string
+  style?: { backgroundColor?: string; textColor?: string }
+}
+
+function optionOf(field: ViewField, value: string): SelectOption | undefined {
+  const opts = Array.isArray(field.options) ? field.options : []
+  return (opts as (SelectOption | string)[]).find(
+    (o): o is SelectOption => typeof o !== 'string' && o.value === value,
+  )
 }
 
 // A Select value as its option's text.
 export function optionText(field: ViewField, value: string): string {
-  const opts = Array.isArray(field.options) ? field.options : []
-  for (const o of opts as ({ value?: string; text?: string } | string)[]) {
-    if (typeof o === 'string') continue
-    if (o.value === value) return o.text || value
-  }
-  return value
+  return optionOf(field, value)?.text || value
+}
+
+// The colours a Select value's option sets, or none.
+export function optionColors(field: ViewField, value: string) {
+  const { backgroundColor = '', textColor = '' } = optionOf(field, value)?.style ?? {}
+  return backgroundColor || textColor
+    ? { background: backgroundColor, color: textColor }
+    : undefined
 }

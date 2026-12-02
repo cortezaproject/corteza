@@ -1,5 +1,12 @@
 <template>
   <CChatViewPanel :title="spec.title || ''" data-test-id="chat-view-show">
+    <template #kind>
+      <CTypeChip
+        resource="system:agent"
+        :label="t('mcpApp.view.assistantFigures')"
+        data-test-id="chat-view-assistant"
+      />
+    </template>
     <CMetricTiles v-if="spec.kind === 'metrics'" :tiles="tiles" />
 
     <CResourceTable
@@ -10,6 +17,7 @@
       embedded
       scrollable
       scroll-height="24rem"
+      :pt="VIEW_TABLE_PT"
     />
 
     <div v-else class="px-4 py-3" :style="{ height: chartHeight }" data-test-id="chat-view-chart">
@@ -17,9 +25,6 @@
     </div>
 
     <template #footer>
-      <CPill tone="violet" data-test-id="chat-view-assistant">
-        {{ t('mcpApp.view.assistantFigures') }}
-      </CPill>
       <span>{{ t('mcpApp.view.assistantFiguresNote') }}</span>
     </template>
   </CChatViewPanel>
@@ -30,12 +35,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIsDark } from '../../composables/useTheme'
 import CChart from '../chart/CChart.vue'
-import CPill from '../chip/CPill.vue'
+import CTypeChip from '../chip/CTypeChip.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
 import CMetricTiles, { type MetricTile } from './CMetricTiles.vue'
 import { categoryForm, palette } from './recordReport'
-import { viewColumn } from './chatViews'
+import { VIEW_TABLE_PT, viewColumn } from './chatViews'
 import { type ShowSpec, cellText, isNumberColumn } from './viewShow'
 
 // A table, chart or metrics the assistant drew from figures it supplied,
@@ -57,6 +62,9 @@ const tiles = computed<MetricTile[]>(() =>
   })),
 )
 
+// A true or false cell reads in the interface language.
+const yesNo = computed(() => ({ yes: t('mcpApp.view.yes'), no: t('mcpApp.view.no') }))
+
 const tableFields = computed(() =>
   (props.spec.columns ?? []).map(c =>
     viewColumn(c.key, c.label || c.key, isNumberColumn(props.spec.rows ?? [], c.key)),
@@ -66,7 +74,7 @@ const tableRows = computed(() =>
   (props.spec.rows ?? []).map((r, i) => ({
     _dataKey: String(i),
     ...Object.fromEntries(
-      (props.spec.columns ?? []).map(c => [c.key, cellText(r[c.key], locale.value)]),
+      (props.spec.columns ?? []).map(c => [c.key, cellText(r[c.key], locale.value, yesNo.value)]),
     ),
   })),
 )
