@@ -672,14 +672,52 @@ func (svc *configuredConnection) checkProbe(ctx context.Context, r connectionRun
 		expected = 200
 	}
 
-	statusCode, _, _, err := r.Run(ctx, "GET", probe.Path.Value, nil, nil)
-	if err != nil {
+	statusCode, _, body, err := r.Run(ctx, "GET", probe.Path.Value, nil, nil)
+	if err != nil && statusCode == 0 {
 		return types.ConfiguredConnectionCheckStatus{OK: false, Message: err.Error()}
 	}
 	if statusCode != expected {
-		return types.ConfiguredConnectionCheckStatus{OK: false, Message: fmt.Sprintf("probe returned HTTP %d, expected %d", statusCode, expected)}
+		msg := fmt.Sprintf("probe returned HTTP %d, expected %d", statusCode, expected)
+		said := providerMessage(body)
+		if said == "" && err != nil {
+			// The Google wrapper answers an error status with its body inside err.
+			if i := strings.Index(err.Error(), "{"); i >= 0 {
+				said = providerMessage([]byte(err.Error()[i:]))
+			}
+		}
+		if said != "" {
+			msg += ": " + said
+		}
+		return types.ConfiguredConnectionCheckStatus{OK: false, Message: msg}
 	}
 	return types.ConfiguredConnectionCheckStatus{OK: true}
+}
+
+// providerMessage is the reason an error response gives, read from the shapes
+// providers answer with: {"error": {"message": …}}, {"error_description": …},
+// {"error": …} or {"message": …}. Empty when the body carries none.
+func providerMessage(body []byte) string {
+	var r struct {
+		Error            json.RawMessage `json:"error"`
+		ErrorDescription string          `json:"error_description"`
+		Message          string          `json:"message"`
+	}
+	if json.Unmarshal(body, &r) != nil {
+		return ""
+	}
+	var nested struct {
+		Message string `json:"message"`
+	}
+	var flat string
+	switch {
+	case json.Unmarshal(r.Error, &nested) == nil && nested.Message != "":
+		return nested.Message
+	case r.ErrorDescription != "":
+		return r.ErrorDescription
+	case json.Unmarshal(r.Error, &flat) == nil && flat != "":
+		return flat
+	}
+	return r.Message
 }
 
 func loadConfiguredConnection(ctx context.Context, s store.ConfiguredConnections, ID uint64) (res *types.ConfiguredConnection, err error) {

@@ -35,6 +35,28 @@ func TestCatalogSetupReachesTheConnector(t *testing.T) {
 	require.Nil(t, catalogSetup(&appstore.Setup{}), "an empty setup is no setup")
 }
 
+// TL;DR: the app store's check probe lands on the connector, and one installed
+// before it existed is flagged for an update and takes it on resync.
+func TestCatalogProbeReachesTheConnector(t *testing.T) {
+	entry := &appstore.Connection{
+		ID: "planetcrust:tasks", Handle: "tasks",
+		Service: map[string]any{
+			"baseURL": map[string]any{"value": "https://tasks.googleapis.com/tasks/v1"},
+			"probe":   map[string]any{"path": map[string]any{"value": "/users/@me/lists?maxResults=1"}},
+		},
+	}
+
+	fresh := catalogConnectionToLocal(entry)
+	require.NotNil(t, fresh.Service.Probe)
+	require.Equal(t, "/users/@me/lists?maxResults=1", fresh.Service.Probe.Path.Value)
+
+	installed := &types.Connection{Handle: "tasks"}
+	require.True(t, catalogDiffers(installed, fresh), "a probe the connector lacks is an update")
+	require.True(t, applyCatalogRefresh(installed, fresh))
+	require.Equal(t, fresh.Service.Probe, installed.Service.Probe)
+	require.False(t, catalogDiffers(installed, fresh))
+}
+
 // TL;DR: a connector read by its ID counts its connections, as one in a
 // search does.
 func TestConnectionFindByIDCountsItsConnections(t *testing.T) {

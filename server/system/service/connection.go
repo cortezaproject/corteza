@@ -701,8 +701,8 @@ func (svc *connection) Import(ctx context.Context, catalogID string) (res *types
 }
 
 // applyCatalogRefresh overlays the catalog-owned definition onto conn and returns
-// whether anything changed. Operations, resources and auth options carry no user
-// data (credentials and config live on the ConfiguredConnection), so they are
+// whether anything changed. Operations, resources, auth options and the check
+// probe carry no user data (credentials and config live on the ConfiguredConnection), so they are
 // re-synced wholesale to pick up connector fixes. Auth params are healed
 // surgically: a stored empty value is restored, a user-set value never overwritten.
 func applyCatalogRefresh(conn, fresh *types.Connection) bool {
@@ -717,6 +717,10 @@ func applyCatalogRefresh(conn, fresh *types.Connection) bool {
 	}
 	if jsonDiffers(conn.Service.AuthOptions, fresh.Service.AuthOptions) {
 		conn.Service.AuthOptions = fresh.Service.AuthOptions
+		changed = true
+	}
+	if jsonDiffers(conn.Service.Probe, fresh.Service.Probe) {
+		conn.Service.Probe = fresh.Service.Probe
 		changed = true
 	}
 	if jsonDiffers(conn.Meta.Setup, fresh.Meta.Setup) {
@@ -735,6 +739,7 @@ func catalogDiffers(conn, fresh *types.Connection) bool {
 	return jsonDiffers(conn.Operations, fresh.Operations) ||
 		jsonDiffers(conn.Resources, fresh.Resources) ||
 		jsonDiffers(conn.Service.AuthOptions, fresh.Service.AuthOptions) ||
+		jsonDiffers(conn.Service.Probe, fresh.Service.Probe) ||
 		jsonDiffers(conn.Meta.Setup, fresh.Meta.Setup)
 }
 
