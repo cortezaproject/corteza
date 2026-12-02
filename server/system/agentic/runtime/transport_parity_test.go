@@ -114,6 +114,36 @@ func TestRun_ToolErrorCarriesCodeAndNext(t *testing.T) {
 	}, got.Error)
 }
 
+// argumentMCP describes every failure as a wrong argument, with the move an
+// MCP client is given.
+type argumentMCP struct{ checkingMCP }
+
+func (m *argumentMCP) DescribeError(err error, tool string) (string, string) {
+	return "invalid_argument", "call human_tool_load with " + tool + " for the parameter documentation, then retry"
+}
+
+// A wrong argument sends the agent to the tool's own documentation, which it
+// already holds, not to human_tool_load, which it does not have.
+func TestRun_ArgumentErrorPointsAtTheToolsOwnDocs(t *testing.T) {
+	mcp := &argumentMCP{checkingMCP{mockMCP{tools: []Tool{lookupTool()}, execErr: errors.New("sort must be a field name")}}}
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "compose_record_lookup", Args: map[string]any{"namespace": "crm", "module": "leads", "sort": "?"}}}},
+		{Text: "done"},
+	}}
+	rt := newRuntime(&mockRegistry{agent: lookupAgent()}, llm, mcp)
+	rt.nsModResolver = fixedResolver{}
+
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "leads"})
+	require.NoError(t, err)
+
+	data := lastToolResult(t, llm.captured[1])
+	var got struct{ Error map[string]string }
+	require.NoError(t, json.Unmarshal([]byte(data), &got), data)
+	assert.Equal(t, "invalid_argument", got.Error["code"])
+	assert.NotContains(t, got.Error["next"], "human_tool_load")
+	assert.Contains(t, got.Error["next"], "compose_record_lookup's parameters in its description")
+}
+
 // missingResolver finds no namespace or module.
 type missingResolver struct{ fixedResolver }
 

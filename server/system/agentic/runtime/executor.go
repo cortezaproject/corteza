@@ -16,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/logger"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/system/agentic/guard"
 	"github.com/crusttech/human/server/system/agentic/observability"
 	"github.com/crusttech/human/server/system/agentic/policy"
@@ -1681,13 +1682,18 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 
 // errorData is what the model reads for a failed call: the same
 // {"error":{code,message,next}} an MCP client gets, where the registry can
-// name the code.
+// name the code. For a wrong argument the move is the runtime's own: an MCP
+// client is sent to human_tool_load, which an agent here does not have, while
+// the tool it called is already in its request in full.
 func (r *runtime) errorData(err error, tool string) string {
 	d, ok := r.mcp.(ErrorDescriber)
 	if !ok {
 		return "Error: " + err.Error()
 	}
 	code, next := d.DescribeError(err, tool)
+	if code == toolkit.CodeInvalidArgument || code == toolkit.CodeUnknownArgument {
+		next = "read " + tool + "'s parameters in its description and input schema, which you already have, then retry with the arguments corrected"
+	}
 	body, _ := json.Marshal(map[string]any{"error": map[string]string{"code": code, "message": err.Error(), "next": next}})
 	return string(body)
 }
