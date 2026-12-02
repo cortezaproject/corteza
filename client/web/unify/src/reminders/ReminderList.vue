@@ -72,9 +72,8 @@
           icon="pi pi-ellipsis-v"
           severity="secondary"
           variant="text"
-          rounded
           size="small"
-          class="!absolute end-1 top-1 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+          class="!w-8 !h-8 !absolute end-1 top-1 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
           :aria-label="$t('reminder.actions')"
           data-test-id="reminder-menu"
           @click="openMenu($event, reminder)"

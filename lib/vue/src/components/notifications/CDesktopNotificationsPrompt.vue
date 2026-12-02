@@ -21,12 +21,12 @@
     </div>
 
     <Button
+      class="!w-8 !h-8"
       v-tooltip.bottom="$t('notifications.desktopDismiss')"
       :aria-label="$t('notifications.desktopDismiss')"
       icon="pi pi-times"
       severity="secondary"
       variant="text"
-      rounded
       size="small"
       data-testid="desktop-notifications-dismiss"
       @click="dismiss()"

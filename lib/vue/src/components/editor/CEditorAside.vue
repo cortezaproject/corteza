@@ -21,10 +21,10 @@
           {{ label }}
         </span>
         <Button
+          class="!w-8 !h-8"
           icon="pi pi-times"
           severity="secondary"
           variant="text"
-          rounded
           size="small"
           :aria-label="$t('general.label.close')"
           data-editor-aside-close

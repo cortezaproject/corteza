@@ -17,10 +17,10 @@
         <ReminderManager class="min-h-0 flex-1">
           <template #actions>
             <Button
+              class="!w-8 !h-8"
               icon="pi pi-times"
               severity="secondary"
               variant="text"
-              rounded
               size="small"
               :aria-label="$t('general.label.close')"
               data-test-id="reminder-close"

@@ -86,7 +86,6 @@
         icon="pi pi-download"
         severity="secondary"
         variant="text"
-        rounded
         size="small"
         class="!h-8 !w-8 shrink-0"
         :aria-label="t('messaging.files.download', { name: f.name })"

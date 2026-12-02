@@ -17,10 +17,10 @@
         <CNotificationsPanel>
           <template #actions>
             <Button
+              class="!w-8 !h-8"
               icon="pi pi-times"
               severity="secondary"
               variant="text"
-              rounded
               size="small"
               @click="isVisible = false"
             />

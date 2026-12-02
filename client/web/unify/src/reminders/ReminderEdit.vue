@@ -2,10 +2,10 @@
   <div class="flex h-full min-h-0 flex-col">
     <div class="flex shrink-0 items-center gap-2 border-b border-surface px-2 py-2">
       <Button
+        class="!w-8 !h-8"
         icon="pi pi-chevron-left"
         severity="secondary"
         variant="text"
-        rounded
         size="small"
         :aria-label="$t('general.label.back')"
         v-tooltip.bottom="$t('general.label.back')"

@@ -39,7 +39,6 @@
           icon="pi pi-bars"
           severity="secondary"
           variant="text"
-          rounded
           size="small"
           class="!w-8 !h-8 shrink-0"
           :aria-label="translations.list.show"

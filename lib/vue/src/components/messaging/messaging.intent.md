@@ -140,7 +140,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   modified click, or a path the router does not host, is the browser's. A
   link to another site opens in a new tab. `headerTo` draws the
   header elsewhere (the topbar's title). ⓘ follows the conversation's name
-  in the header, one round icon button named Room details or Conversation
+  in the header, one small square icon button named Room details or Conversation
   details, pressed and tinted like an open drawer's topbar button while the
   details show; pressing it again closes them. The host's `#actions` keep to
   the header's end. A muted conversation carries a crossed bell

@@ -24,10 +24,10 @@
           />
           <span class="font-semibold text-base text-color flex-1">{{ labels.title }}</span>
           <Button
+            class="!w-8 !h-8"
             icon="pi pi-times"
             severity="secondary"
             variant="text"
-            rounded
             size="small"
             @click="close"
           />

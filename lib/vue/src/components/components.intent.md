@@ -6,7 +6,8 @@ owner: fe
 depends-on: []
 touched-by:
   - client/web/unify
-tests: []
+tests:
+  - lib/vue/src/components/drawer-buttons.test.ts
 ---
 
 # components/ root
@@ -66,6 +67,10 @@ governs only `index.ts` and the loose root components.
   failing on any Vue warning.
 - `ui-ratchet.test.ts` — the UI ratchet (`test/ratchet.ts`, `test/uiRules.ts`)
   over lib/vue; today's offences are in `ui-ratchet.allow.json`.
+- `drawer-buttons.test.ts` — the shell's right drawers (messaging, agent,
+  notifications, the app list, the editor aside) draw no `rounded` Button,
+  save the topbar triggers and the composer named in it; the reminders drawer
+  has its own in the webapp.
 
 ## When changing this
 

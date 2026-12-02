@@ -132,7 +132,6 @@
                 icon="pi pi-ellipsis-h"
                 severity="secondary"
                 variant="text"
-                rounded
                 size="small"
                 class="!w-6 !h-6"
                 :aria-label="runLabels.moreActions"

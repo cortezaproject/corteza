@@ -16,9 +16,9 @@
           {{ $t('reminder.listLabel') }}
         </span>
         <Button
+          class="!w-8 !h-8"
           icon="pi pi-plus"
           variant="text"
-          rounded
           size="small"
           :aria-label="$t('reminder.new')"
           v-tooltip.bottom="$t('reminder.new')"

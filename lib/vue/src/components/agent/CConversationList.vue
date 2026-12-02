@@ -17,9 +17,8 @@
         :icon="collapseIcon"
         severity="secondary"
         variant="text"
-        rounded
         size="small"
-        class="shrink-0"
+        class="!w-8 !h-8 shrink-0"
         :aria-label="labels.close"
         v-tooltip.bottom="{ value: labels.close, showDelay: 500 }"
         data-testid="agent-list-collapse"
@@ -87,7 +86,6 @@
               icon="pi pi-ellipsis-h"
               severity="secondary"
               variant="text"
-              rounded
               size="small"
               class="!absolute !inset-0 !w-6 !h-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
               :class="{ '!opacity-100': menuItem?.key === item.key }"

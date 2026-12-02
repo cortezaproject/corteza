@@ -35,7 +35,6 @@
           icon="pi pi-bars"
           severity="secondary"
           variant="text"
-          rounded
           size="small"
           class="!w-8 !h-8 shrink-0"
           :aria-label="t('messaging.list.show')"
@@ -74,9 +73,8 @@
           icon="pi pi-info-circle"
           severity="secondary"
           variant="text"
-          rounded
           size="small"
-          :class="['!w-8 !h-8 shrink-0', detailsOpen && detailsTint]"
+          :class="['!w-[1.6rem] !h-[1.6rem] -ms-1 shrink-0', detailsOpen && detailsTint]"
           :aria-label="detailsLabel"
           :aria-pressed="detailsOpen"
           v-tooltip.bottom="{ value: detailsLabel, showDelay: 500 }"
@@ -89,9 +87,8 @@
           icon="pi pi-bell-slash"
           severity="secondary"
           variant="text"
-          rounded
           size="small"
-          class="!w-8 !h-8 shrink-0"
+          class="!w-[1.6rem] !h-[1.6rem] -ms-1 shrink-0"
           :aria-label="t('messaging.details.notifications.mutedMarker')"
           v-tooltip.bottom="{
             value: t('messaging.details.notifications.mutedMarker'),

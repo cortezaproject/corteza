@@ -14,7 +14,6 @@
         icon="pi pi-arrow-left"
         severity="secondary"
         variant="text"
-        rounded
         size="small"
         class="!h-8 !w-8 shrink-0"
         :aria-label="page === 'summary' ? t('messaging.details.backToConversation') : backLabel"
@@ -52,7 +51,6 @@
         icon="pi pi-times"
         severity="secondary"
         variant="text"
-        rounded
         size="small"
         class="!h-8 !w-8 shrink-0"
         :aria-label="t('messaging.details.close')"
@@ -210,9 +208,8 @@
               icon="pi pi-ellipsis-h"
               severity="secondary"
               variant="text"
-              rounded
               size="small"
-              class="shrink-0"
+              class="!w-8 !h-8 shrink-0"
               :aria-label="t('messaging.details.memberActions')"
               aria-haspopup="true"
               :disabled="busy"

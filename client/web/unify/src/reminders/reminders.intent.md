@@ -14,6 +14,7 @@ tests:
   - client/web/unify/src/reminders/ReminderManager.test.js
   - client/web/unify/src/reminders/ReminderEdit.test.js
   - client/web/unify/src/reminders/reminderTime.test.js
+  - client/web/unify/src/reminders/drawer-buttons.test.js
   - client/web/unify/e2e/sections/shell/reminders.spec.ts
 ---
 

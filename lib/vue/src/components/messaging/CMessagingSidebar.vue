@@ -29,7 +29,6 @@
               icon="pi pi-external-link"
               severity="secondary"
               variant="text"
-              rounded
               size="small"
               class="!w-8 !h-8 shrink-0"
               :aria-label="t('messaging.drawer.openPage')"
@@ -38,10 +37,10 @@
               @click="openPage"
             />
             <Button
+              class="!w-8 !h-8"
               icon="pi pi-times"
               severity="secondary"
               variant="text"
-              rounded
               size="small"
               :aria-label="t('general.label.close')"
               data-testid="messaging-sidebar-close"

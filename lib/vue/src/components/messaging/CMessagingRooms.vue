@@ -17,9 +17,8 @@
         :icon="collapseIcon"
         severity="secondary"
         variant="text"
-        rounded
         size="small"
-        class="shrink-0"
+        class="!w-8 !h-8 shrink-0"
         :aria-label="t('messaging.list.hide')"
         v-tooltip.bottom="{ value: t('messaging.list.hide'), showDelay: 500 }"
         data-testid="messaging-list-collapse"
