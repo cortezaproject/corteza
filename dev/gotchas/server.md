@@ -179,7 +179,7 @@ Outside compose, `getScopeNodes` is a stub, so a scoped decode reads every row, 
 
 ### A role taken away stops working on tokens already issued
 
-An access token carries the person's direct roles in its `roles` claim. `setMember` records each removal (`auth.RevokeRole`) and `IdentityFromToken` drops a role removed after the token's `iat`, so the next request runs without it; adding the person back restores it. The record lives in the server's memory for 48 hours, longer than any token: a restart forgets it, and so does a second server instance. Roles through a user group are never in the token; the org tree answers them on every check. A membership written straight to the store (`store.DeleteRoleMember`) skips the record.
+An access token carries the person's direct roles in its `roles` claim. `setMember` writes each removal into the `data` of every `auth_oa2tokens` row the person holds (`rbacRevokedRoles`, beside the OAuth library's own keys), the per-request token lookup reads it back, and `IdentityFromToken` leaves those roles out; adding the person back takes it off again. Roles through a user group are never in the token; the org tree answers them on every check. A membership written straight to the store (`store.DeleteRoleMember`) skips the record.
 
 ### A project role is given only by who holds it, unless they own the project
 
