@@ -16,7 +16,7 @@
         :class="{ 'border-t border-surface px-4 py-3': paneToolbar }"
         data-test-id="gates-toolbar"
       >
-        <CompanionLauncher :flow="FLOW" :project="project" :editable="editable" />
+        <CompanionLauncher :flow="FLOW" :project="project" :editable="editable && mayEdit" />
         <StatusPill
           v-if="gateView"
           class="ms-auto"
@@ -196,6 +196,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useGates } from '../../composables/useGates'
 import { useRoleText } from '../../composables/useRoleText'
 import {
@@ -260,6 +261,9 @@ const {
   () => props.project,
   () => props.editable,
 )
+
+// The Companion changes the gate set, so it takes the right to edit Approval Gates.
+const mayEdit = useAreaCapability(() => props.project, 'setup.gates', 'edit')
 
 const load = async () => {
   loading.value = true

@@ -42,18 +42,16 @@ export const whyText = (why, depth) => {
 // Review values that state nothing read greyed out.
 export const isEmptyValue = (value, empties) => !value || (empties || []).includes(value)
 
-// The Setup sections either side of a flow's own that also carry a flow, in
-// Setup order and wrapping; null while fewer than two Setup sections do.
-export const setupNeighbours = (flowKey, flows, setupSections) => {
+// The Setup sections before and after a flow's own that also carry a flow
+// the person can apply (`applicable`), in Setup order: null at either end,
+// and null altogether while there is neither.
+export const setupNeighbours = (flowKey, flows, setupSections, applicable = () => true) => {
   const order = (setupSections || [])
     .map(section => Object.values(flows).find(f => f.stage === 'setup' && f.section === section))
-    .filter(Boolean)
+    .filter(f => f && (f.key === flowKey || applicable(f)))
   const i = order.findIndex(f => f.key === flowKey)
   if (i < 0 || order.length < 2) return null
-  return {
-    prev: order[(i - 1 + order.length) % order.length],
-    next: order[(i + 1) % order.length],
-  }
+  return { prev: order[i - 1] || null, next: order[i + 1] || null }
 }
 
 // A refusal's message as a person can read it: the server's own message

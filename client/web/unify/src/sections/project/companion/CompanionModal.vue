@@ -29,6 +29,7 @@
 
         <div v-if="neighbours" class="flex items-center gap-2" data-test-id="companion-neighbours">
           <Button
+            v-if="neighbours.prev"
             v-tooltip.bottom="sectionName(neighbours.prev)"
             :aria-label="sectionName(neighbours.prev)"
             icon="pi pi-chevron-left"
@@ -38,19 +39,21 @@
             data-test-id="companion-prev-section"
             @click="goNeighbour(neighbours.prev)"
           />
-          <span class="max-w-48 text-caption">
-            {{ sectionName(neighbours.next) }}
-          </span>
-          <Button
-            v-tooltip.bottom="sectionName(neighbours.next)"
-            :aria-label="sectionName(neighbours.next)"
-            icon="pi pi-chevron-right"
-            size="small"
-            severity="secondary"
-            variant="outlined"
-            data-test-id="companion-next-section"
-            @click="goNeighbour(neighbours.next)"
-          />
+          <template v-if="neighbours.next">
+            <span class="max-w-48 text-caption">
+              {{ sectionName(neighbours.next) }}
+            </span>
+            <Button
+              v-tooltip.bottom="sectionName(neighbours.next)"
+              :aria-label="sectionName(neighbours.next)"
+              icon="pi pi-chevron-right"
+              size="small"
+              severity="secondary"
+              variant="outlined"
+              data-test-id="companion-next-section"
+              @click="goNeighbour(neighbours.next)"
+            />
+          </template>
         </div>
 
         <CSegmented
@@ -261,6 +264,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { components, hue } from '@planetcrust/human-vue'
 import { useRoleText } from '../composables/useRoleText'
+import { userCan } from '../config/projectRoles'
 import { useConsoleStore } from '../stores/console'
 import { useCompanionStore } from '../stores/companion'
 import { neighboursOf } from './flows'
@@ -385,7 +389,24 @@ const stageLabel = computed(() =>
   flow.value?.labelKey ? t(flow.value.labelKey) : flow.value?.label || sectionLabel.value,
 )
 
-const neighbours = computed(() => (flow.value ? neighboursOf(flow.value.key) : null))
+// A Setup flow the person can apply: one its section's edit right offers.
+// Members asks the project's right to manage members, which its flow
+// checks itself.
+const applicable = f =>
+  !!f.available?.({
+    project: props.project,
+    editable:
+      f.section === 'members' ||
+      userCan(
+        consoleStore.rolesFor(props.project),
+        consoleStore.currentUserID,
+        `setup.${f.section}`,
+        'edit',
+        props.project,
+      ),
+  })
+
+const neighbours = computed(() => (flow.value ? neighboursOf(flow.value.key, applicable) : null))
 
 // What a flow's seed, apply and afterApply are given. `openPanel` opens a
 // panel of the section on show, `showPage` a page in the Page builder.

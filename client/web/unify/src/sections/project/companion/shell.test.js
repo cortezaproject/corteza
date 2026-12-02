@@ -102,8 +102,29 @@ describe('companion shell', () => {
       b: { key: 'b', stage: 'setup', section: 'auth' },
       c: { key: 'c', stage: 'build', section: 'gates' },
     }
-    expect(setupNeighbours('a', flows, sections)).toEqual({ prev: flows.b, next: flows.b })
+    expect(setupNeighbours('a', flows, sections)).toEqual({ prev: null, next: flows.b })
+    expect(setupNeighbours('b', flows, sections)).toEqual({ prev: flows.a, next: null })
     expect(setupNeighbours('c', flows, sections)).toBeNull()
+  })
+
+  it('skips Setup neighbours the person cannot apply', () => {
+    const sections = ['members', 'gates', 'aiProviders', 'auth']
+    const flows = {
+      a: { key: 'a', stage: 'setup', section: 'members' },
+      g: { key: 'g', stage: 'setup', section: 'gates' },
+      p: { key: 'p', stage: 'setup', section: 'aiProviders' },
+      u: { key: 'u', stage: 'setup', section: 'auth' },
+    }
+    const applicable = f => f.key !== 'g'
+    expect(setupNeighbours('p', flows, sections, applicable)).toEqual({
+      prev: flows.a,
+      next: flows.u,
+    })
+    expect(setupNeighbours('p', flows, sections, f => f.key === 'p')).toBeNull()
+    expect(setupNeighbours('g', flows, sections, applicable)).toEqual({
+      prev: flows.a,
+      next: flows.p,
+    })
   })
 
   it('stops at the first failing apply step and says what went through', async () => {

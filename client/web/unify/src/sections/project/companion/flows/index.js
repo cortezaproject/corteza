@@ -46,5 +46,7 @@ export const flowForSection = (stage, section) =>
 
 const SETUP_SECTIONS = STAGES.find(s => s.key === 'setup').sections.map(s => s.key)
 
-// The Setup flows either side of this one; null while there are none.
-export const neighboursOf = key => setupNeighbours(key, FLOWS, SETUP_SECTIONS)
+// The Setup flows before and after this one that `applicable` lets the
+// person apply; null while there are none.
+export const neighboursOf = (key, applicable) =>
+  setupNeighbours(key, FLOWS, SETUP_SECTIONS, applicable)
