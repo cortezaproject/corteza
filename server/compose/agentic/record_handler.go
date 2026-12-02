@@ -227,20 +227,21 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 			return nil, toolkit.Errf("record lookup", err)
 		}
 		extra := map[string]any{}
-		for k, v := range recordLinks(ctx, rec) {
-			extra[k] = v
-		}
 		mod, err := cmpService.DefaultModule.FindByID(ctx, nsID, modID)
 		if err != nil {
 			mod = nil
 		} else if refs := refLabels(ctx, mod, cmpTypes.RecordSet{rec}); refs != nil {
 			extra["refs"] = refs
 		}
+		ns, links := lookupLinks(ctx, mod)
+		if url := links.url(rec.ID); url != "" {
+			extra["url"] = url
+		}
 		if err = addExpansion(ctx, args, nsID, modID, cmpTypes.RecordSet{rec}, extra); err != nil {
 			return nil, err
 		}
 		res, err := toolkit.JSONResultWithAny(rec, extra)
-		return withRecordView(ctx, res, mod, cmpTypes.RecordSet{rec}, false), err
+		return withRecordView(res, mod, ns, links, cmpTypes.RecordSet{rec}, false), err
 	}
 
 	// A caller holding several IDs — the group keys of a report, say — asks for
@@ -304,12 +305,16 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	if refs := refLabels(ctx, mod, set); refs != nil {
 		res["refs"] = refs
 	}
+	ns, links := lookupLinks(ctx, mod)
+	if urls := links.urls(set); urls != nil {
+		res["links"] = urls
+	}
 	if err = addExpansion(ctx, args, nsID, modID, set, res); err != nil {
 		return nil, err
 	}
 
 	result, err := toolkit.JSONResult(res)
-	return withRecordView(ctx, result, mod, set, query != ""), err
+	return withRecordView(result, mod, ns, links, set, query != ""), err
 }
 
 // addExpansion puts the values behind the requested reference paths into res
@@ -1058,12 +1063,16 @@ func (h *recordHandler) lookupByIDs(ctx context.Context, args map[string]any, ns
 	} else if refs := refLabels(ctx, mod, set); refs != nil {
 		res["refs"] = refs
 	}
+	ns, links := lookupLinks(ctx, mod)
+	if urls := links.urls(set); urls != nil {
+		res["links"] = urls
+	}
 	if err = addExpansion(ctx, args, nsID, modID, set, res); err != nil {
 		return nil, err
 	}
 
 	out, err := toolkit.JSONResult(res)
-	return withRecordView(ctx, out, mod, set, true), err
+	return withRecordView(out, mod, ns, links, set, true), err
 }
 
 // sortSpec is one "column DESC" ordering over report rows.

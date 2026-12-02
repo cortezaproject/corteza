@@ -29,7 +29,10 @@ func (h *recordHandler) register() {
 					"field, use compose_record_report when you hold it. "+
 					"A Record or User value is stored as the bare ID of what it points at. The response carries "+
 					"'refs', a dictionary of every such ID to the name a person would see — read the name from "+
-					"there rather than looking each reference up one by one.",
+					"there rather than looking each reference up one by one. "+
+					"Where each record opens is in 'links', record ID to URL ('url' for one fetched by "+
+					"'recordID'): link a record with that URL and never build one yourself. A record missing "+
+					"from 'links' has no screen the caller can open it on.",
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
 			mcp.WithString("module", mcp.Required(), mcp.Description("Module name, handle, or ID (as string to prevent precision loss)")),

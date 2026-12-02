@@ -94,24 +94,75 @@ func chartLinks(ctx context.Context, chart *cmpTypes.Chart) map[string]string {
 	return map[string]string{"url": weburl.ComposeChartEdit(nsURLPart(ctx, chart.NamespaceID), chart.ID)}
 }
 
-// recordLinks open the record on its module's record page, the screen the
-// people who use the application see. A module with no record page the caller
-// can read has only the module admin view.
+// recordLinks is where rec opens for the caller, under "url"; nil when the
+// caller can open it nowhere.
 func recordLinks(ctx context.Context, rec *cmpTypes.Record) map[string]string {
 	if rec == nil {
 		return nil
 	}
-	slug := nsURLPart(ctx, rec.NamespaceID)
-	return map[string]string{"url": recordURL(slug, rec.ModuleID, rec.ID, recordPageID(ctx, rec.NamespaceID, rec.ModuleID))}
+	ns, _ := cmpService.DefaultNamespace.FindByID(ctx, rec.NamespaceID)
+	if url := recordLinkerFor(ctx, ns, rec.ModuleID).url(rec.ID); url != "" {
+		return map[string]string{"url": url}
+	}
+	return nil
 }
 
-// recordURL is the record on its record page, or in the module admin view
-// when there is no such page.
-func recordURL(slug string, moduleID, recordID, pageID uint64) string {
-	if pageID != 0 {
-		return weburl.ComposeRecordOnPage(slug, pageID, recordID)
+// recordLinker is where a module's records open for the caller: on the
+// module's record page, the screen the people who use the application see,
+// when the caller can read one; in the module admin view when the caller can
+// manage the namespace, since the admin panel turns anyone else away; nowhere
+// otherwise.
+type recordLinker struct {
+	slug     string
+	moduleID uint64
+	pageID   uint64
+	manage   bool
+}
+
+// recordLinkerFor resolves the record page and the manage right once, for
+// every record of moduleID in ns.
+func recordLinkerFor(ctx context.Context, ns *cmpTypes.Namespace, moduleID uint64) recordLinker {
+	l := recordLinker{slug: urlPartOf(ns), moduleID: moduleID}
+	if ns == nil || l.slug == "" || moduleID == 0 {
+		return l
 	}
-	return weburl.ComposeRecord(slug, moduleID, recordID)
+	l.pageID = recordPageID(ctx, ns.ID, moduleID)
+	l.manage = cmpService.DefaultAccessControl != nil && cmpService.DefaultAccessControl.CanManageNamespace(ctx, ns)
+	return l
+}
+
+// url is where the record opens; "" when the caller can open it nowhere.
+func (l recordLinker) url(recordID uint64) string {
+	switch {
+	case l.pageID != 0:
+		return weburl.ComposeRecordOnPage(l.slug, l.pageID, recordID)
+	case l.manage:
+		return weburl.ComposeRecord(l.slug, l.moduleID, recordID)
+	}
+	return ""
+}
+
+// urls links each record of set it can, by record ID; nil when none.
+func (l recordLinker) urls(set cmpTypes.RecordSet) map[string]string {
+	var out map[string]string
+	for _, rec := range set {
+		if url := l.url(rec.ID); url != "" {
+			if out == nil {
+				out = make(map[string]string, len(set))
+			}
+			out[strconv.FormatUint(rec.ID, 10)] = url
+		}
+	}
+	return out
+}
+
+// list is the module's records in the admin view, for a caller who can
+// manage the namespace; "" otherwise.
+func (l recordLinker) list() string {
+	if !l.manage {
+		return ""
+	}
+	return weburl.ComposeModuleRecords(l.slug, l.moduleID)
 }
 
 // recordPageID is the module's record page as the caller may read it, 0 when

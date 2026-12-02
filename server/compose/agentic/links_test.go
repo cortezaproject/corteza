@@ -43,12 +43,36 @@ func TestLinksOfNothingAreNothing(t *testing.T) {
 }
 
 // A record opens where the application's own users see it: on the module's
-// record page. The module admin view is for a module that has none.
-func TestRecordURLPrefersTheRecordPage(t *testing.T) {
-	if got := recordURL("crm", 12, 34, 56); !strings.HasSuffix(got, "/compose/namespace/crm/pages/56/records/34") {
+// record page. The module admin view is only for a caller who can manage the
+// namespace, since the admin panel turns anyone else away; with neither there
+// is no link, and no list link either.
+func TestRecordLinkerPrefersTheRecordPageAndKeepsAdminToManagers(t *testing.T) {
+	page := recordLinker{slug: "crm", moduleID: 12, pageID: 56, manage: true}
+	if got := page.url(34); !strings.HasSuffix(got, "/compose/namespace/crm/pages/56/records/34") {
 		t.Errorf("url is %q, want the record page", got)
 	}
-	if got := recordURL("crm", 12, 34, 0); !strings.HasSuffix(got, "/compose/namespace/crm/admin/modules/12/records/34") {
+
+	admin := recordLinker{slug: "crm", moduleID: 12, manage: true}
+	if got := admin.url(34); !strings.HasSuffix(got, "/compose/namespace/crm/admin/modules/12/records/34") {
 		t.Errorf("url is %q, want the module admin view", got)
+	}
+	if got := admin.list(); !strings.HasSuffix(got, "/compose/namespace/crm/admin/modules/12/records") {
+		t.Errorf("list is %q, want the module's admin records", got)
+	}
+
+	none := recordLinker{slug: "crm", moduleID: 12}
+	if got := none.url(34); got != "" {
+		t.Errorf("url is %q, want none for a caller with no record page and no manage", got)
+	}
+	if got := none.list(); got != "" {
+		t.Errorf("list is %q, want none for a caller who cannot manage the namespace", got)
+	}
+	if got := none.urls(cmpTypes.RecordSet{{ID: 34}}); got != nil {
+		t.Errorf("urls are %v, want nil", got)
+	}
+
+	onPage := recordLinker{slug: "crm", moduleID: 12, pageID: 56}
+	if got := onPage.list(); got != "" {
+		t.Errorf("list is %q, want none: a record page is no reason to open the admin list", got)
 	}
 }

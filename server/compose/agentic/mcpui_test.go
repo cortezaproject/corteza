@@ -1,7 +1,6 @@
 package agentic
 
 import (
-	"context"
 	"strings"
 	"testing"
 
@@ -27,7 +26,7 @@ func TestRecordViewDescribesFieldsAndLinksRecords(t *testing.T) {
 	}
 	set := cmpTypes.RecordSet{{ID: 7}, {ID: 8}}
 
-	v := recordViewOf(mod, "crm", set)
+	v := recordViewOf(mod, recordLinker{slug: "crm", moduleID: 42, pageID: 5}, set)
 
 	assert.Equal(t, recordViewModule{Name: "Tasks", Handle: "task"}, v.Module)
 	require.Len(t, v.Fields, 3)
@@ -37,11 +36,11 @@ func TestRecordViewDescribesFieldsAndLinksRecords(t *testing.T) {
 		"a Select column carries its options and nothing else from the field's options")
 
 	require.Len(t, v.Links, 2)
-	assert.True(t, strings.HasSuffix(v.Links["7"], "/compose/namespace/crm/admin/modules/42/records/7"), v.Links["7"])
+	assert.True(t, strings.HasSuffix(v.Links["7"], "/compose/namespace/crm/pages/5/records/7"), v.Links["7"])
 }
 
 func TestRecordViewWithoutSlugHasNoLinks(t *testing.T) {
-	v := recordViewOf(&cmpTypes.Module{ID: 42}, "", cmpTypes.RecordSet{{ID: 7}})
+	v := recordViewOf(&cmpTypes.Module{ID: 42}, recordLinker{moduleID: 42, manage: true}, cmpTypes.RecordSet{{ID: 7}})
 	assert.Nil(t, v.Links)
 }
 
@@ -100,7 +99,7 @@ func TestReportViewWithoutAKnownDimensionHasNone(t *testing.T) {
 // is nothing to draw.
 func TestEmptyResultsCarryNoView(t *testing.T) {
 	res := mcp.NewToolResultText(`{"records":[]}`)
-	out := withRecordView(context.Background(), res, &cmpTypes.Module{ID: 1, Name: "Deals"}, nil, false)
+	out := withRecordView(res, &cmpTypes.Module{ID: 1, Name: "Deals"}, nil, recordLinker{}, nil, false)
 	assert.Nil(t, out.Meta, "a lookup with no records")
 
 	assert.False(t, hasRows([]map[string]any{}))

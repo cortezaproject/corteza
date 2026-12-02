@@ -5,13 +5,11 @@ import (
 	"context"
 	_ "embed"
 	"regexp"
-	"strconv"
 	"strings"
 
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
-	"github.com/crusttech/human/server/pkg/weburl"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -143,19 +141,27 @@ type (
 	}
 )
 
+// lookupLinks is the namespace of mod and where its records open for the
+// caller; both empty without a module.
+func lookupLinks(ctx context.Context, mod *cmpTypes.Module) (*cmpTypes.Namespace, recordLinker) {
+	if mod == nil {
+		return nil, recordLinker{}
+	}
+	ns, _ := cmpService.DefaultNamespace.FindByID(ctx, mod.NamespaceID)
+	return ns, recordLinkerFor(ctx, ns, mod.ID)
+}
+
 // withRecordView attaches the record lookup page's data to a lookup result;
 // filtered says a filter narrowed the lookup. Without the module there are no
 // columns to describe, and without records nothing to draw, so the result goes
 // out as it is.
-func withRecordView(ctx context.Context, res *mcp.CallToolResult, mod *cmpTypes.Module, set cmpTypes.RecordSet, filtered bool) *mcp.CallToolResult {
+func withRecordView(res *mcp.CallToolResult, mod *cmpTypes.Module, ns *cmpTypes.Namespace, links recordLinker, set cmpTypes.RecordSet, filtered bool) *mcp.CallToolResult {
 	if res == nil || mod == nil || len(set) == 0 {
 		return res
 	}
 
-	ns, _ := cmpService.DefaultNamespace.FindByID(ctx, mod.NamespaceID)
-	slug := urlPartOf(ns)
-	v := recordViewOf(mod, slug, set)
-	v.List, v.Filtered = weburl.ComposeModuleRecords(slug, mod.ID), filtered
+	v := recordViewOf(mod, links, set)
+	v.List, v.Filtered = links.list(), filtered
 	if ns != nil {
 		v.Module.Namespace = ns.Name
 	}
@@ -163,8 +169,8 @@ func withRecordView(ctx context.Context, res *mcp.CallToolResult, mod *cmpTypes.
 }
 
 // recordViewOf describes mod's fields as columns and links each record in set
-// under the namespace's url part. An empty slug means no links.
-func recordViewOf(mod *cmpTypes.Module, slug string, set cmpTypes.RecordSet) recordView {
+// where it opens for the caller.
+func recordViewOf(mod *cmpTypes.Module, links recordLinker, set cmpTypes.RecordSet) recordView {
 	v := recordView{
 		Module: recordViewModule{Name: mod.Name, Handle: mod.Handle},
 		Fields: make([]recordViewField, 0, len(mod.Fields)),
@@ -174,15 +180,7 @@ func recordViewOf(mod *cmpTypes.Module, slug string, set cmpTypes.RecordSet) rec
 		v.Fields = append(v.Fields, viewFieldOf(f))
 	}
 
-	if slug != "" && len(set) > 0 {
-		v.Links = make(map[string]string, len(set))
-		for _, rec := range set {
-			if url := weburl.ComposeRecord(slug, mod.ID, rec.ID); url != "" {
-				v.Links[strconv.FormatUint(rec.ID, 10)] = url
-			}
-		}
-	}
-
+	v.Links = links.urls(set)
 	return v
 }
 

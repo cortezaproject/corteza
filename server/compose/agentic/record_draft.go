@@ -10,7 +10,6 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
-	"github.com/crusttech/human/server/pkg/weburl"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -93,7 +92,8 @@ func (h *recordHandler) draft(ctx context.Context, req mcp.CallToolRequest) (*mc
 
 	view := recordFormViewOf(mod, draftChoices(ctx, mod))
 	if recID > 0 {
-		view.Link = weburl.ComposeRecord(nsURLPart(ctx, nsID), modID, recID)
+		ns, _ := cmpService.DefaultNamespace.FindByID(ctx, nsID)
+		view.Link = recordLinkerFor(ctx, ns, modID).url(recID)
 	}
 
 	return hmcp.WithViewData(result, view), nil
