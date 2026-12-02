@@ -197,6 +197,10 @@ Import the worktree's own `dev/agent/drive.mjs` by absolute path from a suite in
 
 A PrimeVue `<Button icon>` renders a `<span class="p-button-icon …">`, so `button:has(i.pi-cog)` matches nothing — use `button:has(.pi-cog)`. `.p-select.p-disabled` also matches selects on hidden tabs. An SVG `<pattern>` is never visible; wait with `{ state: 'attached' }`. `offsetParent` is null for fixed panels; test visibility with `getClientRects().length > 0`.
 
+### Selecting DataTable rows from one in-page script keeps only one
+
+Calling `.click()` on several rows' `.p-checkbox-input` in one `evaluate` left one row selected. Click each row's `tbody tr:nth-child(n) td:first-child .p-checkbox` as its own Playwright click.
+
 ### The unify sidebar in headless checks
 
 The sidebar is a PrimeVue `Drawer` (`data-testid="app-sidebar"`) whose open state is per section in `localStorage` `ui.sidebar.expanded`, so a fresh context can show zero rows (`page.expandSidebar(section)`); open, its search box is the first textbox in the DOM. Scrolling a long `CResourceList` to a row's menu item closes the popup; narrow the list with its search box first.
