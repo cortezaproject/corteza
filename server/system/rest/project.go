@@ -596,7 +596,7 @@ func (ctrl *Project) makePayload(ctx context.Context, p *types.Project, err erro
 	}
 
 	return &projectPayload{
-		Project: p,
+		Project: service.ProjectAsRead(ctx, p),
 
 		CanGrant:          ctrl.ac.CanGrant(ctx),
 		CanUpdateProject:  ctrl.ac.CanUpdateProject(ctx, p),
