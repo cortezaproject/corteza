@@ -69,6 +69,105 @@
   },
   "operations": [
     {
+      "id": "planetcrust:copy-file",
+      "handle": "copy-file",
+      "meta": {
+        "short": "Copy File",
+        "description": "Copies a file, into its own folder or another one.",
+        "icon": {
+          "type": "name",
+          "value": "copy"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the file to copy.",
+            "label": "File ID"
+          },
+          "name": "fileId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The copy’s name. Leave empty to keep the original’s name.",
+            "label": "Name"
+          },
+          "name": "name",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The folder to put the copy in. Leave empty for the original’s folder.",
+            "label": "Folder"
+          },
+          "name": "folderId",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the copy."
+          },
+          "name": "fileId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The copy’s name."
+          },
+          "name": "fileName",
+          "selector": ["name"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The link that opens the copy in Google Drive."
+          },
+          "name": "webViewLink",
+          "selector": ["webViewLink"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "The copy’s name.",
+                  "name": "name",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "description": "The folder to put the copy in.",
+                  "name": "folderId",
+                  "required": false,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"name\": \"{{name}}\", \"parents\": [\"{{folderId}}\"]}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "/files/{{fileId}}/copy",
+            "queryParams": {
+              "fields": "id,name,webViewLink"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:create-file-from-text",
       "handle": "create-file-from-text",
       "meta": {
@@ -98,7 +197,8 @@
         },
         {
           "meta": {
-            "description": "ID of the folder where the file will be created. If not provided, the file will be created in the root directory."
+            "description": "The folder to put the file in. Leave empty for My Drive.",
+            "label": "Folder"
           },
           "name": "folderId",
           "required": false,
@@ -200,7 +300,8 @@
         },
         {
           "meta": {
-            "description": "ID of the parent folder where the new folder will be created. If not provided, the folder will be created in the root directory."
+            "description": "The folder to create it in. Leave empty for My Drive.",
+            "label": "Parent folder"
           },
           "name": "parentFolderId",
           "required": false,
@@ -250,6 +351,89 @@
             },
             "method": "POST",
             "path": "/files"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:delete-file",
+      "handle": "delete-file",
+      "meta": {
+        "short": "Delete File",
+        "description": "Moves a file or folder to the bin, where it can be restored for 30 days.",
+        "icon": {
+          "type": "name",
+          "value": "trash"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the file to move to the bin.",
+            "label": "File ID"
+          },
+          "name": "fileId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the file now in the bin."
+          },
+          "name": "fileId",
+          "selector": ["id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [],
+              "value": "{\"trashed\": true}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "PATCH",
+            "path": "/files/{{fileId}}"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:delete-file-permanently",
+      "handle": "delete-file-permanently",
+      "meta": {
+        "short": "Delete File Permanently",
+        "description": "Deletes a file or folder for good, skipping the bin; a folder’s contents go with it.",
+        "icon": {
+          "type": "name",
+          "value": "trash"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the file to delete for good.",
+            "label": "File ID"
+          },
+          "name": "fileId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [],
+      "steps": [
+        {
+          "http": {
+            "headers": {},
+            "method": "DELETE",
+            "path": "/files/{{fileId}}"
           },
           "type": "http"
         }
@@ -316,6 +500,108 @@
       ]
     },
     {
+      "id": "planetcrust:find-files",
+      "handle": "find-files",
+      "meta": {
+        "short": "Find Files",
+        "description": "Lists the files and folders whose name contains a text, newest first, leaving out the bin.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "Text the file’s name contains. Leave empty for every file.",
+            "label": "Name contains"
+          },
+          "name": "nameContains",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Only files directly inside this folder.",
+            "label": "Folder",
+            "placeholder": "Anywhere"
+          },
+          "name": "folderId",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "any",
+            "description": "Files, folders, or both.",
+            "label": "Kind",
+            "options": [
+              {
+                "label": "Files and folders",
+                "value": "any"
+              },
+              {
+                "label": "Files",
+                "value": "files"
+              },
+              {
+                "label": "Folders",
+                "value": "folders"
+              }
+            ]
+          },
+          "name": "kind",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "10",
+            "description": "The most files to return, newest first, at most 1000.",
+            "label": "Max results",
+            "placeholder": "10"
+          },
+          "name": "maxResults",
+          "required": false,
+          "type": "Integer"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The matching files, newest first, each as Google Drive gives it (id, name, mimeType, parents, webViewLink, size, createdTime, modifiedTime)."
+          },
+          "name": "files",
+          "selector": ["files"],
+          "type": "Array"
+        },
+        {
+          "meta": {
+            "description": "The ID of the newest matching file; empty when nothing matched."
+          },
+          "name": "firstFileId",
+          "selector": ["files", "0", "id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "headers": {},
+            "method": "GET",
+            "path": "/files",
+            "queryParams": {
+              "fields": "files(id,name,mimeType,parents,webViewLink,size,createdTime,modifiedTime)",
+              "orderBy": "modifiedTime desc",
+              "pageSize": "{{maxResults}}",
+              "q": "{{driveQuery}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:move-file",
       "handle": "move-file",
       "meta": {
@@ -329,7 +615,8 @@
       "input": [
         {
           "meta": {
-            "description": "The ID of the file to move."
+            "description": "The ID of the file to move.",
+            "label": "File ID"
           },
           "name": "fileId",
           "required": true,
@@ -337,7 +624,8 @@
         },
         {
           "meta": {
-            "description": "The ID of the new parent folder."
+            "description": "The folder to move the file into.",
+            "label": "New folder"
           },
           "name": "newParentId",
           "required": true,
@@ -345,7 +633,8 @@
         },
         {
           "meta": {
-            "description": "The new name for the file (optional)."
+            "description": "A new name for the file. Leave empty to keep its name.",
+            "label": "New name"
           },
           "name": "newName",
           "required": false,
@@ -442,16 +731,7 @@
           "type": "String"
         }
       ],
-      "output": [
-        {
-          "meta": {
-            "description": "Indicates whether the permission was successfully removed."
-          },
-          "name": "success",
-          "selector": [],
-          "type": "Boolean"
-        }
-      ],
+      "output": [],
       "steps": [
         {
           "http": {
@@ -473,6 +753,155 @@
                 }
               ],
               "value": "files/{{fileId}}/permissions/{{permissionId}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:share-file",
+      "handle": "share-file",
+      "meta": {
+        "short": "Share File",
+        "description": "Shares a file or folder with a person, a group, or anyone with the link.",
+        "icon": {
+          "type": "name",
+          "value": "share-alt"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the file to share.",
+            "label": "File ID"
+          },
+          "name": "fileId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "user",
+            "description": "Who gets access.",
+            "label": "Share with",
+            "options": [
+              {
+                "label": "Person",
+                "value": "user"
+              },
+              {
+                "label": "Group",
+                "value": "group"
+              },
+              {
+                "label": "Anyone with the link",
+                "value": "anyone"
+              }
+            ]
+          },
+          "name": "shareWith",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The person’s or group’s email. Not used for anyone with the link.",
+            "label": "Email"
+          },
+          "name": "emailAddress",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "reader",
+            "description": "What they may do with the file.",
+            "label": "Role",
+            "options": [
+              {
+                "label": "Viewer",
+                "value": "reader"
+              },
+              {
+                "label": "Commenter",
+                "value": "commenter"
+              },
+              {
+                "label": "Editor",
+                "value": "writer"
+              }
+            ]
+          },
+          "name": "role",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "true",
+            "description": "Email the person or group that the file is shared with them. Not used for anyone with the link.",
+            "label": "Notify by email"
+          },
+          "name": "notify",
+          "required": false,
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "description": "Text added to the notification email.",
+            "label": "Message"
+          },
+          "name": "message",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the new permission; Remove File Permission takes it."
+          },
+          "name": "permissionId",
+          "selector": ["id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "Who gets access.",
+                  "name": "shareWith",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "What they may do with the file.",
+                  "name": "role",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "The person’s or group’s email.",
+                  "name": "emailAddress",
+                  "required": false,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"type\": \"{{shareWith}}\", \"role\": \"{{role}}\", \"emailAddress\": \"{{emailAddress}}\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "/files/{{fileId}}/permissions",
+            "queryParams": {
+              "emailMessage": "{{message}}",
+              "fields": "id,type,role,emailAddress",
+              "sendNotificationEmail": "{{notify}}"
             }
           },
           "type": "http"
@@ -509,7 +938,8 @@
         },
         {
           "meta": {
-            "description": "ID of the folder where the file will be uploaded. If not provided, the file will be uploaded to the root directory."
+            "description": "The folder to put the file in. Leave empty for My Drive.",
+            "label": "Folder"
           },
           "name": "folderId",
           "required": false,

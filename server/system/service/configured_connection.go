@@ -1061,6 +1061,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 
 	// Turn inputs that declare options into a Select and preselect the default.
 	applyInputOptions(segments, op)
+	applyInputPlaceholders(segments, op)
 
 	// Add the parameter and segment for config ID
 	params = append(atypes.ParamSet{configParam}, params...)
@@ -1241,6 +1242,10 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 
 			if strings.Contains(baseURL, "gmail.googleapis.com") {
 				resolveGmailLabel(vars, cc.Config.Discovery)
+			}
+
+			if strings.Contains(baseURL, "googleapis.com/drive") {
+				prepareDriveVars(vars)
 			}
 
 			var (
@@ -2776,7 +2781,8 @@ func setInputTypeByArgument(segments []atypes.ConstructSegment, argument, typ st
 }
 
 // applyInputOptions renders inputs that declare a fixed set of options as a
-// Select, with humanized labels and the declared default preselected.
+// Select with the declared default preselected. An option is a value, shown
+// humanized, or {value, label}.
 func applyInputOptions(segments []atypes.ConstructSegment, op types.ConnectionOperation) {
 	for _, in := range op.Input {
 		if in.Meta == nil {
@@ -2788,8 +2794,19 @@ func applyInputOptions(segments []atypes.ConstructSegment, op types.ConnectionOp
 		}
 		opts := make([]atypes.SelectItem, 0, len(raw))
 		for _, r := range raw {
-			if s, ok := r.(string); ok {
-				opts = append(opts, atypes.SelectItem{Label: humanizeEnum(s), Value: s})
+			switch o := r.(type) {
+			case string:
+				opts = append(opts, atypes.SelectItem{Label: humanizeEnum(o), Value: o})
+			case map[string]any:
+				value, _ := o["value"].(string)
+				if value == "" {
+					continue
+				}
+				label, _ := o["label"].(string)
+				if label == "" {
+					label = humanizeEnum(value)
+				}
+				opts = append(opts, atypes.SelectItem{Label: label, Value: value})
 			}
 		}
 		if len(opts) == 0 {
@@ -2797,6 +2814,26 @@ func applyInputOptions(segments []atypes.ConstructSegment, op types.ConnectionOp
 		}
 		def, _ := in.Meta["default"].(string)
 		setInputSelect(segments, in.Name, opts, def)
+	}
+}
+
+// applyInputPlaceholders gives an input the placeholder its meta declares,
+// the text an empty field shows.
+func applyInputPlaceholders(segments []atypes.ConstructSegment, op types.ConnectionOperation) {
+	for _, in := range op.Input {
+		placeholder, _ := in.Meta["placeholder"].(string)
+		if placeholder == "" {
+			continue
+		}
+		for si := range segments {
+			for seci := range segments[si].Sections {
+				for ei := range segments[si].Sections[seci].Elements {
+					if el := &segments[si].Sections[seci].Elements[ei]; el.Input.Argument == in.Name {
+						el.Input.Placeholder = placeholder
+					}
+				}
+			}
+		}
 	}
 }
 
@@ -2881,6 +2918,7 @@ func relabelSheetOptions(segments []atypes.ConstructSegment) {
 // for known discoverable param names.
 // - spreadsheetId → list of spreadsheets
 // - sheetName     → deduplicated flat list of all tab names across all spreadsheets
+// - a Drive folder field (folderId, parentFolderId, newParentId) → the folders
 func injectDiscoveredOptions(segments []atypes.ConstructSegment, discovery map[string]json.RawMessage) {
 	var spreadsheets []atypes.SelectItem
 	if raw, ok := discovery["spreadsheets"]; ok {
@@ -2936,6 +2974,15 @@ func injectDiscoveredOptions(segments []atypes.ConstructSegment, discovery map[s
 					if len(labels) > 0 {
 						el.Input.Type = "Select"
 						el.Input.Options = labels
+					}
+				case "folderId", "parentFolderId", "newParentId":
+					var folders []atypes.SelectItem
+					if raw, ok := discovery["folders"]; ok {
+						_ = json.Unmarshal(raw, &folders)
+					}
+					if len(folders) > 0 {
+						el.Input.Type = "Select"
+						el.Input.Options = folders
 					}
 				case "calendarId", "destinationCalendarId":
 					var calendars []atypes.SelectItem
