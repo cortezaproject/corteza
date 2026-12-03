@@ -353,6 +353,8 @@ import {
   useResourceList,
   useRBACStore,
 } from '@planetcrust/human-vue'
+import { connectorTagLabel } from './tags'
+import { authOrigin, watchSignIn } from './signInWindow'
 
 const { CEmptyState, CInputDelete, CInputSelect, CNotice, CPill, CResourceList } = components
 const { open: openPermissions } = usePermissions()
@@ -378,7 +380,7 @@ const inProject = computed(() => !!props.projectID && String(props.projectID) !=
 const projectScope = () => (inProject.value ? { projectID: String(props.projectID) } : {})
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { confirmDelete } = useConfirmDelete()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
@@ -883,42 +885,17 @@ async function isReconnectComplete(configurationID, baselineUpdatedAt) {
   }
 }
 
-// Drive the already-open consent popup and resolve true on success. The auth
-// host is a different origin than the SPA, so the popup's URL cannot be read.
-// Instead we poll the configured connection for the callback's update and close
-// the popup once it lands. Origin-independent by design. The popup is opened by
-// the caller inside the click gesture so the browser does not block it.
+// Drive the already-open consent popup to { ok, reason }: the window posts how
+// it went, and the connection is read until the callback's update lands. The
+// popup is opened by the caller inside the click gesture so the browser does
+// not block it.
 function runOAuthPopup(configurationID, popup) {
   const authBase = ($Auth?.authURL || `${window.location.origin}/auth`).replace(/\/$/, '')
-  const url = `${authBase}/oauth2/connection/authorize?configuredConnectionID=${configurationID}`
   const baselineUpdatedAt = activeConfiguredConnection.value?.updatedAt || ''
-  popup.location = url
-  return new Promise(resolve => {
-    let settled = false
-    const finish = ok => {
-      if (settled) return
-      settled = true
-      clearInterval(timer)
-      clearTimeout(timeout)
-      try {
-        popup.close()
-      } catch {
-        // Popup may already be closed.
-      }
-      resolve(ok)
-    }
-    const timer = setInterval(async () => {
-      if (await isReconnectComplete(configurationID, baselineUpdatedAt)) {
-        finish(true)
-        return
-      }
-      // User closed the popup — check once more, then give up.
-      if (popup.closed) {
-        finish(await isReconnectComplete(configurationID, baselineUpdatedAt))
-      }
-    }, 1500)
-    // Safety net so a stalled consent never spins forever.
-    const timeout = setTimeout(() => finish(false), 5 * 60 * 1000)
+  popup.location = `${authBase}/oauth2/connection/authorize?configuredConnectionID=${configurationID}`
+  return watchSignIn(popup, {
+    origin: authOrigin(authBase),
+    landed: () => isReconnectComplete(configurationID, baselineUpdatedAt),
   })
 }
 
@@ -943,9 +920,18 @@ async function handleOAuthConnect() {
       return
     }
 
-    const ok = await runOAuthPopup(configurationID, popup)
+    const { ok, reason } = await runOAuthPopup(configurationID, popup)
     if (!ok) {
-      $toast.toastWarning(t('system.configuredConnections.editor.oauth.denied'))
+      if (reason) {
+        $toast.toastWarning(
+          reason,
+          t('system.configuredConnections.editor.oauth.failed', {
+            provider: connectorTagLabel(t, te, oauthProvider.value),
+          }),
+        )
+      } else {
+        $toast.toastWarning(t('system.configuredConnections.editor.oauth.denied'))
+      }
       return
     }
 

@@ -1,0 +1,23 @@
+template:
+  signed-in:
+    pill: Signed in
+    title: '{{connector}} is signed in'
+    account: Signed in as {{account}}.
+    closes: This window closes by itself.
+  failed:
+    pill: Not signed in
+    title: Signing in with {{provider}} did not finish
+    title-unknown: Signing in did not finish
+  close: Close this window
+  reasons:
+    cancelled: You cancelled, or {{provider}} refused access for this account.
+    provider-error: '{{provider}} refused the sign-in ({{code}}).'
+    provider-error-described: '{{provider}} refused the sign-in ({{code}}: {{description}}).'
+    exchange: "{{provider}} did not accept this @Human's sign-in app ({{code}}). An administrator can check its client ID and secret under Admin › Connections › Sign-in providers."
+    exchange-described: "{{provider}} did not accept this @Human's sign-in app ({{code}}: {{description}}). An administrator can check its client ID and secret under Admin › Connections › Sign-in providers."
+    no-pending: This window has no sign-in waiting for it. Close it, then select Sign in again on the connection.
+    not-signed-in: You are not signed in to @Human in this browser. Sign in, then start again from the connection.
+    no-app: No {{provider}} sign-in app is set up on this @Human. An administrator adds one under Admin › Connections › Sign-in providers.
+    no-access: Your access lets you use this connection, but not sign it in.
+    no-read: Your access does not let you open this connection, so you cannot sign it in.
+    failed: "@Human could not finish the sign-in: {{error}}"

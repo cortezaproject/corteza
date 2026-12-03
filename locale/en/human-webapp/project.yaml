@@ -8072,6 +8072,7 @@ console:
       connected: '{name} is connected and ready to use'
       popupBlocked: The browser blocked the sign-in window. Allow pop-ups for this site and try again.
       signInCancelled: Signing in with {provider} did not finish, so the connection is not signed in yet.
+      signInFailed: Signing in with {provider} did not finish
       problems:
         connectivity: Could not reach the service
         auth: Sign-in was refused

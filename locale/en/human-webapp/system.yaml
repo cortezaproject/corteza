@@ -596,6 +596,7 @@ configuredConnections:
       connected: Connected
       connecting: Connecting…
       denied: The provider cancelled or denied the request.
+      failed: Signing in with {provider} did not finish
       help: Sign in with the provider to authorize this connection.
       popupBlocked: Allow pop-ups for this site, then select Connect again.
       reconnect: Reconnect

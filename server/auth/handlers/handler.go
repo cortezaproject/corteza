@@ -163,6 +163,7 @@ const (
 	TmplMfaTotp                  = "mfa-totp.html.tpl"
 	TmplMfaTotpDisable           = "mfa-totp-disable.html.tpl"
 	TmplInternalError            = "error-internal.html.tpl"
+	TmplConnectionOAuth2         = "connection-oauth2.html.tpl"
 
 	// 1k of data per POST field is all we allow
 	maxPostValueLength = 2 << 9

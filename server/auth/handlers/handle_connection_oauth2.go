@@ -4,10 +4,12 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
 	"strconv"
 
 	"github.com/crusttech/human/server/auth/request"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/system/service"
 	"go.uber.org/zap"
 	"golang.org/x/oauth2"
@@ -16,15 +18,24 @@ import (
 // Generic OAuth2 authorization-code "Connect" for catalog connections. authorize
 // redirects the logged-in user to the provider's consent screen; callback validates
 // the single-use state (held in the session, CSRF guard), exchanges the code and
-// links the delegated token to the configured connection. Provider-agnostic — one
-// flow for every provider.
+// links the delegated token to the configured connection. Both end the window on
+// a page that says how it went. Provider-agnostic — one flow for every provider.
 
 const connectionOAuth2SessionKey = "oauth2_connect"
 
 type connectionOAuth2State struct {
-	CCID     uint64 `json:"ccID"`
-	State    string `json:"state"`
-	Verifier string `json:"verifier"`
+	CCID      uint64 `json:"ccID"`
+	State     string `json:"state"`
+	Verifier  string `json:"verifier"`
+	Connector string `json:"connector"`
+	Provider  string `json:"provider"`
+}
+
+// connectionOAuth2Reason is why a sign-in did not finish: a key under
+// connection-oauth2.template.reasons and its replacement pairs.
+type connectionOAuth2Reason struct {
+	Key   string
+	Pairs []string
 }
 
 func (h *AuthHandlers) connectionOAuth2Authorize(req *request.AuthReq) error {
@@ -43,64 +54,147 @@ func (h *AuthHandlers) connectionOAuth2Authorize(req *request.AuthReq) error {
 	}
 	verifier := oauth2.GenerateVerifier()
 
-	url, err := service.DefaultConfiguredConnection.OAuth2AuthorizeURL(req.Context(), ccID, state, verifier)
+	start, err := service.DefaultConfiguredConnection.OAuth2AuthorizeURL(req.Context(), ccID, state, verifier)
 	if err != nil {
-		return err
+		h.Log.Warn("oauth2 connection sign-in could not start", zap.Error(err))
+		h.connectionOAuth2Done(req, ccID, start.Provider, "", "", connectionOAuth2ServiceReason(err, start.Provider))
+		return nil
 	}
 
-	buf, _ := json.Marshal(connectionOAuth2State{CCID: ccID, State: state, Verifier: verifier})
+	buf, _ := json.Marshal(connectionOAuth2State{
+		CCID:      ccID,
+		State:     state,
+		Verifier:  verifier,
+		Connector: start.Connector,
+		Provider:  start.Provider,
+	})
 	req.Session.Values[connectionOAuth2SessionKey] = string(buf)
 
-	req.RedirectTo = url
+	req.RedirectTo = start.URL
 	return nil
 }
 
 func (h *AuthHandlers) connectionOAuth2Callback(req *request.AuthReq) error {
 	if req.AuthUser == nil || req.AuthUser.User == nil {
-		return fmt.Errorf("authentication required")
+		h.connectionOAuth2Done(req, 0, "", "", "", &connectionOAuth2Reason{Key: "not-signed-in"})
+		return nil
 	}
 
 	// Single-use: consume the pending state regardless of outcome.
 	raw, _ := req.Session.Values[connectionOAuth2SessionKey].(string)
 	delete(req.Session.Values, connectionOAuth2SessionKey)
 
-	var st connectionOAuth2State
-	if raw == "" || json.Unmarshal([]byte(raw), &st) != nil {
-		return fmt.Errorf("no pending oauth2 connection")
-	}
-
 	q := req.Request.URL.Query()
-	if s := q.Get("state"); s == "" || s != st.State {
-		return fmt.Errorf("invalid oauth2 state")
+
+	var st connectionOAuth2State
+	if raw == "" || json.Unmarshal([]byte(raw), &st) != nil || q.Get("state") == "" || q.Get("state") != st.State {
+		h.connectionOAuth2Done(req, 0, "", "", "", &connectionOAuth2Reason{Key: "no-pending"})
+		return nil
 	}
 
-	if q.Get("error") != "" {
-		req.RedirectTo = connectionOAuth2Done(false)
+	if code := q.Get("error"); code != "" {
+		h.connectionOAuth2Done(req, st.CCID, st.Provider, "", "", connectionOAuth2ProviderReason(code, q.Get("error_description"), st.Provider))
 		return nil
 	}
 
 	code := q.Get("code")
 	if code == "" {
-		return fmt.Errorf("missing authorization code")
-	}
-
-	if _, err := service.DefaultConfiguredConnection.OAuth2Complete(req.Context(), st.CCID, code, st.Verifier, req.AuthUser.User.ID); err != nil {
-		h.Log.Error("oauth2 connection callback failed", zap.Error(err))
-		req.RedirectTo = connectionOAuth2Done(false)
+		h.connectionOAuth2Done(req, st.CCID, st.Provider, "", "", connectionOAuth2ProviderReason("missing_code", "", st.Provider))
 		return nil
 	}
 
-	req.RedirectTo = connectionOAuth2Done(true)
+	email, err := service.DefaultConfiguredConnection.OAuth2Complete(req.Context(), st.CCID, code, st.Verifier, req.AuthUser.User.ID)
+	if err != nil {
+		h.Log.Error("oauth2 connection callback failed", zap.Error(err))
+		h.connectionOAuth2Done(req, st.CCID, st.Provider, "", "", connectionOAuth2ServiceReason(err, st.Provider))
+		return nil
+	}
+
+	h.connectionOAuth2Done(req, st.CCID, st.Provider, st.Connector, email, nil)
 	return nil
 }
 
-// connectionOAuth2Done is where the callback lands the browser. The Connect flow is
-// run in a popup; the frontend detects the flag, notifies the opener and closes.
-func connectionOAuth2Done(ok bool) string {
-	if ok {
-		return "/?oauth2Connected=1"
+// connectionOAuth2Done renders the page the sign-in window ends on: signed in
+// (reason nil) or why not. Its script tells the console that opened the window.
+func (h *AuthHandlers) connectionOAuth2Done(req *request.AuthReq, ccID uint64, provider, connector, account string, reason *connectionOAuth2Reason) {
+	t := func(key string, pairs ...string) string {
+		if h.Locale == nil {
+			return key
+		}
+		return h.Locale.T(req.Context(), "auth", "connection-oauth2.template."+key, pairs...)
 	}
-	return "/?oauth2Connected=0"
+
+	data := map[string]any{
+		"ok":                     reason == nil,
+		"configuredConnectionID": strconv.FormatUint(ccID, 10),
+		"account":                "",
+		"reason":                 "",
+	}
+
+	if reason == nil {
+		if connector == "" {
+			connector = provider
+		}
+		data["title"] = t("signed-in.title", "connector", connector)
+		if account != "" {
+			data["account"] = t("signed-in.account", "account", account)
+		}
+	} else {
+		if provider == "" {
+			data["title"] = t("failed.title-unknown")
+		} else {
+			data["title"] = t("failed.title", "provider", provider)
+		}
+		data["reason"] = t("reasons."+reason.Key, reason.Pairs...)
+	}
+
+	req.Data["signIn"] = data
+	req.Template = TmplConnectionOAuth2
+}
+
+// connectionOAuth2ProviderReason is the reason for an error the provider sent
+// back to the callback.
+func connectionOAuth2ProviderReason(code, description, provider string) *connectionOAuth2Reason {
+	switch {
+	case code == "access_denied":
+		return &connectionOAuth2Reason{Key: "cancelled", Pairs: []string{"provider", provider}}
+	case description != "":
+		return &connectionOAuth2Reason{Key: "provider-error-described", Pairs: []string{"provider", provider, "code", code, "description", description}}
+	default:
+		return &connectionOAuth2Reason{Key: "provider-error", Pairs: []string{"provider", provider, "code", code}}
+	}
+}
+
+// connectionOAuth2ServiceReason is the reason for a sign-in the server could
+// not start or finish.
+func connectionOAuth2ServiceReason(err error, provider string) *connectionOAuth2Reason {
+
+	var re *oauth2.RetrieveError
+	if stderrors.As(err, &re) {
+		code := re.ErrorCode
+		if code == "" && re.Response != nil {
+			code = re.Response.Status
+		}
+		if re.ErrorDescription != "" {
+			return &connectionOAuth2Reason{Key: "exchange-described", Pairs: []string{"provider", provider, "code", code, "description", re.ErrorDescription}}
+		}
+		return &connectionOAuth2Reason{Key: "exchange", Pairs: []string{"provider", provider, "code", code}}
+	}
+
+	var e *errors.Error
+	if stderrors.As(err, &e) {
+		t, _ := e.MetaValue("type")
+		switch t {
+		case service.OAuth2NoAppErrType:
+			return &connectionOAuth2Reason{Key: "no-app", Pairs: []string{"provider", provider}}
+		case "notAllowedToUpdate":
+			return &connectionOAuth2Reason{Key: "no-access"}
+		case "notAllowedToRead":
+			return &connectionOAuth2Reason{Key: "no-read"}
+		}
+	}
+
+	return &connectionOAuth2Reason{Key: "failed", Pairs: []string{"error", err.Error()}}
 }
 
 func randomToken() (string, error) {

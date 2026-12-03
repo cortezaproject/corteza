@@ -115,6 +115,7 @@ import {
   signedIn,
 } from '../../config/connectionSetup'
 import { usePanelSave } from '../../composables/usePanelSave'
+import { authOrigin, watchSignIn } from '../../../admin/views/system/Connection/signInWindow'
 
 const { CInputSelect } = components
 
@@ -288,8 +289,8 @@ const saveAndCheck = async () => {
 
 const save = () => saving.run(saveAndCheck)
 
-// The provider's sign-in, in a popup. The sign-in page is on another origin,
-// so the connection is polled until the sign-in lands on it.
+// The provider's sign-in, in a popup, to { ok, cc, reason }: the window posts
+// how it went, and the connection is read until the sign-in lands on it.
 const signInPopup = (configurationID, since) => {
   const authBase = ($Auth?.authURL || `${window.location.origin}/auth`).replace(/\/$/, '')
   const popup = window.open(
@@ -299,7 +300,7 @@ const signInPopup = (configurationID, since) => {
   )
   if (!popup) {
     $toast?.toastWarning(t(`${BASE}.popupBlocked`))
-    return Promise.resolve(null)
+    return Promise.resolve({ ok: false, blocked: true })
   }
 
   const landed = async () => {
@@ -311,27 +312,7 @@ const signInPopup = (configurationID, since) => {
     }
   }
 
-  return new Promise(resolve => {
-    let done = false
-    const end = cc => {
-      if (done) return
-      done = true
-      clearInterval(timer)
-      clearTimeout(timeout)
-      try {
-        popup.close()
-      } catch {
-        // Already closed.
-      }
-      resolve(cc)
-    }
-    const timer = setInterval(async () => {
-      const cc = await landed()
-      if (cc) return end(cc)
-      if (popup.closed) end(await landed())
-    }, 1500)
-    const timeout = setTimeout(() => end(null), 5 * 60 * 1000)
-  })
+  return watchSignIn(popup, { origin: authOrigin(authBase), landed })
 }
 
 const connect = async () => {
@@ -341,11 +322,18 @@ const connect = async () => {
     justSaved.value = saved?.configurationID || ''
     emit('changed', saved)
 
-    const signed = await signInPopup(saved.configurationID, saved.updatedAt || '')
-    if (!signed) {
-      $toast?.toastWarning(t(`${BASE}.signInCancelled`, { provider: props.provider }))
+    const signIn = await signInPopup(saved.configurationID, saved.updatedAt || '')
+    if (!signIn.ok) {
+      const { reason, blocked } = signIn
+      if (reason) {
+        problems.value = [`${t(`${BASE}.signInFailed`, { provider: props.provider })}: ${reason}`]
+      } else if (!blocked) {
+        $toast?.toastWarning(t(`${BASE}.signInCancelled`, { provider: props.provider }))
+      }
       return
     }
+    problems.value = []
+    const signed = signIn.cc
     const ok = await checkAndEnable(signed.configurationID, {
       alreadyActive: signed.status === 'active',
     })

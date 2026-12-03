@@ -87,7 +87,11 @@ func (svc *configuredConnection) resolveOAuth2(ctx context.Context, ccID uint64)
 
 	app, redirect, ok = CurrentSettings.ConnectionOAuthApp(auth.OAuthApp)
 	if !ok || redirect == "" {
-		err = errors.InvalidData("no OAuth app configured for provider: %s", auth.OAuthApp)
+		err = errors.New(
+			errors.KindInvalidData,
+			fmt.Sprintf("no OAuth app configured for provider: %s", auth.OAuthApp),
+			errors.Meta("type", OAuth2NoAppErrType),
+		)
 		return
 	}
 
@@ -118,13 +122,42 @@ func (svc *configuredConnection) resolveOAuth2(ctx context.Context, ccID uint64)
 	return
 }
 
+// OAuth2NoAppErrType is the error type of a sign-in whose provider has no OAuth
+// app set up on this instance.
+const OAuth2NoAppErrType = "oauth2NoApp"
+
+// OAuth2Start is how a sign-in begins: the provider's consent URL, and the
+// connector's and provider's names the sign-in window shows.
+type OAuth2Start struct {
+	URL       string
+	Connector string
+	Provider  string
+}
+
+// OAuth2ProviderLabel is a provider's name in words, from its OAuth app handle
+// ("google" is "Google").
+func OAuth2ProviderLabel(handle string) string {
+	words := strings.TrimSpace(strings.NewReplacer("-", " ", "_", " ").Replace(handle))
+	if words == "" {
+		return ""
+	}
+	return strings.ToUpper(words[:1]) + words[1:]
+}
+
 // OAuth2AuthorizeURL builds the provider consent URL for a configured connection:
 // scopes + any blueprint authParams + a PKCE challenge (when declared) + the given
 // single-use state. verifier is the PKCE verifier the caller must keep for callback.
-func (svc *configuredConnection) OAuth2AuthorizeURL(ctx context.Context, ccID uint64, state, verifier string) (string, error) {
-	_, auth, app, redirect, err := svc.resolveOAuth2(ctx, ccID)
+// The names are filled in as far as they are known, on an error too.
+func (svc *configuredConnection) OAuth2AuthorizeURL(ctx context.Context, ccID uint64, state, verifier string) (start OAuth2Start, err error) {
+	cc, auth, app, redirect, err := svc.resolveOAuth2(ctx, ccID)
+	if cc != nil {
+		start.Connector = cc.Connection.Meta.Short
+		if a, ok := findOAuthOption(&cc.Connection); ok {
+			start.Provider = OAuth2ProviderLabel(a.OAuthApp)
+		}
+	}
 	if err != nil {
-		return "", err
+		return start, err
 	}
 
 	cfg := oauth2ConfigFor(app, auth, redirect)
@@ -138,7 +171,8 @@ func (svc *configuredConnection) OAuth2AuthorizeURL(ctx context.Context, ccID ui
 		opts = append(opts, oauth2.S256ChallengeOption(verifier))
 	}
 
-	return cfg.AuthCodeURL(state, opts...), nil
+	start.URL = cfg.AuthCodeURL(state, opts...)
+	return start, nil
 }
 
 // OAuth2Complete exchanges the authorization code and links the resulting delegated

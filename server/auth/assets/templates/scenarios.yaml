@@ -3,6 +3,21 @@
 #
 # Please read auth/README.adoc for details
 
+connection-oauth2:
+  Signed in:
+    signIn:
+      ok: true
+      configuredConnectionID: '525097208854740993'
+      title: Google Tasks is signed in
+      account: Signed in as person@example.tld.
+      reason: ''
+  Not signed in:
+    signIn:
+      ok: false
+      configuredConnectionID: '525097208854740993'
+      title: Signing in with Google did not finish
+      reason: You cancelled, or Google refused access for this account.
+
 error-internal:
   Default:
     error: |-
