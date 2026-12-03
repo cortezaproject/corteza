@@ -116,6 +116,9 @@ func Open(ctx context.Context, name string, src io.Reader) (*Session, error) {
 	if !importExts[ext] {
 		return nil, errors.InvalidData("an import is a .zip, .json or .yaml file")
 	}
+	if err := mayImport(ctx); err != nil {
+		return nil, err
+	}
 
 	dir, err := os.MkdirTemp("", "human-import-session-")
 	if err != nil {
@@ -272,6 +275,19 @@ func leftoversCompared(m bundle.Manifest) (all bool, in []string) {
 	}
 	sort.Strings(in)
 	return within == nil, in
+}
+
+// mayImport refuses a caller who may import nothing at all; what a session
+// holds is judged item by item when it is planned and applied
+func mayImport(ctx context.Context) error {
+	may, err := composeService.DefaultNamespace.MayImport(ctx)
+	if err != nil {
+		return err
+	}
+	if !may {
+		return errors.Unauthorized("you may not import anything: importing takes the import permission of what the file carries")
+	}
+	return nil
 }
 
 // Close ends the session and deletes what it kept

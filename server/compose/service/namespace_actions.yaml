@@ -121,6 +121,10 @@ errors:
     message: 'the import carries {{refused}}, which you may not write'
     log: 'could not import namespace {{namespace}}; it carries {{refused}}, which the importer may not write'
 
+  - error: importNotPermitted
+    message: 'you may not import {{refused}}'
+    log: 'could not import namespace {{namespace}}; the importer may not import {{refused}}'
+
   - error: importIntoProject
     message: 'the namespace belongs to a project; a project is updated by installing a package'
     log: 'could not import into namespace {{namespace}}; it belongs to a project'

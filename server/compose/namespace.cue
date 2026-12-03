@@ -126,12 +126,15 @@ namespace: {
 			"module.create": description:  "Create module on namespace"
 			"modules.search": description: "List, search or filter module on namespace"
 			"modules.export": description: "Export modules on namespace"
+			"modules.import": description: "Import modules on namespace"
 			"chart.create": description:   "Create chart on namespace"
 			"charts.search": description:  "List, search or filter chart on namespace"
 			"charts.export": description:  "Export charts on namespace"
+			"charts.import": description:  "Import charts on namespace"
 			"page.create": description:    "Create page on namespace"
 			"pages.search": description:   "List, search or filter pages on namespace"
 			"pages.export": description:   "Export pages on namespace"
+			"pages.import": description:   "Import pages on namespace"
 		}
 	}
 

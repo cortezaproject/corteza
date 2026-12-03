@@ -4,6 +4,7 @@ allow:
       - grant
       - workflow.create
       - workflows.search
+      - workflows.import
       - triggers.search
       - sessions.search
       - resource-translations.manage
@@ -11,6 +12,7 @@ allow:
       # list endpoint was not.
       - ng-automation.create
       - ng-automations.search
+      - ng-automations.import
 
     corteza::automation:workflow/*:
       - read
@@ -36,6 +38,7 @@ allow:
       - grant
       - workflow.create
       - workflows.search
+      - workflows.import
       - triggers.search
       - sessions.search
       - resource-translations.manage
@@ -43,6 +46,7 @@ allow:
       # list endpoint was not.
       - ng-automation.create
       - ng-automations.search
+      - ng-automations.import
 
     corteza::automation:workflow/*:
       - read

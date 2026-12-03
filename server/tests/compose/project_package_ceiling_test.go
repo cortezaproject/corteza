@@ -49,7 +49,7 @@ func TestProjectPackageRefusesRulesBeyondTheInstaller(t *testing.T) {
 	pkg := &sysService.ProjectPackage{}
 	h.noError(json.Unmarshal(doc, pkg))
 
-	helpers.AllowMe(h, sysTypes.ComponentRbacResource(), "project.create")
+	helpers.AllowMe(h, sysTypes.ComponentRbacResource(), "project.create", "projects.import")
 	helpers.AllowMe(h, types.ComponentRbacResource(), "namespace.create")
 
 	_, err = sysService.DefaultProject.InstallPackage(h.secCtx(), sysService.ProjectPackageInstall{Package: pkg, Name: "Ceiling " + rs()})

@@ -72,6 +72,9 @@ func (b *limitedBody) Read(p []byte) (int, error) {
 // Fetch downloads an export by the link another instance gave and opens a
 // session on it; only from a host the promotion.fetch-hosts setting names
 func Fetch(ctx context.Context, link string) (*Session, error) {
+	if err := mayImport(ctx); err != nil {
+		return nil, err
+	}
 	u, err := fetchableExportLink(link, service.CurrentSettings.Promotion.FetchHosts)
 	if err != nil {
 		return nil, err

@@ -17,6 +17,7 @@ import (
 // needs impersonate on them, as saving it by hand does
 func TestBundleImportWorkflowRunAs(t *testing.T) {
 	h := newHelper(t)
+	h.grantImports()
 	helpers.AllowMe(h, automationTypes.ComponentRbacResource(), "workflow.create")
 
 	bot := &types.User{ID: id.Next(), Email: "wf-bot@example.com", Handle: "wf_bot", CreatedAt: time.Now()}

@@ -35,8 +35,10 @@ component: schema.#component & {
 		"triggers.search": description:              "List, search or filter triggers"
 		"sessions.search": description:              "List, search or filter sessions"
 		"workflows.search": description:             "List, search or filter workflows"
+		"workflows.import": description: "Import workflows"
 		"ng-automation.create": description:         "Create workflows"
 		"ng-automations.search": description:        "List, search or filter workflows"
+		"ng-automations.import": description: "Import TAQs"
 		"resource-translations.manage": description: "List, search, create, or update resource translations"
 	}
 }

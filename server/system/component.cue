@@ -97,6 +97,7 @@ component: schema.#component & {
 
 		"role.create": description:  "Create roles"
 		"roles.search": description: "List, search or filter roles"
+		"roles.import": description: "Import roles"
 
 		"user-group.create": description:  "Create user groups"
 		"user-groups.search": description: "List, search or filter user groups"
@@ -104,6 +105,7 @@ component: schema.#component & {
 		"user.create": description:  "Create users"
 		"users.search": description: "List, search or filter users"
 		"users.export": description: "Export users"
+		"users.import": description: "Import users"
 
 		"dal-connection.create": description:  "Create DAL connections"
 		"dal-connections.search": description: "List, search or filter DAL connections"
@@ -116,11 +118,13 @@ component: schema.#component & {
 
 		"application.create": description:      "Create applications"
 		"applications.search": description:     "List, search or filter auth clients"
+		"applications.import": description: "Import applications"
 		"application.flag.self": description:   "Manage private flags for applications"
 		"application.flag.global": description: "Manage global flags for applications"
 
 		"template.create": description:  "Create template"
 		"templates.search": description: "List, search or filter templates"
+		"templates.import": description: "Import templates"
 
 		"reminder.assign": description: " Assign reminders"
 
@@ -175,6 +179,7 @@ component: schema.#component & {
 
 		"project.create": description:  "Create projects"
 		"projects.search": description: "List, search or filter projects"
+		"projects.import": description: "Import projects as packages"
 
 		"project-ai-system.create": description:  "Create AI systems"
 		"project-ai-systems.search": description: "List, search or filter AI systems"

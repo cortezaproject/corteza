@@ -91,6 +91,9 @@ func (ctrl Workflow) ImportCheck(ctx context.Context, r *request.WorkflowImportC
 	if err := scope.RequireCapability(ctx, scope.CapRead); err != nil {
 		return nil, err
 	}
+	if !ctrl.ac.CanImportWorkflows(ctx) {
+		return nil, service.WorkflowErrNotAllowedToImport()
+	}
 
 	nodes, err := decodeWorkflowFile(ctx, r.Upload)
 	if err != nil {
@@ -115,6 +118,9 @@ func (ctrl Workflow) ImportCheck(ctx context.Context, r *request.WorkflowImportC
 func (ctrl Workflow) ImportRun(ctx context.Context, r *request.WorkflowImportRun) (interface{}, error) {
 	if err := scope.RequireCapability(ctx, scope.CapWrite); err != nil {
 		return nil, err
+	}
+	if !ctrl.ac.CanImportWorkflows(ctx) {
+		return nil, service.WorkflowErrNotAllowedToImport()
 	}
 
 	modes := map[string]automationEnvoy.WorkflowMode{}

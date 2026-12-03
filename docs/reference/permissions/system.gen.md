@@ -21,11 +21,13 @@ Every operation is denied unless a role is granted it.
 | `auth-clients.search` | List, search or filter auth clients |
 | `role.create` | Create roles |
 | `roles.search` | List, search or filter roles |
+| `roles.import` | Import roles |
 | `user-group.create` | Create user groups |
 | `user-groups.search` | List, search or filter user groups |
 | `user.create` | Create users |
 | `users.search` | List, search or filter users |
 | `users.export` | Export users |
+| `users.import` | Import users |
 | `dal-connection.create` | Create DAL connections |
 | `dal-connections.search` | List, search or filter DAL connections |
 | `labels.search` | List, search or filter labels |
@@ -35,10 +37,12 @@ Every operation is denied unless a role is granted it.
 | `corredor-scripts.test` | Run any Corredor server script once outside its trigger, without applying its result |
 | `application.create` | Create applications |
 | `applications.search` | List, search or filter auth clients |
+| `applications.import` | Import applications |
 | `application.flag.self` | Manage private flags for applications |
 | `application.flag.global` | Manage global flags for applications |
 | `template.create` | Create template |
 | `templates.search` | List, search or filter templates |
+| `templates.import` | Import templates |
 | `reminder.assign` |  Assign reminders |
 | `queue.create` | Create messagebus queues |
 | `queues.search` | List, search or filter messagebus queues |
@@ -77,6 +81,7 @@ Every operation is denied unless a role is granted it.
 | `tenants.search` | List, search or filter tenants |
 | `project.create` | Create projects |
 | `projects.search` | List, search or filter projects |
+| `projects.import` | Import projects as packages |
 | `project-ai-system.create` | Create AI systems |
 | `project-ai-systems.search` | List, search or filter AI systems |
 | `project-fria-scenario.create` | Create FRIA risk scenarios |

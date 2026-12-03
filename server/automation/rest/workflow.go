@@ -42,6 +42,7 @@ type (
 	workflowAccessControl interface {
 		CanGrant(context.Context) bool
 		CanCreateWorkflow(context.Context) bool
+		CanImportWorkflows(context.Context) bool
 		CanImpersonateUser(context.Context, *sysTypes.User) bool
 
 		CanUpdateWorkflow(context.Context, *types.Workflow) bool

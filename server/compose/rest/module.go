@@ -28,6 +28,7 @@ type (
 		CanUpdateModule      bool `json:"canUpdateModule"`
 		CanExportModule      bool `json:"canExportModule"`
 		CanExportRecords     bool `json:"canExportRecords"`
+		CanImportRecords     bool `json:"canImportRecords"`
 		CanDeleteModule      bool `json:"canDeleteModule"`
 		CanCreateRecord      bool `json:"canCreateRecord"`
 		CanCreateOwnedRecord bool `json:"canCreateOwnedRecord"`
@@ -57,6 +58,7 @@ type (
 		CanUpdateModule(context.Context, *types.Module) bool
 		CanExportModule(context.Context, *types.Module) bool
 		CanExportRecordsOnModule(context.Context, *types.Module) bool
+		CanImportRecordsOnModule(context.Context, *types.Module) bool
 		CanManageResourceTranslations(context.Context) bool
 		CanDeleteModule(context.Context, *types.Module) bool
 		CanCreateRecordOnModule(context.Context, *types.Module) bool
@@ -242,6 +244,7 @@ func (ctrl Module) makeSetItemPayload(ctx context.Context, m *types.Module, err 
 		CanUpdateModule:  ctrl.ac.CanUpdateModule(ctx, m),
 		CanExportModule:  ctrl.ac.CanExportModule(ctx, m),
 		CanExportRecords: ctrl.ac.CanExportRecordsOnModule(ctx, m),
+		CanImportRecords: ctrl.ac.CanImportRecordsOnModule(ctx, m),
 		CanDeleteModule:  ctrl.ac.CanDeleteModule(ctx, m),
 
 		CanCreateRecord:      ctrl.ac.CanCreateRecordOnModule(ctx, m),

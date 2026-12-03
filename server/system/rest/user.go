@@ -88,6 +88,7 @@ type (
 		CanGrant(context.Context) bool
 
 		CanCreateUser(context.Context) bool
+		CanImportUsers(context.Context) bool
 		CanUpdateUser(context.Context, *types.User) bool
 		CanDeleteUser(context.Context, *types.User) bool
 		CanSuspendUser(context.Context, *types.User) bool
@@ -513,8 +514,10 @@ func (ctrl *User) Export(ctx context.Context, r *request.UserExport) (rsp interf
 //
 // @note this is a temporary implementation; it will be reworked when we rework Envoy and related bits.
 func (ctrl *User) Import(ctx context.Context, r *request.UserImport) (rsp interface{}, err error) {
-	// AC
-	// @todo refactor when we refactor this part of the sys
+	if !ctrl.userAc.CanImportUsers(ctx) {
+		err = service.UserErrNotAllowedToImport()
+		return
+	}
 	if !ctrl.userAc.CanCreateUser(ctx) {
 		err = fmt.Errorf("cannot import users: not allowed to create users")
 		return

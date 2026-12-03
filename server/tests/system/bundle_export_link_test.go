@@ -28,6 +28,7 @@ func (h helper) exportLinkFetch(link string) []byte {
 
 func TestBundleExportLink(t *testing.T) {
 	h := newHelper(t)
+	h.grantImports()
 	ctx := context.Background()
 	h.noError(store.TruncateComposeNamespaces(ctx, service.DefaultStore))
 	h.noError(store.TruncateComposeModules(ctx, service.DefaultStore))

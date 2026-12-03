@@ -151,6 +151,7 @@ type (
 		CanCreateProject(context.Context) bool
 		CanUpdateProject(context.Context, *types.Project) bool
 		CanExportProject(context.Context, *types.Project) bool
+		CanImportProjects(context.Context) bool
 		CanDeleteProject(context.Context, *types.Project) bool
 		CanManageMembersOnProject(context.Context, *types.Project) bool
 		CanReviseProject(context.Context, *types.Project) bool
@@ -398,6 +399,9 @@ func (ctrl *Project) ExportPackage(ctx context.Context, r *request.ProjectExport
 }
 
 func (ctrl *Project) CheckPackage(ctx context.Context, r *request.ProjectCheckPackage) (interface{}, error) {
+	if !ctrl.ac.CanImportProjects(ctx) {
+		return nil, service.ProjectErrNotAllowedToImport()
+	}
 	in, err := projectPackageInstall(r.Pkg, 0, "", r.LlmProviders)
 	if err != nil {
 		return nil, err
@@ -406,6 +410,9 @@ func (ctrl *Project) CheckPackage(ctx context.Context, r *request.ProjectCheckPa
 }
 
 func (ctrl *Project) InstallPackage(ctx context.Context, r *request.ProjectInstallPackage) (interface{}, error) {
+	if !ctrl.ac.CanImportProjects(ctx) {
+		return nil, service.ProjectErrNotAllowedToImport()
+	}
 	in, err := projectPackageInstall(r.Pkg, r.ProjectID, r.Name, r.LlmProviders)
 	if err != nil {
 		return nil, err

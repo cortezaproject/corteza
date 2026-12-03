@@ -43,10 +43,13 @@ type (
 		CanManageNamespace bool `json:"canManageNamespace"`
 		CanCreateModule    bool `json:"canCreateModule"`
 		CanExportModules   bool `json:"canExportModules"`
+		CanImportModules   bool `json:"canImportModules"`
 		CanCreateChart     bool `json:"canCreateChart"`
 		CanExportCharts    bool `json:"canExportCharts"`
+		CanImportCharts    bool `json:"canImportCharts"`
 		CanCreatePage      bool `json:"canCreatePage"`
 		CanExportPages     bool `json:"canExportPages"`
+		CanImportPages     bool `json:"canImportPages"`
 
 		// Whether the namespace's project version has switched cdnjs off, so
 		// a Custom block shown on its pages may not load from it.
@@ -93,10 +96,13 @@ type (
 
 		CanCreateModuleOnNamespace(context.Context, *types.Namespace) bool
 		CanExportModulesOnNamespace(context.Context, *types.Namespace) bool
+		CanImportModulesOnNamespace(context.Context, *types.Namespace) bool
 		CanCreateChartOnNamespace(context.Context, *types.Namespace) bool
 		CanExportChartsOnNamespace(context.Context, *types.Namespace) bool
+		CanImportChartsOnNamespace(context.Context, *types.Namespace) bool
 		CanCreatePageOnNamespace(context.Context, *types.Namespace) bool
 		CanExportPagesOnNamespace(context.Context, *types.Namespace) bool
+		CanImportPagesOnNamespace(context.Context, *types.Namespace) bool
 	}
 )
 
@@ -418,10 +424,13 @@ func (ctrl Namespace) makePayload(ctx context.Context, ns *types.Namespace, err 
 
 		CanCreateModule:  ctrl.ac.CanCreateModuleOnNamespace(ctx, ns),
 		CanExportModules: ctrl.ac.CanExportModulesOnNamespace(ctx, ns),
+		CanImportModules: ctrl.ac.CanImportModulesOnNamespace(ctx, ns),
 		CanCreateChart:   ctrl.ac.CanCreateChartOnNamespace(ctx, ns),
 		CanExportCharts:  ctrl.ac.CanExportChartsOnNamespace(ctx, ns),
+		CanImportCharts:  ctrl.ac.CanImportChartsOnNamespace(ctx, ns),
 		CanCreatePage:    ctrl.ac.CanCreatePageOnNamespace(ctx, ns),
 		CanExportPages:   ctrl.ac.CanExportPagesOnNamespace(ctx, ns),
+		CanImportPages:   ctrl.ac.CanImportPagesOnNamespace(ctx, ns),
 	}, nil
 }
 

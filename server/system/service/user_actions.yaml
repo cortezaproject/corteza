@@ -143,6 +143,10 @@ errors:
     message: 'not allowed to export users'
     log: 'failed to export users; insufficient permissions'
 
+  - error: notAllowedToImport
+    message: 'not allowed to import users'
+    log: 'failed to import users; insufficient permissions'
+
   - error: notAllowedToListUsers
     message: 'not allowed to list users'
     log: 'failed to list user; insufficient permissions'

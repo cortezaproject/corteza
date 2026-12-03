@@ -74,6 +74,9 @@ func (ctrl *Project) ExportPackageBundle(ctx context.Context, r *request.Project
 }
 
 func (ctrl *Project) CheckPackageBundle(ctx context.Context, r *request.ProjectCheckPackageBundle) (interface{}, error) {
+	if !ctrl.ac.CanImportProjects(ctx) {
+		return nil, service.ProjectErrNotAllowedToImport()
+	}
 	in, done, err := projectBundleInstall(r.Upload, 0, "", r.LlmProviders)
 	if err != nil {
 		return nil, err
@@ -83,6 +86,9 @@ func (ctrl *Project) CheckPackageBundle(ctx context.Context, r *request.ProjectC
 }
 
 func (ctrl *Project) InstallPackageBundle(ctx context.Context, r *request.ProjectInstallPackageBundle) (interface{}, error) {
+	if !ctrl.ac.CanImportProjects(ctx) {
+		return nil, service.ProjectErrNotAllowedToImport()
+	}
 	in, done, err := projectBundleInstall(r.Upload, r.ProjectID, r.Name, r.LlmProviders)
 	if err != nil {
 		return nil, err

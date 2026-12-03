@@ -4,6 +4,7 @@ errors:
   handleNotUnique: handle not unique
   importSessionNotFound: This import session no longer exists. Start the import again.
   importNotAllowed: 'The file carries {{refused}}, which you may not create or change yourself, so nothing was imported.'
+  importNotPermitted: 'You may not import {{refused}}, so nothing was imported.'
   importUnresolved: The file names agents, chatbots or other resources this instance does not hold. Review the import to see which.
   importIntoProject: This namespace belongs to a project. A project is updated by installing a project package, not by importing a namespace.
   invalidHandle: invalid handle

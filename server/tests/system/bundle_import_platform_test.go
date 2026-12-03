@@ -19,6 +19,7 @@ import (
 func TestBundleImportPlatformRights(t *testing.T) {
 	ctx := context.Background()
 	h := newHelper(t)
+	h.grantImports()
 	h.noError(store.TruncateApplications(ctx, service.DefaultStore))
 	h.noError(store.TruncateTemplates(ctx, service.DefaultStore))
 
@@ -52,6 +53,7 @@ func TestBundleImportPlatformRights(t *testing.T) {
 	} {
 		t.Run(c.kind, func(t *testing.T) {
 			h := newHelper(t)
+			h.grantImports()
 
 			sessionID := h.bundleImportUpload(c.newFile, c.kind+".yaml")
 			plan := h.bundleImportPlan(sessionID, nil)
@@ -77,6 +79,7 @@ func TestBundleImportPlatformRights(t *testing.T) {
 
 	t.Run("an application's page needs source manage", func(t *testing.T) {
 		h := newHelper(t)
+		h.grantImports()
 		helpers.AllowMe(h, types.ComponentRbacResource(), "application.create")
 		sessionID := h.bundleImportUpload("applications:\n  - { name: Paged app, enabled: true, source: '<p>page</p>' }\n", "paged.yaml")
 		plan := h.bundleImportPlan(sessionID, nil)
@@ -90,6 +93,7 @@ func TestBundleImportPlatformRights(t *testing.T) {
 
 	t.Run("a built-in role is kept and needs nothing", func(t *testing.T) {
 		h := newHelper(t)
+		h.grantImports()
 		admin, err := store.LookupRoleByHandle(ctx, service.DefaultStore, "super-admin")
 		if err == store.ErrNotFound {
 			admin = &types.Role{ID: id.Next(), Handle: "super-admin", Name: "Super admin", CreatedAt: now}
@@ -111,6 +115,7 @@ func TestBundleImportPlatformRights(t *testing.T) {
 
 	t.Run("a rule on a system resource needs system grant and stays on what the import writes", func(t *testing.T) {
 		h := newHelper(t)
+		h.grantImports()
 		helpers.AllowMe(h, types.ComponentRbacResource(), "role.create")
 		own := "roles:\n  ruled_role: { name: Ruled }\nallow:\n  ruled_role:\n    corteza::system:role/ruled_role: [read]\n"
 		builtin := "roles:\n  ruled_role: { name: Ruled }\n  super-admin: { name: Super admin }\nallow:\n  ruled_role:\n    corteza::system:role/super-admin: [update]\n"

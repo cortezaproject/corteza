@@ -139,6 +139,8 @@ var baseMarkers = []baseMarker{
 	// An older install already holds the module, page and chart export of an
 	// earlier baseline, so records.export dates this one.
 	{"export permissions", "admin", "corteza::compose:module/*/*", "records.export", false},
+	// Imports took create or update until each kind had an import operation.
+	{"import permissions", "admin", "corteza::compose:module/*/*", "records.import", false},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

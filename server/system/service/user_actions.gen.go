@@ -1116,6 +1116,41 @@ func UserErrNotAllowedToExport(mm ...*userActionProps) *errors.Error {
 	return e
 }
 
+// UserErrNotAllowedToImport returns "system:user.notAllowedToImport" as *errors.Error
+//
+// This function is auto-generated.
+func UserErrNotAllowedToImport(mm ...*userActionProps) *errors.Error {
+	var p = &userActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to import users", nil),
+
+		errors.Meta("type", "notAllowedToImport"),
+		errors.Meta("resource", "system:user"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(userLogMetaKey{}, "failed to import users; insufficient permissions"),
+		errors.Meta(userPropsMetaKey{}, p),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "user.errors.notAllowedToImport"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // UserErrNotAllowedToListUsers returns "system:user.notAllowedToListUsers" as *errors.Error
 //
 // This function is auto-generated.

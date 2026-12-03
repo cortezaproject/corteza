@@ -18,8 +18,10 @@ Every operation is denied unless a role is granted it.
 | `triggers.search` | List, search or filter triggers |
 | `sessions.search` | List, search or filter sessions |
 | `workflows.search` | List, search or filter workflows |
+| `workflows.import` | Import workflows |
 | `ng-automation.create` | Create workflows |
 | `ng-automations.search` | List, search or filter workflows |
+| `ng-automations.import` | Import TAQs |
 | `resource-translations.manage` | List, search, create, or update resource translations |
 
 ## Workflow

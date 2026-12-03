@@ -179,14 +179,7 @@ func importCreateOp(rt string) (op, component string) {
 
 // importRefused names the resource and the operation it would have needed.
 func importRefused(n *envoyx.Node, op string) error {
-	what := strings.TrimPrefix(strings.TrimPrefix(n.ResourceType, "corteza::system:"), "corteza::automation:")
-	if n.ResourceType == automationTypes.NgAutomationResourceType {
-		what = "TAQ"
-	}
-	if len(n.Identifiers.Slice) > 0 {
-		what += " " + strconv.Quote(n.Identifiers.Slice[0])
-	}
-	return importNotAllowed(what + " (writing it needs " + op + ")")
+	return importNotAllowed(importLabel(n) + " (writing it needs " + op + ")")
 }
 
 func importNotAllowed(refused string) error {
@@ -194,7 +187,8 @@ func importNotAllowed(refused string) error {
 }
 
 // AuthorizeImport refuses an import of any mix of resources the caller could
-// not write by hand. A namespace the instance has needs update on it, and
+// not write by hand, after refusing one carrying anything the caller may not
+// import (importDenied). A namespace the instance has needs update on it, and
 // delete to prune it; a new one needs namespace create. A module, page or
 // chart arriving without its namespace needs update on the namespace it
 // lands in. Settings need settings manage. A permission rule needs grant on
@@ -237,6 +231,10 @@ func (svc namespace) AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, 
 			m, _ := held.Match(n).(*systemTypes.Role)
 			builtin[n] = systemService.BuiltinRole(r) || (m != nil && systemService.BuiltinRole(m))
 		}
+	}
+
+	if err := svc.importDenied(ctx, s, nodes, builtin); err != nil {
+		return err
 	}
 
 	// update, and delete to prune, on a namespace the instance has
@@ -547,4 +545,151 @@ func (svc namespace) ruleAllowed(ctx context.Context, n *envoyx.Node, nodes envo
 		return importNotAllowed("a permission rule on " + r.Resource + ", outside what it imports")
 	}
 	return nil
+}
+
+// importOps are the operations that let a caller import a resource of each
+// kind, held on the component; compose resources inside a namespace are held
+// on the namespace they land in (namespaceImportOps)
+var importOps = map[string]struct{ op, component string }{
+	types.NamespaceResourceType:              {"namespaces.import", types.ComponentRbacResource()},
+	automationTypes.WorkflowResourceType:     {"workflows.import", automationTypes.ComponentRbacResource()},
+	automationTypes.TriggerResourceType:      {"workflows.import", automationTypes.ComponentRbacResource()},
+	automationTypes.NgAutomationResourceType: {"ng-automations.import", automationTypes.ComponentRbacResource()},
+	systemTypes.RoleResourceType:             {"roles.import", systemTypes.ComponentRbacResource()},
+	systemTypes.ApplicationResourceType:      {"applications.import", systemTypes.ComponentRbacResource()},
+	systemTypes.TemplateResourceType:         {"templates.import", systemTypes.ComponentRbacResource()},
+	systemTypes.UserResourceType:             {"users.import", systemTypes.ComponentRbacResource()},
+}
+
+// namespaceImportOps are the operations on a namespace that let a caller
+// import a resource of each kind into it; a field goes with its module and a
+// layout with its page
+var namespaceImportOps = map[string]string{
+	types.ModuleResourceType:      "modules.import",
+	types.ModuleFieldResourceType: "modules.import",
+	types.PageResourceType:        "pages.import",
+	types.PageLayoutResourceType:  "pages.import",
+	types.ChartResourceType:       "charts.import",
+}
+
+// importDenied refuses an import carrying anything whose kind's import
+// operation the caller does not hold, naming every such resource. A module,
+// page or chart is judged on the namespace it lands in, or, for a namespace
+// this instance does not have yet, on the rules every namespace takes. What
+// skip holds is not written and needs nothing.
+func (svc namespace) importDenied(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, skip map[*envoyx.Node]bool) error {
+	var (
+		ses    = rbac.ContextToSession(ctx)
+		denied []string
+		seen   = make(map[string]bool)
+		landIn = make(map[string]*types.Namespace)
+	)
+
+	deny := func(what, op string) {
+		if line := what + " (" + op + ")"; !seen[line] {
+			seen[line] = true
+			denied = append(denied, line)
+		}
+	}
+
+	namespaceOf := func(ii envoyx.Identifiers) (*types.Namespace, error) {
+		key := strings.Join(ii.Slice, "|")
+		if ns, ok := landIn[key]; ok {
+			return ns, nil
+		}
+		var found *types.Namespace
+		for _, slug := range ii.Slice {
+			ns, err := store.LookupComposeNamespaceBySlug(ctx, s, slug)
+			if err == nil {
+				found = ns
+				break
+			} else if err != store.ErrNotFound {
+				return nil, err
+			}
+		}
+		if found == nil {
+			found = &types.Namespace{ID: id.Next()}
+		}
+		landIn[key] = found
+		return found, nil
+	}
+
+	for _, n := range nodes {
+		if n.Placeholder || n.Resource == nil || skip[n] {
+			continue
+		}
+
+		if op, ok := namespaceImportOps[n.ResourceType]; ok {
+			ns, err := namespaceOf(n.Scope.Identifiers)
+			if err != nil {
+				return err
+			}
+			if !rbac.Global().Can(ses, op, ns) {
+				deny(importLabel(n), op+" on its namespace")
+			}
+			continue
+		}
+
+		if io, ok := importOps[n.ResourceType]; ok && !rbac.Global().Can(ses, io.op, rbac.NewResource(io.component)) {
+			deny(importLabel(n), io.op)
+		}
+	}
+
+	if len(denied) == 0 {
+		return nil
+	}
+	return NamespaceErrImportNotPermitted(&namespaceActionProps{refused: strings.Join(denied, ", ")})
+}
+
+// importLabel names an imported resource by its kind and first identifier
+func importLabel(n *envoyx.Node) string {
+	what := n.ResourceType
+	for _, p := range []string{"corteza::system:", "corteza::automation:", "corteza::compose:"} {
+		what = strings.TrimPrefix(what, p)
+	}
+	if n.ResourceType == automationTypes.NgAutomationResourceType {
+		what = "TAQ"
+	}
+	if len(n.Identifiers.Slice) > 0 {
+		what += " " + strconv.Quote(n.Identifiers.Slice[0])
+	}
+	return what
+}
+
+// MayImport tells the caller holds the import operation of at least one kind
+// an import can carry: on its component, or for modules, pages and charts on
+// every namespace or on one of no project
+func (svc namespace) MayImport(ctx context.Context) (bool, error) {
+	ses := rbac.ContextToSession(ctx)
+	if systemService.DefaultAccessControl.CanImportProjects(ctx) {
+		return true, nil
+	}
+	for _, io := range importOps {
+		if rbac.Global().Can(ses, io.op, rbac.NewResource(io.component)) {
+			return true, nil
+		}
+	}
+
+	nsOps := func(ns *types.Namespace) bool {
+		for _, op := range namespaceImportOps {
+			if rbac.Global().Can(ses, op, ns) {
+				return true
+			}
+		}
+		return false
+	}
+	if nsOps(&types.Namespace{ID: id.Next()}) {
+		return true, nil
+	}
+
+	nn, _, err := store.SearchComposeNamespaces(ctx, svc.store, types.NamespaceFilter{})
+	if err != nil {
+		return false, err
+	}
+	for _, ns := range nn {
+		if ns.ProjectID == 0 && nsOps(ns) {
+			return true, nil
+		}
+	}
+	return false, nil
 }

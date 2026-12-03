@@ -86,6 +86,7 @@ type (
 		CanSearchRevisionsOnRecord(context.Context, *types.Record) bool
 
 		CanCreateRecordOnModule(context.Context, *types.Module) bool
+		CanImportRecordsOnModule(context.Context, *types.Module) bool
 		CanCreateOwnedRecordOnModule(context.Context, *types.Module) bool
 		CanReadRecordValueOnModuleField(context.Context, *types.ModuleField) bool
 		CanUpdateRecordValueOnModuleField(context.Context, *types.ModuleField) bool
@@ -420,12 +421,15 @@ func (ctrl *Record) Upload(ctx context.Context, r *request.RecordUpload) (interf
 	return makeAttachmentPayload(ctx, a, err)
 }
 
-// ImportInit and ImportRun take create on the module; each imported row is
-// checked like a save by hand
+// ImportInit and ImportRun take records import and record create on the
+// module; each imported row is checked like a save by hand
 func (ctrl *Record) ImportInit(ctx context.Context, r *request.RecordImportInit) (interface{}, error) {
 	mod, err := ctrl.module.FindByID(ctx, r.NamespaceID, r.ModuleID)
 	if err != nil {
 		return nil, err
+	}
+	if !ctrl.ac.CanImportRecordsOnModule(ctx, mod) {
+		return nil, service.RecordErrNotAllowedToImport()
 	}
 	if !ctrl.ac.CanCreateRecordOnModule(ctx, mod) {
 		return nil, service.RecordErrNotAllowedToCreate()
@@ -451,6 +455,9 @@ func (ctrl *Record) ImportRun(ctx context.Context, r *request.RecordImportRun) (
 	)
 	if mod, err = ctrl.module.FindByID(ctx, r.NamespaceID, r.ModuleID); err != nil {
 		return nil, err
+	}
+	if !ctrl.ac.CanImportRecordsOnModule(ctx, mod) {
+		return nil, service.RecordErrNotAllowedToImport()
 	}
 	if !ctrl.ac.CanCreateRecordOnModule(ctx, mod) {
 		return nil, service.RecordErrNotAllowedToCreate()

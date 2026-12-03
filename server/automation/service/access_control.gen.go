@@ -251,12 +251,22 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
+			"op":   "workflows.import",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
 			"op":   "ng-automation.create",
 		},
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "ng-automations.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "ng-automations.import",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -513,6 +523,14 @@ func (svc accessControl) CanSearchWorkflows(ctx context.Context) bool {
 	return svc.can(ctx, "workflows.search", r)
 }
 
+// CanImportWorkflows checks if current user can import workflows
+//
+// This function is auto-generated
+func (svc accessControl) CanImportWorkflows(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "workflows.import", r)
+}
+
 // CanCreateNgAutomation checks if current user can create workflows
 //
 // This function is auto-generated
@@ -527,6 +545,14 @@ func (svc accessControl) CanCreateNgAutomation(ctx context.Context) bool {
 func (svc accessControl) CanSearchNgAutomations(ctx context.Context) bool {
 	r := &types.Component{}
 	return svc.can(ctx, "ng-automations.search", r)
+}
+
+// CanImportNgAutomations checks if current user can import taqs
+//
+// This function is auto-generated
+func (svc accessControl) CanImportNgAutomations(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "ng-automations.import", r)
 }
 
 // CanManageResourceTranslations checks if current user can list, search, create, or update resource translations
@@ -626,8 +652,10 @@ func rbacResourceOperations(r string) map[string]bool {
 			"triggers.search":              true,
 			"sessions.search":              true,
 			"workflows.search":             true,
+			"workflows.import":             true,
 			"ng-automation.create":         true,
 			"ng-automations.search":        true,
+			"ng-automations.import":        true,
 			"resource-translations.manage": true,
 		}
 	}

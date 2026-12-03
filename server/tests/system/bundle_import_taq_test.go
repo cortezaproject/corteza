@@ -20,6 +20,7 @@ import (
 func TestBundleImportTAQRights(t *testing.T) {
 	ctx := context.Background()
 	h := newHelper(t)
+	h.grantImports()
 	s := service.DefaultStore
 	h.noError(store.TruncateAutomationNgAutomations(ctx, s))
 
@@ -35,6 +36,7 @@ func TestBundleImportTAQRights(t *testing.T) {
 
 	t.Run("a new one needs ng-automation create", func(t *testing.T) {
 		h := newHelper(t)
+		h.grantImports()
 		sessionID := h.bundleImportUpload("taqs:\n  imp_taq: { meta: { short: Imported }, "+trigger+" }\n", "taq.yaml")
 		plan := h.bundleImportPlan(sessionID, nil)
 		h.a.NotEmpty(plan.Refusals)
@@ -50,6 +52,7 @@ func TestBundleImportTAQRights(t *testing.T) {
 
 	t.Run("one here needs update on it, triggers included", func(t *testing.T) {
 		h := newHelper(t)
+		h.grantImports()
 		helpers.AllowMe(h, automationTypes.ComponentRbacResource(), "ng-automation.create")
 		sessionID := h.bundleImportUpload("taqs:\n  held_taq: { meta: { short: Held, changed }, "+trigger+" }\n", "taq-held.yaml")
 		plan := h.bundleImportPlan(sessionID, nil)
@@ -64,6 +67,7 @@ func TestBundleImportTAQRights(t *testing.T) {
 
 	t.Run("a project's TAQ of the same handle is not the one it updates", func(t *testing.T) {
 		h := newHelper(t)
+		h.grantImports()
 		helpers.AllowMe(h, automationTypes.ComponentRbacResource(), "ng-automation.create")
 		sessionID := h.bundleImportUpload("taqs:\n  their_taq: { meta: { short: Ours } }\n", "taq-theirs.yaml")
 		plan := h.bundleImportPlan(sessionID, nil)
@@ -73,6 +77,7 @@ func TestBundleImportTAQRights(t *testing.T) {
 
 	t.Run("running as somebody else needs impersonate on them", func(t *testing.T) {
 		h := newHelper(t)
+		h.grantImports()
 		helpers.AllowMe(h, automationTypes.ComponentRbacResource(), "ng-automation.create")
 		sessionID := h.bundleImportUpload("taqs:\n  bot_taq: { meta: { short: Bot }, runAs: taq-bot@example.com }\n", "taq-bot.yaml")
 		plan := h.bundleImportPlan(sessionID, nil)

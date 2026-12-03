@@ -322,6 +322,14 @@ func grantImportExport(h helper) {
 	helpers.AllowMe(h, types.ChartRbacResource(0, 0), "read")
 	helpers.AllowMe(h, sysTypes.ComponentRbacResource(), "roles.search")
 	helpers.AllowMe(h, sysTypes.RoleRbacResource(0), "read")
+	grantNamespaceImport(h)
+}
+
+// grantNamespaceImport lets the caller import namespaces and what any
+// namespace holds
+func grantNamespaceImport(h helper) {
+	helpers.AllowMe(h, types.ComponentRbacResource(), "namespaces.import")
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "modules.import", "pages.import", "charts.import")
 }
 
 // grantNamespaceExport lets the caller export any namespace whole

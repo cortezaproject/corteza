@@ -18,6 +18,7 @@ Every operation is denied unless a role is granted it.
 | `settings.manage` | Manage settings |
 | `namespace.create` | Create namespace |
 | `namespaces.search` | List, search or filter namespaces |
+| `namespaces.import` | Import namespaces |
 | `resource-translations.manage` | List, search, create, or update resource translations |
 | `email-notifications.send` | Send email notifications |
 
@@ -42,6 +43,7 @@ Every operation is denied unless a role is granted it.
 | `records.search` | List, search or filter records |
 | `export` | Export module |
 | `records.export` | Export records |
+| `records.import` | Import records |
 
 ## Module Field
 
@@ -62,12 +64,15 @@ Every operation is denied unless a role is granted it.
 | `module.create` | Create module on namespace |
 | `modules.search` | List, search or filter module on namespace |
 | `modules.export` | Export modules on namespace |
+| `modules.import` | Import modules on namespace |
 | `chart.create` | Create chart on namespace |
 | `charts.search` | List, search or filter chart on namespace |
 | `charts.export` | Export charts on namespace |
+| `charts.import` | Import charts on namespace |
 | `page.create` | Create page on namespace |
 | `pages.search` | List, search or filter pages on namespace |
 | `pages.export` | Export pages on namespace |
+| `pages.import` | Import pages on namespace |
 
 ## Page
 

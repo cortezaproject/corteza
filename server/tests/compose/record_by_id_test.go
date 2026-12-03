@@ -193,7 +193,7 @@ func TestRecordImportUpdatesExistingByID(t *testing.T) {
 	h.clearRecords()
 
 	module := h.repoMakeRecordModuleWithFields("record import by id module")
-	helpers.AllowMe(h, module.RbacResource(), "records.search", "record.create")
+	helpers.AllowMe(h, module.RbacResource(), "records.search", "record.create", "records.import")
 	helpers.AllowMe(h, types.RecordRbacResource(0, 0, 0), "update")
 
 	existing := h.makeRecord(module, &types.RecordValue{Name: "name", Value: "old"})

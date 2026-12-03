@@ -71,6 +71,7 @@ func Project() *project {
 type (
 	projectAccessController interface {
 		CanCreateProject(ctx context.Context) bool
+		CanImportProjects(ctx context.Context) bool
 		CanSearchProjects(ctx context.Context) bool
 		CanReadProject(ctx context.Context, p *types.Project) bool
 		CanUpdateProject(ctx context.Context, p *types.Project) bool

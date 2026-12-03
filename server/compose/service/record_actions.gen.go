@@ -1429,6 +1429,41 @@ func RecordErrNotAllowedToExport(mm ...*recordActionProps) *errors.Error {
 	return e
 }
 
+// RecordErrNotAllowedToImport returns "compose:record.notAllowedToImport" as *errors.Error
+//
+// This function is auto-generated.
+func RecordErrNotAllowedToImport(mm ...*recordActionProps) *errors.Error {
+	var p = &recordActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to import records", nil),
+
+		errors.Meta("type", "notAllowedToImport"),
+		errors.Meta("resource", "compose:record"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(recordLogMetaKey{}, "failed to import records; insufficient permissions"),
+		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "record.errors.notAllowedToImport"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // RecordErrReportTooManyReadable returns "compose:record.reportTooManyReadable" as *errors.Error
 //
 // This function is auto-generated.

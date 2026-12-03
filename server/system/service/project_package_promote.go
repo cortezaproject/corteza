@@ -46,6 +46,10 @@ func projectHandleFree(ctx context.Context, s store.Storer, handle string) error
 // nothing. The project is found by the handle the package was exported under.
 func (svc *project) PlanPromotion(ctx context.Context, in ProjectPackageInstall) (*PackagePromotion, error) {
 	out := &PackagePromotion{Handle: in.Package.Source.Handle, Name: in.Package.Name}
+	if !svc.ac.CanImportProjects(ctx) {
+		out.Refusal = "not allowed to import projects (projects.import)"
+		return out, nil
+	}
 	if out.Handle == "" {
 		out.Refusal = "the package does not name the handle of the project it was exported from"
 		return out, nil

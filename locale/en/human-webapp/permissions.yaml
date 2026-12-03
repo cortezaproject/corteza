@@ -9,6 +9,8 @@ resources:
           create:
             title: Create new automation
         ng-automations:
+          import:
+            title: Import automations
           search:
             title: List and search automations
         resource-translations:
@@ -24,6 +26,8 @@ resources:
           create:
             title: Create new workflow
         workflows:
+          import:
+            title: Import workflows
           search:
             title: Search workflows
     ng-automation:
@@ -134,6 +138,8 @@ resources:
           create:
             title: Create namespaces
         namespaces:
+          import:
+            title: Import namespaces
           search:
             title: List and search namespaces
         resource-translations:
@@ -176,6 +182,10 @@ resources:
             description: 'Default: deny'
             specific: Export records of module "{target}"
             title: Export records of any module
+          import:
+            description: 'Default: deny'
+            specific: Import records into module "{target}"
+            title: Import records into any module
           search:
             description: 'Default: deny'
             specific: List and search records of module "{target}"
@@ -220,6 +230,10 @@ resources:
             description: ''
             specific: Export charts in namespace "{target}"
             title: Export charts under any namespace
+          import:
+            description: ''
+            specific: Import charts in namespace "{target}"
+            title: Import charts under any namespace
           search:
             description: ''
             specific: List and search charts under namespace "{target}"
@@ -246,6 +260,10 @@ resources:
             description: ''
             specific: Export modules in namespace "{target}"
             title: Export modules under any namespace
+          import:
+            description: ''
+            specific: Import modules in namespace "{target}"
+            title: Import modules under any namespace
           search:
             description: ''
             specific: List and search modules under namespace "{target}"
@@ -260,6 +278,10 @@ resources:
             description: ''
             specific: Export pages in namespace "{target}"
             title: Export pages in any namespace
+          import:
+            description: ''
+            specific: Import pages in namespace "{target}"
+            title: Import pages under any namespace
           search:
             description: ''
             specific: List and search pages under namespace "{target}"
@@ -577,6 +599,8 @@ resources:
             self:
               title: Can pin application for themselves
         applications:
+          import:
+            title: Import applications
           search:
             title: List and search applications
         auth-client:
@@ -752,6 +776,8 @@ resources:
           search:
             title: List and search compliance submissions
         projects:
+          import:
+            title: Import projects as packages
           search:
             title: List and search projects
         queue:
@@ -770,6 +796,8 @@ resources:
           create:
             title: Create new role
         roles:
+          import:
+            title: Import roles
           search:
             title: List and search roles
         settings:
@@ -781,6 +809,8 @@ resources:
           create:
             title: Create new template
         templates:
+          import:
+            title: Import templates
           search:
             title: List and search templates
         tenant:
@@ -801,6 +831,8 @@ resources:
         users:
           export:
             title: Export users
+          import:
+            title: Import users
           search:
             title: List and search users
     configured-connection:

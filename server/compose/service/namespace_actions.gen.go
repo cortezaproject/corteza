@@ -979,6 +979,41 @@ func NamespaceErrImportNotAllowed(mm ...*namespaceActionProps) *errors.Error {
 	return e
 }
 
+// NamespaceErrImportNotPermitted returns "compose:namespace.importNotPermitted" as *errors.Error
+//
+// This function is auto-generated.
+func NamespaceErrImportNotPermitted(mm ...*namespaceActionProps) *errors.Error {
+	var p = &namespaceActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("you may not import {{refused}}", nil),
+
+		errors.Meta("type", "importNotPermitted"),
+		errors.Meta("resource", "compose:namespace"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(namespaceLogMetaKey{}, "could not import namespace {{namespace}}; the importer may not import {{refused}}"),
+		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "namespace.errors.importNotPermitted"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // NamespaceErrImportIntoProject returns "compose:namespace.importIntoProject" as *errors.Error
 //
 // This function is auto-generated.

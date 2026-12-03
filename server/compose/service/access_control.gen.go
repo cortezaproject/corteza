@@ -214,6 +214,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "records.export",
 		},
 		{
+			"type": types.ModuleResourceType,
+			"any":  types.ModuleRbacResource(0, 0),
+			"op":   "records.import",
+		},
+		{
 			"type": types.ModuleFieldResourceType,
 			"any":  types.ModuleFieldRbacResource(0, 0, 0),
 			"op":   "record.value.read",
@@ -266,6 +271,11 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.NamespaceResourceType,
 			"any":  types.NamespaceRbacResource(0),
+			"op":   "modules.import",
+		},
+		{
+			"type": types.NamespaceResourceType,
+			"any":  types.NamespaceRbacResource(0),
 			"op":   "chart.create",
 		},
 		{
@@ -281,6 +291,11 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.NamespaceResourceType,
 			"any":  types.NamespaceRbacResource(0),
+			"op":   "charts.import",
+		},
+		{
+			"type": types.NamespaceResourceType,
+			"any":  types.NamespaceRbacResource(0),
 			"op":   "page.create",
 		},
 		{
@@ -292,6 +307,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.NamespaceResourceType,
 			"any":  types.NamespaceRbacResource(0),
 			"op":   "pages.export",
+		},
+		{
+			"type": types.NamespaceResourceType,
+			"any":  types.NamespaceRbacResource(0),
+			"op":   "pages.import",
 		},
 		{
 			"type": types.PageResourceType,
@@ -392,6 +412,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "namespaces.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "namespaces.import",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -592,6 +617,13 @@ func (svc accessControl) CanExportRecordsOnModule(ctx context.Context, r *types.
 	return svc.can(ctx, "records.export", r)
 }
 
+// CanImportRecordsOnModule checks if current user can import records
+//
+// This function is auto-generated
+func (svc accessControl) CanImportRecordsOnModule(ctx context.Context, r *types.Module) bool {
+	return svc.can(ctx, "records.import", r)
+}
+
 // CanReadRecordValueOnModuleField checks if current user can read field value on records
 //
 // This function is auto-generated
@@ -662,6 +694,13 @@ func (svc accessControl) CanExportModulesOnNamespace(ctx context.Context, r *typ
 	return svc.can(ctx, "modules.export", r)
 }
 
+// CanImportModulesOnNamespace checks if current user can import modules on namespace
+//
+// This function is auto-generated
+func (svc accessControl) CanImportModulesOnNamespace(ctx context.Context, r *types.Namespace) bool {
+	return svc.can(ctx, "modules.import", r)
+}
+
 // CanCreateChartOnNamespace checks if current user can create chart on namespace
 //
 // This function is auto-generated
@@ -683,6 +722,13 @@ func (svc accessControl) CanExportChartsOnNamespace(ctx context.Context, r *type
 	return svc.can(ctx, "charts.export", r)
 }
 
+// CanImportChartsOnNamespace checks if current user can import charts on namespace
+//
+// This function is auto-generated
+func (svc accessControl) CanImportChartsOnNamespace(ctx context.Context, r *types.Namespace) bool {
+	return svc.can(ctx, "charts.import", r)
+}
+
 // CanCreatePageOnNamespace checks if current user can create page on namespace
 //
 // This function is auto-generated
@@ -702,6 +748,13 @@ func (svc accessControl) CanSearchPagesOnNamespace(ctx context.Context, r *types
 // This function is auto-generated
 func (svc accessControl) CanExportPagesOnNamespace(ctx context.Context, r *types.Namespace) bool {
 	return svc.can(ctx, "pages.export", r)
+}
+
+// CanImportPagesOnNamespace checks if current user can import pages on namespace
+//
+// This function is auto-generated
+func (svc accessControl) CanImportPagesOnNamespace(ctx context.Context, r *types.Namespace) bool {
+	return svc.can(ctx, "pages.import", r)
 }
 
 // CanReadPage checks if current user can read
@@ -849,6 +902,14 @@ func (svc accessControl) CanSearchNamespaces(ctx context.Context) bool {
 	return svc.can(ctx, "namespaces.search", r)
 }
 
+// CanImportNamespaces checks if current user can import namespaces
+//
+// This function is auto-generated
+func (svc accessControl) CanImportNamespaces(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "namespaces.import", r)
+}
+
 // CanManageResourceTranslations checks if current user can list, search, create, or update resource translations
 //
 // This function is auto-generated
@@ -983,6 +1044,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"records.search":      true,
 			"export":              true,
 			"records.export":      true,
+			"records.import":      true,
 		}
 	case types.ModuleFieldResourceType:
 		return map[string]bool{
@@ -999,12 +1061,15 @@ func rbacResourceOperations(r string) map[string]bool {
 			"module.create":  true,
 			"modules.search": true,
 			"modules.export": true,
+			"modules.import": true,
 			"chart.create":   true,
 			"charts.search":  true,
 			"charts.export":  true,
+			"charts.import":  true,
 			"page.create":    true,
 			"pages.search":   true,
 			"pages.export":   true,
+			"pages.import":   true,
 		}
 	case types.PageResourceType:
 		return map[string]bool{
@@ -1037,6 +1102,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"settings.manage":              true,
 			"namespace.create":             true,
 			"namespaces.search":            true,
+			"namespaces.import":            true,
 			"resource-translations.manage": true,
 			"email-notifications.send":     true,
 		}

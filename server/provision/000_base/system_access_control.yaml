@@ -223,15 +223,19 @@ allow:
       - settings.manage
       - application.create
       - applications.search
+      - applications.import
       - auth-client.create
       - auth-clients.search
       - user.create
       - users.search
       - users.export
+      - users.import
       - template.create
       - templates.search
+      - templates.import
       - role.create
       - roles.search
+      - roles.import
       - reminder.assign
       - notification.assign
       - queue.create
@@ -263,6 +267,7 @@ allow:
       # same operations (and the project/* ones below) to that role.
       - project.create
       - projects.search
+      - projects.import
       - project-ai-system.create
       - project-ai-systems.search
       - project-fria-scenario.create
@@ -510,15 +515,18 @@ allow:
       - settings.manage
       - application.create
       - applications.search
+      - applications.import
       - auth-client.create
       - auth-clients.search
       - user.create
       - users.search
       - users.export
+      - users.import
       - template.create
       - templates.search
       - role.create
       - roles.search
+      - roles.import
       - user-group.create
       - user-groups.search
       - reminder.assign

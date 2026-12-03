@@ -867,6 +867,11 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
+			"op":   "roles.import",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
 			"op":   "user-group.create",
 		},
 		{
@@ -888,6 +893,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "users.export",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "users.import",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -937,6 +947,11 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
+			"op":   "applications.import",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
 			"op":   "application.flag.self",
 		},
 		{
@@ -953,6 +968,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "templates.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "templates.import",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -1143,6 +1163,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "projects.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "projects.import",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2336,6 +2361,14 @@ func (svc accessControl) CanSearchRoles(ctx context.Context) bool {
 	return svc.can(ctx, "roles.search", r)
 }
 
+// CanImportRoles checks if current user can import roles
+//
+// This function is auto-generated
+func (svc accessControl) CanImportRoles(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "roles.import", r)
+}
+
 // CanCreateUserGroup checks if current user can create user groups
 //
 // This function is auto-generated
@@ -2374,6 +2407,14 @@ func (svc accessControl) CanSearchUsers(ctx context.Context) bool {
 func (svc accessControl) CanExportUsers(ctx context.Context) bool {
 	r := &types.Component{}
 	return svc.can(ctx, "users.export", r)
+}
+
+// CanImportUsers checks if current user can import users
+//
+// This function is auto-generated
+func (svc accessControl) CanImportUsers(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "users.import", r)
 }
 
 // CanCreateDalConnection checks if current user can create dal connections
@@ -2448,6 +2489,14 @@ func (svc accessControl) CanSearchApplications(ctx context.Context) bool {
 	return svc.can(ctx, "applications.search", r)
 }
 
+// CanImportApplications checks if current user can import applications
+//
+// This function is auto-generated
+func (svc accessControl) CanImportApplications(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "applications.import", r)
+}
+
 // CanSelfApplicationFlag checks if current user can manage private flags for applications
 //
 // This function is auto-generated
@@ -2478,6 +2527,14 @@ func (svc accessControl) CanCreateTemplate(ctx context.Context) bool {
 func (svc accessControl) CanSearchTemplates(ctx context.Context) bool {
 	r := &types.Component{}
 	return svc.can(ctx, "templates.search", r)
+}
+
+// CanImportTemplates checks if current user can import templates
+//
+// This function is auto-generated
+func (svc accessControl) CanImportTemplates(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "templates.import", r)
 }
 
 // CanAssignReminder checks if current user can  assign reminders
@@ -2782,6 +2839,14 @@ func (svc accessControl) CanCreateProject(ctx context.Context) bool {
 func (svc accessControl) CanSearchProjects(ctx context.Context) bool {
 	r := &types.Component{}
 	return svc.can(ctx, "projects.search", r)
+}
+
+// CanImportProjects checks if current user can import projects as packages
+//
+// This function is auto-generated
+func (svc accessControl) CanImportProjects(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "projects.import", r)
 }
 
 // CanCreateProjectAiSystem checks if current user can create ai systems
@@ -3523,11 +3588,13 @@ func rbacResourceOperations(r string) map[string]bool {
 			"auth-clients.search":                 true,
 			"role.create":                         true,
 			"roles.search":                        true,
+			"roles.import":                        true,
 			"user-group.create":                   true,
 			"user-groups.search":                  true,
 			"user.create":                         true,
 			"users.search":                        true,
 			"users.export":                        true,
+			"users.import":                        true,
 			"dal-connection.create":               true,
 			"dal-connections.search":              true,
 			"labels.search":                       true,
@@ -3537,10 +3604,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"corredor-scripts.test":               true,
 			"application.create":                  true,
 			"applications.search":                 true,
+			"applications.import":                 true,
 			"application.flag.self":               true,
 			"application.flag.global":             true,
 			"template.create":                     true,
 			"templates.search":                    true,
+			"templates.import":                    true,
 			"reminder.assign":                     true,
 			"queue.create":                        true,
 			"queues.search":                       true,
@@ -3579,6 +3648,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"tenants.search":                      true,
 			"project.create":                      true,
 			"projects.search":                     true,
+			"projects.import":                     true,
 			"project-ai-system.create":            true,
 			"project-ai-systems.search":           true,
 			"project-fria-scenario.create":        true,

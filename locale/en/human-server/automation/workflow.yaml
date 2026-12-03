@@ -19,6 +19,7 @@ errors:
   notAllowedToDelete: not allowed to delete this workflow
   notAllowedToExecute: not allowed to execute this workflow
   notAllowedToExport: You don't have permission to export this workflow.
+  notAllowedToImport: You don't have permission to import workflows.
   notAllowedToExecuteCorredorStep: not allowed to run corredorExec function, corredor is disabled
   notAllowedToRead: not allowed to read this workflow
   notAllowedToSearch: not allowed to search or list workflows

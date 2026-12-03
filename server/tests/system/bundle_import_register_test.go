@@ -20,6 +20,7 @@ import (
 // an enabled trigger is on the event bus once the import has been applied.
 func TestBundleImportRegistersWorkflowTriggers(t *testing.T) {
 	h := newHelper(t)
+	h.grantImports()
 	helpers.AllowMe(h, automationTypes.ComponentRbacResource(), "workflow.create")
 
 	handlers := func() int {
@@ -52,6 +53,7 @@ trigger:
 // The same holds for a TAQ the import wrote
 func TestBundleImportRegistersTAQTriggers(t *testing.T) {
 	h := newHelper(t)
+	h.grantImports()
 	helpers.AllowMe(h, automationTypes.ComponentRbacResource(), "ng-automation.create")
 
 	bot := &types.User{ID: id.Next(), Email: "register-bot@example.com", Handle: "register_bot", CreatedAt: time.Now()}

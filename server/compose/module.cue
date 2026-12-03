@@ -188,6 +188,7 @@ module: {
 			"records.search": description: "List, search or filter records"
 			"export": description:         "Export module"
 			"records.export": description: "Export records"
+			"records.import": description: "Import records"
 		}
 	}
 

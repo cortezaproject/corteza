@@ -865,6 +865,41 @@ func WorkflowErrNotAllowedToExport(mm ...*workflowActionProps) *errors.Error {
 	return e
 }
 
+// WorkflowErrNotAllowedToImport returns "automation:workflow.notAllowedToImport" as *errors.Error
+//
+// This function is auto-generated.
+func WorkflowErrNotAllowedToImport(mm ...*workflowActionProps) *errors.Error {
+	var p = &workflowActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to import workflows", nil),
+
+		errors.Meta("type", "notAllowedToImport"),
+		errors.Meta("resource", "automation:workflow"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(workflowLogMetaKey{}, "failed to import workflows; insufficient permissions"),
+		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.notAllowedToImport"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // WorkflowErrNotAllowedToSearch returns "automation:workflow.notAllowedToSearch" as *errors.Error
 //
 // This function is auto-generated.

@@ -84,6 +84,15 @@ func (h helper) bundleImportCall(method, path string, form map[string]string, fi
 	return bb
 }
 
+// grantImports lets the caller import every kind an import can carry, so
+// what a test checks is the rights writing each resource takes
+func (h helper) grantImports() {
+	helpers.AllowMe(h, composeTypes.ComponentRbacResource(), "namespaces.import")
+	helpers.AllowMe(h, composeTypes.NamespaceRbacResource(0), "modules.import", "pages.import", "charts.import")
+	helpers.AllowMe(h, automationTypes.ComponentRbacResource(), "workflows.import", "ng-automations.import")
+	helpers.AllowMe(h, types.ComponentRbacResource(), "roles.import", "applications.import", "templates.import", "users.import", "projects.import")
+}
+
 func (h helper) bundleImportUpload(file, name string) string {
 	var aux struct {
 		Response struct {
@@ -131,6 +140,7 @@ func (plan bundleImportPlan) lines() (out []string) {
 
 func TestBundleImport(t *testing.T) {
 	h := newHelper(t)
+	h.grantImports()
 	ctx := context.Background()
 	h.noError(store.TruncateComposeNamespaces(ctx, service.DefaultStore))
 	h.noError(store.TruncateComposeModules(ctx, service.DefaultStore))

@@ -23,7 +23,7 @@ func TestRecordImportCellValues(t *testing.T) {
 		&types.ModuleField{Name: "name", Kind: "String"},
 		&types.ModuleField{Name: "num", Kind: "Number", Options: types.ModuleFieldOptions{"precision": 2}},
 	)
-	helpers.AllowMe(h, module.RbacResource(), "records.search", "record.create")
+	helpers.AllowMe(h, module.RbacResource(), "records.search", "record.create", "records.import")
 
 	url := fmt.Sprintf("/namespace/%d/module/%d/record/import", module.NamespaceID, module.ID)
 
@@ -117,7 +117,7 @@ func TestRecordImportReportsWhatItSaved(t *testing.T) {
 				&types.ModuleField{Name: "name", Kind: "String"},
 				&types.ModuleField{Name: "num", Kind: "Number", Options: types.ModuleFieldOptions{"precision": 2}},
 			)
-			helpers.AllowMe(h, module.RbacResource(), "records.search", "record.create")
+			helpers.AllowMe(h, module.RbacResource(), "records.search", "record.create", "records.import")
 
 			url := fmt.Sprintf("/namespace/%d/module/%d/record/import", module.NamespaceID, module.ID)
 			ses := &rImportSession{}
@@ -166,4 +166,34 @@ func TestRecordImportReportsWhatItSaved(t *testing.T) {
 			h.a.Equal([][]int{{c.badRow, c.badRow}}, progress.Response.Progress.FailLog.Records, "the bad row is named")
 		})
 	}
+}
+
+// Opening and running a record import take records import on the module, on
+// top of record create
+func TestRecordImportTakesRecordsImport(t *testing.T) {
+	h := newHelper(t)
+	h.clearRecords()
+
+	module := h.repoMakeRecordModuleWithFields("record import permission module",
+		&types.ModuleField{Name: "name", Kind: "String"},
+	)
+	helpers.AllowMe(h, module.RbacResource(), "records.search", "record.create")
+	url := fmt.Sprintf("/namespace/%d/module/%d/record/import", module.NamespaceID, module.ID)
+	csv := []byte("fname,fnote\nAda,first\n")
+
+	h.apiInitRecordImport(h.apiInit(), url, "records.csv", csv).
+		Assert(helpers.AssertError("record.errors.notAllowedToImport")).
+		End()
+
+	helpers.AllowMe(h, module.RbacResource(), "records.import")
+	ses := &rImportSession{}
+	h.apiInitRecordImport(h.apiInit(), url, "records.csv", csv).
+		Assert(helpers.AssertNoErrors).
+		End().
+		JSON(ses)
+
+	helpers.DenyMe(h, module.RbacResource(), "records.import")
+	h.apiRunRecordImport(h.apiInit(), url+"/"+ses.Response.SessionID, `{"fields":{"fname":"name"},"onError":"fail"}`).
+		Assert(helpers.AssertError("record.errors.notAllowedToImport")).
+		End()
 }

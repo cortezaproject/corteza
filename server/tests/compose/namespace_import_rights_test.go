@@ -84,6 +84,7 @@ func Test_namespace_import_writes_an_application_only_with_its_rights(t *testing
 	defer cleanup(t)
 	defer store.DeleteRoleByID(ctx, s, role.ID)
 	defer store.DeleteApplicationByID(ctx, s, app.ID)
+	helpers.AllowMe(h, sysTypes.ComponentRbacResource(), "applications.import")
 
 	msg := importRun(t, h, namespaceImportInitSafe(t, h, importArchive(t, h, importWithApp)), "withapp")
 	h.a.Contains(msg, "importNotAllowed")
@@ -157,4 +158,50 @@ func Test_namespace_import_round_trips_an_exports_rules(t *testing.T) {
 	}
 	h.a.NotNil(modCopy)
 	h.a.Subset(rolesRules(ctx, h, s, role.ID), []string{copied.RbacResource() + " read", modCopy.RbacResource() + " record.create"})
+}
+
+const importWithModule = `
+namespace:
+  opsns:
+    name: Ops
+    enabled: true
+    modules:
+      thing:
+        name: Thing
+`
+
+// A namespace import takes namespaces import before it reads the file, and
+// the check and the run take modules, pages and charts import for what the
+// namespace holds
+func Test_namespace_import_takes_the_import_operations(t *testing.T) {
+	ctx, h, s := setup(t)
+	defer cleanup(t)
+	grantImportExport(h)
+	arch := importArchive(t, h, importWithModule)
+
+	helpers.DenyMe(h, types.ComponentRbacResource(), "namespaces.import")
+	_, err := namespaceImportInit(t, h, arch)
+	h.a.ErrorContains(err, "importNotPermitted")
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "namespaces.import")
+	sessionID := namespaceImportInitSafe(t, h, arch)
+	helpers.DenyMe(h, types.ComponentRbacResource(), "namespaces.import")
+	_, msg := importCheck(t, h, sessionID, "opsns")
+	h.a.Contains(msg, "importNotPermitted")
+	h.a.Contains(importRun(t, h, sessionID, "opsns"), "importNotPermitted")
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "namespaces.import")
+	helpers.DenyMe(h, types.NamespaceRbacResource(0), "modules.import")
+	sessionID = namespaceImportInitSafe(t, h, arch)
+	_, msg = importCheck(t, h, sessionID, "opsns")
+	h.a.Contains(msg, "importNotPermitted")
+	h.a.Contains(importRun(t, h, sessionID, "opsns"), "importNotPermitted")
+	_, err = store.LookupComposeNamespaceBySlug(ctx, s, "opsns")
+	h.a.Error(err, "a refused import writes nothing")
+
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "modules.import")
+	sessionID = namespaceImportInitSafe(t, h, arch)
+	h.a.Empty(importRun(t, h, sessionID, "opsns"))
+	_, err = store.LookupComposeNamespaceBySlug(ctx, s, "opsns")
+	h.a.NoError(err)
 }

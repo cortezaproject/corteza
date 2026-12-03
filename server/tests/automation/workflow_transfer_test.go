@@ -164,6 +164,14 @@ func TestWorkflowImportNeedsPermissions(t *testing.T) {
 	h := newHelper(t)
 	h.clearTransfer()
 
+	// both the check and the run take workflows import first
+	h.a.Equal("workflow.errors.notAllowedToImport", h.wfTransferPost("/workflows/import/check", wfTransferFile, nil, nil))
+	helpers.AllowMe(h, types.ComponentRbacResource(), "workflow.create")
+	h.a.Equal("workflow.errors.notAllowedToImport", h.wfTransferPost("/workflows/import/run", wfTransferFile, nil, nil))
+	h.a.Empty(h.transferWorkflows(), "nothing is written")
+	helpers.DenyMe(h, types.ComponentRbacResource(), "workflow.create")
+	helpers.AllowMe(h, types.ComponentRbacResource(), "workflows.import")
+
 	var rv wfTransferReview
 	h.a.Empty(h.wfTransferPost("/workflows/import/check", wfTransferFile, nil, &rv))
 	h.a.False(rv.CanCreate)
@@ -219,7 +227,7 @@ func TestWorkflowImportUpdateRunningAsSomebodyElseNeedsImpersonate(t *testing.T)
 	h.noError(store.CreateAutomationWorkflow(context.Background(), service.DefaultStore, &types.Workflow{
 		ID: id.Next(), Handle: "wf_bot", Enabled: true, RunAs: bot.ID, Meta: &types.WorkflowMeta{Name: "Runs as the bot"},
 	}))
-	helpers.AllowMe(h, types.ComponentRbacResource(), "workflow.create")
+	helpers.AllowMe(h, types.ComponentRbacResource(), "workflow.create", "workflows.import")
 	helpers.AllowMe(h, types.WorkflowRbacResource(0), "update", "triggers.manage")
 
 	file := fmt.Sprintf("workflow:\n  - handle: wf_bot\n    enabled: true\n    runAs: %s\n    meta: { name: Changed }\n", bot.Email)

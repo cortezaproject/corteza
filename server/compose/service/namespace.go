@@ -110,6 +110,7 @@ type (
 		CanManageResourceTranslations(ctx context.Context) bool
 		CanSearchNamespaces(context.Context) bool
 		CanCreateNamespace(context.Context) bool
+		CanImportNamespaces(context.Context) bool
 		CanReadNamespace(context.Context, *types.Namespace) bool
 		CanUpdateNamespace(context.Context, *types.Namespace) bool
 		CanDeleteNamespace(context.Context, *types.Namespace) bool
@@ -131,6 +132,7 @@ type (
 		CloneFromStore(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, error)
 		CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, types.NamespaceCloneIDs, error)
 		AuthorizeImport(ctx context.Context, nodes envoyx.NodeSet, prune bool) error
+		MayImport(ctx context.Context) (bool, error)
 		ImportInit(ctx context.Context, f multipart.File, size int64) (namespaceImportSession, error)
 		ImportCheck(ctx context.Context, sessionID uint64, dup *types.Namespace, opt NamespaceImportOptions) (NamespaceImportReview, error)
 		ImportRun(ctx context.Context, sessionID uint64, dup *types.Namespace, opt NamespaceImportOptions) (ns *types.Namespace, err error)
@@ -500,7 +502,7 @@ func (svc namespace) ImportInit(ctx context.Context, f multipart.File, size int6
 
 	err = func() error {
 		// access control
-		if err := svc.canImport(ctx); err != nil {
+		if err := svc.canImportNamespaces(ctx); err != nil {
 			return err
 		}
 
@@ -650,7 +652,7 @@ func (svc namespace) ImportCheck(ctx context.Context, sessionID uint64, dup *typ
 	if err = refuseUngoverned(); err != nil {
 		return
 	}
-	if err = svc.canImport(ctx); err != nil {
+	if err = svc.canImportNamespaces(ctx); err != nil {
 		return
 	}
 
@@ -668,6 +670,9 @@ func (svc namespace) ImportCheck(ctx context.Context, sessionID uint64, dup *typ
 
 	_, _, err = svc.envoyRun(ctx, svc.store, session.Nodes, &types.Namespace{ID: session.NamespaceID, Slug: session.Slug, Name: session.Name}, dup, envoyRunHooks{
 		baked: func(gg *envoyx.DepGraph, nodes envoyx.NodeSet) (bool, error) {
+			if err := svc.importDenied(ctx, svc.store, nodes, nil); err != nil {
+				return false, err
+			}
 			if err := svc.checkImportRights(ctx, svc.store, nodes); err != nil {
 				return false, err
 			}
@@ -709,7 +714,7 @@ func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types
 
 		err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
 			// access control
-			if err = svc.canImport(ctx); err != nil {
+			if err = svc.canImportNamespaces(ctx); err != nil {
 				return err
 			}
 
@@ -732,10 +737,16 @@ func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types
 				prune func(context.Context, store.Storer) error
 			)
 			hooks.baked = func(gg *envoyx.DepGraph, nodes envoyx.NodeSet) (bool, error) {
+				if err := svc.importDenied(ctx, s, nodes, nil); err != nil {
+					return false, err
+				}
 				return true, svc.checkImportRights(ctx, s, nodes)
 			}
 			if opt.Inspect != nil {
 				hooks.baked = func(gg *envoyx.DepGraph, nodes envoyx.NodeSet) (bool, error) {
+					if err := svc.importDenied(ctx, s, nodes, nil); err != nil {
+						return false, err
+					}
 					if err := svc.checkImportRights(ctx, s, nodes); err != nil {
 						return false, err
 					}
@@ -893,6 +904,18 @@ func (svc namespace) canImport(ctx context.Context) error {
 
 	if !svc.ac.CanCreateNamespace(ctx) {
 		return NamespaceErrNotAllowedToCreate()
+	}
+	return nil
+}
+
+// canImportNamespaces refuses a namespace import to a caller who may not
+// create namespaces or may not import them
+func (svc namespace) canImportNamespaces(ctx context.Context) error {
+	if err := svc.canImport(ctx); err != nil {
+		return err
+	}
+	if !svc.ac.CanImportNamespaces(ctx) {
+		return NamespaceErrImportNotPermitted(&namespaceActionProps{refused: "namespaces (namespaces.import)"})
 	}
 	return nil
 }

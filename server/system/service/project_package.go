@@ -599,8 +599,11 @@ func (r packageResolved) missing() error {
 }
 
 // CheckPackage reports what installing the package here would need, without
-// installing it.
+// installing it; it takes projects import, as the install does.
 func (svc *project) CheckPackage(ctx context.Context, in ProjectPackageInstall) (*ProjectPackageCheck, error) {
+	if !svc.ac.CanImportProjects(ctx) {
+		return nil, ProjectErrNotAllowedToImport()
+	}
 	sets, err := in.Package.sets()
 	if err != nil {
 		return nil, err
@@ -647,6 +650,9 @@ func (svc *project) InstallPackage(ctx context.Context, in ProjectPackageInstall
 }
 
 func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall) (*ProjectPackageResult, error) {
+	if !svc.ac.CanImportProjects(ctx) {
+		return nil, ProjectErrNotAllowedToImport()
+	}
 	if _, err := in.Package.sets(); err != nil {
 		return nil, err
 	}
