@@ -167,7 +167,7 @@
               </div>
             </div>
           </div>
-          <CRecordChangeView v-if="change" :change="change" />
+          <CRecordChangeView v-if="change" :change="change" @open="openLink" />
           <div class="flex flex-wrap gap-2 justify-end">
             <Button
               :label="translations.approval.deny"
@@ -847,6 +847,12 @@ watch(
 // with it — conversations kept in the store, a context provider from the page
 // around it — is its own.
 const { pending, deny: onDeny } = turn
+
+// A link from the waiting call's preview opens beside the chat, which keeps
+// waiting for the answer.
+function openLink(url: string) {
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
 
 // What the waiting call would change, when its tool previewed it.
 const change = computed(() => parseRecordChange(pending.value?.preview))

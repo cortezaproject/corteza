@@ -29,20 +29,34 @@
             <td class="px-2.5 py-1.5 text-muted-color whitespace-normal break-words">
               <span
                 v-if="holds(change.now, f)"
-                class="line-through"
+                class="change-now line-through"
                 data-test-id="chat-view-change-now"
               >
-                <CRecordValue :field="f" :row="change.now" :refs="change.refs" />
+                <CRecordValue
+                  :field="f"
+                  :row="change.now"
+                  :refs="change.refs"
+                  :references="change.references"
+                  chip="compact"
+                  @open="emit('open', $event)"
+                />
               </span>
               <span v-else>—</span>
             </td>
             <td class="px-2.5 py-1.5 whitespace-normal break-words">
               <span
                 v-if="holds(change.after, f)"
-                class="font-medium text-green-600 dark:text-green-400"
+                class="change-after font-medium text-green-600 dark:text-green-400"
                 data-test-id="chat-view-change-after"
               >
-                <CRecordValue :field="f" :row="change.after" :refs="change.refs" />
+                <CRecordValue
+                  :field="f"
+                  :row="change.after"
+                  :refs="change.refs"
+                  :references="change.references"
+                  chip="compact"
+                  @open="emit('open', $event)"
+                />
               </span>
               <span v-else class="text-muted-color">—</span>
             </td>
@@ -81,10 +95,14 @@ import { CHANGE_ROWS_SHOWN, type RecordChange, holds } from './recordChange'
 
 // What a record update would change, field by field: the value now, struck
 // through, and the value after. Past CHANGE_ROWS_SHOWN rows the rest fold
-// under "Show n more".
+// under "Show n more". A Record or User value is a compact link chip whose
+// name is struck or green like the values beside it; opening one goes through
+// `open`.
 defineOptions({ name: 'CRecordChangeView' })
 
 const props = defineProps<{ change: RecordChange }>()
+
+const emit = defineEmits<{ open: [url: string] }>()
 
 const { t } = useI18n()
 
@@ -98,3 +116,22 @@ const shown = computed(() =>
 
 const hidden = computed(() => props.change.fields.length - shown.value.length)
 </script>
+
+<style scoped>
+.change-now :deep(.link-chip),
+.change-after :deep(.link-chip-muted) {
+  color: var(--p-text-muted-color);
+}
+
+.change-now :deep(.link-chip-label) {
+  text-decoration: line-through;
+}
+
+.change-after :deep(.link-chip:not(.link-chip-muted)) {
+  color: inherit;
+}
+
+.change-after :deep(.link-chip:not(.link-chip-muted) .link-chip-label) {
+  font-weight: 500;
+}
+</style>

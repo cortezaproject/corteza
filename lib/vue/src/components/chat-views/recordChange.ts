@@ -1,9 +1,9 @@
-import type { Row, ViewField } from './recordLookup'
+import type { RefView, Row, ViewField } from './recordLookup'
 
 // What a record update would change, as the server previews it for the person
 // asked to approve it: the record's name and module, then each field whose
 // value changes with its value now and after. A Record or User value is an ID
-// refs names.
+// refs names and references says where it opens for the reader.
 export type RecordChange = {
   title: string
   module: string
@@ -12,6 +12,7 @@ export type RecordChange = {
   now: Row
   after: Row
   refs: Record<string, string>
+  references: Record<string, RefView>
   unchanged: number
 }
 
@@ -40,6 +41,7 @@ export function parseRecordChange(preview: unknown): RecordChange | null {
     now: row(p.now, 'now'),
     after: row(p.after, 'after'),
     refs: p.refs && typeof p.refs === 'object' ? p.refs : {},
+    references: p.references && typeof p.references === 'object' ? p.references : {},
     unchanged: typeof p.unchanged === 'number' ? p.unchanged : 0,
   }
 }

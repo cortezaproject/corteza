@@ -14,16 +14,18 @@ type (
 	// recordChangeView is what an update would do to a record, for the
 	// person asked to approve it: the record's name and link, then each field
 	// whose value changes, in the module's order, with its values now and
-	// after. A Record or User value is an ID that refs names.
+	// after. A Record or User value is an ID that refs names, and references
+	// says where it opens for the caller.
 	recordChangeView struct {
-		Module    recordViewModule  `json:"module"`
-		Title     string            `json:"title,omitempty"`
-		Link      string            `json:"link,omitempty"`
-		Fields    []recordViewField `json:"fields"`
-		Now       map[string]any    `json:"now"`
-		After     map[string]any    `json:"after"`
-		Refs      map[string]string `json:"refs,omitempty"`
-		Unchanged int               `json:"unchanged"`
+		Module     recordViewModule   `json:"module"`
+		Title      string             `json:"title,omitempty"`
+		Link       string             `json:"link,omitempty"`
+		Fields     []recordViewField  `json:"fields"`
+		Now        map[string]any     `json:"now"`
+		After      map[string]any     `json:"after"`
+		Refs       map[string]string  `json:"refs,omitempty"`
+		References map[string]refView `json:"references,omitempty"`
+		Unchanged  int                `json:"unchanged"`
 	}
 )
 
@@ -63,7 +65,8 @@ func recordChangeOf(ctx context.Context, mod *cmpTypes.Module, cur, next *cmpTyp
 		}
 	}
 
-	v.Refs = refLabels(ctx, mod, cmpTypes.RecordSet{cur, next})
+	refs := resolveRefs(ctx, mod, cmpTypes.RecordSet{cur, next}, true)
+	v.Refs, v.References = refs.labels, refs.views
 	return v
 }
 

@@ -653,9 +653,23 @@ const pausedUpdate = {
         },
         { name: 'amount', label: 'Amount', kind: 'Number' },
         { name: 'probability', label: 'Probability', kind: 'Number' },
+        { name: 'account', label: 'Account', kind: 'Record' },
+        { name: 'owner', label: 'Owner', kind: 'User' },
       ],
-      now: { stage: 'proposal', amount: '92000', probability: '45' },
-      after: { stage: 'negotiation', amount: '87400', probability: '60' },
+      now: { stage: 'proposal', amount: '92000', probability: '45', account: '11', owner: '21' },
+      after: {
+        stage: 'negotiation',
+        amount: '87400',
+        probability: '60',
+        account: '12',
+        owner: '99',
+      },
+      refs: { '11': 'Brightline Retail', '12': 'Brightline Group', '21': 'Maja Novak' },
+      references: {
+        '11': { url: '/compose/namespace/crm/admin/modules/2/records/11' },
+        '12': { url: '/compose/namespace/crm/admin/modules/2/records/12' },
+        '21': {},
+      },
       unchanged: 4,
     },
   },
@@ -688,16 +702,33 @@ test('the permission card shows what a record update would change', async ({ pag
     'The agent wants to update Brightline — POS refresh in Opportunities. It has not run yet.',
   )
   const rows = card.locator('[data-test-id="chat-view-change-row"]')
-  await expect(rows).toHaveCount(3)
+  await expect(rows).toHaveCount(4)
   await expect(rows.nth(0)).toContainText('Stage')
   await expect(rows.nth(0).locator('[data-test-id="chat-view-change-now"]')).toHaveText('Proposal')
   await expect(rows.nth(0).locator('[data-test-id="chat-view-change-after"]')).toHaveText(
     'Negotiation',
   )
   await expect(rows.nth(1).locator('[data-test-id="chat-view-change-after"]')).toHaveText('87,400')
-  await expect(card.locator('[data-test-id="chat-view-change-summary"]')).toHaveText(
-    '3 fields change. The other 4 stay as they are.',
+  await expect(card.locator('[data-test-id="chat-view-change-summary"]')).toContainText(
+    '5 fields change. The other 4 stay as they are.',
   )
+  await card.locator('[data-test-id="chat-view-change-more"]').click()
+  await expect(rows).toHaveCount(5)
+
+  // The Account and Owner as compact chips: the new account opens, the
+  // person the reader cannot see is named by kind, never by ID.
+  const account = rows.nth(3)
+  await expect(account.locator('[data-test-id="chat-view-change-now"]')).toHaveText(
+    'Brightline Retail',
+  )
+  await expect(
+    account.locator('[data-test-id="chat-view-change-after"] a.link-chip'),
+  ).toHaveAttribute('href', '/compose/namespace/crm/admin/modules/2/records/12')
+  const owner = rows.nth(4)
+  await expect(owner.locator('[data-test-id="chat-view-change-now"]')).toHaveText('Maja Novak')
+  await expect(
+    owner.locator('[data-test-id="chat-view-change-after"] .link-chip-muted'),
+  ).toHaveText('Person')
   await expect(card.locator('[data-testid="agent-approval-tool"]')).toContainText('Update record')
 })
 
