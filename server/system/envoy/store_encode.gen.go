@@ -1887,6 +1887,9 @@ func (e StoreEncoder) prepareDalConnection(ctx context.Context, p envoyx.EncodeP
 					res.Handle = existing.Handle
 				}
 
+				// The credentials an export left out keep their stored values
+				e.keepDalConnectionSecrets(res, &existing)
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing

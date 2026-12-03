@@ -19,6 +19,15 @@ func (d StoreDecoder) extendDecoder(ctx context.Context, s store.Storer, dl dal.
 	return
 }
 
+// extendedDalConnectionDecoder masks the credentials of every data source
+// decoded: they stay on this instance
+func (d StoreDecoder) extendedDalConnectionDecoder(ctx context.Context, s store.Storer, dl dal.FullService, f types.DalConnectionFilter, base envoyx.NodeSet) (out envoyx.NodeSet, err error) {
+	for _, b := range base {
+		b.Resource.(*types.DalConnection).WithoutSecrets()
+	}
+	return
+}
+
 func (d StoreDecoder) decodeSettingValue(ctx context.Context, s store.Storer, dl dal.FullService, f types.SettingsFilter) (out envoyx.NodeSet, err error) {
 	// @todo this might need to be improved.
 	//       Currently, no resource is vast enough to pose a problem.

@@ -132,6 +132,10 @@ dal_connection: {
 			mappedField: "Handle"
 			identKeyAlias: ["connection", "connections"]
 		}
+		store: {
+			extendedDecoder: true
+			keepSecrets: true
+		}
 	}
 
 	rbac: {

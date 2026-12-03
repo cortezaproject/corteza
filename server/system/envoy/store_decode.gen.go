@@ -908,6 +908,12 @@ func (d StoreDecoder) decodeDalConnection(ctx context.Context, s store.Storer, d
 		out = append(out, n)
 	}
 
+	aux, err := d.extendedDalConnectionDecoder(ctx, s, dl, f, out)
+	if err != nil {
+		return
+	}
+	out = append(out, aux...)
+
 	return
 }
 

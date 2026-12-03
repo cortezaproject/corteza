@@ -144,6 +144,12 @@ func (e StoreEncoder) setDalConnectionDefaults(res *types.DalConnection) (err er
 	return
 }
 
+// keepDalConnectionSecrets puts the stored data source's credentials back
+// where the imported one carries them masked
+func (e StoreEncoder) keepDalConnectionSecrets(res, existing *types.DalConnection) {
+	res.KeepSecrets(existing)
+}
+
 func (e StoreEncoder) validateDalConnection(res *types.DalConnection) (err error) {
 	return
 }

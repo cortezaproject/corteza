@@ -305,5 +305,10 @@ import (
 
 		// the resource calls a sanitizer function before saving to the database
 		sanitizeBeforeSave: bool | *false
+
+		// keepSecrets calls a hand-written keep<Resource>Secrets on a resource
+		// replacing a stored one, which puts back the credentials an export
+		// left out
+		keepSecrets: bool | *false
 	}
 }

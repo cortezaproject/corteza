@@ -48,6 +48,22 @@ func (r DalConnection) Masked() *DalConnection {
 	return dup
 }
 
+// WithoutSecrets masks the credentials of the connection's params, as an
+// export leaves them out
+func (r *DalConnection) WithoutSecrets() {
+	if r.Config.DAL != nil {
+		r.Config.DAL.Params = MaskConnectionParams(r.Config.DAL.Params)
+	}
+}
+
+// KeepSecrets gives every credential the connection's params carry masked
+// the value stored holds for it
+func (r *DalConnection) KeepSecrets(stored *DalConnection) {
+	if r.Config.DAL != nil && stored != nil && stored.Config.DAL != nil {
+		r.Config.DAL.Params = UnmaskConnectionParams(r.Config.DAL.Params, stored.Config.DAL.Params)
+	}
+}
+
 // DiffState is the connection as the action log keeps it: the credentials of
 // its params masked.
 func (r DalConnection) DiffState() any {

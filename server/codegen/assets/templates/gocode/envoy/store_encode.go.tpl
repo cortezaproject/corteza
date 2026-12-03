@@ -175,6 +175,11 @@ func (e StoreEncoder) prepare{{.expIdent}}(ctx context.Context, p envoyx.EncodeP
 				}
 					{{- end }}
 				{{- end }}
+				{{- if .envoy.store.keepSecrets }}
+
+				// The credentials an export left out keep their stored values
+				e.keep{{ .expIdent }}Secrets(res, &existing)
+				{{- end }}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
