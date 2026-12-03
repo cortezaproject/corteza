@@ -676,7 +676,7 @@
             "description": "The id of the first matching message, exposed as a scalar String so it can be referenced into scalar fields (e.g. reply-to-email's Message ID)."
           },
           "name": "firstMessageId",
-          "selector": ["messages", 0, "id"],
+          "selector": ["messages", "0", "id"],
           "type": "String"
         }
       ],

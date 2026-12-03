@@ -698,3 +698,13 @@ func TestCatalogOperation_DriveCreateFileFromText(t *testing.T) {
 
 	require.Equal(t, "file-1", out["fileId"])
 }
+
+func TestCatalogOperation_GmailFindEmailFirstMessageId(t *testing.T) {
+	newFakeGoogle(t).reply(200, `{"messages":[{"id":"m-1","threadId":"th-1"},{"id":"m-2","threadId":"th-2"}],"resultSizeEstimate":2}`)
+	conn := loadCatalogConnector(t, "gmail-v1")
+
+	out, err := runCatalogOperation(t, conn, "find-email", map[string]any{"query": "from:ana@example.com"})
+	require.NoError(t, err)
+	require.Equal(t, "m-1", out["firstMessageId"])
+	require.Len(t, out["emails"], 2)
+}
