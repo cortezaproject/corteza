@@ -20,6 +20,10 @@ In `module.onUpdate`, `old := res.Clone()` copies the field pointers, and `updat
 
 `dal.SearchExternalData` registers the external table's model with `RegisterModelCache`, which only fills the connection's model cache: the table exists on the source and must not be created or altered. `CreateModel` and `ReplaceModel` issue DDL on the connection they are given, so a DML source connection must never see them; `dml/internal_conn.go` wires `RegisterModelCache` as a no-op for the internal connection for the same reason.
 
+### A DAL connection ID reaches every connection, the primary included
+
+`dal.Service.GetConnectionByID` resolves 0 to the primary connection and answers any registered ID, data sources and a publish's short-lived internal connection among them, so `SearchExternalModels` and `SearchExternalData` read @Human's own tables (`credentials` included) for whoever names the ID. A caller passing a user's ID resolves it first: the database import (DML) endpoints go through `DmlConnectionSvc.Allowed`, which takes only a stored, non-internal `dml_connections` row and checks `read`, `update` or `import` on it. The publish migration reads its own mappings through `DmlMappingSvc.LookupByID`, unchecked, since `publish` was checked before it.
+
 ### compose_record has two models
 
 The generated `Record` model (`compose/model/models.gen.go`, from `record.cue`) creates the table; `moduleSystemFieldsToAttributes` (`compose/service/module.go`) builds the model that writes rows. Nothing syncs them: a NOT NULL column missing from the second fails every insert into a fresh table. Change both; `TestModuleSystemFieldsCarryScopeColumns` guards the scope columns.
