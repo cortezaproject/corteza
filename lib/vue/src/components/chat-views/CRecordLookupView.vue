@@ -18,7 +18,14 @@
       <div v-for="f in cardFields" :key="f.name" class="min-w-0">
         <dt class="text-caption">{{ f.label || f.name }}</dt>
         <dd class="m-0 font-medium whitespace-normal break-words">
-          <CRecordValue :field="f" :row="card" :refs="page.refs" />
+          <CRecordValue
+            :field="f"
+            :row="card"
+            :refs="page.refs"
+            :references="page.view?.references"
+            chip="full"
+            @open="emit('open', $event)"
+          />
         </dd>
       </div>
     </dl>
@@ -99,7 +106,15 @@
         >
           {{ optionText(col, statusValue(data)) }}
         </CPill>
-        <CRecordValue v-else :field="col" :row="data" :refs="page.refs" />
+        <CRecordValue
+          v-else
+          :field="col"
+          :row="data"
+          :refs="page.refs"
+          :references="page.view?.references"
+          chip="compact"
+          @open="emit('open', $event)"
+        />
       </template>
     </CResourceTable>
 

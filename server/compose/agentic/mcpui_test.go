@@ -132,7 +132,7 @@ func TestReportViewWithoutAKnownDimensionHasNone(t *testing.T) {
 // is nothing to draw.
 func TestEmptyResultsCarryNoView(t *testing.T) {
 	res := mcp.NewToolResultText(`{"records":[]}`)
-	out := withRecordView(res, &cmpTypes.Module{ID: 1, Name: "Deals"}, nil, recordLinker{}, nil, false, nil)
+	out := withRecordView(res, &cmpTypes.Module{ID: 1, Name: "Deals"}, nil, recordLinker{}, nil, false, nil, nil)
 	assert.Nil(t, out.Meta, "a lookup with no records")
 
 	assert.False(t, hasRows([]map[string]any{}))

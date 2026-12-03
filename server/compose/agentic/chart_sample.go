@@ -232,7 +232,7 @@ func chartRecordLabels(ctx context.Context, nsID uint64, f *cmpTypes.ModuleField
 	}
 
 	out := map[string]string{}
-	addRecordLabels(ctx, out, nsID, refMod, &refTarget{
+	addRecordLabels(ctx, out, nil, nil, nsID, refMod, &refTarget{
 		ids:              ids,
 		labelField:       f.Options.String("labelField"),
 		recordLabelField: f.Options.String("recordLabelField"),

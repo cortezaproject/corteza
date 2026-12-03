@@ -9,6 +9,8 @@ import (
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/weblink"
+	"github.com/crusttech/human/server/pkg/weburl"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 )
@@ -44,8 +46,32 @@ type refTarget struct {
 // resolves against it. Nothing here fails the call: an unresolvable reference
 // is simply absent, which reads the same as it did before.
 func refLabels(ctx context.Context, mod *cmpTypes.Module, rr cmpTypes.RecordSet) map[string]string {
+	return resolveRefs(ctx, mod, rr, false).labels
+}
+
+type (
+	// refView is where a referenced record or person opens for the caller
+	// and, for a record, its status and the colours its option sets. Every ID
+	// a lookup holds a view for is one the caller may read.
+	refView struct {
+		URL         string         `json:"url,omitempty"`
+		Status      string         `json:"status,omitempty"`
+		StatusStyle *weblink.Style `json:"statusStyle,omitempty"`
+	}
+
+	// resolvedRefs is what the record and user IDs of a result resolve to:
+	// the name a person would see, and, when asked, each one's refView.
+	resolvedRefs struct {
+		labels map[string]string
+		views  map[string]refView
+	}
+)
+
+// resolveRefs is refLabels, and with withViews also a refView for every ID
+// the caller may read, the way a lookup's view draws it.
+func resolveRefs(ctx context.Context, mod *cmpTypes.Module, rr cmpTypes.RecordSet, withViews bool) (res resolvedRefs) {
 	if mod == nil || len(rr) == 0 {
-		return nil
+		return
 	}
 
 	var (
@@ -103,15 +129,43 @@ func refLabels(ctx context.Context, mod *cmpTypes.Module, rr cmpTypes.RecordSet)
 	}
 
 	out := map[string]string{}
+	var (
+		views map[string]refView
+		ns    *cmpTypes.Namespace
+	)
+	if withViews {
+		views = map[string]refView{}
+		ns, _ = cmpService.DefaultNamespace.FindByID(ctx, mod.NamespaceID)
+	}
 	for refMod, t := range byModule {
-		addRecordLabels(ctx, out, mod.NamespaceID, refMod, t)
+		addRecordLabels(ctx, out, views, ns, mod.NamespaceID, refMod, t)
 	}
-	addUserLabels(ctx, out, users)
+	addUserLabels(ctx, out, views, users)
 
-	if len(out) == 0 {
-		return nil
+	if len(out) > 0 {
+		res.labels = out
 	}
-	return out
+	if len(views) > 0 {
+		res.views = views
+	}
+	return
+}
+
+// recordRefView is where a referenced record opens for the caller, by the
+// link rule of its module, and its status.
+func recordRefView(links recordLinker, mod *cmpTypes.Module, rec *cmpTypes.Record) refView {
+	v := refView{URL: links.url(rec.ID)}
+	v.Status, v.StatusStyle = cmpService.RecordStatus(mod, rec)
+	return v
+}
+
+// userRefView links a person to their admin page only for a caller who may
+// edit them.
+func userRefView(u *sysTypes.User, canEdit bool) refView {
+	if !canEdit {
+		return refView{}
+	}
+	return refView{URL: weburl.User(u.ID)}
 }
 
 // labelFieldOf picks the field whose value stands in for a record, mirroring
@@ -129,7 +183,10 @@ func labelFieldOf(mod *cmpTypes.Module, named string) *cmpTypes.ModuleField {
 	return mod.Fields[0]
 }
 
-func addRecordLabels(ctx context.Context, out map[string]string, nsID, modID uint64, t *refTarget) {
+// addRecordLabels names the records of modID that t points at, and, given
+// views, gives each one the caller may read its refView, ns being where they
+// live.
+func addRecordLabels(ctx context.Context, out map[string]string, views map[string]refView, ns *cmpTypes.Namespace, nsID, modID uint64, t *refTarget) {
 	if t == nil || len(t.ids) == 0 || len(out) >= refLabelCeiling {
 		return
 	}
@@ -146,6 +203,13 @@ func addRecordLabels(ctx context.Context, out map[string]string, nsID, modID uin
 
 	recs := findRecordsByID(ctx, nsID, modID, t.ids)
 	nested := nestedLabels(ctx, nsID, lf, t.recordLabelField, recs)
+
+	if views != nil {
+		links := recordLinkerFor(ctx, ns, modID)
+		for _, rec := range recs {
+			views[strconv.FormatUint(rec.ID, 10)] = recordRefView(links, refMod, rec)
+		}
+	}
 
 	for _, rec := range recs {
 		v := rec.Values.Get(lf.Name, 0)
@@ -238,7 +302,9 @@ func findRecordsByID(ctx context.Context, nsID, modID uint64, ids map[uint64]str
 	return set
 }
 
-func addUserLabels(ctx context.Context, out map[string]string, ids map[uint64]struct{}) {
+// addUserLabels names the people ids holds, and, given views, gives each
+// one the caller may see its refView.
+func addUserLabels(ctx context.Context, out map[string]string, views map[string]refView, ids map[uint64]struct{}) {
 	if len(ids) == 0 || len(out) >= refLabelCeiling {
 		return
 	}
@@ -260,6 +326,10 @@ func addUserLabels(ctx context.Context, out map[string]string, ids map[uint64]st
 	for _, u := range uu {
 		if l := userLabel(u); l != "" {
 			out[strconv.FormatUint(u.ID, 10)] = l
+		}
+		if views != nil {
+			canEdit := sysService.DefaultAccessControl != nil && sysService.DefaultAccessControl.CanUpdateUser(ctx, u)
+			views[strconv.FormatUint(u.ID, 10)] = userRefView(u, canEdit)
 		}
 	}
 }
@@ -315,13 +385,13 @@ func dimensionRefs(ctx context.Context, mod *cmpTypes.Module, dims []string, row
 			if err != nil || refMod == 0 {
 				continue
 			}
-			addRecordLabels(ctx, out, mod.NamespaceID, refMod, &refTarget{
+			addRecordLabels(ctx, out, nil, nil, mod.NamespaceID, refMod, &refTarget{
 				ids:              ids,
 				labelField:       f.Options.String("labelField"),
 				recordLabelField: f.Options.String("recordLabelField"),
 			})
 		case "User":
-			addUserLabels(ctx, out, ids)
+			addUserLabels(ctx, out, nil, ids)
 		}
 	}
 

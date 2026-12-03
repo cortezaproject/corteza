@@ -230,8 +230,10 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 		mod, err := cmpService.DefaultModule.FindByID(ctx, nsID, modID)
 		if err != nil {
 			mod = nil
-		} else if refs := refLabels(ctx, mod, cmpTypes.RecordSet{rec}); refs != nil {
-			extra["refs"] = refs
+		}
+		refs := resolveRefs(ctx, mod, cmpTypes.RecordSet{rec}, true)
+		if refs.labels != nil {
+			extra["refs"] = refs.labels
 		}
 		ns, links := lookupLinks(ctx, mod)
 		if url := links.url(rec.ID); url != "" {
@@ -241,7 +243,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 			return nil, err
 		}
 		res, err := toolkit.JSONResultWithAny(rec, extra)
-		return withRecordView(res, mod, ns, links, cmpTypes.RecordSet{rec}, false, nil), err
+		return withRecordView(res, mod, ns, links, cmpTypes.RecordSet{rec}, false, nil, refs.views), err
 	}
 
 	// A caller holding several IDs — the group keys of a report, say — asks for
@@ -302,8 +304,9 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	if wantTotal {
 		res["total"] = out.Total
 	}
-	if refs := refLabels(ctx, mod, set); refs != nil {
-		res["refs"] = refs
+	refs := resolveRefs(ctx, mod, set, true)
+	if refs.labels != nil {
+		res["refs"] = refs.labels
 	}
 	ns, links := lookupLinks(ctx, mod)
 	if urls := links.urls(set); urls != nil {
@@ -314,7 +317,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	}
 
 	result, err := toolkit.JSONResult(res)
-	return withRecordView(result, mod, ns, links, set, query != "", namedFields(mod, query, f.Sort)), err
+	return withRecordView(result, mod, ns, links, set, query != "", namedFields(mod, query, f.Sort), refs.views), err
 }
 
 // addExpansion puts the values behind the requested reference paths into res
@@ -1119,8 +1122,10 @@ func (h *recordHandler) lookupByIDs(ctx context.Context, args map[string]any, ns
 	mod, err := cmpService.DefaultModule.FindByID(ctx, nsID, modID)
 	if err != nil {
 		mod = nil
-	} else if refs := refLabels(ctx, mod, set); refs != nil {
-		res["refs"] = refs
+	}
+	refs := resolveRefs(ctx, mod, set, true)
+	if refs.labels != nil {
+		res["refs"] = refs.labels
 	}
 	ns, links := lookupLinks(ctx, mod)
 	if urls := links.urls(set); urls != nil {
@@ -1131,7 +1136,7 @@ func (h *recordHandler) lookupByIDs(ctx context.Context, args map[string]any, ns
 	}
 
 	out, err := toolkit.JSONResult(res)
-	return withRecordView(out, mod, ns, links, set, true, nil), err
+	return withRecordView(out, mod, ns, links, set, true, nil, refs.views), err
 }
 
 // sortSpec is one "column DESC" ordering over report rows.

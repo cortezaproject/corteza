@@ -306,7 +306,10 @@
 
 /* ---- Link chip ---- */
 
-/* A link into @Human, drawn as its kind's tile, its name and where it lives. */
+/* Something in @Human drawn as its kind's tile, its name, where it lives and
+   its status: a link in rich text, and a reference in a chat view
+   (CLinkChip), which sits outside .rt-content. */
+.link-chip,
 .rt-content a.link-chip {
   display: inline-flex;
   align-items: center;
@@ -322,12 +325,13 @@
   box-decoration-break: clone;
 }
 
+a.link-chip:hover,
 .rt-content a.link-chip:hover {
   background-color: var(--p-content-hover-background);
   color: var(--p-text-color);
 }
 
-.rt-content .link-chip-tile {
+.link-chip-tile {
   display: inline-grid;
   place-items: center;
   width: 1.35em;
@@ -336,22 +340,22 @@
   border-radius: 0.3rem;
 }
 
-.rt-content .link-chip-tile i {
+.link-chip-tile i {
   font-size: 0.7em;
 }
 
-.rt-content .link-chip-label {
+.link-chip-label {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.rt-content .link-chip-context {
+.link-chip-context {
   color: var(--p-text-muted-color);
   overflow-wrap: anywhere;
 }
 
 /* The state the thing is in, as a small rounded pill. */
-.rt-content .link-chip-status {
+.link-chip-status {
   margin-inline-start: 0.15em;
   padding: 0 0.4rem;
   border-radius: 9999px;
@@ -361,14 +365,31 @@
 }
 
 /* Something the reader may not read: only its kind, muted. */
+.link-chip-muted,
 .rt-content a.link-chip-muted {
   border-style: dashed;
   background-color: transparent;
   color: var(--p-text-muted-color);
 }
 
-.rt-content a.link-chip-muted .link-chip-tile {
+.link-chip-muted .link-chip-tile {
   background-color: var(--p-content-hover-background);
+}
+
+/* In a table cell: the tile and the name, no border, underlined on hover. */
+.link-chip.link-chip-compact {
+  padding-inline: 0;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+a.link-chip.link-chip-compact:hover {
+  background-color: transparent;
+  color: var(--p-primary-color);
+}
+
+a.link-chip.link-chip-compact:hover .link-chip-label {
+  text-decoration: underline;
 }
 
 /* ---- Resize cursor (table column) ---- */

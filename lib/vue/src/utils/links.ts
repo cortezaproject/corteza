@@ -116,6 +116,26 @@ export function linkWords(
   return { label: p.context || kindWord(p.kind || ''), context: '' }
 }
 
+// A chip's tile: its kind's icon, tinted in the kind's hue only for something
+// the reader may read.
+export function chipTile(kind: string, readable: boolean): { tile: string; icon: string } {
+  const k = resourceKind(kind)
+  return {
+    tile: `link-chip-tile ${readable && k ? hue(k.hue).tint : ''}`.trim(),
+    icon: k?.icon || 'pi pi-link',
+  }
+}
+
+// The status a chip draws: only for something the reader may read, and only
+// in the colours its option sets.
+export function chipStatus(
+  p: LinkPreview,
+): { text: string; background: string; color: string } | undefined {
+  const style = p.statusStyle
+  if (!p.readable || !p.status || !(style?.backgroundColor || style?.textColor)) return undefined
+  return { text: p.status, background: style.backgroundColor || '', color: style.textColor || '' }
+}
+
 // A message's text with every web address a link, links to other sites
 // opening in a new tab, and each link into @Human the reader's preview names
 // drawn as a chip: the kind's tile, the name, where it lives and its status. A link not yet
@@ -145,17 +165,17 @@ export function decorateLinks(
     const p = previewOf(href)
     if (!p?.kind) continue
 
-    const kind = resourceKind(p.kind)
     const { label, context } = linkWords(p, kindWord)
     a.className = p.readable ? 'link-chip' : 'link-chip link-chip-muted'
     a.setAttribute('data-kind', p.kind)
     a.setAttribute('data-testid', 'messaging-link-chip')
     a.textContent = ''
 
+    const look = chipTile(p.kind, !!p.readable)
     const tile = doc.createElement('span')
-    tile.className = `link-chip-tile ${p.readable && kind ? hue(kind.hue).tint : ''}`.trim()
+    tile.className = look.tile
     const icon = doc.createElement('i')
-    icon.className = kind?.icon || 'pi pi-link'
+    icon.className = look.icon
     icon.setAttribute('aria-hidden', 'true')
     tile.append(icon)
 
@@ -171,15 +191,14 @@ export function decorateLinks(
       a.append(where)
     }
 
-    // A status is drawn only in the colours its option sets.
-    const style = p.statusStyle
-    if (p.readable && p.status && (style?.backgroundColor || style?.textColor)) {
+    const pill = chipStatus(p)
+    if (pill) {
       const status = doc.createElement('span')
       status.className = 'link-chip-status'
       status.setAttribute('data-testid', 'link-chip-status')
-      status.style.backgroundColor = style.backgroundColor || ''
-      status.style.color = style.textColor || ''
-      status.textContent = p.status
+      status.style.backgroundColor = pill.background
+      status.style.color = pill.color
+      status.textContent = pill.text
       a.append(status)
     }
   }

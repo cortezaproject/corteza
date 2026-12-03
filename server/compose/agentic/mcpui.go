@@ -76,6 +76,9 @@ type (
 		// Named are the fields the lookup's filter and sort use, which a view
 		// shows before the rest.
 		Named []string `json:"named,omitempty"`
+		// References are the records and people the records' Record and User
+		// values point at that the caller may read, by ID.
+		References map[string]refView `json:"references,omitempty"`
 	}
 
 	// reportView is what the record report page needs to label a report: the
@@ -159,16 +162,17 @@ func lookupLinks(ctx context.Context, mod *cmpTypes.Module) (*cmpTypes.Namespace
 }
 
 // withRecordView attaches the record lookup page's data to a lookup result;
-// filtered says a filter narrowed the lookup, and named are the fields it and
-// the sort use. Without the module there are no columns to describe, and
-// without records nothing to draw, so the result goes out as it is.
-func withRecordView(res *mcp.CallToolResult, mod *cmpTypes.Module, ns *cmpTypes.Namespace, links recordLinker, set cmpTypes.RecordSet, filtered bool, named []string) *mcp.CallToolResult {
+// filtered says a filter narrowed the lookup, named are the fields it and
+// the sort use, and refs what the records' references resolved to. Without
+// the module there are no columns to describe, and without records nothing to
+// draw, so the result goes out as it is.
+func withRecordView(res *mcp.CallToolResult, mod *cmpTypes.Module, ns *cmpTypes.Namespace, links recordLinker, set cmpTypes.RecordSet, filtered bool, named []string, refs map[string]refView) *mcp.CallToolResult {
 	if res == nil || mod == nil || len(set) == 0 {
 		return res
 	}
 
 	v := recordViewOf(mod, links, set)
-	v.List, v.Filtered, v.Named = links.list(), filtered, named
+	v.List, v.Filtered, v.Named, v.References = links.list(), filtered, named, refs
 	if ns != nil {
 		v.Module.Namespace = ns.Name
 	}

@@ -20,6 +20,24 @@ export type RecordView = {
   filtered?: boolean
   // The fields the lookup's filter and sort use.
   named?: string[]
+  // The records and people the Record and User values point at that the
+  // reader may read, by ID: where each opens for them and its status.
+  references?: Record<string, RefView>
+}
+
+export type RefView = {
+  url?: string
+  status?: string
+  statusStyle?: { backgroundColor?: string; textColor?: string }
+}
+
+// One referenced record or person as a chip draws it. A chip without a label
+// names its kind.
+export type RefChip = RefView & {
+  id: string
+  kind: string
+  label: string
+  readable: boolean
 }
 
 type RawValue = { name: string; value: string }
@@ -108,6 +126,28 @@ export function columnsOf(page: Page): ViewField[] {
   return [...seen.values()]
 }
 
+// The chips a Record or User value draws, one per ID: the name the result's
+// refs give it, and where it opens and its status from the view's references.
+// An ID that neither holds is one the reader may not read.
+export function refChips(
+  field: ViewField,
+  row: Row,
+  refs: Record<string, string> = {},
+  views: Record<string, RefView> = {},
+): RefChip[] {
+  const kind = field.kind === 'User' ? 'system:user' : 'compose:record'
+  return [row.values[field.name]]
+    .flat()
+    .filter((id): id is string => !!id)
+    .map(id => ({
+      id,
+      kind,
+      label: refs[id] ?? '',
+      readable: id in refs || id in views,
+      ...views[id],
+    }))
+}
+
 export function refLabel(value: string | string[] | undefined, refs: Record<string, string>) {
   if (value === undefined) return ''
   const ids = Array.isArray(value) ? value : [value]
@@ -125,6 +165,7 @@ export function appendPage(shown: Page, next: Page): Page {
     view: shown.view && {
       ...shown.view,
       links: { ...shown.view.links, ...next.view?.links },
+      references: { ...shown.view.references, ...next.view?.references },
     },
   }
 }

@@ -5,6 +5,7 @@ import {
   optionColors,
   optionText,
   parseResult,
+  refChips,
   refLabel,
   statusField,
   tableColumnsOf,
@@ -107,6 +108,51 @@ describe('refLabel', () => {
   it('names each referenced ID and leaves unknown ones as they are', () => {
     expect(refLabel(['9', '8'], { '9': 'Alice Novak' })).toBe('Alice Novak, 8')
     expect(refLabel(undefined, {})).toBe('')
+  })
+})
+
+describe('refChips', () => {
+  // TL;DR: one chip per value; named and readable from refs, linked and
+  // given a status only by the view's references; an ID neither holds is
+  // one the reader may not read.
+  it('draws each referenced ID as a chip, readable only when named or referenced', () => {
+    const row = toRow(
+      {
+        recordID: '1',
+        values: [
+          { name: 'partners', value: '11' },
+          { name: 'partners', value: '12' },
+          { name: 'partners', value: '13' },
+          { name: 'owner', value: '21' },
+        ],
+      },
+      [{ name: 'partners', kind: 'Record', multi: true }],
+    )
+    const refs = { '11': 'Northwind', '12': 'Sava Health', '21': 'Maja Novak' }
+    const references = {
+      '11': { url: '/r/11', status: 'Active', statusStyle: { backgroundColor: '#e3f4ee' } },
+      '21': {},
+    }
+
+    expect(
+      refChips({ name: 'partners', kind: 'Record', multi: true }, row, refs, references),
+    ).toEqual([
+      {
+        id: '11',
+        kind: 'compose:record',
+        label: 'Northwind',
+        readable: true,
+        url: '/r/11',
+        status: 'Active',
+        statusStyle: { backgroundColor: '#e3f4ee' },
+      },
+      { id: '12', kind: 'compose:record', label: 'Sava Health', readable: true },
+      { id: '13', kind: 'compose:record', label: '', readable: false },
+    ])
+    expect(refChips({ name: 'owner', kind: 'User' }, row, refs, references)).toEqual([
+      { id: '21', kind: 'system:user', label: 'Maja Novak', readable: true },
+    ])
+    expect(refChips({ name: 'none', kind: 'User' }, row)).toEqual([])
   })
 })
 

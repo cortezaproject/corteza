@@ -29,15 +29,15 @@ func TestRecordStatus(t *testing.T) {
 		sel("pipeline", "Deal stage", false),
 	}}
 
-	status, style := recordStatus(m, rec(&types.RecordValue{Name: "region", Value: "neg"}, &types.RecordValue{Name: "pipeline", Value: "neg"}))
+	status, style := RecordStatus(m, rec(&types.RecordValue{Name: "region", Value: "neg"}, &types.RecordValue{Name: "pipeline", Value: "neg"}))
 	require.Equal(t, "Negotiation", status)
 	require.Equal(t, &weblink.Style{BackgroundColor: "#fcebe2", TextColor: "#c45a2b"}, style)
 
-	status, style = recordStatus(m, rec(&types.RecordValue{Name: "pipeline", Value: "won"}))
+	status, style = RecordStatus(m, rec(&types.RecordValue{Name: "pipeline", Value: "won"}))
 	require.Equal(t, "Won", status)
 	require.Nil(t, style)
 
-	status, style = recordStatus(m, rec(&types.RecordValue{Name: "region", Value: "neg"}, &types.RecordValue{Name: "tags_stage", Value: "neg"}))
+	status, style = RecordStatus(m, rec(&types.RecordValue{Name: "region", Value: "neg"}, &types.RecordValue{Name: "tags_stage", Value: "neg"}))
 	require.Empty(t, status)
 	require.Nil(t, style)
 }

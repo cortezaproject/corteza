@@ -352,6 +352,70 @@ describe('CChatViews', () => {
     )
   })
 
+  // TL;DR: a Record or User value is a chip: in a card the reply's chip with
+  // its coloured status, in a table a compact one without it; a chip opens
+  // what it names, not the row's record; an unreadable one names its kind,
+  // never its ID.
+  it('draws reference values as chips that open what they name', async () => {
+    const refFields = [
+      fields[0],
+      { name: 'account', label: 'Account', kind: 'Record' },
+      { name: 'owner', label: 'Owner', kind: 'User' },
+    ]
+    const rec = (id: string, account: string, owner: string) => ({
+      recordID: id,
+      values: [
+        { name: 'name', value: `Deal ${id}` },
+        { name: 'account', value: account },
+        { name: 'owner', value: owner },
+      ],
+    })
+    const extra = {
+      fields: refFields,
+      links: { '1': '/deal/1', '2': '/deal/2' },
+      references: {
+        '11': {
+          url: '/account/11',
+          status: 'Active',
+          statusStyle: { backgroundColor: 'rgb(227, 244, 238)' },
+        },
+        '21': {},
+      },
+    }
+    const refs = { '11': 'Northwind', '21': 'Maja Novak' }
+    const pageOf = (records: object[]) =>
+      parseResult({
+        structuredContent: { records, refs },
+        _meta: { [viewDataKey]: { ...lookupView(records).data, ...extra } },
+      })
+
+    const card = mount(CRecordLookupView, {
+      props: { page: pageOf([rec('1', '11', '21')]) },
+    })
+    const account = card.find('[data-kind="compose:record"]')
+    expect(account.element.tagName).toBe('A')
+    expect(account.attributes('href')).toBe('/account/11')
+    expect(account.find('[data-testid="link-chip-status"]').attributes('style')).toContain(
+      'rgb(227, 244, 238)',
+    )
+    const owner = card.find('[data-kind="system:user"]')
+    expect(owner.element.tagName).toBe('SPAN')
+    expect(owner.text()).toBe('Maja Novak')
+
+    const table = mount(CRecordLookupView, {
+      props: { page: pageOf([rec('1', '11', '21'), rec('2', '12', '99')]) },
+    })
+    const chips = table.findAll('[data-testid="link-chip"]')
+    expect(chips.every(c => c.classes('link-chip-compact'))).toBe(true)
+    expect(table.find('[data-testid="link-chip-status"]').exists()).toBe(false)
+    const unreadable = chips.filter(c => c.classes('link-chip-muted')).map(c => c.text())
+    expect(unreadable).toHaveLength(2)
+    expect(unreadable.join(' ')).not.toMatch(/12|99/)
+
+    await table.find('a[data-kind="compose:record"]').trigger('click')
+    expect(table.emitted('open')).toEqual([['/account/11']])
+  })
+
   // TL;DR: records holding a location open on a map with a Map / Table
   // switch, the count moving to the footer with those left off the map; the
   // table writes a location as its two numbers.

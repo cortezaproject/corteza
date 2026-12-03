@@ -106,7 +106,7 @@ func weblinkRecordStatus(ctx context.Context, ref weburl.Ref) (string, *weblink.
 	if err != nil {
 		return "", nil
 	}
-	return recordStatus(m, r)
+	return RecordStatus(m, r)
 }
 
 // weblinkFindRecord is the record a link names, and its module.
@@ -149,11 +149,11 @@ func weblinkFindRecord(ctx context.Context, ref weburl.Ref) (*types.Record, *typ
 // statusName is how a field holding a record's status is named or labelled.
 var statusName = regexp.MustCompile(`(?i)(^|[^a-z])(status|state|stage)([^a-z]|$)`)
 
-// recordStatus is the value of the module's first single Select field named
+// RecordStatus is the value of the module's first single Select field named
 // or labelled as a status, state or stage that the record has one for, as its
 // option's text, with the colours the option sets. A record without one has
 // no status.
-func recordStatus(m *types.Module, r *types.Record) (string, *weblink.Style) {
+func RecordStatus(m *types.Module, r *types.Record) (string, *weblink.Style) {
 	for _, f := range m.Fields {
 		if f.Kind != "Select" || f.Multi || !(statusName.MatchString(f.Name) || statusName.MatchString(f.Label)) {
 			continue

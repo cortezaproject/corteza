@@ -700,3 +700,103 @@ test('the permission card shows what a record update would change', async ({ pag
   )
   await expect(card.locator('[data-testid="agent-approval-tool"]')).toContainText('Update record')
 })
+
+// A deal's Account and Owner as a lookup returns them: named by refs, linked
+// and given a status by the view's references; owner 99 is a person the
+// reader may not see.
+const ACCOUNT_LINK = '/compose/namespace/crm/admin/modules/2/records/11'
+const refsConversation = (agentID: string) => {
+  const refFields = [
+    fields[0],
+    { name: 'account', label: 'Account', kind: 'Record' },
+    { name: 'owner', label: 'Owner', kind: 'User' },
+  ]
+  const deal = (recordID: string, name: string, account: string, owner: string) => ({
+    recordID,
+    values: [
+      { name: 'name', value: name },
+      { name: 'account', value: account },
+      { name: 'owner', value: owner },
+    ],
+  })
+  const refs = { '11': 'Northwind Freight', '21': 'Maja Novak' }
+  const data = {
+    ...lookupData,
+    fields: refFields,
+    links: { '1': RECORD_LINK, '2': RECORD_LINK },
+    references: {
+      '11': {
+        url: ACCOUNT_LINK,
+        status: 'Active',
+        statusStyle: { backgroundColor: '#e3f4ee', textColor: '#2f8f72' },
+      },
+      '21': {},
+    },
+  }
+  const lookups = [
+    [deal('1', 'Fleet renewal', '11', '21'), deal('2', 'Clinic rollout', '11', '99')],
+    [deal('1', 'Fleet renewal', '11', '21')],
+  ]
+  return {
+    aiConversationID: CONV,
+    agentID,
+    title: 'Open deals',
+    createdAt: '2026-12-01T10:00:00Z',
+    updatedAt: '2026-12-01T10:00:10Z',
+    messages: [
+      { role: 'user', content: 'Who are my deals with?', createdAt: '2026-12-01T10:00:00Z' },
+      {
+        role: 'assistant',
+        content: '',
+        toolCalls: lookups.map((_, i) => ({
+          callID: `r${i}`,
+          name: 'compose_record_lookup',
+          data: '{}',
+        })),
+      },
+      ...lookups.map((records, i) => ({
+        role: 'tool',
+        toolResults: [
+          {
+            callID: `r${i}`,
+            data: JSON.stringify({ records, refs }),
+            view: { resource: LOOKUP, data },
+          },
+        ],
+      })),
+      { role: 'assistant', content: 'Both are with Northwind.', createdAt: '2026-12-01T10:00:10Z' },
+    ],
+  }
+}
+
+test('Record and User values are chips that open what they name', async ({ page }) => {
+  await serveConversation(page, refsConversation)
+  await page.goto('/assistant')
+
+  const views = reply(page).locator('[data-test-id="chat-views"]')
+  await expect(views).toBeVisible({ timeout: 20000 })
+
+  // The card: the account as the reply's chip with its status, the owner
+  // as a chip that is not a link.
+  const card = views.locator('[data-test-id="chat-view-record"]')
+  const account = card.locator('a[data-kind="compose:record"]')
+  await expect(account).toContainText('Northwind Freight')
+  await expect(account.locator('[data-testid="link-chip-status"]')).toHaveText('Active')
+  await expect(card.locator('span[data-kind="system:user"]')).toHaveText('Maja Novak')
+
+  // The table: compact chips without a status; a person the reader cannot
+  // see names their kind, never their ID.
+  const table = views.locator('[data-test-id="chat-view-table"]')
+  await expect(table.locator('.link-chip-compact').first()).toBeVisible()
+  await expect(table.locator('[data-testid="link-chip-status"]')).toHaveCount(0)
+  await expect(table.locator('.link-chip-muted')).toHaveText('Person')
+  await expect(table).not.toContainText('99')
+
+  // A chip opens the account, and only it: not the deal its row opens.
+  const opened: string[] = []
+  page.on('popup', p => opened.push(new URL(p.url()).pathname))
+  await table.locator('a[data-kind="compose:record"]').first().click()
+  await expect.poll(() => opened.length).toBeGreaterThan(0)
+  await page.waitForTimeout(1000)
+  expect(opened).toEqual([ACCOUNT_LINK])
+})

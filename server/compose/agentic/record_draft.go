@@ -178,7 +178,7 @@ func recordChoices(ctx context.Context, nsID uint64, f *cmpTypes.ModuleField) (f
 	}
 
 	labels := map[string]string{}
-	addRecordLabels(ctx, labels, nsID, refModID, &refTarget{
+	addRecordLabels(ctx, labels, nil, nil, nsID, refModID, &refTarget{
 		ids:              ids,
 		labelField:       f.Options.String("labelField"),
 		recordLabelField: f.Options.String("recordLabelField"),

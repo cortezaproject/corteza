@@ -1,9 +1,11 @@
 package agentic
 
 import (
+	"strings"
 	"testing"
 
 	cmpTypes "github.com/crusttech/human/server/compose/types"
+	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -69,4 +71,44 @@ func TestNestedLabelsSkipsEmptyWork(t *testing.T) {
 		empty := cmpTypes.RecordSet{{ID: 1, Values: cmpTypes.RecordValueSet{{Name: "candidate", Value: "0"}}}}
 		assert.Nil(t, nestedLabels(nil, 1, lf, "full_name", empty))
 	})
+}
+
+// A referenced record opens by its own module's link rule (its record page,
+// the admin view only for a namespace manager, else nowhere) and carries
+// the status its Status, State or Stage Select gives it, with the option's
+// colours.
+func TestRecordRefViewFollowsTheLinkRuleAndTheStatusRule(t *testing.T) {
+	mod := &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{
+		{Name: "name", Kind: "String"},
+		{Name: "stage", Kind: "Select", Options: cmpTypes.ModuleFieldOptions{"options": []any{
+			map[string]any{"value": "act", "text": "Active", "style": map[string]any{"backgroundColor": "#e3f4ee", "textColor": "#2f8f72"}},
+			map[string]any{"value": "old", "text": "Dormant"},
+		}}},
+	}}
+	rec := func(stage string) *cmpTypes.Record {
+		return &cmpTypes.Record{ID: 11, Values: cmpTypes.RecordValueSet{{Name: "name", Value: "Northwind"}, {Name: "stage", Value: stage}}}
+	}
+
+	onPage := recordRefView(recordLinker{slug: "crm", moduleID: 2, pageID: 9}, mod, rec("act"))
+	assert.True(t, strings.HasSuffix(onPage.URL, "/compose/namespace/crm/pages/9/records/11"), onPage.URL)
+	assert.Equal(t, "Active", onPage.Status)
+	if assert.NotNil(t, onPage.StatusStyle) {
+		assert.Equal(t, "#e3f4ee", onPage.StatusStyle.BackgroundColor)
+	}
+
+	admin := recordRefView(recordLinker{slug: "crm", moduleID: 2, manage: true}, mod, rec("old"))
+	assert.True(t, strings.HasSuffix(admin.URL, "/compose/namespace/crm/admin/modules/2/records/11"), admin.URL)
+	assert.Equal(t, "Dormant", admin.Status)
+	assert.Nil(t, admin.StatusStyle, "an option without colours sets none")
+
+	nowhere := recordRefView(recordLinker{slug: "crm", moduleID: 2}, mod, rec(""))
+	assert.Empty(t, nowhere.URL, "no record page and no manage: no link")
+	assert.Empty(t, nowhere.Status)
+}
+
+// A person opens their admin page only for a caller who may edit them.
+func TestUserRefViewLinksOnlyForAnEditor(t *testing.T) {
+	u := &sysTypes.User{ID: 21}
+	assert.True(t, strings.HasSuffix(userRefView(u, true).URL, "/admin/system/users/21"))
+	assert.Empty(t, userRefView(u, false).URL)
 }
