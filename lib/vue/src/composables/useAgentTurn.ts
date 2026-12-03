@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 // One agent turn, however the chat around it stores its messages.
 //
@@ -16,6 +16,8 @@ export type PendingApproval = {
   // Approving all changes would cover this call.
   allChanges: boolean
   agentID: string
+  // The conversation the run stopped in; null while it has no stored ID.
+  conversationID: string | null
   // What the call would change, when its tool can say without making it.
   preview?: unknown
 }
@@ -59,8 +61,22 @@ export type AgentTurnOptions = {
 export function useAgentTurn(opts: AgentTurnOptions) {
   const executing = ref(false)
 
-  // What the agent stopped to ask about, if anything.
-  const pending = ref<PendingApproval | null>(null)
+  // What each conversation's run stopped to ask about, by approvalKey.
+  const waiting = ref<Record<string, PendingApproval>>({})
+
+  // What the open conversation's run stopped to ask about, if anything.
+  const pending = computed<PendingApproval | null>(() => {
+    const agentID = opts.agentID()
+    if (!agentID) return null
+    return waiting.value[approvalKey(agentID, opts.conversationID())] || null
+  })
+
+  function setWaiting(key: string, p: PendingApproval | null) {
+    const next = { ...waiting.value }
+    if (p) next[key] = p
+    else delete next[key]
+    waiting.value = next
+  }
 
   // Tools the user has approved, per agent and conversation. An approval is a
   // UX memory, not a control: the server asks again on a conversation it has
@@ -71,8 +87,8 @@ export function useAgentTurn(opts: AgentTurnOptions) {
   // The run in flight, so Stop can end it.
   let controller: AbortController | null = null
 
-  function approvalKey(agentID: string) {
-    return `${agentID}:${opts.conversationID() || 'new'}`
+  function approvalKey(agentID: string, conversationID: string | null | undefined) {
+    return `${agentID}:${conversationID || 'new'}`
   }
 
   function isPaused(res: any) {
@@ -93,19 +109,24 @@ export function useAgentTurn(opts: AgentTurnOptions) {
   }
 
   // run covers both a fresh question and the resume that follows an approval; a
-  // resume carries no input of its own, only the tools it may use.
-  async function run(input: string, once: string[] = []) {
-    const agentID = opts.agentID()
+  // resume carries no input of its own, only the tools it may use, and goes to
+  // the conversation that asked.
+  async function run(input: string, once: string[] = [], resume?: PendingApproval) {
+    const agentID = resume ? resume.agentID : opts.agentID()
     if (!agentID) return
 
+    const conversationID = resume ? resume.conversationID : opts.conversationID()
+
     executing.value = true
-    pending.value = null
+    setWaiting(approvalKey(agentID, conversationID), null)
     let settled: any
 
     try {
-      const conversationID = opts.conversationID()
       const context = opts.context?.()
-      const approved = [...(approvedTools.value[approvalKey(agentID)] || []), ...once]
+      const approved = [
+        ...(approvedTools.value[approvalKey(agentID, conversationID)] || []),
+        ...once,
+      ]
 
       const req = {
         agentID,
@@ -128,17 +149,18 @@ export function useAgentTurn(opts: AgentTurnOptions) {
       const reply = replyOf(res)
       if (reply) opts.onReply(reply, res, agentID)
 
-      pending.value =
-        isPaused(res) && res?.pendingApproval?.tool
-          ? {
-              tool: res.pendingApproval.tool,
-              label: res.pendingApproval.title || res.pendingApproval.tool,
-              risk: res.pendingApproval.risk,
-              allChanges: !!res.pendingApproval.allChanges,
-              agentID,
-              ...(res.pendingApproval.preview ? { preview: res.pendingApproval.preview } : {}),
-            }
-          : null
+      if (isPaused(res) && res?.pendingApproval?.tool) {
+        const askedIn = res.conversationID || conversationID || null
+        setWaiting(approvalKey(agentID, askedIn), {
+          tool: res.pendingApproval.tool,
+          label: res.pendingApproval.title || res.pendingApproval.tool,
+          risk: res.pendingApproval.risk,
+          allChanges: !!res.pendingApproval.allChanges,
+          agentID,
+          conversationID: askedIn,
+          ...(res.pendingApproval.preview ? { preview: res.pendingApproval.preview } : {}),
+        })
+      }
 
       settled = res
       return res
@@ -166,26 +188,26 @@ export function useAgentTurn(opts: AgentTurnOptions) {
     const p = pending.value
     if (!p) return
 
+    const key = approvalKey(p.agentID, p.conversationID)
     if (scope !== 'once') {
-      const key = approvalKey(p.agentID)
       approvedTools.value = {
         ...approvedTools.value,
         [key]: [...(approvedTools.value[key] || []), scope === 'all' ? ALL_CHANGES : p.tool],
       }
     }
 
-    pending.value = null
+    setWaiting(key, null)
 
     // A one-off approval is sent with the call and not remembered, so the next
     // use of the same tool asks again.
-    return run('', scope === 'once' ? [p.tool] : [])
+    return run('', scope === 'once' ? [p.tool] : [], p)
   }
 
   function deny() {
     const p = pending.value
     if (!p) return
 
-    pending.value = null
+    setWaiting(approvalKey(p.agentID, p.conversationID), null)
     opts.onReply(opts.deniedMessage(), null, p.agentID)
   }
 

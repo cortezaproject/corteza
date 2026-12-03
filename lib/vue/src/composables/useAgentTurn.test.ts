@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { ref } from 'vue'
 import { useAgentTurn, ALL_CHANGES } from './useAgentTurn'
 
 function setup(exec: any, over: Partial<any> = {}) {
@@ -152,6 +153,43 @@ describe('useAgentTurn', () => {
     conversationID = '10'
     await turn.send('two')
     expect(exec.mock.calls[1][0].approvedTools).toBeUndefined()
+  })
+
+  // The question belongs to the conversation that asked: another one does not
+  // show it, and approving resumes the one that asked.
+  it('keeps a waiting approval with the conversation that asked', async () => {
+    const conversationID = ref<string | null>(null)
+    const exec = vi
+      .fn()
+      .mockResolvedValueOnce(paused)
+      .mockResolvedValueOnce({ conversationID: '12', output: 'other', status: 'complete' })
+      .mockResolvedValueOnce({ conversationID: '9', output: 'done', status: 'complete' })
+
+    const turn = useAgentTurn({
+      agentID: () => '1',
+      conversationID: () => conversationID.value,
+      exec,
+      onReply: () => {},
+      onResponse: (res: any) => {
+        if (res?.conversationID) conversationID.value = res.conversationID
+      },
+      deniedMessage: () => 'refused',
+    })
+
+    await turn.send('change it')
+    expect(turn.pending.value?.conversationID).toBe('9')
+
+    conversationID.value = null
+    expect(turn.pending.value).toBeNull()
+    await turn.send('something else')
+
+    conversationID.value = '9'
+    expect(turn.pending.value?.tool).toBe('compose_record_create')
+
+    await turn.approve('once')
+    expect(exec.mock.calls[2][0].conversationID).toBe('9')
+    expect(exec.mock.calls[2][0].approvedTools).toEqual(['compose_record_create'])
+    expect(turn.pending.value).toBeNull()
   })
 
   it('says so when the tool is refused, rather than going quiet', async () => {

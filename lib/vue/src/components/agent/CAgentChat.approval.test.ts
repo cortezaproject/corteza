@@ -233,4 +233,50 @@ describe('CAgentChat approvals', () => {
       w.unmount()
     }
   })
+
+  // Opening another conversation leaves the question with the one that asked:
+  // the card is not shown there, a run there does not drop it, and approving
+  // back in the asking conversation carries that conversation on.
+  it('keeps the approval card with the conversation that asked', async () => {
+    const exec = vi
+      .fn()
+      .mockResolvedValueOnce({
+        conversationID: '9',
+        output: '',
+        status: 'awaiting_approval',
+        pendingApproval: { tool: 'compose_record_update', risk: 'write' },
+      })
+      .mockResolvedValueOnce({ conversationID: '12', output: 'other', status: 'complete' })
+      .mockResolvedValueOnce({ conversationID: '9', output: 'done', status: 'complete' })
+
+    const w = mountChat(exec)
+    await flushPromises()
+
+    const vm = w.vm as any
+    const store = vm.$.setupState.agentStore
+    store.setActiveAgentID('1')
+    await vm.$.setupState.onSend('change it')
+    await flushPromises()
+    const card = () => w.find('[data-testid="agent-approval"]').exists()
+    expect(card()).toBe(true)
+
+    store.startNewConversation('1')
+    await flushPromises()
+    expect(card()).toBe(false)
+
+    await vm.$.setupState.onSend('something else')
+    await flushPromises()
+    expect(card()).toBe(false)
+
+    const asking = store.getAllConversations('1').findIndex((c: any) => c.conversationID === '9')
+    store.setActiveConversationIndex('1', asking)
+    await flushPromises()
+    expect(card()).toBe(true)
+
+    await vm.$.setupState.onApprove('once')
+    await flushPromises()
+    expect(exec.mock.calls[2][0].conversationID).toBe('9')
+    expect(exec.mock.calls[2][0].input).toBe('')
+    expect(card()).toBe(false)
+  })
 })
