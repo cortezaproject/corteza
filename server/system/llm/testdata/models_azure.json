@@ -1,0 +1,34 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "gpt-4o",
+      "object": "model",
+      "created_at": 1715558400,
+      "status": "succeeded",
+      "lifecycle_status": "generally-available",
+      "capabilities": {
+        "fine_tune": false,
+        "inference": true,
+        "completion": false,
+        "chat_completion": true,
+        "embeddings": false
+      },
+      "deprecation": {
+        "fine_tune": 1735689600,
+        "inference": 1767225600
+      }
+    },
+    {
+      "id": "text-embedding-3-small",
+      "object": "model",
+      "capabilities": {
+        "embeddings": true,
+        "chat_completion": false
+      },
+      "deprecation": {
+        "inference": 1767225600
+      }
+    }
+  ]
+}

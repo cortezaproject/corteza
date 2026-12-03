@@ -70,7 +70,7 @@ describe('resource pickers show the resource description', () => {
 //    PrimeVue already sets the overlay's `min-width` to the trigger's width
 //    inline, and `min-width` wins over `max-width`, so the cap changes nothing
 //    for a picker already wider than it.
-const WIDTH_RULE = [...PICKERS.map(([file]) => file), 'CInputKnowledgeBase.vue']
+const WIDTH_RULE = [...PICKERS.map(([file]) => file), 'CInputKnowledgeBase.vue', 'CInputModel.vue']
 
 const OVERLAY_CAP = `:pt="{ overlay: { class: 'max-w-lg' } }"`
 

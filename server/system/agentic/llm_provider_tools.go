@@ -30,8 +30,11 @@ func (h *llmProviderHandler) register() {
 					"The provider marked 'default' is given to a new agent that names none, once, when it "+
 					"is created; an agent naming no provider fails when it runs, however many providers "+
 					"there are. "+
-					"Set 'models' to fetch the model names the provider itself advertises, which is where "+
-					"'execution.model.model' comes from. That calls the vendor over the network with the "+
+					"Set 'models' to fetch the models the provider itself advertises: each with its 'id', "+
+					"which is what 'execution.model.model' takes, and, where the vendor gives them, its "+
+					"'label', 'tier', 'description', 'contextWindow' and 'maxOutput' in tokens, "+
+					"'capabilities', 'aliases' (other ids that reach the same model), 'deprecated' and "+
+					"'notForAgents' (the vendor says it cannot chat or call tools). That calls the vendor over the network with the "+
 					"stored credential, so it is slower than the rest of this tool and fails when the "+
 					"credential is wrong — which is itself worth knowing before an agent is built on it. "+
 					"'models' needs a single provider named. "+
@@ -43,7 +46,7 @@ func (h *llmProviderHandler) register() {
 			mcp.WithString("llmProvider", mcp.Description("Provider ID as a string (to prevent precision loss), or its handle. Omit to list instead.")),
 			mcp.WithString("provider", mcp.Description("List only providers of this vendor type, e.g. \"anthropic\", \"openai\", \"mistral\". Ignored when 'llmProvider' is given.")),
 			mcp.WithString("status", mcp.Description("List only providers in this state, typically \"active\". A provider that is not active is not eligible to run an agent. Ignored when 'llmProvider' is given.")),
-			mcp.WithBoolean("models", mcp.Description("Also return the model names this provider advertises, fetched from the vendor. Requires 'llmProvider'. Slower, and it surfaces a bad credential as an error rather than a silent failure later.")),
+			mcp.WithBoolean("models", mcp.Description("Also return the models this provider advertises, with what the vendor says about each, fetched from the vendor. Requires 'llmProvider'. Slower, and it surfaces a bad credential as an error rather than a silent failure later.")),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring, hmcp.GroupProject, hmcp.GroupSitePromotion),

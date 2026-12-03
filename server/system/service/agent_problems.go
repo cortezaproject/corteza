@@ -46,7 +46,7 @@ type (
 	agentProblems struct {
 		provider  func(ctx context.Context, id uint64) (*types.LlmProvider, error)
 		namespace func(ctx context.Context, id uint64) (*composeTypes.Namespace, error)
-		models    func(ctx context.Context, providerID uint64) ([]string, error)
+		models    func(ctx context.Context, providerID uint64) ([]llm.Model, error)
 		now       func() time.Time
 
 		mu    sync.Mutex
@@ -59,7 +59,7 @@ type (
 	}
 
 	modelList struct {
-		models  []string
+		models  []llm.Model
 		failed  bool
 		expires time.Time
 	}
@@ -67,7 +67,7 @@ type (
 
 // AgentProblems checks agents against the store and the providers' model
 // lists.
-func AgentProblems(s store.Storer, lister func(ctx context.Context, providerID uint64) ([]string, error)) *agentProblems {
+func AgentProblems(s store.Storer, lister func(ctx context.Context, providerID uint64) ([]llm.Model, error)) *agentProblems {
 	return &agentProblems{
 		provider: func(ctx context.Context, id uint64) (*types.LlmProvider, error) {
 			return store.LookupLlmProviderByID(ctx, s, id)
@@ -137,7 +137,7 @@ func (p *agentProblems) providerProblems(ctx context.Context, m types.AgentExecu
 
 // modelList is prov's models, from the cache when it is fresh; ok is false
 // when the provider did not give them.
-func (p *agentProblems) modelList(ctx context.Context, prov *types.LlmProvider) ([]string, bool) {
+func (p *agentProblems) modelList(ctx context.Context, prov *types.LlmProvider) ([]llm.Model, bool) {
 	key := modelListKey{providerID: prov.ID}
 	if prov.UpdatedAt != nil {
 		key.updatedAt = *prov.UpdatedAt
@@ -171,16 +171,32 @@ func (p *agentProblems) modelList(ctx context.Context, prov *types.LlmProvider) 
 	return entry.models, !entry.failed
 }
 
-// offers says whether a provider listing models serves model: by its exact
-// name, or as the undated name of a dated release ("claude-x" for
+// offers says whether a provider listing models serves model: by a listed
+// id or alias, or as the undated name of a dated release ("claude-x" for
 // "claude-x-20250929"), which some providers list only dated.
-func offers(models []string, model string) bool {
+func offers(models []llm.Model, model string) bool {
 	for _, m := range models {
-		if m == model || strings.HasPrefix(m, model+"-") {
-			return true
+		for _, id := range append([]string{m.ID}, m.Aliases...) {
+			if id == model || datedRelease(id, model) {
+				return true
+			}
 		}
 	}
 	return false
+}
+
+// datedRelease reports whether id is model with a date after it.
+func datedRelease(id, model string) bool {
+	date, ok := strings.CutPrefix(id, model+"-")
+	if !ok || date == "" {
+		return false
+	}
+	for _, r := range date {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // allowedNamespaceIDs is every namespace a's scope or a tool grant names.

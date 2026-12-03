@@ -424,6 +424,15 @@ label:
   workflow:
     plural: Workflows
     single: Workflow
+llmModel:
+  capability:
+    reasoning: Reasoning
+    tools: Tools
+    vision: Vision
+  contextTitle: 'Context window: the model reads up to {size} tokens at once'
+  deprecated: Deprecated
+  output: '{size} output'
+  replacedBy: 'replaced by {model}'
 loading: Loading
 loadFailed: This could not be loaded.
 drawFailed:

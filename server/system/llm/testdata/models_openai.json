@@ -1,0 +1,19 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "gpt-5.4",
+      "object": "model",
+      "created": 1790000000,
+      "owned_by": "system",
+      "shutdown_date": null
+    },
+    {
+      "id": "gpt-5.4-mini",
+      "object": "model",
+      "created": 1790000000,
+      "owned_by": "system",
+      "shutdown_date": null
+    }
+  ]
+}

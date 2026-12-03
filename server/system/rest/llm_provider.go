@@ -6,6 +6,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/system/llm"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
@@ -49,7 +50,7 @@ type (
 		Update(ctx context.Context, p *types.LlmProvider, apiKey string) (*types.LlmProvider, string, error)
 		Delete(ctx context.Context, id uint64, deletedBy uint64) error
 		Search(ctx context.Context, f types.LlmProviderFilter) (types.LlmProviderSet, types.LlmProviderFilter, error)
-		ListModels(ctx context.Context, providerID uint64) ([]string, error)
+		ListModels(ctx context.Context, providerID uint64) ([]llm.Model, error)
 		Validate(ctx context.Context, providerID uint64) (*types.LlmProvider, string, error)
 	}
 

@@ -41,12 +41,12 @@ func problemsFixture() (*agentProblems, *int) {
 			}
 			return nil, errors.NotFound("namespace does not exist")
 		},
-		models: func(_ context.Context, id uint64) ([]string, error) {
+		models: func(_ context.Context, id uint64) ([]llm.Model, error) {
 			fetches++
 			if id == 4 {
 				return nil, fmt.Errorf("connection refused")
 			}
-			return []string{"mistral-large-latest", "claude-sonnet-4-5-20250929"}, nil
+			return []llm.Model{{ID: "mistral-large-latest"}, {ID: "claude-sonnet-4-5-20250929"}, {ID: "codestral-2508", Aliases: []string{"codestral-latest"}}}, nil
 		},
 		now:   time.Now,
 		lists: map[modelListKey]modelList{},
@@ -70,6 +70,9 @@ func TestAgentProblems(t *testing.T) {
 	assert.Empty(t, p.Of(ctx, agentOn(1, "mistral-large-latest", 7)), "a working agent")
 	assert.Empty(t, p.Of(ctx, agentOn(1, "")), "the provider's default model")
 	assert.Empty(t, p.Of(ctx, agentOn(1, "claude-sonnet-4-5")), "an undated name of a listed release")
+	assert.Empty(t, p.Of(ctx, agentOn(1, "codestral-latest")), "an alias of a listed model")
+	assert.Equal(t, []AgentProblem{{Code: AgentProblemModelUnavailable, Provider: "Mistral AI", Model: "mistral-large"}},
+		p.Of(ctx, agentOn(1, "mistral-large")), "a name a listed id merely starts with")
 
 	assert.Equal(t, []AgentProblem{{Code: AgentProblemProviderMissing}}, p.Of(ctx, agentOn(0, "")))
 	assert.Equal(t, []AgentProblem{{Code: AgentProblemProviderGone, Provider: "old"}}, p.Of(ctx, agentOn(2, "x")))
@@ -108,12 +111,12 @@ func TestAgentProblems_ModelListIsCachedAndAFailureIsNotAProblem(t *testing.T) {
 func TestAgentProblems_RefusedListIsNotRemembered(t *testing.T) {
 	p, fetches := problemsFixture()
 	refuse := true
-	p.models = func(context.Context, uint64) ([]string, error) {
+	p.models = func(context.Context, uint64) ([]llm.Model, error) {
 		*fetches++
 		if refuse {
 			return nil, errors.Unauthorized("not allowed to read LLM provider")
 		}
-		return []string{"mistral-large-latest"}, nil
+		return []llm.Model{{ID: "mistral-large-latest"}}, nil
 	}
 	ctx := context.Background()
 

@@ -1,0 +1,22 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "mistral-odd",
+      "name": "mistral-odd",
+      "description": "Odd shapes.",
+      "max_context_length": 65536,
+      "aliases": [],
+      "deprecation": {
+        "date": "2027-01-01"
+      },
+      "deprecation_replacement_model": {
+        "id": "mistral-new"
+      },
+      "capabilities": {
+        "chat": true,
+        "tools": "yes"
+      }
+    }
+  ]
+}

@@ -388,7 +388,7 @@ func (svc *Service) Validate(ctx context.Context, providerID uint64) (_ *sysType
 // ListModels asks the provider for its models with the stored key. Whoever
 // reads the provider, or builds in a project and so picks agents' models,
 // may ask.
-func (svc *Service) ListModels(ctx context.Context, providerID uint64) ([]string, error) {
+func (svc *Service) ListModels(ctx context.Context, providerID uint64) ([]Model, error) {
 	provider, err := store.LookupLlmProviderByID(ctx, svc.store, providerID)
 	if err != nil {
 		return nil, fmt.Errorf("could not resolve LLM provider: %w", err)
@@ -465,7 +465,7 @@ func keyOf(cred *sysTypes.Credential) string {
 	return string(cred.Credentials)
 }
 
-func fetchModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey string, anthropicAPIVersion string) ([]string, error) {
+func fetchModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey string, anthropicAPIVersion string) ([]Model, error) {
 	switch provider.Provider {
 	case "anthropic":
 		return fetchAnthropicModels(ctx, provider, apiKey, anthropicAPIVersion)
