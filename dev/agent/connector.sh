@@ -19,7 +19,8 @@
 #                                  CONFIG_ID through a temporary manual TAQ (in
 #                                  the connection's project, if it has one) and
 #                                  print the traced execution; an Array input's
-#                                  VALUE is JSON
+#                                  VALUE is JSON, an Attachment input's the
+#                                  attachment IDs, comma-separated
 #
 # The app store embeds its catalog, so a catalog edit shows only after
 # `appstore up` (which rebuilds) and `resync`. `point` refuses the primary:
@@ -181,6 +182,8 @@ args = [{"target": "configurationID", "value": config, "type": "ID"}]
 for p in pairs:
     name, _, value = p.partition("=")
     typ, aggregate = inputs.get(name, ["String", False])
+    if typ == "Attachment":
+        typ = "String"  # attachment IDs, as an upload leaves them
     if typ in ("Array", "Vars"):
         value = json.loads(value)
     if aggregate:
