@@ -353,3 +353,7 @@ The webapp reports errors only when config.js carries `window.SentryDSN` (the se
 ## A date-only test passes in any zone east of UTC
 
 `new Date('2026-09-30')` is UTC midnight, so formatting it in local time shows the 30th everywhere east of Greenwich and the 29th west of it. A test that compares the rendered day passes on a CET machine whether or not the code pins `timeZone: 'UTC'`; run it with `TZ=America/Los_Angeles npx vitest run …`, or spy on `toLocaleDateString` and assert the options it got (`CFieldDateTimeViewer.test.ts`).
+
+## Grammarly skips small fields and ProseMirror editors
+
+The Grammarly extension attaches only to a textarea or contenteditable at least 35px tall and 250px wide (`MIN_INIT_REQUIRED_FIELD_HEIGHT` / `isMinSize` in its `Grammarly.js`), measured as `clientHeight`/`clientWidth` when the field is first seen, so a one-row borderless textarea (about 23px) never gets it. No attribute lifts that floor: make the field itself taller (padding counts; `CChatComposer` takes it back out with a negative margin). It also skips any `class="ProseMirror"` editor unless the editor carries `data-enable-grammarly="true"`; `data-gramm="false"` or `data-enable-grammarly="false"` turns it off. The rules are readable in the public extension package (Chrome Web Store id `kbfnbcaeplbcioakkpcpgfkobkghlhen`); look for `ruleName:` in `src/js/Grammarly.js`.
