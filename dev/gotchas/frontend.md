@@ -334,6 +334,10 @@ A unify test reading a source file with `readFileSync(new URL('./App.vue', impor
 
 `CChart`, `CCodeEditor`, `CRichTextInput`, `CMarkdownEditor`, `CInputLocation`, `CMap` and `CInputExpression` are exported as async wrappers, which keeps echarts, CodeMirror, tiptap and leaflet out of the entry chunk. `client/web/unify/entryBudget.js` fails `vite build` when one gets back in. Import a new heavy widget the same way, never statically from a file the shell reaches. A unit test that reads the widget right after `mount` finds an empty slot, and a name stub (`stubs: { CRichTextInput: … }`) only applies once the module has loaded. Await `(Widget as any).__asyncLoader()` in a `beforeAll` and it renders on the first pass (`CFieldStringEditor.test.ts`). A test that mocks `@planetcrust/human-vue` must list `CInputExpression` in its `components`, since it is no longer registered globally. A chunk's size in a Rollup hook is final only in `writeBundle`: Vite adds its preload map in `generateBundle`, about 15 kB on the entry.
 
+### `CMap` sizes from its parent, and a bare attribute on a `<slot>` is an empty string
+
+`CMap`'s root is `relative`, so `class="absolute inset-0"` on it loses to its own class and the map draws as an empty box: put the height on a wrapper and give `CMap` `w-full h-full` (`chat-views/CRecordMap.vue`). A Leaflet map that fits its pins keeps its centre when its box is resized, so a fit made at one width cuts pins off at another until it is fitted again. A slot prop written bare (`<slot name="map" strip />`) reaches the slot's content as `""`, which is falsy: write `:strip="true"`.
+
 ### `temporal-polyfill` is imported nowhere in our source and still needed
 
 FullCalendar 7's `@full-ui/headless-calendar` imports `temporal-polyfill/fns/*` at runtime, and `@fullcalendar/vue3` declares it a peer. A search of `src/` finds no importer, but dropping it from unify's `package.json` leaves the Calendar block on whatever pnpm auto-installs. It loads with the calendar's lazy chunk, not at boot.
