@@ -70,7 +70,7 @@
               @click="openCreate"
             />
             <Button
-              v-if="canCreateProject"
+              v-if="canImportProject"
               :label="$t('project.console.landing.install')"
               icon="pi pi-upload"
               severity="secondary"
@@ -332,6 +332,7 @@ const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const rbac = useRBACStore()
 const canCreateProject = computed(() => rbac.can('system/', 'project.create'))
+const canImportProject = computed(() => rbac.can('system/', 'projects.import'))
 // The empty list's text; it offers to start a project only to who may.
 const emptyText = computed(() => {
   if (store.scopeCounts.all) {

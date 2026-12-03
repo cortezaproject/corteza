@@ -53,14 +53,18 @@ const shownIDs = (w, prefix) =>
 describe('ProjectList', () => {
   let api
   let mayCreate
+  let mayImport
 
   beforeEach(() => {
     window.localStorage.clear()
     api = createMockSystemAPI()
     createTestPinia({ $SystemAPI: api, $Auth: { user: { userID: ME } } })
     mayCreate = true
+    mayImport = true
     vi.spyOn(useRBACStore(), 'can').mockImplementation(
-      (res, op) => res === 'system/' && op === 'project.create' && mayCreate,
+      (res, op) =>
+        res === 'system/' &&
+        ((op === 'project.create' && mayCreate) || (op === 'projects.import' && mayImport)),
     )
     const mine = { members: [{ userID: ME, role: 'builder' }] }
     api.projectList = vi.fn().mockResolvedValue({
@@ -140,6 +144,7 @@ describe('ProjectList', () => {
     api.projectList = vi.fn().mockResolvedValue({
       set: [
         project('5', 'Echo', {
+          canExportProject: true,
           viewer: { deletes: 'project', readsAll: false, reads: ['manage.eventLog'] },
         }),
         project('6', 'Foxtrot', { viewer: { deletes: '', readsAll: true, reads: [] } }),
@@ -172,11 +177,7 @@ describe('ProjectList', () => {
     await flushPromises()
     await list.find('[data-test-id="project-menu-6"]').trigger('click')
     await flushPromises()
-    expect(itemsOf(6)).toEqual([
-      'project-menu-6-export',
-      'project-menu-6-changelog',
-      'project-menu-6-eventLog',
-    ])
+    expect(itemsOf(6)).toEqual(['project-menu-6-changelog', 'project-menu-6-eventLog'])
     expect(api.projectListRevisions).not.toHaveBeenCalled()
     expect(api.projectListRoles).not.toHaveBeenCalled()
     list.unmount()
@@ -184,7 +185,12 @@ describe('ProjectList', () => {
 
   it("shows a member's menu only the logs their roles read", async () => {
     api.projectList = vi.fn().mockResolvedValue({
-      set: [project('7', 'Golf', { viewer: { deletes: '', readsAll: false, reads: [] } })],
+      set: [
+        project('7', 'Golf', {
+          canExportProject: true,
+          viewer: { deletes: '', readsAll: false, reads: [] },
+        }),
+      ],
     })
     const w = mountList(api)
     await flushPromises()
@@ -233,7 +239,7 @@ describe('ProjectList', () => {
     expect(w.find('[data-test-id="landing-empty"]').text()).toContain('landing.noneCannotCreate')
   })
 
-  it('offers to install a package beside adding a project to someone who may create one', async () => {
+  it('offers to install a package beside adding a project to someone who may import one', async () => {
     const w = mountList(api)
     await flushPromises()
 
@@ -241,12 +247,22 @@ describe('ProjectList', () => {
     expect(w.find('[data-test-id="landing-install"]').exists()).toBe(true)
   })
 
-  it('offers no package install to someone who may not create a project', async () => {
+  it('offers no package install to someone who may not import a project', async () => {
+    mayImport = false
+    const w = mountList(api)
+    await flushPromises()
+
+    expect(w.find('[data-test-id="landing-add"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="landing-install"]').exists()).toBe(false)
+  })
+
+  it('offers the package install to someone who may import but not create a project', async () => {
     mayCreate = false
     const w = mountList(api)
     await flushPromises()
 
-    expect(w.find('[data-test-id="landing-install"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="landing-add"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="landing-install"]').exists()).toBe(true)
   })
 
   it('says the search matched nothing when projects exist', async () => {

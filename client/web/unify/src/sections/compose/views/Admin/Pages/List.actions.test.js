@@ -43,6 +43,7 @@ vi.mock('@planetcrust/human-vue', async () => ({
   components: {
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
     CInputSearch: { template: '<div />' },
+    CPageHeader: { template: '<div><slot name="toolbar" /></div>' },
     CPermissionsButton: { template: '<div />' },
     CRouterLinkButton: { template: '<div />' },
     CTypeChip: {
@@ -50,6 +51,14 @@ vi.mock('@planetcrust/human-vue', async () => ({
       template: '<span :data-icon="icon">{{ label }}</span>',
     },
     CPill: { name: 'CPill', template: '<span><slot /></span>' },
+  },
+}))
+
+vi.mock('@/components/transfer/ImportDialog.vue', () => ({
+  default: {
+    name: 'ImportDialog',
+    props: ['visible'],
+    template: '<div />',
   },
 }))
 
@@ -80,6 +89,7 @@ const page = (id, extra = {}) => ({
   canUpdatePage: true,
   canDeletePage: true,
   canGrant: true,
+  canExportPage: true,
   children: [],
   ...extra,
 })
@@ -181,7 +191,7 @@ describe('page tree actions', () => {
 
   it('offers export after the permissions and opens it on that page alone', async () => {
     tree = [page('101', { handle: 'home', title: 'Home' })]
-    await mountList({ ...admin, slug: 'crm', canExportNamespace: true })
+    await mountList({ ...admin, slug: 'crm', canExportPages: true })
 
     const items = menuFor('101')
     expect(labels(items).slice(-2)).toEqual(['general.label.export', 'general.label.delete'])
@@ -201,8 +211,9 @@ describe('page tree actions', () => {
     tree = [
       page('101', { handle: 'home', children: [page('102', { selfID: '101' })] }),
       page('103', { handle: 'contact', visible: false }),
+      page('104', { handle: 'secret', canExportPage: false }),
     ]
-    await mountList({ ...admin, slug: 'crm', canExportNamespace: true })
+    await mountList({ ...admin, slug: 'crm', canExportPages: true })
 
     expect(wrapper.vm.$.setupState.listedExport).toEqual([
       'page:crm/home',
@@ -221,9 +232,32 @@ describe('page tree actions', () => {
 
   it('offers no export for a namespace of a project', async () => {
     tree = [page('101')]
-    await mountList({ ...admin, canExportNamespace: true, projectID: '7' })
+    await mountList({ ...admin, canExportPages: true, projectID: '7' })
 
     expect(labels(menuFor('101'))).not.toContain('general.label.export')
+  })
+
+  it("offers no export without pages.export on the namespace or the page's own export", async () => {
+    tree = [page('101'), page('102', { canExportPage: false })]
+    await mountList({ ...admin, canExportNamespace: true })
+    expect(labels(menuFor('101'))).not.toContain('general.label.export')
+    wrapper.unmount()
+
+    await mountList({ ...admin, canExportPages: true })
+    expect(labels(menuFor('101'))).toContain('general.label.export')
+    expect(labels(menuFor('102'))).not.toContain('general.label.export')
+  })
+
+  it('shows Import only with pages.import and Export only with pages.export', async () => {
+    tree = [page('101')]
+    await mountList({ ...admin, canExportNamespace: true })
+    expect(wrapper.find('[data-test-id="button-import-page"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test-id="button-export-listed"]').exists()).toBe(false)
+    wrapper.unmount()
+
+    await mountList({ ...admin, canImportPages: true, canExportPages: true })
+    expect(wrapper.find('[data-test-id="button-import-page"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test-id="button-export-listed"]').exists()).toBe(true)
   })
 
   it('routes add sub-page to the create form with the parent', async () => {

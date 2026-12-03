@@ -51,6 +51,10 @@ export class Namespace {
   public canGrant = false
   public canExportCharts = false
   public canExportModules = false
+  public canExportPages = false
+  public canImportCharts = false
+  public canImportModules = false
+  public canImportPages = false
 
   constructor(i?: PartialNamespace) {
     this.apply(i)
@@ -92,6 +96,10 @@ export class Namespace {
       'canCreatePage',
       'canCreateChart',
       'canExportCharts',
+      'canExportPages',
+      'canImportModules',
+      'canImportPages',
+      'canImportCharts',
     )
   }
 

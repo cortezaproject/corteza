@@ -41,6 +41,7 @@ export class Template {
   public canGrant = false
   public canUpdateTemplate = false
   public canDeleteTemplate = false
+  public canExportTemplate = false
 
   constructor(r?: PartialTemplate) {
     this.apply(r)
@@ -50,7 +51,16 @@ export class Template {
     Apply(this, r, HumanID, 'templateID', 'ownerID')
 
     Apply(this, r, String, 'handle', 'language', 'type', 'template')
-    Apply(this, r, Boolean, 'partial', 'canGrant', 'canUpdateTemplate', 'canDeleteTemplate')
+    Apply(
+      this,
+      r,
+      Boolean,
+      'partial',
+      'canGrant',
+      'canUpdateTemplate',
+      'canDeleteTemplate',
+      'canExportTemplate',
+    )
 
     if (r && IsOf(r, 'meta')) {
       this.meta = r.meta

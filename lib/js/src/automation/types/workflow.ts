@@ -64,6 +64,7 @@ export class Workflow {
   public canExecuteWorkflow = false
   public canManageWorkflowTriggers = false
   public canManageWorkflowSessions = false
+  public canExportWorkflow = false
 
   constructor(w?: PartialWorkflow) {
     this.apply(w)
@@ -90,6 +91,7 @@ export class Workflow {
       'canExecuteWorkflow',
       'canManageWorkflowTriggers',
       'canManageWorkflowSessions',
+      'canExportWorkflow',
     )
 
     if (IsOf(w, 'meta')) {

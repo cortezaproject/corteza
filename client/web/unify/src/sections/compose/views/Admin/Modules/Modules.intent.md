@@ -40,7 +40,8 @@ and records. `Records/` (own folder doc) handles admin record CRUD.
 
 ## When changing this
 
-- Module export/import JSON shape `{ type: 'module', list: [...] }` must stay
-  compatible with `ModuleImporter`.
+- Module export and import are the server's bundle dialogs (`components/transfer`),
+  judged by the namespace's `modules.export`/`modules.import` and each module's
+  own `export`.
 - Record/record-list page creation seeds a `primary` layout from the page's
   blocks using the `compose.PageLayout` type — see `Edit.intent.md` traps.

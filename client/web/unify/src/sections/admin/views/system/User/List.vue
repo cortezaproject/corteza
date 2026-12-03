@@ -47,6 +47,7 @@
           />
 
           <Button
+            v-if="canExport"
             :label="$t('system.users.export.buttonLabel')"
             icon="pi pi-download"
             size="small"
@@ -56,7 +57,13 @@
             data-test-id="user-export"
             @click="toggleExportMenu"
           />
-          <Menu id="user_export_menu" ref="exportMenu" :model="exportMenuItems" popup>
+          <Menu
+            v-if="canExport"
+            id="user_export_menu"
+            ref="exportMenu"
+            :model="exportMenuItems"
+            popup
+          >
             <template #item="{ item, props }">
               <a v-bind="props.action" class="flex flex-col items-start gap-0.5 max-w-72">
                 <span>{{ item.label }}</span>
@@ -199,8 +206,13 @@ const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'user.create'))
-// The server imports only for someone who may create both users and roles.
-const canImport = computed(() => canCreate.value && rbac.can('system/', 'role.create'))
+// The server imports only for someone who may import users and create both
+// users and roles, and exports only for someone who may export users.
+const canImport = computed(
+  () =>
+    rbac.can('system/', 'users.import') && canCreate.value && rbac.can('system/', 'role.create'),
+)
+const canExport = computed(() => rbac.can('system/', 'users.export'))
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 const userStore = useUserStore()

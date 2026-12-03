@@ -657,6 +657,7 @@ const actions = useProjectActions()
 const moreGroups = computed(() =>
   moreMenuItems({
     version: version.value?.label || '',
+    canExport: !!project.value?.canExportProject,
     canGrant: actions.canGrant.value,
     reads,
     deletes: actions.deletesOf(project.value),

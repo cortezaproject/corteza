@@ -45,7 +45,7 @@
                   size="small"
                 />
                 <Button
-                  v-if="canCreate"
+                  v-if="canImport"
                   :label="$t('general.transfer.import.button')"
                   icon="pi pi-upload"
                   size="small"
@@ -238,7 +238,7 @@
               size="small"
             />
             <Button
-              v-if="canCreate"
+              v-if="canImport"
               :label="$t('general.transfer.import.button')"
               icon="pi pi-upload"
               size="small"
@@ -395,6 +395,7 @@ const rbac = useRBACStore()
 
 const canGrant = computed(() => rbac.can('compose/', 'grant'))
 const canCreate = computed(() => rbac.can('compose/', 'namespace.create'))
+const canImport = computed(() => rbac.can('compose/', 'namespaces.import'))
 
 // While the instance only allows governed projects, a namespace is made by
 // creating a project: New leads to the console for whoever may create one.

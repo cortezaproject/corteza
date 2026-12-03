@@ -87,6 +87,7 @@ export class Application {
   public canDeleteApplication: boolean = true
   public canManageSourceOnApplication: boolean = false
   public canManagePublicOnApplication: boolean = false
+  public canExportApplication: boolean = false
   public createdAt?: Date = undefined
   public updatedAt?: Date = undefined
   public deletedAt?: Date = undefined
@@ -111,6 +112,7 @@ export class Application {
       'canDeleteApplication',
       'canManageSourceOnApplication',
       'canManagePublicOnApplication',
+      'canExportApplication',
     )
 
     if (r && IsOf(r, 'labels')) {

@@ -65,8 +65,12 @@ vi.mock('@planetcrust/human-vue', () => ({
   filters: { locFullDateTime: v => v },
 }))
 
-vi.mock('@/sections/compose/components/Modules/ModuleImporter.vue', () => ({
-  default: { template: '<div />' },
+vi.mock('@/components/transfer/ImportDialog.vue', () => ({
+  default: {
+    name: 'ImportDialog',
+    props: ['visible'],
+    template: '<div />',
+  },
 }))
 
 vi.mock('@/components/transfer/ExportDialog.vue', () => ({
@@ -83,7 +87,7 @@ import List from './List.vue'
 const { CResourceList } = components
 
 const namespace = { namespaceID: 'NS1', canGrant: true, canExportModules: true }
-const module = { moduleID: 'M1', name: 'Leads', canGrant: true }
+const module = { moduleID: 'M1', name: 'Leads', canGrant: true, canExportModule: true }
 
 let wrapper
 
@@ -167,7 +171,7 @@ describe('Module list permissions', () => {
   })
 
   it('opens the export dialog on the one module from its row', async () => {
-    await mountList({ ...namespace, slug: 'crm', canExportNamespace: true })
+    await mountList({ ...namespace, slug: 'crm' })
     const items = wrapper.findComponent(CResourceList).props('actionItems')({
       ...module,
       handle: 'leads',
@@ -184,12 +188,53 @@ describe('Module list permissions', () => {
   })
 
   it('offers no export from the row for a namespace of a project', async () => {
-    await mountList({ ...namespace, canExportNamespace: true, projectID: '7' })
+    await mountList({ ...namespace, projectID: '7' })
     const labels = wrapper
       .findComponent(CResourceList)
       .props('actionItems')(module)
       .map(i => i.label)
 
     expect(labels).not.toContain('general.label.export')
+  })
+})
+
+describe('Module list export and import', () => {
+  const rowLabels = (ns, mod) =>
+    wrapper
+      .findComponent(CResourceList)
+      .props('actionItems')(mod)
+      .map(i => i.label)
+  const button = id => wrapper.find(`[data-test-id="${id}"]`)
+
+  it("offers no export from the row without the module's own export", async () => {
+    await mountList(namespace)
+    expect(rowLabels(namespace, { ...module, canExportModule: false })).not.toContain(
+      'general.label.export',
+    )
+  })
+
+  it('offers no export from the row where the namespace does not let modules be exported', async () => {
+    const ns = { ...namespace, canExportNamespace: true, canExportModules: false }
+    await mountList(ns)
+    expect(rowLabels(ns, module)).not.toContain('general.label.export')
+  })
+
+  it('shows Import only with modules.import and Export only with modules.export', async () => {
+    await mountList({ namespaceID: 'NS1', canCreateModule: true, canExportNamespace: true })
+    expect(button('button-import-module').exists()).toBe(false)
+    expect(button('button-export-listed').exists()).toBe(false)
+    wrapper.unmount()
+
+    await mountList({ namespaceID: 'NS1', canImportModules: true, canExportModules: true })
+    expect(button('button-import-module').exists()).toBe(true)
+    expect(button('button-export-listed').exists()).toBe(true)
+  })
+
+  it('opens the import dialog from the toolbar', async () => {
+    await mountList({ namespaceID: 'NS1', canImportModules: true })
+    expect(wrapper.findComponent({ name: 'ImportDialog' }).props('visible')).toBe(false)
+    wrapper.vm.$.setupState.importOpen = true
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'ImportDialog' }).props('visible')).toBe(true)
   })
 })

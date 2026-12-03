@@ -12,7 +12,10 @@ import {
   listedSelectors,
   builtinRole,
   mayExportApplication,
+  mayExportChart,
+  mayExportModule,
   mayExportNamespace,
+  mayExportPage,
   mayExportRole,
   mayExportTAQ,
   mayExportTemplate,
@@ -141,24 +144,52 @@ describe('what may be exported', () => {
     expect(mayExportNamespace(null)).toBe(false)
   })
 
-  it('exports a workflow outside a project', () => {
-    expect(mayExportWorkflow({ workflowID: '1', projectID: '0' })).toBe(true)
-    expect(mayExportWorkflow({ workflowID: '1', projectID: '42' })).toBe(false)
+  it('exports a workflow the caller may export, outside a project', () => {
+    const wf = { workflowID: '1', projectID: '0', canExportWorkflow: true }
+    expect(mayExportWorkflow(wf)).toBe(true)
+    expect(mayExportWorkflow({ ...wf, projectID: '42' })).toBe(false)
+    expect(mayExportWorkflow({ ...wf, canExportWorkflow: false })).toBe(false)
     expect(mayExportWorkflow(null)).toBe(false)
+  })
+
+  it("exports a module, page or chart only with its namespace's toggle and its own export", () => {
+    const cases = [
+      [mayExportModule, 'canExportModules', 'canExportModule'],
+      [mayExportPage, 'canExportPages', 'canExportPage'],
+      [mayExportChart, 'canExportCharts', 'canExportChart'],
+    ]
+    for (const [may, toggle, own] of cases) {
+      const ns = { namespaceID: '9', [toggle]: true }
+      const item = { [own]: true }
+      expect(may(ns, item), own).toBe(true)
+      expect(may({ ...ns, [toggle]: false }, item), toggle).toBe(false)
+      expect(may(ns, { [own]: false }), own).toBe(false)
+      expect(may({ ...ns, projectID: '7' }, item), own).toBe(false)
+      expect(may({ ...ns, canExportNamespace: true, [toggle]: false }, item), own).toBe(false)
+      expect(may(null, item), own).toBe(false)
+    }
   })
 })
 
 describe('what else may be exported', () => {
-  it('exports a TAQ outside a project that has a handle', () => {
-    expect(mayExportTAQ({ automationID: '1', handle: 'on_deal', projectID: '0' })).toBe(true)
-    expect(mayExportTAQ({ automationID: '1', handle: 'on_deal', projectID: '42' })).toBe(false)
-    expect(mayExportTAQ({ automationID: '1', handle: '' })).toBe(false)
+  it('exports a TAQ the caller may export, outside a project, that has a handle', () => {
+    const taq = {
+      automationID: '1',
+      handle: 'on_deal',
+      projectID: '0',
+      canExportNgAutomation: true,
+    }
+    expect(mayExportTAQ(taq)).toBe(true)
+    expect(mayExportTAQ({ ...taq, projectID: '42' })).toBe(false)
+    expect(mayExportTAQ({ ...taq, handle: '' })).toBe(false)
+    expect(mayExportTAQ({ ...taq, canExportNgAutomation: false })).toBe(false)
     expect(mayExportTAQ(null)).toBe(false)
   })
 
-  it('never exports a built-in role or a project role', () => {
-    const role = { roleID: '1', handle: 'sales' }
+  it('never exports a built-in role, a project role or one the caller may not export', () => {
+    const role = { roleID: '1', handle: 'sales', canExportRole: true }
     expect(mayExportRole(role)).toBe(true)
+    expect(mayExportRole({ ...role, canExportRole: false })).toBe(false)
     expect(mayExportRole({ ...role, projectID: '42' })).toBe(false)
     expect(mayExportRole({ ...role, handle: '' })).toBe(false)
     for (const handle of ['super-admin', 'Authenticated', 'anonymous']) {
@@ -169,12 +200,16 @@ describe('what else may be exported', () => {
     expect(mayExportRole({ ...role, isBypass: true })).toBe(false)
   })
 
-  it('exports an application by its name and a template, outside a project', () => {
-    expect(mayExportApplication({ applicationID: '1', name: 'Desk' })).toBe(true)
-    expect(mayExportApplication({ applicationID: '1', name: ' ' })).toBe(false)
-    expect(mayExportApplication({ applicationID: '1', name: 'Desk', projectID: '9' })).toBe(false)
-    expect(mayExportTemplate({ templateID: '1', handle: '' })).toBe(true)
-    expect(mayExportTemplate({ templateID: '1', projectID: '9' })).toBe(false)
+  it('exports an application by its name and a template, outside a project, as the caller may', () => {
+    const app = { applicationID: '1', name: 'Desk', canExportApplication: true }
+    expect(mayExportApplication(app)).toBe(true)
+    expect(mayExportApplication({ ...app, name: ' ' })).toBe(false)
+    expect(mayExportApplication({ ...app, projectID: '9' })).toBe(false)
+    expect(mayExportApplication({ ...app, canExportApplication: false })).toBe(false)
+    const tpl = { templateID: '1', handle: '', canExportTemplate: true }
+    expect(mayExportTemplate(tpl)).toBe(true)
+    expect(mayExportTemplate({ ...tpl, projectID: '9' })).toBe(false)
+    expect(mayExportTemplate({ ...tpl, canExportTemplate: false })).toBe(false)
     expect(mayExportTemplate(null)).toBe(false)
   })
 })
@@ -182,9 +217,10 @@ describe('what else may be exported', () => {
 describe('listedSelectors', () => {
   it('takes the TAQs with a handle outside a project', () => {
     const items = [
-      { automationID: '1', handle: 'notify' },
-      { automationID: '2', handle: '' },
-      { automationID: '3', handle: 'desk', projectID: '7' },
+      { automationID: '1', handle: 'notify', canExportNgAutomation: true },
+      { automationID: '2', handle: '', canExportNgAutomation: true },
+      { automationID: '3', handle: 'desk', projectID: '7', canExportNgAutomation: true },
+      { automationID: '4', handle: 'quiet' },
     ]
     expect(listedSelectors('taq', items)).toEqual(['taq:notify'])
   })
@@ -196,23 +232,29 @@ describe('listedSelectors', () => {
       { roleID: '3', handle: 'authenticated', isSystem: true },
       { roleID: '4', handle: '' },
       { roleID: '5', handle: 'agents', projectID: '7' },
-    ]
+      { roleID: '6', handle: 'auditors', canExportRole: false },
+    ].map(r => ({ canExportRole: true, ...r }))
     expect(listedSelectors('role', items)).toEqual(['role:editors'])
   })
 
   it('takes applications by name and templates by handle or ID', () => {
     expect(
       listedSelectors('application', [
-        { applicationID: '1', name: 'CRM' },
-        { applicationID: '2', name: '  ' },
+        { applicationID: '1', name: 'CRM', canExportApplication: true },
+        { applicationID: '2', name: '  ', canExportApplication: true },
+        { applicationID: '3', name: 'HR' },
       ]),
     ).toEqual(['application:CRM'])
     expect(
-      listedSelectors('template', [
-        { templateID: '1', handle: 'invoice' },
-        { templateID: '2' },
-        { templateID: '3', handle: 'desk', projectID: '7' },
-      ]),
+      listedSelectors(
+        'template',
+        [
+          { templateID: '1', handle: 'invoice' },
+          { templateID: '2' },
+          { templateID: '3', handle: 'desk', projectID: '7' },
+          { templateID: '4', handle: 'quiet', canExportTemplate: false },
+        ].map(t => ({ canExportTemplate: true, ...t })),
+      ),
     ).toEqual(['template:invoice', 'template:2'])
   })
 
@@ -225,17 +267,33 @@ describe('listedSelectors', () => {
     expect(listedSelectors('namespace', items)).toEqual(['namespace:crm'])
   })
 
-  it("takes a namespace's pages only where that namespace may be exported", () => {
-    const pages = [{ pageID: '1', handle: 'home' }, { pageID: '2' }]
-    const crm = { namespaceID: '9', slug: 'crm', canExportNamespace: true }
-    expect(listedSelectors('page', pages, crm)).toEqual(['page:crm/home', 'page:crm/2'])
-    expect(listedSelectors('page', pages, { ...crm, projectID: '7' })).toEqual([])
-    expect(listedSelectors('page', pages, { ...crm, canExportNamespace: false })).toEqual([])
+  it("takes a namespace's modules, pages and charts the caller may each export", () => {
+    const cases = [
+      ['module', 'moduleID', 'canExportModules', 'canExportModule'],
+      ['page', 'pageID', 'canExportPages', 'canExportPage'],
+      ['chart', 'chartID', 'canExportCharts', 'canExportChart'],
+    ]
+    for (const [kind, id, toggle, own] of cases) {
+      const items = [
+        { [id]: '1', handle: 'home', [own]: true },
+        { [id]: '2', [own]: true },
+        { [id]: '3', handle: 'secret', [own]: false },
+      ]
+      const crm = { namespaceID: '9', slug: 'crm', [toggle]: true }
+      expect(listedSelectors(kind, items, crm), kind).toEqual([`${kind}:crm/home`, `${kind}:crm/2`])
+      expect(listedSelectors(kind, items, { ...crm, projectID: '7' }), kind).toEqual([])
+      expect(listedSelectors(kind, items, { ...crm, [toggle]: false }), kind).toEqual([])
+      expect(
+        listedSelectors(kind, items, { ...crm, [toggle]: false, canExportNamespace: true }),
+        kind,
+      ).toEqual([])
+    }
   })
 
   it('takes nothing of an empty list or an unknown kind', () => {
     expect(listedSelectors('taq', undefined)).toEqual([])
     expect(listedSelectors('chart', [{ chartID: '1' }])).toEqual([])
+    expect(listedSelectors('workflow', [{ workflowID: '1', canExportWorkflow: true }])).toEqual([])
   })
 })
 

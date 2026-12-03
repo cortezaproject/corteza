@@ -32,7 +32,7 @@ author writes as JSON over reports with any number of dimensions.
   preview's data source).
 - Chart classes from `@planetcrust/human-js` (`compose.Chart` and subclasses);
   `../../../lib/charts` `chartConstructor` re-types raw API charts.
-- RBAC: namespace `canCreateChart`/`canExportCharts`, per-chart `can*` flags;
+- RBAC: namespace `canCreateChart`/`canExportCharts`/`canImportCharts`, per-chart `can*` flags;
   permission resource `corteza::compose:chart/<namespaceID>/<id|*>`. Colour
   schemes are the instance's, written through the chart colour scheme API: a
   shared one needs `system/` `settings.manage`, one tied to a project the right
@@ -52,5 +52,6 @@ author writes as JSON over reports with any number of dimensions.
   class silently degrades to the generic editor. A saved chart is custom when
   its `config.custom` is an object, so a server that drops that key hands the
   chart back as a generic one.
-- Export is client-side JSON (`{ type: 'chart', list: [...] }`) — keep the shape
-  importable.
+- Export and import are the server's bundle dialogs (`components/transfer`),
+  judged by the namespace's `charts.export`/`charts.import` and each chart's own
+  `export`.

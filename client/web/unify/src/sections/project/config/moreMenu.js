@@ -17,14 +17,15 @@ const page = (stageKey, sectionKey, reads) => {
   }
 }
 
-// The More options menu of the open version, in groups: its export; its
+// The More options menu of the open version, in groups: its export, for
+// whoever may export the project (`canExport`); its
 // permissions for whoever may grant them; the logs the viewer's roles let
 // them read; its delete, where `deletes` is 'version' (a draft) or 'project'
 // (the chain's only version). `reads` is the shell's role matrix check. A
 // group left empty is dropped.
-export const moreMenuItems = ({ version, canGrant, reads, deletes = '' }) =>
+export const moreMenuItems = ({ version, canExport, canGrant, reads, deletes = '' }) =>
   [
-    version ? [{ key: 'export', icon: 'pi pi-download', version }] : [],
+    version && canExport ? [{ key: 'export', icon: 'pi pi-download', version }] : [],
     canGrant ? [{ key: 'permissions', icon: 'pi pi-lock' }] : [],
     LOGS.map(([stageKey, sectionKey]) => page(stageKey, sectionKey, reads)).filter(Boolean),
     deletes

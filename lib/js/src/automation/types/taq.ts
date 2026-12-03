@@ -182,6 +182,7 @@ export class NgAutomation {
   public canUndeleteNgAutomation = false
   public canExecuteNgAutomation = false
   public canManageNgAutomationExecutions = false
+  public canExportNgAutomation = false
 
   constructor(t?: PartialNgAutomation) {
     this.apply(t)
@@ -210,6 +211,7 @@ export class NgAutomation {
       'canUndeleteNgAutomation',
       'canExecuteNgAutomation',
       'canManageNgAutomationExecutions',
+      'canExportNgAutomation',
     )
 
     if (IsOf(t, 'meta')) {

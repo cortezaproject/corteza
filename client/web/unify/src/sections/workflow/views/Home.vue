@@ -48,7 +48,7 @@
             size="small"
           />
           <Button
-            v-if="canCreate"
+            v-if="canImport"
             data-test-id="button-import-workflow"
             :label="$t('general.transfer.import.button')"
             icon="pi pi-upload"
@@ -250,6 +250,7 @@ const resourceListRef = ref()
 // RBAC
 const rbacStore = useRBACStore()
 const canCreate = computed(() => rbacStore.can('automation/', 'workflow.create'))
+const canImport = computed(() => rbacStore.can('automation/', 'workflows.import'))
 const canGrant = computed(() => rbacStore.can('automation/', 'grant'))
 
 // Column definitions

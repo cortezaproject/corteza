@@ -63,7 +63,7 @@
 
         <!-- Export Button -->
         <Button
-          v-if="mayExportNamespace(namespace)"
+          v-if="mayExportModule(namespace, module)"
           :label="$t('general.label.export')"
           icon="pi pi-download"
           size="small"
@@ -480,7 +480,7 @@ import UniqueValues from '@/sections/compose/components/Admin/Module/UniqueValue
 import RecordRevisionsSettings from '@/sections/compose/components/Admin/Module/RecordRevisionsSettings.vue'
 import { isReservedFieldName } from '@/sections/project/config/dataLayer'
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
-import { exportSelector, mayExportNamespace } from '@/components/transfer/transferKinds'
+import { exportSelector, mayExportModule } from '@/components/transfer/transferKinds'
 import { consequenceUseLink } from '@/sections/project/config/consequenceLinks'
 import FederationSettings from '@/sections/compose/components/Admin/Module/FederationSettings.vue'
 import DiscoverySettings from '@/sections/compose/components/Admin/Module/DiscoverySettings.vue'

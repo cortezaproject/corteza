@@ -68,12 +68,25 @@ export const inProject = projectID => !!projectID && String(projectID) !== '0'
 export const mayExportNamespace = namespace =>
   !!namespace?.canExportNamespace && !inProject(namespace.projectID)
 
-// Whether a workflow may go into an export: not a project's, for the same reason
-export const mayExportWorkflow = workflow => !!workflow && !inProject(workflow.projectID)
+// Whether a module, page or chart may go into an export: its namespace lets the
+// caller export that kind and the item lets the caller export it, and the
+// namespace is not a project's
+const mayExportIn = (toggle, own) => (namespace, item) =>
+  !!namespace?.[toggle] && !!item?.[own] && !inProject(namespace.projectID)
+
+export const mayExportModule = mayExportIn('canExportModules', 'canExportModule')
+export const mayExportPage = mayExportIn('canExportPages', 'canExportPage')
+export const mayExportChart = mayExportIn('canExportCharts', 'canExportChart')
+
+// Whether a workflow may go into an export: the caller may export it, and it
+// is not a project's, for the same reason
+export const mayExportWorkflow = workflow =>
+  !!workflow?.canExportWorkflow && !inProject(workflow.projectID)
 
 // Whether a TAQ may go into an export: a saved one outside a project, chosen
-// by its handle. A list or an editor holds only TAQs the caller may read.
-export const mayExportTAQ = taq => !!taq?.automationID && !!taq.handle && !inProject(taq.projectID)
+// by its handle, that the caller may export
+export const mayExportTAQ = taq =>
+  !!taq?.automationID && !!taq.handle && !!taq.canExportNgAutomation && !inProject(taq.projectID)
 
 // The roles every instance defines for itself; they never travel
 const BUILTIN_ROLES = ['super-admin', 'authenticated', 'anonymous']
@@ -85,24 +98,30 @@ export const builtinRole = role =>
   BUILTIN_ROLES.includes(String(role?.handle || '').toLowerCase())
 
 // Whether a role may go into an export: a saved one outside a project, with a
-// handle, and not built in
+// handle, not built in, that the caller may export
 export const mayExportRole = role =>
-  !!role?.roleID && !!role.handle && !inProject(role.projectID) && !builtinRole(role)
+  !!role?.roleID &&
+  !!role.handle &&
+  !!role.canExportRole &&
+  !inProject(role.projectID) &&
+  !builtinRole(role)
 
 // Whether an application may go into an export: a saved one outside a
-// project, chosen by its name
+// project, chosen by its name, that the caller may export
 export const mayExportApplication = application =>
   !!application?.applicationID &&
   !!String(application.name || '').trim() &&
+  !!application.canExportApplication &&
   !inProject(application.projectID)
 
 // Whether a template may go into an export: a saved one outside a project
+// that the caller may export
 export const mayExportTemplate = template =>
-  !!template?.templateID && !inProject(template.projectID)
+  !!template?.templateID && !!template.canExportTemplate && !inProject(template.projectID)
 
 // The selectors of the listed resources an export may take, each by its kind's
 // rule: a TAQ, role, application, template or namespace of a list, or the
-// pages of a namespace's page list
+// modules, pages or charts of a namespace's list
 export function listedSelectors(kind, items = [], namespace) {
   const list = items || []
   switch (kind) {
@@ -118,15 +137,35 @@ export function listedSelectors(kind, items = [], namespace) {
       return list
         .filter(mayExportNamespace)
         .map(n => exportSelector('namespace', n.slug || n.namespaceID))
+    case 'module':
+      return inNamespace(
+        'module',
+        list.filter(m => mayExportModule(namespace, m)),
+        namespace,
+        m => m.handle || m.moduleID,
+      )
     case 'page':
-      if (!mayExportNamespace(namespace)) return []
-      return list.map(p =>
-        exportSelector('page', p.handle || p.pageID, namespace.slug || namespace.namespaceID),
+      return inNamespace(
+        'page',
+        list.filter(p => mayExportPage(namespace, p)),
+        namespace,
+        p => p.handle || p.pageID,
+      )
+    case 'chart':
+      return inNamespace(
+        'chart',
+        list.filter(c => mayExportChart(namespace, c)),
+        namespace,
+        c => c.handle || c.chartID,
       )
     default:
       return []
   }
 }
+
+// The selectors of a namespace's modules, pages or charts, each by its handle or ID
+const inNamespace = (kind, items, namespace, handle) =>
+  items.map(i => exportSelector(kind, handle(i), namespace.slug || namespace.namespaceID))
 
 // The selector of a role, an application, a template or a TAQ as its list or
 // editor holds it

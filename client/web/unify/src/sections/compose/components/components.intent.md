@@ -24,7 +24,6 @@ sidebar files.
 - Chart — chart rendering (ChartRenderer) and report/chart-type config editors
 - Common — RecordListFilter, the shared record-list filter builder
 - ModuleFields — module field configuration dialog (per-kind option panels)
-- Modules — ModuleImporter dialog
 - Namespaces — NamespaceImporter dialog and namespace translator button
 - PageBlocks — page block runtime components, their configurators, block registry, gridstack Grid
 - Public — record Importer/Exporter dialogs for record lists

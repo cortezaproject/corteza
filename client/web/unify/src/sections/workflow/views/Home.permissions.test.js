@@ -111,6 +111,7 @@ describe('workflow list row actions', () => {
       handle: 'wf1',
       meta: { name: 'Escalate' },
       canGrant: true,
+      canExportWorkflow: true,
     })
     const labels = items.map(i => i.label).filter(Boolean)
     expect(labels.indexOf(PERMISSIONS)).toBeGreaterThan(-1)
@@ -173,24 +174,34 @@ describe('workflow list row actions', () => {
   })
 
   it("offers no export of a project's workflow, which travels with its project", () => {
-    const labels = labelsFor({ workflowID: 'W1', projectID: '42' })
+    const labels = labelsFor({ workflowID: 'W1', projectID: '42', canExportWorkflow: true })
     expect(labels).toContain('general.label.edit')
     expect(labels).not.toContain(EXPORT)
   })
 
-  it('always keeps edit and export, which need no write permission', () => {
-    const labels = labelsFor({ workflowID: 'W1' })
+  it('keeps edit and export without write permission, export with the export permission', () => {
+    const labels = labelsFor({ workflowID: 'W1', canExportWorkflow: true })
     expect(labels).toContain('general.label.edit')
     expect(labels).toContain(EXPORT)
+  })
+
+  it('offers no export of a workflow the caller may not export', () => {
+    const labels = labelsFor({ workflowID: 'W1' })
+    expect(labels).toContain('general.label.edit')
+    expect(labels).not.toContain(EXPORT)
   })
 })
 
 describe('workflow list export and import', () => {
   it("opens the export dialog on a row's workflow", async () => {
     const w = mountHome()
-    const exp = (h.capturedActionItems({ workflowID: 'W1', meta: { name: 'Nightly' } }) || []).find(
-      i => i.label === EXPORT,
-    )
+    const exp = (
+      h.capturedActionItems({
+        workflowID: 'W1',
+        meta: { name: 'Nightly' },
+        canExportWorkflow: true,
+      }) || []
+    ).find(i => i.label === EXPORT)
     exp.command()
     await w.vm.$nextTick()
 

@@ -53,7 +53,7 @@
           />
 
           <Button
-            v-if="canCreate"
+            v-if="canImport"
             data-test-id="button-import-application"
             :label="$t('general.transfer.import.button')"
             icon="pi pi-upload"
@@ -211,6 +211,7 @@ const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'application.create'))
+const canImport = computed(() => rbac.can('system/', 'applications.import'))
 
 // The one import, and the export of a application outside a project
 const { importOpen, exportOpen, exportSelect, exportName, openExport, openExportListed } =

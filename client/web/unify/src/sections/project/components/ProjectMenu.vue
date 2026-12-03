@@ -34,6 +34,7 @@ const groups = computed(() => {
   const v = props.project.viewer
   return moreMenuItems({
     version: toVersion(props.project).label,
+    canExport: !!props.project.canExportProject,
     canGrant: actions.canGrant.value,
     reads: area => !!v && (v.readsAll || v.reads.includes(area)),
     deletes: v?.deletes || '',

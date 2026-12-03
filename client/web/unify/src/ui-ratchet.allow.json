@@ -39,7 +39,6 @@
     "sections/admin/views/system/Connection/ConnectorCapabilities.vue": 1,
     "sections/admin/views/system/Role/Editor.vue": 1,
     "sections/compose/components/ModuleFields/Configurator/kinds/Number.vue": 1,
-    "sections/compose/components/Modules/ModuleImporter.vue": 1,
     "sections/compose/components/Public/Record/Importer/index.vue": 1
   },
   "checkbox": {

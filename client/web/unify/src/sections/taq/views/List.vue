@@ -46,7 +46,7 @@
             @click="openCreateDialog"
           />
           <Button
-            v-if="canCreate"
+            v-if="canImport"
             data-test-id="button-import-taq"
             :label="$t('general.transfer.import.button')"
             icon="pi pi-upload"
@@ -197,6 +197,7 @@ const $toast = inject('$toast')
 const $AutomationAPI = inject('$AutomationAPI')
 const rbac = useRBACStore()
 const canCreate = computed(() => rbac.can('automation/', 'ng-automation.create'))
+const canImport = computed(() => rbac.can('automation/', 'ng-automations.import'))
 const canGrant = computed(() => rbac.can('automation/', 'grant'))
 const { open: openPermissions } = usePermissions()
 

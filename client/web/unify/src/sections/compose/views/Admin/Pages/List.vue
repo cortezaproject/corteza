@@ -22,6 +22,16 @@
               size="small"
             />
             <Button
+              v-if="namespace?.canImportPages"
+              data-test-id="button-import-page"
+              :label="$t('general.transfer.import.button')"
+              icon="pi pi-upload"
+              size="small"
+              severity="secondary"
+              @click="importOpen = true"
+            />
+            <Button
+              v-if="namespace?.canExportPages"
               data-test-id="button-export-listed"
               :label="$t('general.export')"
               icon="pi pi-download"
@@ -136,6 +146,7 @@
     </template>
   </CDialog>
 
+  <ImportDialog v-model:visible="importOpen" @imported="onImported" />
   <ExportDialog
     v-model:visible="exportOpen"
     kind="page"
@@ -157,7 +168,8 @@ import { computed, inject, onMounted, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
-import { listedSelectors, mayExportNamespace } from '@/components/transfer/transferKinds'
+import ImportDialog from '@/components/transfer/ImportDialog.vue'
+import { listedSelectors, mayExportPage } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import PageTreeDragLayer from './PageTreeDragLayer.vue'
 import PageTreeHidden from './PageTreeHidden.vue'
@@ -175,7 +187,8 @@ const pageStore = usePageStore()
 const moduleStore = useModuleStore()
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
-const { exportOpen, exportSelect, exportName, openExportIn, openExportListed } = useTransfer()
+const { importOpen, exportOpen, exportSelect, exportName, openExportIn, openExportListed } =
+  useTransfer()
 
 const props = defineProps({
   namespace: {
@@ -309,7 +322,7 @@ function actionItems(page) {
     }
   }
 
-  if (mayExportNamespace(props.namespace)) {
+  if (mayExportPage(props.namespace, page)) {
     items.push({
       label: t('general.label.export'),
       icon: 'pi pi-download',
@@ -452,6 +465,12 @@ function toTreeNodes(pages) {
     })
 }
 
+// The tree and the page store take in what an import wrote
+function onImported() {
+  pageStore.load({ namespaceID: props.namespace.namespaceID }).catch(() => {})
+  reloadTree().catch(() => {})
+}
+
 async function reloadTree() {
   const pages = await pageStore.loadTree({
     namespaceID: props.namespace.namespaceID,
@@ -552,7 +571,7 @@ const shownPages = computed(() => {
   return out
 })
 
-// What the toolbar's Export takes: every page shown, where the namespace may be exported
+// What the toolbar's Export takes: every page shown that the caller may export
 const listedExport = computed(() => listedSelectors('page', shownPages.value, props.namespace))
 
 function exportListed() {

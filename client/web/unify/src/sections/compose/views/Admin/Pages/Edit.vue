@@ -51,7 +51,7 @@
       <CEditorSections fill>
         <template
           v-if="
-            isEdit && (namespace?.canCreatePage || mayExportNamespace(namespace) || page?.canGrant)
+            isEdit && (namespace?.canCreatePage || mayExportPage(namespace, page) || page?.canGrant)
           "
           #toolbar
         >
@@ -60,7 +60,7 @@
             :create-label="$t('page.createNew')"
           >
             <Button
-              v-if="mayExportNamespace(namespace)"
+              v-if="mayExportPage(namespace, page)"
               :label="$t('general.label.export')"
               icon="pi pi-download"
               size="small"
@@ -763,7 +763,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import PageTranslator from '@/sections/compose/components/Admin/Page/PageTranslator.vue'
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
-import { exportSelector, mayExportNamespace } from '@/components/transfer/transferKinds'
+import { exportSelector, mayExportPage } from '@/components/transfer/transferKinds'
 import { useResourceTranslations } from '@/sections/compose/composables/useResourceTranslations'
 
 const props = defineProps({

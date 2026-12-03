@@ -103,6 +103,29 @@ describe('namespace', () => {
     })
   })
 
+  describe('import and export flags', () => {
+    const FLAGS = [
+      'canExportModules',
+      'canExportPages',
+      'canExportCharts',
+      'canImportModules',
+      'canImportPages',
+      'canImportCharts',
+    ]
+
+    it('default to false and take the server value', () => {
+      const off = new Namespace({}) as unknown as Record<string, boolean>
+      const on = new Namespace(Object.fromEntries(FLAGS.map(f => [f, true]))) as unknown as Record<
+        string,
+        boolean
+      >
+      FLAGS.forEach(f => {
+        expect(off[f], f).to.equal(false)
+        expect(on[f], f).to.equal(true)
+      })
+    })
+  })
+
   describe('getters', () => {
     const ns = new Namespace({
       namespaceID: '42',

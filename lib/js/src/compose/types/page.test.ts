@@ -90,6 +90,11 @@ describe('page', () => {
       expect(page).to.have.property('canDeletePage').and.to.eq(true)
       expect(page).to.have.property('canGrant').and.to.eq(true)
     })
+
+    it('takes the export flag', () => {
+      expect(new Page({}).canExportPage).to.equal(false)
+      expect(new Page({ canExportPage: true }).canExportPage).to.equal(true)
+    })
   }),
     describe('getters', () => {
       const page = new Page({

@@ -675,6 +675,8 @@ transfer:
     templates: "{count} template | {count} templates"
     namespaces: "{count} namespace | {count} namespaces"
     pages: "{count} page | {count} pages"
+    modules: "{count} module | {count} modules"
+    charts: "{count} chart | {count} charts"
     depth:
       label: What is exported
       bare:

@@ -27,7 +27,7 @@
             :create-label="$t('chart.createNew')"
           >
             <Button
-              v-if="mayExportNamespace(namespace)"
+              v-if="mayExportChart(namespace, chart)"
               :label="$t('general.label.export')"
               icon="pi pi-download"
               size="small"
@@ -413,7 +413,7 @@ import ChartRenderer from '../../../components/Chart/ChartRenderer.vue'
 import { evaluatePlacementFilter, usesRecordVariables } from '../../../lib/record-filter'
 import ChartTranslator from '../../../components/Admin/Chart/ChartTranslator.vue'
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
-import { exportSelector, mayExportNamespace } from '@/components/transfer/transferKinds'
+import { exportSelector, mayExportChart } from '@/components/transfer/transferKinds'
 import * as Reports from '../../../components/Chart/Report/index.js'
 
 const {

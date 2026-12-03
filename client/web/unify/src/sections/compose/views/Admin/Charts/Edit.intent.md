@@ -54,7 +54,7 @@ data.
   selection does change, its own watcher covers it and a second call races the
   first.
 - Name required, handle validated; save hidden when the user lacks `canUpdateChart`; save-as-copy clones with blank handle; delete returns to the list.
-- Edit mode extras: translator in the topbar, export as JSON, per-chart permissions button; unsaved-changes guard throughout.
+- Edit mode extras: translator in the topbar, Export (the server's export dialog on the chart, offered with `mayExportChart`: namespace `canExportCharts` and the chart's `canExportChart`), per-chart permissions button; unsaved-changes guard throughout.
 
 ## Routes
 

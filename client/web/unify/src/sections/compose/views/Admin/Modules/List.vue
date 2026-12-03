@@ -44,17 +44,23 @@
             size="small"
           />
           <Button
-            v-if="namespace?.canExportModules && moduleList.length"
-            :label="$t('general.label.export')"
+            v-if="namespace?.canImportModules"
+            data-test-id="button-import-module"
+            :label="$t('general.transfer.import.button')"
+            icon="pi pi-upload"
+            size="small"
+            severity="secondary"
+            @click="importOpen = true"
+          />
+          <Button
+            v-if="namespace?.canExportModules"
+            data-test-id="button-export-listed"
+            :label="$t('general.export')"
             icon="pi pi-download"
             size="small"
             severity="secondary"
-            @click="exportAllModules"
-          />
-          <ModuleImporter
-            v-if="namespace?.canCreateModule"
-            :namespace="namespace"
-            @imported="filterList"
+            :disabled="!listedExport.length"
+            @click="exportListed"
           />
           <Button
             v-if="namespace?.canGrant"
@@ -132,6 +138,7 @@
       @confirm="consequences.onConfirm"
       @discard="consequences.onDiscard"
     />
+    <ImportDialog v-model:visible="importOpen" @imported="onImported" />
     <ExportDialog
       v-model:visible="exportOpen"
       kind="module"
@@ -157,9 +164,9 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
-import { mayExportNamespace } from '@/components/transfer/transferKinds'
+import ImportDialog from '@/components/transfer/ImportDialog.vue'
+import { listedSelectors, mayExportModule } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
-import ModuleImporter from '@/sections/compose/components/Modules/ModuleImporter.vue'
 import { consequenceUseLink } from '@/sections/project/config/consequenceLinks'
 
 const {
@@ -184,7 +191,8 @@ const router = useRouter()
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
-const { exportOpen, exportSelect, exportName, openExportIn } = useTransfer()
+const { importOpen, exportOpen, exportSelect, exportName, openExportIn, openExportListed } =
+  useTransfer()
 const $toast = inject('$toast')
 const $ComposeAPI = inject('$ComposeAPI')
 const moduleStore = useModuleStore()
@@ -316,7 +324,7 @@ function getActionsMenuItems(module) {
     )
   }
 
-  if (mayExportNamespace(props.namespace)) {
+  if (mayExportModule(props.namespace, module)) {
     items.push({
       label: t('general.label.export'),
       icon: 'pi pi-download',
@@ -394,15 +402,19 @@ async function handleDelete(module, confirmConsequences) {
   }
 }
 
-function exportAllModules() {
-  const blob = new Blob([JSON.stringify({ type: 'module', list: moduleList.value }, null, 2)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'modules-export.json'
-  a.click()
-  URL.revokeObjectURL(url)
+// What the toolbar's Export takes: every listed module the caller may export
+const listedExport = computed(() => listedSelectors('module', moduleList.value, props.namespace))
+
+function exportListed() {
+  openExportListed(
+    listedExport.value,
+    t('general.transfer.export.modules', listedExport.value.length),
+  )
+}
+
+// The list and the module store take in what an import wrote
+function onImported() {
+  moduleStore.load({ namespaceID: props.namespace.namespaceID }).catch(() => {})
+  filterList()
 }
 </script>

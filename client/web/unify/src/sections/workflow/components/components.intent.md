@@ -27,7 +27,7 @@ carry their own docs.
 - `WorkflowEditor.vue` — the editor: drag palette (toolbar strip), VueFlow canvas, right sidebar hosting the per-step Configurator, workflow-config dialog, dry-run/test with trace replay onto the graph, undo/redo, clipboard, keyboard shortcuts (Ctrl+S/Z/C/X/V/A, delete, arrow-nudge, Shift+?), Ctrl+wheel zoom, swimlane reparenting on drop.
 - `FlowEdge.vue` — custom edge: double-click inline label editing, highlight/trace styling.
 - `Export.vue` — downloads the server's export of workflows and their triggers (`lib/exportWorkflows`); used by the list.
-- `EditorMenu.vue` — the editor's three-dot menu in the top bar, left of Configuration: Export (the export dialog, told of unsaved changes) for a saved workflow outside a project, Permissions for one the person may grant on; no button when neither applies. `editorMenu.js` holds which actions a workflow gets.
+- `EditorMenu.vue` — the editor's three-dot menu in the top bar, left of Configuration: Export (the export dialog, told of unsaved changes) for a saved workflow outside a project that the person may export (`canExportWorkflow`), Permissions for one the person may grant on; no button when neither applies. `editorMenu.js` holds which actions a workflow gets.
 - `Import.vue` — the list's importer: a server review of the file with Update / Import as copy / Skip per workflow that is already here, and the old JSON files handed to the parent to create.
 - `NamespaceModuleSelector.vue` — multi-select of `ref_namespace`/`ref_module` label values; used by list filter and workflow configurator.
 - `ExpressionEditor.vue` / `ExpressionTable.vue` — expression input and reorderable target/type/expr rows for configurators.

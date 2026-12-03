@@ -20,7 +20,11 @@
 
       <!-- Import button -->
       <RecordImporter
-        v-if="!options.hideImportButton && recordListModule?.canCreateRecord"
+        v-if="
+          !options.hideImportButton &&
+          recordListModule?.canImportRecords &&
+          recordListModule?.canCreateRecord
+        "
         :module="recordListModule"
         :namespace="namespace"
         @import-successful="fetchRecords(true)"
@@ -28,7 +32,7 @@
 
       <!-- Export button -->
       <RecordExporter
-        v-if="options.allowExport && recordListModule"
+        v-if="options.allowExport && recordListModule?.canExportRecords"
         :module="recordListModule"
         :namespace="namespace"
         :filter="currentQuery"

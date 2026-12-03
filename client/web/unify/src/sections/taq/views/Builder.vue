@@ -682,16 +682,16 @@ const store = useAutomationStore()
 const $AutomationAPI = inject('$AutomationAPI')
 const editor = useFlowEditor()
 
-// The export of the TAQ as last saved: its handle and project as they stood
-// when the builder last held no unsaved change
+// The export of the TAQ as last saved: its handle, project and export right as
+// they stood when the builder last held no unsaved change
 const stored = ref({})
 watch(
   () => {
-    const { automationID, handle, projectID } = editor.automation.value
-    return [editor.isDirty.value, automationID, handle, projectID]
+    const { automationID, handle, projectID, canExportNgAutomation } = editor.automation.value
+    return [editor.isDirty.value, automationID, handle, projectID, canExportNgAutomation]
   },
-  ([dirty, automationID, handle, projectID]) => {
-    if (!dirty) stored.value = { automationID, handle, projectID }
+  ([dirty, automationID, handle, projectID, canExportNgAutomation]) => {
+    if (!dirty) stored.value = { automationID, handle, projectID, canExportNgAutomation }
   },
   { immediate: true },
 )

@@ -76,6 +76,7 @@ export class Page {
   public canUpdatePage = false
   public canDeletePage = false
   public canGrant = false
+  public canExportPage = false
 
   constructor(i?: PartialPage) {
     this.apply(i)
@@ -117,7 +118,7 @@ export class Page {
     }
 
     Apply(this, i, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')
-    Apply(this, i, Boolean, 'canUpdatePage', 'canDeletePage', 'canGrant')
+    Apply(this, i, Boolean, 'canUpdatePage', 'canDeletePage', 'canGrant', 'canExportPage')
   }
 
   /**

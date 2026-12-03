@@ -123,6 +123,7 @@ export class Project {
   // deployment can grant "may edit the draft" without "may put it live".
   public canReviseProject = false
   public canPublishProject = false
+  public canExportProject = false
 
   // What the caller may do from the project's menu, on rows listed with
   // incViewer: which delete applies ('project', 'version' or ''), and the
@@ -175,6 +176,7 @@ export class Project {
       'canManageMembers',
       'canReviseProject',
       'canPublishProject',
+      'canExportProject',
     )
 
     if (IsOf(p, 'config')) {

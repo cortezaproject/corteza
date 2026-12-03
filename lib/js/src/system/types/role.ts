@@ -51,6 +51,7 @@ export class Role {
   public canUpdateRole = false
   public canDeleteRole = false
   public canManageMembersOnRole = false
+  public canExportRole = false
 
   constructor(r?: PartialRole) {
     this.apply(r)
@@ -96,6 +97,7 @@ export class Role {
       'canUpdateRole',
       'canDeleteRole',
       'canManageMembersOnRole',
+      'canExportRole',
     )
   }
 

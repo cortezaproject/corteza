@@ -225,11 +225,6 @@ gateway:
 general:
   composeAccessNotAllowed: Not allowed to access Compose
   error: Error
-  import:
-    failed: Import failed
-    readingError: Error reading file
-    successful: Import successful
-    typeMissmatch: 'Import error: trying to import object of type "{type1}" into a list of objects of type "{type2}"'
   info: Notice
   success: Success
   warning: Warning

@@ -195,6 +195,9 @@ export class Module {
   public canCreateRecord = false
   public canCreateOwnedRecord = false
   public canGrant = false
+  public canExportModule = false
+  public canExportRecords = false
+  public canImportRecords = false
 
   // Set when records are stored for the module; its fields' names and kinds are then locked.
   public hasRecords = false
@@ -267,6 +270,9 @@ export class Module {
       'canCreateRecord',
       'canCreateOwnedRecord',
       'canGrant',
+      'canExportModule',
+      'canExportRecords',
+      'canImportRecords',
       'hasRecords',
     )
   }

@@ -45,6 +45,22 @@ describe('module', () => {
     })
   })
 
+  describe('import and export flags', () => {
+    const FLAGS = ['canExportModule', 'canExportRecords', 'canImportRecords']
+
+    it('default to false and take the server value', () => {
+      const off = new Module({ name: 'm' }) as unknown as Record<string, boolean>
+      const on = new Module({
+        name: 'm',
+        ...Object.fromEntries(FLAGS.map(f => [f, true])),
+      }) as unknown as Record<string, boolean>
+      FLAGS.forEach(f => {
+        expect(off[f], f).to.equal(false)
+        expect(on[f], f).to.equal(true)
+      })
+    })
+  })
+
   describe('records flag', () => {
     it('defaults to false and takes the server value', () => {
       expect(new Module({ name: 'm' }).hasRecords).to.equal(false)

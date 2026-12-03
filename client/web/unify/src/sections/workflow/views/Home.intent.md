@@ -27,8 +27,9 @@ export/import) without opening the editor; entry point to the canvas.
   (`ref_namespace=[…]` / `ref_module=[…]` label queries); rows resolve
   namespace/module tags through the labels store.
 - The last column is the shared "Last change" column (`changedAtField`): the most recent of deletedAt/updatedAt/createdAt, sorted by the same COALESCE expression.
-- Create + Import gated by automation `workflow.create`; wildcard permissions
-  gated by `grant`. Row actions: edit, enable/disable, permissions (`canGrant`), single export,
+- Create gated by automation `workflow.create`, Import by `workflows.import`;
+  wildcard permissions gated by `grant`. Row actions: edit, enable/disable,
+  permissions (`canGrant`), single export (`canExportWorkflow`, outside a project),
   delete with confirm, undelete.
 - Export downloads the file the server writes (`workflows/export`): the
   workflows and their triggers as envoy YAML, modules and namespaces by

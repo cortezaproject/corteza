@@ -44,12 +44,23 @@
             @click="showTypeSelector = true"
           />
           <Button
-            v-if="namespace?.canExportCharts && chartList.length"
-            :label="$t('general.label.export')"
+            v-if="namespace?.canImportCharts"
+            data-test-id="button-import-chart"
+            :label="$t('general.transfer.import.button')"
+            icon="pi pi-upload"
+            size="small"
+            severity="secondary"
+            @click="importOpen = true"
+          />
+          <Button
+            v-if="namespace?.canExportCharts"
+            data-test-id="button-export-listed"
+            :label="$t('general.export')"
             icon="pi pi-download"
             size="small"
             severity="secondary"
-            @click="exportAllCharts"
+            :disabled="!listedExport.length"
+            @click="exportListed"
           />
           <CPermissionsButton
             v-if="namespace?.canGrant"
@@ -121,6 +132,7 @@
         </div>
       </div>
     </CDialog>
+    <ImportDialog v-model:visible="importOpen" @imported="onImported" />
     <ExportDialog
       v-model:visible="exportOpen"
       kind="chart"
@@ -133,7 +145,8 @@
 <script setup>
 import ItemTile from '@/components/ItemTile.vue'
 import ExportDialog from '@/components/transfer/ExportDialog.vue'
-import { mayExportNamespace } from '@/components/transfer/transferKinds'
+import ImportDialog from '@/components/transfer/ImportDialog.vue'
+import { listedSelectors, mayExportChart } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import {
   changedAtText,
@@ -144,7 +157,7 @@ import {
   useResourceList,
 } from '@planetcrust/human-vue'
 import { useChartStore } from '@planetcrust/human-vue'
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
@@ -161,7 +174,8 @@ const router = useRouter()
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
-const { exportOpen, exportSelect, exportName, openExportIn } = useTransfer()
+const { importOpen, exportOpen, exportSelect, exportName, openExportIn, openExportListed } =
+  useTransfer()
 const $toast = inject('$toast')
 const $ComposeAPI = inject('$ComposeAPI')
 const chartStore = useChartStore()
@@ -257,7 +271,7 @@ function getActionsMenuItems(chart) {
     })
   }
 
-  if (mayExportNamespace(props.namespace)) {
+  if (mayExportChart(props.namespace, chart)) {
     items.push({
       label: t('general.label.export'),
       icon: 'pi pi-download',
@@ -304,15 +318,19 @@ async function handleDelete(chart) {
   }
 }
 
-function exportAllCharts() {
-  const blob = new Blob([JSON.stringify({ type: 'chart', list: chartList.value }, null, 2)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'charts-export.json'
-  a.click()
-  URL.revokeObjectURL(url)
+// What the toolbar's Export takes: every listed chart the caller may export
+const listedExport = computed(() => listedSelectors('chart', chartList.value, props.namespace))
+
+function exportListed() {
+  openExportListed(
+    listedExport.value,
+    t('general.transfer.export.charts', listedExport.value.length),
+  )
+}
+
+// The list and the chart store take in what an import wrote
+function onImported() {
+  chartStore.load({ namespaceID: props.namespace.namespaceID }).catch(() => {})
+  filterList()
 }
 </script>

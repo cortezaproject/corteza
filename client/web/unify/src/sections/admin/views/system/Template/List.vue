@@ -50,7 +50,7 @@
           />
 
           <Button
-            v-if="canCreate"
+            v-if="canImport"
             data-test-id="button-import-template"
             :label="$t('general.transfer.import.button')"
             icon="pi pi-upload"
@@ -191,6 +191,7 @@ const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'template.create'))
+const canImport = computed(() => rbac.can('system/', 'templates.import'))
 
 // The one import, and the export of a template outside a project
 const { importOpen, exportOpen, exportSelect, exportName, openExport, openExportListed } =
