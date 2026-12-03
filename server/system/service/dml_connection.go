@@ -88,7 +88,7 @@ func (svc *DmlConnectionSvc) Create(ctx context.Context, in types.DmlConnectionI
 	if err := svc.registerInDAL(ctx, conn); err != nil {
 		return nil, err
 	}
-	return conn, nil
+	return conn.Masked(), nil
 }
 
 func (svc *DmlConnectionSvc) Find(ctx context.Context, f types.DmlConnectionFilter) ([]*types.DmlConnection, error) {
@@ -103,14 +103,19 @@ func (svc *DmlConnectionSvc) Find(ctx context.Context, f types.DmlConnectionFilt
 	out := make([]*types.DmlConnection, 0, len(set))
 	for _, conn := range set {
 		if conn.Params.Type != dmlInternalConnectionType && svc.ac.CanReadDmlConnection(ctx, conn) {
-			out = append(out, conn)
+			out = append(out, conn.Masked())
 		}
 	}
 	return out, nil
 }
 
+// FindByID returns the connection with its credentials masked.
 func (svc *DmlConnectionSvc) FindByID(ctx context.Context, connectionID uint64) (*types.DmlConnection, error) {
-	return svc.Allowed(ctx, connectionID, dmlConnRead)
+	conn, err := svc.Allowed(ctx, connectionID, dmlConnRead)
+	if err != nil {
+		return nil, err
+	}
+	return conn.Masked(), nil
 }
 
 // Allowed returns the database import connection the ID names when the caller

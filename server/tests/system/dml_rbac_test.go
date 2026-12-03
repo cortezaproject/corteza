@@ -3,7 +3,9 @@ package system
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -280,5 +282,66 @@ func Test_dml_connection_create_takes_its_own_operation(t *testing.T) {
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertErrorP("not allowed to create database import connections")).
+		End()
+}
+
+func Test_dml_connection_masks_credentials(t *testing.T) {
+	h := newHelper(t)
+	h.clearDml()
+	defer h.clearDml()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "dml-connection.create", "dml-connections.search")
+	helpers.AllowMe(h, types.DmlConnectionRbacResource(0), "read")
+
+	body := `{"handle":"masked","params":{"type":"corteza::dal:connection:rest","params":{` +
+		`"url":"https://svc:Hunter2@api.example/v1",` +
+		`"auth":{"method":"basic","params":{"username":"svc","password":"Hunter2"}}}}}`
+
+	assertMasked := func(res *http.Response, _ *http.Request) error {
+		bb, err := io.ReadAll(res.Body)
+		if err != nil {
+			return err
+		}
+		if strings.Contains(string(bb), "Hunter2") {
+			return fmt.Errorf("response carries a credential: %s", bb)
+		}
+		if !strings.Contains(string(bb), "svc:xxxxx@api.example") {
+			return fmt.Errorf("response lost the masked URL: %s", bb)
+		}
+		return nil
+	}
+
+	h.apiInit().
+		Post("/dml/connections").
+		Header("Accept", "application/json").
+		Header("Content-Type", "application/json").
+		Body(body).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(assertMasked).
+		End()
+
+	set, _, err := store.SearchDmlConnections(context.Background(), service.DefaultStore, types.DmlConnectionFilter{Handle: "masked"})
+	h.noError(err)
+	h.a.Len(set, 1)
+	h.a.Equal("https://svc:Hunter2@api.example/v1", set[0].Params.Params["url"], "the stored URL keeps its password")
+
+	h.apiInit().
+		Get("/dml/connections").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(assertMasked).
+		End()
+
+	h.apiInit().
+		Get(fmt.Sprintf("/dml/connections/%d", set[0].ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(assertMasked).
 		End()
 }
