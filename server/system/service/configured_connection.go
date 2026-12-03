@@ -2555,6 +2555,22 @@ func injectSheetRowVars(ctx context.Context, baseURL string, ccID uint64, op typ
 		}
 	}
 
+	if _, ok := vars["columnIndex"]; !ok && stepsSend(op, vars, "columnIndex") {
+		headings, err := sheetHeadings(ctx, baseURL, ccID, varString(vars["spreadsheetId"]), varString(vars["sheetName"]))
+		if err != nil {
+			return err
+		}
+		i := len(headings)
+		if before := strings.TrimSpace(varString(vars["beforeColumn"])); before != "" {
+			if i = sheetColumnIndex(before, headings, 0); i < 0 {
+				return fmt.Errorf("the tab has no column headed or lettered %q", before)
+			}
+		}
+		vars["columnIndex"] = i
+		vars["columnEnd"] = i + 1
+		vars["columnLetter"] = columnLetter(i)
+	}
+
 	for _, in := range op.Input {
 		if keep, _ := in.Meta["blankCells"].(string); keep == "keep" {
 			if v, ok := vars[in.Name]; ok {
@@ -3157,6 +3173,27 @@ func sheetTabs(ctx context.Context, baseURL string, ccID uint64, spreadsheetID s
 		})
 	}
 	return tabs, nil
+}
+
+// sheetHeadings is row 1 of a tab, up to its last non-blank cell.
+func sheetHeadings(ctx context.Context, baseURL string, ccID uint64, spreadsheetID, tab string) ([]any, error) {
+	w := google.NewWrapper(baseURL, ccID)
+	_, _, body, err := w.Run(ctx, "GET",
+		"/"+spreadsheetID+"/values/"+url.PathEscape("'"+tab+"'!1:1"), nil, nil)
+	if err != nil {
+		return nil, fmt.Errorf("could not read the tab's headings: %w", err)
+	}
+
+	var resp struct {
+		Values [][]any `json:"values"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, err
+	}
+	if len(resp.Values) == 0 {
+		return nil, nil
+	}
+	return resp.Values[0], nil
 }
 
 // CalendarEvents returns the upcoming events of the given calendar as

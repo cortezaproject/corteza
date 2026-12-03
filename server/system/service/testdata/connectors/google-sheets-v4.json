@@ -567,7 +567,7 @@
             "description": "The ID of the newly created worksheet."
           },
           "name": "newSheetId",
-          "selector": ["body", "sheetId"],
+          "selector": ["replies", "0", "duplicateSheet", "properties", "sheetId"],
           "type": "Integer"
         }
       ],
@@ -858,6 +858,137 @@
             },
             "method": "POST",
             "path": "/{{spreadsheetId}}:batchUpdate"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:create-spreadsheet-column",
+      "handle": "create-spreadsheet-column",
+      "meta": {
+        "short": "Create a column",
+        "description": "Adds a column with a heading to a Google Sheet, after the last heading or before a named column.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to change."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The worksheet/tab to add the column to. Row 1 holds its headings."
+          },
+          "name": "sheetName",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The new column's heading, written to row 1.",
+            "label": "Heading"
+          },
+          "name": "heading",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The heading or letter of the column to insert before. Empty adds the column after the last heading.",
+            "label": "Before column"
+          },
+          "name": "beforeColumn",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The cell the heading was written to, such as Sheet1!D1."
+          },
+          "name": "cellRange",
+          "selector": ["updatedRange"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "default": "",
+                  "description": "Numeric ID of the tab, resolved by @Human from sheetName.",
+                  "name": "sheetId",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "default": "",
+                  "description": "The new column's 0-based index, set by @Human from the headings and beforeColumn.",
+                  "name": "columnIndex",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "default": "",
+                  "description": "columnIndex + 1, the exclusive end of the range.",
+                  "name": "columnEnd",
+                  "required": true,
+                  "type": "Integer"
+                }
+              ],
+              "value": "{\"requests\": [{\"insertDimension\": {\"range\": {\"sheetId\": {{sheetId}}, \"dimension\": \"COLUMNS\", \"startIndex\": {{columnIndex}}, \"endIndex\": {{columnEnd}}}, \"inheritFromBefore\": false}}]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "/{{spreadsheetId}}:batchUpdate"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "default": "",
+                  "description": "The new column's heading.",
+                  "name": "heading",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"values\": [[\"{{heading}}\"]]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "PUT",
+            "path": {
+              "value": "/{{spreadsheetId}}/values/'{{sheetName}}'!{{columnLetter}}1"
+            },
+            "queryParams": {
+              "valueInputOption": {
+                "value": "RAW"
+              }
+            }
           },
           "type": "http"
         }

@@ -199,3 +199,76 @@ func sheetOutJSON(t *testing.T, v any) string {
 	require.NoError(t, err)
 	return string(b)
 }
+
+func TestCatalogOperation_SheetsCreateColumn(t *testing.T) {
+	conn := loadCatalogConnector(t, "google-sheets-v4")
+	tabs := `{"sheets":[{"properties":{"sheetId":0,"title":"Sheet1"}},{"properties":{"sheetId":777,"title":"Orders 2026"}}]}`
+	headings := `{"range":"'Orders 2026'!A1:Z1","majorDimension":"ROWS","values":[["Order","","Status"]]}`
+	headingsURL := "https://sheets.googleapis.com/v4/spreadsheets/sheet-1/values/%27Orders%202026%27%211:1"
+
+	run := func(t *testing.T, before string) []fakeRequest {
+		t.Helper()
+		g := newFakeGoogle(t).reply(200, tabs).reply(200, headings).
+			reply(200, `{"spreadsheetId":"sheet-1","replies":[{}]}`).
+			reply(200, `{"spreadsheetId":"sheet-1","updatedRange":"'Orders 2026'!D1","updatedCells":1}`)
+		out, err := runCatalogOperation(t, conn, "create-spreadsheet-column", map[string]any{
+			"spreadsheetId": "sheet-1", "sheetName": "Orders 2026", "heading": "Rush", "beforeColumn": before})
+		require.NoError(t, err)
+		require.Equal(t, "'Orders 2026'!D1", out["cellRange"])
+
+		sent := g.sent()
+		require.Len(t, sent, 4)
+		require.Equal(t, headingsURL, sent[1].URL)
+		require.Equal(t, "POST", sent[2].Method)
+		require.Equal(t, "https://sheets.googleapis.com/v4/spreadsheets/sheet-1:batchUpdate", sent[2].URL)
+		require.Equal(t, "PUT", sent[3].Method)
+		require.JSONEq(t, `{"values":[["Rush"]]}`, sent[3].Body)
+		return sent
+	}
+	insert := func(i int) string {
+		b, _ := json.Marshal(map[string]any{"requests": []any{map[string]any{"insertDimension": map[string]any{
+			"range":             map[string]any{"sheetId": 777, "dimension": "COLUMNS", "startIndex": i, "endIndex": i + 1},
+			"inheritFromBefore": false}}}})
+		return string(b)
+	}
+
+	t.Run("after the last heading", func(t *testing.T) {
+		sent := run(t, "")
+		require.JSONEq(t, insert(3), sent[2].Body)
+		require.Equal(t, "https://sheets.googleapis.com/v4/spreadsheets/sheet-1/values/'Orders%202026'!D1?valueInputOption=RAW", sent[3].URL)
+	})
+
+	t.Run("before a heading", func(t *testing.T) {
+		sent := run(t, " status ")
+		require.JSONEq(t, insert(2), sent[2].Body)
+		require.Equal(t, "https://sheets.googleapis.com/v4/spreadsheets/sheet-1/values/'Orders%202026'!C1?valueInputOption=RAW", sent[3].URL)
+	})
+
+	t.Run("before a column letter", func(t *testing.T) {
+		sent := run(t, "B")
+		require.JSONEq(t, insert(1), sent[2].Body)
+		require.Equal(t, "https://sheets.googleapis.com/v4/spreadsheets/sheet-1/values/'Orders%202026'!B1?valueInputOption=RAW", sent[3].URL)
+	})
+
+	t.Run("a column the tab does not have", func(t *testing.T) {
+		g := newFakeGoogle(t).reply(200, tabs).reply(200, headings)
+		_, err := runCatalogOperation(t, conn, "create-spreadsheet-column", map[string]any{
+			"spreadsheetId": "sheet-1", "sheetName": "Orders 2026", "heading": "Rush", "beforeColumn": "Customer"})
+		require.ErrorContains(t, err, `no column headed or lettered "Customer"`)
+		require.Len(t, g.sent(), 2)
+	})
+}
+
+func TestCatalogOperation_SheetsCopyWorksheet(t *testing.T) {
+	g := newFakeGoogle(t).reply(200, `{"spreadsheetId":"sheet-1","replies":[{"duplicateSheet":{"properties":{"sheetId":4242,"title":"Orders copy","index":1}}}]}`)
+	conn := loadCatalogConnector(t, "google-sheets-v4")
+
+	out, err := runCatalogOperation(t, conn, "copy-worksheet", map[string]any{
+		"spreadsheetId": "sheet-1", "sheetId": 777, "newSheetName": "Orders copy"})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	require.JSONEq(t, `{"requests":[{"duplicateSheet":{"sourceSheetId":777,"newSheetName":"Orders copy"}}]}`, sent[0].Body)
+	require.EqualValues(t, 4242, out["newSheetId"])
+}
