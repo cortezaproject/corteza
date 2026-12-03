@@ -157,15 +157,18 @@ type (
 	}
 
 	ConnectionPollSince struct {
-		Track []string `json:"track"`
-		Field []string `json:"field"`
-		Keep  string   `json:"keep"`
+		Track   []string `json:"track"`
+		Field   []string `json:"field"`
+		Keep    string   `json:"keep"`
+		Changed []string `json:"changed,omitempty"`
 	}
 
 	ConnectionPollFilter struct {
-		Field    []string `json:"field,omitempty"`
-		Contains string   `json:"contains,omitempty"`
-		Not      bool     `json:"not,omitempty"`
+		Field    []string               `json:"field,omitempty"`
+		Contains string                 `json:"contains,omitempty"`
+		Not      bool                   `json:"not,omitempty"`
+		All      []ConnectionPollFilter `json:"all,omitempty"`
+		Any      []ConnectionPollFilter `json:"any,omitempty"`
 	}
 
 	ConnectionWebhookField struct {
@@ -1118,6 +1121,11 @@ func (r ConnectionPollSince) Clone() *ConnectionPollSince {
 		copy(dup.Field, r.Field)
 	}
 
+	if r.Changed != nil {
+		dup.Changed = make([]string, len(r.Changed))
+		copy(dup.Changed, r.Changed)
+	}
+
 	return &dup
 }
 
@@ -1138,6 +1146,10 @@ func (r ConnectionPollSince) Diff(cmp *ConnectionPollSince) []*revisions.Change 
 		out = append(out, &revisions.Change{Key: "keep", Old: []any{cmp.Keep}, New: []any{r.Keep}})
 	}
 
+	if !reflect.DeepEqual(r.Changed, cmp.Changed) {
+		out = append(out, &revisions.Change{Key: "changed", Old: []any{cmp.Changed}, New: []any{r.Changed}})
+	}
+
 	return out
 }
 
@@ -1149,6 +1161,20 @@ func (r ConnectionPollFilter) Clone() *ConnectionPollFilter {
 	if r.Field != nil {
 		dup.Field = make([]string, len(r.Field))
 		copy(dup.Field, r.Field)
+	}
+
+	if r.All != nil {
+		dup.All = make([]ConnectionPollFilter, len(r.All))
+		for i := range r.All {
+			dup.All[i] = *r.All[i].Clone()
+		}
+	}
+
+	if r.Any != nil {
+		dup.Any = make([]ConnectionPollFilter, len(r.Any))
+		for i := range r.Any {
+			dup.Any[i] = *r.Any[i].Clone()
+		}
 	}
 
 	return &dup
@@ -1169,6 +1195,14 @@ func (r ConnectionPollFilter) Diff(cmp *ConnectionPollFilter) []*revisions.Chang
 
 	if r.Not != cmp.Not {
 		out = append(out, &revisions.Change{Key: "not", Old: []any{cmp.Not}, New: []any{r.Not}})
+	}
+
+	if !reflect.DeepEqual(r.All, cmp.All) {
+		out = append(out, &revisions.Change{Key: "all", Old: []any{cmp.All}, New: []any{r.All}})
+	}
+
+	if !reflect.DeepEqual(r.Any, cmp.Any) {
+		out = append(out, &revisions.Change{Key: "any", Old: []any{cmp.Any}, New: []any{r.Any}})
 	}
 
 	return out

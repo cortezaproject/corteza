@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -278,22 +279,30 @@ func pollCursorPass(ctx context.Context, runner connectionRunner, poll *types.Co
 }
 
 // pollItemSince keeps an item whose since.field time is newer than the
-// watermark (keep "newer") or not newer (keep "older"). With no watermark yet
-// every item is newer; an item without a readable time is not.
+// watermark (keep "newer") or not newer (keep "older"), and whose
+// since.changed time, when the poll names one, is newer. With no watermark yet
+// every time is newer; an item without a readable time is not.
 func pollItemSince(item any, since *types.ConnectionPollSince, watermark string) bool {
 	if since == nil {
 		return true
 	}
-	newer := false
-	if t, ok := pollTime(item, since.Field); ok {
-		if w, wok := parsePollTime(watermark); !wok || t.After(w) {
-			newer = true
-		}
+	if len(since.Changed) > 0 && !pollTimeNewer(item, since.Changed, watermark) {
+		return false
 	}
+	newer := pollTimeNewer(item, since.Field, watermark)
 	if since.Keep == "older" {
 		return !newer
 	}
 	return newer
+}
+
+func pollTimeNewer(item any, path []string, watermark string) bool {
+	t, ok := pollTime(item, path)
+	if !ok {
+		return false
+	}
+	w, wok := parsePollTime(watermark)
+	return !wok || t.After(w)
 }
 
 // newestTime returns the latest since.track time among the items, or the
@@ -496,7 +505,16 @@ func (svc *configuredConnection) saveSnapshot(ctx context.Context, ccID uint64, 
 // dispatchPollItem builds the event vars (payload selectors + scope values) and
 // fires the webhook event.
 func (svc *configuredConnection) dispatchPollItem(ctx context.Context, cc *types.ConfiguredConnection, wh types.ConnectionWebhook, item any, scopeVars map[string]string) {
-	vars := pollItemVars(item, cc.ID, wh.Payload)
+	vars := pollEventVars(item, cc.ID, wh, scopeVars)
+	ev := sysEvent.ConnectionWebhookEvent(cc.ConnectionID, cc.ID, wh.Event, vars)
+
+	sysEvent.DispatchConnectionWebhook(ctx, svc.services.logger, "connector poll: dispatch failed", ev)
+}
+
+// pollEventVars is what a polled item's event carries: its payload fields and
+// the trigger scope's values.
+func pollEventVars(item any, ccID uint64, wh types.ConnectionWebhook, scopeVars map[string]string) map[string]any {
+	vars := pollItemVars(item, ccID, wh.Payload)
 	// Scope values (e.g. spreadsheetId/sheetName) are not in the item itself;
 	// merge them so the trigger's constraints match and downstream steps see them.
 	for k, v := range scopeVars {
@@ -504,9 +522,14 @@ func (svc *configuredConnection) dispatchPollItem(ctx context.Context, cc *types
 			vars[k] = v
 		}
 	}
-	ev := sysEvent.ConnectionWebhookEvent(cc.ConnectionID, cc.ID, wh.Event, vars)
-
-	sysEvent.DispatchConnectionWebhook(ctx, svc.services.logger, "connector poll: dispatch failed", ev)
+	// A field the item lacks is empty, so a trigger constrained on it does not
+	// match (a file deleted for good has no folder).
+	for _, f := range wh.Payload {
+		if _, ok := vars[f.Name]; !ok && len(f.Selector) > 0 {
+			vars[f.Name] = ""
+		}
+	}
+	return vars
 }
 
 // pollVars merges a trigger scope with the current cursor into one var map.
@@ -520,13 +543,14 @@ func pollVars(scopeVars map[string]string, cursor string) map[string]any {
 
 // runPollBaseline establishes the initial state without emitting events: the
 // cursor of the seed call (or of the list call without one) and, for a poll
-// with since, the newest tracked time among the items it lists.
+// with since, the newest tracked time among the items it lists, or the time
+// the provider answered when it lists none (a seed that returns only a token).
 func runPollBaseline(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, scopeVars map[string]string) (pollState, error) {
 	action, cursorPath := poll.List, poll.Cursor
 	if poll.Seed != nil {
 		action, cursorPath = poll.Seed, poll.SeedCursor
 	}
-	pages, _, err := runPollPages(ctx, runner, poll, *action, pollVars(scopeVars, ""))
+	pages, served, _, err := runPollPages(ctx, runner, poll, *action, pollVars(scopeVars, ""))
 	if err != nil {
 		return pollState{}, err
 	}
@@ -534,13 +558,17 @@ func runPollBaseline(ctx context.Context, runner connectionRunner, poll *types.C
 	for _, p := range pages {
 		items = append(items, collectByPath(p, poll.Items)...)
 	}
-	return pollState{cursor: lastPageString(pages, cursorPath), watermark: newestTime(items, poll.Since, "")}, nil
+	watermark := newestTime(items, poll.Since, "")
+	if watermark == "" && poll.Since != nil {
+		watermark = served.UTC().Format(time.RFC3339Nano)
+	}
+	return pollState{cursor: lastPageString(pages, cursorPath), watermark: watermark}, nil
 }
 
 // collectPollItems runs the list call (following pagination) and returns the new
 // items plus the next cursor.
 func collectPollItems(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, scopeVars map[string]string, cursor string) ([]any, string, error) {
-	pages, status, err := runPollPages(ctx, runner, poll, *poll.List, pollVars(scopeVars, cursor))
+	pages, _, status, err := runPollPages(ctx, runner, poll, *poll.List, pollVars(scopeVars, cursor))
 	if err != nil {
 		if status == 404 || status == 410 {
 			return nil, "", errPollCursorStale
@@ -555,16 +583,23 @@ func collectPollItems(ctx context.Context, runner connectionRunner, poll *types.
 }
 
 // runPollPages runs an action and follows the poll's page token, returning
-// every page's response. A failed page fails the whole call, so no item is
-// fired from a pass whose cursor cannot be kept.
-func runPollPages(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, action types.ConnectionHTTPAction, vars map[string]any) ([]any, int, error) {
-	resp, status, err := runPollAction(ctx, runner, action, vars)
+// every page's response and when the provider answered the first (its Date
+// header, else now). A failed page fails the whole call, so no item is fired
+// from a pass whose cursor cannot be kept.
+func runPollPages(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, action types.ConnectionHTTPAction, vars map[string]any) ([]any, time.Time, int, error) {
+	resp, status, headers, err := runPollRequest(ctx, runner, action, vars)
 	if err != nil {
-		return nil, status, err
+		return nil, time.Time{}, status, err
+	}
+	served := time.Now()
+	if d := http.Header(headers).Get("Date"); d != "" {
+		if t, perr := http.ParseTime(d); perr == nil {
+			served = t
+		}
 	}
 	pages := []any{resp}
 	if len(poll.PageToken) == 0 || poll.PageParam == "" {
-		return pages, status, nil
+		return pages, served, status, nil
 	}
 	token := extractString(resp, poll.PageToken)
 	for guard := 0; token != "" && guard < 50; guard++ {
@@ -578,12 +613,12 @@ func runPollPages(ctx context.Context, runner connectionRunner, poll *types.Conn
 
 		pr, pstatus, perr := runPollAction(ctx, runner, page, vars)
 		if perr != nil {
-			return nil, pstatus, perr
+			return nil, time.Time{}, pstatus, perr
 		}
 		pages = append(pages, pr)
 		token = extractString(pr, poll.PageToken)
 	}
-	return pages, status, nil
+	return pages, served, status, nil
 }
 
 // lastPageString reads path off the last page that has it: a sync token comes
@@ -721,33 +756,39 @@ func enrichPollItem(ctx context.Context, runner connectionRunner, poll *types.Co
 // body and status. Numbers are decoded as json.Number to avoid precision loss on
 // large cursors (e.g. Gmail historyId).
 func runPollAction(ctx context.Context, runner connectionRunner, action types.ConnectionHTTPAction, vars map[string]any) (any, int, error) {
+	data, status, _, err := runPollRequest(ctx, runner, action, vars)
+	return data, status, err
+}
+
+// runPollRequest is runPollAction that also returns the response headers.
+func runPollRequest(ctx context.Context, runner connectionRunner, action types.ConnectionHTTPAction, vars map[string]any) (any, int, map[string][]string, error) {
 	path, headers, payload, err := buildHTTPRequest(action, nil, vars)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
 	}
 	method := action.Method
 	if method == "" {
 		method = "GET"
 	}
 
-	status, _, body, err := runner.Run(ctx, method, path, payload, headers)
+	status, outHeaders, body, err := runner.Run(ctx, method, path, payload, headers)
 	if err != nil {
-		return nil, status, err
+		return nil, status, outHeaders, err
 	}
 	if status >= 400 {
-		return nil, status, fmt.Errorf("poll action %s %s failed: HTTP %d", method, path, status)
+		return nil, status, outHeaders, fmt.Errorf("poll action %s %s failed: HTTP %d", method, path, status)
 	}
 	if len(body) == 0 {
-		return nil, status, nil
+		return nil, status, outHeaders, nil
 	}
 
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.UseNumber()
 	var data any
 	if err := dec.Decode(&data); err != nil {
-		return nil, status, err
+		return nil, status, outHeaders, err
 	}
-	return data, status, nil
+	return data, status, outHeaders, nil
 }
 
 func pollItemVars(item any, ccID uint64, payload []types.ConnectionWebhookField) map[string]any {
@@ -763,17 +804,34 @@ func pollItemVars(item any, ccID uint64, payload []types.ConnectionWebhookField)
 	return vars
 }
 
+// pollItemPasses is true when the item passes the filter's own field test,
+// every All filter and at least one Any filter.
 func pollItemPasses(item any, filter *types.ConnectionPollFilter) bool {
-	if filter == nil || len(filter.Field) == 0 {
+	if filter == nil {
 		return true
 	}
-	return pollFieldContains(item, filter) != filter.Not
+	if len(filter.Field) > 0 && pollFieldContains(item, filter) == filter.Not {
+		return false
+	}
+	for i := range filter.All {
+		if !pollItemPasses(item, &filter.All[i]) {
+			return false
+		}
+	}
+	for i := range filter.Any {
+		if pollItemPasses(item, &filter.Any[i]) {
+			return true
+		}
+	}
+	return len(filter.Any) == 0
 }
 
 func pollFieldContains(item any, filter *types.ConnectionPollFilter) bool {
 	switch v := extractByPath(item, filter.Field).(type) {
 	case string:
 		return v == filter.Contains
+	case bool:
+		return strconv.FormatBool(v) == filter.Contains
 	case []any:
 		for _, e := range v {
 			if s, ok := e.(string); ok && s == filter.Contains {

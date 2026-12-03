@@ -1963,8 +1963,10 @@ func (svc *configuredConnection) registerWebhookTriggers(cc types.ConfiguredConn
 						continue
 					}
 				}
+				// A trigger constraint is an ID, Handle or String; a Boolean field
+				// is matched as the text "true" or "false".
 				t := f.Type
-				if t == "" {
+				if t == "" || t == "Boolean" {
 					t = "String"
 				}
 				label := labelFromName(f.Name)
@@ -2014,6 +2016,22 @@ func (svc *configuredConnection) registerWebhookTriggers(cc types.ConfiguredConn
 				}
 				if len(calendars) > 0 {
 					setInputSelect(segments, "calendarId", calendars, "")
+				}
+				var folders []atypes.SelectItem
+				if raw, ok := cc.Config.Discovery["folders"]; ok {
+					_ = json.Unmarshal(raw, &folders)
+				}
+				if len(folders) > 0 {
+					setInputSelect(segments, "parentId", folders, "")
+				}
+				// A Boolean scope field picks Yes or No; left empty it takes either.
+				for _, f := range wh.Payload {
+					if f.Type == "Boolean" {
+						setInputSelect(segments, f.Name, []atypes.SelectItem{
+							{Value: "true", Label: "Yes"},
+							{Value: "false", Label: "No"},
+						}, "")
+					}
 				}
 				// Scope the tab to the chosen spreadsheet via the dynamic picker,
 				// matching create-spreadsheet-rows. Range stays a plain A1 input.
@@ -2129,6 +2147,10 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 		return svc.saveDiscovery(ctx, cc, map[string]json.RawMessage{"calendars": calsJSON})
 	}
 
+	if strings.Contains(baseURL, "googleapis.com/drive") {
+		return svc.syncDriveFolders(ctx, cc)
+	}
+
 	// Google Sheets: list spreadsheets via Drive, then fetch tabs per spreadsheet.
 	driveWrapper := google.NewWrapper("https://www.googleapis.com/drive/v3", cc.ID)
 
@@ -2195,6 +2217,64 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 		"spreadsheets": ssJSON,
 		"tabs":         tabsJSON,
 	})
+}
+
+// syncDriveFolders stores the Drive's folders as discovery "folders" for the
+// Drive triggers' folder picker.
+func (svc *configuredConnection) syncDriveFolders(ctx context.Context, cc *types.ConfiguredConnection) error {
+	folders, err := listDriveFolders(ctx, google.NewWrapper("https://www.googleapis.com/drive/v3", cc.ID))
+	if err != nil {
+		svc.services.logger.Warn("google discovery: drive folders unavailable",
+			zap.Uint64("ccID", cc.ID), zap.Error(err))
+		return fmt.Errorf("could not list Drive folders (is the Google Drive API enabled?): %w", err)
+	}
+	raw, _ := json.Marshal(folders)
+	return svc.saveDiscovery(ctx, cc, map[string]json.RawMessage{"folders": raw})
+}
+
+// listDriveFolders lists My Drive, then every folder the account sees, by name.
+func listDriveFolders(ctx context.Context, drive connectionRunner) ([]atypes.SelectItem, error) {
+	_, _, rootBody, err := drive.Run(ctx, "GET", "/files/root?fields=id", nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	folders := []atypes.SelectItem{}
+	var root struct {
+		ID string `json:"id"`
+	}
+	if json.Unmarshal(rootBody, &root) == nil && root.ID != "" {
+		folders = append(folders, atypes.SelectItem{Value: root.ID, Label: "My Drive"})
+	}
+
+	q := url.QueryEscape("mimeType='application/vnd.google-apps.folder' and trashed=false")
+	token := ""
+	for page := 0; page < 20; page++ {
+		path := "/files?q=" + q + "&fields=nextPageToken,files(id,name)&orderBy=name&pageSize=1000"
+		if token != "" {
+			path += "&pageToken=" + url.QueryEscape(token)
+		}
+		_, _, body, err := drive.Run(ctx, "GET", path, nil, nil)
+		if err != nil {
+			return nil, err
+		}
+		var resp struct {
+			NextPageToken string `json:"nextPageToken"`
+			Files         []struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"files"`
+		}
+		if err := json.Unmarshal(body, &resp); err != nil {
+			return nil, err
+		}
+		for _, f := range resp.Files {
+			folders = append(folders, atypes.SelectItem{Value: f.ID, Label: f.Name})
+		}
+		if token = resp.NextPageToken; token == "" {
+			break
+		}
+	}
+	return folders, nil
 }
 
 // saveDiscovery writes the given discovery keys onto cc and onto the stored

@@ -1588,7 +1588,7 @@
           "path": "/webhooks/google-drive-individual/files/created",
           "meta": {
             "short": "File Created",
-            "description": "Triggers when a new file is created in Google Drive.",
+            "description": "Triggers when a file is created in the Drive. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "plus"
@@ -1597,28 +1597,155 @@
           "payload": [
             {
               "meta": {
-                "description": "The ID of the created file."
+                "description": "The ID of the file.",
+                "filterable": false,
+                "short": "File"
               },
               "name": "fileId",
-              "selector": ["id"],
+              "selector": ["fileId"],
               "type": "String"
             },
             {
               "meta": {
-                "description": "The name of the created file."
+                "description": "The name of the file.",
+                "filterable": false
               },
               "name": "fileName",
-              "selector": ["name"],
+              "selector": ["file", "name"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The folder the file is in. Pick one to watch only that folder (not its subfolders).",
+                "short": "Folder"
+              },
+              "name": "parentId",
+              "selector": ["file", "parents", "0"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The file's type, e.g. application/pdf. Leave empty for any.",
+                "short": "Type"
+              },
+              "name": "mimeType",
+              "selector": ["file", "mimeType"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "A link to the file in Google Drive.",
+                "filterable": false
+              },
+              "name": "webViewLink",
+              "selector": ["file", "webViewLink"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The file's size in bytes (none for Google Docs, Sheets and Slides).",
+                "filterable": false
+              },
+              "name": "size",
+              "selector": ["file", "size"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the file was created (RFC3339).",
+                "filterable": false
+              },
+              "name": "createdTime",
+              "selector": ["file", "createdTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the file was last modified (RFC3339).",
+                "filterable": false
+              },
+              "name": "modifiedTime",
+              "selector": ["file", "modifiedTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Email address of who last modified the file.",
+                "filterable": false
+              },
+              "name": "modifiedByEmail",
+              "selector": ["file", "lastModifyingUser", "emailAddress"],
               "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "cursor": ["newStartPageToken"],
+            "filter": {
+              "all": [
+                {
+                  "contains": "file",
+                  "field": ["changeType"]
+                },
+                {
+                  "contains": "true",
+                  "field": ["removed"],
+                  "not": true
+                },
+                {
+                  "contains": "true",
+                  "field": ["file", "trashed"],
+                  "not": true
+                },
+                {
+                  "contains": "application/vnd.google-apps.folder",
+                  "field": ["file", "mimeType"],
+                  "not": true
+                }
+              ]
+            },
+            "items": ["changes", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/changes"
+              },
+              "queryParams": {
+                "fields": {
+                  "value": "nextPageToken,newStartPageToken,changes(changeType,fileId,removed,time,file(id,name,mimeType,parents,createdTime,modifiedTime,trashed,webViewLink,size,lastModifyingUser(emailAddress)))"
+                },
+                "includeRemoved": {
+                  "value": "true"
+                },
+                "pageSize": {
+                  "value": "1000"
+                },
+                "pageToken": {
+                  "value": "{{cursor}}"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"],
+            "seed": {
+              "method": "GET",
+              "path": {
+                "value": "/changes/startPageToken"
+              }
+            },
+            "seedCursor": ["startPageToken"],
+            "since": {
+              "field": ["file", "createdTime"],
+              "keep": "newer",
+              "track": ["time"]
+            }
+          }
         },
         {
           "event": "fileUpdated",
           "path": "/webhooks/google-drive-individual/files/updated",
           "meta": {
             "short": "File Updated",
-            "description": "Triggers when a file is updated in Google Drive.",
+            "description": "Triggers when the content or name of a file that already existed changes. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "pencil"
@@ -1627,28 +1754,155 @@
           "payload": [
             {
               "meta": {
-                "description": "The ID of the updated file."
+                "description": "The ID of the file.",
+                "short": "File"
               },
               "name": "fileId",
-              "selector": ["id"],
+              "selector": ["fileId"],
               "type": "String"
             },
             {
               "meta": {
-                "description": "The name of the updated file."
+                "description": "The name of the file.",
+                "filterable": false
               },
               "name": "fileName",
-              "selector": ["name"],
+              "selector": ["file", "name"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The folder the file is in. Pick one to watch only that folder (not its subfolders).",
+                "short": "Folder"
+              },
+              "name": "parentId",
+              "selector": ["file", "parents", "0"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The file's type, e.g. application/pdf. Leave empty for any.",
+                "short": "Type"
+              },
+              "name": "mimeType",
+              "selector": ["file", "mimeType"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "A link to the file in Google Drive.",
+                "filterable": false
+              },
+              "name": "webViewLink",
+              "selector": ["file", "webViewLink"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The file's size in bytes (none for Google Docs, Sheets and Slides).",
+                "filterable": false
+              },
+              "name": "size",
+              "selector": ["file", "size"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the file was created (RFC3339).",
+                "filterable": false
+              },
+              "name": "createdTime",
+              "selector": ["file", "createdTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the file was last modified (RFC3339).",
+                "filterable": false
+              },
+              "name": "modifiedTime",
+              "selector": ["file", "modifiedTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Email address of who last modified the file.",
+                "filterable": false
+              },
+              "name": "modifiedByEmail",
+              "selector": ["file", "lastModifyingUser", "emailAddress"],
               "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "cursor": ["newStartPageToken"],
+            "filter": {
+              "all": [
+                {
+                  "contains": "file",
+                  "field": ["changeType"]
+                },
+                {
+                  "contains": "true",
+                  "field": ["removed"],
+                  "not": true
+                },
+                {
+                  "contains": "true",
+                  "field": ["file", "trashed"],
+                  "not": true
+                },
+                {
+                  "contains": "application/vnd.google-apps.folder",
+                  "field": ["file", "mimeType"],
+                  "not": true
+                }
+              ]
+            },
+            "items": ["changes", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/changes"
+              },
+              "queryParams": {
+                "fields": {
+                  "value": "nextPageToken,newStartPageToken,changes(changeType,fileId,removed,time,file(id,name,mimeType,parents,createdTime,modifiedTime,trashed,webViewLink,size,lastModifyingUser(emailAddress)))"
+                },
+                "includeRemoved": {
+                  "value": "true"
+                },
+                "pageSize": {
+                  "value": "1000"
+                },
+                "pageToken": {
+                  "value": "{{cursor}}"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"],
+            "seed": {
+              "method": "GET",
+              "path": {
+                "value": "/changes/startPageToken"
+              }
+            },
+            "seedCursor": ["startPageToken"],
+            "since": {
+              "changed": ["file", "modifiedTime"],
+              "field": ["file", "createdTime"],
+              "keep": "older",
+              "track": ["time"]
+            }
+          }
         },
         {
           "event": "fileDeleted",
           "path": "/webhooks/google-drive-individual/files/deleted",
           "meta": {
             "short": "File Deleted",
-            "description": "Triggers when a file is deleted from Google Drive.",
+            "description": "Triggers when a file is moved to the bin or deleted for good. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "trash"
@@ -1657,13 +1911,154 @@
           "payload": [
             {
               "meta": {
-                "description": "The ID of the deleted file."
+                "description": "The ID of the file.",
+                "short": "File"
               },
               "name": "fileId",
-              "selector": ["id"],
+              "selector": ["fileId"],
               "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The name of the file.",
+                "filterable": false
+              },
+              "name": "fileName",
+              "selector": ["file", "name"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The folder the file was in. Pick one to watch only that folder; a file deleted for good carries no folder, so only files moved to the bin from it fire.",
+                "short": "Folder"
+              },
+              "name": "parentId",
+              "selector": ["file", "parents", "0"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The file's type, e.g. application/pdf. Leave empty for any.",
+                "filterable": false,
+                "short": "Type"
+              },
+              "name": "mimeType",
+              "selector": ["file", "mimeType"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "A link to the file in Google Drive.",
+                "filterable": false
+              },
+              "name": "webViewLink",
+              "selector": ["file", "webViewLink"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The file's size in bytes (none for Google Docs, Sheets and Slides).",
+                "filterable": false
+              },
+              "name": "size",
+              "selector": ["file", "size"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the file was created (RFC3339).",
+                "filterable": false
+              },
+              "name": "createdTime",
+              "selector": ["file", "createdTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the file was last modified (RFC3339).",
+                "filterable": false
+              },
+              "name": "modifiedTime",
+              "selector": ["file", "modifiedTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Email address of who last modified the file.",
+                "filterable": false
+              },
+              "name": "modifiedByEmail",
+              "selector": ["file", "lastModifyingUser", "emailAddress"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Yes when the file is gone for good (bin emptied, deleted without the bin, or access lost), No when it was moved to the bin. A file gone for good carries only its ID. Leave empty for both.",
+                "short": "Deleted for good"
+              },
+              "name": "deletedForGood",
+              "selector": ["removed"],
+              "type": "Boolean"
             }
-          ]
+          ],
+          "poll": {
+            "cursor": ["newStartPageToken"],
+            "filter": {
+              "all": [
+                {
+                  "contains": "file",
+                  "field": ["changeType"]
+                },
+                {
+                  "contains": "application/vnd.google-apps.folder",
+                  "field": ["file", "mimeType"],
+                  "not": true
+                },
+                {
+                  "any": [
+                    {
+                      "contains": "true",
+                      "field": ["removed"]
+                    },
+                    {
+                      "contains": "true",
+                      "field": ["file", "trashed"]
+                    }
+                  ]
+                }
+              ]
+            },
+            "items": ["changes", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/changes"
+              },
+              "queryParams": {
+                "fields": {
+                  "value": "nextPageToken,newStartPageToken,changes(changeType,fileId,removed,time,file(id,name,mimeType,parents,createdTime,modifiedTime,trashed,webViewLink,size,lastModifyingUser(emailAddress)))"
+                },
+                "includeRemoved": {
+                  "value": "true"
+                },
+                "pageSize": {
+                  "value": "1000"
+                },
+                "pageToken": {
+                  "value": "{{cursor}}"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"],
+            "seed": {
+              "method": "GET",
+              "path": {
+                "value": "/changes/startPageToken"
+              }
+            },
+            "seedCursor": ["startPageToken"]
+          }
         }
       ]
     },
@@ -1763,7 +2158,7 @@
           "path": "/webhooks/google-drive-individual/folders/created",
           "meta": {
             "short": "Folder Created",
-            "description": "Triggers when a new folder is created in Google Drive.",
+            "description": "Triggers when a folder is created in the Drive. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "plus"
@@ -1772,21 +2167,110 @@
           "payload": [
             {
               "meta": {
-                "description": "The ID of the created folder."
+                "description": "The ID of the folder.",
+                "filterable": false
               },
               "name": "folderId",
-              "selector": ["id"],
+              "selector": ["fileId"],
               "type": "String"
             },
             {
               "meta": {
-                "description": "The name of the created folder."
+                "description": "The name of the folder.",
+                "filterable": false
               },
               "name": "folderName",
-              "selector": ["name"],
+              "selector": ["file", "name"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The folder it was created in. Pick one to watch only that folder.",
+                "short": "Parent folder"
+              },
+              "name": "parentId",
+              "selector": ["file", "parents", "0"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "A link to the folder in Google Drive.",
+                "filterable": false
+              },
+              "name": "webViewLink",
+              "selector": ["file", "webViewLink"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the folder was created (RFC3339).",
+                "filterable": false
+              },
+              "name": "createdTime",
+              "selector": ["file", "createdTime"],
               "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "cursor": ["newStartPageToken"],
+            "filter": {
+              "all": [
+                {
+                  "contains": "file",
+                  "field": ["changeType"]
+                },
+                {
+                  "contains": "true",
+                  "field": ["removed"],
+                  "not": true
+                },
+                {
+                  "contains": "true",
+                  "field": ["file", "trashed"],
+                  "not": true
+                },
+                {
+                  "contains": "application/vnd.google-apps.folder",
+                  "field": ["file", "mimeType"]
+                }
+              ]
+            },
+            "items": ["changes", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/changes"
+              },
+              "queryParams": {
+                "fields": {
+                  "value": "nextPageToken,newStartPageToken,changes(changeType,fileId,removed,time,file(id,name,mimeType,parents,createdTime,modifiedTime,trashed,webViewLink,size,lastModifyingUser(emailAddress)))"
+                },
+                "includeRemoved": {
+                  "value": "true"
+                },
+                "pageSize": {
+                  "value": "1000"
+                },
+                "pageToken": {
+                  "value": "{{cursor}}"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"],
+            "seed": {
+              "method": "GET",
+              "path": {
+                "value": "/changes/startPageToken"
+              }
+            },
+            "seedCursor": ["startPageToken"],
+            "since": {
+              "field": ["file", "createdTime"],
+              "keep": "newer",
+              "track": ["time"]
+            }
+          }
         }
       ]
     },
@@ -2296,7 +2780,6 @@
     }
   ],
   "setup": {
-    "credentials": "Google Drive signs in one of two ways.\n\n#### Sign in with Google (any Google account)\n\nThe connection acts as the Google account that signs in. This is the way for a personal account, and for a Workspace user working in their own data.\n\n1. **Enable the API.** In the Google Cloud project of your instance's Google sign-in, open **APIs & Services → Library** and enable the **Google Drive API**. With the API off, the connection's check fails with Google's message \"… has not been used in project … or it is disabled\". Google can take a few minutes to apply the change.\n2. **Register the Google sign-in once.** An administrator creates a Google OAuth client and enters its Client ID and secret on **Admin › Connections › Sign-in providers**, which lists the steps and shows the exact redirect URI to add to the client. The consent screen needs the scope `https://www.googleapis.com/auth/drive`.\n3. **Test users.** While the consent screen is External and in **Testing**, only the Google accounts listed under **Audience → Test users** can sign in, and a sign-in expires after 7 days: reconnect the connection then, or publish the app. A published app that asks for full Drive access needs Google's verification first.\n4. **Sign in.** On the connection, click **Sign in with Google**, choose the account and allow access. Then run the connection's check.\n\n#### Service account\n\nThe connection acts as the service account itself: it reaches the files and folders shared with the service account's email (the key file's `client_email`) and those it creates. It cannot act as a user.\n\n1. **Enable the API.** In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services → Library** in the service account's project and enable the **Google Drive API**.\n2. **Create the service account.** Go to **IAM & Admin → Service Accounts → Create service account**, give it a name and click **Done**; it needs no project role.\n3. **Create a key.** Open the service account, go to **Keys → Add key → Create new key**, choose **JSON** and click **Create**. The file downloads once and cannot be downloaded again; keep it secret.\n4. **Share what it works in.** In Google Drive, share each folder or file with the service account's email, as Editor to change it or Viewer to read it.\n5. **Fill in the connection.** Choose the service account sign-in and paste the key file's content into **serviceAccountJSON**.",
-    "webhooks": "1. **Verify Your Domain**\n   * Register and verify the domain where your webhook listener will be hosted in the [**Google Search Console**](https://search.google.com/search-console/welcome).\n2. **Register Your Domain in Google Cloud Console**\n   * Navigate to the [**Google Cloud Console**](https://console.cloud.google.com/) and select your project.\n   * Go to **APIs & Services** > **Domain Verification**.\n   * Click **Add domain** and enter your verified domain name.\n3. **Configure the HTTPS Listener**\n   * Host an HTTPS server with a valid SSL certificate on the verified domain to listen for notifications.\n4. **Subscribe to Notifications**\n   * Make a `watch` request to the resource you want to monitor (e.g., `files.watch` or `changes.watch`).\n   * Include a unique **Channel ID** and the **webhook URL** (address) in the request body to initiate the notification channel."
+    "credentials": "Google Drive signs in one of two ways.\n\n#### Sign in with Google (any Google account)\n\nThe connection acts as the Google account that signs in. This is the way for a personal account, and for a Workspace user working in their own data.\n\n1. **Enable the API.** In the Google Cloud project of your instance's Google sign-in, open **APIs & Services → Library** and enable the **Google Drive API**. With the API off, the connection's check fails with Google's message \"… has not been used in project … or it is disabled\". Google can take a few minutes to apply the change.\n2. **Register the Google sign-in once.** An administrator creates a Google OAuth client and enters its Client ID and secret on **Admin › Connections › Sign-in providers**, which lists the steps and shows the exact redirect URI to add to the client. The consent screen needs the scope `https://www.googleapis.com/auth/drive`.\n3. **Test users.** While the consent screen is External and in **Testing**, only the Google accounts listed under **Audience → Test users** can sign in, and a sign-in expires after 7 days: reconnect the connection then, or publish the app. A published app that asks for full Drive access needs Google's verification first.\n4. **Sign in.** On the connection, click **Sign in with Google**, choose the account and allow access. Then run the connection's check.\n\n#### Service account\n\nThe connection acts as the service account itself: it reaches the files and folders shared with the service account's email (the key file's `client_email`) and those it creates. It cannot act as a user.\n\n1. **Enable the API.** In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services → Library** in the service account's project and enable the **Google Drive API**.\n2. **Create the service account.** Go to **IAM & Admin → Service Accounts → Create service account**, give it a name and click **Done**; it needs no project role.\n3. **Create a key.** Open the service account, go to **Keys → Add key → Create new key**, choose **JSON** and click **Create**. The file downloads once and cannot be downloaded again; keep it secret.\n4. **Share what it works in.** In Google Drive, share each folder or file with the service account's email, as Editor to change it or Viewer to read it.\n5. **Fill in the connection.** Choose the service account sign-in and paste the key file's content into **serviceAccountJSON**."
   }
 }

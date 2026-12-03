@@ -49,6 +49,7 @@ type (
 		Status      int
 		ContentType string
 		Body        string
+		Date        string
 	}
 
 	// fakeGoogleTransport records a request, then sends it to the fake server.
@@ -91,6 +92,14 @@ func (f *fakeGoogle) replyAs(status int, contentType, body string) *fakeGoogle {
 	return f
 }
 
+// dated sets the Date header of the last queued reply (an HTTP date).
+func (f *fakeGoogle) dated(date string) *fakeGoogle {
+	f.mux.Lock()
+	defer f.mux.Unlock()
+	f.replies[len(f.replies)-1].Date = date
+	return f
+}
+
 // sent is every request received, in order.
 func (f *fakeGoogle) sent() []fakeRequest {
 	f.mux.Lock()
@@ -111,6 +120,9 @@ func (f *fakeGoogle) serve(w http.ResponseWriter, r *http.Request) {
 	rep := f.replies[0]
 	f.replies = f.replies[1:]
 	w.Header().Set("Content-Type", rep.ContentType)
+	if rep.Date != "" {
+		w.Header().Set("Date", rep.Date)
+	}
 	w.WriteHeader(rep.Status)
 	_, _ = io.WriteString(w, rep.Body)
 }

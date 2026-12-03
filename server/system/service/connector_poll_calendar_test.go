@@ -15,7 +15,7 @@ import (
 // Google: events.list with a sync token, paged, with created, updated and
 // deleted told apart.
 
-func calendarTrigger(t *testing.T, conn *types.Connection, event string) types.ConnectionWebhook {
+func catalogTrigger(t *testing.T, conn *types.Connection, event string) types.ConnectionWebhook {
 	t.Helper()
 	for _, res := range conn.Resources {
 		for _, wh := range res.Webhooks {
@@ -64,7 +64,7 @@ const calendarChanges = `{
 
 func TestCalendarPoll_BaselineFollowsPagesAndFiresNothing(t *testing.T) {
 	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
-	wh := calendarTrigger(t, conn, "eventCreated")
+	wh := catalogTrigger(t, conn, "eventCreated")
 	require.Equal(t, []string{"calendarId"}, PollScopeParams(wh))
 
 	g := newFakeGoogle(t).
@@ -96,7 +96,7 @@ func TestCalendarPoll_EachTriggerFiresItsOwnEvents(t *testing.T) {
 		"eventDeleted": {"gone"},
 	} {
 		t.Run(event, func(t *testing.T) {
-			wh := calendarTrigger(t, conn, event)
+			wh := catalogTrigger(t, conn, event)
 			g := newFakeGoogle(t).reply(200, calendarChanges)
 
 			fire, next, err := pollCursorPass(context.Background(), calendarRunner(t, conn), wh.Poll, map[string]string{"calendarId": "primary"}, prev)
@@ -111,7 +111,7 @@ func TestCalendarPoll_EachTriggerFiresItsOwnEvents(t *testing.T) {
 	}
 
 	// The event made since the last poll arrives with its fields.
-	created := calendarTrigger(t, conn, "eventCreated")
+	created := catalogTrigger(t, conn, "eventCreated")
 	newFakeGoogle(t).reply(200, calendarChanges)
 	fire, next, err := pollCursorPass(context.Background(), calendarRunner(t, conn), created.Poll, map[string]string{"calendarId": "primary"}, prev)
 	require.NoError(t, err)
@@ -125,7 +125,7 @@ func TestCalendarPoll_EachTriggerFiresItsOwnEvents(t *testing.T) {
 
 func TestCalendarPoll_ExpiredSyncTokenReseeds(t *testing.T) {
 	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
-	wh := calendarTrigger(t, conn, "eventUpdated")
+	wh := catalogTrigger(t, conn, "eventUpdated")
 
 	g := newFakeGoogle(t).
 		reply(410, `{"error": {"code": 410, "message": "Sync token is no longer valid, a full sync is required.", "errors": [{"reason": "fullSyncRequired"}]}}`).
@@ -142,23 +142,24 @@ func TestCalendarPoll_ExpiredSyncTokenReseeds(t *testing.T) {
 
 func TestCalendarPoll_FirstChangeAfterAnEmptyBaseline(t *testing.T) {
 	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
-	created := calendarTrigger(t, conn, "eventCreated")
-	updated := calendarTrigger(t, conn, "eventUpdated")
+	created := catalogTrigger(t, conn, "eventCreated")
+	updated := catalogTrigger(t, conn, "eventUpdated")
 
-	// An empty calendar's baseline keeps a cursor and no watermark.
-	newFakeGoogle(t).reply(200, `{"items": [], "nextSyncToken": "sync-1"}`)
+	// An empty calendar's baseline keeps a cursor and, as its watermark, the
+	// time Google answered.
+	newFakeGoogle(t).reply(200, `{"items": [], "nextSyncToken": "sync-1"}`).dated("Wed, 02 Dec 2026 10:00:00 GMT")
 	_, base, err := pollCursorPass(context.Background(), calendarRunner(t, conn), created.Poll, map[string]string{"calendarId": "primary"}, pollState{})
 	require.NoError(t, err)
-	require.Equal(t, pollState{cursor: "sync-1"}, base)
+	require.Equal(t, pollState{cursor: "sync-1", watermark: "2026-12-02T10:00:00Z"}, base)
 
-	// With no watermark yet, every changed event is new.
+	// An event made after it is new; one made before it was changed.
 	newFakeGoogle(t).reply(200, calendarChanges)
 	fire, _, err := pollCursorPass(context.Background(), calendarRunner(t, conn), created.Poll, map[string]string{"calendarId": "primary"}, base)
 	require.NoError(t, err)
-	require.Equal(t, []string{"new", "edited"}, firedIDs(fire))
+	require.Equal(t, []string{"new"}, firedIDs(fire))
 
 	newFakeGoogle(t).reply(200, calendarChanges)
 	fire, _, err = pollCursorPass(context.Background(), calendarRunner(t, conn), updated.Poll, map[string]string{"calendarId": "primary"}, base)
 	require.NoError(t, err)
-	require.Empty(t, fire)
+	require.Equal(t, []string{"edited"}, firedIDs(fire))
 }

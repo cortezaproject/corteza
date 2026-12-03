@@ -117,16 +117,23 @@ _connectionDefs: {
 				{ name: "Since", ptr: true, type: _connectionDefs.ConnectionPollSince, json: "since,omitempty" },
 			]}
 			// Keeps the items whose Field time is newer (or older) than the newest
-			// Track time the previous polls saw.
+			// Track time the previous polls saw, and whose Changed time, when
+			// given, is newer.
 			ConnectionPollSince: { name: "ConnectionPollSince", fields: [
 				{ name: "Track", slice: true, type: "string", json: "track" },
 				{ name: "Field", slice: true, type: "string", json: "field" },
 				{ name: "Keep", type: "string", json: "keep" },
+				{ name: "Changed", slice: true, type: "string", json: "changed,omitempty" },
 			]}
+			// Passes an item whose Field equals Contains (a string, a string in a
+			// list, or a Boolean as "true"/"false"), every All and at least one
+			// Any; Not inverts the Field test.
 			ConnectionPollFilter: { name: "ConnectionPollFilter", fields: [
 				{ name: "Field", slice: true, type: "string", json: "field,omitempty" },
 				{ name: "Contains", type: "string", json: "contains,omitempty" },
 				{ name: "Not", type: "bool", json: "not,omitempty" },
+				{ name: "All", goType: "[]ConnectionPollFilter", json: "all,omitempty" },
+				{ name: "Any", goType: "[]ConnectionPollFilter", json: "any,omitempty" },
 			]}
 			ConnectionWebhookField: { name: "ConnectionWebhookField", fields: [
 				{ name: "Name", type: "string", json: "name" },
