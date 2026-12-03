@@ -168,6 +168,39 @@ func TestProjectAccessIndexChainEditors(t *testing.T) {
 	require.Empty(t, live.ChainEditors["manage.tasks"], "only the sections the matrix allows")
 }
 
+// Build › End-users is edited on every version by the live version's matrix,
+// by its own row: edit on the section, not on the Build stage.
+func TestProjectAccessIndexEndUserEditors(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	const builder, governor = 21, 22
+	root := &types.Project{ID: nextID(), Handle: "end_users_root", Status: types.ProjectStatusActive, CreatedAt: *now()}
+	root.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{
+		types.ProjectMemberRoleBuilder: {
+			"build":       {types.ProjectCapabilityRead, types.ProjectCapabilityEdit},
+			"build.users": {types.ProjectCapabilityRead},
+		},
+		types.ProjectMemberRoleGovernanceOwner: {
+			"build":       {types.ProjectCapabilityRead},
+			"build.users": {types.ProjectCapabilityEdit},
+		},
+	}
+	rev := &types.Project{ID: nextID(), ProjectID: root.ID, Handle: "end_users_root-rev1", Status: types.ProjectStatusDraft, CreatedAt: *now()}
+	require.NoError(t, store.CreateProject(ctx, s, root, rev))
+	for _, m := range []*types.ProjectMember{
+		{ID: nextID(), ProjectID: root.ID, UserID: builder, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()},
+		{ID: nextID(), ProjectID: root.ID, UserID: governor, Role: types.ProjectMemberRoleGovernanceOwner, CreatedAt: *now()},
+	} {
+		require.NoError(t, store.CreateProjectMember(ctx, s, m))
+	}
+
+	x := newProjectAccessIndex(s)
+	for _, area := range types.EndUserEditSections {
+		require.Equal(t, []uint64{governor}, x.lookup(root.ID).ChainEditors[area], "the section's editor, not the Build stage's")
+		require.Equal(t, []uint64{governor}, x.lookup(rev.ID).ChainEditors[area], "the same from the draft")
+	}
+}
+
 // useProjectAccess answers the pkg/projectaccess lookups from an index over
 // s for the rest of the test.
 func useProjectAccess(t *testing.T, s store.Storer) *projectAccessIndex {

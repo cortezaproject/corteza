@@ -60,6 +60,10 @@ var (
 // are shown.
 var UserGroupEditSections = []string{"build.userGroups"}
 
+// EndUserEditSections are the sections whose editors manage a project's
+// end-users and record privacy notice acceptances for them, on every version.
+var EndUserEditSections = []string{"build.users"}
+
 // ProjectResourceSections are, by RBAC resource type, the console sections a
 // project kind is shown in; read on one of them lets a project role see it.
 var ProjectResourceSections = map[string][]string{

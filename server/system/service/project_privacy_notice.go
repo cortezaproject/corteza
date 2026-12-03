@@ -197,20 +197,17 @@ func (svc *project) AcceptPrivacyNotice(ctx context.Context, projectID, versionI
 	return recordAcceptance(ctx, svc.store, p, me, st.Current, types.PrivacyNoticeMethodSelf, "")
 }
 
+// noticeManageableProject reads the project for a change to its privacy
+// notice: by an editor of one of its privacy notice sections, or anyone
+// outside the project who may update it.
 func (svc *project) noticeManageableProject(ctx context.Context, projectID uint64) (*types.Project, error) {
 	p, err := svc.readableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
 
-	if svc.ac.CanEditChainSection(ctx, p.ID, types.ProjectPrivacyNoticeSections...) {
-		return p, nil
-	}
-
-	if ok, err := svc.canManageEndUsers(ctx, p); err != nil {
-		return nil, err
-	} else if !ok {
-		return nil, RoleErrNotAllowedToManageMembers()
+	if !svc.ac.CanEditChainSection(ctx, p.ID, types.ProjectPrivacyNoticeSections...) && !svc.ac.CanUpdateProject(ctx, p) {
+		return nil, ProjectErrNotAllowedToManagePrivacyNotice()
 	}
 
 	return p, nil

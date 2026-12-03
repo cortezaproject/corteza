@@ -294,6 +294,9 @@ errors:
   - error: notAllowedToManageEndUsers
     message: "not allowed to manage this project's end-users"
 
+  - error: notAllowedToManagePrivacyNotice
+    message: "not allowed to change this project's privacy notice"
+
   - error: endUserRoleNotInProject
     message: 'an end-user role given is not a role of this project version'
     severity: warning

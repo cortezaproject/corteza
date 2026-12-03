@@ -74,10 +74,8 @@ func (svc *project) setPrivacyNotice(ctx context.Context, projectID, userID uint
 
 	aProps.setProject(p)
 
-	if ok, err := svc.canManageEndUsers(ctx, p); err != nil {
-		return nil, err
-	} else if !ok {
-		return nil, RoleErrNotAllowedToManageMembers()
+	if !svc.canManageEndUsers(ctx, p) {
+		return nil, ProjectErrNotAllowedToManageEndUsers()
 	}
 
 	if userID == 0 {
@@ -132,9 +130,7 @@ func (svc *project) createEndUser(ctx context.Context, projectID uint64, name, e
 
 	aProps.setProject(p)
 
-	if ok, err := svc.canManageEndUsers(ctx, p); err != nil {
-		return nil, err
-	} else if !ok {
+	if !svc.canManageEndUsers(ctx, p) {
 		return nil, ProjectErrNotAllowedToManageEndUsers()
 	}
 
@@ -291,9 +287,7 @@ func (svc *project) manageableEndUsers(ctx context.Context, projectID, userID ui
 
 	aProps.setProject(p)
 
-	if ok, err := svc.canManageEndUsers(ctx, p); err != nil {
-		return nil, err
-	} else if !ok {
+	if !svc.canManageEndUsers(ctx, p) {
 		return nil, ProjectErrNotAllowedToManageEndUsers()
 	}
 
@@ -347,24 +341,8 @@ func (svc *project) readableProject(ctx context.Context, projectID uint64) (*typ
 }
 
 // canManageEndUsers reports whether the caller may manage the project's
-// end-users: an editor of Build › End-users, or anyone who may manage the
-// members of one of the version's end-user roles (an administrator outside
-// the project).
-func (svc *project) canManageEndUsers(ctx context.Context, p *types.Project) (bool, error) {
-	if svc.ac.CanEditChainSection(ctx, p.ID, "build.users") {
-		return true, nil
-	}
-
-	rr, _, err := store.SearchRoles(ctx, svc.store, types.RoleFilter{ProjectID: p.ID})
-	if err != nil {
-		return false, err
-	}
-
-	for _, r := range WithoutOwnerRoles(rr) {
-		if svc.ac.CanManageMembersOnRole(ctx, r) {
-			return true, nil
-		}
-	}
-
-	return false, nil
+// end-users: an editor of Build › End-users, or anyone outside the project
+// who may update it.
+func (svc *project) canManageEndUsers(ctx context.Context, p *types.Project) bool {
+	return svc.ac.CanEditChainSection(ctx, p.ID, types.EndUserEditSections...) || svc.ac.CanUpdateProject(ctx, p)
 }

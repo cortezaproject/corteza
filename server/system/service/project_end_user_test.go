@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -32,13 +33,23 @@ type (
 		removed map[uint64]uint64
 	}
 
-	// chainEditorAccess edits every chain section but manages no role's
-	// members.
-	chainEditorAccess struct{ noRoleMembersAccess }
+	// chainEditorAccess edits Build › End-users and nothing else a member
+	// may: no other chain section, no role's members, no project update.
+	chainEditorAccess struct{ projectMemberAccess }
+
+	// roleMembersAccess manages every role's members, and is otherwise a
+	// member with no section to edit.
+	roleMembersAccess struct{ projectMemberAccess }
+
+	// projectMemberAccess reads projects but may not update them, manage any role's
+	// members or edit a chain section.
+	projectMemberAccess struct{ noRoleMembersAccess }
 
 	fixedUserGroup uint64
 
-	// noRoleMembersAccess may read projects but manage no role's members.
+	// noRoleMembersAccess may read and update projects, as an administrator
+	// outside them does, but manages no role's members and edits no chain
+	// section.
 	noRoleMembersAccess struct{ permissiveProjectAccess }
 )
 
@@ -73,7 +84,13 @@ func (g *recordingGroupMembers) MemberRemove(_ context.Context, groupID, userID 
 	return nil
 }
 
-func (chainEditorAccess) CanEditChainSection(context.Context, uint64, ...string) bool { return true }
+func (chainEditorAccess) CanEditChainSection(_ context.Context, _ uint64, areas ...string) bool {
+	return slices.Equal(areas, types.EndUserEditSections)
+}
+
+func (roleMembersAccess) CanManageMembersOnRole(context.Context, *types.Role) bool { return true }
+
+func (projectMemberAccess) CanUpdateProject(context.Context, *types.Project) bool { return false }
 
 func (g fixedUserGroup) DefaultUserGroupID(context.Context) (uint64, error) { return uint64(g), nil }
 
@@ -151,10 +168,18 @@ func TestProject_PrivacyNotices(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	t.Run("someone who may manage no end-user role's members is refused", func(t *testing.T) {
-		denied := &project{store: s, ac: noRoleMembersAccess{}, services: svc.services}
+	t.Run("an editor of End-users records without managing any role", func(t *testing.T) {
+		editor := &project{store: s, ac: chainEditorAccess{}, services: svc.services}
+		_, err := editor.SetPrivacyNotice(ctx, live.ID, u.ID, true, "", 0)
+		require.NoError(t, err)
+		_, err = editor.SetPrivacyNotice(ctx, live.ID, u.ID, false, "", 0)
+		require.NoError(t, err)
+	})
+
+	t.Run("managing an end-user role's members is not enough", func(t *testing.T) {
+		denied := &project{store: s, ac: roleMembersAccess{}, services: svc.services}
 		_, err := denied.SetPrivacyNotice(ctx, live.ID, u.ID, true, "", 0)
-		require.ErrorContains(t, err, "not allowed to manage")
+		require.ErrorContains(t, err, "not allowed to manage this project's end-users")
 
 		_, err = store.LookupProjectPrivacyNoticeByProjectIDUserIDVersionID(ctx, s, root.ID, u.ID, v1.ID)
 		require.EqualError(t, err, store.ErrNotFound.Error(), "the refused write did not land")
@@ -334,8 +359,15 @@ func TestProject_AddRemoveEndUser(t *testing.T) {
 		require.NoError(t, editor.RemoveEndUser(ctx, draft.ID, u.ID))
 	})
 
-	t.Run("someone who is neither is refused", func(t *testing.T) {
-		denied := &project{store: s, ac: noRoleMembersAccess{}, services: svc.services}
+	t.Run("someone outside the project who may update it manages them", func(t *testing.T) {
+		updater := &project{store: s, ac: noRoleMembersAccess{}, services: svc.services}
+		_, err := updater.AddEndUser(ctx, draft.ID, u.ID)
+		require.NoError(t, err)
+		require.NoError(t, updater.RemoveEndUser(ctx, draft.ID, u.ID))
+	})
+
+	t.Run("someone who manages an end-user role's members but neither edits End-users nor updates the project is refused", func(t *testing.T) {
+		denied := &project{store: s, ac: roleMembersAccess{}, services: svc.services}
 		_, err := denied.AddEndUser(ctx, draft.ID, u.ID)
 		require.ErrorContains(t, err, "not allowed to manage this project's end-users")
 		require.Error(t, denied.RemoveEndUser(ctx, draft.ID, u.ID))

@@ -142,16 +142,24 @@ func TestProject_PrivacyNoticeVersions(t *testing.T) {
 		require.Equal(t, 2, st.Current.Number)
 	})
 
-	t.Run("someone who may manage no end-user role's members is refused", func(t *testing.T) {
-		denied := &project{store: s, ac: noRoleMembersAccess{}, services: svc.services}
-		_, err := denied.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "x", nil, nil)
-		require.ErrorContains(t, err, "not allowed to manage")
-		_, err = denied.PublishPrivacyNotice(ctx, live.ID)
-		require.ErrorContains(t, err, "not allowed to manage")
+	t.Run("managing end-users or their roles' members is not enough", func(t *testing.T) {
+		for _, ac := range []projectAccessController{roleMembersAccess{}, chainEditorAccess{}} {
+			denied := &project{store: s, ac: ac, services: svc.services}
+			_, err := denied.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "x", nil, nil)
+			require.ErrorContains(t, err, "not allowed to change this project's privacy notice")
+			_, err = denied.PublishPrivacyNotice(ctx, live.ID)
+			require.ErrorContains(t, err, "not allowed to change this project's privacy notice")
+		}
 
 		st, err := svc.PrivacyNotice(ctx, live.ID)
 		require.NoError(t, err)
 		require.Nil(t, st.Draft, "the refused edit did not land")
+	})
+
+	t.Run("someone outside the project who may update it edits it", func(t *testing.T) {
+		updater := &project{store: s, ac: noRoleMembersAccess{}, services: svc.services}
+		_, err := updater.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "Draft by an administrator.", nil, nil)
+		require.NoError(t, err)
 	})
 
 	t.Run("an editor of a Privacy Notice section edits and publishes it", func(t *testing.T) {
@@ -336,9 +344,9 @@ func TestProject_PrivacyNoticeChecklist(t *testing.T) {
 	require.Equal(t, []string{"controller", "rights"}, st.Current.Meta.Checklist, "the published version keeps its own")
 }
 
-// noticeEditorAccess manages no end-user role's members but edits a Privacy
-// Notice section of the chain.
-type noticeEditorAccess struct{ noRoleMembersAccess }
+// noticeEditorAccess edits a Privacy Notice section of the chain and nothing
+// else a member may.
+type noticeEditorAccess struct{ projectMemberAccess }
 
 func (noticeEditorAccess) CanEditChainSection(_ context.Context, _ uint64, areas ...string) bool {
 	return slices.Equal(areas, types.ProjectPrivacyNoticeSections)

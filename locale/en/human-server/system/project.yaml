@@ -39,6 +39,7 @@ errors:
   notAllowedToEditGates: You don't have permission to set the approval gates of this project.
   notAllowedToEditInfrastructure: You don't have permission to change the infrastructure this project declares.
   notAllowedToManageEndUsers: You don't have permission to manage this project's end-users.
+  notAllowedToManagePrivacyNotice: You don't have permission to change this project's privacy notice.
   notAllowedToManageMembers: You don't have permission to manage this project's members.
   notAllowedToPublish: You don't have permission to publish this project.
   notAllowedToRead: You don't have permission to view this project.

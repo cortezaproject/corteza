@@ -350,13 +350,9 @@ const loading = ref(true)
 const pending = useHeldLoading(loading)
 const failed = ref(false)
 
-const roles = computed(() => store.endUserRolesFor(props.project))
-
 const roleVersion = useRoleVersion(() => props.project)
-const editsUsers = useAreaCapability(roleVersion, 'build.users', 'edit')
-// Managing a role's members, as an administrator outside the project does,
-// also lets them edit End-users.
-const canManage = computed(() => editsUsers.value || roles.value.some(r => r.canManageMembers))
+// Build › End-users by the matrix; outside the project, update on it.
+const canManage = useAreaCapability(roleVersion, 'build.users', 'edit')
 const canCreateUsers = computed(() => rbac.can('system/', 'user.create'))
 
 const notice = computed(() => store.privacyNoticeFor(props.project))

@@ -2116,6 +2116,39 @@ func ProjectErrNotAllowedToManageEndUsers(mm ...*projectActionProps) *errors.Err
 	return e
 }
 
+// ProjectErrNotAllowedToManagePrivacyNotice returns "system:project.notAllowedToManagePrivacyNotice" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrNotAllowedToManagePrivacyNotice(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to change this project's privacy notice", nil),
+
+		errors.Meta("type", "notAllowedToManagePrivacyNotice"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToManagePrivacyNotice"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectErrEndUserRoleNotInProject returns "system:project.endUserRoleNotInProject" as *errors.Error
 //
 // This function is auto-generated.
