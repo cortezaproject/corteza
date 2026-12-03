@@ -21,6 +21,8 @@ type (
 		Title       string
 		Hidden      bool
 		Available   func() bool // optional; if set, tool is skipped when it returns false
+		// Previews says the handler answers a preview call (WithPreview).
+		Previews bool
 	}
 
 	registeredResource struct {

@@ -205,6 +205,7 @@ func (h *recordHandler) register() {
 		),
 		"Update record",
 		h.update,
+		hmcp.WithPreview(),
 	)
 
 	h.reg.RegisterTool(

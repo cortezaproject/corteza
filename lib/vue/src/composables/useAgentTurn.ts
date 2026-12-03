@@ -16,6 +16,8 @@ export type PendingApproval = {
   // Approving all changes would cover this call.
   allChanges: boolean
   agentID: string
+  // What the call would change, when its tool can say without making it.
+  preview?: unknown
 }
 
 // What an approval covers: this call, this tool for the chat, or every change
@@ -134,6 +136,7 @@ export function useAgentTurn(opts: AgentTurnOptions) {
               risk: res.pendingApproval.risk,
               allChanges: !!res.pendingApproval.allChanges,
               agentID,
+              ...(res.pendingApproval.preview ? { preview: res.pendingApproval.preview } : {}),
             }
           : null
 

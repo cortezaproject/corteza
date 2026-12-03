@@ -7,6 +7,8 @@ agentChat:
     deny: Don't allow
     destructive: This deletes data. There is no undo prompt after this one.
     title: Permission needed
+    update: The agent wants to update {record} in {module}. It has not run yet.
+    updateUnnamed: The agent wants to update a record in {module}. It has not run yet.
   chatTab: Chat {id}
   clearAllChats: Clear All Chats
   config:

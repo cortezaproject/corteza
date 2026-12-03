@@ -434,3 +434,75 @@ test('a run trace draws each step with the error under the one that failed', asy
     timeout: 20000,
   })
 })
+
+// A record update the agent stops to ask about, previewed by the server.
+const pausedUpdate = {
+  conversationID: CONV,
+  output: '',
+  status: 'awaiting_approval',
+  pendingApproval: {
+    tool: 'compose_record_update',
+    title: 'Update record',
+    risk: 'write',
+    preview: {
+      module: { name: 'Opportunities' },
+      title: 'Brightline — POS refresh',
+      fields: [
+        {
+          name: 'stage',
+          label: 'Stage',
+          kind: 'Select',
+          options: [
+            { value: 'proposal', text: 'Proposal' },
+            { value: 'negotiation', text: 'Negotiation' },
+          ],
+        },
+        { name: 'amount', label: 'Amount', kind: 'Number' },
+        { name: 'probability', label: 'Probability', kind: 'Number' },
+      ],
+      now: { stage: 'proposal', amount: '92000', probability: '45' },
+      after: { stage: 'negotiation', amount: '87400', probability: '60' },
+      unchanged: 4,
+    },
+  },
+}
+
+test('the permission card shows what a record update would change', async ({ page }) => {
+  await serveConversation(page)
+  await page.route(/\/api\/system\/agents\/[^/]+\/exec-stream$/, route =>
+    route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+      body: `event: done\ndata: ${JSON.stringify(pausedUpdate)}\n\n`,
+    }),
+  )
+  await page.route(/\/api\/system\/agents\/[^/]+\/exec$/, route =>
+    route.fulfill({ status: 200, json: { response: pausedUpdate } }),
+  )
+  await page.goto('/assistant')
+
+  const assistant = page.locator('[data-test-id="assistant"]')
+  await expect(reply(page)).toBeVisible({ timeout: 20000 })
+  await assistant
+    .locator('textarea')
+    .fill('Move Brightline to Negotiation at 87,400, probability 60.')
+  await assistant.locator('[data-testid="chat-composer-send"]').click()
+
+  const card = page.locator('[data-testid="agent-approval"]')
+  await expect(card).toBeVisible({ timeout: 20000 })
+  await expect(card.locator('[data-testid="agent-approval-body"]')).toHaveText(
+    'The agent wants to update Brightline — POS refresh in Opportunities. It has not run yet.',
+  )
+  const rows = card.locator('[data-test-id="chat-view-change-row"]')
+  await expect(rows).toHaveCount(3)
+  await expect(rows.nth(0)).toContainText('Stage')
+  await expect(rows.nth(0).locator('[data-test-id="chat-view-change-now"]')).toHaveText('Proposal')
+  await expect(rows.nth(0).locator('[data-test-id="chat-view-change-after"]')).toHaveText(
+    'Negotiation',
+  )
+  await expect(rows.nth(1).locator('[data-test-id="chat-view-change-after"]')).toHaveText('87,400')
+  await expect(card.locator('[data-test-id="chat-view-change-summary"]')).toHaveText(
+    '3 fields change. The other 4 stay as they are.',
+  )
+  await expect(card.locator('[data-testid="agent-approval-tool"]')).toContainText('Update record')
+})

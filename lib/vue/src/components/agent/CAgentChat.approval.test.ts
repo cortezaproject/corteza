@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { load } from 'js-yaml'
+import { createI18n } from 'vue-i18n'
 import CAgentChat from './CAgentChat.vue'
 import { makeAgentChatTranslations } from './translations'
 
@@ -36,9 +40,14 @@ function mountChat(agentExec: ReturnType<typeof vi.fn>) {
 
   return mount(CAgentChat, {
     props: { translations, allowedAgentIDs: ['1'], defaultAgentID: '1', autoResume: false },
-    global: { provide: { $SystemAPI: api } },
+    global: { provide: { $SystemAPI: api }, plugins: [i18n] },
   })
 }
+
+const mcpApp = load(
+  readFileSync(resolve(__dirname, '../../../../../locale/en/human-webapp/mcpApp.yaml'), 'utf8'),
+) as Record<string, unknown>
+const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: { mcpApp } } })
 
 // Every message the store holds for one agent, whichever conversation it is in.
 function messagesFor(vm: any, agentID: string): string[] {
@@ -166,6 +175,60 @@ describe('CAgentChat approvals', () => {
 
       expect(w.find('[data-testid="agent-approval-all"]').exists()).toBe(offered)
       expect(w.find('[data-testid="agent-approval-tool"]').text()).toContain(pendingApproval.title)
+      w.unmount()
+    }
+  })
+
+  // A record update the server previewed is put to the person with what it
+  // changes: the record by name and each field now and after. Without a
+  // preview the card names the tool, as it always has.
+  it('shows the change a previewed record update would make', async () => {
+    const pendingApproval = {
+      tool: 'compose_record_update',
+      title: 'Update record',
+      risk: 'write',
+      preview: {
+        module: { name: 'Opportunities' },
+        title: 'Brightline — POS refresh',
+        fields: [
+          { name: 'stage', label: 'Stage', kind: 'String' },
+          { name: 'probability', label: 'Probability', kind: 'String' },
+        ],
+        now: { stage: 'proposal', probability: '45' },
+        after: { stage: 'negotiation', probability: '60' },
+        unchanged: 5,
+      },
+    }
+    for (const [pending, previewed] of [
+      [pendingApproval, true],
+      [{ ...pendingApproval, preview: undefined }, false],
+    ] as const) {
+      const w = mountChat(
+        vi.fn().mockResolvedValue({
+          conversationID: '9',
+          output: '',
+          status: 'awaiting_approval',
+          pendingApproval: pending,
+        }),
+      )
+      await flushPromises()
+      const vm = w.vm as any
+      vm.$.setupState.agentStore.setActiveAgentID('1')
+      await vm.$.setupState.onSend('move it to negotiation')
+      await flushPromises()
+
+      const card = w.find('[data-testid="agent-approval"]')
+      const body = card.find('[data-testid="agent-approval-body"]')
+      const rows = card.findAll('[data-test-id="chat-view-change-row"]').map(r => r.text())
+      if (previewed) {
+        expect(body.text()).toBe('x.approval.update Brightline — POS refresh Opportunities')
+        expect(body.find('.font-medium').text()).toBe('Brightline — POS refresh')
+        expect(rows).toEqual(['Stageproposalnegotiation', 'Probability4560'])
+      } else {
+        expect(body.text()).toBe('x.approval.body Update record')
+        expect(rows).toEqual([])
+      }
+      expect(card.find('[data-testid="agent-approval-tool"]').exists()).toBe(true)
       w.unmount()
     }
   })

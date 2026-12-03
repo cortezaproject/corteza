@@ -77,6 +77,14 @@ projectStatus:
     suspended: Suspended
   unreadable: Your access to this project does not let you read this stage
   version: 'Version {n} · {status}'
+recordChange:
+  after: After
+  changes: 'One field changes. | {n} fields change.'
+  field: Field
+  none: Nothing changes. Every value sent is already set.
+  now: Now
+  rest: 'The other one stays as it is. | The other {n} stay as they are.'
+  showMore: 'Show one more | Show {n} more'
 recordForm:
   edit: Proposed changes to an existing record
   missing: 'Fill in the required fields first: {fields}'

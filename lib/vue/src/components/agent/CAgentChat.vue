@@ -153,7 +153,13 @@
             />
             <div class="min-w-0">
               <div class="text-sm text-color font-semibold">{{ translations.approval.title }}</div>
-              <div class="text-sm text-muted-color">
+              <div v-if="change" class="text-sm text-muted-color" data-testid="agent-approval-body">
+                <template v-for="(part, i) in changeBody" :key="i">
+                  <span v-if="part.name" class="text-color font-medium">{{ part.text }}</span>
+                  <template v-else>{{ part.text }}</template>
+                </template>
+              </div>
+              <div v-else class="text-sm text-muted-color" data-testid="agent-approval-body">
                 {{ translations.approval.body(pending.label) }}
               </div>
               <div v-if="pending.risk === 'destructive'" class="text-sm text-red-500 mt-1">
@@ -161,6 +167,7 @@
               </div>
             </div>
           </div>
+          <CRecordChangeView v-if="change" :change="change" />
           <div class="flex flex-wrap gap-2 justify-end">
             <Button
               :label="translations.approval.deny"
@@ -216,6 +223,8 @@ import type { AgentChatTranslations } from './translations'
 import { applyRunEvent, newRun, noticeMessage, toChatMessages } from './chatRun'
 import { conversationName, useConversationList } from './conversationList'
 import { finePointer } from '../../utils/chatDrafts'
+import CRecordChangeView from '../chat-views/CRecordChangeView.vue'
+import { parseRecordChange } from '../chat-views/recordChange'
 
 const props = defineProps({
   translations: {
@@ -826,6 +835,23 @@ watch(
 // with it — conversations kept in the store, a context provider from the page
 // around it — is its own.
 const { pending, deny: onDeny } = turn
+
+// What the waiting call would change, when its tool previewed it.
+const change = computed(() => parseRecordChange(pending.value?.preview))
+
+// The card's sentence for a previewed change, the record's name set apart.
+const changeBody = computed(() => {
+  const c = change.value
+  if (!c) return []
+  if (!c.title) return [{ text: props.translations.approval.update('', c.module), name: false }]
+  const mark = '\u0000'
+  const [before, after = ''] = props.translations.approval.update(mark, c.module).split(mark)
+  return [
+    { text: before, name: false },
+    { text: c.title, name: true },
+    { text: after, name: false },
+  ]
+})
 
 async function onApprove(scope: ApprovalScope) {
   turnPrompt = ''

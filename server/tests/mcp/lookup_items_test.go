@@ -46,6 +46,7 @@ var notItems = map[string]string{
 	"signupView":            "sign-up settings, not a resource",
 	"referenceItem":         "a skill reference, not a resource",
 	"skillItem":             "a skill, not a resource",
+	"recordChangeView":      "a preview of a record update, carried in _meta",
 	"recordFormView":        "a UI view of a record, carried in _meta",
 	"recordView":            "a UI view of records, carried in _meta",
 	"reportView":            "a UI view of a report, carried in _meta",

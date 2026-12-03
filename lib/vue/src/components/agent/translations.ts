@@ -16,6 +16,8 @@ export interface AgentChatTranslations {
   approval: {
     title: string
     body: (tool: string) => string
+    // The body for a record update the card previews; record may be empty.
+    update: (record: string, module: string) => string
     destructive: string
     allow: string
     allowChat: (tool: string) => string
@@ -100,6 +102,8 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
     approval: {
       title: k('approval.title'),
       body: (tool: string) => k('approval.body', { tool }),
+      update: (record: string, module: string) =>
+        record ? k('approval.update', { record, module }) : k('approval.updateUnnamed', { module }),
       destructive: k('approval.destructive'),
       allow: k('approval.allow'),
       allowChat: (tool: string) => k('approval.allowChat', { tool }),

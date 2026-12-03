@@ -183,6 +183,9 @@ type (
 		Risk string `json:"risk,omitempty"`
 		// AllChanges says approving AllChanges would cover this call.
 		AllChanges bool `json:"allChanges,omitempty"`
+		// Preview is what the call would change, from a tool that can say so
+		// without making the change.
+		Preview any `json:"preview,omitempty"`
 	}
 
 	DecisionInfo struct {
@@ -362,6 +365,12 @@ type (
 	// result is drawn with: nil for a tool that has none.
 	ViewExecutor interface {
 		ExecuteToolView(ctx context.Context, toolName string, args map[string]any) (any, *types.AiConversationToolView, error)
+	}
+
+	// Previewer is an MCPClient that can say what a write would change
+	// without making it: nil for a tool that cannot.
+	Previewer interface {
+		Preview(ctx context.Context, toolName string, args map[string]any) (any, error)
 	}
 
 	// ErrorDescriber is an MCPClient that names a failed call's kind and the

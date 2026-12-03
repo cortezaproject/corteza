@@ -720,6 +720,14 @@ func (h *recordHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 
 	rec := recordForUpdate(cur, values, named, toolkit.Bool(args, "replace"), owner)
 
+	if hmcp.IsPreview(ctx) {
+		mod, err := cmpService.DefaultModule.FindByID(ctx, nsID, modID)
+		if err != nil {
+			return nil, toolkit.Errf("module lookup for update", err)
+		}
+		return updatePreview(ctx, mod, cur, rec), nil
+	}
+
 	if rec.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
 		return nil, err
 	}

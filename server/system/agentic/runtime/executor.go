@@ -1516,6 +1516,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				Risk:  r.toolRisk(call.Name),
 
 				AllChanges: r.approves(map[string]bool{AllChanges: true}, call.Name),
+				Preview:    r.approvalPreview(ctx, call.Name, decision.SanitizedArgs),
 			}
 		}
 

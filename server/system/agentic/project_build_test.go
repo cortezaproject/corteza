@@ -576,3 +576,22 @@ func TestProjectBuildKindsWithAProjectScreenLinkThere(t *testing.T) {
 	}
 	assert.Empty(t, want)
 }
+
+// A project's record update previews as the source does, through the same
+// project checks; its record delete, which has no preview, is never called for
+// one.
+func TestProjectBuildRecordUpdatePreviewsLikeItsSource(t *testing.T) {
+	withProjects(t)
+	reg := hmcp.NewRegistry()
+	ProjectBuildHandler(reg, nil)
+
+	args := map[string]any{"projectID": "99", "module": "1", "recordID": "2", "values": `{"stage":"won"}`}
+
+	got, err := reg.Preview(context.Background(), "system_project_record_update", args)
+	assert.Nil(t, got)
+	require.ErrorContains(t, err, "project not found", "the variant ran for the preview, project checks first")
+
+	got, err = reg.Preview(context.Background(), "system_project_record_delete", map[string]any{"projectID": "99", "module": "1", "recordID": "2"})
+	require.NoError(t, err)
+	assert.Nil(t, got)
+}
