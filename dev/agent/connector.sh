@@ -16,8 +16,10 @@
 #                                  server/system/service/testdata/connectors/
 #   connector.sh run CONFIG_ID OP [NAME=VALUE…]
 #                                  run operation OP of configured connection
-#                                  CONFIG_ID through a temporary manual TAQ and
-#                                  print the traced execution
+#                                  CONFIG_ID through a temporary manual TAQ (in
+#                                  the connection's project, if it has one) and
+#                                  print the traced execution; an Array input's
+#                                  VALUE is JSON
 #
 # The app store embeds its catalog, so a catalog edit shows only after
 # `appstore up` (which rebuilds) and `resync`. `point` refuses the primary:
@@ -155,18 +157,38 @@ print()
 
 cmd_run() {
   [[ $# -ge 2 ]] || die "run CONFIG_ID OP [NAME=VALUE…]"
-  local config="$1" op="$2" conn body taq
+  local config="$1" op="$2" cc conn project inputs body taq
   shift 2
-  conn="$("$AGENT_DIR/api.sh" --json GET "/system/configured-connections/$config" | json_get response.connectionID)" ||
-    die "no configured connection $config"
+  cc="$("$AGENT_DIR/api.sh" --json GET "/system/configured-connections/$config")" || die "no configured connection $config"
+  conn="$(json_get response.connectionID <<<"$cc")" || die "no configured connection $config"
+  # A project's connection runs only in a TAQ of that project.
+  project="$(json_get response.projectID <<<"$cc" 2>/dev/null || true)"
+  # Each argument takes the type of the operation's input; Array and Vars
+  # values are JSON, and an aggregate one (a Sheets grid) goes as one
+  # argument per cell, r<row>c<col>, the way the TAQ editor sends it.
+  inputs="$("$AGENT_DIR/api.sh" --json GET "/system/connections/$conn" | python3 -c '
+import json, sys
+op = sys.argv[1]
+ops = json.load(sys.stdin)["response"].get("operations") or []
+print(json.dumps({i["name"]: [i.get("type", "String"), bool(i.get("aggregate"))] for o in ops if o.get("handle") == op for i in o.get("input") or []}))
+' "$op")" || die "connection $conn not readable"
 
   body="$(python3 -c '
 import json, sys
-conn, config, op, *pairs = sys.argv[1:]
+conn, config, project, inputs, op, *pairs = sys.argv[1:]
+inputs = json.loads(inputs)
 args = [{"target": "configurationID", "value": config, "type": "ID"}]
 for p in pairs:
     name, _, value = p.partition("=")
-    args.append({"target": name, "value": value, "type": "String"})
+    typ, aggregate = inputs.get(name, ["String", False])
+    if typ in ("Array", "Vars"):
+        value = json.loads(value)
+    if aggregate:
+        for r, row in enumerate(value):
+            for c, cell in enumerate(row):
+                args.append({"argumentName": name, "target": "r%dc%d" % (r, c), "value": cell, "type": "String"})
+        continue
+    args.append({"target": name, "value": value, "type": typ})
 print(json.dumps({
     "meta": {"short": "connector.sh run " + op},
     "enabled": True,
@@ -175,8 +197,9 @@ print(json.dumps({
     "steps": [{"stepID": "2", "handle": "op", "kind": "function",
                "ref": "conn_%s_%s" % (conn, op), "arguments": args}],
     "paths": [{"parentID": "1", "childID": "2"}],
+    **({"projectID": project} if project not in ("", "0") else {}),
 }))
-' "$conn" "$config" "$op" "$@")"
+' "$conn" "$config" "${project:-0}" "$inputs" "$op" "$@")"
 
   # A TAQ the runtime refuses (an unknown input name) is stored all the same,
   # and api.sh exits non-zero on it: delete it before reporting why.
