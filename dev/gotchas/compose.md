@@ -123,3 +123,7 @@ A module's `config:` in an envoy YAML fixture is decoded by yaml.v3 straight int
 `ImportCheck` and `ImportRun` call `checkImportRights` (`compose/service/namespace_import_rights.go`) on the baked nodes, before anything is encoded: a system or automation resource needs update on the stored one it replaces (an application's `source` also `source.manage`), or its component's `<kind>.create`; a rule needs compose `grant` and a path whose every segment is a compose node of the same file. Clone and drafts reach `envoyRun` without it. Before encode a rule's `Resource` still holds handles, and its `Path.N` references point at the nodes they name, so that is where the path is judged. In a YAML fixture, rules on named resources go in the flat top-level form, `allow: { role: { "corteza::compose:namespace/slug": [read] } }`; the nested form under a resource takes `role: op`, one op per role, and a list there decodes to a rule with an empty operation.
 
 **How to apply:** a test that imports rules creates its role with a unique handle; two tests sharing a handle resolve each other's role.
+
+### A read-only role sees records without their values
+
+A role holding `read` and `records.search` on a module but no `record.value.read` on its fields (`corteza::compose:module-field/<ns>/*/*`) gets the records with no values: a lookup comes back with the right count and empty `refs`, as if nothing were referenced. Grant the field read too when checking what a reader sees (a role's link or status rules in a chat view).
