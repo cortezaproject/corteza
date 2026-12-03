@@ -90,22 +90,32 @@ type chartSample struct {
 	Report int              `json:"report"`
 	Rows   []map[string]any `json:"rows,omitempty"`
 	Total  *int             `json:"total,omitempty"`
-	Note   string           `json:"note,omitempty"`
+	// Units are the prefix and suffix of the fields the report's metrics
+	// aggregate, by field name.
+	Units map[string]any `json:"units,omitempty"`
+	Note  string         `json:"note,omitempty"`
 }
 
 // chartSamples runs each report of a custom chart as the caller and returns
 // its first rows, labelled the way the chart draws them. A report that cannot
 // run carries a note instead.
 func chartSamples(ctx context.Context, c *cmpTypes.Chart) []chartSample {
+	return chartReportsRows(ctx, c, chartSampleRows)
+}
+
+// chartReportsRows runs each report of c as the caller and returns up to
+// limit of its rows, labelled the way the chart draws them; a report that
+// cannot run carries a note instead.
+func chartReportsRows(ctx context.Context, c *cmpTypes.Chart, limit int) []chartSample {
 	out := make([]chartSample, len(c.Config.Reports))
 	for i, r := range c.Config.Reports {
-		out[i] = chartReportSample(ctx, c.NamespaceID, r)
+		out[i] = chartReportRows(ctx, c.NamespaceID, r, limit)
 		out[i].Report = i
 	}
 	return out
 }
 
-func chartReportSample(ctx context.Context, nsID uint64, r *cmpTypes.ChartConfigReport) chartSample {
+func chartReportRows(ctx context.Context, nsID uint64, r *cmpTypes.ChartConfigReport, limit int) chartSample {
 	if r == nil || r.ModuleID == 0 {
 		return chartSample{Note: "the report names no module"}
 	}
@@ -117,13 +127,13 @@ func chartReportSample(ctx context.Context, nsID uint64, r *cmpTypes.ChartConfig
 
 	raw, err := cmpService.DefaultRecord.Report(ctx, nsID, r.ModuleID, metrics, dimensions, r.Filter, filter.StateExcluded)
 	if err != nil {
-		return chartSample{Note: "no sample: " + err.Error()}
+		return chartSample{Note: "the report could not run: " + err.Error()}
 	}
 
 	rows := reportRows(raw)
 	total := len(rows)
-	if len(rows) > chartSampleRows {
-		rows = rows[:chartSampleRows]
+	if len(rows) > limit {
+		rows = rows[:limit]
 	}
 	if rows == nil {
 		rows = []map[string]any{}
@@ -132,7 +142,13 @@ func chartReportSample(ctx context.Context, nsID uint64, r *cmpTypes.ChartConfig
 	mod, _ := cmpService.DefaultModule.FindByID(ctx, nsID, r.ModuleID)
 	labelChartRows(ctx, mod, r, rows)
 
-	return chartSample{Rows: rows, Total: &total}
+	out := chartSample{Rows: rows, Total: &total}
+	if mod != nil {
+		if units := metricUnits(mod, metrics); len(units) > 0 {
+			out.Units = units
+		}
+	}
+	return out
 }
 
 // labelChartRows puts in each dimension column what the chart shows there

@@ -26,6 +26,7 @@ var notItems = map[string]string{
 	"linkView":              "a resolved link, not a resource",
 	"projectStatusView":     "the view data of a status result, not a resource",
 	"runView":               "the view data of a run trace, not a resource",
+	"chartView":             "the view data of a looked-up chart, not a resource",
 	"permissionRuleItem":    "a permission rule, not a resource",
 	"permissionTypeItem":    "a permission schema entry, not a resource",
 	"approvalItem":          "a gate approval, not a resource",

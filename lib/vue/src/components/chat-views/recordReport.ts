@@ -14,8 +14,13 @@ export type ReportView = {
   // The date bucket wrapping the dimension: DATE, WEEK, MONTH, QUARTER, YEAR.
   bucket?: string
   metrics: Metric[]
-  // "metrics" draws headline figures rather than a chart.
+  // "metrics" draws headline figures rather than a chart; "table" opens on
+  // the table.
   display?: string
+  // A saved chart's report: the chart it draws, and which of the result's
+  // figures it is.
+  chart?: { name: string; url?: string }
+  report?: number
 }
 
 export type Unit = { prefix?: string; suffix?: string; label?: string }
@@ -59,6 +64,21 @@ export function parseReport(result: ToolResult): Report {
     refs: (data.refs as Record<string, string>) ?? {},
     units: (data.units as Record<string, Unit>) ?? {},
     view: result._meta?.[viewDataKey] as ReportView | undefined,
+  }
+}
+
+// A looked-up chart's report as a report: the rows of the figures its view
+// names, read as the chart shows them.
+export function parseChart(result: ToolResult): Report {
+  const data = (result.structuredContent ?? {}) as Record<string, unknown>
+  const view = result._meta?.[viewDataKey] as ReportView | undefined
+  const figures = Array.isArray(data.figures) ? (data.figures as Record<string, unknown>[]) : []
+  const f = figures[view?.report ?? 0] ?? {}
+  return {
+    rows: Array.isArray(f.rows) ? (f.rows as Record<string, unknown>[]) : [],
+    refs: {},
+    units: (f.units as Record<string, Unit>) ?? {},
+    view,
   }
 }
 

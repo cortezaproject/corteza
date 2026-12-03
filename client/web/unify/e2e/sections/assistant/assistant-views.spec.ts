@@ -360,6 +360,69 @@ const mapCheck = (agentID: string) => ({
   ],
 })
 
+// A turn that looked up a saved chart: its figures as the tool returned them,
+// and the report the chat draws them as.
+const CHART = 'ui://human/compose/chart'
+const chartCheck = (agentID: string) => ({
+  aiConversationID: CONV,
+  agentID,
+  title: 'Pipeline chart',
+  createdAt: '2026-12-03T10:00:00Z',
+  updatedAt: '2026-12-03T10:00:05Z',
+  messages: [
+    {
+      role: 'user',
+      content: 'Show me the Pipeline by stage chart',
+      createdAt: '2026-12-03T10:00:00Z',
+    },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: [{ callID: 'g', name: 'compose_chart_lookup', data: '{}' }],
+    },
+    {
+      role: 'tool',
+      toolResults: [
+        {
+          callID: 'g',
+          data: JSON.stringify({
+            chartID: '9',
+            name: 'Pipeline by stage',
+            figures: [
+              {
+                report: 0,
+                rows: [
+                  { dimension_0: 'Negotiation', count: 2, sum_amount: 185000 },
+                  { dimension_0: 'Won', count: 1, sum_amount: 92000 },
+                ],
+                total: 2,
+              },
+            ],
+          }),
+          view: {
+            resource: CHART,
+            data: {
+              module: { name: 'Opportunities' },
+              dimension: fields[1],
+              metrics: [{ key: 'sum_amount', field: 'amount', aggregate: 'SUM', label: 'Amount' }],
+              chart: {
+                name: 'Pipeline by stage',
+                url: '/compose/namespace/crm/admin/charts/9/edit',
+              },
+              report: 0,
+            },
+          },
+        },
+      ],
+    },
+    {
+      role: 'assistant',
+      content: 'Negotiation holds the most.',
+      createdAt: '2026-12-03T10:00:05Z',
+    },
+  ],
+})
+
 // The person's conversations: this one only, for whichever agent is asked
 // about; and the link in it named for the reader.
 const serveConversation = async (page: Page, conv = conversation) => {
@@ -489,6 +552,28 @@ test("a project check draws the project's stages, gaps and gates", async ({ page
   await expect(reply(page).locator('[data-test-id="chat-view-project"]')).toBeVisible({
     timeout: 20000,
   })
+})
+
+test('a looked-up saved chart is drawn titled by its name, with a table and its editor', async ({
+  page,
+}) => {
+  await serveConversation(page, chartCheck)
+  await page.goto('/assistant')
+
+  const view = reply(page).locator('[data-test-id="chat-view-report"]')
+  await expect(view).toBeVisible({ timeout: 20000 })
+  await expect(view).toContainText('Pipeline by stage')
+  await expect(view).toContainText('Chart')
+  await expect(view).not.toContainText('Opportunities')
+  await expect(view.locator('[data-test-id="chat-view-chart"] canvas')).toBeVisible()
+  await expect(view.locator('[data-test-id="chat-view-open-chart"]')).toHaveAttribute(
+    'href',
+    '/compose/namespace/crm/admin/charts/9/edit',
+  )
+
+  await view.locator('[data-test-id="chat-view-mode-table"]').click()
+  await expect(view.locator('tbody tr').first()).toContainText('Negotiation')
+  await expect(view.locator('tbody tr').first()).toContainText('185,000')
 })
 
 test('records holding a location open on a map that switches to a table', async ({ page }) => {

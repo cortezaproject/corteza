@@ -1,11 +1,16 @@
 <template>
   <CChatViewPanel
-    :title="report.view?.module.name || ''"
+    :title="report.view?.chart?.name || report.view?.module.name || ''"
     :style="figures ? tilesWidth(tiles.length) : undefined"
     data-test-id="chat-view-report"
   >
     <template #kind>
-      <CTypeChip resource="compose:module" :label="t('mcpApp.view.module')" />
+      <CTypeChip
+        v-if="report.view?.chart"
+        resource="compose:chart"
+        :label="t('mcpApp.view.chart')"
+      />
+      <CTypeChip v-else resource="compose:module" :label="t('mcpApp.view.module')" />
     </template>
     <template v-if="!figures" #aside>
       <CSegmented v-model="mode" :options="modes" size="medium" test-id="chat-view-mode" />
@@ -40,6 +45,17 @@
         {{ t('mcpApp.view.fromRecords') }}
         <template v-if="report.view?.dimension">· {{ dimensionName }}</template>
       </span>
+      <a
+        v-if="chartUrl"
+        :href="chartUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="ms-auto text-primary font-medium no-underline hover:underline"
+        data-test-id="chat-view-open-chart"
+        @click.prevent="emit('open', chartUrl)"
+      >
+        {{ t('mcpApp.view.openChart') }} ↗
+      </a>
     </template>
   </CChatViewPanel>
 </template>
@@ -83,11 +99,13 @@ defineOptions({ name: 'CRecordReportView' })
 const CChart = defineAsyncComponent(() => import('../chart/CChart.vue'))
 
 const props = defineProps<{ report: Report }>()
+const emit = defineEmits<{ open: [url: string] }>()
 
 const { t, te, locale } = useI18n()
 const isDark = useIsDark()
 
-const mode = ref<'chart' | 'table'>('chart')
+const mode = ref<'chart' | 'table'>(props.report.view?.display === 'table' ? 'table' : 'chart')
+const chartUrl = computed(() => props.report.view?.chart?.url || '')
 const modes = computed(() => [
   { label: t('mcpApp.recordReport.chart'), value: 'chart' },
   { label: t('mcpApp.recordReport.table'), value: 'table' },

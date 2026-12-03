@@ -5,6 +5,7 @@ import { LIST_HEADER_CELL_SMALL } from '../resource-list/listHeader'
 
 export const VIEW_RECORD_LOOKUP = 'ui://human/compose/record-lookup'
 export const VIEW_RECORD_REPORT = 'ui://human/compose/record-report'
+export const VIEW_CHART = 'ui://human/compose/chart'
 export const VIEW_SHOW = 'ui://human/system/view'
 export const VIEW_PROJECT_STATUS = 'ui://human/system/project-status'
 export const VIEW_RUN = 'ui://human/automation/run'
@@ -12,6 +13,7 @@ export const VIEW_RUN = 'ui://human/automation/run'
 export const CHAT_VIEWS = new Set([
   VIEW_RECORD_LOOKUP,
   VIEW_RECORD_REPORT,
+  VIEW_CHART,
   VIEW_SHOW,
   VIEW_PROJECT_STATUS,
   VIEW_RUN,

@@ -66,7 +66,8 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
 - `components/chat-views/` — a tool result drawn in an agent's reply, the
   same components the MCP Apps pages (`client/web/mcp-apps`) mount. A result
   is drawn only when its tool links a UI resource listed in `chatViews.ts`
-  (`CHAT_VIEWS`): record lookup, record report, the assistant's own figures
+  (`CHAT_VIEWS`): record lookup, record report, a saved chart looked up
+  (`compose_chart_lookup`), the assistant's own figures
   (`system_view_show`), project status and a TAQ or workflow run.
   `toolResult.ts` reads the result as the model read it: note lines in
   brackets before it and anything after its leading JSON object (a skill)
@@ -117,6 +118,10 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
     there are many, never a skipped label, a count's axis in whole numbers.
     A metric is titled in words ("Total Amount (EUR)" from the server's
     `aggregate` and `label`), groups by their option's or record's name.
+    A saved chart (`parseChart`) is drawn by the same view from the figures
+    its view data names: titled by the chart's name with a square Chart
+    chip, Open chart in the footer only when the server sent its editor
+    link, and a custom chart opening on its table.
   - Assistant's figures (`CViewShowView`, `viewShow.ts`): a table, chart or
     metrics from figures the assistant supplied, always typed "Assistant's
     figures" with a footer saying so, so they are never taken for figures

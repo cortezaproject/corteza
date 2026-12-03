@@ -188,3 +188,100 @@ func TestRecordReportToolBuckets(t *testing.T) {
 		})
 	}
 }
+
+// A chart looked up by ID returns each report's rows as the chart shows them,
+// and its first report drawn in the chat, titled by the chart. Its editor
+// link is for a caller who can manage the namespace only, and reaches the
+// model only through the view.
+func TestChartLookupDrawsItsFigures(t *testing.T) {
+	h := newHelper(t)
+	h.clearRecords()
+
+	ns := h.makeNamespace("chart lookup namespace")
+	deal := h.makeModule(ns, "deal",
+		&types.ModuleField{Name: "region", Label: "Region", Kind: "Select", Options: types.ModuleFieldOptions{
+			"options": []any{
+				map[string]any{"value": "emea", "text": "EMEA"},
+				map[string]any{"value": "americas", "text": "Americas"},
+			},
+		}},
+		&types.ModuleField{Name: "amount", Label: "Amount", Kind: "Number", Options: types.ModuleFieldOptions{"prefix": "€"}},
+	)
+	h.allowReports()
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "chart.create")
+	helpers.AllowMe(h, types.ChartRbacResource(0, 0), "read", "update")
+
+	val := func(name, v string) *types.RecordValue { return &types.RecordValue{Name: name, Value: v} }
+	h.makeRecord(deal, val("region", "emea"), val("amount", "10"))
+	h.makeRecord(deal, val("region", "emea"), val("amount", "5"))
+	h.makeRecord(deal, val("region", "americas"), val("amount", "7"))
+
+	tools := toolCapture{}
+	agentic.ChartHandler(tools)
+
+	call := func(name string, args map[string]any) *mcp.CallToolResult {
+		args["namespace"] = strconv.FormatUint(ns.ID, 10)
+		req := mcp.CallToolRequest{}
+		req.Params.Name = name
+		req.Params.Arguments = args
+		res, err := tools[name](h.secCtx(), req)
+		require.NoError(t, err)
+		return res
+	}
+
+	created := call("compose_chart_create", map[string]any{
+		"name": "Amount by region",
+		"config": map[string]any{"reports": []any{map[string]any{
+			"moduleID":   strconv.FormatUint(deal.ID, 10),
+			"dimensions": []any{map[string]any{"field": "region"}},
+			"metrics":    []any{map[string]any{"field": "amount", "aggregate": "SUM", "type": "bar"}},
+		}}},
+	})
+	var made struct {
+		ChartID string `json:"chartID"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(created.Content[0].(mcp.TextContent).Text), &made))
+
+	lookup := func() (map[string]any, map[string]any) {
+		res := call("compose_chart_lookup", map[string]any{"chart": made.ChartID})
+		var out map[string]any
+		require.NoError(t, json.Unmarshal([]byte(res.Content[0].(mcp.TextContent).Text), &out))
+		require.NotNil(t, res.Meta, "a looked-up chart with rows carries a view")
+		raw, err := json.Marshal(res.Meta.AdditionalFields["human.dev/view"])
+		require.NoError(t, err)
+		var view map[string]any
+		require.NoError(t, json.Unmarshal(raw, &view))
+		require.Contains(t, res.Meta.AdditionalFields["human.dev/shown"], `the saved chart "Amount by region"`)
+		return out, view
+	}
+
+	t.Run("figures and view, no editor link without manage", func(t *testing.T) {
+		out, view := lookup()
+
+		figures := out["figures"].([]any)
+		require.Len(t, figures, 1)
+		first := figures[0].(map[string]any)
+		require.ElementsMatch(t, []any{
+			map[string]any{"dimension_0": "EMEA", "count": float64(2), "sum_amount": float64(15)},
+			map[string]any{"dimension_0": "Americas", "count": float64(1), "sum_amount": float64(7)},
+		}, first["rows"])
+		require.Equal(t, float64(2), first["total"])
+		require.Equal(t, "€", first["units"].(map[string]any)["amount"].(map[string]any)["prefix"])
+
+		require.NotContains(t, out, "url")
+		require.Equal(t, map[string]any{"name": "Amount by region"}, view["chart"])
+		require.Equal(t, "deal", view["module"].(map[string]any)["name"])
+		require.Equal(t, "region", view["dimension"].(map[string]any)["name"])
+		require.Equal(t, "sum_amount", view["metrics"].([]any)[0].(map[string]any)["key"])
+		require.Equal(t, float64(0), view["report"])
+		require.NotContains(t, view, "display")
+	})
+
+	t.Run("the editor link goes to the view for a caller who can manage", func(t *testing.T) {
+		helpers.AllowMe(h, types.NamespaceRbacResource(0), "manage")
+		out, view := lookup()
+		url := view["chart"].(map[string]any)["url"].(string)
+		require.Contains(t, url, "/admin/charts/"+made.ChartID+"/edit")
+		require.Equal(t, url, out["url"], "the handler returns it; the run keeps it from the model")
+	})
+}

@@ -155,6 +155,7 @@ view:
   bucket:
     WEEK: Week {n}
     QUARTER: Q{n}
+  chart: Chart
   fieldsShown: 'Showing {shown} of {total} fields'
   fromModule: From {module}
   fromRecords: From your records
@@ -164,6 +165,7 @@ view:
   no: 'No'
   noChange: No change
   openAll: Open all {count}
+  openChart: Open chart
   openModule: Open {module}
   openRecord: Open record
   project: Project

@@ -4,7 +4,7 @@ import CChatMessages from '../agent/CChatMessages.vue'
 import CChatViews from './CChatViews.vue'
 import CRecordLookupView from './CRecordLookupView.vue'
 import { parseResult, viewDataKey } from './recordLookup'
-import { VIEW_RECORD_LOOKUP, VIEW_RECORD_REPORT, VIEW_SHOW } from './chatViews'
+import { VIEW_CHART, VIEW_RECORD_LOOKUP, VIEW_RECORD_REPORT, VIEW_SHOW } from './chatViews'
 
 const metricsView = (label: string) => ({
   resource: VIEW_SHOW,
@@ -455,6 +455,72 @@ describe('CChatViews', () => {
     expect(w.find('[data-test-id="chat-view-mode-map"]').exists()).toBe(false)
     expect(w.find('[data-test-id="chat-view-count"]').exists()).toBe(true)
     expect(w.find('tbody').text()).toContain('45.7, 13.87')
+  })
+
+  // TL;DR: a saved chart looked up is drawn as a report, titled by the chart,
+  // from the figures its view names, and opens in its editor when linked.
+  const chartView = (data: object, figures: object[]) => ({
+    resource: VIEW_CHART,
+    data: {
+      module: { name: 'Opportunities' },
+      dimension: fields[1],
+      metrics: [{ key: 'sum_amount', field: 'amount', aggregate: 'SUM', label: 'Amount' }],
+      chart: { name: 'Pipeline by stage' },
+      ...data,
+    },
+    result: JSON.stringify({ chartID: '9', name: 'Pipeline by stage', figures }),
+  })
+  const figures = [
+    { report: 0, note: 'the filter reads ${…} from the page or record the chart is placed on' },
+    {
+      report: 1,
+      rows: [
+        { dimension_0: 'Negotiation', count: 2, sum_amount: 185000 },
+        { dimension_0: 'Won', count: 1, sum_amount: 92000 },
+      ],
+      total: 2,
+      units: { amount: { prefix: '€' } },
+    },
+  ]
+
+  it('draws a saved chart titled by its name, from the figures its view names', async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+    const w = mount(CChatViews, {
+      props: {
+        views: [
+          chartView({ report: 1, chart: { name: 'Pipeline by stage', url: '/edit/9' } }, figures),
+        ],
+      },
+      global: { stubs: { CChart: true } },
+    })
+    const view = w.find('[data-test-id="chat-view-report"]')
+    expect(view.text()).toContain('Pipeline by stage')
+    expect(view.text()).toContain('mcpApp.view.chart')
+    expect(view.text()).not.toContain('Opportunities')
+    expect(w.find('[data-test-id="chat-view-chart"]').exists()).toBe(true)
+
+    await w.find('[data-test-id="chat-view-mode-table"]').trigger('click')
+    const cells = w.findAll('[data-test-id="chat-view-report"] tbody tr')[0].findAll('td')
+    expect(cells.map(c => c.text())).toEqual(['Negotiation', '€185,000'])
+
+    await w.find('[data-test-id="chat-view-open-chart"]').trigger('click')
+    expect(opened).toHaveBeenCalledWith('/edit/9', '_blank', 'noopener,noreferrer')
+    opened.mockRestore()
+  })
+
+  it("opens a custom chart on its table, and links no editor it wasn't given", () => {
+    const w = mount(CChatViews, {
+      props: { views: [chartView({ report: 1, display: 'table' }, figures)] },
+      global: { stubs: { CChart: true } },
+    })
+    expect(w.find('[data-test-id="chat-view-report"] tbody').text()).toContain('Negotiation')
+    expect(w.find('[data-test-id="chat-view-chart"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="chat-view-open-chart"]').exists()).toBe(false)
+  })
+
+  it('draws nothing for a chart whose figures hold no rows', () => {
+    const w = mount(CChatViews, { props: { views: [chartView({ report: 0 }, figures)] } })
+    expect(w.find('[data-test-id="chat-view"]').exists()).toBe(false)
   })
 
   it('draws nothing for a lookup that found nothing', () => {

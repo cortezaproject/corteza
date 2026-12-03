@@ -55,7 +55,7 @@ func (h *chartHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 		if err != nil {
 			return nil, err
 		}
-		return chartResult(ctx, c)
+		return chartLookupResult(ctx, c)
 	}
 
 	f := cmpTypes.ChartFilter{NamespaceID: nsID}
