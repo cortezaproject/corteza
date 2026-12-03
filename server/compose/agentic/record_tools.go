@@ -128,7 +128,12 @@ func (h *recordHandler) register() {
 			mcp.WithString("display", mcp.Enum("chart", "metrics"), mcp.Description(
 				"How the person is shown the result: chart (default), or metrics — each metric as a headline "+
 					"figure. For metrics grouped by one date bucket (\"MONTH(closed_at)\"), each figure is the latest "+
-					"bucket's, with its change against the one before and a sparkline of the rest.")),
+					"bucket's, with its change against the one before and a sparkline of the rest. "+
+					"When the question is about a period or how a figure is moving (this month's sales, new leads "+
+					"lately, how revenue is doing), ask for metrics grouped by that bucket of the date field the "+
+					"question is about, covering several buckets (the last six months, say) rather than filtering to "+
+					"the latest alone, so each figure shows its trend. A figure over every record (all open deals, "+
+					"the pipeline's total) leaves 'dimensions' out: a latest bucket's value is not the total.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			recordKeywords,
 			hmcp.WithRisk(hmcp.RiskRead),
