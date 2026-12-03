@@ -581,6 +581,18 @@
             "displayMarker": {
               "type": "boolean"
             },
+            "markerShape": {
+              "type": "string"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "dashed": {
+              "type": "boolean"
+            },
+            "sortField": {
+              "type": "string"
+            },
             "options": {
               "$ref": "#/$defs/GeometryFeedOptions"
             }
@@ -592,6 +604,10 @@
             "titleField",
             "geometryField",
             "displayMarker",
+            "markerShape",
+            "shape",
+            "dashed",
+            "sortField",
             "options"
           ]
         },
@@ -605,6 +621,9 @@
             },
             "prefilter": {
               "type": "string"
+            },
+            "fillColor": {
+              "type": "string"
             }
           },
           "additionalProperties": false,
@@ -612,7 +631,8 @@
           "required": [
             "moduleID",
             "color",
-            "prefilter"
+            "prefilter",
+            "fillColor"
           ]
         }
       },

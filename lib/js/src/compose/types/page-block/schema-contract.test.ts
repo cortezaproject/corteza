@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 
 import { PageBlockMaker, PageBlockRegistry } from './index'
 import Feed from './calendar/feed'
+import GeometryFeed from './geometry/feed'
 import { PageBlockMetric } from './metric'
 
 /**
@@ -101,6 +102,16 @@ describe('server page-block schemas match webapp page-block contracts', () => {
     for (const key of keysOf((item as { options: object }).options)) {
       expect(feOptKeys, `Calendar feeds[].options.${key}`).to.include(key)
     }
+  })
+
+  it('Geometry: feed keys match the Feed class both ways', () => {
+    const feed = new GeometryFeed()
+    const [item] = schemas.Geometry.feeds as Record<string, unknown>[]
+    const opts = (item as { options: object }).options
+    expect(keysOf(item).sort(), 'Geometry feeds[]').to.deep.equal(keysOf(feed).sort())
+    expect(keysOf(opts).sort(), 'Geometry feeds[].options').to.deep.equal(
+      keysOf(feed.options).sort(),
+    )
   })
 
   it('Progress: advertised nested option keys exist in the progress defaults', () => {

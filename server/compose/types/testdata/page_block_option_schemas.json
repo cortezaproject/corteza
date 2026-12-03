@@ -148,10 +148,15 @@
         "titleField": "",
         "geometryField": "",
         "displayMarker": false,
+        "markerShape": "",
+        "shape": "",
+        "dashed": false,
+        "sortField": "",
         "options": {
           "moduleID": "",
           "color": "",
-          "prefilter": ""
+          "prefilter": "",
+          "fillColor": ""
         }
       }
     ],
