@@ -43,8 +43,6 @@ export default class Feed {
   public titleField = ''
   public geometryField = ''
   public displayMarker = true
-  // Kept in step with `shape` for readers of blocks saved before it existed.
-  public displayPolygon = false
   public markerShape: MarkerShape = 'pin'
   public shape: FeedShape = 'none'
   public dashed = false
@@ -61,7 +59,7 @@ export default class Feed {
 
     if (IsOf<Feed>(i, 'resource')) {
       Apply(this, i, String, 'resource', 'titleField', 'geometryField', 'sortField')
-      Apply(this, i, Boolean, 'displayMarker', 'displayPolygon', 'dashed')
+      Apply(this, i, Boolean, 'displayMarker', 'dashed')
 
       if (markerShapes.includes(i.markerShape as MarkerShape)) {
         this.markerShape = i.markerShape as MarkerShape
@@ -69,10 +67,7 @@ export default class Feed {
 
       if (feedShapes.includes(i.shape as FeedShape)) {
         this.shape = i.shape as FeedShape
-      } else if (i.displayPolygon !== undefined) {
-        this.shape = i.displayPolygon ? 'polygon' : 'none'
       }
-      this.displayPolygon = this.shape === 'polygon'
 
       if (i.options) {
         this.options = { ...this.options, ...i.options }

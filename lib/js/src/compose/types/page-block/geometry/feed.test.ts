@@ -5,19 +5,15 @@ describe('compose/types/page-block/geometry/feed', () => {
   const base = { resource: 'compose:record' }
 
   describe('shape', () => {
-    it('reads a block saved before shape existed from displayPolygon', () => {
-      expect(new Feed({ ...base, displayPolygon: true }).shape).to.equal('polygon')
-      expect(new Feed({ ...base, displayPolygon: false }).shape).to.equal('none')
+    it('defaults to none and keeps a known shape', () => {
       expect(new Feed({ ...base }).shape).to.equal('none')
+      expect(new Feed({ ...base, shape: 'polygon' }).shape).to.equal('polygon')
     })
 
-    it('prefers shape over displayPolygon and keeps the two in step', () => {
-      const line = new Feed({ ...base, shape: 'line', displayPolygon: true })
-      expect(line.shape).to.equal('line')
-      expect(line.displayPolygon).to.equal(false)
-
-      const polygon = new Feed({ ...base, shape: 'polygon' })
-      expect(polygon.displayPolygon).to.equal(true)
+    it('has no displayPolygon switch', () => {
+      const f = new Feed({ ...base, displayPolygon: true } as any)
+      expect(f.shape).to.equal('none')
+      expect(f).to.not.have.property('displayPolygon')
     })
 
     it('ignores an unknown shape', () => {

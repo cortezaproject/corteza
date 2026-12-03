@@ -148,7 +148,6 @@
         "titleField": "",
         "geometryField": "",
         "displayMarker": false,
-        "displayPolygon": false,
         "options": {
           "moduleID": "",
           "color": "",

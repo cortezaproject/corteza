@@ -214,7 +214,7 @@
                     option-value="value"
                     :input-id="`connect-${i}`"
                     class="w-full"
-                    @update:model-value="onFeedShape(i, $event)"
+                    @update:model-value="updateFeed(i, 'shape', $event)"
                   />
                 </CFormGroup>
                 <CCheckbox
@@ -311,10 +311,8 @@ const connectOptions = ['none', 'line', 'polygon'].map(value => ({
   label: t(`block.geometry.recordFeed.connectOptions.${value}`),
 }))
 
-// A feed saved before `shape` existed says the same through `displayPolygon`.
 function feedShape(feed) {
-  if (['none', 'line', 'polygon'].includes(feed.shape)) return feed.shape
-  return feed.displayPolygon ? 'polygon' : 'none'
+  return ['none', 'line', 'polygon'].includes(feed.shape) ? feed.shape : 'none'
 }
 
 function fillOpacity(feed) {
@@ -481,7 +479,6 @@ function addFeed() {
       titleField: '',
       geometryField: '',
       displayMarker: true,
-      displayPolygon: false,
       markerShape: 'pin',
       shape: 'none',
       dashed: false,
@@ -501,14 +498,6 @@ function addFeed() {
 function updateFeed(i, key, value) {
   const next = [...feeds.value]
   next[i] = { ...next[i], [key]: value }
-  writeFeeds(next)
-}
-
-// The shape and the older polygon switch are written together, so a block read
-// by either stays consistent.
-function onFeedShape(i, shape) {
-  const next = [...feeds.value]
-  next[i] = { ...next[i], shape, displayPolygon: shape === 'polygon' }
   writeFeeds(next)
 }
 

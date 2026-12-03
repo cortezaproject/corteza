@@ -488,7 +488,7 @@ drive('Geometry on Overview: Site placed by Where', async page => {
         titleField: 'Name',
         geometryField: 'Where',
         displayMarker: true,
-        displayPolygon: false,
+        shape: 'none',
         options: { moduleID: state().site, color: '#09344E', prefilter: '' },
       }) && block.options.hideGeoSearch === false,
     JSON.stringify(block?.options),

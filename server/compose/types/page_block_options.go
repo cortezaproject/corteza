@@ -335,12 +335,11 @@ type (
 	}
 
 	GeometryFeed struct {
-		Resource       string              `json:"resource"` // "compose:record"
-		TitleField     string              `json:"titleField"`
-		GeometryField  string              `json:"geometryField"`
-		DisplayMarker  bool                `json:"displayMarker"`
-		DisplayPolygon bool                `json:"displayPolygon"`
-		Options        GeometryFeedOptions `json:"options"`
+		Resource      string              `json:"resource"` // "compose:record"
+		TitleField    string              `json:"titleField"`
+		GeometryField string              `json:"geometryField"`
+		DisplayMarker bool                `json:"displayMarker"`
+		Options       GeometryFeedOptions `json:"options"`
 	}
 
 	GeometryFeedOptions struct {

@@ -140,33 +140,23 @@ describe('GeometryConfigurator shapes and lines', () => {
   const select = (wrapper, id) =>
     wrapper.findAllComponents({ name: 'CInputSelect' }).find(c => c.props('inputId') === id)
 
-  it('opens a feed saved with the polygon switch as an outline, without changing it', () => {
+  it('opens a feed saved with the old polygon switch as not connected, without changing it', () => {
     const { blockDraft, wrapper } = mountConfigurator({
       feeds: [{ ...feed, displayPolygon: true }],
     })
     const before = JSON.stringify(blockDraft.value.options.feeds)
 
-    expect(select(wrapper, 'connect-0').props('modelValue')).toBe('polygon')
+    expect(select(wrapper, 'connect-0').props('modelValue')).toBe('none')
     expect(select(wrapper, 'marker-shape-0').props('modelValue')).toBe('pin')
     expect(JSON.stringify(blockDraft.value.options.feeds)).toBe(before)
   })
 
-  it('writes the shape and the polygon switch together', () => {
-    const { blockDraft, wrapper } = mountConfigurator({
-      feeds: [{ ...feed, displayPolygon: true }],
-    })
-
-    select(wrapper, 'connect-0').vm.$emit('update:modelValue', 'line')
-    expect(blockDraft.value.options.feeds[0]).toMatchObject({
-      shape: 'line',
-      displayPolygon: false,
-    })
+  it('writes the shape alone', () => {
+    const { blockDraft, wrapper } = mountConfigurator({ feeds: [feed] })
 
     select(wrapper, 'connect-0').vm.$emit('update:modelValue', 'polygon')
-    expect(blockDraft.value.options.feeds[0]).toMatchObject({
-      shape: 'polygon',
-      displayPolygon: true,
-    })
+    expect(blockDraft.value.options.feeds[0].shape).toBe('polygon')
+    expect(blockDraft.value.options.feeds[0]).not.toHaveProperty('displayPolygon')
   })
 
   it('writes the marker shape', () => {

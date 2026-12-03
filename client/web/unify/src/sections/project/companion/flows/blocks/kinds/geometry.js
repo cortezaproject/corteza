@@ -76,7 +76,7 @@ export default {
         titleField: name(r),
         geometryField: place(r),
         displayMarker: !!r.a.marker,
-        displayPolygon: !!r.a.polygon,
+        shape: r.a.polygon ? 'polygon' : 'none',
         options: { moduleID: r.module.moduleID, color: FEED_COLOR, prefilter: '' },
       },
     ],

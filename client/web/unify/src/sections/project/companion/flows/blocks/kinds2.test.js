@@ -581,7 +581,7 @@ describe('Geometry', () => {
           titleField: 'Subject',
           geometryField: 'Where',
           displayMarker: true,
-          displayPolygon: false,
+          shape: 'none',
           options: { moduleID: '101', color: '#09344E', prefilter: '' },
         },
       ],
@@ -608,7 +608,7 @@ describe('Geometry', () => {
 
   it('draws areas for coverage, and refuses drawing nothing', () => {
     const area = R(geometry, overview, { intents: ['coverage'] }).options.feeds[0]
-    expect([area.displayMarker, area.displayPolygon]).toEqual([false, true])
+    expect([area.displayMarker, area.shape]).toEqual([false, 'polygon'])
     const nothing = R(geometry, overview, { marker: false, polygon: false })
     expect(nothing.problems.map(p => [p.key, p.step])).toEqual([['marker', 4]])
   })

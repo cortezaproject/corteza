@@ -276,9 +276,9 @@ describe('GeometryBlock shapes, lines and outlines', () => {
     expect(map.props('polygons')[0]).toMatchObject({ fillColor: '#16a34a', fillOpacity: 0.2 })
   })
 
-  it('still draws an outline for a block saved with the polygon switch', async () => {
+  it('draws no polygon for a block saved with the old polygon switch', async () => {
     const map = await mountMap({ displayPolygon: true })
-    expect(map.props('polygons')).toHaveLength(1)
+    expect(map.props('polygons')).toEqual([])
   })
 
   it('draws no line or outline when the points are not connected', async () => {

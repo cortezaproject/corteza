@@ -581,9 +581,6 @@
             "displayMarker": {
               "type": "boolean"
             },
-            "displayPolygon": {
-              "type": "boolean"
-            },
             "options": {
               "$ref": "#/$defs/GeometryFeedOptions"
             }
@@ -595,7 +592,6 @@
             "titleField",
             "geometryField",
             "displayMarker",
-            "displayPolygon",
             "options"
           ]
         },
