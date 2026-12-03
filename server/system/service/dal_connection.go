@@ -135,6 +135,9 @@ func (svc *dalConnection) onUpdate(ctx context.Context, s store.Storer, upd *typ
 		upd.Config.DAL = res.Config.DAL
 	} else if !svc.ac.CanManageDalConfigOnDalConnection(ctx, res) {
 		return DalConnectionErrNotAllowedToUpdate()
+	} else if res.Config.DAL != nil {
+		// a caller reads the params masked and saves them back
+		upd.Config.DAL.Params = types.UnmaskConnectionParams(upd.Config.DAL.Params, res.Config.DAL.Params)
 	}
 
 	upd.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
@@ -204,7 +207,9 @@ func (svc *dalConnection) UndeleteByID(ctx context.Context, ID uint64) (err erro
 	return svc.recordAction(ctx, cProps, DalConnectionActionDelete, err)
 }
 
-// proc processes the given connections before they are returned to the caller.
+// proc processes the given connections before they are returned to the
+// caller: the DAL config only to dal-config.manage holders, its credentials
+// masked.
 func (svc *dalConnection) proc(ctx context.Context, connections ...*types.DalConnection) {
 	for _, c := range connections {
 		svc.procPrimaryConnection(c)
@@ -225,6 +230,12 @@ func (svc *dalConnection) procDal(ctx context.Context, c *types.DalConnection) {
 	if !svc.ac.CanManageDalConfigOnDalConnection(ctx, c) {
 		c.Config.DAL = nil
 		return
+	}
+
+	if c.Config.DAL != nil {
+		masked := *c.Config.DAL
+		masked.Params = types.MaskConnectionParams(masked.Params)
+		c.Config.DAL = &masked
 	}
 
 	c.Issues = svc.services.dal.SearchConnectionIssues(c.ID)

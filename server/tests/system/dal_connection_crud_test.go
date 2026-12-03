@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -480,8 +482,11 @@ func Test_dal_connection_update_masks_dsn_password_in_action_log(t *testing.T) {
 	c := h.createDalConnection(&types.DalConnection{
 		Handle: "test_connection",
 		Config: types.DalConnectionConfig{DAL: &types.DalConnectionConfigDAL{
-			Type:   "corteza::dal:connection:dsn",
-			Params: map[string]any{"dsn": "postgres://admin:OldHunter2@127.0.0.1:1/x"},
+			Type: "corteza::dal:connection:dsn",
+			Params: map[string]any{
+				"dsn":  "postgres://admin:OldHunter2@127.0.0.1:1/x",
+				"auth": map[string]any{"method": "bearer", "params": map[string]any{"token": "OldTokHunter2"}},
+			},
 		}},
 	})
 
@@ -491,7 +496,7 @@ func Test_dal_connection_update_masks_dsn_password_in_action_log(t *testing.T) {
 		Put(fmt.Sprintf("/dal/connections/%d", c.ID)).
 		Header("Accept", "application/json").
 		Header("Content-Type", "application/json").
-		Body(`{"handle": "test_connection", "type": "corteza::system:dal-connection", "meta": {"name": "Moved"}, "config": {"dal": {"type": "corteza::dal:connection:dsn", "params": {"dsn": "postgres://admin:NewHunter2@127.0.0.1:2/x"}, "modelIdent": "compose_records_{{namespace}}_{{module}}"}}}`).
+		Body(`{"handle": "test_connection", "type": "corteza::system:dal-connection", "meta": {"name": "Moved"}, "config": {"dal": {"type": "corteza::dal:connection:dsn", "params": {"dsn": "postgres://admin:NewHunter2@127.0.0.1:2/x", "auth": {"method": "bearer", "params": {"token": "NewTokHunter2"}}}, "modelIdent": "compose_records_{{namespace}}_{{module}}"}}}`).
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
@@ -509,4 +514,109 @@ func Test_dal_connection_update_masks_dsn_password_in_action_log(t *testing.T) {
 	h.a.Contains(string(delta), "127.0.0.1:2", "the DSN change is still logged")
 	h.a.NotContains(string(delta), "Hunter2")
 	h.a.NotContains(string(aa[0].OldState), "Hunter2")
+}
+
+// maskedProbe is a data source whose DSN and auth params carry credentials.
+func (h helper) maskedProbe() *types.DalConnection {
+	return h.createDalConnection(&types.DalConnection{
+		Handle: "test_connection",
+		Config: types.DalConnectionConfig{DAL: &types.DalConnectionConfigDAL{
+			Type: "corteza::dal:connection:dsn",
+			Params: map[string]any{
+				"dsn": "postgres://admin:Hunter2@127.0.0.1:1/x?sslmode=disable",
+				"auth": map[string]any{"method": "oauth2", "params": map[string]any{
+					"username":     "svc",
+					"clientSecret": "Hunter2",
+					"accessToken":  "Hunter2",
+				}},
+			},
+		}},
+	})
+}
+
+// readBody keeps a response's body in out and fails when it carries a
+// credential.
+func readBody(out *[]byte) func(*http.Response, *http.Request) error {
+	return func(res *http.Response, _ *http.Request) error {
+		bb, err := io.ReadAll(res.Body)
+		if err != nil {
+			return err
+		}
+		*out = bb
+		if strings.Contains(string(bb), "Hunter2") {
+			return fmt.Errorf("response carries a credential: %s", bb)
+		}
+		return nil
+	}
+}
+
+func Test_dal_connection_read_masks_credentials(t *testing.T) {
+	h := newHelper(t)
+	defer h.clearDalConnections()
+
+	c := h.maskedProbe()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "dal-connections.search")
+	helpers.AllowMe(h, types.DalConnectionRbacResource(0), "read", "dal-config.manage")
+
+	var bb []byte
+	for _, path := range []string{fmt.Sprintf("/dal/connections/%d", c.ID), "/dal/connections/"} {
+		h.apiInit().
+			Get(path).
+			Header("Accept", "application/json").
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			Assert(readBody(&bb)).
+			End()
+		h.a.Contains(string(bb), "admin:xxxxx@127.0.0.1:1", path)
+		h.a.Contains(string(bb), `"username":"svc"`, path)
+	}
+}
+
+func Test_dal_connection_update_keeps_masked_credentials(t *testing.T) {
+	h := newHelper(t)
+	defer h.clearDalConnections()
+
+	c := h.maskedProbe()
+	helpers.AllowMe(h, types.DalConnectionRbacResource(0), "read", "update", "dal-config.manage")
+
+	var bb []byte
+	h.apiInit().
+		Get(fmt.Sprintf("/dal/connections/%d", c.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(readBody(&bb)).
+		End()
+
+	var read struct {
+		Response map[string]any `json:"response"`
+	}
+	h.noError(json.Unmarshal(bb, &read))
+	body := strings.Replace(string(must(json.Marshal(read.Response))), "127.0.0.1:1", "127.0.0.1:2", 1)
+
+	h.apiInit().
+		Put(fmt.Sprintf("/dal/connections/%d", c.ID)).
+		Header("Accept", "application/json").
+		Header("Content-Type", "application/json").
+		Body(body).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(readBody(&bb)).
+		End()
+
+	stored, err := store.LookupDalConnectionByID(context.Background(), service.DefaultStore, c.ID)
+	h.noError(err)
+	h.a.Equal("postgres://admin:Hunter2@127.0.0.1:2/x?sslmode=disable", stored.Config.DAL.Params["dsn"])
+	auth := stored.Config.DAL.Params["auth"].(map[string]any)["params"].(map[string]any)
+	h.a.Equal("Hunter2", auth["clientSecret"])
+	h.a.Equal("Hunter2", auth["accessToken"])
+}
+
+func must(bb []byte, err error) []byte {
+	if err != nil {
+		panic(err)
+	}
+	return bb
 }
