@@ -22,8 +22,10 @@ component (historically deep-imported; fixed as an oversight).
 ## Map
 
 - `CMap.vue` — owns a leaflet map directly (`L.map()`, no wrapper library):
-  OSM tile layer, geosearch box (leaflet-geosearch), PrimeVue zoom/locate
-  controls, imperative marker/polygon rendering into a layerGroup.
+  OSM tile layer, geosearch box (leaflet-geosearch), its own zoom and
+  show-my-location buttons bottom right (plain buttons, Google Maps' size), the
+  viewer's position as a blue dot with its accuracy circle in a pane above the
+  markers, and imperative marker/line/polygon rendering into a layerGroup.
 - `geosearch.ts` — the place-search provider named by the `ui.location`
   setting (read through `$Settings`), OpenStreetMap when it names none it
   knows. Exported from the package entry, so any place lookup outside a map
@@ -35,10 +37,14 @@ component (historically deep-imported; fixed as an oversight).
 
 ## Contracts consumers rely on
 
-- Declarative in, evented out. The `markers` and `polygons` props are
+- Declarative in, evented out. The `markers`, `lines` and `polygons` props are
   re-rendered on change and invalid entries are silently dropped; a marker is
-  `{value, title?, color?}`, a polygon
-  `{latLngs, color?, weight?, dashArray?, fillOpacity?, interactive?}`. Emits
+  `{value, title?, color?, shape?}` (shape: pin, circle, square, triangle or
+  star), a line `{latLngs, color?, weight?, dashArray?, title?}` (open, drawn
+  through its points in order), a polygon
+  `{latLngs, color?, fillColor?, fillOpacity?, weight?, dashArray?, title?,
+interactive?}` (closed, in order). A line's or polygon's `title` is its hover
+  label. Emits
   `ready` (the leaflet object), `map-click`, `marker-click`, `location-found`,
   `update:center/zoom/bounds`.
 - `update:bounds` fires once as soon as the map exists, before any gesture.

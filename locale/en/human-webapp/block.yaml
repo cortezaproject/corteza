@@ -582,11 +582,10 @@ geometry:
     modal: Open in a modal
     newTab: Open in a new tab
     sameTab: Open in the same tab
-  displayPolygon: Display polygon
   enableRecordPageNavigation: Previous and next record navigation
   enableRecordPageNavigationDescription: Show previous/next arrows on a record's page, stepping through the map's records by title.
   feed: Feed
-  feedColor: Marker color
+  feedColor: Color
   feedColorDescription: Colours this feed's markers, lines and polygons.
   feedGeometryField: Location field
   feedLabel: Configure Sources
@@ -612,7 +611,7 @@ geometry:
   openRecordInEditMode: Open in edit mode
   openRecordInEditModeDescription: Clicking a marker opens its record directly in edit mode instead of view mode.
   recordFeed:
-    colorLabel: Marker color
+    colorLabel: Color
     colorPicker: Choose a color
     connect: Connect the points
     connectDescription: Join this feed's points into a line or a closed polygon, in the order set below.
@@ -624,7 +623,6 @@ geometry:
     dashedDescription: Draw the line or the polygon's edge dashed.
     displayMarker: Display marker
     displayMarkerDescription: Draw a marker at each record's location.
-    displayPolygon: Display polygon
     fillColor: Fill color
     fillColorDescription: The colour inside the polygon. Its opacity slider sets how see-through the fill is.
     geometryFieldLabel: Location field*
