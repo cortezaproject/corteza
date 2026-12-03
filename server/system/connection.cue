@@ -185,6 +185,20 @@ _connectionDefs: {
 				{ name: "HTTP", ptr: true, type: _connectionDefs.ConnectionHTTPAction, json: "http,omitempty" },
 				{ name: "Fetch", ptr: true, type: _connectionDefs.ConnectionHTTPAction, json: "fetch,omitempty" },
 				{ name: "MimeBuild", ptr: true, type: _connectionDefs.ConnectionMimeBuildAction, json: "mime_build,omitempty" },
+				{ name: "Paging", ptr: true, type: _connectionDefs.ConnectionStepPaging, json: "paging,omitempty" },
+			]}
+			// ConnectionStepPaging: an http step whose response is one page of a
+			// list. Token is the next page's token in the response, Param the query
+			// parameter that sends it, Items the list. Limit (a template) caps the
+			// items returned; without one every page is read. Size names the
+			// page-size query parameter, asked for min(items left, SizeMax).
+			ConnectionStepPaging: { name: "ConnectionStepPaging", fields: [
+				{ name: "Token", slice: true, type: "string", json: "token" },
+				{ name: "Param", type: "string", json: "param" },
+				{ name: "Items", slice: true, type: "string", json: "items" },
+				{ name: "Limit", type: "string", json: "limit,omitempty" },
+				{ name: "Size", type: "string", json: "size,omitempty" },
+				{ name: "SizeMax", type: "int", json: "sizeMax,omitempty" },
 			]}
 			ConnectionStepCondition: { name: "ConnectionStepCondition", fields: [
 				{ name: "Arg", type: "string", json: "arg" },

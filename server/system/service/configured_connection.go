@@ -1305,7 +1305,16 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 						payload = buildCalendarUpdateBody(vars)
 					}
 
-					statusCode, outHeaders, body, err := execute(ctx, step.HTTP.Method, path, headers, payload)
+					var (
+						statusCode int
+						outHeaders map[string][]string
+						body       []byte
+					)
+					if step.Paging != nil {
+						statusCode, outHeaders, body, err = runPagedStep(ctx, execute, step.HTTP.Method, path, headers, payload, step.Paging, vars)
+					} else {
+						statusCode, outHeaders, body, err = execute(ctx, step.HTTP.Method, path, headers, payload)
+					}
 					if err != nil {
 						return nil, fmt.Errorf("operation execution failed: %w", err)
 					}

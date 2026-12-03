@@ -691,6 +691,14 @@
               "q": "{{query}}"
             }
           },
+          "paging": {
+            "items": ["messages"],
+            "limit": "{{maxResults}}",
+            "param": "pageToken",
+            "size": "maxResults",
+            "sizeMax": 500,
+            "token": ["nextPageToken"]
+          },
           "type": "http"
         }
       ]

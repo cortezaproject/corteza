@@ -478,7 +478,7 @@
         {
           "meta": {
             "default": "10",
-            "description": "The most events to return, at most 2500."
+            "description": "The most events to return."
           },
           "name": "maxResults",
           "required": false,
@@ -528,6 +528,14 @@
               "timeMin": "{{timeMin}}",
               "timeZone": "{{timeZone}}"
             }
+          },
+          "paging": {
+            "items": ["items"],
+            "limit": "{{maxResults}}",
+            "param": "pageToken",
+            "size": "maxResults",
+            "sizeMax": 2500,
+            "token": ["nextPageToken"]
           },
           "type": "http"
         }

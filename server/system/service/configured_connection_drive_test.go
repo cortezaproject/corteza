@@ -57,7 +57,7 @@ func TestCatalogOperation_DriveFindFiles(t *testing.T) {
 	require.Equal(t, `name contains 'O\'Brien' and 'fld-1' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false`, q.Get("q"))
 	require.Equal(t, "5", q.Get("pageSize"))
 	require.Equal(t, "modifiedTime desc", q.Get("orderBy"))
-	require.Equal(t, "files(id,name,mimeType,parents,webViewLink,size,createdTime,modifiedTime)", q.Get("fields"))
+	require.Equal(t, "nextPageToken,files(id,name,mimeType,parents,webViewLink,size,createdTime,modifiedTime)", q.Get("fields"))
 	require.Equal(t, "f-2", out["firstFileId"])
 	require.Len(t, out["files"], 2)
 }

@@ -557,7 +557,7 @@
         {
           "meta": {
             "default": "10",
-            "description": "The most files to return, newest first, at most 1000.",
+            "description": "The most files to return, newest first.",
             "label": "Max results",
             "placeholder": "10"
           },
@@ -591,11 +591,19 @@
             "method": "GET",
             "path": "/files",
             "queryParams": {
-              "fields": "files(id,name,mimeType,parents,webViewLink,size,createdTime,modifiedTime)",
+              "fields": "nextPageToken,files(id,name,mimeType,parents,webViewLink,size,createdTime,modifiedTime)",
               "orderBy": "modifiedTime desc",
               "pageSize": "{{maxResults}}",
               "q": "{{driveQuery}}"
             }
+          },
+          "paging": {
+            "items": ["files"],
+            "limit": "{{maxResults}}",
+            "param": "pageToken",
+            "size": "pageSize",
+            "sizeMax": 1000,
+            "token": ["nextPageToken"]
           },
           "type": "http"
         }

@@ -500,6 +500,13 @@
               "taskId": "items[title={{title}}].id"
             }
           },
+          "paging": {
+            "items": ["items"],
+            "param": "pageToken",
+            "size": "maxResults",
+            "sizeMax": 100,
+            "token": ["nextPageToken"]
+          },
           "type": "http"
         },
         {
@@ -632,6 +639,13 @@
               "showCompleted": "true"
             }
           },
+          "paging": {
+            "items": ["items"],
+            "param": "pageToken",
+            "size": "maxResults",
+            "sizeMax": 100,
+            "token": ["nextPageToken"]
+          },
           "type": "http"
         }
       ]
@@ -685,6 +699,13 @@
               "maxResults": "1000"
             }
           },
+          "paging": {
+            "items": ["items"],
+            "param": "pageToken",
+            "size": "maxResults",
+            "sizeMax": 1000,
+            "token": ["nextPageToken"]
+          },
           "type": "http"
         }
       ]
@@ -720,6 +741,13 @@
               "maxResults": "1000"
             }
           },
+          "paging": {
+            "items": ["items"],
+            "param": "pageToken",
+            "size": "maxResults",
+            "sizeMax": 1000,
+            "token": ["nextPageToken"]
+          },
           "type": "http"
         }
       ]
@@ -747,7 +775,7 @@
         {
           "meta": {
             "default": "100",
-            "description": "Maximum number of tasks to return in one page. Optional. Default is 100."
+            "description": "The most tasks to return. Optional. Default is 100."
           },
           "name": "maxResults",
           "required": false,
@@ -795,6 +823,14 @@
               "showCompleted": "{{showCompleted}}",
               "showHidden": "{{showHidden}}"
             }
+          },
+          "paging": {
+            "items": ["items"],
+            "limit": "{{maxResults}}",
+            "param": "pageToken",
+            "size": "maxResults",
+            "sizeMax": 100,
+            "token": ["nextPageToken"]
           },
           "type": "http"
         }

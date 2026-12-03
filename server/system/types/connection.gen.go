@@ -225,6 +225,16 @@ type (
 		HTTP      *ConnectionHTTPAction      `json:"http,omitempty"`
 		Fetch     *ConnectionHTTPAction      `json:"fetch,omitempty"`
 		MimeBuild *ConnectionMimeBuildAction `json:"mime_build,omitempty"`
+		Paging    *ConnectionStepPaging      `json:"paging,omitempty"`
+	}
+
+	ConnectionStepPaging struct {
+		Token   []string `json:"token"`
+		Param   string   `json:"param"`
+		Items   []string `json:"items"`
+		Limit   string   `json:"limit,omitempty"`
+		Size    string   `json:"size,omitempty"`
+		SizeMax int      `json:"sizeMax,omitempty"`
 	}
 
 	ConnectionStepCondition struct {
@@ -1587,6 +1597,10 @@ func (r ConnectionOperationStep) Clone() *ConnectionOperationStep {
 		dup.MimeBuild = r.MimeBuild.Clone()
 	}
 
+	if r.Paging != nil {
+		dup.Paging = r.Paging.Clone()
+	}
+
 	return &dup
 }
 
@@ -1635,11 +1649,70 @@ func (r ConnectionOperationStep) Diff(cmp *ConnectionOperationStep) []*revisions
 		}
 	}
 
+	if (r.Paging == nil) != (cmp.Paging == nil) {
+		out = append(out, &revisions.Change{Key: "paging", Old: []any{cmp.Paging}, New: []any{r.Paging}})
+	} else if r.Paging != nil {
+		for _, c := range r.Paging.Diff(cmp.Paging) {
+			c.Key = "paging." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	return out
 }
 
 func (r *ConnectionOperationStep) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ConnectionOperationStep) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ConnectionStepPaging) Clone() *ConnectionStepPaging {
+	dup := r
+	if r.Token != nil {
+		dup.Token = make([]string, len(r.Token))
+		copy(dup.Token, r.Token)
+	}
+
+	if r.Items != nil {
+		dup.Items = make([]string, len(r.Items))
+		copy(dup.Items, r.Items)
+	}
+
+	return &dup
+}
+
+func (r ConnectionStepPaging) Diff(cmp *ConnectionStepPaging) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ConnectionStepPaging{}
+	}
+	if !reflect.DeepEqual(r.Token, cmp.Token) {
+		out = append(out, &revisions.Change{Key: "token", Old: []any{cmp.Token}, New: []any{r.Token}})
+	}
+
+	if r.Param != cmp.Param {
+		out = append(out, &revisions.Change{Key: "param", Old: []any{cmp.Param}, New: []any{r.Param}})
+	}
+
+	if !reflect.DeepEqual(r.Items, cmp.Items) {
+		out = append(out, &revisions.Change{Key: "items", Old: []any{cmp.Items}, New: []any{r.Items}})
+	}
+
+	if r.Limit != cmp.Limit {
+		out = append(out, &revisions.Change{Key: "limit", Old: []any{cmp.Limit}, New: []any{r.Limit}})
+	}
+
+	if r.Size != cmp.Size {
+		out = append(out, &revisions.Change{Key: "size", Old: []any{cmp.Size}, New: []any{r.Size}})
+	}
+
+	if r.SizeMax != cmp.SizeMax {
+		out = append(out, &revisions.Change{Key: "sizeMax", Old: []any{cmp.SizeMax}, New: []any{r.SizeMax}})
+	}
+
+	return out
+}
+
+func (r *ConnectionStepPaging) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ConnectionStepPaging) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ConnectionStepCondition) Clone() *ConnectionStepCondition {
 	dup := r
