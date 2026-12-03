@@ -587,6 +587,7 @@ geometry:
   enableRecordPageNavigationDescription: Show previous/next arrows on a record's page, stepping through the map's records by title.
   feed: Feed
   feedColor: Marker color
+  feedColorDescription: Colours this feed's markers, lines and polygons.
   feedGeometryField: Location field
   feedLabel: Configure Sources
   feedModule: Module
@@ -620,11 +621,12 @@ geometry:
       none: Do not connect
       polygon: Polygon through the points
     dashed: Dashed line
-    displayLabel: What to draw on the map for each record
+    dashedDescription: Draw the line or the polygon's edge dashed.
     displayMarker: Display marker
+    displayMarkerDescription: Draw a marker at each record's location.
     displayPolygon: Display polygon
     fillColor: Fill color
-    fillOpacity: 'Fill opacity: {percent}%'
+    fillColorDescription: The colour inside the polygon. Its opacity slider sets how see-through the fill is.
     geometryFieldLabel: Location field*
     geometryFieldPlaceholder: Location field
     markerShape: Marker shape

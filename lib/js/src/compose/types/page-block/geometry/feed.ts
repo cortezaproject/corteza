@@ -5,9 +5,8 @@ interface FeedOptions {
   color: string
   prefilter: string
   moduleID: string
-  // Polygon fill; an empty colour fills with the line colour.
+  // Polygon fill, its alpha included; empty fills with the line colour, faintly.
   fillColor: string
-  fillOpacity: number
 }
 
 export type FeedInput = Partial<Feed> | Feed
@@ -32,7 +31,6 @@ const defOptions = {
   color: '#E56B5B',
   prefilter: '',
   fillColor: '',
-  fillOpacity: 0.2,
 }
 
 /**
@@ -72,10 +70,6 @@ export default class Feed {
       if (i.options) {
         this.options = { ...this.options, ...i.options }
       }
-      const opacity = Number(this.options.fillOpacity)
-      this.options.fillOpacity = Number.isFinite(opacity)
-        ? Math.min(1, Math.max(0, opacity))
-        : defOptions.fillOpacity
     }
   }
 

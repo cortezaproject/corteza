@@ -83,6 +83,8 @@ const lockedBounds = computed(() =>
 
 // The dash pattern of a dashed line or polygon edge: 8 px drawn, 6 px gap.
 const DASH_PATTERN = '8 6'
+// How strongly a polygon with no fill colour of its own is filled with its line colour.
+const DEFAULT_FILL_OPACITY = 0.2
 
 function parseCoords(raw) {
   if (!raw) return null
@@ -204,11 +206,13 @@ async function loadFeeds() {
       }
 
       if (feedClone.shape === 'polygon' && feedPoints.length >= 3) {
+        // A fill colour carries its own alpha; without one the line colour fills faintly.
+        const fillColor = feedClone.options.fillColor
         outPolygons.push({
           latLngs: feedPoints,
           color,
-          fillColor: feedClone.options.fillColor || color,
-          fillOpacity: feedClone.options.fillOpacity,
+          fillColor: fillColor || color,
+          fillOpacity: fillColor ? 1 : DEFAULT_FILL_OPACITY,
           dashArray,
           title,
         })

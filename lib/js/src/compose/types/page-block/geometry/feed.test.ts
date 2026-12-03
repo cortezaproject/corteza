@@ -39,19 +39,11 @@ describe('compose/types/page-block/geometry/feed', () => {
       expect(f.sortField).to.equal('seq')
     })
 
-    it('defaults the fill to the line colour at 20%', () => {
-      const f = new Feed({ ...base })
-      expect(f.options.fillColor).to.equal('')
-      expect(f.options.fillOpacity).to.equal(0.2)
-    })
-
-    it('keeps the fill opacity between 0 and 1', () => {
-      const opacity = (v: unknown) =>
-        new Feed({ ...base, options: { fillOpacity: v } } as any).options.fillOpacity
-      expect(opacity(0.5)).to.equal(0.5)
-      expect(opacity(4)).to.equal(1)
-      expect(opacity(-1)).to.equal(0)
-      expect(opacity('x')).to.equal(0.2)
+    it('keeps the fill colour, alpha included, and has no separate opacity', () => {
+      expect(new Feed({ ...base }).options.fillColor).to.equal('')
+      const f = new Feed({ ...base, options: { fillColor: '#dc262633' } } as any)
+      expect(f.options.fillColor).to.equal('#dc262633')
+      expect(f.options).to.not.have.property('fillOpacity')
     })
   })
 })

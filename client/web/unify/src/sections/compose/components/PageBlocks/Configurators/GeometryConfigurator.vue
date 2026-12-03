@@ -127,7 +127,7 @@
           </template>
 
           <template #detail="{ item: feed, index: i }">
-            <CFormSection :columns="2">
+            <div class="flex flex-col gap-4">
               <CFormGroup :label="$t('block.geometry.feedModule')" required>
                 <CInputModule
                   :model-value="feed.options?.moduleID || ''"
@@ -143,7 +143,6 @@
                     :model-value="feed.geometryField || ''"
                     :module-i-d="feed.options?.moduleID"
                     :kinds="['Geometry']"
-                    :disabled="!feed.options?.moduleID"
                     @update:model-value="updateFeed(i, 'geometryField', $event || '')"
                   />
                 </CFormGroup>
@@ -153,12 +152,14 @@
                     :model-value="feed.titleField || ''"
                     :module-i-d="feed.options?.moduleID"
                     :kinds="['String', 'Email', 'Url']"
-                    :disabled="!feed.options?.moduleID"
                     @update:model-value="updateFeed(i, 'titleField', $event || '')"
                   />
                 </CFormGroup>
 
-                <CFormGroup :label="$t('block.geometry.feedColor')">
+                <CFormGroup
+                  :label="$t('block.geometry.feedColor')"
+                  :description="$t('block.geometry.feedColorDescription')"
+                >
                   <CInputColorPicker
                     :model-value="feed.options?.color || getPrimaryColor()"
                     show-text
@@ -166,106 +167,90 @@
                   />
                 </CFormGroup>
               </template>
-            </CFormSection>
 
-            <CFormGroup :label="$t('block.geometry.feedPrefilter')">
-              <CInputExpression
-                :ref="el => (prefilterInputs[i] = el)"
-                :model-value="feed.options?.prefilter || ''"
-                dialect="ql"
-                :scope="scope"
-                :query-fields="getFields(feed.options?.moduleID)"
-                :placeholder="$t('block.geometry.feedPrefilterPlaceholder')"
-                @update:model-value="updateFeedOption(i, 'prefilter', $event || '')"
-              />
-              <CExpressionHint :scope="scope" @insert="prefilterInputs[i]?.insert($event)" />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('block.geometry.recordFeed.displayLabel')">
-              <div class="grid grid-cols-2 gap-3 items-end">
-                <CCheckbox
-                  :model-value="feed.displayMarker !== false"
-                  :input-id="`marker-${i}`"
-                  :label="$t('block.geometry.displayMarker')"
-                  class="self-center"
-                  @update:model-value="updateFeed(i, 'displayMarker', $event)"
+              <CFormGroup :label="$t('block.geometry.feedPrefilter')">
+                <CInputExpression
+                  :ref="el => (prefilterInputs[i] = el)"
+                  :model-value="feed.options?.prefilter || ''"
+                  dialect="ql"
+                  :scope="scope"
+                  :query-fields="getFields(feed.options?.moduleID)"
+                  :placeholder="$t('block.geometry.feedPrefilterPlaceholder')"
+                  @update:model-value="updateFeedOption(i, 'prefilter', $event || '')"
                 />
-                <CFormGroup :label="$t('block.geometry.recordFeed.markerShape')">
-                  <CInputSelect
-                    :model-value="feed.markerShape || 'pin'"
-                    :options="markerShapeOptions"
-                    option-label="label"
-                    option-value="value"
-                    :disabled="feed.displayMarker === false"
-                    :input-id="`marker-shape-${i}`"
-                    class="w-full"
-                    @update:model-value="updateFeed(i, 'markerShape', $event)"
-                  />
-                </CFormGroup>
+                <CExpressionHint :scope="scope" @insert="prefilterInputs[i]?.insert($event)" />
+              </CFormGroup>
 
-                <CFormGroup
-                  :label="$t('block.geometry.recordFeed.connect')"
-                  :description="$t('block.geometry.recordFeed.connectDescription')"
-                >
-                  <CInputSelect
-                    :model-value="feedShape(feed)"
-                    :options="connectOptions"
-                    option-label="label"
-                    option-value="value"
-                    :input-id="`connect-${i}`"
-                    class="w-full"
-                    @update:model-value="updateFeed(i, 'shape', $event)"
-                  />
-                </CFormGroup>
-                <CCheckbox
-                  :model-value="!!feed.dashed"
-                  :input-id="`dashed-${i}`"
-                  :label="$t('block.geometry.recordFeed.dashed')"
-                  :disabled="feedShape(feed) === 'none'"
-                  class="self-center"
-                  @update:model-value="updateFeed(i, 'dashed', $event)"
-                />
-              </div>
-            </CFormGroup>
-
-            <CFormGroup
-              v-if="feedShape(feed) !== 'none' && feed.options?.moduleID"
-              :label="$t('block.geometry.recordFeed.sortField')"
-              :description="$t('block.geometry.recordFeed.sortFieldDescription')"
-            >
-              <CInputModuleField
-                :model-value="feed.sortField || ''"
-                :module-i-d="feed.options?.moduleID"
-                :placeholder="$t('block.geometry.recordFeed.sortFieldPlaceholder')"
-                @update:model-value="updateFeed(i, 'sortField', $event || '')"
+              <CInputToggleCard
+                :model-value="feed.displayMarker !== false"
+                :id="`marker-${i}`"
+                :label="$t('block.geometry.displayMarker')"
+                :description="$t('block.geometry.recordFeed.displayMarkerDescription')"
+                @update:model-value="updateFeed(i, 'displayMarker', $event)"
               />
-            </CFormGroup>
 
-            <CFormSection v-if="feedShape(feed) === 'polygon'" :columns="2">
-              <CFormGroup :label="$t('block.geometry.recordFeed.fillColor')">
+              <CFormGroup :label="$t('block.geometry.recordFeed.markerShape')">
+                <CInputSelect
+                  :model-value="feed.markerShape || 'pin'"
+                  :options="markerShapeOptions"
+                  option-label="label"
+                  option-value="value"
+                  :disabled="feed.displayMarker === false"
+                  :input-id="`marker-shape-${i}`"
+                  class="w-full"
+                  @update:model-value="updateFeed(i, 'markerShape', $event)"
+                />
+              </CFormGroup>
+
+              <CFormGroup
+                :label="$t('block.geometry.recordFeed.connect')"
+                :description="$t('block.geometry.recordFeed.connectDescription')"
+              >
+                <CInputSelect
+                  :model-value="feedShape(feed)"
+                  :options="connectOptions"
+                  option-label="label"
+                  option-value="value"
+                  :input-id="`connect-${i}`"
+                  class="w-full"
+                  @update:model-value="updateFeed(i, 'shape', $event)"
+                />
+              </CFormGroup>
+
+              <CFormGroup
+                v-if="feedShape(feed) !== 'none' && feed.options?.moduleID"
+                :label="$t('block.geometry.recordFeed.sortField')"
+                :description="$t('block.geometry.recordFeed.sortFieldDescription')"
+              >
+                <CInputModuleField
+                  :model-value="feed.sortField || ''"
+                  :module-i-d="feed.options?.moduleID"
+                  :placeholder="$t('block.geometry.recordFeed.sortFieldPlaceholder')"
+                  @update:model-value="updateFeed(i, 'sortField', $event || '')"
+                />
+              </CFormGroup>
+
+              <CInputToggleCard
+                :model-value="!!feed.dashed"
+                :id="`dashed-${i}`"
+                :label="$t('block.geometry.recordFeed.dashed')"
+                :description="$t('block.geometry.recordFeed.dashedDescription')"
+                :disabled="feedShape(feed) === 'none'"
+                @update:model-value="updateFeed(i, 'dashed', $event)"
+              />
+
+              <CFormGroup
+                v-if="feedShape(feed) === 'polygon'"
+                :label="$t('block.geometry.recordFeed.fillColor')"
+                :description="$t('block.geometry.recordFeed.fillColorDescription')"
+              >
                 <CInputColorPicker
-                  :model-value="feed.options?.fillColor || feed.options?.color || getPrimaryColor()"
+                  :model-value="feed.options?.fillColor || defaultFill(feed)"
                   show-text
                   @update:model-value="updateFeedOption(i, 'fillColor', $event)"
                 />
               </CFormGroup>
-              <CFormGroup
-                :label="
-                  $t('block.geometry.recordFeed.fillOpacity', {
-                    percent: Math.round(fillOpacity(feed) * 100),
-                  })
-                "
-              >
-                <Slider
-                  :model-value="Math.round(fillOpacity(feed) * 100)"
-                  :min="0"
-                  :max="100"
-                  :step="5"
-                  class="mt-3"
-                  @update:model-value="updateFeedOption(i, 'fillOpacity', $event / 100)"
-                />
-              </CFormGroup>
-            </CFormSection>
+            </div>
           </template>
         </CListDetail>
       </CFormGroup>
@@ -315,9 +300,10 @@ function feedShape(feed) {
   return ['none', 'line', 'polygon'].includes(feed.shape) ? feed.shape : 'none'
 }
 
-function fillOpacity(feed) {
-  const v = Number(feed.options?.fillOpacity)
-  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.2
+// The fill a polygon with no fill colour is drawn with: its line colour at 20%.
+function defaultFill(feed) {
+  const color = feed.options?.color || getPrimaryColor()
+  return /^#[0-9a-f]{6}$/i.test(color) ? `${color}33` : color
 }
 
 // Default feed colour follows the live theme primary so it doesn't drift
@@ -488,7 +474,6 @@ function addFeed() {
         color: getPrimaryColor(),
         prefilter: '',
         fillColor: '',
-        fillOpacity: 0.2,
       },
     },
   ])

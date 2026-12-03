@@ -182,13 +182,27 @@ describe('GeometryConfigurator shapes and lines', () => {
     expect(sortPickers()).toHaveLength(0)
   })
 
-  it('writes the fill opacity as a fraction', async () => {
+  it('sets the fill through its colour alone, defaulting to the line colour at 20%', () => {
     const { blockDraft, wrapper } = mountConfigurator({ feeds: [{ ...feed, shape: 'polygon' }] })
-    const slider = wrapper
-      .findAllComponents({ name: 'Slider' })
-      .find(c => c.attributes('step') === '5' || c.vm.$attrs.step === 5)
-    expect(slider).toBeTruthy()
-    slider.vm.$emit('update:modelValue', 40)
-    expect(blockDraft.value.options.feeds[0].options.fillOpacity).toBe(0.4)
+    const pickers = wrapper.findAllComponents({ name: 'CInputColorPicker' })
+    const fill = pickers[pickers.length - 1]
+    expect(fill.props('modelValue')).toBe('#ff000033')
+    expect(wrapper.findAllComponents({ name: 'Slider' })).toHaveLength(1)
+
+    fill.vm.$emit('update:modelValue', '#2563eb66')
+    expect(blockDraft.value.options.feeds[0].options.fillColor).toBe('#2563eb66')
+    expect(blockDraft.value.options.feeds[0].options).not.toHaveProperty('fillOpacity')
+  })
+
+  it('switches the marker and the dashed line with toggle cards, under no heading', async () => {
+    const { blockDraft, wrapper } = mountConfigurator({ feeds: [{ ...feed, shape: 'line' }] })
+    const card = label =>
+      wrapper.findAllComponents({ name: 'CInputToggleCard' }).find(c => c.props('label') === label)
+
+    await card('block.geometry.displayMarker').vm.$emit('update:modelValue', false)
+    await card('block.geometry.recordFeed.dashed').vm.$emit('update:modelValue', true)
+    expect(blockDraft.value.options.feeds[0]).toMatchObject({ displayMarker: false, dashed: true })
+    expect(wrapper.findAllComponents({ name: 'CCheckbox' })).toHaveLength(0)
+    expect(wrapper.html()).not.toContain('recordFeed.displayLabel')
   })
 })

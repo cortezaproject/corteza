@@ -268,6 +268,11 @@ describe('GeometryBlock shapes, lines and polygons', () => {
     expect(map.props('lines')).toEqual([])
   })
 
+  it("draws a fill colour as it is, its alpha being the fill's opacity", async () => {
+    const map = await mountMap({ shape: 'polygon', options: { fillColor: '#2563eb66' } })
+    expect(map.props('polygons')[0]).toMatchObject({ fillColor: '#2563eb66', fillOpacity: 1 })
+  })
+
   it('fills faintly with the line colour when the feed sets no fill', async () => {
     const map = await mountMap({ shape: 'polygon' })
     expect(map.props('polygons')[0]).toMatchObject({ fillColor: '#16a34a', fillOpacity: 0.2 })
