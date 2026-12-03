@@ -372,3 +372,7 @@ A dot at the end of a sparkline drawn with `preserveAspectRatio="none"` turns in
 ## A link inside a PrimeVue table row does not click the row
 
 PrimeVue's DataTable skips its `row-click` when the click lands on a link or button inside the row, so a chip that opens something else (`CLinkChip` in a chat table) never also opens the row's record, with or without `.stop`. A test that removes the `.stop` stays green for that reason; the e2e that counts popups (`assistant-views.spec.ts`) is what shows one opens, and the jsdom render test cannot. A new tab opened with `noopener` starts signed out and lands on `/auth/callback`: read the popup's URL on its `popup` event, not after it loads.
+
+## A struck-through cell does not strike its chip
+
+`text-decoration` set on a parent stops at an atomic inline box, so a `line-through` or a text colour on a table cell skips a `CLinkChip` (`inline-flex`, its own `color`) inside it. Style the chip's `.link-chip-label` through `:deep()` instead, as the change preview's Now and After columns do (`CRecordChangeView.vue`); a wrapper's `font-normal` (`CRecordValue`) also beats an inherited weight, so set it on the label too.
