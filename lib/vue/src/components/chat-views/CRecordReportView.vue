@@ -39,10 +39,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIsDark } from '../../composables/useTheme'
-import CChart from '../chart/CChart.vue'
 import CTypeChip from '../chip/CTypeChip.vue'
 import CSegmented from '../input/CSegmented.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
@@ -71,6 +70,8 @@ import {
 // view beside it, or headline figures for a report over the whole set or one
 // asked to be drawn as metrics: the latest date bucket's, or a tile per group.
 defineOptions({ name: 'CRecordReportView' })
+
+const CChart = defineAsyncComponent(() => import('../chart/CChart.vue'))
 
 const props = defineProps<{ report: Report }>()
 

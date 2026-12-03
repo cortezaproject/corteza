@@ -215,6 +215,7 @@ describe('CAgentChat approvals', () => {
       const vm = w.vm as any
       vm.$.setupState.agentStore.setActiveAgentID('1')
       await vm.$.setupState.onSend('move it to negotiation')
+      await vi.dynamicImportSettled()
       await flushPromises()
 
       const card = w.find('[data-testid="agent-approval"]')

@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
 import CChatMessages from '../agent/CChatMessages.vue'
 import CChatViews from './CChatViews.vue'
 import CRecordLookupView from './CRecordLookupView.vue'
@@ -279,7 +279,7 @@ describe('CChatViews', () => {
     }
     const w = mount(CChatViews, {
       props: { views: [report, show] },
-      global: { stubs: { CChart: true } },
+      global: { stubs: { CChart: { name: 'CChart', props: ['chart'], template: '<i />' } } },
     })
     const [r, v] = w.findAllComponents({ name: 'CChart' }).map(c => c.props('chart'))
 
@@ -453,9 +453,12 @@ describe('CChatMessages views', () => {
     })
 
   // TL;DR: an agent set not to show views answers in text only.
-  it('draws a reply’s views unless the agent hides them', () => {
-    expect(mountWith(false).find('[data-test-id="chat-views"]').exists()).toBe(true)
-    expect(mountWith(true).find('[data-test-id="chat-views"]').exists()).toBe(false)
+  it('draws a reply’s views unless the agent hides them', async () => {
+    const [shown, hidden] = [mountWith(false), mountWith(true)]
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    expect(shown.find('[data-test-id="chat-views"]').exists()).toBe(true)
+    expect(hidden.find('[data-test-id="chat-views"]').exists()).toBe(false)
   })
 })
 

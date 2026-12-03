@@ -31,10 +31,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIsDark } from '../../composables/useTheme'
-import CChart from '../chart/CChart.vue'
 import CTypeChip from '../chip/CTypeChip.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
@@ -47,6 +46,8 @@ import { type ShowSpec, cellText, isNumberColumn } from './viewShow'
 // marked as its own so they are never mistaken for figures read from a
 // record.
 defineOptions({ name: 'CViewShowView' })
+
+const CChart = defineAsyncComponent(() => import('../chart/CChart.vue'))
 
 const props = defineProps<{ spec: ShowSpec }>()
 

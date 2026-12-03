@@ -253,14 +253,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { renderMarkdown } from '@planetcrust/human-js'
 import { linksInNewTab } from './chatLinks'
 import { useI18n } from 'vue-i18n'
 import { useLinkPreviews } from '../../composables/useLinkPreviews'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
-import CChatViews from '../chat-views/CChatViews.vue'
 import Menu from 'primevue/menu'
 import CNotice from '../CNotice.vue'
 import CChatComposer from './CChatComposer.vue'
@@ -278,6 +277,8 @@ import {
   type ChatStep,
   type ChatTrailEntry,
 } from './chatRun'
+
+const CChatViews = defineAsyncComponent(() => import('../chat-views/CChatViews.vue'))
 
 interface ChatMessage {
   role: 'user' | 'agent' | 'assistant' | string

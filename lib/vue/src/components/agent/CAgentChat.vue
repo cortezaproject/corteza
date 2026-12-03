@@ -209,7 +209,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  inject,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
 import { postEventStream, renderMarkdown } from '@planetcrust/human-js'
 import { linksInNewTab } from './chatLinks'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
@@ -223,8 +232,9 @@ import type { AgentChatTranslations } from './translations'
 import { applyRunEvent, newRun, noticeMessage, toChatMessages } from './chatRun'
 import { conversationName, useConversationList } from './conversationList'
 import { finePointer } from '../../utils/chatDrafts'
-import CRecordChangeView from '../chat-views/CRecordChangeView.vue'
 import { parseRecordChange } from '../chat-views/recordChange'
+
+const CRecordChangeView = defineAsyncComponent(() => import('../chat-views/CRecordChangeView.vue'))
 
 const props = defineProps({
   translations: {
