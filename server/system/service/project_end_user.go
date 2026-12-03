@@ -274,6 +274,7 @@ func (svc *project) removeEndUser(ctx context.Context, projectID, userID uint64,
 	if err != nil {
 		return err
 	}
+	defer forgetProjectAccess(p.RootProjectID())
 	return store.DeleteProjectEndUserByID(ctx, svc.store, rec.ID)
 }
 
@@ -324,6 +325,8 @@ func (svc *project) addEndUserRecord(ctx context.Context, p *types.Project, user
 		AddedBy:   a.GetIdentityFromContext(ctx).Identity(),
 		CreatedAt: *now(),
 	}
+	// An end-user is read by the project's members.
+	defer forgetProjectAccess(root)
 	return rec, store.CreateProjectEndUser(ctx, svc.store, rec)
 }
 

@@ -321,6 +321,21 @@ func TestProject_AddRemoveEndUser(t *testing.T) {
 	u := &types.User{ID: nextID(), Email: fmt.Sprintf("eu%d@example.com", nextID()), CreatedAt: *now()}
 	require.NoError(t, store.CreateUser(ctx, s, u))
 
+	const builder = 4243
+	require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: root.ID, UserID: builder, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()}))
+	prev := defaultProjectAccess
+	defaultProjectAccess = newProjectAccessIndex(s)
+	t.Cleanup(func() { defaultProjectAccess = prev })
+
+	t.Run("the members read a person once added, and not once removed", func(t *testing.T) {
+		require.NotContains(t, defaultProjectAccess.coWorkers(u.ID), uint64(builder))
+		_, err := svc.AddEndUser(ctx, draft.ID, u.ID)
+		require.NoError(t, err)
+		require.Contains(t, defaultProjectAccess.coWorkers(u.ID), uint64(builder))
+		require.NoError(t, svc.RemoveEndUser(ctx, draft.ID, u.ID))
+		require.NotContains(t, defaultProjectAccess.coWorkers(u.ID), uint64(builder))
+	})
+
 	t.Run("added once, on the chain root, from a draft", func(t *testing.T) {
 		a, err := svc.AddEndUser(ctx, draft.ID, u.ID)
 		require.NoError(t, err)

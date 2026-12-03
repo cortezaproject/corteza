@@ -206,7 +206,8 @@ func (x *projectAccessIndex) buildsAnywhere(userID uint64) bool {
 }
 
 // coWorkers is the projectaccess co-workers lookup: the members of every
-// project the user is a member of, or holds one of its end-user roles in.
+// project the user is a member or an end-user of: added to its End users, or
+// holding one of its end-user roles.
 func (x *projectAccessIndex) coWorkers(userID uint64) []uint64 {
 	snap := x.snapshot()
 	if snap == nil {
@@ -343,7 +344,8 @@ func (x *projectAccessIndex) snapshot() *projectAccessSnapshot {
 }
 
 // load reads every live chain's members and the roles they hold, every
-// version, and who holds each project's end-user roles.
+// version, and each project's end-users: its End users, and who holds its
+// end-user roles.
 func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, error) {
 	snap := &projectAccessSnapshot{
 		at:       time.Now(),
@@ -420,7 +422,18 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 		}
 	}
 
-	// End-users hold the project's end-user roles.
+	// End-users are the people added to a project's End users, and those
+	// holding its end-user roles.
+	eus, _, err := store.SearchProjectEndUsers(ctx, x.s, types.ProjectEndUserFilter{})
+	if err != nil {
+		return nil, err
+	}
+	for _, eu := range eus {
+		if root, ok := x.root(ctx, eu.ProjectID); ok {
+			snap.work(eu.UserID, root)
+		}
+	}
+
 	roles, _, err := store.SearchRoles(ctx, x.s, types.RoleFilter{})
 	if err != nil {
 		return nil, err

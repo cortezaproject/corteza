@@ -73,6 +73,13 @@ func TestProjectAccessIndex(t *testing.T) {
 	require.ElementsMatch(t, []uint64{builder, approver, owner}, x.coWorkers(endUser), "an end-user's co-workers are the project's members")
 	require.Contains(t, x.coWorkers(builder), uint64(builder), "a member works with the members")
 	require.Empty(t, x.coWorkers(999), "somebody in no project works with nobody")
+
+	// Someone added to End users with no role works with the members too.
+	const added = 22
+	require.NoError(t, store.CreateProjectEndUser(ctx, s, &types.ProjectEndUser{ID: nextID(), ProjectID: root.ID, UserID: added, CreatedAt: *now()}))
+	x.forget()
+	require.ElementsMatch(t, []uint64{builder, approver, owner}, x.coWorkers(added), "an End users record makes an end-user")
+	require.NotContains(t, x.coWorkers(builder), uint64(added), "and opens no member to them")
 	require.Subset(t, x.anyMembers(), []uint64{builder, approver}, "members of some project")
 	require.NotContains(t, x.anyMembers(), uint64(endUser), "end-users not among them")
 
