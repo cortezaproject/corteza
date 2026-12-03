@@ -114,14 +114,6 @@
       "output": [
         {
           "meta": {
-            "description": "Indicates whether the operation was successful."
-          },
-          "name": "success",
-          "selector": ["success"],
-          "type": "Boolean"
-        },
-        {
-          "meta": {
             "description": "The ID of the updated event."
           },
           "name": "eventId",
@@ -399,16 +391,7 @@
           "type": "String"
         }
       ],
-      "output": [
-        {
-          "meta": {
-            "description": "Status of the deletion operation."
-          },
-          "name": "status",
-          "selector": [],
-          "type": "String"
-        }
-      ],
+      "output": [],
       "steps": [
         {
           "http": {
@@ -418,6 +401,314 @@
               "placeholders": [
                 {
                   "description": "The ID of the calendar.",
+                  "name": "calendarId",
+                  "required": true,
+                  "type": "String"
+                },
+                {
+                  "description": "The ID of the event.",
+                  "name": "eventId",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "/{{calendarId}}/events/{{eventId}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:find-events",
+      "handle": "find-events",
+      "meta": {
+        "short": "Find Events",
+        "description": "Lists a calendar's events that match a text and fall in a time window, earliest first.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The calendar to search. Populated from discovered calendars."
+          },
+          "name": "calendarId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Text the event must contain in its title, description, location or guests. Leave empty for every event in the window.",
+            "label": "Text"
+          },
+          "name": "query",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Only events that end after this time. Leave empty for no lower bound.",
+            "label": "From"
+          },
+          "name": "timeMin",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Only events that start before this time. Leave empty for no upper bound.",
+            "label": "To"
+          },
+          "name": "timeMax",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "UTC",
+            "description": "The time zone From and To are read in, and the events' times are given in."
+          },
+          "name": "timeZone",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "default": "10",
+            "description": "The most events to return, at most 2500."
+          },
+          "name": "maxResults",
+          "required": false,
+          "type": "Integer"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The matching events, earliest first, each as Google Calendar gives it (id, summary, start, end, htmlLink …)."
+          },
+          "name": "events",
+          "selector": ["items"],
+          "type": "Array"
+        },
+        {
+          "meta": {
+            "description": "The ID of the earliest matching event; empty when nothing matched."
+          },
+          "name": "firstEventId",
+          "selector": ["items", "0", "id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "headers": {},
+            "method": "GET",
+            "path": {
+              "placeholders": [
+                {
+                  "description": "The calendar to search.",
+                  "name": "calendarId",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "/{{calendarId}}/events"
+            },
+            "queryParams": {
+              "maxResults": "{{maxResults}}",
+              "orderBy": "startTime",
+              "q": "{{query}}",
+              "singleEvents": "true",
+              "timeMax": "{{timeMax}}",
+              "timeMin": "{{timeMin}}",
+              "timeZone": "{{timeZone}}"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:get-event",
+      "handle": "get-event",
+      "meta": {
+        "short": "Get Event",
+        "description": "Reads one event's title, description, place, times, status, organizer, guests and link.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The calendar the event is in. Populated from discovered calendars."
+          },
+          "name": "calendarId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the event, from an event trigger or Find Events."
+          },
+          "name": "eventId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the event."
+          },
+          "name": "eventId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the event."
+          },
+          "name": "summary",
+          "selector": ["summary"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The description of the event."
+          },
+          "name": "description",
+          "selector": ["description"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The location of the event."
+          },
+          "name": "location",
+          "selector": ["location"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The event's status: confirmed, tentative or cancelled."
+          },
+          "name": "status",
+          "selector": ["status"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "A link to the event in Google Calendar."
+          },
+          "name": "htmlLink",
+          "selector": ["htmlLink"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The start time of the event (for timed events)."
+          },
+          "name": "startDateTime",
+          "selector": ["start", "dateTime"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The start date of the event (for all-day events)."
+          },
+          "name": "startDate",
+          "selector": ["start", "date"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The end time of the event (for timed events)."
+          },
+          "name": "endDateTime",
+          "selector": ["end", "dateTime"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The end date of the event (for all-day events)."
+          },
+          "name": "endDate",
+          "selector": ["end", "date"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The time zone the start time is given in."
+          },
+          "name": "timeZone",
+          "selector": ["start", "timeZone"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Email address of the event's organizer."
+          },
+          "name": "organizerEmail",
+          "selector": ["organizer", "email"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Email address of the person who created the event."
+          },
+          "name": "creatorEmail",
+          "selector": ["creator", "email"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The guests, each with email, displayName and responseStatus."
+          },
+          "name": "attendees",
+          "selector": ["attendees"],
+          "type": "Array"
+        },
+        {
+          "meta": {
+            "description": "For an occurrence of a recurring event, the ID of the series."
+          },
+          "name": "recurringEventId",
+          "selector": ["recurringEventId"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "When the event was created."
+          },
+          "name": "created",
+          "selector": ["created"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "When the event was last changed."
+          },
+          "name": "updated",
+          "selector": ["updated"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "headers": {},
+            "method": "GET",
+            "path": {
+              "placeholders": [
+                {
+                  "description": "The calendar the event is in.",
                   "name": "calendarId",
                   "required": true,
                   "type": "String"
@@ -474,14 +765,6 @@
         }
       ],
       "output": [
-        {
-          "meta": {
-            "description": "Indicates whether the event was successfully moved."
-          },
-          "name": "success",
-          "selector": ["success"],
-          "type": "Boolean"
-        },
         {
           "meta": {
             "description": "The ID of the moved event."

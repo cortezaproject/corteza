@@ -290,6 +290,120 @@ func TestCatalogOperation_CalendarCreateDetailedEvent(t *testing.T) {
 	require.Equal(t, "https://www.google.com/calendar/event?eid=evt-1", out["eventLink"])
 }
 
+func TestCatalogOperation_CalendarFindEvents(t *testing.T) {
+	g := newFakeGoogle(t).reply(200, `{"kind":"calendar#events","items":[`+
+		`{"id":"evt-1_20261207T080000Z","summary":"Board review","start":{"dateTime":"2026-12-07T09:00:00+01:00"}},`+
+		`{"id":"evt-2","summary":"Board review follow-up","start":{"dateTime":"2026-12-08T09:00:00+01:00"}}]}`)
+	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
+
+	out, err := runCatalogOperation(t, conn, "find-events", map[string]any{
+		"calendarId": "primary",
+		"query":      "Board review",
+		"timeMin":    "2026-12-07T00:00:00",
+		"timeMax":    "2026-12-14T00:00:00Z",
+		"timeZone":   "Europe/Ljubljana",
+	})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	require.Equal(t, "GET", sent[0].Method)
+	u, err := url.Parse(sent[0].URL)
+	require.NoError(t, err)
+	require.Equal(t, "https://www.googleapis.com/calendar/v3/calendars/primary/events", u.Scheme+"://"+u.Host+u.Path)
+	require.Equal(t, url.Values{
+		"q":            {"Board review"},
+		"timeMin":      {"2026-12-07T00:00:00+01:00"},
+		"timeMax":      {"2026-12-14T00:00:00Z"},
+		"timeZone":     {"Europe/Ljubljana"},
+		"maxResults":   {"10"},
+		"singleEvents": {"true"},
+		"orderBy":      {"startTime"},
+	}, u.Query())
+
+	require.Len(t, out["events"], 2)
+	require.Equal(t, "evt-1_20261207T080000Z", out["firstEventId"])
+}
+
+func TestCatalogOperation_CalendarFindEventsLeavesOutEmptyInputs(t *testing.T) {
+	g := newFakeGoogle(t).reply(200, `{"kind":"calendar#events","items":[]}`)
+	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
+
+	out, err := runCatalogOperation(t, conn, "find-events", map[string]any{
+		"calendarId": "team@group.calendar.google.com",
+		"query":      "",
+	})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	u, err := url.Parse(sent[0].URL)
+	require.NoError(t, err)
+	require.Equal(t, "/calendar/v3/calendars/team@group.calendar.google.com/events", u.Path)
+	require.Equal(t, url.Values{
+		"timeZone":     {"UTC"},
+		"maxResults":   {"10"},
+		"singleEvents": {"true"},
+		"orderBy":      {"startTime"},
+	}, u.Query())
+
+	require.Empty(t, out["events"])
+	require.Nil(t, out["firstEventId"])
+}
+
+func TestCatalogOperation_CalendarFindEventsRefusesBadTimes(t *testing.T) {
+	newFakeGoogle(t)
+	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
+
+	_, err := runCatalogOperation(t, conn, "find-events", map[string]any{"calendarId": "primary", "timeMin": "next week"})
+	require.ErrorContains(t, err, `timeMin "next week" is not a date and time`)
+
+	_, err = runCatalogOperation(t, conn, "find-events", map[string]any{
+		"calendarId": "primary",
+		"timeMax":    "2026-12-14T00:00",
+		"timeZone":   "Mars/Olympus",
+	})
+	require.ErrorContains(t, err, `timeZone "Mars/Olympus" is not a time zone`)
+}
+
+func TestCatalogOperation_CalendarGetEvent(t *testing.T) {
+	g := newFakeGoogle(t).reply(200, `{"kind":"calendar#event","id":"evt-1","status":"confirmed",`+
+		`"htmlLink":"https://www.google.com/calendar/event?eid=evt-1","summary":"Offsite","location":"Bled",`+
+		`"start":{"date":"2026-12-10"},"end":{"date":"2026-12-11"},"organizer":{"email":"me@example.com"},`+
+		`"attendees":[{"email":"ana@example.com","responseStatus":"accepted"}]}`)
+	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
+
+	out, err := runCatalogOperation(t, conn, "get-event", map[string]any{"calendarId": "primary", "eventId": "evt-1"})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	require.Equal(t, "GET", sent[0].Method)
+	require.Equal(t, "https://www.googleapis.com/calendar/v3/calendars/primary/events/evt-1", sent[0].URL)
+
+	require.Equal(t, "evt-1", out["eventId"])
+	require.Equal(t, "Offsite", out["summary"])
+	require.Equal(t, "Bled", out["location"])
+	require.Equal(t, "2026-12-10", out["startDate"])
+	require.Nil(t, out["startDateTime"])
+	require.Equal(t, "me@example.com", out["organizerEmail"])
+	require.Len(t, out["attendees"], 1)
+}
+
+func TestCatalogOperation_CalendarDeleteEvent(t *testing.T) {
+	g := newFakeGoogle(t).reply(204, ``)
+	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
+
+	out, err := runCatalogOperation(t, conn, "delete-event", map[string]any{"calendarId": "primary", "eventId": "evt-1"})
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 1)
+	require.Equal(t, "DELETE", sent[0].Method)
+	require.Equal(t, "https://www.googleapis.com/calendar/v3/calendars/primary/events/evt-1", sent[0].URL)
+	require.Empty(t, out)
+}
+
 func TestCatalogOperation_DriveRemoveFilePermission(t *testing.T) {
 	g := newFakeGoogle(t).reply(204, ``)
 	conn := loadCatalogConnector(t, "google-drive-individual-v3")

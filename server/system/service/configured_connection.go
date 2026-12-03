@@ -1116,6 +1116,8 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 		setInputTypeByArgument(segments, "eventId", "CalendarEvent")
 		setInputTypeByArgument(segments, "startTime", "CalendarDateTime")
 		setInputTypeByArgument(segments, "endTime", "CalendarDateTime")
+		setInputTypeByArgument(segments, "timeMin", "CalendarDateTime")
+		setInputTypeByArgument(segments, "timeMax", "CalendarDateTime")
 		setInputTypeByArgument(segments, "timeZone", "Timezone")
 		setInputTypeByArgument(segments, "location", "CalendarLocation")
 	}
@@ -1232,6 +1234,9 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			// [{"email":"a@b.com"}, …]. The flat template engine cannot iterate.
 			if strings.Contains(baseURL, "googleapis.com/calendar") {
 				wrapCalendarAttendees(vars)
+				if err = offsetCalendarTimes(vars); err != nil {
+					return nil, err
+				}
 			}
 
 			if strings.Contains(baseURL, "gmail.googleapis.com") {
@@ -2607,6 +2612,42 @@ func setParamAggregateByName(params atypes.ParamSet, name string) {
 // separated string, of email addresses) into Google Calendar attendee objects,
 // so a flat {{attendees}} placeholder renders [{"email":"a@b.com"}, …]. It
 // always sets the key — an empty list when none — so the body stays valid JSON.
+// offsetCalendarTimes gives a timeMin or timeMax written without a UTC offset,
+// as the date-time picker stores it, the offset of the timeZone input (UTC when
+// empty): events.list takes only RFC3339 times with an offset.
+func offsetCalendarTimes(vars map[string]any) error {
+	for _, name := range []string{"timeMin", "timeMax"} {
+		if blankVar(vars[name]) {
+			continue
+		}
+		v := strings.TrimSpace(varString(vars[name]))
+		if _, err := time.Parse(time.RFC3339, v); err == nil {
+			vars[name] = v
+			continue
+		}
+
+		loc := time.UTC
+		if zone := strings.TrimSpace(varString(vars["timeZone"])); !blankVar(vars["timeZone"]) {
+			var err error
+			if loc, err = time.LoadLocation(zone); err != nil {
+				return fmt.Errorf("timeZone %q is not a time zone such as Europe/Ljubljana", zone)
+			}
+		}
+
+		parsed := false
+		for _, layout := range []string{"2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02"} {
+			if t, err := time.ParseInLocation(layout, v, loc); err == nil {
+				vars[name], parsed = t.Format(time.RFC3339), true
+				break
+			}
+		}
+		if !parsed {
+			return fmt.Errorf("%s %q is not a date and time such as 2026-12-07T09:00:00", name, v)
+		}
+	}
+	return nil
+}
+
 func wrapCalendarAttendees(vars map[string]any) {
 	vars["attendees"] = attendeeObjects(extractAttendeeEmails(vars["attendees"]))
 }
