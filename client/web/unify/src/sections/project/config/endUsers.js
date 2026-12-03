@@ -1,3 +1,5 @@
+import { personName } from './people'
+
 // Build › End-users: the people added to a project, holding one of a
 // version's end-user roles or in one of its user groups, the roles each holds
 // and where each stands with the project's privacy notice. Who they are, the
@@ -9,8 +11,9 @@ const byName = (a, b) =>
 // One entry per person added to the project (`added`, user IDs), holding a
 // role of `roles` or in one of the project's `groups`: `userOf(id)` names
 // them and `privacyOf(id)` is where they stand with the privacy notice
-// (privacyStatus). Each has the roles they hold themselves, their group, and
-// the roles that group gives them besides.
+// (privacyStatus); one the reader cannot see has no name. Each has the roles
+// they hold themselves, their group, and the roles that group gives them
+// besides.
 export const endUsersOf = (roles, userOf, privacyOf = () => null, groups = [], added = []) => {
   const people = new Map()
   const person = key => {
@@ -18,7 +21,7 @@ export const endUsersOf = (roles, userOf, privacyOf = () => null, groups = [], a
       const u = userOf(key) || {}
       people.set(key, {
         id: key,
-        name: u.name || key,
+        name: u.name || '',
         email: u.email || '',
         roles: [],
         group: null,
@@ -153,16 +156,10 @@ export const privacyStatus = (acceptances, notice = EMPTY_NOTICE) => {
   }
 }
 
-// The name of whoever published a notice version or recorded an
-// acknowledgement, as `userOf(id)` gives it; empty when the reader cannot
-// see them, so the line leaves them out rather than show their ID.
-export const noticePersonName = (id, userOf) =>
-  id && String(id) !== '0' ? userOf(String(id))?.name || '' : ''
-
 // The message key of a published version's line and who it names:
 // `publishedBy` with the publisher the reader can see, `published` otherwise.
 export const publishedLine = (version, userOf) => {
-  const name = noticePersonName(version?.publishedBy, userOf)
+  const name = personName(version?.publishedBy, userOf)
   return name ? { key: 'publishedBy', name } : { key: 'published', name: '' }
 }
 

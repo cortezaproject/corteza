@@ -303,6 +303,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT, projectName } from '../../config/projects'
+import { listedName } from '../../config/people'
 import {
   components,
   hue,
@@ -465,7 +466,7 @@ const countsLabel = computed(() => {
   ].join(' · ')
 })
 
-const userName = id => store.userById(id)?.name || id
+const userName = id => listedName(id, store.userById, t('project.console.people.hidden'))
 
 const $SystemAPI = inject('$SystemAPI', null)
 const holders = r =>

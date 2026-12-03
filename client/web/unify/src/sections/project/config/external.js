@@ -102,7 +102,7 @@ export const maintainerAndSourcePayload = form => {
 }
 
 // The line under the source or maintainer requirement in a pane; `nameOf`
-// names a member by user ID.
+// names a member by user ID, empty for one the reader cannot see.
 export const sharedGateText = (t, r, form, nameOf) => {
   const G = `project.console.external.gate.${r.key}`
   if (r.key === 'code') {
@@ -110,5 +110,6 @@ export const sharedGateText = (t, r, form, nameOf) => {
   }
   const mt = form.maintainer
   const name = mt.type === 'person' ? nameOf(mt.userID) : mt.name.trim()
-  return r.met ? t(`${G}.met.${mt.type}`, { name }) : t(`${G}.open`)
+  if (!r.met) return t(`${G}.open`)
+  return name ? t(`${G}.met.${mt.type}`, { name }) : t(`${G}.met.personNameless`)
 }

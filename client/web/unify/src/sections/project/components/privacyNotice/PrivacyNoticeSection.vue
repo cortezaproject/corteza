@@ -28,6 +28,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
 import { useConsoleStore } from '../../stores/console'
+import { withNames } from '../../config/people'
 import SectionLead from '../shared/SectionLead.vue'
 import PrivacyNoticeCard from './PrivacyNoticeCard.vue'
 import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
@@ -58,7 +59,9 @@ const editsContext = useAreaCapability(roleVersion, 'context.privacyNotice', 'ed
 const editsGovern = useAreaCapability(roleVersion, 'govern.privacyNotice', 'edit')
 const canManage = computed(() => editsContext.value || editsGovern.value)
 
-const people = computed(() => store.endUsersFor(props.project))
+const people = computed(() =>
+  withNames(store.endUsersFor(props.project), t('project.console.people.hidden')),
+)
 
 const load = async () => {
   loading.value = true

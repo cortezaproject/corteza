@@ -265,6 +265,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { components, hue } from '@planetcrust/human-vue'
 import { useRoleText } from '../composables/useRoleText'
 import { userCan } from '../config/projectRoles'
+import { listedName } from '../config/people'
 import { useConsoleStore } from '../stores/console'
 import { useCompanionStore } from '../stores/companion'
 import { neighboursOf } from './flows'
@@ -346,7 +347,7 @@ const flow = computed(() => (companion.active?.root === root.value ? companion.f
 
 const words = {
   ...roleText,
-  userName: id => consoleStore.userById(id)?.name || String(id),
+  userName: id => listedName(id, consoleStore.userById, t('project.console.people.hidden')),
 }
 
 const buildAt = n =>

@@ -869,6 +869,7 @@ import { computed, inject, onMounted, provide, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { aiSystemFromApi } from '../../config/aiSystems'
+import { listedName, namedLine, personName } from '../../config/people'
 import {
   EVENT_TITLES,
   eventTitles,
@@ -1502,12 +1503,13 @@ const fromLine = computed(() => {
     channel: channels.value.find(c => c.id === d.channel)?.name || d.channel,
     name,
     contact,
-    by: memberName(d.createdBy) || t(`${T}.timeline.someone`),
+    by: personName(d.createdBy, memberOf) || t(`${T}.timeline.someone`),
     when,
   })
 })
 
-const memberName = id => props.members.find(m => m.id === id)?.name || id
+const memberOf = id => props.members.find(m => m.id === id)
+const memberName = id => listedName(id, memberOf, t('project.console.people.hidden'))
 
 // A saved request still awaiting triage shows how it was filed, to confirm
 // as it is or to change.
@@ -1594,12 +1596,13 @@ function recordWhy() {
 }
 const triageNote = computed(() => {
   const r = props.request
+  const other = namedLine('byOther', 'byOtherNameless', r.createdBy, memberOf)
   const how =
     r.ruleID && rule.value
       ? t(`${T}.triage.byRule`, {
           name: rule.value.name || t('project.console.monitoringRules.untitled'),
         })
-      : t(`${T}.triage.byOther`, { name: memberName(r.createdBy) })
+      : t(`${T}.triage.${other.key}`, { name: other.name })
   return `${how} ${t(`${T}.triage.hint`)}`
 })
 function confirmTriage() {

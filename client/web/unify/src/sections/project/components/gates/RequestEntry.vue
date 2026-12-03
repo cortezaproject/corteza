@@ -18,7 +18,7 @@
       <div class="min-w-0 flex flex-col gap-0.5">
         <span class="flex items-center gap-1.5 flex-wrap text-xs text-muted-color">
           <CTypeChip :icon="roleLook(s.role).icon">{{ roleName(s.role) }}</CTypeChip>
-          {{ $t(`${BASE}.requests.signature`, { name: userName(s.by), when: when(s.at) }) }}
+          {{ byLine('signature', s.by, s.at) }}
         </span>
         <MarkdownText v-if="s.note" class="text-sm text-color" :source="s.note" />
       </div>
@@ -27,12 +27,7 @@
       <i class="pi pi-reply text-xs mt-1 shrink-0" :class="WARN" aria-hidden="true" />
       <div class="min-w-0 flex flex-col gap-0.5">
         <span class="text-xs font-medium" :class="WARN">
-          {{
-            $t(`${BASE}.requests.sentBack`, {
-              name: userName(request.sentBackBy),
-              when: when(request.sentBackAt),
-            })
-          }}
+          {{ byLine('sentBack', request.sentBackBy, request.sentBackAt) }}
         </span>
         <MarkdownText
           v-if="request.sentBackNote"
@@ -50,6 +45,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
 import { changeTypeOf } from '../../config/approvals'
+import { namedLine } from '../../config/people'
 import { roleLook } from '../../config/projectRoles'
 import { useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
@@ -94,14 +90,20 @@ const WARN = hue('red').text
 
 const state = computed(() => props.state || props.request.status)
 
-const userName = id => store.userById(id)?.name || String(id)
 const when = iso => formatDate(iso, locale.value)
 
+// "signed by Ana · 3 Dec", or "signed · 3 Dec" for someone the reader cannot see.
+const byLine = (key, id, at) => {
+  const line = namedLine(key, `${key}Nameless`, id, store.userById)
+  return t(`${BASE}.requests.${line.key}`, { name: line.name, when: when(at) })
+}
+
 const requestedLine = computed(() =>
-  t(`${BASE}.requests.${changeTypeOf(props.request) === 'emergency' ? 'byEmergency' : 'by'}`, {
-    name: userName(props.request.requestedBy),
-    when: when(props.request.requestedAt),
-  }),
+  byLine(
+    changeTypeOf(props.request) === 'emergency' ? 'byEmergency' : 'by',
+    props.request.requestedBy,
+    props.request.requestedAt,
+  ),
 )
 
 const statusLabel = computed(() =>

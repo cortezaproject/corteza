@@ -415,6 +415,7 @@ import {
   typeSection,
 } from '../../config/requests'
 import { activeClock, bySla, isHot } from '../../config/sla'
+import { listedName, namedLine } from '../../config/people'
 import { userCan } from '../../config/projectRoles'
 import { sectionHasViews } from '../../config/sectionBodies'
 import { queuesOf, queueValue, stageByKey, subOf } from '../../config/stages'
@@ -948,7 +949,8 @@ const boardProject = r => {
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)
 const names = computed(() => (isDesk.value ? store.orgMembers : props.members))
-const memberName = id => names.value.find(m => m.id === id)?.name || id
+const memberOf = id => names.value.find(m => m.id === id)
+const memberName = id => listedName(id, memberOf, t('project.console.people.hidden'))
 const versionLabel = (r, id) =>
   versionsOf(r.projectID || rootID.value).find(v => v.id === String(id))?.label || ''
 const chainName = root =>
@@ -979,8 +981,11 @@ const originLine = r => {
   })
   return isDesk.value && chainName(r.projectID) ? `${chainName(r.projectID)} · ${line}` : line
 }
-const whoLine = r =>
-  r.assigneeID ? t(`${T}.assignedTo`, { name: memberName(r.assigneeID) }) : t(`${T}.unassigned`)
+const whoLine = r => {
+  if (!r.assigneeID) return t(`${T}.unassigned`)
+  const { key, name } = namedLine('assignedTo', 'assignedNameless', r.assigneeID, memberOf)
+  return t(`${T}.${key}`, { name })
+}
 // A list row's line under its title: where it came from, and in a work view,
 // which category it is in.
 const rowLine = r => (isWorkView.value ? `${originLine(r)} · ${kindLabel(r.type)}` : originLine(r))

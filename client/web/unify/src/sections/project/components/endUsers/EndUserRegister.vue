@@ -305,7 +305,8 @@ import {
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { menuItemsOf, needsToAccept, noticePersonName } from '../../config/endUsers'
+import { menuItemsOf, needsToAccept } from '../../config/endUsers'
+import { personName, withNames } from '../../config/people'
 import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -367,7 +368,9 @@ const notice = computed(() => store.privacyNoticeFor(props.project))
 
 const groups = computed(() => store.userGroupsFor(props.project))
 
-const people = computed(() => store.endUsersFor(props.project))
+const people = computed(() =>
+  withNames(store.endUsersFor(props.project), t('project.console.people.hidden')),
+)
 
 const query = ref('')
 const filter = ref({ status: '' })
@@ -525,7 +528,7 @@ const privacyDetail = u => {
   if (!a) return ''
   if (u.privacy.state === 'accepted') {
     if (a.method === 'self') return t(`${BASE}.privacyBySelf`)
-    const name = noticePersonName(a.recordedBy, store.userById)
+    const name = personName(a.recordedBy, store.userById)
     const by = name ? t(`${BASE}.privacyRecordedBy`, { name }) : t(`${BASE}.privacyRecorded`)
     return a.note ? `${by} · ${a.note}` : by
   }

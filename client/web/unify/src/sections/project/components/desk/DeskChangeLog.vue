@@ -35,6 +35,7 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
+import { listedName } from '../../config/people'
 import { useConsoleStore } from '../../stores/console'
 import { formatDate, relativeTime } from '../../utils/time'
 import { useDeskChanges } from './useDeskChanges'
@@ -44,8 +45,8 @@ import { useDeskChanges } from './useDeskChanges'
 const { CEmptyState, CPanel, CUserAvatar } = components
 
 const S = 'project.console.desk.settings.log'
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const store = useConsoleStore()
 const { changeText } = useDeskChanges()
-const userName = id => store.userById(id)?.name || id
+const userName = id => listedName(id, store.userById, t('project.console.people.hidden'))
 </script>

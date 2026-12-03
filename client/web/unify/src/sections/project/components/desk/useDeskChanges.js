@@ -1,6 +1,7 @@
 import { useI18n } from 'vue-i18n'
 import { useChangeTypes } from '../../composables/useChangeTypes'
 import { monthLabel } from '../../config/desk'
+import { personName } from '../../config/people'
 import { intakeChannels, PRIORITY_BY_NUMBER, providerName } from '../../config/sla'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
@@ -25,7 +26,15 @@ export const useDeskChanges = () => {
   )
   const none = t(`${S}.changes.none`)
   const onOff = v => t(`${S}.changes.${v === 'true' ? 'on' : 'off'}`)
-  const person = id => (id ? store.userById(id)?.name || id : none)
+  const person = id => (id ? personName(id, store.userById) : none)
+  // "{from} → {to}" of two people, leaving out a side the reader cannot see:
+  // `key`, `keyTo`, `keyFrom` or `keyChanged`.
+  const personChange = (key, values, old, next) => {
+    const from = person(old)
+    const to = person(next)
+    const side = from && to ? '' : to ? 'To' : from ? 'From' : 'Changed'
+    return t(`${S}.changes.${key}${side}`, { ...values, from, to })
+  }
   const month = v => (v ? monthLabel(v, locale.value) : none)
   const provider = id =>
     id
@@ -55,8 +64,7 @@ export const useDeskChanges = () => {
         to: name(next),
       })
     }
-    if (part === 'sla' && key === 'escalateTo')
-      return t(`${S}.changes.escalateTo`, { from: person(old), to: person(next) })
+    if (part === 'sla' && key === 'escalateTo') return personChange('escalateTo', {}, old, next)
     if (part === 'sla' && key === 'warnPct')
       return t(`${S}.changes.warnPct`, { from: old, to: next })
     if (part === 'sla') return t(`${S}.changes.${key}`, { from: onOff(old), to: onOff(next) })
@@ -88,7 +96,7 @@ export const useDeskChanges = () => {
       })
     const queue = queueNames[key] || key
     return rest[0] === 'ownerID'
-      ? t(`${S}.changes.owner`, { queue, from: person(old), to: person(next) })
+      ? personChange('owner', { queue }, old, next)
       : t(`${S}.changes.review`, { queue, from: month(old), to: month(next) })
   }
   return { changeText }

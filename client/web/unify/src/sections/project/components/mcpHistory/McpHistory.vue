@@ -160,6 +160,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
 import { useServerSearch } from '../../composables/useServerSearch'
 import { RANGES } from '../../config/eventLog'
+import { listedName } from '../../config/people'
 import {
   MCP_STATUSES,
   STATUS_TONES,
@@ -211,7 +212,7 @@ const { query, searched, params: searchParams } = useServerSearch()
 const total = ref(0)
 const filter = ref({ status: '', client: '', person: '', range: '' })
 const filtered = computed(() => Object.values(filter.value).some(Boolean))
-const userName = id => store.userById(String(id))?.name || String(id)
+const userName = id => listedName(id, store.userById, t('project.console.people.hidden'))
 
 const rolesOf = s => (s.roles?.length ? s.roles.map(roleName).join(', ') : t(`${BASE}.noRole`))
 

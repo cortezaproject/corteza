@@ -129,6 +129,7 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
+import { listedName } from '../../config/people'
 import { computed, inject, ref, watch } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
@@ -262,7 +263,7 @@ const nobodyText = computed(() =>
       : t('project.console.roles.optionalUnused'),
 )
 
-const userName = id => store.userById(id)?.name || id
+const userName = id => listedName(id, store.userById, t('project.console.people.hidden'))
 
 const removeLabel = id =>
   t('project.console.roles.people.remove', { name: userName(id), role: roleName(props.role.role) })

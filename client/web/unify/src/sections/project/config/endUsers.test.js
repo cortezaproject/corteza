@@ -9,7 +9,6 @@ import {
   newEndUserPayload,
   noticeSnapshot,
   noticeChecklist,
-  noticePersonName,
   publishedLine,
   toNoticeVersion,
   NOTICE_CHECKLIST,
@@ -85,10 +84,10 @@ describe('end-users', () => {
     })
   })
 
-  it('names an unknown holder by ID', () => {
+  it('leaves a holder the reader cannot see without a name, never their ID', () => {
     expect(endUsersOf([{ roleID: '1', name: 'R', userIDs: [9] }], () => null)[0]).toMatchObject({
       id: '9',
-      name: '9',
+      name: '',
       email: '',
     })
   })
@@ -103,7 +102,7 @@ describe('end-users', () => {
     )
     expect(got.map(u => u.id)).toEqual(['9', '8', '7'])
     expect(got.find(u => u.id === '9')).toMatchObject({
-      name: '9',
+      name: '',
       roles: [],
       group: null,
       groupRoles: [],
@@ -263,7 +262,6 @@ describe('naming a notice person', () => {
   const userOf = id => ({ 9: { name: 'Ada Admin' } })[id]
 
   it('names someone the reader can see', () => {
-    expect(noticePersonName('9', userOf)).toBe('Ada Admin')
     expect(publishedLine({ publishedBy: '9' }, userOf)).toEqual({
       key: 'publishedBy',
       name: 'Ada Admin',
@@ -271,7 +269,6 @@ describe('naming a notice person', () => {
   })
 
   it('leaves out someone the reader cannot see, never showing their ID', () => {
-    expect(noticePersonName('525288946919014401', userOf)).toBe('')
     expect(publishedLine({ publishedBy: '525288946919014401' }, userOf)).toEqual({
       key: 'published',
       name: '',
@@ -279,7 +276,6 @@ describe('naming a notice person', () => {
   })
 
   it('names nobody for a version without a publisher', () => {
-    expect(noticePersonName('0', userOf)).toBe('')
     expect(publishedLine({ publishedBy: '' }, userOf).key).toBe('published')
   })
 })

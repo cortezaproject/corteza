@@ -243,6 +243,7 @@ import {
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CDNJS, cdnPayload, STATUSES, cdnUseIcon } from '../../config/cdns'
+import { namedLine } from '../../config/people'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { textMatches } from '../../config/registerFilters'
 import { formatDay } from '../../utils/time'
@@ -345,8 +346,7 @@ const showCdnjs = computed(
     textMatches(query.value, t(`${BASE}.cdnjs.name`), CDNJS),
 )
 
-const nameOfMember = id =>
-  members.value.find(m => m.id === id)?.name || consoleStore.userById(id)?.name || id
+const memberOf = id => members.value.find(m => m.id === id) || consoleStore.userById(id)
 
 const usesOf = uses =>
   uses.map(u => ({
@@ -362,13 +362,14 @@ const usedLabel = uses =>
         .join(', ')
     : t(`${BASE}.notInUse`)
 
-const decidedLabel = c =>
-  c.status === 'awaiting'
-    ? t(`${BASE}.decided.awaiting`)
-    : t(`${BASE}.decided.${c.status}`, {
-        name: nameOfMember(c.approverID),
-        date: c.decidedAt ? formatDay(c.decidedAt, locale.value) : '',
-      })
+const decidedLabel = c => {
+  if (c.status === 'awaiting') return t(`${BASE}.decided.awaiting`)
+  const { key, name } = namedLine(c.status, `${c.status}Nameless`, c.approverID, memberOf)
+  return t(`${BASE}.decided.${key}`, {
+    name,
+    date: c.decidedAt ? formatDay(c.decidedAt, locale.value) : '',
+  })
+}
 
 const rows = computed(() =>
   cdns.value

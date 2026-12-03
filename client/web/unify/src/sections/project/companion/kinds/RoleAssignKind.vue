@@ -73,7 +73,9 @@
 
 <script setup>
 import { components, hue, tile } from '@planetcrust/human-vue'
+import { useI18n } from 'vue-i18n'
 import { roleLook } from '../../config/projectRoles'
+import { listedName } from '../../config/people'
 import { useConsoleStore } from '../../stores/console'
 import HolderPill from '../../components/roles/HolderPill.vue'
 import { pickedPerson } from '../../components/roles/people'
@@ -89,12 +91,13 @@ const emit = defineEmits(['add', 'remove'])
 
 const { CInputUser } = components
 
+const { t } = useI18n()
 const store = useConsoleStore()
 
 const RED = [hue('red').bg, hue('red').text].join(' ')
 const PURPLE = [hue('purple').bg, hue('purple').text].join(' ')
 
-const userName = id => store.userById(id)?.name || id
+const userName = id => listedName(id, store.userById, t('project.console.people.hidden'))
 
 const add = (role, user) => {
   const person = pickedPerson(user)

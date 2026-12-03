@@ -221,6 +221,7 @@ import {
   grantIcon,
 } from '../../config/authClients'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { personName, withNames } from '../../config/people'
 import { endUsersOf } from '../../config/endUsers'
 import { textMatches } from '../../config/registerFilters'
 import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
@@ -283,14 +284,16 @@ const clients = computed(() => store.clientsFor(props.project))
 const groups = computed(() => store.groupsFor(props.project))
 const roles = computed(() => consoleStore.endUserRolesFor(roleVersion.value))
 const users = computed(() =>
-  actingUsers(
-    endUsersOf(roles.value, id => consoleStore.userById(id)),
-    consoleStore.membersFor(props.project),
+  withNames(
+    actingUsers(
+      endUsersOf(roles.value, id => consoleStore.userById(id)),
+      consoleStore.membersFor(props.project),
+    ),
+    t('project.console.people.hidden'),
   ),
 )
 
-const nameOf = id =>
-  users.value.find(u => u.id === id)?.name || consoleStore.userById(id)?.name || id
+const nameOf = id => personName(id, consoleStore.userById)
 
 const query = ref('')
 
@@ -299,7 +302,9 @@ const grantLabel = g => (g ? t(`${BASE}.grants.${g}`) : t(`${BASE}.grants.none`)
 // "Sends people back to https://…" / "Acts as Ana".
 const whereOf = c => {
   if (c.grant === 'client_credentials') {
-    return c.impersonateUser ? t(`${BASE}.actsAs`, { name: nameOf(c.impersonateUser) }) : ''
+    if (!c.impersonateUser) return ''
+    const name = nameOf(c.impersonateUser)
+    return name ? t(`${BASE}.actsAs`, { name }) : t(`${BASE}.actsAsHidden`)
   }
   if (!c.redirectURIs.length) return t(`${BASE}.noRedirect`)
   return t(`${BASE}.redirectsTo`, { uri: c.redirectURIs[0] }, c.redirectURIs.length)

@@ -68,6 +68,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { monthLabel, monthsFrom } from '../../config/desk'
+import { listedName } from '../../config/people'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 
@@ -100,7 +101,7 @@ const rows = computed(() =>
   ),
 )
 
-const userName = id => store.userById(id)?.name || id
+const userName = id => listedName(id, store.userById, t('project.console.people.hidden'))
 
 const MONTHS = monthsFrom(new Date(), 18)
 const reviewOptions = current =>

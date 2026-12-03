@@ -1,5 +1,6 @@
 import { useI18n } from 'vue-i18n'
 import { isProjectAction, memberOf, nameOf, typeOf } from '../config/changelog'
+import { listedName } from '../config/people'
 import { areaParts, described, phraseOf, slaWords } from '../config/eventLog'
 import { stageByKey } from '../config/stages'
 import { useConsoleStore } from '../stores/console'
@@ -19,7 +20,9 @@ export const useEventWords = () => {
   const { stageName, sectionName, roleName } = useRoleText()
 
   const userName = id =>
-    Number(id) ? store.userById(String(id))?.name || String(id) : t(`${E}.system`)
+    Number(id)
+      ? listedName(id, store.userById, t('project.console.people.hidden'))
+      : t(`${E}.system`)
   const who = e => userName(e.actorID)
 
   const areaLabel = e => {

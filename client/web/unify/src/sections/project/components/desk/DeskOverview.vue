@@ -105,6 +105,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { OPEN_STATUSES, PRIORITY_TONE, requestFromApi, typeSection } from '../../config/requests'
+import { personName } from '../../config/people'
 import { bySla, isHot, slaClock } from '../../config/sla'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
@@ -135,7 +136,8 @@ const counts = ref({})
 const hot = ref([])
 const failed = ref(false)
 
-const userName = id => (id && id !== '0' ? store.userById(id)?.name || id : '')
+const userName = id => personName(id, store.userById)
+const isSet = id => !!id && String(id) !== '0'
 
 const categories = stageByKey('manage').sections.filter(s => s.group === 'categories')
 const rows = computed(() =>
@@ -171,18 +173,23 @@ const toneOf = (c, q) => {
 // person, else the queue's owner; a warning the queue's owner and the
 // assignee, else the escalation person.
 const toldOf = r => {
-  const owner = userName(store.deskQueues[r.queue]?.ownerID)
-  const escalate = userName(store.deskSla.escalateTo)
+  const owner = store.deskQueues[r.queue]?.ownerID
+  const escalate = store.deskSla.escalateTo
   const breached = ['respond', 'resolve'].some(
     w => slaClock(r, w, now.value, store.deskWarn)?.state === 'breached',
   )
-  if (breached) {
-    const to = escalate || owner
-    return to ? t(`${S}.escalatedTo`, { names: to }) : t(`${S}.nobodyToEscalate`)
-  }
-  const warned = [owner, userName(r.assigneeID)].filter(Boolean)
-  const names = warned.length ? [...new Set(warned)].join(', ') : escalate
-  return names ? t(`${S}.warned`, { names }) : t(`${S}.nobodyToWarn`)
+  return breached
+    ? toldLine([[escalate], [owner]], 'escalatedTo', 'escalatedNameless', 'nobodyToEscalate')
+    : toldLine([[owner, r.assigneeID], [escalate]], 'warned', 'warnedNameless', 'nobodyToWarn')
+}
+
+// The first of `choices` with someone in it, named as the reader sees them:
+// `key` with the names, `nameless` when the reader sees none of them.
+const toldLine = (choices, key, nameless, nobody) => {
+  const ids = choices.map(c => c.filter(isSet)).find(c => c.length)
+  if (!ids) return t(`${S}.${nobody}`)
+  const names = [...new Set(ids.map(userName).filter(Boolean))]
+  return names.length ? t(`${S}.${key}`, { names: names.join(', ') }) : t(`${S}.${nameless}`)
 }
 
 const escalations = computed(() =>

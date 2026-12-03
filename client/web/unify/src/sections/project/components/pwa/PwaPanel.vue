@@ -253,6 +253,7 @@ import { components, hue, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sharedGateText } from '../../config/external'
+import { personName } from '../../config/people'
 import {
   ACCESS,
   blankStore,
@@ -353,7 +354,7 @@ const clientOptions = computed(() => {
 const ph = key => (props.editable ? t(key) : '')
 
 const nameOfClient = id => props.clients.find(c => c.id === id)?.name || id
-const nameOfMember = id => props.members.find(m => m.id === id)?.name || id
+const nameOfMember = id => personName(id, uid => props.members.find(m => m.id === uid))
 
 // Each requirement with the line saying where it stands.
 const gates = computed(() =>

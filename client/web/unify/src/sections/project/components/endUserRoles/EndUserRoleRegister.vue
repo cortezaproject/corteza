@@ -268,6 +268,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { listedName } from '../../config/people'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import {
@@ -364,7 +365,7 @@ const countsLabel = computed(() => {
     .join(' · ')
 })
 
-const userName = id => store.userById(id)?.name || id
+const userName = id => listedName(id, store.userById, t('project.console.people.hidden'))
 
 // Everyone holding the role, directly or through one of the project's groups.
 const holdersOf = r => roleHolderIDs(r, groups.value)

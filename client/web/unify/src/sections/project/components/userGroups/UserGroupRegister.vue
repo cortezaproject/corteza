@@ -353,6 +353,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { listedName } from '../../config/people'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import {
@@ -460,7 +461,7 @@ const countsLabel = computed(() => {
 
 const canCreate = computed(() => editable.value)
 
-const userName = id => store.userById(id)?.name || id
+const userName = id => listedName(id, store.userById, t('project.console.people.hidden'))
 
 const countOf = g => t(`${BASE}.members`, { count: g.memberIDs.length }, g.memberIDs.length)
 
@@ -644,7 +645,7 @@ const memberOptions = computed(() => {
     .filter(u => !inGroup.has(u.id))
     .map(u => ({
       id: u.id,
-      name: u.name,
+      name: u.name || t('project.console.people.hidden'),
       where: u.group ? t(`${BASE}.inGroup`, { group: u.group.name }) : t(`${BASE}.inNoGroup`),
     }))
 })

@@ -248,6 +248,7 @@ import {
   requirementCounts,
 } from '../../config/externalForms'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { listedName } from '../../config/people'
 import { textMatches } from '../../config/registerFilters'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -349,7 +350,11 @@ const filters = computed(() => [
 
 const nameOfClient = id => clients.value.find(c => c.id === id)?.name || id
 const nameOfMember = id =>
-  members.value.find(m => m.id === id)?.name || consoleStore.userById(id)?.name || id
+  listedName(
+    id,
+    uid => members.value.find(m => m.id === uid) || consoleStore.userById(uid),
+    t('project.console.people.hidden'),
+  )
 
 // Each requirement of a saved form as a card's row: what it is and its value.
 const gateRows = f =>

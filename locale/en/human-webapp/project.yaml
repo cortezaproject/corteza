@@ -44,6 +44,8 @@ roles:
     label: Unknown role
 # Governance console: the six-stage shell and its landing.
 console:
+  people:
+    hidden: Someone you cannot see
   notFound: This project does not exist, or you cannot open it.
   step: STEP {n}
   stepOf: '{label} (step {n} of {total})'
@@ -612,6 +614,10 @@ console:
       byEmergency: Requested by {name} as an emergency change · {when}
       signature: 'signed by {name} · {when}'
       sentBack: Sent back by {name} · {when}
+      byNameless: Requested · {when}
+      byEmergencyNameless: Requested as an emergency change · {when}
+      signatureNameless: 'signed · {when}'
+      sentBackNameless: Sent back · {when}
       status:
         signed: Signed
         sent-back: Sent back
@@ -2593,7 +2599,13 @@ console:
         pauseCustomer: 'Pause while waiting on the customer: {from} → {to}'
         pauseThirdParty: 'Pause while waiting on a third party: {from} → {to}'
         escalateTo: 'Escalate breaches to: {from} → {to}'
+        escalateToTo: 'Escalate breaches to: changed to {to}'
+        escalateToFrom: 'Escalate breaches to: changed from {from}'
+        escalateToChanged: 'Escalate breaches to: changed'
         owner: '{queue} owner: {from} → {to}'
+        ownerTo: '{queue} owner: changed to {to}'
+        ownerFrom: '{queue} owner: changed from {from}'
+        ownerChanged: '{queue} owner: changed'
         review: '{queue} next review: {from} → {to}'
         matrix: 'Impact {impact} × urgency {urgency}: {from} → {to}'
         advisorOn: 'Triage advisor: {from} → {to}'
@@ -2724,8 +2736,10 @@ console:
       escalations: Escalations
       noEscalations: No open request has warned or escalated.
       warned: 'Warned {names}'
+      warnedNameless: Warned
       nobodyToWarn: Nobody to warn
       escalatedTo: 'Escalated to {names}'
+      escalatedNameless: Escalated
       nobodyToEscalate: Nobody to escalate to
     slaFilter:
       label: Service level
@@ -2899,6 +2913,7 @@ console:
     queueRouted: Routed when raised — by where it came from and its kind
     unassigned: Unassigned
     assignedTo: 'Assigned to {name}'
+    assignedNameless: Assigned
     opened: 'Opened {when}'
     origin: '{version} · from {source}'
     fromRule: Monitoring rule
@@ -2964,6 +2979,7 @@ console:
       assignee: Assigned to
       byRule: 'Filed by the monitoring rule “{name}” as shown, and not yet confirmed by a person.'
       byOther: Raised by {name} through an agent, the API or an automation, and not yet confirmed by a person.
+      byOtherNameless: Raised through an agent, the API or an automation, and not yet confirmed by a person.
       hint: Confirm it as filed, or change its impact, urgency, queue or assignee, take it or start work and save; either takes it out of Triage.
       confirm: Confirm as filed
       recommended: Awaiting triage · Recommended by the triage advisor
@@ -6550,6 +6566,7 @@ console:
     regenerateHeader: Make a new secret?
     regenerateConfirm: The secret {name} uses now stops working at once, and whatever signs in with it has to be given the new one, which is shown only once.
     actsAs: Acts as {name}
+    actsAsHidden: Acts as another account
     noRedirect: No redirect URI yet
     redirectsTo: 'Sends people back to {uri} | Sends people back to {uri} | Sends people back to {uri} and {count} more'
     columns:
@@ -6641,6 +6658,7 @@ console:
         met:
           ai: An AI — {name}.
           person: A project member — {name}.
+          personNameless: A person you cannot see.
           org: An organisation — {name}.
         open: "Name who maintains it. {'@'}Human Support doesn't cover software built outside {'@'}Human."
     goLive: Go-live requirements
@@ -7256,6 +7274,8 @@ console:
     decided:
       approved: Approved by {name} · {date}
       declined: Declined by {name} · {date}
+      approvedNameless: Approved · {date}
+      declinedNameless: Declined · {date}
       awaiting: Waiting for a decision
     uses:
       application: Custom app › {name}
