@@ -1,9 +1,18 @@
 <template>
-  <div class="flex flex-wrap gap-px overflow-hidden" data-test-id="metric-tiles">
+  <div
+    class="grid gap-px overflow-hidden"
+    :style="{
+      gridTemplateColumns: tileColumns(
+        tiles.length,
+        tiles.some(t => t.rows),
+      ),
+    }"
+    data-test-id="metric-tiles"
+  >
     <div
       v-for="tile in tiles"
       :key="tile.key"
-      class="flex flex-col gap-0.5 grow basis-36 max-w-64 px-4 py-3 min-w-0 shadow-[0_0_0_1px_var(--p-content-border-color)]"
+      class="flex flex-col gap-0.5 px-4 py-3 min-w-0 shadow-[0_0_0_1px_var(--p-content-border-color)]"
       data-test-id="metric-tile"
     >
       <template v-if="tile.rows">
@@ -13,17 +22,17 @@
         >
           {{ tile.label }}
         </span>
-        <div
-          v-for="row in tile.rows"
-          :key="row.label"
-          class="flex flex-wrap items-baseline justify-between gap-x-3"
-        >
-          <span class="text-caption">{{ row.label }}</span>
-          <span class="font-semibold tabular-nums whitespace-nowrap">{{ row.value }}</span>
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
+          <template v-for="row in tile.rows" :key="row.label">
+            <span class="text-caption whitespace-normal break-words">{{ row.label }}</span>
+            <span class="font-semibold tabular-nums whitespace-nowrap text-end">
+              {{ row.value }}
+            </span>
+          </template>
         </div>
       </template>
       <template v-else>
-        <span class="text-caption">{{ tile.label }}</span>
+        <span class="text-caption whitespace-normal break-words">{{ tile.label }}</span>
         <span
           class="text-2xl font-semibold tabular-nums leading-tight whitespace-normal break-words"
         >
@@ -45,16 +54,24 @@
         v-if="tile.series && tile.series.length > 1"
         viewBox="0 0 100 28"
         preserveAspectRatio="none"
-        class="w-full h-7 mt-1"
+        class="w-full h-7 mt-1 overflow-visible"
+        :class="toneClass[tile.change?.tone || 'flat']"
         aria-hidden="true"
       >
         <polyline
-          :points="sparkPoints(tile.series)"
+          :points="sparkPoints(tile.series).join(' ')"
           fill="none"
           stroke="currentColor"
           stroke-width="1.6"
           vector-effect="non-scaling-stroke"
-          :class="toneClass[tile.change?.tone || 'flat']"
+        />
+        <line
+          v-bind="endPoint(tile.series)"
+          stroke="currentColor"
+          stroke-width="5"
+          stroke-linecap="round"
+          vector-effect="non-scaling-stroke"
+          data-test-id="metric-spark-end"
         />
       </svg>
     </div>
@@ -62,10 +79,15 @@
 </template>
 
 <script setup lang="ts">
-// Headline figures side by side, each at most 16rem wide so one or two do
-// not stretch across the view: each a label, its value, and optionally its
+import { PILL_MEANINGS } from '../chip/pillTones'
+import { hue } from '../../utils/hues'
+import { tileColumns } from './metricTiles'
+
+// Headline figures side by side, each a label, its value, and optionally its
 // change, a note on how it was worked out and a sparkline of the series it
-// ends. A tile with rows is one group's figures, headed by the group.
+// ends, the line's last point marked. A tile with rows is one group's
+// figures, headed by the group, each value right of its label. The tiles
+// fill the width the frame gives them (`tilesWidth`), a few to a row.
 defineOptions({ name: 'CMetricTiles' })
 
 export type MetricTile = {
@@ -81,8 +103,8 @@ export type MetricTile = {
 defineProps<{ tiles: MetricTile[] }>()
 
 const toneClass = {
-  up: 'text-green-600 dark:text-green-400',
-  down: 'text-red-600 dark:text-red-400',
+  up: hue(PILL_MEANINGS.positive).text,
+  down: hue(PILL_MEANINGS.negative).text,
   flat: 'text-muted-color',
 }
 
@@ -91,12 +113,17 @@ function sparkPoints(series: number[]) {
   const min = Math.min(...series)
   const max = Math.max(...series)
   const span = max - min || 1
-  return series
-    .map((v, i) => {
-      const x = (i / (series.length - 1)) * 100
-      const y = 26 - ((v - min) / span) * 24
-      return `${x.toFixed(2)},${y.toFixed(2)}`
-    })
-    .join(' ')
+  return series.map((v, i) => {
+    const x = (i / (series.length - 1)) * 100
+    const y = 26 - ((v - min) / span) * 24
+    return `${x.toFixed(2)},${y.toFixed(2)}`
+  })
+}
+
+// The line's last point as a dot: a round-capped stroke too short to show as
+// a line, so the stretched box does not squash it.
+function endPoint(series: number[]) {
+  const [x, y] = sparkPoints(series).at(-1)!.split(',').map(Number)
+  return { x1: x - 0.01, y1: y, x2: x, y2: y }
 }
 </script>

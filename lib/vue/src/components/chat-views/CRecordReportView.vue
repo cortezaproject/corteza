@@ -1,5 +1,9 @@
 <template>
-  <CChatViewPanel :title="report.view?.module.name || ''" data-test-id="chat-view-report">
+  <CChatViewPanel
+    :title="report.view?.module.name || ''"
+    :style="figures ? tilesWidth(tiles.length) : undefined"
+    data-test-id="chat-view-report"
+  >
     <template #kind>
       <CTypeChip resource="compose:module" :label="t('mcpApp.view.module')" />
     </template>
@@ -20,6 +24,7 @@
 
     <div v-else class="flex flex-col gap-4 px-4 py-3" data-test-id="chat-view-chart">
       <div v-for="m in metrics" :key="m.key">
+        <div class="h-0 w-[28rem] max-w-full" aria-hidden="true" />
         <div v-if="metrics.length > 1 || m.key !== 'count'" class="text-xs text-muted-color mb-1">
           {{ metricTitle(m) }}
         </div>
@@ -31,6 +36,7 @@
 
     <template #footer>
       <span>
+        <template v-if="figuresPeriod">{{ figuresPeriod }} ·</template>
         {{ t('mcpApp.view.fromRecords') }}
         <template v-if="report.view?.dimension">· {{ dimensionName }}</template>
       </span>
@@ -48,9 +54,11 @@ import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
 import { VIEW_TABLE_PT, viewColumn } from './chatViews'
 import CMetricTiles, { type MetricTile } from './CMetricTiles.vue'
+import { tilesWidth } from './metricTiles'
 import {
   type Metric,
   type Report,
+  type Tile,
   dimensionKey,
   formOf,
   formatValue,
@@ -60,8 +68,9 @@ import {
   isTimeAxis,
   metricTitleOf,
   metricsOf,
-  palette,
+  oneSeriesColor,
   periodLabel,
+  previousLabel,
   tilesOf,
   unitOf,
 } from './recordReport'
@@ -125,35 +134,47 @@ const tiles = computed<MetricTile[]>(() => {
       })),
     }))
 
-  const b = bucket.value
-  const vs = ['DATE', 'WEEK', 'MONTH', 'QUARTER', 'YEAR'].includes(b) ? b : 'other'
   return tilesOf(props.report).map(tile => {
     const m = byKey[tile.key]
-    const title = metricTitle(m)
     const out: MetricTile = {
       key: tile.key,
-      label: tile.period === undefined ? title : `${title} · ${label(tile.period)}`,
+      label: metricTitle(m),
       value: format(tile.value, m),
     }
-    if (tile.fromZero) {
-      const up = Number(tile.value) > 0
-      out.change = {
-        text: `${up ? '▲' : '▼'} ${t(`mcpApp.view.fromZero.${vs}`, up ? 1 : 2)}`,
-        tone: up ? 'up' : 'down',
-      }
-    } else if (tile.change !== undefined) {
-      const pct = Math.round(tile.change * 100)
-      out.change = pct
-        ? {
-            text: `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}% ${t(`mcpApp.view.vsPrevious.${vs}`)}`,
-            tone: pct > 0 ? 'up' : 'down',
-          }
-        : { text: t('mcpApp.view.noChange'), tone: 'flat' }
-    }
+    const change = changeOf(tile, m)
+    if (change) out.change = change
     if (tile.series) out.series = tile.series
     return out
   })
 })
+
+// The bucket the figures are for, said once beneath them.
+const figuresPeriod = computed(() => {
+  if (!figures.value || form.value === 'groups') return ''
+  const period = tilesOf(props.report).find(tile => tile.period !== undefined)?.period
+  return period === undefined ? '' : label(period)
+})
+
+// A figure's change against the bucket before: a count by the difference,
+// anything else by percent ("▲ 3 vs October", "▼ 8% vs October").
+function changeOf(tile: Tile, m: Metric): MetricTile['change'] {
+  if (tile.previous === undefined) return undefined
+  const period = previousLabel(tile.previousPeriod, tile.period, bucket.value, t, locale.value)
+  const last = Number(tile.value) || 0
+  const vs = t('mcpApp.view.vsPeriod', { period })
+  const signed = (d: number, text: string) =>
+    d === 0
+      ? { text: `— ${t('mcpApp.view.noChange')}`, tone: 'flat' as const }
+      : { text: `${d > 0 ? '▲' : '▼'} ${text}`, tone: d > 0 ? ('up' as const) : ('down' as const) }
+
+  if (isCount(m)) {
+    const d = last - tile.previous
+    return signed(d, `${format(Math.abs(d), m)} ${vs}`)
+  }
+  if (tile.fromZero) return signed(last, t('mcpApp.view.fromZero', { period }, last > 0 ? 1 : 2))
+  const pct = Math.round((tile.change ?? 0) * 100)
+  return signed(pct, `${Math.abs(pct)}% ${vs}`)
+}
 
 // One chart per metric: metrics differ in scale and a chart has one axis.
 function optionFor(m: Metric) {
@@ -172,6 +193,10 @@ function optionFor(m: Metric) {
     axisLabel: { formatter: (v: number) => format(v, m), hideOverlap: true },
   }
   const directLabels = labels.value.length <= 12
+  // Room past the longest bar for its value, which the grid does not count.
+  const valueRoom = directLabels
+    ? Math.max(24, ...values.map(v => format(v, m).length * 7 + 12))
+    : 24
 
   // Dates sit on a time axis, so uneven gaps between groups read as uneven,
   // ticked no closer than one bucket apart. Every other group is a category
@@ -212,8 +237,8 @@ function optionFor(m: Metric) {
   return {
     darkMode: isDark.value,
     backgroundColor: 'transparent',
-    color: palette,
-    grid: { left: 8, right: 24, top: 16, bottom: 8, containLabel: true },
+    color: [oneSeriesColor],
+    grid: { left: 8, right: horizontal ? valueRoom : 24, top: 20, bottom: 8, containLabel: true },
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: line ? 'line' : 'shadow' },

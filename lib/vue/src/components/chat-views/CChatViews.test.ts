@@ -55,14 +55,14 @@ describe('CChatViews', () => {
   })
 
   // TL;DR: the assistant's own figures say so with a square kind chip in
-  // the header, titled or not, and one or two tiles keep a natural width.
+  // the header, titled or not, and its frame is only as wide as its tiles.
   it("marks the assistant's figures with a kind chip in the header", () => {
     const w = mount(CChatViews, { props: { views: [metricsView('a')] } })
     const chip = w.find('header [data-test-id="chat-view-assistant"]')
     expect(chip.exists()).toBe(true)
     expect(chip.classes()).toContain('rounded-md')
     expect(chip.find('.pi-sparkles').exists()).toBe(true)
-    expect(w.find('[data-test-id="metric-tile"]').classes()).toContain('max-w-64')
+    expect(w.find('[data-test-id="chat-view-show"]').attributes('style')).toContain('width: 16rem')
   })
 
   // TL;DR: the assistant's table reads true and false as words, under the
@@ -228,27 +228,49 @@ describe('CChatViews', () => {
     expect(w.find('[data-test-id="chat-view-mode"]').exists()).toBe(false)
   })
 
-  // TL;DR: a monthly figure names its month and says it rose from nothing.
-  it('names the month of a figure and a rise from zero', () => {
-    const report = {
+  // TL;DR: monthly figures name their month once, under the tiles; a count
+  // changes by its difference, an amount by percent or as a rise from zero.
+  it('names the month once and words each change for its figure', () => {
+    const report = (rows: object[]) => ({
       resource: VIEW_RECORD_REPORT,
       data: {
         module: { name: 'Opportunities' },
         bucket: 'MONTH',
-        metrics: [{ key: 'count', aggregate: 'COUNT' }],
+        metrics: [{ key: 'count', aggregate: 'COUNT' }, { key: 'total' }],
         display: 'metrics',
       },
-      result: JSON.stringify({
-        rows: [
-          { dimension_0: '2026-07-01', count: 0 },
-          { dimension_0: '2026-08-01', count: 5 },
+      result: JSON.stringify({ rows }),
+    })
+    const changes = (rows: object[]) =>
+      mount(CChatViews, { props: { views: [report(rows)] } })
+        .findAll('[data-test-id="metric-change"]')
+        .map(c => c.text())
+
+    const w = mount(CChatViews, {
+      props: {
+        views: [
+          report([
+            { dimension_0: '2026-07-01', count: 9, total: 0 },
+            { dimension_0: '2026-08-01', count: 7, total: 500 },
+          ]),
         ],
-      }),
-    }
-    const w = mount(CChatViews, { props: { views: [report] } })
-    const tile = w.find('[data-test-id="metric-tile"]')
-    expect(tile.text()).toContain('mcpApp.recordReport.count · August 2026')
-    expect(tile.find('[data-test-id="metric-change"]').text()).toBe('▲ mcpApp.view.fromZero.MONTH')
+      },
+    })
+    const tiles = w.findAll('[data-test-id="metric-tile"]')
+    expect(tiles[0].find('.text-caption').text()).toBe('mcpApp.recordReport.count')
+    expect(w.find('[data-section-part="footer"]').text()).toContain('August 2026 ·')
+    expect(tiles.map(t => t.find('[data-test-id="metric-change"]').text())).toEqual([
+      '▼ 2 mcpApp.view.vsPeriod',
+      '▲ mcpApp.view.fromZero',
+    ])
+    expect(w.findAll('[data-test-id="metric-spark-end"]')).toHaveLength(2)
+
+    expect(
+      changes([
+        { dimension_0: '2026-07-01', count: 4, total: 200 },
+        { dimension_0: '2026-08-01', count: 4, total: 250 },
+      ]),
+    ).toEqual(['— mcpApp.view.noChange', '▲ 25% mcpApp.view.vsPeriod'])
   })
 
   // TL;DR: counts step in whole numbers, and every category keeps its label;
@@ -479,6 +501,7 @@ describe('CChatMessages link chips', () => {
               readable: true,
               label: 'Fleet renewal',
               status: 'Negotiation',
+              statusStyle: { backgroundColor: '#fcebe2', textColor: '#c45a2b' },
             },
           ],
         }

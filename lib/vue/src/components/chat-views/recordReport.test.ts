@@ -12,6 +12,7 @@ import {
   metricsOf,
   parseReport,
   periodLabel,
+  previousLabel,
   tilesOf,
   unitOf,
 } from './recordReport'
@@ -133,7 +134,15 @@ describe('tilesOf', () => {
       view,
     )
     expect(tilesOf(r)).toEqual([
-      { key: 'total', value: 120, period: '2026-03-01', change: -0.2, series: [100, 150, 120] },
+      {
+        key: 'total',
+        value: 120,
+        period: '2026-03-01',
+        previous: 150,
+        previousPeriod: '2026-02-01',
+        change: -0.2,
+        series: [100, 150, 120],
+      },
     ])
     expect(formOf(r, ['a', 'b', 'c'])).toBe('total')
   })
@@ -254,5 +263,19 @@ describe('categoryForm', () => {
     expect(categoryForm(['Helios', 'Vitala'])).toBe('bar')
     expect(categoryForm(['Helios — production line automation', 'b'])).toBe('barHorizontal')
     expect(categoryForm(Array.from({ length: 9 }, (_, i) => String(i)))).toBe('barHorizontal')
+  })
+})
+
+describe('previousLabel', () => {
+  const t = (key: string, p?: object) => `${key} ${JSON.stringify(p)}`
+
+  // TL;DR: the bucket before is named shortly within the same year and in
+  // full across a new year; weeks and quarters by their number.
+  it('names the bucket before shortly within one year', () => {
+    expect(previousLabel('2026-10-01', '2026-11-01', 'MONTH', t, 'en')).toBe('October')
+    expect(previousLabel('2025-12-01', '2026-01-01', 'MONTH', t, 'en')).toBe('December 2025')
+    expect(previousLabel('2026-12-02', '2026-12-03', 'DATE', t, 'en')).toBe('Dec 2')
+    expect(previousLabel(2025, 2026, 'YEAR', t, 'en')).toBe('2025')
+    expect(previousLabel(46, 47, 'WEEK', t, 'en')).toBe('mcpApp.view.bucket.WEEK {"n":"46"}')
   })
 })

@@ -35,6 +35,9 @@ export type Form = 'total' | 'groups' | 'line' | 'bar' | 'barHorizontal'
 export const dimensionKey = 'dimension_0'
 const wholeSet = '*'
 
+// A chart of one series is drawn in the console's coral, as the map's pins.
+export const oneSeriesColor = '#E56B5B'
+
 // Categorical hues in fixed order, validated for light and dark surfaces with
 // the dataviz validate_palette.js (all checks pass; three hues sit under 3:1
 // on dark, which the table view and direct labels relieve).
@@ -165,6 +168,30 @@ export function periodLabel(
   return date.toLocaleDateString(locale, { ...utc, dateStyle: 'medium' })
 }
 
+// The bucket before a headline figure's, named shortly: a month or a day of
+// the same year as `period` without its year.
+export function previousLabel(
+  previous: unknown,
+  period: unknown,
+  bucket: string,
+  t: (key: string, params?: object) => string,
+  locale?: string,
+): string {
+  const full = periodLabel(previous, bucket, t, locale)
+  if (bucket !== 'MONTH' && bucket !== 'DATE') return full
+  const at = (v: unknown) => {
+    const s = String(v ?? '')
+    return new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00Z` : s)
+  }
+  const prev = at(previous)
+  const cur = at(period)
+  if (Number.isNaN(prev.getTime()) || prev.getUTCFullYear() !== cur.getUTCFullYear()) return full
+  const utc = { timeZone: 'UTC' }
+  return bucket === 'MONTH'
+    ? prev.toLocaleDateString(locale, { ...utc, month: 'long' })
+    : prev.toLocaleDateString(locale, { ...utc, day: 'numeric', month: 'short' })
+}
+
 export function unitOf(metric: Metric, report: Report): Unit {
   return (metric.field && report.units[metric.field]) || {}
 }
@@ -179,12 +206,15 @@ export function formatValue(value: unknown, unit: Unit, locale?: string) {
 }
 
 // One headline figure: its value, the date bucket it is for, and over several
-// buckets its change against the one before and the series it ends. A bucket
-// before that held 0 gives no ratio, only that it rose from 0.
+// buckets the bucket before with its value, the change against it and the
+// series it ends. A bucket before that held 0 gives no ratio, only that it
+// rose from 0.
 export type Tile = {
   key: string
   value: unknown
   period?: unknown
+  previous?: number
+  previousPeriod?: unknown
   change?: number
   fromZero?: boolean
   series?: number[]
@@ -225,6 +255,8 @@ export function tilesOf(report: Report): Tile[] {
     const last = series[series.length - 1]
     const prev = series[series.length - 2]
     tile.series = series
+    tile.previous = prev
+    tile.previousPeriod = rows[rows.length - 2][dimensionKey]
     if (prev !== 0) tile.change = (last - prev) / Math.abs(prev)
     else if (last !== 0) tile.fromZero = true
     else tile.change = 0

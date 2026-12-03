@@ -1,5 +1,9 @@
 <template>
-  <CChatViewPanel :title="spec.title || ''" data-test-id="chat-view-show">
+  <CChatViewPanel
+    :title="spec.title || ''"
+    :style="spec.kind === 'metrics' ? tilesWidth(tiles.length) : undefined"
+    data-test-id="chat-view-show"
+  >
     <template #kind>
       <CTypeChip
         resource="system:agent"
@@ -20,8 +24,11 @@
       :pt="VIEW_TABLE_PT"
     />
 
-    <div v-else class="px-4 py-3" :style="{ height: chartHeight }" data-test-id="chat-view-chart">
-      <CChart :chart="chartOption" />
+    <div v-else class="px-4 py-3" data-test-id="chat-view-chart">
+      <div class="h-0 w-[28rem] max-w-full" aria-hidden="true" />
+      <div :style="{ height: chartHeight }">
+        <CChart :chart="chartOption" />
+      </div>
     </div>
 
     <template #footer>
@@ -38,7 +45,8 @@ import CTypeChip from '../chip/CTypeChip.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
 import CMetricTiles, { type MetricTile } from './CMetricTiles.vue'
-import { categoryForm, palette } from './recordReport'
+import { tilesWidth } from './metricTiles'
+import { categoryForm, oneSeriesColor, palette } from './recordReport'
 import { VIEW_TABLE_PT, viewColumn } from './chatViews'
 import { type ShowSpec, cellText, isNumberColumn } from './viewShow'
 
@@ -87,7 +95,7 @@ const chartOption = computed(() => {
   const base = {
     darkMode: isDark.value,
     backgroundColor: 'transparent',
-    color: palette,
+    color: type !== 'pie' && series.length === 1 ? [oneSeriesColor] : palette,
     tooltip: { trigger: type === 'pie' ? 'item' : 'axis' },
     legend: series.length > 1 || type === 'pie' ? { bottom: 0 } : undefined,
   }

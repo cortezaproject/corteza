@@ -158,13 +158,7 @@ view:
   fieldsShown: 'Showing {shown} of {total} fields'
   fromModule: From {module}
   fromRecords: From your records
-  fromZero:
-    DATE: up from 0 the day before | down from 0 the day before
-    WEEK: up from 0 the week before | down from 0 the week before
-    MONTH: up from 0 the month before | down from 0 the month before
-    QUARTER: up from 0 the quarter before | down from 0 the quarter before
-    YEAR: up from 0 the year before | down from 0 the year before
-    other: up from 0 the one before | down from 0 the one before
+  fromZero: up from 0 in {period} | down from 0 in {period}
   module: Module
   moreViews: 'Show one more view | Show {count} more views'
   no: 'No'
@@ -184,11 +178,5 @@ view:
     createdBy: Created by
     updatedBy: Updated by
   waiting: Waiting for the view…
-  vsPrevious:
-    DATE: vs the day before
-    WEEK: vs the week before
-    MONTH: vs the month before
-    QUARTER: vs the quarter before
-    YEAR: vs the year before
-    other: vs the one before
+  vsPeriod: vs {period}
   yes: 'Yes'

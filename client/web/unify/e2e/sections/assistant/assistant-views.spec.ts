@@ -383,6 +383,7 @@ const serveConversation = async (page: Page, conv = conversation) => {
               label: 'Fleet renewal',
               context: 'Opportunities',
               status: 'Negotiation',
+              statusStyle: { backgroundColor: '#fcebe2', textColor: '#c45a2b' },
             },
           ],
         },
@@ -413,7 +414,7 @@ test('a reply draws its results as views and its links as chips', async ({ page 
   // The last three: a chart, figures by month, the assistant's own figures.
   await expect(views.locator('[data-test-id="chat-view-report"]')).toHaveCount(2)
   await expect(views.locator('[data-test-id="chat-view-chart"] canvas')).toBeVisible()
-  await expect(views.locator('[data-test-id="metric-change"]')).toContainText('20%')
+  await expect(views.locator('[data-test-id="metric-change"]')).toHaveText('▲ 2 vs October')
   await expect(views.locator('[data-test-id="chat-view-assistant"]')).toBeVisible()
   await expect(views.locator('[data-test-id="chat-view-table"]')).toHaveCount(0)
 
