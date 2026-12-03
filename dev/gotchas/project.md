@@ -43,6 +43,10 @@ A connector step's function is `conn_{connectorID}_{operation}`: the ID is the g
 
 Giving a project-scoped kind to the editors of a console section (`DictOfSections`, `projectSections` in its cue) is not enough on its own. Its area must be listed in `projectSectionAreas` (`system/service/project_access_index.go`), or nobody is indexed as its editor and create is refused. Its grants in `provision/000_base` reach an existing install only through a `baseMarkers` row (`pkg/provision/partial.go`), and the `project-context-editor` role gains the new resource type on boot only because it is in `codeOwnedContextRoles` (`pkg/provision/context_roles.go`). `TestProjectSectionAreasCoverEveryGovernanceKind` holds the first.
 
+## A chain section has editors only when the index lists it
+
+`CanEditChainSection` reads `ChainEditors`, which `project_access_index.go` fills for a fixed set of sections (request types, `AuthClientSections`, `ProjectPrivacyNoticeSections`, `UserGroupEditSections`, `EndUserEditSections`). A check against any other area compiles, passes a unit test with a faked access controller, and refuses everyone live. A new chain-wide section gets its own `*EditSections` list in `types/project_access_dict.go` and a loop in the index; `TestProjectAccessIndexEndUserEditors` is the pattern for its test.
+
 ## A stage's section list lives in four places
 
 `config/stages.js` is mirrored by `ProjectStageSections` (`system/types/project_member.go`), held to the same keys in the same order by `TestProjectStageSectionsMatchTheConsole`. The member tool's description quotes that list, so `docs/reference/mcp-tools.gen.md` (`HUMAN_UPDATE_DOCS=1 go test ./tests/mcp/ -run TestToolReferenceIsCurrent` in `server/`) and `docs/llms-full.txt` (`make docs-llms`) move with it, and `dev/agent/checks/console/console-shell.mjs` pins each stage's order.
