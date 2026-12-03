@@ -2,6 +2,8 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import CChatMessages from '../agent/CChatMessages.vue'
 import CChatViews from './CChatViews.vue'
+import CRecordLookupView from './CRecordLookupView.vue'
+import { parseResult, viewDataKey } from './recordLookup'
 import { VIEW_RECORD_LOOKUP, VIEW_RECORD_REPORT, VIEW_SHOW } from './chatViews'
 
 const metricsView = (label: string) => ({
@@ -326,6 +328,111 @@ describe('CChatViews', () => {
     expect(w.find('[data-test-id="chat-view-status"]').attributes('style')).toContain(
       'background: rgb(220, 252, 231)',
     )
+  })
+
+  // TL;DR: records holding a location open on a map with a Map / Table
+  // switch, the count moving to the footer with those left off the map; the
+  // table writes a location as its two numbers.
+  it('draws located records on a map that switches to a table', async () => {
+    const located = (id: string, name: string, at?: [number, number]) => ({
+      recordID: id,
+      values: [
+        { name: 'name', value: name },
+        { name: 'stage', value: 'neg' },
+        ...(at ? [{ name: 'location', value: JSON.stringify({ coordinates: at }) }] : []),
+      ],
+    })
+    const view = lookupView(
+      [
+        located('1', 'Kras', [45.7097, 13.873]),
+        located('2', 'Sava', [46.2389, 14.3556]),
+        located('3', 'Mobile unit'),
+      ],
+      { fields: [...fields, { name: 'location', label: 'Location', kind: 'Geometry' }] },
+    )
+    const w = mount(CChatViews, { props: { views: [view] } })
+
+    expect(w.find('[data-test-id="chat-view-map"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="chat-view-map-legend"]').text()).toBe('Negotiation')
+    expect(w.find('[data-test-id="chat-view-mode-map"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="chat-view-source"]').text()).toContain(
+      'mcpApp.view.shownOf · mcpApp.recordMap.unplaced ·',
+    )
+    expect(w.find('[data-pc-name="datatable"]').exists()).toBe(false)
+
+    await w.find('[data-test-id="chat-view-mode-table"]').trigger('click')
+    expect(w.find('[data-test-id="chat-view-map"]').exists()).toBe(false)
+    const rows = w.findAll('[data-test-id="chat-view-table"] tbody tr').map(r => r.text())
+    expect(rows[0]).toContain('45.7097, 13.873')
+    expect(rows.join()).not.toContain('coordinates')
+  })
+
+  // TL;DR: without a location there is no map and no switch, and one
+  // located record is a card with a map strip and no legend.
+  it('keeps records without a location in a table, and strips a located card', () => {
+    const plain = mount(CChatViews, {
+      props: { views: [lookupView([record('1', 'Fleet renewal'), record('2', 'Clinic rollout')])] },
+    })
+    expect(plain.find('[data-test-id="chat-view-map"]').exists()).toBe(false)
+    expect(plain.find('[data-test-id="chat-view-mode-map"]').exists()).toBe(false)
+    expect(plain.find('[data-test-id="chat-view-count"]').exists()).toBe(true)
+
+    const one = mount(CChatViews, {
+      props: {
+        views: [
+          lookupView(
+            [
+              {
+                recordID: '1',
+                values: [
+                  { name: 'name', value: 'Kras' },
+                  { name: 'location', value: '{"coordinates":[45.7,13.87]}' },
+                ],
+              },
+            ],
+            { fields: [...fields, { name: 'location', label: 'Location', kind: 'Geometry' }] },
+          ),
+        ],
+      },
+    })
+    expect(
+      one.find('[data-test-id="chat-view-record"] [data-test-id="chat-view-map"]').exists(),
+    ).toBe(true)
+    expect(one.find('[data-test-id="chat-view-map-legend"]').exists()).toBe(false)
+    expect(one.find('dl').text()).toContain('45.7, 13.87')
+  })
+
+  // TL;DR: a caller that draws no maps (an MCP Apps page) keeps the table
+  // and its count, with the locations written out.
+  it('keeps the table where no map is drawn', () => {
+    const w = mount(CRecordLookupView, {
+      props: {
+        page: parseResult({
+          structuredContent: {
+            records: [
+              {
+                recordID: '1',
+                values: [
+                  { name: 'name', value: 'Kras' },
+                  { name: 'location', value: '{"coordinates":[45.7,13.87]}' },
+                ],
+              },
+              { recordID: '2', values: [{ name: 'name', value: 'Sava' }] },
+            ],
+          },
+          _meta: {
+            [viewDataKey]: {
+              module: { name: 'Clinic sites' },
+              fields: [fields[0], { name: 'location', label: 'Location', kind: 'Geometry' }],
+            },
+          },
+        }),
+      },
+    })
+    expect(w.find('[data-test-id="chat-view-map"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="chat-view-mode-map"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="chat-view-count"]').exists()).toBe(true)
+    expect(w.find('tbody').text()).toContain('45.7, 13.87')
   })
 
   it('draws nothing for a lookup that found nothing', () => {

@@ -1,5 +1,9 @@
 <template>
-  <CRecordLookupView v-if="lookup" :page="lookup" @open="open" />
+  <CRecordLookupView v-if="lookup" :page="lookup" @open="open">
+    <template #map="{ map, strip, open: openRecord }">
+      <CRecordMap :map="map" :strip="strip" @open="openRecord" />
+    </template>
+  </CRecordLookupView>
   <CRecordReportView v-else-if="report" :report="report" />
   <CViewShowView v-else-if="spec" :spec="spec" />
   <CProjectStatusView v-else-if="status" :status="status" @open="open" />
@@ -9,6 +13,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import CRecordLookupView from './CRecordLookupView.vue'
+import CRecordMap from './CRecordMap.vue'
 import CRecordReportView from './CRecordReportView.vue'
 import CProjectStatusView from './CProjectStatusView.vue'
 import CRunTraceView from './CRunTraceView.vue'
@@ -29,7 +34,8 @@ import { specOf } from './viewShow'
 
 // One tool result drawn in the chat, by the page its tool links to. A result
 // with nothing to draw (no records, no rows) draws nothing. Links open in a
-// new tab beside the chat.
+// new tab beside the chat. Records holding a location are also drawn on a
+// map, which an MCP Apps page leaves out.
 defineOptions({ name: 'CChatView' })
 
 const props = defineProps<{ view: ChatToolView }>()

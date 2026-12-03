@@ -23,6 +23,14 @@
       </div>
     </dl>
 
+    <slot
+      v-if="hasMapSlot && cardMap.pins.length"
+      name="map"
+      :map="cardMap"
+      :strip="true"
+      :open="openRecord"
+    />
+
     <template #footer>
       <span data-test-id="chat-view-source">
         <template v-if="cardLeftOut">
@@ -50,12 +58,28 @@
       <CTypeChip resource="compose:module" :label="t('mcpApp.view.module')" />
     </template>
     <template #aside>
-      <span class="text-xs text-muted-color tabular-nums" data-test-id="chat-view-count">
+      <CSegmented
+        v-if="hasMap"
+        v-model="mode"
+        :options="modes"
+        size="medium"
+        test-id="chat-view-mode"
+      />
+      <span v-else class="text-xs text-muted-color tabular-nums" data-test-id="chat-view-count">
         {{ countText }}
       </span>
     </template>
 
+    <slot
+      v-if="hasMap && mode === 'map'"
+      name="map"
+      :map="tableMap"
+      :strip="false"
+      :open="openRecord"
+    />
+
     <CResourceTable
+      v-else
       :items="page.rows"
       :fields="tableFields"
       size="small"
@@ -72,7 +96,7 @@
     </CResourceTable>
 
     <div
-      v-if="page.cursor && loadable"
+      v-if="page.cursor && loadable && !(hasMap && mode === 'map')"
       class="flex flex-wrap items-center gap-3 px-4 py-2 border-t border-surface"
     >
       <Button
@@ -87,7 +111,14 @@
 
     <template #footer>
       <span data-test-id="chat-view-source">
-        <template v-if="columns.length < tableHeld">
+        <template v-if="hasMap">
+          <span data-test-id="chat-view-count">{{ countText }}</span>
+          ·
+          <template v-if="tableMap.unplaced">
+            {{ t('mcpApp.recordMap.unplaced', tableMap.unplaced) }} ·
+          </template>
+        </template>
+        <template v-if="columns.length < tableHeld && !(hasMap && mode === 'map')">
           {{ t('mcpApp.view.fieldsShown', { shown: columns.length, total: fields.length }) }} ·
         </template>
         {{ t('mcpApp.view.fromRecords') }}
@@ -110,10 +141,11 @@
 
 <script setup lang="ts">
 import Button from 'primevue/button'
-import { computed } from 'vue'
+import { computed, ref, useSlots } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CPill from '../chip/CPill.vue'
 import CTypeChip from '../chip/CTypeChip.vue'
+import CSegmented from '../input/CSegmented.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
 import CChatViewPanel from './CChatViewPanel.vue'
 import CRecordValue from './CRecordValue.vue'
@@ -128,10 +160,13 @@ import {
   tableColumnsOf,
   titleField,
 } from './recordLookup'
+import { recordMapOf } from './recordMap'
 
 // What a compose_record_lookup returned: a table of the records, or a card
 // when it found exactly one. A link opens through `open`, which the caller
-// routes (a new tab in the chat, the host in an MCP Apps page).
+// routes (a new tab in the chat, the host in an MCP Apps page). A caller that
+// draws maps fills the `map` slot: records holding a location then open on a
+// map with a Map / Table switch, and a card gets a map strip.
 defineOptions({ name: 'CRecordLookupView' })
 
 const props = withDefaults(
@@ -231,6 +266,26 @@ const listText = computed(() => {
 
 function linkOf(row: Row) {
   return props.page.view?.links?.[row.recordID]
+}
+
+const slots = useSlots()
+const hasMapSlot = computed(() => !!slots.map)
+
+const tableMap = computed(() => recordMapOf(props.page))
+const cardMap = computed(() =>
+  card.value ? recordMapOf({ ...props.page, rows: [card.value] }) : tableMap.value,
+)
+const hasMap = computed(() => hasMapSlot.value && tableMap.value.pins.length > 0)
+
+const mode = ref<'map' | 'table'>('map')
+const modes = computed(() => [
+  { label: t('mcpApp.recordMap.map'), value: 'map' },
+  { label: t('mcpApp.recordMap.table'), value: 'table' },
+])
+
+function openRecord(recordID: string) {
+  const url = props.page.view?.links?.[recordID]
+  if (url) emit('open', url)
 }
 
 function openRow(row: Row) {

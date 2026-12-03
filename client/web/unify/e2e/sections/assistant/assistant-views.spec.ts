@@ -285,6 +285,81 @@ const traceCheck = (agentID: string) => ({
   ],
 })
 
+// A lookup of clinic sites, all but one holding a location, coloured by a
+// Status whose options set their colours.
+const siteFields = [
+  { name: 'name', label: 'Name', kind: 'String' },
+  {
+    name: 'status',
+    label: 'Status',
+    kind: 'Select',
+    options: [
+      { value: 'open', text: 'Open', style: { backgroundColor: '#e3f4ee', textColor: '#2f8f72' } },
+      {
+        value: 'waiting',
+        text: 'Waiting',
+        style: { backgroundColor: '#fcebe2', textColor: '#c45a2b' },
+      },
+    ],
+  },
+  { name: 'location', label: 'Location', kind: 'Geometry' },
+]
+const sites: [string, string, [number, number] | null][] = [
+  ['Kras Clinics', 'open', [45.7097, 13.873]],
+  ['Sava Health', 'waiting', [46.2389, 14.3556]],
+  ['Ljubljana Centre Clinic', 'open', [46.0569, 14.5058]],
+  ['Maribor Family Practice', 'open', [46.5547, 15.6459]],
+  ['Koper Coastal Clinic', 'waiting', [45.5481, 13.7302]],
+  ['Novo mesto Clinic', 'open', [45.803, 15.1689]],
+  ['Murska Sobota Health', 'waiting', [46.6625, 16.1664]],
+  ['Mobile unit 2', 'open', null],
+]
+const mapCheck = (agentID: string) => ({
+  aiConversationID: CONV,
+  agentID,
+  title: 'Clinic sites',
+  createdAt: '2026-12-03T10:00:00Z',
+  updatedAt: '2026-12-03T10:00:05Z',
+  messages: [
+    { role: 'user', content: 'Where are the clinic sites?', createdAt: '2026-12-03T10:00:00Z' },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: [{ callID: 'm', name: 'compose_record_lookup', data: '{}' }],
+    },
+    {
+      role: 'tool',
+      toolResults: [
+        {
+          callID: 'm',
+          data: JSON.stringify({
+            records: sites.map(([name, status, at], i) => ({
+              recordID: String(i + 1),
+              values: [
+                { name: 'name', value: name },
+                { name: 'status', value: status },
+                ...(at ? [{ name: 'location', value: JSON.stringify({ coordinates: at }) }] : []),
+              ],
+            })),
+          }),
+          view: {
+            resource: LOOKUP,
+            data: {
+              module: { name: 'Clinic sites', namespace: 'Clinic Intake Desk' },
+              fields: siteFields,
+            },
+          },
+        },
+      ],
+    },
+    {
+      role: 'assistant',
+      content: 'Mobile unit 2 has no location.',
+      createdAt: '2026-12-03T10:00:05Z',
+    },
+  ],
+})
+
 // The person's conversations: this one only, for whichever agent is asked
 // about; and the link in it named for the reader.
 const serveConversation = async (page: Page, conv = conversation) => {
@@ -413,6 +488,39 @@ test("a project check draws the project's stages, gaps and gates", async ({ page
   await expect(reply(page).locator('[data-test-id="chat-view-project"]')).toBeVisible({
     timeout: 20000,
   })
+})
+
+test('records holding a location open on a map that switches to a table', async ({ page }) => {
+  // Blank tiles: the map is checked, not OpenStreetMap.
+  await page.route(/tile\.openstreetmap\.org/, route =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+        'base64',
+      ),
+    }),
+  )
+  await serveConversation(page, mapCheck)
+  await page.goto('/assistant')
+
+  const view = reply(page).locator('[data-test-id="chat-view-table"]')
+  const map = view.locator('[data-test-id="chat-view-map"]')
+  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(7, { timeout: 20000 })
+  await expect(view.locator('[data-test-id="chat-view-map-legend"]')).toHaveText(/Open\s*Waiting/)
+  await expect(view.locator('[data-test-id="chat-view-source"]')).toContainText(
+    '8 records · 1 without a location',
+  )
+
+  await view.locator('[data-test-id="chat-view-mode-table"]').click()
+  await expect(map).toHaveCount(0)
+  await expect(view.locator('tbody')).toContainText('45.7097, 13.873')
+  await expect(view.locator('tbody')).not.toContainText('coordinates')
+
+  await page.reload()
+  await expect(
+    reply(page).locator('[data-test-id="chat-view-map"] .leaflet-marker-icon'),
+  ).toHaveCount(7, { timeout: 20000 })
 })
 
 test('a run trace draws each step with the error under the one that failed', async ({ page }) => {

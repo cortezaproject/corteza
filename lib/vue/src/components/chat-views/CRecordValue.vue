@@ -1,5 +1,8 @@
 <template>
   <span v-if="isRefKind(field.kind)">{{ refLabel(row.values[field.name], refs) }}</span>
+  <span v-else-if="field.kind === 'Geometry'" class="tabular-nums">
+    {{ [row.values[field.name]].flat().filter(Boolean).map(pointText).join('; ') }}
+  </span>
   <span v-else-if="field.kind === 'File'">
     {{ [row.values[field.name]].flat().filter(Boolean).length || '' }}
   </span>
@@ -23,11 +26,12 @@ import CFieldSelectViewer from '../field/viewers/CFieldSelectViewer.vue'
 import CFieldStringViewer from '../field/viewers/CFieldStringViewer.vue'
 import CFieldUrlViewer from '../field/viewers/CFieldUrlViewer.vue'
 import { type Row, type ViewField, isRefKind, refLabel } from './recordLookup'
+import { pointText } from './recordMap'
 
 // One value of a looked-up record, drawn by the webapp's viewer for its kind.
 // Only the kinds that render without reaching @Human's API have one: an MCP
 // Apps page has no access to it. A Record or User value shows the name the
-// result's refs give it.
+// result's refs give it, and a location its latitude and longitude.
 defineOptions({ name: 'CRecordValue' })
 
 const props = defineProps<{
