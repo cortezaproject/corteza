@@ -106,3 +106,7 @@ The shell draws `project.console.leads.<section>` (or `subLeads`) under the pane
 ## A deleted version still reads back to an administrator
 
 `projectRead` hands a soft-deleted version back with `deletedAt` set rather than refusing it, so a check that a version went reads `deletedAt`. An API error thrown inside the e2e `api.system` call reaches the spec as a bare object (`String(err)` is `[object Object]`), not as the message.
+
+## Who may read a person is a cached snapshot
+
+A project member reads a platform user through `project-member` on the user's `projectMembers`, which `DictOfUser` fills from `projectAccessIndex.coWorkers`: the members of every chain the user is a member or end-user of (an End users record, or a direct end-user role). It is one snapshot kept for a minute, so a write that changes who works on a project calls `forgetProjectAccess`, or the member is refused ("not allowed to read this user") until the TTL runs out and a test with a fresh index still passes. Membership through a project user group's roles is not read; only direct role rows are.
