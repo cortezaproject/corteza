@@ -170,6 +170,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectRiskFrameworkRbacResource(0)),
 		rbac.NewResource(types.ProjectRequestRbacResource(0)),
 		rbac.NewResource(types.ProjectSubmissionRbacResource(0)),
+		rbac.NewResource(types.DmlConnectionRbacResource(0)),
 		rbac.NewResource(types.ComponentRbacResource()),
 	}
 }
@@ -825,6 +826,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.DmlConnectionResourceType,
+			"any":  types.DmlConnectionRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.DmlConnectionResourceType,
+			"any":  types.DmlConnectionRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.DmlConnectionResourceType,
+			"any":  types.DmlConnectionRbacResource(0),
+			"op":   "import",
+		},
+		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "grant",
@@ -908,6 +924,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "dal-connections.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "dml-connection.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "dml-connections.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2297,6 +2323,27 @@ func (svc accessControl) CanDeleteProjectSubmission(ctx context.Context, r *type
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadDmlConnection checks if current user can read the connection, its external tables, its mappings and its import runs
+//
+// This function is auto-generated
+func (svc accessControl) CanReadDmlConnection(ctx context.Context, r *types.DmlConnection) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateDmlConnection checks if current user can create, change and delete the connection's mappings
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateDmlConnection(ctx context.Context, r *types.DmlConnection) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanImportDmlConnection checks if current user can run imports from the connection's mappings
+//
+// This function is auto-generated
+func (svc accessControl) CanImportDmlConnection(ctx context.Context, r *types.DmlConnection) bool {
+	return svc.can(ctx, "import", r)
+}
+
 // CanGrant checks if current user can manage system permissions
 //
 // This function is auto-generated
@@ -2431,6 +2478,22 @@ func (svc accessControl) CanCreateDalConnection(ctx context.Context) bool {
 func (svc accessControl) CanSearchDalConnections(ctx context.Context) bool {
 	r := &types.Component{}
 	return svc.can(ctx, "dal-connections.search", r)
+}
+
+// CanCreateDmlConnection checks if current user can create database import connections
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateDmlConnection(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "dml-connection.create", r)
+}
+
+// CanSearchDmlConnections checks if current user can list, search or filter database import connections
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchDmlConnections(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "dml-connections.search", r)
 }
 
 // CanSearchLabels checks if current user can list, search or filter labels
@@ -3112,6 +3175,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectRequestResourceValidator(r, oo...)
 	case types.ProjectSubmissionResourceType:
 		return rbacProjectSubmissionResourceValidator(r, oo...)
+	case types.DmlConnectionResourceType:
+		return rbacDmlConnectionResourceValidator(r, oo...)
 	case types.ComponentResourceType:
 		return rbacComponentResourceValidator(r, oo...)
 	}
@@ -3337,6 +3402,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectSubmission(ctx, svc.store, ids[0])
+	case types.DmlConnectionResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.DmlConnectionRbacResource(ids[0])), nil
+		}
+
+		return loadDmlConnection(ctx, svc.store, ids[0])
 	case types.ComponentResourceType:
 		return &types.Component{}, nil
 	}
@@ -3578,6 +3649,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.DmlConnectionResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"import": true,
+		}
 	case types.ComponentResourceType:
 		return map[string]bool{
 			"grant":                               true,
@@ -3597,6 +3674,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"users.import":                        true,
 			"dal-connection.create":               true,
 			"dal-connections.search":              true,
+			"dml-connection.create":               true,
+			"dml-connections.search":              true,
 			"labels.search":                       true,
 			"label-definition.create":             true,
 			"label-definitions.search":            true,
@@ -5154,6 +5233,51 @@ func rbacProjectSubmissionResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectSubmission resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacDmlConnectionResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacDmlConnectionResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.DmlConnectionResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for dmlConnection resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.DmlConnectionResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for dmlConnection resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

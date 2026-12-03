@@ -45,7 +45,7 @@ type (
 	recordCreated struct{}
 )
 
-func (f fixedMapping) FindByID(context.Context, uint64) (*types.DmlMapping, error) {
+func (f fixedMapping) LookupByID(context.Context, uint64) (*types.DmlMapping, error) {
 	return f.mp, nil
 }
 

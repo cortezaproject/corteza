@@ -438,3 +438,16 @@ func SystemProjectSubmissionRbacReferences(projectSubmission string) (res *Ref, 
 
 	return
 }
+
+// SystemDmlConnectionRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemDmlConnectionRbacReferences(dmlConnection string) (res *Ref, pp []*Ref, err error) {
+	if dmlConnection != "*" {
+		res = &Ref{ResourceType: types.DmlConnectionResourceType, Identifiers: MakeIdentifiers(dmlConnection)}
+	}
+
+	return
+}

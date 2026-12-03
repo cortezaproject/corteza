@@ -305,6 +305,8 @@ allow:
       - dal-connection.create
       - dal-connections.search
       - dal-schema-alterations.manage
+      - dml-connection.create
+      - dml-connections.search
       - labels.search
       - corredor-scripts.search
 
@@ -358,6 +360,11 @@ allow:
       - update
       - delete
       - dal-config.manage
+
+    corteza::system:dml-connection/*:
+      - read
+      - update
+      - import
 
     corteza::system:template/*:
       - read

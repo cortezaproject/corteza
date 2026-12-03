@@ -18,7 +18,7 @@ type DmlComposeDeps struct {
 // SetDmlComposeDeps, called from app/boot_levels.go.
 func InitDmlServices(s store.Storer, d dal.FullService) {
 	DefaultDmlConnection = NewDmlConnectionSvc(s, d, DefaultAccessControl)
-	DefaultDmlMapping = NewDmlMappingSvc(s, DefaultDmlConnection, DefaultAccessControl)
+	DefaultDmlMapping = NewDmlMappingSvc(s, DefaultDmlConnection)
 }
 
 // SetDmlComposeDeps wires compose-service dependencies into the DML Applier
@@ -36,6 +36,6 @@ func SetDmlComposeDeps(deps DmlComposeDeps, d dal.FullService) {
 		deps.RecordSvc,
 		deps.NamespaceSvc,
 		DefaultStore,
-		DefaultAccessControl,
+		DefaultDmlMapping,
 	)
 }

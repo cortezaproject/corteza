@@ -20,8 +20,10 @@ type (
 		Create(ctx context.Context, ns *composeTypes.Namespace) (*composeTypes.Namespace, error)
 	}
 
+	// mappingReader reads a mapping without checking the caller: an import
+	// is checked once, when it starts.
 	mappingReader interface {
-		FindByID(ctx context.Context, id uint64) (*types.DmlMapping, error)
+		LookupByID(ctx context.Context, id uint64) (*types.DmlMapping, error)
 	}
 
 	Applier struct {
@@ -38,7 +40,7 @@ func NewApplier(m mappingReader, mod ComposeModuleSvc, ns ComposeNamespaceSvc) *
 // Apply creates or updates the compose namespace + module for a single DmlMapping.
 // Idempotent: existing module (matched by handle) is updated in-place.
 func (a *Applier) Apply(ctx context.Context, mappingID uint64) error {
-	mp, err := a.mapping.FindByID(ctx, mappingID)
+	mp, err := a.mapping.LookupByID(ctx, mappingID)
 	if err != nil {
 		return err
 	}

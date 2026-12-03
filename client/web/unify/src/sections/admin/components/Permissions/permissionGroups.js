@@ -17,7 +17,14 @@ const GROUPS = {
     ['chatbots', ['chatbot']],
     [
       'data',
-      ['dal-connection', 'connection', 'configured-connection', 'label-definition', 'apigw-route'],
+      [
+        'dal-connection',
+        'dml-connection',
+        'connection',
+        'configured-connection',
+        'label-definition',
+        'apigw-route',
+      ],
     ],
     ['automation', ['queue']],
     ['interfaces', ['application', 'messaging', 'template']],

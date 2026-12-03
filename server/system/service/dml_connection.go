@@ -22,9 +22,15 @@ type (
 	}
 
 	dmlAC interface {
-		CanSearchDalConnections(ctx context.Context) bool
-		CanCreateDalConnection(ctx context.Context) bool
+		CanCreateDmlConnection(ctx context.Context) bool
+		CanSearchDmlConnections(ctx context.Context) bool
+		CanReadDmlConnection(ctx context.Context, r *types.DmlConnection) bool
+		CanUpdateDmlConnection(ctx context.Context, r *types.DmlConnection) bool
+		CanImportDmlConnection(ctx context.Context, r *types.DmlConnection) bool
 	}
+
+	// dmlConnOp is what a caller does on a database import connection.
+	dmlConnOp int
 
 	DmlConnectionSvc struct {
 		store store.Storer
@@ -33,19 +39,32 @@ type (
 	}
 )
 
+const (
+	dmlConnRead dmlConnOp = iota
+	dmlConnUpdate
+	dmlConnImport
+)
+
+// dmlInternalConnectionType is the short-lived connection a project publish
+// reads the outgoing version's records through; it is no one's to call.
+const dmlInternalConnectionType = "corteza::dal:connection:internal"
+
 func NewDmlConnectionSvc(s store.Storer, d dmlDAL, ac dmlAC) *DmlConnectionSvc {
 	return &DmlConnectionSvc{store: s, dal: d, ac: ac}
 }
 
 func (svc *DmlConnectionSvc) Create(ctx context.Context, in types.DmlConnectionInput) (*types.DmlConnection, error) {
-	if !svc.ac.CanCreateDalConnection(ctx) {
-		return nil, errors.Unauthorized("not allowed to manage DML connections")
+	if !svc.ac.CanCreateDmlConnection(ctx) {
+		return nil, errors.Unauthorized("not allowed to create database import connections")
 	}
 	if in.Handle == "" {
 		return nil, fmt.Errorf("dml: connection handle required")
 	}
 	if in.Params == nil {
 		return nil, fmt.Errorf("dml: connection params required")
+	}
+	if in.Params.Type == dmlInternalConnectionType {
+		return nil, errors.InvalidData("dml: connection type %q is not one a connection can be created with", in.Params.Type)
 	}
 
 	label := in.Label
@@ -73,25 +92,74 @@ func (svc *DmlConnectionSvc) Create(ctx context.Context, in types.DmlConnectionI
 }
 
 func (svc *DmlConnectionSvc) Find(ctx context.Context, f types.DmlConnectionFilter) ([]*types.DmlConnection, error) {
-	if !svc.ac.CanSearchDalConnections(ctx) {
-		return nil, errors.Unauthorized("not allowed to access DML connections")
+	if !svc.ac.CanSearchDmlConnections(ctx) {
+		return nil, errors.Unauthorized("not allowed to list database import connections")
 	}
+	f.Deleted = filter.StateExcluded
 	set, _, err := store.SearchDmlConnections(ctx, svc.store, f)
-	return set, err
-}
-
-func (svc *DmlConnectionSvc) FindByID(ctx context.Context, connectionID uint64) (*types.DmlConnection, error) {
-	if !svc.ac.CanSearchDalConnections(ctx) {
-		return nil, errors.Unauthorized("not allowed to access DML connections")
-	}
-	conn, err := store.LookupDmlConnectionByID(ctx, svc.store, connectionID)
 	if err != nil {
 		return nil, err
 	}
-	if conn == nil || conn.DeletedAt != nil {
-		return nil, fmt.Errorf("dml: connection %d not found", connectionID)
+	out := make([]*types.DmlConnection, 0, len(set))
+	for _, conn := range set {
+		if conn.Params.Type != dmlInternalConnectionType && svc.ac.CanReadDmlConnection(ctx, conn) {
+			out = append(out, conn)
+		}
+	}
+	return out, nil
+}
+
+func (svc *DmlConnectionSvc) FindByID(ctx context.Context, connectionID uint64) (*types.DmlConnection, error) {
+	return svc.Allowed(ctx, connectionID, dmlConnRead)
+}
+
+// Allowed returns the database import connection the ID names when the caller
+// may do op on it. An ID naming anything else (the primary database, a data
+// source, a publish's own connection, nothing at all) is not found.
+func (svc *DmlConnectionSvc) Allowed(ctx context.Context, connectionID uint64, op dmlConnOp) (*types.DmlConnection, error) {
+	conn, err := svc.lookup(ctx, connectionID)
+	if err != nil {
+		return nil, err
+	}
+
+	var ok bool
+	switch op {
+	case dmlConnRead:
+		ok = svc.ac.CanReadDmlConnection(ctx, conn)
+	case dmlConnUpdate:
+		ok = svc.ac.CanUpdateDmlConnection(ctx, conn)
+	case dmlConnImport:
+		ok = svc.ac.CanImportDmlConnection(ctx, conn)
+	}
+	if !ok {
+		return nil, errors.Unauthorized("not allowed to %s database import connection %d", op, connectionID)
 	}
 	return conn, nil
+}
+
+func (svc *DmlConnectionSvc) lookup(ctx context.Context, connectionID uint64) (*types.DmlConnection, error) {
+	if connectionID == 0 {
+		return nil, errors.NotFound("database import connection not found")
+	}
+	conn, err := store.LookupDmlConnectionByID(ctx, svc.store, connectionID)
+	if err != nil && !errors.IsNotFound(err) {
+		return nil, err
+	}
+	if conn == nil || conn.DeletedAt != nil || conn.Params.Type == dmlInternalConnectionType {
+		return nil, errors.NotFound("database import connection %d not found", connectionID)
+	}
+	return conn, nil
+}
+
+func (op dmlConnOp) String() string {
+	switch op {
+	case dmlConnUpdate:
+		return "change the mappings of"
+	case dmlConnImport:
+		return "run imports from"
+	default:
+		return "read"
+	}
 }
 
 // LoadAll registers all stored DML connections with the DAL. Called at startup, no AC check.
@@ -111,10 +179,11 @@ func (svc *DmlConnectionSvc) LoadAll(ctx context.Context) error {
 }
 
 func (svc *DmlConnectionSvc) FindModels(ctx context.Context, connectionID uint64, f types.DmlModelFilter) ([]*types.DmlModel, error) {
-	if !svc.ac.CanSearchDalConnections(ctx) {
-		return nil, errors.Unauthorized("not allowed to access DML connections")
+	conn, err := svc.Allowed(ctx, connectionID, dmlConnRead)
+	if err != nil {
+		return nil, err
 	}
-	models, err := svc.dal.SearchExternalModels(ctx, connectionID)
+	models, err := svc.dal.SearchExternalModels(ctx, conn.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -192,4 +261,17 @@ func filterDmlModels(in []*types.DmlModel, f types.DmlModelFilter) []*types.DmlM
 		}
 	}
 	return out
+}
+
+// loadDmlConnection is the RBAC resource loader: what a permission trace or an
+// effective-permissions read evaluates for a database import connection.
+func loadDmlConnection(ctx context.Context, s store.DmlConnections, ID uint64) (*types.DmlConnection, error) {
+	if ID == 0 {
+		return nil, errors.InvalidData("database import connection ID required")
+	}
+	res, err := store.LookupDmlConnectionByID(ctx, s, ID)
+	if errors.IsNotFound(err) || (err == nil && res == nil) {
+		return nil, errors.NotFound("database import connection %d not found", ID)
+	}
+	return res, err
 }

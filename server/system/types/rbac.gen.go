@@ -1013,6 +1013,36 @@ func ProjectSubmissionRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for DmlConnection by calling DmlConnectionRbacResource fn
+//
+// RBAC resource is in the corteza::system:dml-connection/... format
+//
+// This function is auto-generated
+func (r DmlConnection) RbacResource() string {
+	return DmlConnectionRbacResource(r.ID)
+}
+
+// DmlConnectionRbacResource returns string representation of RBAC resource for DmlConnection
+//
+// RBAC resource is in the corteza::system:dml-connection/... format
+//
+// This function is auto-generated
+func DmlConnectionRbacResource(id uint64) string {
+	cpts := []interface{}{DmlConnectionResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(DmlConnectionRbacResourceTpl(), cpts...)
+
+}
+
+func DmlConnectionRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for Component by calling ComponentRbacResource fn
 //
 // RBAC resource is in the corteza::system/... format

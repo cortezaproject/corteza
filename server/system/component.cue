@@ -110,6 +110,9 @@ component: schema.#component & {
 		"dal-connection.create": description:  "Create DAL connections"
 		"dal-connections.search": description: "List, search or filter DAL connections"
 
+		"dml-connection.create": description:  "Create database import connections"
+		"dml-connections.search": description: "List, search or filter database import connections"
+
 		"labels.search": description:           "List, search or filter labels"
 		"label-definition.create": description:  "Create labels"
 		"label-definitions.search": description: "List, search or filter the label catalogue"

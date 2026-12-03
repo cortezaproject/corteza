@@ -141,6 +141,9 @@ var baseMarkers = []baseMarker{
 	{"export permissions", "admin", "corteza::compose:module/*/*", "records.export", false},
 	// Imports took create or update until each kind had an import operation.
 	{"import permissions", "admin", "corteza::compose:module/*/*", "records.import", false},
+	// Database import connections took the data source operations until they
+	// had their own.
+	{"database import permissions", "admin", "corteza::system:dml-connection/*", "import", false},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

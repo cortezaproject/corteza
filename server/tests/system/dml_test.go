@@ -22,8 +22,8 @@ func Test_dml_full_flow(t *testing.T) {
 	}
 
 	h := newHelper(t)
-	helpers.AllowMe(h, types.ComponentRbacResource(), "dal-connections.search")
-	helpers.AllowMe(h, types.ComponentRbacResource(), "dal-connection.create")
+	helpers.AllowMe(h, types.ComponentRbacResource(), "dml-connections.search", "dml-connection.create")
+	helpers.AllowMe(h, types.DmlConnectionRbacResource(0), "read", "update", "import")
 	helpers.AllowMe(h, composeTypes.ComponentRbacResource(), "namespace.create")
 	helpers.AllowMe(h, composeTypes.NamespaceRbacResource(0), "module.create", "modules.search", "read")
 	helpers.AllowMe(h, composeTypes.ModuleRbacResource(0, 0), "read", "records.search", "record.create")

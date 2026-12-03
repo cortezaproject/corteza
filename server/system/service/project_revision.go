@@ -915,7 +915,7 @@ func (svc *project) migrateRecords(
 		Label:     "internal publish",
 		CreatedAt: time.Now(),
 		Params: types.DmlConnectionParams{
-			Type:   "corteza::dal:connection:internal",
+			Type:   dmlInternalConnectionType,
 			Params: map[string]any{"namespaceID": oldNs.ID},
 		},
 	}

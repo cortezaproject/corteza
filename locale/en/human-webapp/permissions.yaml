@@ -638,6 +638,12 @@ resources:
         dal-connections:
           search:
             title: Search data sources
+        dml-connection:
+          create:
+            title: Create database import connections
+        dml-connections:
+          search:
+            title: Search database import connections
         dal-schema-alterations:
           manage:
             title: Manage schema alterations
@@ -882,6 +888,22 @@ resources:
           specific: Update connection "{target}"
           title: Update any connection
       specific: connection "{target}"
+    dml-connection:
+      all: all database import connections
+      item: database import connection
+      label: Database imports
+      operations:
+        import:
+          specific: Run imports from database import connection "{target}"
+          title: Run imports from any database import connection
+        read:
+          description: Its external tables, mappings and import runs
+          specific: Read database import connection "{target}"
+          title: Read any database import connection
+        update:
+          specific: Edit the mappings of database import connection "{target}"
+          title: Edit the mappings of any database import connection
+      specific: database import connection "{target}"
     knowledge-base:
       all: all knowledge bases
       item: knowledge base

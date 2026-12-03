@@ -33,9 +33,11 @@ type (
 		Delete(ctx context.Context, mf dal.ModelRef, operations dal.OperationSet, vv ...dal.ValueGetter) error
 	}
 
-	importAC interface {
-		CanSearchDalConnections(ctx context.Context) bool
-		CanCreateDalConnection(ctx context.Context) bool
+	// importGate checks what a caller asks of a connection: running an import
+	// from one of its mappings, reading its runs.
+	importGate interface {
+		ForImport(ctx context.Context, mappingID uint64) (*types.DmlMapping, error)
+		CanReadConnection(ctx context.Context, connectionID uint64) error
 	}
 
 	ComposeRecordSvc interface {
@@ -51,7 +53,7 @@ type (
 		moduleSvc ComposeModuleSvc
 		nsSvc     ComposeNamespaceSvc
 		store     store.Storer
-		ac        importAC
+		gate      importGate
 	}
 )
 
@@ -63,7 +65,7 @@ func NewImporter(
 	r ComposeRecordSvc,
 	ns ComposeNamespaceSvc,
 	s store.Storer,
-	ac importAC,
+	gate importGate,
 ) *Importer {
 	return &Importer{
 		mapping:   m,
@@ -73,29 +75,26 @@ func NewImporter(
 		recordSvc: r,
 		nsSvc:     ns,
 		store:     s,
-		ac:        ac,
+		gate:      gate,
 	}
 }
 
 func (im *Importer) GetRun(ctx context.Context, runID uint64) (*types.DmlImportRun, error) {
-	if !im.ac.CanSearchDalConnections(ctx) {
-		return nil, errors.Unauthorized("not allowed to access DML import runs")
-	}
 	run, err := store.LookupDmlImportRunByID(ctx, im.store, runID)
-	if err != nil {
+	if err != nil && !errors.IsNotFound(err) {
 		return nil, err
 	}
 	if run == nil {
-		return nil, fmt.Errorf("dml: import run %d not found", runID)
+		return nil, errors.NotFound("dml: import run %d not found", runID)
+	}
+	if err := im.gate.CanReadConnection(ctx, run.ConnectionID); err != nil {
+		return nil, err
 	}
 	return run, nil
 }
 
 // RunImport starts an import for a single DmlMapping.
 func (im *Importer) RunImport(ctx context.Context, mappingID uint64, method types.DmlImportMethod) (*types.DmlImportRun, error) {
-	if !im.ac.CanCreateDalConnection(ctx) {
-		return nil, errors.Unauthorized("not allowed to run DML imports")
-	}
 	switch method {
 	case "":
 		method = types.DmlImportMethodBackground
@@ -104,7 +103,7 @@ func (im *Importer) RunImport(ctx context.Context, mappingID uint64, method type
 		return nil, fmt.Errorf("unknown import method %q", method)
 	}
 
-	mp, err := im.mapping.FindByID(ctx, mappingID)
+	mp, err := im.gate.ForImport(ctx, mappingID)
 	if err != nil {
 		return nil, err
 	}

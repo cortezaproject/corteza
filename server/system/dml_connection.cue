@@ -67,6 +67,14 @@ dml_connection: {
 
 	envoy: { omit: true }
 
+	rbac: {
+		operations: {
+			"read": description:   "Read the connection, its external tables, its mappings and its import runs"
+			"update": description: "Create, change and delete the connection's mappings"
+			"import": description: "Run imports from the connection's mappings"
+		}
+	}
+
 	store: {
 		api: {
 			lookups: [

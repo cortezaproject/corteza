@@ -30,6 +30,8 @@ Every operation is denied unless a role is granted it.
 | `users.import` | Import users |
 | `dal-connection.create` | Create DAL connections |
 | `dal-connections.search` | List, search or filter DAL connections |
+| `dml-connection.create` | Create database import connections |
+| `dml-connections.search` | List, search or filter database import connections |
 | `labels.search` | List, search or filter labels |
 | `label-definition.create` | Create labels |
 | `label-definitions.search` | List, search or filter the label catalogue |
@@ -400,3 +402,11 @@ Every operation is denied unless a role is granted it.
 | `read` | Read submission |
 | `update` | Update submission |
 | `delete` | Delete submission |
+
+## Dml Connection
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read the connection, its external tables, its mappings and its import runs |
+| `update` | Create, change and delete the connection's mappings |
+| `import` | Run imports from the connection's mappings |

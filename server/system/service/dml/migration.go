@@ -111,7 +111,7 @@ func (m *Migration) Run(ctx context.Context, mappingID uint64) error {
 	// its writes run no record automation.
 	ctx = eventbus.WithoutAutomation(ctx)
 
-	mp, err := m.im.mapping.FindByID(ctx, mappingID)
+	mp, err := m.im.mapping.LookupByID(ctx, mappingID)
 	if err != nil {
 		return err
 	}

@@ -18,24 +18,24 @@ import (
 var dmlHandleRe = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 
 type (
-	dmlSchemaReader interface {
+	dmlConnections interface {
 		FindModels(ctx context.Context, connectionID uint64, f types.DmlModelFilter) ([]*types.DmlModel, error)
+		Allowed(ctx context.Context, connectionID uint64, op dmlConnOp) (*types.DmlConnection, error)
 	}
 
 	DmlMappingSvc struct {
-		store  store.Storer
-		schema dmlSchemaReader
-		ac     dmlAC
+		store store.Storer
+		conns dmlConnections
 	}
 )
 
-func NewDmlMappingSvc(s store.Storer, schema dmlSchemaReader, ac dmlAC) *DmlMappingSvc {
-	return &DmlMappingSvc{store: s, schema: schema, ac: ac}
+func NewDmlMappingSvc(s store.Storer, conns dmlConnections) *DmlMappingSvc {
+	return &DmlMappingSvc{store: s, conns: conns}
 }
 
 func (svc *DmlMappingSvc) Create(ctx context.Context, mp *types.DmlMapping) (*types.DmlMapping, error) {
-	if !svc.ac.CanCreateDalConnection(ctx) {
-		return nil, errors.Unauthorized("not allowed to manage DML mappings")
+	if _, err := svc.conns.Allowed(ctx, mp.ConnectionID, dmlConnUpdate); err != nil {
+		return nil, err
 	}
 	if mp.ID == 0 {
 		mp.ID = id.Next()
@@ -51,38 +51,64 @@ func (svc *DmlMappingSvc) Create(ctx context.Context, mp *types.DmlMapping) (*ty
 }
 
 func (svc *DmlMappingSvc) Find(ctx context.Context, f types.DmlMappingFilter) ([]*types.DmlMapping, error) {
-	if !svc.ac.CanSearchDalConnections(ctx) {
-		return nil, errors.Unauthorized("not allowed to access DML mappings")
-	}
+	f.Deleted = filter.StateExcluded
 	set, _, err := store.SearchDmlMappings(ctx, svc.store, f)
-	return set, err
+	if err != nil {
+		return nil, err
+	}
+	readable := make(map[uint64]bool)
+	out := make([]*types.DmlMapping, 0, len(set))
+	for _, mp := range set {
+		ok, seen := readable[mp.ConnectionID]
+		if !seen {
+			_, err := svc.conns.Allowed(ctx, mp.ConnectionID, dmlConnRead)
+			ok = err == nil
+			readable[mp.ConnectionID] = ok
+		}
+		if ok {
+			out = append(out, mp)
+		}
+	}
+	return out, nil
 }
 
+// FindByID returns the mapping when the caller may read its connection.
 func (svc *DmlMappingSvc) FindByID(ctx context.Context, mappingID uint64) (*types.DmlMapping, error) {
-	if !svc.ac.CanSearchDalConnections(ctx) {
-		return nil, errors.Unauthorized("not allowed to access DML mappings")
-	}
+	return svc.allowed(ctx, mappingID, dmlConnRead)
+}
+
+// ForImport returns the mapping when the caller may run imports from its
+// connection.
+func (svc *DmlMappingSvc) ForImport(ctx context.Context, mappingID uint64) (*types.DmlMapping, error) {
+	return svc.allowed(ctx, mappingID, dmlConnImport)
+}
+
+// LookupByID returns the mapping without checking anything: it is for an
+// import already allowed and for a project publish's own mappings.
+func (svc *DmlMappingSvc) LookupByID(ctx context.Context, mappingID uint64) (*types.DmlMapping, error) {
 	return svc.loadMapping(ctx, mappingID)
 }
 
-func (svc *DmlMappingSvc) FindByConnection(ctx context.Context, connectionID uint64) ([]*types.DmlMapping, error) {
-	set, _, err := store.SearchDmlMappings(ctx, svc.store, types.DmlMappingFilter{
-		ConnectionID: connectionID,
-		Deleted:      filter.StateExcluded,
-	})
-	return set, err
+// CanReadConnection says whether the caller may read the connection the ID
+// names.
+func (svc *DmlMappingSvc) CanReadConnection(ctx context.Context, connectionID uint64) error {
+	_, err := svc.conns.Allowed(ctx, connectionID, dmlConnRead)
+	return err
 }
 
+// Update changes a mapping in place; it stays on its connection.
 func (svc *DmlMappingSvc) Update(ctx context.Context, mp *types.DmlMapping) (*types.DmlMapping, error) {
-	if !svc.ac.CanCreateDalConnection(ctx) {
-		return nil, errors.Unauthorized("not allowed to manage DML mappings")
-	}
-	if _, err := svc.loadMapping(ctx, mp.ID); err != nil {
+	old, err := svc.allowed(ctx, mp.ID, dmlConnUpdate)
+	if err != nil {
 		return nil, err
+	}
+	if mp.ConnectionID != old.ConnectionID {
+		return nil, errors.NotFound("dml: mapping %d not found", mp.ID)
 	}
 	if err := validateDmlMapping(mp); err != nil {
 		return nil, err
 	}
+	mp.CreatedAt = old.CreatedAt
 	now := time.Now()
 	mp.UpdatedAt = &now
 	if err := store.UpdateDmlMapping(ctx, svc.store, mp); err != nil {
@@ -92,10 +118,7 @@ func (svc *DmlMappingSvc) Update(ctx context.Context, mp *types.DmlMapping) (*ty
 }
 
 func (svc *DmlMappingSvc) DeleteByID(ctx context.Context, mappingID uint64) error {
-	if !svc.ac.CanCreateDalConnection(ctx) {
-		return errors.Unauthorized("not allowed to manage DML mappings")
-	}
-	mp, err := svc.loadMapping(ctx, mappingID)
+	mp, err := svc.allowed(ctx, mappingID, dmlConnUpdate)
 	if err != nil {
 		return err
 	}
@@ -104,10 +127,21 @@ func (svc *DmlMappingSvc) DeleteByID(ctx context.Context, mappingID uint64) erro
 	return store.UpdateDmlMapping(ctx, svc.store, mp)
 }
 
+func (svc *DmlMappingSvc) allowed(ctx context.Context, mappingID uint64, op dmlConnOp) (*types.DmlMapping, error) {
+	mp, err := svc.loadMapping(ctx, mappingID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := svc.conns.Allowed(ctx, mp.ConnectionID, op); err != nil {
+		return nil, err
+	}
+	return mp, nil
+}
+
 // GenerateMapping introspects a connection and returns one suggested DmlMapping per external table.
 // Callers may persist the returned mappings via Create.
 func (svc *DmlMappingSvc) GenerateMapping(ctx context.Context, connectionID uint64) ([]*types.DmlMapping, error) {
-	models, err := svc.schema.FindModels(ctx, connectionID, types.DmlModelFilter{})
+	models, err := svc.conns.FindModels(ctx, connectionID, types.DmlModelFilter{})
 	if err != nil {
 		return nil, fmt.Errorf("dml: cannot introspect connection %d: %w", connectionID, err)
 	}
@@ -137,11 +171,11 @@ func (svc *DmlMappingSvc) GenerateMapping(ctx context.Context, connectionID uint
 
 func (svc *DmlMappingSvc) loadMapping(ctx context.Context, mappingID uint64) (*types.DmlMapping, error) {
 	mp, err := store.LookupDmlMappingByID(ctx, svc.store, mappingID)
-	if err != nil {
+	if err != nil && !errors.IsNotFound(err) {
 		return nil, err
 	}
 	if mp == nil || mp.DeletedAt != nil {
-		return nil, fmt.Errorf("dml: mapping %d not found", mappingID)
+		return nil, errors.NotFound("dml: mapping %d not found", mappingID)
 	}
 	return mp, nil
 }

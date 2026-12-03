@@ -63,6 +63,7 @@ export const RESOURCE_KINDS = {
 
   'system:connection': kind('pi-link', 'data'),
   'system:dal-connection': kind('pi-server', 'data'),
+  'system:dml-connection': kind('pi-file-import', 'data'),
   'system:attachment': kind('pi-paperclip', 'housekeeping'),
   'system:resource-translation': kind('pi-language', 'housekeeping'),
   'system:chatbot-session': kind('pi-history', 'housekeeping'),
