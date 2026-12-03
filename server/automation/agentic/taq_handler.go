@@ -476,7 +476,7 @@ func (h *taqHandler) executionTrace(ctx context.Context, req mcp.CallToolRequest
 	if err != nil {
 		return nil, err
 	}
-	return hmcp.WithViewData(res, taqRunView(taq, taqRun(ctx, taq.ID, execID), trace, taqFunctionName)), nil
+	return hmcp.WithViewShown(hmcp.WithViewData(res, taqRunView(taq, taqRun(ctx, taq.ID, execID), trace, taqFunctionName)), runShown), nil
 }
 
 // taqRun is the listed run with this ID, or nil when it is older than the

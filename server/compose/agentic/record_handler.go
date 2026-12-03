@@ -430,9 +430,19 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 		if len(dims) > 0 {
 			first = dims[0]
 		}
-		result = hmcp.WithViewData(result, reportViewOf(mod, first, metrics, toolkit.Str(args, "display")))
+		display := toolkit.Str(args, "display")
+		result = hmcp.WithViewData(result, reportViewOf(mod, first, metrics, display))
+		result = hmcp.WithViewShown(result, reportShown(first, display))
 	}
 	return result, err
+}
+
+// reportShown is what the chat draws a report as, in words for the model.
+func reportShown(dimension, display string) string {
+	if dimension == "" || display == "metrics" {
+		return "headline figures"
+	}
+	return "a chart of these groups (a tile per group when there are only a few), with a Table switch"
 }
 
 // reportStringArgs refuses a list argument sent as anything but a string; read

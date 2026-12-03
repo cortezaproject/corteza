@@ -531,7 +531,7 @@ func (h *workflowHandler) executionTrace(ctx context.Context, req mcp.CallToolRe
 	if err != nil {
 		return nil, err
 	}
-	return hmcp.WithViewData(out, workflowRunView(wf, ses, workflowFunctionName)), nil
+	return hmcp.WithViewShown(hmcp.WithViewData(out, workflowRunView(wf, ses, workflowFunctionName)), runShown), nil
 }
 
 // search runs a workflow search with the house error wrapping.

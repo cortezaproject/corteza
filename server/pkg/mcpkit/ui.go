@@ -125,6 +125,9 @@ func (r *Registry) asPublic(t mcp.Tool) mcp.Tool {
 type ToolView struct {
 	Resource string `json:"resource"`
 	Data     any    `json:"data,omitempty"`
+	// Shown is what the person sees the result drawn as, in words for the
+	// model ("a map of 8 records"); empty when the handler did not say.
+	Shown string `json:"-"`
 }
 
 // MetaViewData is the result _meta key carrying what a UI resource renders
@@ -148,6 +151,26 @@ func WithViewData(res *mcp.CallToolResult, v any) *mcp.CallToolResult {
 	return res
 }
 
+// MetaViewShown is the result _meta key carrying, in words, what @Human's chat
+// draws the result as. Only the chat reads it; an MCP client never gets it.
+const MetaViewShown = "human.dev/shown"
+
+// WithViewShown says what the chat draws a result as. An empty text or a nil
+// result leaves the result as it was.
+func WithViewShown(res *mcp.CallToolResult, text string) *mcp.CallToolResult {
+	if res == nil || text == "" {
+		return res
+	}
+	if res.Meta == nil {
+		res.Meta = &mcp.Meta{}
+	}
+	if res.Meta.AdditionalFields == nil {
+		res.Meta.AdditionalFields = map[string]any{}
+	}
+	res.Meta.AdditionalFields[MetaViewShown] = text
+	return res
+}
+
 // structuredForUI copies a UI-linked tool's JSON text result into
 // structuredContent, which the host hands to the page and keeps out of the
 // model's context. The text content is left exactly as the handler wrote it.
@@ -158,6 +181,9 @@ func (m *MCPServer) structuredForUI() server.ToolHandlerMiddleware {
 	return func(next server.ToolHandlerFunc) server.ToolHandlerFunc {
 		return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			res, err := next(ctx, req)
+			if res != nil && res.Meta != nil {
+				delete(res.Meta.AdditionalFields, MetaViewShown)
+			}
 			if err != nil || res == nil || res.IsError || res.StructuredContent != nil {
 				return res, err
 			}

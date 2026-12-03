@@ -120,7 +120,7 @@ func (r *Registry) ExecuteToolView(ctx context.Context, toolName string, args ma
 	if view == nil {
 		return res, nil, err
 	}
-	return res, &types.AiConversationToolView{Resource: view.Resource, Data: view.Data}, err
+	return res, &types.AiConversationToolView{Resource: view.Resource, Data: view.Data, Shown: view.Shown}, err
 }
 
 // ToolNamesIn projects mcpkit's group/risk lookup into the plain strings the

@@ -410,8 +410,14 @@ func drawsViewsOf(ctx context.Context) bool {
 }
 
 // shownNote heads a result the person is shown as a view, so the model does
-// not write out again what is on screen. A view-only tool says so itself.
-const shownNote = "[SHOWN: the person already sees this result drawn as a table, chart, map or card directly above your reply. Do not list, tabulate or restate any of its records, values or counts. Reply in a sentence or two with only what the view does not show, or with nothing at all.]"
+// not write out again what is on screen, named by what the tool says it is
+// drawn as. A view-only tool says so itself.
+func shownNote(shown string) string {
+	if shown == "" {
+		shown = "a table, chart, map or card"
+	}
+	return "[SHOWN: the person already sees this result drawn as " + shown + " directly above your reply. Do not list, tabulate or restate any of its records, values or counts, and do not offer to draw it. Reply in a sentence or two with only what the view does not show, or with nothing at all.]"
+}
 
 func agentHasPageTools(agent *types.Agent) bool {
 	for _, t := range agent.Access.Tools {
@@ -1652,7 +1658,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		// the items that were kept.
 		if execErr == nil && view != nil {
 			if !ViewOnlyTools[call.Name] {
-				toolResult.Data = shownNote + "\n" + toolResult.Data
+				toolResult.Data = shownNote(view.Shown) + "\n" + toolResult.Data
 			}
 			toolResult.View, info.View, info.ViewResult = view, view, toolResult.Data
 		}

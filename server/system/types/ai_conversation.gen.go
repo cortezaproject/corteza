@@ -86,6 +86,7 @@ type (
 	AiConversationToolView struct {
 		Resource string `json:"resource"`
 		Data     any    `json:"data,omitempty"`
+		Shown    string `json:"-"`
 	}
 )
 

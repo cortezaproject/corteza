@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"context"
 	_ "embed"
+	"encoding/json"
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -170,7 +172,53 @@ func withRecordView(res *mcp.CallToolResult, mod *cmpTypes.Module, ns *cmpTypes.
 	if ns != nil {
 		v.Module.Namespace = ns.Name
 	}
-	return hmcp.WithViewData(res, v)
+	return hmcp.WithViewShown(hmcp.WithViewData(res, v), lookupShown(mod, set))
+}
+
+// lookupShown is what the chat draws a lookup as, in words for the model: one
+// record as a card, records any of which holds a location as a map with a
+// Table switch, any others as a table.
+func lookupShown(mod *cmpTypes.Module, set cmpTypes.RecordSet) string {
+	located := 0
+	for _, r := range set {
+		if hasLocation(mod, r) {
+			located++
+		}
+	}
+
+	n := len(set)
+	switch {
+	case n == 1 && located == 1:
+		return "a card of this record, with its location on a small map"
+	case n == 1:
+		return "a card of this record"
+	case located == n:
+		return fmt.Sprintf("a map of these %d records, with a Table switch", n)
+	case located == 1:
+		return fmt.Sprintf("a map of the one record of these %d that has a location, with a Table switch to all of them", n)
+	case located > 1:
+		return fmt.Sprintf("a map of the %d records of these %d that have a location, with a Table switch to all of them", located, n)
+	}
+	return fmt.Sprintf("a table of these %d records", n)
+}
+
+// hasLocation says whether r holds a point in any of mod's Geometry fields,
+// stored as {"coordinates":[lat,lng]}.
+func hasLocation(mod *cmpTypes.Module, r *cmpTypes.Record) bool {
+	for _, f := range mod.Fields {
+		if f.Kind != "Geometry" {
+			continue
+		}
+		for _, v := range r.Values.FilterByName(f.Name) {
+			var p struct {
+				Coordinates []float64 `json:"coordinates"`
+			}
+			if json.Unmarshal([]byte(v.Value), &p) == nil && len(p.Coordinates) == 2 {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // recordViewOf describes mod's fields as columns and links each record in set

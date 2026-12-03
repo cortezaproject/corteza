@@ -28,12 +28,12 @@ func uiTestServer(t *testing.T) *MCPServer {
 		"Plain tool", result(`{"records":[1,2]}`))
 	reg.RegisterTool(mcp.NewTool("ui_view", InGroup(GroupUsage), WithRisk(RiskRead), WithUI("ui://test/view")),
 		"UI view data", func(context.Context, mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			return WithViewData(mcp.NewToolResultText(`{"records":[]}`), map[string]any{"fields": []string{"title"}}), nil
+			return WithViewShown(WithViewData(mcp.NewToolResultText(`{"records":[]}`), map[string]any{"fields": []string{"title"}}), "a table"), nil
 		})
 
 	reg.RegisterTool(mcp.NewTool("private_view", InGroup(GroupUsage), WithRisk(RiskRead), WithUI("ui://test/private")),
 		"Private view", func(context.Context, mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			return WithViewData(mcp.NewToolResultText(`{"rows":[]}`), map[string]any{"title": "T"}), nil
+			return WithViewShown(WithViewData(mcp.NewToolResultText(`{"rows":[]}`), map[string]any{"title": "T"}), "a card"), nil
 		})
 
 	reg.RegisterUIResource(UIResource{
@@ -127,7 +127,7 @@ func TestViewDataTravelsInResultMeta(t *testing.T) {
 
 	assert.Equal(t,
 		map[string]any{MetaViewData: map[string]any{"fields": []any{"title"}}},
-		res["_meta"])
+		res["_meta"], "what the chat draws the result as stays in @Human")
 	assert.Equal(t, `{"records":[]}`, res["content"].([]any)[0].(map[string]any)["text"],
 		"view data never reaches the text the model reads")
 }
@@ -165,7 +165,7 @@ func TestExecuteToolWithView(t *testing.T) {
 	res, view, err := m.reg.ExecuteToolWithView(ctx, "private_view", nil)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"rows": []any{}}, res)
-	assert.Equal(t, &ToolView{Resource: "ui://test/private", Data: map[string]any{"title": "T"}}, view)
+	assert.Equal(t, &ToolView{Resource: "ui://test/private", Data: map[string]any{"title": "T"}, Shown: "a card"}, view)
 
 	_, view, err = m.reg.ExecuteToolWithView(ctx, "private_bare", nil)
 	require.NoError(t, err)

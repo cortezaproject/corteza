@@ -62,6 +62,8 @@ _ai_conversationDefs: {
 	AiConversationToolView: { name: "AiConversationToolView", fields: [
 		{ name: "Resource", type: "string", json: "resource" },
 		{ name: "Data", goType: "any", json: "data,omitempty" },
+		// What the result is drawn as, in words for the model; never stored.
+		{ name: "Shown", type: "string", json: "-" },
 	]}
 }
 

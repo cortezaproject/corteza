@@ -2,6 +2,8 @@ package runtime
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/crusttech/human/server/system/types"
@@ -53,8 +55,13 @@ func runWithView(t *testing.T, agent *types.Agent, result any, req *AgentRequest
 
 func runWithViewLLM(t *testing.T, agent *types.Agent, result any, req *AgentRequest, llm *mockLLM) (*keptStore, []ToolEvent, *AgentResponse) {
 	t.Helper()
-
 	view := &types.AiConversationToolView{Resource: "ui://test/view", Data: map[string]any{"title": "T"}}
+	return runWithViewOf(t, agent, result, req, llm, view)
+}
+
+func runWithViewOf(t *testing.T, agent *types.Agent, result any, req *AgentRequest, llm *mockLLM, view *types.AiConversationToolView) (*keptStore, []ToolEvent, *AgentResponse) {
+	t.Helper()
+
 	mcp := &viewMCP{mockMCP: mockMCP{tools: []Tool{{Name: "test_tool"}, {Name: "system_view_show"}}, result: result}, view: view}
 	store := &keptStore{}
 	rt := Runtime(&mockRegistry{agent: agent}, llm, mcp, store, nil, nil)
@@ -94,7 +101,23 @@ func TestRun_ToolResultKeepsItsView(t *testing.T) {
 	ends := endEvents(events)
 	require.Len(t, ends, 1)
 	assert.Equal(t, want, ends[0].View, "the stream carries the view on the call's end")
-	assert.Equal(t, shownNote+"\n"+`{"rows":[1]}`, ends[0].Result, "and the result it draws")
+	assert.Equal(t, shownNote("")+"\n"+`{"rows":[1]}`, ends[0].Result, "and the result it draws")
+}
+
+// A drawn result names what the person sees it drawn as, when its tool says;
+// the name is said to the model and never stored with the view.
+func TestRun_DrawnResultNamesItsView(t *testing.T) {
+	view := &types.AiConversationToolView{Resource: "ui://test/view", Data: map[string]any{"title": "T"}, Shown: "a map of these 8 records, with a Table switch"}
+	store, _, _ := runWithViewOf(t, activeAgent(), map[string]any{"rows": []any{1}}, &AgentRequest{Webapp: true}, toolCallingLLM(), view)
+
+	results := toolResults(store.last)
+	require.Len(t, results, 1)
+	assert.True(t, strings.HasPrefix(results[0].Data, "[SHOWN: the person already sees this result drawn as a map of these 8 records, with a Table switch directly above your reply."), results[0].Data)
+	assert.Contains(t, results[0].Data, "do not offer to draw it")
+
+	stored, err := json.Marshal(results[0].View)
+	require.NoError(t, err)
+	assert.NotContains(t, string(stored), "map of these", "the name is not stored")
 }
 
 // A drawn result tells the model the person sees it; a view-only tool's own
@@ -110,7 +133,7 @@ func TestRun_DrawnResultSaysItIsShown(t *testing.T) {
 
 	results := toolResults(store.last)
 	require.Len(t, results, 2)
-	assert.Equal(t, shownNote+"\n"+`{"rows":[1]}`, results[0].Data)
+	assert.Equal(t, shownNote("")+"\n"+`{"rows":[1]}`, results[0].Data)
 	assert.Equal(t, `{"rows":[1]}`, results[1].Data, "a view-only tool gets no second note")
 }
 

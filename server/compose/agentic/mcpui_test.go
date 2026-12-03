@@ -172,3 +172,43 @@ func TestNamedFieldsAreTheFilterAndSortFields(t *testing.T) {
 	assert.Equal(t, []string{"revenue"}, namedFields(mod, "country = ", sort), "a filter that does not parse")
 	assert.Nil(t, namedFields(nil, "country = 'x'", sort))
 }
+
+// TL;DR: a lookup tells the model what the chat draws it as: one record as a
+// card, located records as a map with a Table switch, the rest as a table.
+func TestLookupShownNamesWhatTheChatDraws(t *testing.T) {
+	mod := &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{
+		{Name: "name", Kind: "String"},
+		{Name: "location", Kind: "Geometry"},
+	}}
+	rec := func(loc string) *cmpTypes.Record {
+		r := &cmpTypes.Record{Values: cmpTypes.RecordValueSet{{Name: "name", Value: "Kras"}}}
+		if loc != "" {
+			r.Values = append(r.Values, &cmpTypes.RecordValue{Name: "location", Value: loc})
+		}
+		return r
+	}
+	at := `{"coordinates":[45.7097,13.873]}`
+
+	assert.Equal(t, "a card of this record", lookupShown(mod, cmpTypes.RecordSet{rec("")}))
+	assert.Equal(t, "a card of this record, with its location on a small map", lookupShown(mod, cmpTypes.RecordSet{rec(at)}))
+	assert.Equal(t, "a table of these 2 records", lookupShown(mod, cmpTypes.RecordSet{rec(""), rec("")}))
+	assert.Equal(t, "a map of these 2 records, with a Table switch", lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(at)}))
+	assert.Equal(t, "a map of the one record of these 2 that has a location, with a Table switch to all of them",
+		lookupShown(mod, cmpTypes.RecordSet{rec(at), rec("")}))
+	assert.Equal(t, "a map of the 2 records of these 3 that have a location, with a Table switch to all of them",
+		lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(""), rec(at)}))
+	assert.Equal(t, "a table of these 2 records", lookupShown(mod, cmpTypes.RecordSet{rec("not json"), rec(`{"coordinates":[1]}`)}),
+		"a value that holds no point is no location")
+
+	plain := &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{{Name: "location", Kind: "String"}}}
+	assert.Equal(t, "a table of these 2 records", lookupShown(plain, cmpTypes.RecordSet{rec(at), rec(at)}),
+		"only a Geometry field holds a location")
+}
+
+// TL;DR: a report is figures without a dimension or when asked for metrics,
+// and a chart with a Table switch otherwise.
+func TestReportShownNamesWhatTheChatDraws(t *testing.T) {
+	assert.Equal(t, "headline figures", reportShown("", ""))
+	assert.Equal(t, "headline figures", reportShown("stage", "metrics"))
+	assert.Contains(t, reportShown("stage", ""), "a chart of these groups")
+}

@@ -283,7 +283,8 @@ func (r *Registry) execute(ctx context.Context, toolName string, args map[string
 
 	if uri := UIOf(t.Tool); r.chatUI[uri] && !result.IsError && result.Meta != nil {
 		if data := result.Meta.AdditionalFields[MetaViewData]; data != nil {
-			view = &ToolView{Resource: uri, Data: data}
+			shown, _ := result.Meta.AdditionalFields[MetaViewShown].(string)
+			view = &ToolView{Resource: uri, Data: data, Shown: shown}
 		}
 	}
 
