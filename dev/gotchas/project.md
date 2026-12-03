@@ -118,3 +118,7 @@ Every project the REST controller returns goes through `ProjectAsRead` (`system/
 ## A person the reader cannot see is named through config/people.js
 
 The console store names a member it cannot read by their ID (`asUser` gives `name: id`), and every member list built from `membersFor` or `orgMembers` carries that. A screen names people through `personName` (a line leaves them out, with a `…Nameless` message), `listedName` ("Someone you cannot see") or `withNames`, which all treat a name equal to the ID as no name; `people.test.js` fails a `?.name || id` fallback anywhere in `sections/project`.
+
+## A member's controls follow the matrix, save where the server also takes update
+
+`userCan` decides a member's edit controls by the role matrix alone and lets project `update` count only for someone holding none of the roles, matching most server checks. End users (`canManageEndUsers`) and the privacy notice (`noticeManageableProject`) also accept `update` from a member, so a global administrator with a read-only project role may manage them; those screens use `useEditOrUpdate`. A new server check that ORs `CanUpdateProject` with a chain section needs the same on its screen, or the member sees a read-only line for what they may do. The probe: an Administrator added as a member with Executive authority, signed in through the form (`dev-toolkit.md` "Acting as another user").
