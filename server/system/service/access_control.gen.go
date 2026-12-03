@@ -210,6 +210,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "public.manage",
 		},
 		{
+			"type": types.ApplicationResourceType,
+			"any":  types.ApplicationRbacResource(0),
+			"op":   "export",
+		},
+		{
 			"type": types.ApigwRouteResourceType,
 			"any":  types.ApigwRouteRbacResource(0),
 			"op":   "read",
@@ -285,6 +290,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "members.manage",
 		},
 		{
+			"type": types.RoleResourceType,
+			"any":  types.RoleRbacResource(0),
+			"op":   "export",
+		},
+		{
 			"type": types.UserGroupResourceType,
 			"any":  types.UserGroupRbacResource(0),
 			"op":   "read",
@@ -323,6 +333,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.TemplateResourceType,
 			"any":  types.TemplateRbacResource(0),
 			"op":   "render",
+		},
+		{
+			"type": types.TemplateResourceType,
+			"any":  types.TemplateRbacResource(0),
+			"op":   "export",
 		},
 		{
 			"type": types.UserResourceType,
@@ -573,6 +588,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ProjectResourceType,
 			"any":  types.ProjectRbacResource(0),
 			"op":   "members.manage",
+		},
+		{
+			"type": types.ProjectResourceType,
+			"any":  types.ProjectRbacResource(0),
+			"op":   "export",
 		},
 		{
 			"type": types.ProjectResourceType,
@@ -863,6 +883,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "users.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "users.export",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -1386,6 +1411,13 @@ func (svc accessControl) CanManagePublicOnApplication(ctx context.Context, r *ty
 	return svc.can(ctx, "public.manage", r)
 }
 
+// CanExportApplication checks if current user can export application
+//
+// This function is auto-generated
+func (svc accessControl) CanExportApplication(ctx context.Context, r *types.Application) bool {
+	return svc.can(ctx, "export", r)
+}
+
 // CanReadApigwRoute checks if current user can read api gateway route
 //
 // This function is auto-generated
@@ -1491,6 +1523,13 @@ func (svc accessControl) CanManageMembersOnRole(ctx context.Context, r *types.Ro
 	return svc.can(ctx, "members.manage", r)
 }
 
+// CanExportRole checks if current user can export role
+//
+// This function is auto-generated
+func (svc accessControl) CanExportRole(ctx context.Context, r *types.Role) bool {
+	return svc.can(ctx, "export", r)
+}
+
 // CanReadUserGroup checks if current user can read user group
 //
 // This function is auto-generated
@@ -1545,6 +1584,13 @@ func (svc accessControl) CanDeleteTemplate(ctx context.Context, r *types.Templat
 // This function is auto-generated
 func (svc accessControl) CanRenderTemplate(ctx context.Context, r *types.Template) bool {
 	return svc.can(ctx, "render", r)
+}
+
+// CanExportTemplate checks if current user can export template
+//
+// This function is auto-generated
+func (svc accessControl) CanExportTemplate(ctx context.Context, r *types.Template) bool {
+	return svc.can(ctx, "export", r)
 }
 
 // CanReadUser checks if current user can read user
@@ -1895,6 +1941,13 @@ func (svc accessControl) CanDeleteProject(ctx context.Context, r *types.Project)
 // This function is auto-generated
 func (svc accessControl) CanManageMembersOnProject(ctx context.Context, r *types.Project) bool {
 	return svc.can(ctx, "members.manage", r)
+}
+
+// CanExportProject checks if current user can export project as a package
+//
+// This function is auto-generated
+func (svc accessControl) CanExportProject(ctx context.Context, r *types.Project) bool {
+	return svc.can(ctx, "export", r)
 }
 
 // CanReviseProject checks if current user can create a revision of a project
@@ -2313,6 +2366,14 @@ func (svc accessControl) CanCreateUser(ctx context.Context) bool {
 func (svc accessControl) CanSearchUsers(ctx context.Context) bool {
 	r := &types.Component{}
 	return svc.can(ctx, "users.search", r)
+}
+
+// CanExportUsers checks if current user can export users
+//
+// This function is auto-generated
+func (svc accessControl) CanExportUsers(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "users.export", r)
 }
 
 // CanCreateDalConnection checks if current user can create dal connections
@@ -3232,6 +3293,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"delete":        true,
 			"source.manage": true,
 			"public.manage": true,
+			"export":        true,
 		}
 	case types.ApigwRouteResourceType:
 		return map[string]bool{
@@ -3259,6 +3321,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update":         true,
 			"delete":         true,
 			"members.manage": true,
+			"export":         true,
 		}
 	case types.UserGroupResourceType:
 		return map[string]bool{
@@ -3273,6 +3336,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 			"render": true,
+			"export": true,
 		}
 	case types.UserResourceType:
 		return map[string]bool{
@@ -3359,6 +3423,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update":         true,
 			"delete":         true,
 			"members.manage": true,
+			"export":         true,
 			"revise":         true,
 			"publish":        true,
 			"build":          true,
@@ -3462,6 +3527,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"user-groups.search":                  true,
 			"user.create":                         true,
 			"users.search":                        true,
+			"users.export":                        true,
 			"dal-connection.create":               true,
 			"dal-connections.search":              true,
 			"labels.search":                       true,

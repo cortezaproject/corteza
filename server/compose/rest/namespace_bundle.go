@@ -7,10 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	automationService "github.com/crusttech/human/server/automation/service"
-	automationTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/compose/rest/request"
-	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
@@ -18,13 +15,10 @@ import (
 	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/system/commands"
 	systemService "github.com/crusttech/human/server/system/service"
-	systemTypes "github.com/crusttech/human/server/system/types"
 )
 
-// ExportBundle serves the chosen resources as a .zip bundle. A namespace's
-// resources take the right to export it; a workflow, TAQ, role, application
-// or template the right to read it. Permissions come along for a
-// caller who may grant them on their component.
+// ExportBundle serves the chosen resources as a .zip bundle, each taken by
+// the caller's right to export it (commands.CallerExportAccess)
 func (ctrl Namespace) ExportBundle(ctx context.Context, r *request.NamespaceExportBundle) (interface{}, error) {
 	if err := scope.RequireCapability(ctx, scope.CapRead); err != nil {
 		return nil, err
@@ -97,21 +91,7 @@ func (ctrl Namespace) exportSelection(ctx context.Context, sel []string, depth s
 		return part, errors.InvalidData("%s", err.Error())
 	}
 
-	sys := systemService.DefaultAccessControl
-	access := commands.ExportAccess{
-		Namespace: func(ns *types.Namespace) bool { return ctrl.ac.CanExportNamespace(ctx, ns) },
-		Workflow: func(wf *automationTypes.Workflow) bool {
-			return automationService.DefaultAccessControl.CanReadWorkflow(ctx, wf)
-		},
-		TAQ: func(a *automationTypes.NgAutomation) bool {
-			return automationService.DefaultAccessControl.CanReadNgAutomation(ctx, a)
-		},
-		Role:          func(r *systemTypes.Role) bool { return sys.CanReadRole(ctx, r) },
-		Application:   func(a *systemTypes.Application) bool { return sys.CanReadApplication(ctx, a) },
-		Template:      func(t *systemTypes.Template) bool { return sys.CanReadTemplate(ctx, t) },
-		NoRules:       !ctrl.ac.CanGrant(ctx),
-		NoSystemRules: !sys.CanGrant(ctx),
-	}
+	access := commands.CallerExportAccess(ctx)
 
 	if part, err = commands.ExportSelectionFile(ctx, systemService.DefaultStore, dal.Service(), envoyx.Global(), req, access, w); err != nil {
 		return part, errors.InvalidData("%s", err.Error())

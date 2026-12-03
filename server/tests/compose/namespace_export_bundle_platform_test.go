@@ -47,6 +47,10 @@ func TestNamespaceExportBundlePlatformKinds(t *testing.T) {
 			h.a.Contains(string(body), "not allowed to export")
 
 			helpers.AllowMe(h, c.res, "read")
+			_, body = h.exportBundle(c.query)
+			h.a.Contains(string(body), "not allowed to export", "read alone does not export")
+
+			helpers.AllowMe(h, c.res, "export")
 			status, body := h.exportBundle(c.query)
 			h.a.Equal(http.StatusOK, status)
 			r, err := bundle.OpenZip(bytes.NewReader(body), int64(len(body)))

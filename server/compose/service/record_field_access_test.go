@@ -54,6 +54,7 @@ func newFieldAccessFixture(t *testing.T) *fieldAccessFixture {
 	ctx := auth.SetIdentityToContext(context.Background(), auth.Authenticated(user.ID, roleID))
 	for _, r := range []*rbac.Rule{
 		rbac.AllowRule(roleID, types.ModuleRbacResource(ns.ID, 0), "records.search"),
+		rbac.AllowRule(roleID, types.ModuleRbacResource(ns.ID, 0), "records.export"),
 		rbac.AllowRule(roleID, types.RecordRbacResource(ns.ID, 0, 0), "read"),
 		rbac.AllowRule(roleID, types.ModuleFieldRbacResource(ns.ID, 0, 0), "record.value.read"),
 		rbac.DenyRule(roleID, salary.RbacResource(), "record.value.read"),
@@ -90,8 +91,8 @@ func TestRecordFilterFieldAccess(t *testing.T) {
 		_, _, _, err = x.svc.FindN(x.ctx, x.filter(q, ""))
 		req.ErrorContains(err, "not allowed to filter by field salary", "FindN %q", q)
 
-		_, err = x.svc.PrepareQuery(x.ctx, x.ns.ID, x.mod.ID, q)
-		req.ErrorContains(err, "not allowed to filter by field salary", "PrepareQuery %q", q)
+		_, err = x.svc.PrepareExportQuery(x.ctx, x.ns.ID, x.mod.ID, q)
+		req.ErrorContains(err, "not allowed to filter by field salary", "PrepareExportQuery %q", q)
 	}
 
 	for _, q := range []string{"", "name = 'Ann'", "NAME LIKE 'A%'", "ownedBy = 0", "recordID > 0"} {

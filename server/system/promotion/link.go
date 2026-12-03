@@ -13,10 +13,6 @@ import (
 	"sync"
 	"time"
 
-	automationService "github.com/crusttech/human/server/automation/service"
-	automationTypes "github.com/crusttech/human/server/automation/types"
-	composeService "github.com/crusttech/human/server/compose/service"
-	composeTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/dal"
@@ -146,33 +142,11 @@ func exportLinkToken() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-// callerExportAccess is what the caller may take into an export
-func callerExportAccess(ctx context.Context) commands.ExportAccess {
-	sys := service.DefaultAccessControl
-	return commands.ExportAccess{
-		Namespace: func(ns *composeTypes.Namespace) bool {
-			return composeService.DefaultAccessControl.CanExportNamespace(ctx, ns)
-		},
-		Workflow: func(wf *automationTypes.Workflow) bool {
-			return automationService.DefaultAccessControl.CanReadWorkflow(ctx, wf)
-		},
-		TAQ: func(a *automationTypes.NgAutomation) bool {
-			return automationService.DefaultAccessControl.CanReadNgAutomation(ctx, a)
-		},
-		Role:          func(r *types.Role) bool { return sys.CanReadRole(ctx, r) },
-		Application:   func(a *types.Application) bool { return sys.CanReadApplication(ctx, a) },
-		Template:      func(t *types.Template) bool { return sys.CanReadTemplate(ctx, t) },
-		NoRules:       !composeService.DefaultAccessControl.CanGrant(ctx),
-		NoSystemRules: !sys.CanGrant(ctx),
-		NoSettings:    !sys.CanReadSettings(ctx),
-	}
-}
-
 // writeInstanceLink writes what the instance holds outside its projects and
 // every live project, refusing what the caller may not read
 func writeInstanceLink(ctx context.Context, path string) (m bundle.Manifest, err error) {
 	var file bytes.Buffer
-	part, err := commands.ExportInstanceFileAs(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), callerExportAccess(ctx), &file)
+	part, err := commands.ExportInstanceFileAs(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), commands.CallerExportAccess(ctx), &file)
 	if err != nil {
 		return m, errors.Unauthorized("%s", err.Error())
 	}
@@ -214,7 +188,7 @@ func writeSelectionLink(ctx context.Context, path string, sel []string, depth st
 		chosen []bundle.Item
 	)
 	if len(req.Select) > 0 {
-		p, err := commands.ExportSelectionFile(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), req, callerExportAccess(ctx), &file)
+		p, err := commands.ExportSelectionFile(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), req, commands.CallerExportAccess(ctx), &file)
 		if err != nil {
 			return m, "", errors.InvalidData("%s", err.Error())
 		}

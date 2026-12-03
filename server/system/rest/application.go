@@ -46,6 +46,7 @@ type (
 
 		CanAccessApplication(context.Context, *types.Application) bool
 		CanUpdateApplication(context.Context, *types.Application) bool
+		CanExportApplication(context.Context, *types.Application) bool
 		CanDeleteApplication(context.Context, *types.Application) bool
 		CanManageSourceOnApplication(context.Context, *types.Application) bool
 		CanManagePublicOnApplication(context.Context, *types.Application) bool
@@ -57,6 +58,7 @@ type (
 		CanGrant                     bool `json:"canGrant"`
 		CanAccessApplication         bool `json:"canAccessApplication"`
 		CanUpdateApplication         bool `json:"canUpdateApplication"`
+		CanExportApplication         bool `json:"canExportApplication"`
 		CanDeleteApplication         bool `json:"canDeleteApplication"`
 		CanManageSourceOnApplication bool `json:"canManageSourceOnApplication"`
 		CanManagePublicOnApplication bool `json:"canManagePublicOnApplication"`
@@ -425,6 +427,7 @@ func (ctrl Application) makePayload(ctx context.Context, m *types.Application, e
 
 		CanAccessApplication: ctrl.ac.CanAccessApplication(ctx, m),
 		CanUpdateApplication: ctrl.ac.CanUpdateApplication(ctx, m),
+		CanExportApplication: ctrl.ac.CanExportApplication(ctx, m),
 		CanDeleteApplication: ctrl.ac.CanDeleteApplication(ctx, m),
 
 		CanManageSourceOnApplication: ctrl.ac.CanManageSourceOnApplication(ctx, m),

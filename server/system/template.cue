@@ -130,6 +130,7 @@ template: {
 			update: description: "Update template"
 			delete: description: "Delete template"
 			render: description: "Render template"
+			export: description: "Export template"
 		}
 	}
 

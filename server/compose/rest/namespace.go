@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
@@ -25,6 +26,7 @@ import (
 	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/commands"
 	systemEnvoy "github.com/crusttech/human/server/system/envoy"
 	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
@@ -44,6 +46,7 @@ type (
 		CanCreateChart     bool `json:"canCreateChart"`
 		CanExportCharts    bool `json:"canExportCharts"`
 		CanCreatePage      bool `json:"canCreatePage"`
+		CanExportPages     bool `json:"canExportPages"`
 
 		// Whether the namespace's project version has switched cdnjs off, so
 		// a Custom block shown on its pages may not load from it.
@@ -93,6 +96,7 @@ type (
 		CanCreateChartOnNamespace(context.Context, *types.Namespace) bool
 		CanExportChartsOnNamespace(context.Context, *types.Namespace) bool
 		CanCreatePageOnNamespace(context.Context, *types.Namespace) bool
+		CanExportPagesOnNamespace(context.Context, *types.Namespace) bool
 	}
 )
 
@@ -251,6 +255,9 @@ func (ctrl Namespace) Export(ctx context.Context, r *request.NamespaceExport) (o
 	nodes, err := ctrl.gatherNodes(ctx, r.NamespaceID)
 	if err != nil {
 		return
+	}
+	if denied := commands.CallerExportAccess(ctx).Denied(nodes); len(denied) > 0 {
+		return nil, errors.Unauthorized("you may not export everything this namespace holds; exporting these is not allowed to you:\n  %s", strings.Join(denied, "\n  "))
 	}
 
 	p := envoyx.EncodeParams{
@@ -414,6 +421,7 @@ func (ctrl Namespace) makePayload(ctx context.Context, ns *types.Namespace, err 
 		CanCreateChart:   ctrl.ac.CanCreateChartOnNamespace(ctx, ns),
 		CanExportCharts:  ctrl.ac.CanExportChartsOnNamespace(ctx, ns),
 		CanCreatePage:    ctrl.ac.CanCreatePageOnNamespace(ctx, ns),
+		CanExportPages:   ctrl.ac.CanExportPagesOnNamespace(ctx, ns),
 	}, nil
 }
 
@@ -560,7 +568,6 @@ func (ctrl Namespace) exportCompose(ctx context.Context, namespaceID uint64) (re
 		}
 		resources = append(resources, aux)
 	}
-
 	return
 }
 

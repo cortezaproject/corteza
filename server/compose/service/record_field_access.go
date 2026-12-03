@@ -88,16 +88,16 @@ func (svc record) prepareQuery(ctx context.Context, m *types.Module, query strin
 	return svc.resolveRefPaths(ctx, m, query)
 }
 
-// PrepareQuery is prepareQuery for a caller that queries the DAL directly,
-// such as export
-func (svc record) PrepareQuery(ctx context.Context, namespaceID, moduleID uint64, query string) (string, error) {
+// PrepareExportQuery is prepareQuery for a record export, which queries the
+// DAL directly; it takes records.export on the module
+func (svc record) PrepareExportQuery(ctx context.Context, namespaceID, moduleID uint64, query string) (string, error) {
 	m, err := loadModuleWithFields(ctx, svc.store, namespaceID, moduleID)
 	if err != nil {
 		return "", err
 	}
 
-	if !svc.ac.CanSearchRecordsOnModule(ctx, m) {
-		return "", RecordErrNotAllowedToSearch()
+	if !svc.ac.CanExportRecordsOnModule(ctx, m) {
+		return "", RecordErrNotAllowedToExport()
 	}
 
 	return svc.prepareQuery(ctx, m, query, nil)

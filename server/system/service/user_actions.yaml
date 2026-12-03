@@ -36,6 +36,11 @@ actions:
     log: 'searched for matching users'
     severity: info
 
+  - action: export
+    title: "Export Users"
+    log: 'exported users'
+    severity: notice
+
   - action: lookup
     title: "View User"
     log: 'looked-up for a {{user}}'
@@ -133,6 +138,10 @@ errors:
   - error: notAllowedToSearch
     message: 'not allowed to list or search users'
     log: 'failed to search for users; insufficient permissions'
+
+  - error: notAllowedToExport
+    message: 'not allowed to export users'
+    log: 'failed to export users; insufficient permissions'
 
   - error: notAllowedToListUsers
     message: 'not allowed to list users'

@@ -33,6 +33,7 @@ Every operation is denied unless a role is granted it.
 | `execute` | Execute workflow |
 | `triggers.manage` | Manage workflow triggers |
 | `sessions.manage` | Manage workflow sessions |
+| `export` | Export workflow |
 
 ## Ng Automation
 
@@ -44,3 +45,4 @@ Every operation is denied unless a role is granted it.
 | `undelete` | Undelete automation |
 | `execute` | Execute automation |
 | `executions.manage` | Manage automation runs |
+| `export` | Export automation |

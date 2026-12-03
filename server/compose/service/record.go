@@ -96,6 +96,7 @@ type (
 	recordAccessController interface {
 		CanCreateRecordOnModule(context.Context, *types.Module) bool
 		CanSearchRecordsOnModule(context.Context, *types.Module) bool
+		CanExportRecordsOnModule(context.Context, *types.Module) bool
 		CanReadNamespace(context.Context, *types.Namespace) bool
 		CanReadModule(context.Context, *types.Module) bool
 		CanReadRecord(context.Context, *types.Record) bool
@@ -123,7 +124,7 @@ type (
 		Search(ctx context.Context, filter types.RecordFilter) (set types.RecordSet, f types.RecordFilter, err error)
 		FindN(ctx context.Context, filter types.RecordFilter) (set types.RecordSet, stats map[string]types.RecordSummary, f types.RecordFilter, err error)
 		Expand(ctx context.Context, namespaceID, moduleID uint64, rr types.RecordSet, paths []string) (RecordExpansion, error)
-		PrepareQuery(ctx context.Context, namespaceID, moduleID uint64, query string) (string, error)
+		PrepareExportQuery(ctx context.Context, namespaceID, moduleID uint64, query string) (string, error)
 		SearchRevisions(ctx context.Context, namespaceID, moduleID, recordID uint64, sorting filter.Sorting) (dal.Iterator, error)
 		RecordExport(context.Context, *types.Module, types.RecordFilter) error
 		RecordImport(context.Context, *types.Module, error) error

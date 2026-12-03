@@ -56,8 +56,8 @@ func ExportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 }
 
 // ExportInstanceFileAs is ExportInstanceFile for a caller. One who may not
-// read a namespace, workflow, TAQ, role, application or template the
-// instance holds is refused, and the refusal names each; permissions and
+// export a namespace, module, page, chart, workflow, TAQ, role, application
+// or template the instance holds is refused, and the refusal names each; permissions and
 // settings are left out for one who may not read them.
 func ExportInstanceFileAs(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, access ExportAccess, w io.Writer) (part bundle.Part, err error) {
 	return exportInstanceFile(ctx, s, dl, svc, &access, w)
@@ -80,8 +80,8 @@ func exportInstanceFile(ctx context.Context, s store.Storer, dl dal.FullService,
 		return
 	}
 	if access != nil {
-		if denied := access.denied(nodes); len(denied) > 0 {
-			return part, fmt.Errorf("you may not export everything this instance holds; reading these is not allowed to you:\n  %s", strings.Join(denied, "\n  "))
+		if denied := access.Denied(nodes); len(denied) > 0 {
+			return part, fmt.Errorf("you may not export everything this instance holds; exporting these is not allowed to you:\n  %s", strings.Join(denied, "\n  "))
 		}
 	}
 	part.Holds = append(part.Holds, holds...)

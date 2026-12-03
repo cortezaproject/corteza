@@ -23,7 +23,7 @@ import (
 func TestLookupItemsListWhatTheCallerCanDo(t *testing.T) {
 	h := newHelper(t)
 	helpers.AllowMe(h, types.NamespaceRbacResource(0), "read", "modules.search")
-	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "read", "update", "delete", "record.create", "records.search")
+	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "read", "update", "delete", "record.create", "records.search", "export", "records.export")
 	ctx := h.secCtx()
 
 	inProject := func(status sysTypes.ProjectStatus) *types.Namespace {
@@ -69,15 +69,15 @@ func TestLookupItemsListWhatTheCallerCanDo(t *testing.T) {
 		return got
 	}
 
-	all := []string{"delete", "read", "record.create", "records.search", "update"}
+	all := []string{"delete", "export", "read", "record.create", "records.export", "records.search", "update"}
 	openItems := list(open)
 	require.Equal(t, item{Can: all}, openItems[free.Name])
-	require.Equal(t, item{Can: []string{"delete", "read", "record.create", "records.search"}}, openItems[denied.Name],
+	require.Equal(t, item{Can: []string{"delete", "export", "read", "record.create", "records.export", "records.search"}}, openItems[denied.Name],
 		"a denied update is not listed")
 
 	require.Equal(t, item{Can: all}, list(draft)["Draft"], "a draft takes every change")
-	require.Equal(t, item{Can: []string{"read", "record.create", "records.search"}, Locked: "active"}, list(live)["Live"],
-		"a live version keeps reads and records, and says it is locked")
+	require.Equal(t, item{Can: []string{"export", "read", "record.create", "records.export", "records.search"}, Locked: "active"}, list(live)["Live"],
+		"a live version keeps reads, exports and records, and says it is locked")
 
 	one, err := reg.ExecuteTool(ctx, "compose_module_lookup", map[string]any{"namespace": live.Slug, "module": "Live"})
 	require.NoError(t, err)

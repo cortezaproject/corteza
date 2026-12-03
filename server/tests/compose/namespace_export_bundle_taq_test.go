@@ -17,7 +17,7 @@ import (
 	"github.com/steinfletcher/apitest-jsonpath"
 )
 
-// A TAQ exported over the API needs read on it; a project's is refused by name
+// A TAQ exported over the API needs export on it; a project's is refused by name
 func TestNamespaceExportBundleTAQ(t *testing.T) {
 	var (
 		ctx = context.Background()
@@ -35,6 +35,10 @@ func TestNamespaceExportBundleTAQ(t *testing.T) {
 	h.a.Contains(string(body), "not allowed to export")
 
 	helpers.AllowMe(h, taq.RbacResource(), "read")
+	_, body = h.exportBundle("select=taq:exported_taq")
+	h.a.Contains(string(body), "not allowed to export", "read alone does not export")
+
+	helpers.AllowMe(h, taq.RbacResource(), "export")
 	status, body := h.exportBundle("select=taq:exported_taq")
 	h.a.Equal(http.StatusOK, status)
 	r, err := bundle.OpenZip(bytes.NewReader(body), int64(len(body)))
@@ -66,7 +70,7 @@ func TestNamespaceExportPlanUnportable(t *testing.T) {
 		}}},
 	}
 	h.noError(store.CreateAutomationNgAutomation(ctx, s, taq))
-	helpers.AllowMe(h, taq.RbacResource(), "read")
+	helpers.AllowMe(h, taq.RbacResource(), "export")
 
 	var aux struct {
 		Response struct {

@@ -134,9 +134,7 @@ func Test_namespace_import_round_trips_an_exports_rules(t *testing.T) {
 	defer cleanup(t)
 	loadScenarioWithName(ctx, defStore, t, h, "namespace_export_simple")
 	grantImportExport(h)
-	helpers.AllowMe(h, types.NamespaceRbacResource(0), "export")
-	helpers.AllowMe(h, types.NamespaceRbacResource(0), "modules.export")
-	helpers.AllowMe(h, types.NamespaceRbacResource(0), "charts.export")
+	grantNamespaceExport(h)
 	helpers.AllowMe(h, sysTypes.ComponentRbacResource(), "roles.search")
 	helpers.AllowMe(h, types.ComponentRbacResource(), "grant")
 

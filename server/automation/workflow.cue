@@ -251,6 +251,7 @@ workflow: {
 			"execute": description:         "Execute workflow"
 			"triggers.manage": description: "Manage workflow triggers"
 			"sessions.manage": description: "Manage workflow sessions"
+			"export": description:          "Export workflow"
 		}
 	}
 

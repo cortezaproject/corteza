@@ -465,6 +465,25 @@ func UserActionSearch(props ...*userActionProps) *userAction {
 	return a
 }
 
+// UserActionExport returns "system:user.export" action
+//
+// This function is auto-generated.
+func UserActionExport(props ...*userActionProps) *userAction {
+	a := &userAction{
+		timestamp: time.Now(),
+		resource:  "system:user",
+		action:    "export",
+		log:       "exported users",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // UserActionLookup returns "system:user.lookup" action
 //
 // This function is auto-generated.
@@ -1052,6 +1071,41 @@ func UserErrNotAllowedToSearch(mm ...*userActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "user.errors.notAllowedToSearch"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// UserErrNotAllowedToExport returns "system:user.notAllowedToExport" as *errors.Error
+//
+// This function is auto-generated.
+func UserErrNotAllowedToExport(mm ...*userActionProps) *errors.Error {
+	var p = &userActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to export users", nil),
+
+		errors.Meta("type", "notAllowedToExport"),
+		errors.Meta("resource", "system:user"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(userLogMetaKey{}, "failed to export users; insufficient permissions"),
+		errors.Meta(userPropsMetaKey{}, p),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "user.errors.notAllowedToExport"),
 
 		errors.StackSkip(1),
 	)

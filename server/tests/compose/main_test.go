@@ -324,6 +324,14 @@ func grantImportExport(h helper) {
 	helpers.AllowMe(h, sysTypes.RoleRbacResource(0), "read")
 }
 
+// grantNamespaceExport lets the caller export any namespace whole
+func grantNamespaceExport(h helper) {
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "export", "modules.export", "pages.export", "charts.export")
+	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "export")
+	helpers.AllowMe(h, types.PageRbacResource(0, 0), "export")
+	helpers.AllowMe(h, types.ChartRbacResource(0, 0), "export")
+}
+
 func namespaceExportSafe(t *testing.T, h helper, namespaceID uint64) []byte {
 	bb, err := namespaceExport(t, h, namespaceID)
 	h.a.NoError(err)

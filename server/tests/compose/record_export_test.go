@@ -25,7 +25,7 @@ func TestRecordExport_failureReportsTheError(t *testing.T) {
 	h.clearRecords()
 
 	module := h.repoMakeRecordModuleWithFields("record export failure module")
-	helpers.AllowMe(h, module.RbacResource(), "records.search")
+	helpers.AllowMe(h, module.RbacResource(), "records.export")
 	h.makeRecord(module, &types.RecordValue{Name: "name", Value: "a"})
 
 	rsp := h.apiInit().
@@ -77,7 +77,7 @@ func TestRecordExport_resolveRefsUnresolvable(t *testing.T) {
 				&types.ModuleField{Name: "name", Kind: "String"},
 				&types.ModuleField{Name: "ref", Kind: "Record", Options: setup(ref)},
 			)
-			helpers.AllowMe(h, module.RbacResource(), "records.search")
+			helpers.AllowMe(h, module.RbacResource(), "records.export")
 			h.makeRecord(module,
 				&types.RecordValue{Name: "name", Value: "a"},
 				&types.RecordValue{Name: "ref", Value: refID},
@@ -123,7 +123,7 @@ func TestRecordExport_hiddenReferenceLabel(t *testing.T) {
 				&types.ModuleField{Name: "name", Kind: "String"},
 				&types.ModuleField{Name: "ref", Kind: "Record", Options: types.ModuleFieldOptions{"moduleID": strconv.FormatUint(ref.ID, 10), "labelField": "label"}},
 			)
-			helpers.AllowMe(h, module.RbacResource(), "records.search")
+			helpers.AllowMe(h, module.RbacResource(), "records.export")
 			h.makeRecord(module,
 				&types.RecordValue{Name: "name", Value: "a"},
 				&types.RecordValue{Name: "ref", Value: refID},
@@ -179,7 +179,7 @@ func TestRecordExport_hiddenTwoLevelReferenceLabel(t *testing.T) {
 			"recordLabelField": "name",
 		}},
 	)
-	helpers.AllowMe(h, note.RbacResource(), "records.search")
+	helpers.AllowMe(h, note.RbacResource(), "records.export")
 	h.makeRecord(note,
 		&types.RecordValue{Name: "name", Value: "a"},
 		&types.RecordValue{Name: "contact", Value: contactID},
@@ -207,24 +207,41 @@ func TestRecordExport_hiddenTwoLevelReferenceLabel(t *testing.T) {
 	h.a.Contains(out, contactID)
 }
 
-// Export needs the same permission as searching the module's records
-func TestRecordExport_needsRecordSearch(t *testing.T) {
+// Export takes records.export on the module: searching its records is not
+// enough, and is not needed
+func TestRecordExport_needsRecordsExport(t *testing.T) {
 	h := newHelper(t)
 	h.clearRecords()
 
 	module := h.repoMakeRecordModuleWithFields("record export module",
 		&types.ModuleField{Name: "name", Kind: "String"},
 	)
-	h.makeRecord(module, &types.RecordValue{Name: "name", Value: "a"})
-	helpers.DenyMe(h, module.RbacResource(), "records.search")
+	h.makeRecord(module, &types.RecordValue{Name: "name", Value: "exported-value"})
+	helpers.AllowMe(h, module.RbacResource(), "records.search")
+	helpers.AllowMe(h, types.RecordRbacResource(module.NamespaceID, module.ID, 0), "read")
+	helpers.AllowMe(h, types.ModuleFieldRbacResource(module.NamespaceID, module.ID, 0), "record.value.read")
 
 	h.apiInit().
 		Get(fmt.Sprintf("/namespace/%d/module/%d/record/export.csv", module.NamespaceID, module.ID)).
 		Query("fields", "name").
 		Header("Accept", "application/json").
 		Expect(t).
-		Assert(helpers.AssertError("record.errors.notAllowedToSearch")).
+		Assert(helpers.AssertError("record.errors.notAllowedToExport")).
 		End()
+
+	helpers.DenyMe(h, module.RbacResource(), "records.search")
+	helpers.AllowMe(h, module.RbacResource(), "records.export")
+	rsp := h.apiInit().
+		Get(fmt.Sprintf("/namespace/%d/module/%d/record/export.csv", module.NamespaceID, module.ID)).
+		Query("fields", "name").
+		Expect(t).
+		Status(http.StatusOK).
+		End()
+	defer rsp.Response.Body.Close()
+	bb, err := io.ReadAll(rsp.Response.Body)
+	h.noError(err)
+	h.a.Contains(string(bb), "exported-value")
+	h.a.NotContains(string(bb), "not allowed")
 }
 
 // A resolved User field shows only what the exporter may see of that user:
@@ -241,7 +258,7 @@ func TestRecordExport_resolvedUserLabel(t *testing.T) {
 	module := h.repoMakeRecordModuleWithFields("record export user module",
 		&types.ModuleField{Name: "assignee", Kind: "User"},
 	)
-	helpers.AllowMe(h, module.RbacResource(), "records.search")
+	helpers.AllowMe(h, module.RbacResource(), "records.export")
 	helpers.AllowMe(h, sysTypes.UserRbacResource(0), "read")
 	h.makeRecord(module, &types.RecordValue{Name: "assignee", Value: userID})
 

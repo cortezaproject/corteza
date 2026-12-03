@@ -47,6 +47,7 @@ errors:
   notAllowedToSearch: You don't have permission to search or list projects.
   notAllowedToSignGate: None of your project roles signs this gate with "Grant approval" on the stage or section it gates.
   notAllowedToUpdate: You don't have permission to change this project.
+  notAllowedToExport: You don't have permission to export this project.
   notFound: This project doesn't exist or has been deleted.
   privacyNoticeBodyMissing: The draft version of the privacy notice has no text to publish.
   privacyNoticeNoDraft: There is no draft version of the privacy notice to publish. Edit the notice first.

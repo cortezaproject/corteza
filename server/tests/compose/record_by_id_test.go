@@ -158,7 +158,7 @@ func TestRecordExportResolvesRefs(t *testing.T) {
 		&types.ModuleField{Name: "company", Kind: "Record", Options: types.ModuleFieldOptions{"moduleID": strconv.FormatUint(company.ID, 10), "labelField": "name"}},
 		&types.ModuleField{Name: "tags", Kind: "Record", Multi: true, Options: types.ModuleFieldOptions{"moduleID": strconv.FormatUint(company.ID, 10), "labelField": "name"}},
 	)
-	helpers.AllowMe(h, contact.RbacResource(), "records.search")
+	helpers.AllowMe(h, contact.RbacResource(), "records.export")
 
 	acme := h.makeRecord(company, &types.RecordValue{Name: "name", Value: "Acme"})
 	birch := h.makeRecord(company, &types.RecordValue{Name: "name", Value: "Birch"})
@@ -249,7 +249,7 @@ func TestRecordExportByID(t *testing.T) {
 	h.clearRecords()
 
 	module := h.repoMakeRecordModuleWithFields("record export by id module")
-	helpers.AllowMe(h, module.RbacResource(), "records.search")
+	helpers.AllowMe(h, module.RbacResource(), "records.export")
 
 	a := h.makeRecord(module, &types.RecordValue{Name: "name", Value: "a"})
 	h.makeRecord(module, &types.RecordValue{Name: "name", Value: "b"})

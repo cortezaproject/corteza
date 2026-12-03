@@ -28,6 +28,7 @@ Every operation is denied unless a role is granted it.
 | `read` | read |
 | `update` | update |
 | `delete` | delete |
+| `export` | Export chart |
 
 ## Module
 
@@ -39,6 +40,8 @@ Every operation is denied unless a role is granted it.
 | `record.create` | Create record |
 | `owned-record.create` | Create record with custom owner |
 | `records.search` | List, search or filter records |
+| `export` | Export module |
+| `records.export` | Export records |
 
 ## Module Field
 
@@ -64,6 +67,7 @@ Every operation is denied unless a role is granted it.
 | `charts.export` | Export charts on namespace |
 | `page.create` | Create page on namespace |
 | `pages.search` | List, search or filter pages on namespace |
+| `pages.export` | Export pages on namespace |
 
 ## Page
 
@@ -74,6 +78,7 @@ Every operation is denied unless a role is granted it.
 | `delete` | delete |
 | `page-layout.create` | Create page layout on namespace |
 | `page-layouts.search` | List, search or filter page layouts on namespace |
+| `export` | Export page |
 
 ## Page Layout
 

@@ -74,6 +74,7 @@ type (
 		CanSearchProjects(ctx context.Context) bool
 		CanReadProject(ctx context.Context, p *types.Project) bool
 		CanUpdateProject(ctx context.Context, p *types.Project) bool
+		CanExportProject(ctx context.Context, p *types.Project) bool
 		CanDeleteProject(ctx context.Context, p *types.Project) bool
 		CanManageMembersOnProject(ctx context.Context, p *types.Project) bool
 		CanReviseProject(ctx context.Context, p *types.Project) bool

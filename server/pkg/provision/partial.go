@@ -135,6 +135,10 @@ var baseMarkers = []baseMarker{
 	// Messaging's permissions came after the grants above were marked; a
 	// deployment that denies reading has seen them.
 	{"Messaging permissions", "authenticated", "corteza::system/", "messaging-messages.read", true},
+	// Exports took read or update until each kind had an export operation.
+	// An older install already holds the module, page and chart export of an
+	// earlier baseline, so records.export dates this one.
+	{"export permissions", "admin", "corteza::compose:module/*/*", "records.export", false},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

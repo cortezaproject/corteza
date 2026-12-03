@@ -184,6 +184,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "sessions.manage",
 		},
 		{
+			"type": types.WorkflowResourceType,
+			"any":  types.WorkflowRbacResource(0),
+			"op":   "export",
+		},
+		{
 			"type": types.NgAutomationResourceType,
 			"any":  types.NgAutomationRbacResource(0),
 			"op":   "read",
@@ -212,6 +217,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.NgAutomationResourceType,
 			"any":  types.NgAutomationRbacResource(0),
 			"op":   "executions.manage",
+		},
+		{
+			"type": types.NgAutomationResourceType,
+			"any":  types.NgAutomationRbacResource(0),
+			"op":   "export",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -407,6 +417,13 @@ func (svc accessControl) CanManageSessionsOnWorkflow(ctx context.Context, r *typ
 	return svc.can(ctx, "sessions.manage", r)
 }
 
+// CanExportWorkflow checks if current user can export workflow
+//
+// This function is auto-generated
+func (svc accessControl) CanExportWorkflow(ctx context.Context, r *types.Workflow) bool {
+	return svc.can(ctx, "export", r)
+}
+
 // CanReadNgAutomation checks if current user can read automation
 //
 // This function is auto-generated
@@ -447,6 +464,13 @@ func (svc accessControl) CanExecuteNgAutomation(ctx context.Context, r *types.Ng
 // This function is auto-generated
 func (svc accessControl) CanManageExecutionsOnNgAutomation(ctx context.Context, r *types.NgAutomation) bool {
 	return svc.can(ctx, "executions.manage", r)
+}
+
+// CanExportNgAutomation checks if current user can export automation
+//
+// This function is auto-generated
+func (svc accessControl) CanExportNgAutomation(ctx context.Context, r *types.NgAutomation) bool {
+	return svc.can(ctx, "export", r)
 }
 
 // CanGrant checks if current user can manage automation permissions
@@ -583,6 +607,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"execute":         true,
 			"triggers.manage": true,
 			"sessions.manage": true,
+			"export":          true,
 		}
 	case types.NgAutomationResourceType:
 		return map[string]bool{
@@ -592,6 +617,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"undelete":          true,
 			"execute":           true,
 			"executions.manage": true,
+			"export":            true,
 		}
 	case types.ComponentResourceType:
 		return map[string]bool{

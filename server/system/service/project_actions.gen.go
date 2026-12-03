@@ -1238,6 +1238,41 @@ func ProjectErrNotAllowedToUpdate(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
+// ProjectErrNotAllowedToExport returns "system:project.notAllowedToExport" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrNotAllowedToExport(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to export this project", nil),
+
+		errors.Meta("type", "notAllowedToExport"),
+		errors.Meta("resource", "system:project"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectLogMetaKey{}, "failed to export {{project.handle}}; insufficient permissions"),
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToExport"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectErrNotAllowedToDelete returns "system:project.notAllowedToDelete" as *errors.Error
 //
 // This function is auto-generated.

@@ -11,7 +11,6 @@ import (
 
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/bundle"
-	"github.com/crusttech/human/server/tests/helpers"
 )
 
 func (h helper) exportBundle(query string) (int, []byte) {
@@ -39,12 +38,12 @@ func TestNamespaceExportBundle(t *testing.T) {
 		{Name: "account", Kind: "Record", Options: types.ModuleFieldOptions{"moduleID": fmt.Sprintf("%d", account.ID)}},
 	}})
 
-	t.Run("refused without the right to export the namespace", func(t *testing.T) {
+	t.Run("refused without the right to export the module", func(t *testing.T) {
 		_, body := h.exportBundle("select=module:bundled/deal")
 		h.a.Contains(string(body), "not allowed to export")
 	})
 
-	helpers.AllowMe(h, types.NamespaceRbacResource(0), "export")
+	grantNamespaceExport(h)
 
 	open := func(body []byte) bundle.Manifest {
 		r, err := bundle.OpenZip(bytes.NewReader(body), int64(len(body)))

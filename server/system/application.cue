@@ -239,6 +239,8 @@ application: {
 				description: "Replace the HTML source of a custom application"
 			"public.manage":
 				description: "Open a custom application to anyone with its link, and choose who it runs as"
+			export:
+				description: "Export application"
 		}
 	}
 

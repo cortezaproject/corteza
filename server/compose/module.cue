@@ -186,6 +186,8 @@ module: {
 			"record.create": description:  "Create record"
 			"owned-record.create": description:  "Create record with custom owner"
 			"records.search": description: "List, search or filter records"
+			"export": description:         "Export module"
+			"records.export": description: "Export records"
 		}
 	}
 

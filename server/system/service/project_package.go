@@ -262,8 +262,8 @@ func (svc *project) ExportPackage(ctx context.Context, projectID uint64) (pkg *P
 		}
 		aProps.setProject(p)
 
-		if !svc.ac.CanUpdateProject(ctx, p) {
-			return ProjectErrNotAllowedToUpdate()
+		if !svc.ac.CanExportProject(ctx, p) {
+			return ProjectErrNotAllowedToExport()
 		}
 
 		pkg, err = exportProjectPackage(ctx, svc.store, p)

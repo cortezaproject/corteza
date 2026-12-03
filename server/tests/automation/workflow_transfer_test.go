@@ -98,10 +98,35 @@ func (h helper) transferWorkflows() types.WorkflowSet {
 	return ww
 }
 
-func TestWorkflowExportRefusesProjectWorkflows(t *testing.T) {
+// Reading a workflow does not export it
+func TestWorkflowExportNeedsExport(t *testing.T) {
 	h := newHelper(t)
 	h.clearTransfer()
 	helpers.AllowMe(h, types.WorkflowRbacResource(0), "read")
+
+	wf := h.repoMakeWorkflow("", "wf_read_only")
+
+	h.apiInit().
+		Get("/workflows/export/out.yaml").
+		Query("workflowID", fmt.Sprint(wf.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Assert(helpers.AssertError("workflow.errors.notAllowedToExport")).
+		End()
+
+	helpers.AllowMe(h, types.WorkflowRbacResource(0), "export")
+	h.apiInit().
+		Get("/workflows/export/out.yaml").
+		Query("workflowID", fmt.Sprint(wf.ID)).
+		Expect(t).
+		Status(http.StatusOK).
+		End()
+}
+
+func TestWorkflowExportRefusesProjectWorkflows(t *testing.T) {
+	h := newHelper(t)
+	h.clearTransfer()
+	helpers.AllowMe(h, types.WorkflowRbacResource(0), "read", "export")
 
 	own := h.repoMakeWorkflow("", "wf_own")
 	project := h.createWorkflow(&types.Workflow{Handle: "wf_project", ProjectID: id.Next(), Enabled: true})

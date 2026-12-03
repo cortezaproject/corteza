@@ -74,9 +74,13 @@ type (
 	}
 
 	// ExportAccess is what the caller of an export may take; a nil check
-	// allows everything
+	// allows everything. Namespace is the namespace itself; Module, Page and
+	// Chart get the namespace each is in.
 	ExportAccess struct {
 		Namespace   func(*composeTypes.Namespace) bool
+		Module      func(*composeTypes.Namespace, *composeTypes.Module) bool
+		Page        func(*composeTypes.Namespace, *composeTypes.Page) bool
+		Chart       func(*composeTypes.Namespace, *composeTypes.Chart) bool
 		Workflow    func(*automationTypes.Workflow) bool
 		TAQ         func(*automationTypes.NgAutomation) bool
 		Role        func(*systemTypes.Role) bool
@@ -222,7 +226,8 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 
 	for _, n := range included {
 		if !access.allows(x, n) {
-			return part, fmt.Errorf("not allowed to export %s %s", x.item(n).Kind, x.item(n).Handle)
+			it := x.item(x.owner(n))
+			return part, fmt.Errorf("not allowed to export %s %s", it.Kind, it.Handle)
 		}
 	}
 
@@ -293,14 +298,16 @@ func ExportSelectionFile(ctx context.Context, s store.Storer, dl dal.FullService
 	return part, svc.Encode(ctx, p, gg)
 }
 
-// allows reports whether the caller may take n: by its namespace, or as the
-// workflow, TAQ, role, application or template it is or belongs to
+// allows reports whether the caller may take n, as the namespace, module,
+// page, chart, workflow, TAQ, role, application or template it is or
+// belongs to
 func (a ExportAccess) allows(x *selection, n *envoyx.Node) bool {
-	if ns := x.namespaceOf(n); ns != nil {
-		r, ok := ns.Resource.(*composeTypes.Namespace)
-		return a.Namespace == nil || (ok && a.Namespace(r))
+	owner := x.owner(n)
+	if nsNode := x.namespaceOf(owner); nsNode != nil {
+		ns, _ := nsNode.Resource.(*composeTypes.Namespace)
+		return a.composeAllows(ns, owner.Resource)
 	}
-	switch r := x.owner(n).Resource.(type) {
+	switch r := owner.Resource.(type) {
 	case *automationTypes.Workflow:
 		return a.Workflow == nil || a.Workflow(r)
 	case *automationTypes.NgAutomation:
@@ -315,9 +322,39 @@ func (a ExportAccess) allows(x *selection, n *envoyx.Node) bool {
 	return true
 }
 
-// denied names each namespace, workflow, TAQ, role, application and
-// template among the nodes the caller may not read
-func (a ExportAccess) denied(nodes envoyx.NodeSet) (out []string) {
+// composeAllows reports whether the caller may take r, a namespace or a
+// module, page or chart of ns; anything else in ns goes as ns does
+func (a ExportAccess) composeAllows(ns *composeTypes.Namespace, r any) bool {
+	if ns == nil {
+		return a.Namespace == nil && a.Module == nil && a.Page == nil && a.Chart == nil
+	}
+	switch r := r.(type) {
+	case *composeTypes.Module:
+		return a.Module == nil || a.Module(ns, r)
+	case *composeTypes.Page:
+		return a.Page == nil || a.Page(ns, r)
+	case *composeTypes.Chart:
+		return a.Chart == nil || a.Chart(ns, r)
+	}
+	return a.Namespace == nil || a.Namespace(ns)
+}
+
+// Denied names each namespace, module, page, chart, workflow, TAQ, role,
+// application and template among the nodes the caller may not export
+func (a ExportAccess) Denied(nodes envoyx.NodeSet) (out []string) {
+	namespaces := map[uint64]*composeTypes.Namespace{}
+	for _, n := range nodes {
+		if ns, ok := n.Resource.(*composeTypes.Namespace); ok && !n.Placeholder {
+			namespaces[ns.ID] = ns
+		}
+	}
+	within := func(nsID uint64, handle string) string {
+		if ns := namespaces[nsID]; ns != nil {
+			return ns.Slug + "/" + handle
+		}
+		return handle
+	}
+
 	for _, n := range nodes {
 		if n.Placeholder {
 			continue
@@ -328,7 +365,13 @@ func (a ExportAccess) denied(nodes envoyx.NodeSet) (out []string) {
 		)
 		switch r := n.Resource.(type) {
 		case *composeTypes.Namespace:
-			ok, name = a.Namespace == nil || a.Namespace(r), selectionNamespace+" "+r.Slug
+			ok, name = a.composeAllows(r, r), selectionNamespace+" "+r.Slug
+		case *composeTypes.Module:
+			ok, name = a.composeAllows(namespaces[r.NamespaceID], r), selectionModule+" "+within(r.NamespaceID, r.Handle)
+		case *composeTypes.Page:
+			ok, name = a.composeAllows(namespaces[r.NamespaceID], r), selectionPage+" "+within(r.NamespaceID, r.Handle)
+		case *composeTypes.Chart:
+			ok, name = a.composeAllows(namespaces[r.NamespaceID], r), selectionChart+" "+within(r.NamespaceID, r.Handle)
 		case *automationTypes.Workflow:
 			ok, name = a.Workflow == nil || a.Workflow(r), selectionWorkflow+" "+r.Handle
 		case *automationTypes.NgAutomation:
@@ -341,7 +384,7 @@ func (a ExportAccess) denied(nodes envoyx.NodeSet) (out []string) {
 			ok, name = a.Template == nil || a.Template(r), selectionTemplate+" "+r.Handle
 		}
 		if !ok {
-			if strings.HasSuffix(name, " ") {
+			if strings.HasSuffix(name, " ") || strings.HasSuffix(name, "/") {
 				name += strconv.FormatUint(n.Resource.GetID(), 10)
 			}
 			out = append(out, name)

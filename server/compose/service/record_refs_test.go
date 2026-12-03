@@ -196,6 +196,7 @@ func newRefFixture(t *testing.T) *refFixture {
 	x.ctx = auth.SetIdentityToContext(ctx, auth.Authenticated(x.owner.ID, x.role))
 
 	x.allow(types.ModuleRbacResource(x.ns.ID, 0), "records.search")
+	x.allow(types.ModuleRbacResource(x.ns.ID, 0), "records.export")
 	x.allow(types.RecordRbacResource(x.ns.ID, 0, 0), "read")
 	x.allow(types.ModuleFieldRbacResource(x.ns.ID, 0, 0), "record.value.read")
 
@@ -350,11 +351,11 @@ func TestRecordPrepareQuery(t *testing.T) {
 		req = require.New(t)
 	)
 
-	got, err := x.svc.PrepareQuery(x.ctx, x.ns.ID, x.contacts.ID, "account.industry = 'Retail'")
+	got, err := x.svc.PrepareExportQuery(x.ctx, x.ns.ID, x.contacts.ID, "account.industry = 'Retail'")
 	req.NoError(err)
 	req.Equal(fmt.Sprintf("(account IN ('%d'))", x.a2.ID), got)
 
-	got, err = x.svc.PrepareQuery(x.ctx, x.ns.ID, x.contacts.ID, "name = 'Ann'")
+	got, err = x.svc.PrepareExportQuery(x.ctx, x.ns.ID, x.contacts.ID, "name = 'Ann'")
 	req.NoError(err)
 	req.Equal("name = 'Ann'", got)
 }

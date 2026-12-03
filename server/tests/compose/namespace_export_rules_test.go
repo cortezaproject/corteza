@@ -24,9 +24,7 @@ func TestNamespaceExportRulesNeedGrant(t *testing.T) {
 	ns, _, _, _, _, err := fetchEntireNamespace(ctx, s, "ns1")
 	h.a.NoError(err)
 
-	helpers.AllowMe(h, types.NamespaceRbacResource(0), "export")
-	helpers.AllowMe(h, types.NamespaceRbacResource(0), "modules.export")
-	helpers.AllowMe(h, types.NamespaceRbacResource(0), "charts.export")
+	grantNamespaceExport(h)
 
 	role := &sysTypes.Role{ID: id.Next(), Handle: "export_rules_" + rs(), Name: "export rules", CreatedAt: time.Now()}
 	h.a.NoError(store.CreateRole(ctx, s, role))

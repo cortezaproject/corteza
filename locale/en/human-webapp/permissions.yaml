@@ -41,6 +41,9 @@ resources:
         executions:
           manage:
             title: Manage the runs of any automation
+        export:
+          specific: Export automation "{target}"
+          title: Export any automation
         grant:
           specific: Manage permissions for automation "{target}"
           title: Manage automation permissions
@@ -68,6 +71,10 @@ resources:
           description: 'Default: deny'
           specific: Execute this workflow
           title: Execute any workflow
+        export:
+          description: 'Default: deny'
+          specific: Export workflow "{target}"
+          title: Export any workflow
         read:
           description: 'Default: deny'
           specific: Read this workflow
@@ -101,6 +108,10 @@ resources:
           description: 'Default: deny'
           specific: Delete chart "{target}"
           title: Delete any chart
+        export:
+          description: 'Default: deny'
+          specific: Export chart "{target}"
+          title: Export any chart
         read:
           description: 'Default: deny'
           specific: Read chart "{target}"
@@ -141,6 +152,10 @@ resources:
           description: 'Default: deny'
           specific: Delete module "{target}"
           title: Delete any module
+        export:
+          description: 'Default: deny'
+          specific: Export module "{target}"
+          title: Export any module
         owned-record:
           create:
             all-specific: Manage owner when creating record for module "{ target }"
@@ -157,6 +172,10 @@ resources:
             specific: Create record of module "{target}"
             title: Create record under any module
         records:
+          export:
+            description: 'Default: deny'
+            specific: Export records of module "{target}"
+            title: Export records of any module
           search:
             description: 'Default: deny'
             specific: List and search records of module "{target}"
@@ -263,6 +282,10 @@ resources:
           description: 'Default: deny'
           specific: Delete page "{target}"
           title: Delete any page
+        export:
+          description: 'Default: deny'
+          specific: Export page "{target}"
+          title: Export any page
         page-layout:
           create:
             description: 'Default: deny'
@@ -448,6 +471,10 @@ resources:
           description: 'Default: deny'
           specific: Delete {target}
           title: Delete any application
+        export:
+          description: 'Default: deny'
+          specific: Export application "{target}"
+          title: Export any application
         public:
           manage:
             title: Open any custom application to anyone with its link
@@ -772,6 +799,8 @@ resources:
           search:
             title: List and search user groups
         users:
+          export:
+            title: Export users
           search:
             title: List and search users
     configured-connection:
@@ -877,6 +906,9 @@ resources:
         delete:
           specific: Delete project "{target}"
           title: Delete any project
+        export:
+          specific: Export project "{target}"
+          title: Export any project
         members:
           manage:
             specific: Manage members of project "{target}"
@@ -1126,6 +1158,10 @@ resources:
           description: 'Default: deny'
           specific: Delete {target}
           title: Delete any role
+        export:
+          description: 'Default: deny'
+          specific: Export role "{target}"
+          title: Export any role
         members:
           manage:
             description: 'Default: deny'
@@ -1149,6 +1185,10 @@ resources:
           description: 'Default: deny'
           specific: Delete {target}
           title: Delete any template
+        export:
+          description: 'Default: deny'
+          specific: Export template "{target}"
+          title: Export any template
         read:
           description: 'Default: deny'
           specific: Read {target}

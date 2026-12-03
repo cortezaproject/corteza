@@ -26,6 +26,7 @@ type (
 
 		CanCreateRole(context.Context) bool
 		CanUpdateRole(context.Context, *types.Role) bool
+		CanExportRole(context.Context, *types.Role) bool
 		CanDeleteRole(context.Context, *types.Role) bool
 		CanManageMembersOnRole(context.Context, *types.Role) bool
 	}
@@ -50,6 +51,7 @@ type (
 
 		CanGrant               bool `json:"canGrant"`
 		CanUpdateRole          bool `json:"canUpdateRole"`
+		CanExportRole          bool `json:"canExportRole"`
 		CanDeleteRole          bool `json:"canDeleteRole"`
 		CanManageMembersOnRole bool `json:"canManageMembersOnRole"`
 	}
@@ -244,6 +246,7 @@ func (ctrl Role) makePayload(ctx context.Context, r *types.Role, err error) (*ro
 
 		CanGrant:               ctrl.ac.CanGrant(ctx),
 		CanUpdateRole:          ctrl.ac.CanUpdateRole(ctx, r),
+		CanExportRole:          ctrl.ac.CanExportRole(ctx, r),
 		CanDeleteRole:          ctrl.ac.CanDeleteRole(ctx, r),
 		CanManageMembersOnRole: ctrl.ac.CanManageMembersOnRole(ctx, r),
 

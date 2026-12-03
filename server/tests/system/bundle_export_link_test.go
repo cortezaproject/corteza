@@ -96,6 +96,20 @@ func TestBundleExportLink(t *testing.T) {
 	helpers.AllowMe(h, composeTypes.NamespaceRbacResource(ns.ID), "read", "export")
 	helpers.AllowMe(h, composeTypes.ModuleRbacResource(ns.ID, 0), "read")
 
+	t.Run("a namespace's module takes the module's own export and the namespace's modules.export", func(t *testing.T) {
+		_, bb := link("namespace:link_ns")
+		h.a.Contains(bb, "not allowed to export module link_ns/thing")
+
+		helpers.AllowMe(h, composeTypes.ModuleRbacResource(ns.ID, 0), "export")
+		_, bb = link("namespace:link_ns")
+		h.a.Contains(bb, "not allowed to export module link_ns/thing", "the module's own export is not enough")
+
+		_, bb = link()
+		h.a.Contains(bb, "module link_ns/thing", "the instance export names the module too")
+	})
+
+	helpers.AllowMe(h, composeTypes.NamespaceRbacResource(ns.ID), "modules.export")
+
 	t.Run("a link is fetched once", func(t *testing.T) {
 		l, bb := link("namespace:link_ns")
 		h.a.NotEmpty(l, bb)
@@ -161,9 +175,13 @@ func TestBundleExportLink(t *testing.T) {
 		h.noError(store.CreateProject(ctx, service.DefaultStore, p))
 
 		_, bb := link("project:" + p.Handle)
-		h.a.Contains(bb, "project "+p.Handle, "a project the caller may not change is refused by name")
+		h.a.Contains(bb, "project "+p.Handle, "a project the caller may not export is refused by name")
 
 		helpers.AllowMe(h, types.ProjectRbacResource(p.ID), "read", "update")
+		_, bb = link("project:" + p.Handle)
+		h.a.Contains(bb, "not allowed to export this project", "changing a project does not export it")
+
+		helpers.AllowMe(h, types.ProjectRbacResource(p.ID), "export")
 		var aux struct {
 			Response struct {
 				Name     string

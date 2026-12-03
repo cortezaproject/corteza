@@ -58,6 +58,7 @@ type (
 		CanTestScript(context.Context, uint64) bool
 
 		CanUpdateNgAutomation(context.Context, *types.NgAutomation) bool
+		CanExportNgAutomation(context.Context, *types.NgAutomation) bool
 		CanDeleteNgAutomation(context.Context, *types.NgAutomation) bool
 		CanUndeleteNgAutomation(context.Context, *types.NgAutomation) bool
 		CanExecuteNgAutomation(context.Context, *types.NgAutomation) bool
@@ -69,6 +70,7 @@ type (
 
 		CanGrant                        bool `json:"canGrant"`
 		CanUpdateNgAutomation           bool `json:"canUpdateNgAutomation"`
+		CanExportNgAutomation           bool `json:"canExportNgAutomation"`
 		CanDeleteNgAutomation           bool `json:"canDeleteNgAutomation"`
 		CanUndeleteNgAutomation         bool `json:"canUndeleteNgAutomation"`
 		CanExecuteNgAutomation          bool `json:"canExecuteNgAutomation"`
@@ -321,6 +323,7 @@ func (ctrl NgAutomation) makePayload(ctx context.Context, wf *types.NgAutomation
 
 		CanGrant:                ctrl.ac.CanGrant(ctx),
 		CanUpdateNgAutomation:   ctrl.ac.CanUpdateNgAutomation(ctx, wf),
+		CanExportNgAutomation:   ctrl.ac.CanExportNgAutomation(ctx, wf),
 		CanDeleteNgAutomation:   ctrl.ac.CanDeleteNgAutomation(ctx, wf),
 		CanUndeleteNgAutomation: ctrl.ac.CanUndeleteNgAutomation(ctx, wf),
 		CanExecuteNgAutomation:  ctrl.ac.CanExecuteNgAutomation(ctx, wf),

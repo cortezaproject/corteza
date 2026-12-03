@@ -66,6 +66,7 @@ func (permissiveProjectAccess) CanCreateProject(context.Context) bool           
 func (permissiveProjectAccess) CanSearchProjects(context.Context) bool                 { return true }
 func (permissiveProjectAccess) CanReadProject(context.Context, *types.Project) bool    { return true }
 func (permissiveProjectAccess) CanUpdateProject(context.Context, *types.Project) bool  { return true }
+func (permissiveProjectAccess) CanExportProject(context.Context, *types.Project) bool  { return true }
 func (permissiveProjectAccess) CanDeleteProject(context.Context, *types.Project) bool  { return true }
 func (permissiveProjectAccess) CanReviseProject(context.Context, *types.Project) bool  { return true }
 func (permissiveProjectAccess) CanPublishProject(context.Context, *types.Project) bool { return true }

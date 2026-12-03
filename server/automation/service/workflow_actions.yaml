@@ -91,6 +91,10 @@ errors:
     message: "not allowed to read this workflow"
     log: "failed to read {{workflow.handle}}; insufficient permissions"
 
+  - error: notAllowedToExport
+    message: "not allowed to export this workflow"
+    log: "failed to export {{workflow.handle}}; insufficient permissions"
+
   - error: notAllowedToSearch
     message: "not allowed to search or list workflows"
     log: "failed to search or list workflow; insufficient permissions"

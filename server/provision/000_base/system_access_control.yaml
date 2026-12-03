@@ -227,6 +227,7 @@ allow:
       - auth-clients.search
       - user.create
       - users.search
+      - users.export
       - template.create
       - templates.search
       - role.create
@@ -313,6 +314,7 @@ allow:
       - access
       - update
       - delete
+      - export
 
     corteza::system:user/*:
       - read
@@ -328,6 +330,7 @@ allow:
       - update
       - delete
       - members.manage
+      - export
 
     corteza::system:user-group/*:
       - read
@@ -356,6 +359,7 @@ allow:
       - update
       - delete
       - render
+      - export
 
     corteza::system:queue/*:
       - read
@@ -406,6 +410,7 @@ allow:
       # grant "may edit the draft" without granting "may put it live".
       - revise
       - publish
+      - export
 
     corteza::system:project-ai-system/*:
       - read
@@ -509,6 +514,7 @@ allow:
       - auth-clients.search
       - user.create
       - users.search
+      - users.export
       - template.create
       - templates.search
       - role.create
@@ -547,6 +553,7 @@ allow:
       - access
       - update
       - delete
+      - export
 
     corteza::system:user/*:
       - read
@@ -560,6 +567,7 @@ allow:
       - update
       - delete
       - members.manage
+      - export
 
   # Compose rules of its own live in compose_access_control.yaml; opening the
   # webapp that carries them is a system operation, and without it the tile is

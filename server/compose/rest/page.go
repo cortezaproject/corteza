@@ -22,6 +22,7 @@ type (
 
 		CanGrant      bool `json:"canGrant"`
 		CanUpdatePage bool `json:"canUpdatePage"`
+		CanExportPage bool `json:"canExportPage"`
 		CanDeletePage bool `json:"canDeletePage"`
 	}
 
@@ -61,6 +62,7 @@ type (
 		CanGrant(context.Context) bool
 
 		CanUpdatePage(context.Context, *types.Page) bool
+		CanExportPage(context.Context, *types.Page) bool
 		CanManageResourceTranslations(context.Context) bool
 		CanDeletePage(context.Context, *types.Page) bool
 	}
@@ -264,6 +266,7 @@ func (ctrl Page) makePayload(ctx context.Context, c *types.Page, err error) (*pa
 		CanGrant: ctrl.ac.CanGrant(ctx),
 
 		CanUpdatePage: ctrl.ac.CanUpdatePage(ctx, c),
+		CanExportPage: ctrl.ac.CanExportPage(ctx, c),
 		CanDeletePage: ctrl.ac.CanDeletePage(ctx, c),
 	}, nil
 }

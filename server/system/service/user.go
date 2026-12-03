@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/pkg/scope"
 	"io"
 	"mime/multipart"
 	"net/mail"
@@ -77,6 +78,7 @@ type (
 
 	userAccessController interface {
 		CanSearchUsers(context.Context) bool
+		CanExportUsers(context.Context) bool
 		CanCreateUser(context.Context) bool
 		CanReadUser(context.Context, *types.User) bool
 		CanUpdateUser(context.Context, *types.User) bool
@@ -90,6 +92,7 @@ type (
 	}
 
 	UserService interface {
+		Export(ctx context.Context) (types.UserSet, error)
 		FindByEmail(ctx context.Context, email string) (*types.User, error)
 		FindByHandle(ctx context.Context, handle string) (*types.User, error)
 		FindByID(ctx context.Context, id uint64) (*types.User, error)
@@ -179,6 +182,24 @@ func (svc user) FindByAny(ctx context.Context, identifier interface{}) (u *types
 // Find interacts with backend storage
 func (svc user) Find(ctx context.Context, filter types.UserFilter) (uu types.UserSet, f types.UserFilter, err error) {
 	return svc.Search(ctx, filter)
+}
+
+// Export is every user the caller may read, for one who may export users
+func (svc *user) Export(ctx context.Context) (set types.UserSet, err error) {
+	aProps := &userActionProps{}
+
+	err = func() error {
+		if err = svc.checkScope(ctx, scope.CapRead); err != nil {
+			return err
+		}
+		if !svc.ac.CanExportUsers(ctx) {
+			return UserErrNotAllowedToExport()
+		}
+		set, _, err = svc.onSearch(ctx, types.UserFilter{}, aProps)
+		return err
+	}()
+
+	return set, svc.recordAction(ctx, aProps, UserActionExport, err)
 }
 
 func (svc user) CreateWithAvatar(ctx context.Context, input *types.User, avatar io.Reader) (out *types.User, err error) {

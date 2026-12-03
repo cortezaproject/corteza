@@ -28,6 +28,7 @@ allow:
       - modules.search
       - chart.create
       - charts.search
+      - pages.export
 
     corteza::compose:module/*/*:
       - read
@@ -36,6 +37,8 @@ allow:
       - record.create
       - owned-record.create
       - records.search
+      - export
+      - records.export
 
     corteza::compose:module-field/*/*/*:
       - record.value.read
@@ -53,6 +56,7 @@ allow:
       - read
       - update
       - delete
+      - export
 
     corteza::compose:page/*/*:
       - read
@@ -60,6 +64,7 @@ allow:
       - delete
       - page-layout.create
       - page-layouts.search
+      - export
 
     corteza::compose:page-layout/*/*/*:
       - read
@@ -143,6 +148,7 @@ allow:
       - modules.search
       - chart.create
       - charts.search
+      - pages.export
 
     corteza::compose:module/*/*:
       - read
@@ -151,6 +157,8 @@ allow:
       - record.create
       - owned-record.create
       - records.search
+      - export
+      - records.export
 
     corteza::compose:module-field/*/*/*:
       - record.value.read
@@ -171,6 +179,7 @@ allow:
       - read
       - update
       - delete
+      - export
 
     corteza::compose:page/*/*:
       - read
@@ -178,6 +187,7 @@ allow:
       - delete
       - page-layout.create
       - page-layouts.search
+      - export
 
     corteza::compose:page-layout/*/*/*:
       - read
@@ -208,6 +218,7 @@ allow:
       - modules.search
       - chart.create
       - charts.search
+      - pages.export
 
     corteza::compose:module/*/*:
       - read
@@ -216,6 +227,8 @@ allow:
       - record.create
       - owned-record.create
       - records.search
+      - export
+      - records.export
 
     corteza::compose:module-field/*/*/*:
       - record.value.read
@@ -233,6 +246,7 @@ allow:
       - read
       - update
       - delete
+      - export
 
     corteza::compose:page/*/*:
       - read
@@ -240,6 +254,7 @@ allow:
       - delete
       - page-layout.create
       - page-layouts.search
+      - export
 
     corteza::compose:page-layout/*/*/*:
       - read
@@ -249,7 +264,9 @@ allow:
 deny:
   # The compose half of the baseline an earlier install gave every logged-in
   # user: read on every namespace, module, record, page, chart and layout, and
-  # the namespace export that dumps all of it at once. Provisioning only ever
+  # the namespace export that dumps all of it at once, with the module, page
+  # and chart exports of the same era, which name live operations again.
+  # Provisioning only ever
   # adds rules, so an install that once carried them keeps them until something
   # takes them back — the same reason the system config carries its own deny
   # block. Role holders are unaffected: a common or context role returns on its
@@ -267,10 +284,12 @@ deny:
       - charts.search
       - charts.export
       - pages.search
+      - pages.export
 
     corteza::compose:module/*/*:
       - read
       - records.search
+      - export
 
     corteza::compose:module-field/*/*/*:
       - record.value.read
@@ -280,9 +299,11 @@ deny:
 
     corteza::compose:chart/*/*:
       - read
+      - export
 
     corteza::compose:page/*/*:
       - read
+      - export
 
     corteza::compose:page-layout/*/*/*:
       - read

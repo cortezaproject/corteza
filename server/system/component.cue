@@ -103,6 +103,7 @@ component: schema.#component & {
 
 		"user.create": description:  "Create users"
 		"users.search": description: "List, search or filter users"
+		"users.export": description: "Export users"
 
 		"dal-connection.create": description:  "Create DAL connections"
 		"dal-connections.search": description: "List, search or filter DAL connections"

@@ -62,6 +62,9 @@ func (ctrl Workflow) Export(ctx context.Context, r *request.WorkflowExport) (int
 		if wf.DeletedAt != nil {
 			return nil, service.WorkflowErrExportOfDeleted(workflowLabel(wf))
 		}
+		if !ctrl.ac.CanExportWorkflow(ctx, wf) {
+			return nil, service.WorkflowErrNotAllowedToExport()
+		}
 		if wf.ProjectID != 0 {
 			owned = append(owned, workflowLabel(wf))
 		}

@@ -187,6 +187,10 @@ errors:
     message: 'not allowed to update this project'
     log: 'failed to update {{project.handle}}; insufficient permissions'
 
+  - error: notAllowedToExport
+    message: 'not allowed to export this project'
+    log: 'failed to export {{project.handle}}; insufficient permissions'
+
   - error: notAllowedToDelete
     message: 'not allowed to delete this project'
     log: 'failed to delete {{project.handle}}; insufficient permissions'

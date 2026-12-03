@@ -20,6 +20,7 @@ allow:
       - execute
       - triggers.manage
       - sessions.manage
+      - export
 
     corteza::automation:ng-automation/*:
       - read
@@ -28,6 +29,7 @@ allow:
       - undelete
       - execute
       - executions.manage
+      - export
 
   developer:
     corteza::automation/:
@@ -50,6 +52,7 @@ allow:
       - execute
       - triggers.manage
       - sessions.manage
+      - export
 
     corteza::automation:ng-automation/*:
       - read
@@ -58,6 +61,7 @@ allow:
       - undelete
       - execute
       - executions.manage
+      - export
 
     # Opening the webapp that carries the workflow and TAQ builders is a system
     # operation; without it the tile is unreachable for the role the section

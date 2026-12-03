@@ -353,6 +353,7 @@ project: {
 			update: description:           "Update project"
 			delete: description:           "Delete project"
 			"members.manage": description: "Manage project members"
+			export: description:           "Export project as a package"
 			// Separate from update: branching and publishing are lifecycle
 			// operations on the whole chain, and a governance model that can
 			// say "may edit the draft" without also saying "may put it live"

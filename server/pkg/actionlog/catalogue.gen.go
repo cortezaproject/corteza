@@ -492,6 +492,7 @@ var Catalogue = []CatalogueEntry{
 	{Event: "system:tenant.suspendMember", Component: "system", Resource: "system:tenant", Action: "suspendMember", Title: "Suspend Tenant Member", Category: "Tenant Actions", Log: "suspended member of {{tenant}}", Severity: "notice"},
 	{Event: "system:tenant.activateMember", Component: "system", Resource: "system:tenant", Action: "activateMember", Title: "Activate Tenant Member", Category: "Tenant Actions", Log: "activated member of {{tenant}}", Severity: "notice"},
 	{Event: "system:user.search", Component: "system", Resource: "system:user", Action: "search", Title: "Search Users", Category: "User Actions", Log: "searched for matching users", Severity: "info"},
+	{Event: "system:user.export", Component: "system", Resource: "system:user", Action: "export", Title: "Export Users", Category: "User Actions", Log: "exported users", Severity: "notice"},
 	{Event: "system:user.lookup", Component: "system", Resource: "system:user", Action: "lookup", Title: "View User", Category: "User Actions", Log: "looked-up for a {{user}}", Severity: "info"},
 	{Event: "system:user.create", Component: "system", Resource: "system:user", Action: "create", Title: "Create User", Category: "User Actions", Log: "created {{user}}", Severity: "notice"},
 	{Event: "system:user.update", Component: "system", Resource: "system:user", Action: "update", Title: "Update User", Category: "User Actions", Log: "updated {{user}}", Severity: "notice"},

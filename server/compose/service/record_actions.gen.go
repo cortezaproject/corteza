@@ -1394,6 +1394,41 @@ func RecordErrNotAllowedToSearch(mm ...*recordActionProps) *errors.Error {
 	return e
 }
 
+// RecordErrNotAllowedToExport returns "compose:record.notAllowedToExport" as *errors.Error
+//
+// This function is auto-generated.
+func RecordErrNotAllowedToExport(mm ...*recordActionProps) *errors.Error {
+	var p = &recordActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to export records", nil),
+
+		errors.Meta("type", "notAllowedToExport"),
+		errors.Meta("resource", "compose:record"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(recordLogMetaKey{}, "failed to export records; insufficient permissions"),
+		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "record.errors.notAllowedToExport"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // RecordErrReportTooManyReadable returns "compose:record.reportTooManyReadable" as *errors.Error
 //
 // This function is auto-generated.

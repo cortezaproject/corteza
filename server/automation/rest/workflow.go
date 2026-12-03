@@ -50,6 +50,7 @@ type (
 		CanExecuteWorkflow(context.Context, *types.Workflow) bool
 		CanManageTriggersOnWorkflow(context.Context, *types.Workflow) bool
 		CanManageSessionsOnWorkflow(context.Context, *types.Workflow) bool
+		CanExportWorkflow(context.Context, *types.Workflow) bool
 	}
 
 	workflowPayload struct {
@@ -62,6 +63,7 @@ type (
 		CanExecuteWorkflow        bool `json:"canExecuteWorkflow"`
 		CanManageWorkflowTriggers bool `json:"canManageWorkflowTriggers"`
 		CanManageWorkflowSessions bool `json:"canManageWorkflowSessions"`
+		CanExportWorkflow         bool `json:"canExportWorkflow"`
 	}
 
 	workflowSetPayload struct {
@@ -222,5 +224,6 @@ func (ctrl Workflow) makePayload(ctx context.Context, wf *types.Workflow, err er
 		CanExecuteWorkflow:        ctrl.ac.CanExecuteWorkflow(ctx, wf),
 		CanManageWorkflowTriggers: ctrl.ac.CanManageTriggersOnWorkflow(ctx, wf),
 		CanManageWorkflowSessions: ctrl.ac.CanManageSessionsOnWorkflow(ctx, wf),
+		CanExportWorkflow:         ctrl.ac.CanExportWorkflow(ctx, wf),
 	}, nil
 }

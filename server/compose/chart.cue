@@ -187,6 +187,7 @@ chart: {
 			"read": {}
 			"update": {}
 			"delete": {}
+			"export": description: "Export chart"
 		}
 	}
 

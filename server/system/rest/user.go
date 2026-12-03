@@ -407,20 +407,23 @@ func (ctrl *User) DeleteCredentials(ctx context.Context, r *request.UserDeleteCr
 // @note this is a temporary implementation; it will be reworked when we rework Envoy and related bits.
 func (ctrl *User) Export(ctx context.Context, r *request.UserExport) (rsp interface{}, err error) {
 	// Users
-	uu, _, err := ctrl.user.Find(ctx, types.UserFilter{})
+	uu, err := ctrl.user.Export(ctx)
 	if err != nil {
 		return
 	}
 
-	// Roles
+	// Roles, read only for the membership they name
 	roleIndex := make(map[uint64]*types.Role)
 	roleResIndex := make(map[uint64]resource.Interface)
-	rr, _, err := ctrl.role.Search(ctx, types.RoleFilter{Paging: filter.Paging{Limit: 0}})
-	if err != nil {
-		return
-	}
-	for _, r := range rr {
-		roleIndex[r.ID] = r
+	if r.InclRoleMembership {
+		var rr types.RoleSet
+		rr, _, err = ctrl.role.Search(ctx, types.RoleFilter{Paging: filter.Paging{Limit: 0}})
+		if err != nil {
+			return
+		}
+		for _, r := range rr {
+			roleIndex[r.ID] = r
+		}
 	}
 
 	// Membership

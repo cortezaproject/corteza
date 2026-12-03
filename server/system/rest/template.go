@@ -32,6 +32,7 @@ type (
 
 		CanGrant          bool `json:"canGrant"`
 		CanUpdateTemplate bool `json:"canUpdateTemplate"`
+		CanExportTemplate bool `json:"canExportTemplate"`
 		CanDeleteTemplate bool `json:"canDeleteTemplate"`
 	}
 
@@ -48,6 +49,7 @@ type (
 		CanCreateTemplate(context.Context) bool
 		CanReadTemplate(context.Context, *types.Template) bool
 		CanUpdateTemplate(context.Context, *types.Template) bool
+		CanExportTemplate(context.Context, *types.Template) bool
 		CanDeleteTemplate(context.Context, *types.Template) bool
 	}
 )
@@ -163,6 +165,7 @@ func (ctrl Template) makePayload(ctx context.Context, tpl *types.Template, err e
 
 		CanGrant:          ctrl.ac.CanGrant(ctx),
 		CanUpdateTemplate: ctrl.ac.CanUpdateTemplate(ctx, tpl),
+		CanExportTemplate: ctrl.ac.CanExportTemplate(ctx, tpl),
 		CanDeleteTemplate: ctrl.ac.CanDeleteTemplate(ctx, tpl),
 	}
 

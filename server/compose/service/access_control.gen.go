@@ -169,6 +169,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ChartResourceType,
+			"any":  types.ChartRbacResource(0, 0),
+			"op":   "export",
+		},
+		{
 			"type": types.ModuleResourceType,
 			"any":  types.ModuleRbacResource(0, 0),
 			"op":   "read",
@@ -197,6 +202,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ModuleResourceType,
 			"any":  types.ModuleRbacResource(0, 0),
 			"op":   "records.search",
+		},
+		{
+			"type": types.ModuleResourceType,
+			"any":  types.ModuleRbacResource(0, 0),
+			"op":   "export",
+		},
+		{
+			"type": types.ModuleResourceType,
+			"any":  types.ModuleRbacResource(0, 0),
+			"op":   "records.export",
 		},
 		{
 			"type": types.ModuleFieldResourceType,
@@ -274,6 +289,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "pages.search",
 		},
 		{
+			"type": types.NamespaceResourceType,
+			"any":  types.NamespaceRbacResource(0),
+			"op":   "pages.export",
+		},
+		{
 			"type": types.PageResourceType,
 			"any":  types.PageRbacResource(0, 0),
 			"op":   "read",
@@ -297,6 +317,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.PageResourceType,
 			"any":  types.PageRbacResource(0, 0),
 			"op":   "page-layouts.search",
+		},
+		{
+			"type": types.PageResourceType,
+			"any":  types.PageRbacResource(0, 0),
+			"op":   "export",
 		},
 		{
 			"type": types.PageLayoutResourceType,
@@ -504,6 +529,13 @@ func (svc accessControl) CanDeleteChart(ctx context.Context, r *types.Chart) boo
 	return svc.can(ctx, "delete", r)
 }
 
+// CanExportChart checks if current user can export chart
+//
+// This function is auto-generated
+func (svc accessControl) CanExportChart(ctx context.Context, r *types.Chart) bool {
+	return svc.can(ctx, "export", r)
+}
+
 // CanReadModule checks if current user can read
 //
 // This function is auto-generated
@@ -544,6 +576,20 @@ func (svc accessControl) CanCreateOwnedRecordOnModule(ctx context.Context, r *ty
 // This function is auto-generated
 func (svc accessControl) CanSearchRecordsOnModule(ctx context.Context, r *types.Module) bool {
 	return svc.can(ctx, "records.search", r)
+}
+
+// CanExportModule checks if current user can export module
+//
+// This function is auto-generated
+func (svc accessControl) CanExportModule(ctx context.Context, r *types.Module) bool {
+	return svc.can(ctx, "export", r)
+}
+
+// CanExportRecordsOnModule checks if current user can export records
+//
+// This function is auto-generated
+func (svc accessControl) CanExportRecordsOnModule(ctx context.Context, r *types.Module) bool {
+	return svc.can(ctx, "records.export", r)
 }
 
 // CanReadRecordValueOnModuleField checks if current user can read field value on records
@@ -651,6 +697,13 @@ func (svc accessControl) CanSearchPagesOnNamespace(ctx context.Context, r *types
 	return svc.can(ctx, "pages.search", r)
 }
 
+// CanExportPagesOnNamespace checks if current user can export pages on namespace
+//
+// This function is auto-generated
+func (svc accessControl) CanExportPagesOnNamespace(ctx context.Context, r *types.Namespace) bool {
+	return svc.can(ctx, "pages.export", r)
+}
+
 // CanReadPage checks if current user can read
 //
 // This function is auto-generated
@@ -684,6 +737,13 @@ func (svc accessControl) CanCreatePageLayoutOnPage(ctx context.Context, r *types
 // This function is auto-generated
 func (svc accessControl) CanSearchPageLayoutsOnPage(ctx context.Context, r *types.Page) bool {
 	return svc.can(ctx, "page-layouts.search", r)
+}
+
+// CanExportPage checks if current user can export page
+//
+// This function is auto-generated
+func (svc accessControl) CanExportPage(ctx context.Context, r *types.Page) bool {
+	return svc.can(ctx, "export", r)
 }
 
 // CanReadPageLayout checks if current user can read
@@ -911,6 +971,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"read":   true,
 			"update": true,
 			"delete": true,
+			"export": true,
 		}
 	case types.ModuleResourceType:
 		return map[string]bool{
@@ -920,6 +981,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"record.create":       true,
 			"owned-record.create": true,
 			"records.search":      true,
+			"export":              true,
+			"records.export":      true,
 		}
 	case types.ModuleFieldResourceType:
 		return map[string]bool{
@@ -941,6 +1004,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"charts.export":  true,
 			"page.create":    true,
 			"pages.search":   true,
+			"pages.export":   true,
 		}
 	case types.PageResourceType:
 		return map[string]bool{
@@ -949,6 +1013,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"delete":              true,
 			"page-layout.create":  true,
 			"page-layouts.search": true,
+			"export":              true,
 		}
 	case types.PageLayoutResourceType:
 		return map[string]bool{

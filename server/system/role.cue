@@ -118,6 +118,7 @@ role: {
 			update: description:           "Update role"
 			delete: description:           "Delete role"
 			"members.manage": description: "Manage members"
+			export: description:           "Export role"
 		}
 	}
 

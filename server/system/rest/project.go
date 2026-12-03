@@ -30,6 +30,7 @@ type (
 
 		CanGrant          bool `json:"canGrant"`
 		CanUpdateProject  bool `json:"canUpdateProject"`
+		CanExportProject  bool `json:"canExportProject"`
 		CanDeleteProject  bool `json:"canDeleteProject"`
 		CanManageMembers  bool `json:"canManageMembers"`
 		CanReviseProject  bool `json:"canReviseProject"`
@@ -149,6 +150,7 @@ type (
 
 		CanCreateProject(context.Context) bool
 		CanUpdateProject(context.Context, *types.Project) bool
+		CanExportProject(context.Context, *types.Project) bool
 		CanDeleteProject(context.Context, *types.Project) bool
 		CanManageMembersOnProject(context.Context, *types.Project) bool
 		CanReviseProject(context.Context, *types.Project) bool
@@ -591,6 +593,7 @@ func (ctrl *Project) makePayload(ctx context.Context, p *types.Project, err erro
 
 		CanGrant:          ctrl.ac.CanGrant(ctx),
 		CanUpdateProject:  ctrl.ac.CanUpdateProject(ctx, p),
+		CanExportProject:  ctrl.ac.CanExportProject(ctx, p),
 		CanDeleteProject:  ctrl.ac.CanDeleteProject(ctx, p),
 		CanManageMembers:  ctrl.ac.CanManageMembersOnProject(ctx, p),
 		CanReviseProject:  ctrl.ac.CanReviseProject(ctx, p),

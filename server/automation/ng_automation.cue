@@ -336,6 +336,7 @@ ng_automation: {
 			"undelete": description: "Undelete automation"
 			"execute": description:  "Execute automation"
 			"executions.manage": description: "Manage automation runs"
+			"export": description:            "Export automation"
 		}
 	}
 

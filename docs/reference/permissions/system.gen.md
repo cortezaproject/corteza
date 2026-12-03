@@ -25,6 +25,7 @@ Every operation is denied unless a role is granted it.
 | `user-groups.search` | List, search or filter user groups |
 | `user.create` | Create users |
 | `users.search` | List, search or filter users |
+| `users.export` | Export users |
 | `dal-connection.create` | Create DAL connections |
 | `dal-connections.search` | List, search or filter DAL connections |
 | `labels.search` | List, search or filter labels |
@@ -111,6 +112,7 @@ Every operation is denied unless a role is granted it.
 | `delete` | Delete application |
 | `source.manage` | Replace the HTML source of a custom application |
 | `public.manage` | Open a custom application to anyone with its link, and choose who it runs as |
+| `export` | Export application |
 
 ## Apigw Route
 
@@ -146,6 +148,7 @@ Every operation is denied unless a role is granted it.
 | `update` | Update role |
 | `delete` | Delete role |
 | `members.manage` | Manage members |
+| `export` | Export role |
 
 ## User Group
 
@@ -164,6 +167,7 @@ Every operation is denied unless a role is granted it.
 | `update` | Update template |
 | `delete` | Delete template |
 | `render` | Render template |
+| `export` | Export template |
 
 ## User
 
@@ -274,6 +278,7 @@ Every operation is denied unless a role is granted it.
 | `update` | Update project |
 | `delete` | Delete project |
 | `members.manage` | Manage project members |
+| `export` | Export project as a package |
 | `revise` | Create a revision of a project |
 | `publish` | Publish a project revision |
 | `build` | Build in a project draft |

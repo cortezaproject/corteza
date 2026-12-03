@@ -325,6 +325,7 @@ page: {
 			"delete": {}
 			"page-layout.create": description:    "Create page layout on namespace"
 			"page-layouts.search": description:   "List, search or filter page layouts on namespace"
+			"export": description:                "Export page"
 		}
 	}
 
