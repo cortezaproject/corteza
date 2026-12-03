@@ -88,6 +88,119 @@
   },
   "operations": [
     {
+      "id": "planetcrust:add-label-to-email",
+      "handle": "add-label-to-email",
+      "meta": {
+        "short": "Add Label to Email",
+        "description": "Puts a label on an email.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The label: picked from the connection's labels, or a label's ID or name.",
+            "label": "Label"
+          },
+          "name": "labelId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The IDs of the email's labels afterwards"
+          },
+          "name": "labelIds",
+          "selector": ["labelIds"],
+          "type": "Array"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"addLabelIds\": [\"{{labelId}}\"]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/messages/{{messageId}}/modify"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:archive-email",
+      "handle": "archive-email",
+      "meta": {
+        "short": "Archive Email",
+        "description": "Moves an email out of the inbox (takes the Inbox label off); it stays in All Mail.",
+        "icon": {
+          "type": "name",
+          "value": "arrows-alt"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The IDs of the email's labels afterwards"
+          },
+          "name": "labelIds",
+          "selector": ["labelIds"],
+          "type": "Array"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"removeLabelIds\": [\"INBOX\"]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/messages/{{messageId}}/modify"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:create-draft",
       "handle": "create-draft",
       "meta": {
@@ -101,7 +214,8 @@
       "input": [
         {
           "meta": {
-            "description": "Recipient email address"
+            "description": "Recipient email address",
+            "label": "To"
           },
           "name": "to",
           "required": true,
@@ -109,7 +223,26 @@
         },
         {
           "meta": {
-            "description": "Subject of the email"
+            "description": "Copy to these addresses, comma-separated.",
+            "label": "Cc"
+          },
+          "name": "cc",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Hidden copy to these addresses, comma-separated.",
+            "label": "Bcc"
+          },
+          "name": "bcc",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Subject of the email",
+            "label": "Subject"
           },
           "name": "subject",
           "required": false,
@@ -117,7 +250,8 @@
         },
         {
           "meta": {
-            "description": "Body content of the email"
+            "description": "Body content of the email",
+            "label": "Body"
           },
           "name": "body",
           "required": false,
@@ -146,7 +280,11 @@
         {
           "mime_build": {
             "body": "{{body}}",
-            "output": "base64EncodedEmail",
+            "headers": {
+              "Bcc": "{{bcc}}",
+              "Cc": "{{cc}}"
+            },
+            "output": "raw",
             "subject": "{{subject}}",
             "to": "{{to}}"
           },
@@ -155,27 +293,320 @@
         {
           "http": {
             "bodyTemplate": {
-              "placeholders": [
-                {
-                  "description": "OAuth access token for Gmail API",
-                  "name": "accessToken",
-                  "required": true,
-                  "type": "String"
-                },
-                {
-                  "description": "Base64 URL-safe encoded email message",
-                  "name": "base64EncodedEmail",
-                  "required": true,
-                  "type": "String"
-                }
-              ],
-              "value": "{\"message\": {\"raw\": \"{{base64EncodedEmail}}\"}}"
+              "value": "{\"message\": {\"raw\": \"{{raw}}\"}}"
             },
             "headers": {
-              "Content-Type": "application/json"
+              "Content-Type": {
+                "value": "application/json"
+              }
             },
             "method": "POST",
-            "path": "users/me/drafts"
+            "path": {
+              "value": "users/me/drafts"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:create-draft-reply",
+      "handle": "create-draft-reply",
+      "meta": {
+        "short": "Create Draft Reply",
+        "description": "Saves a reply as a draft in the email's thread, to its sender or, with Reply all, to everyone on it.",
+        "icon": {
+          "type": "name",
+          "value": "pencil"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The reply's text (plain text).",
+            "label": "Body"
+          },
+          "name": "body",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Also send to everyone on the original's To and Cc, except you.",
+            "label": "Reply all"
+          },
+          "name": "replyAll",
+          "required": false,
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "description": "Copy to these addresses, comma-separated.",
+            "label": "Cc"
+          },
+          "name": "cc",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Hidden copy to these addresses, comma-separated.",
+            "label": "Bcc"
+          },
+          "name": "bcc",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Empty: \"Re: \" and the original's subject.",
+            "label": "Subject"
+          },
+          "name": "subject",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "ID of the created draft"
+          },
+          "name": "draftId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "ID of the message in the draft"
+          },
+          "name": "messageId",
+          "selector": ["message", "id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "ID of the thread the draft belongs to"
+          },
+          "name": "threadId",
+          "selector": ["message", "threadId"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "users/me/profile"
+            },
+            "responseMap": {
+              "myAddress": "emailAddress"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "users/me/messages/{{messageId}}?format=metadata&metadataHeaders=From&metadataHeaders=Reply-To&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Message-ID&metadataHeaders=References"
+            },
+            "responseMap": {
+              "originalHeaders": "payload.headers",
+              "threadId": "threadId"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "mime_build": {
+            "body": "{{body}}",
+            "headers": {
+              "Bcc": "{{bcc}}",
+              "Cc": "{{cc}}"
+            },
+            "output": "raw",
+            "reply": {
+              "all": "{{replyAll}}",
+              "headers": "originalHeaders",
+              "me": "{{myAddress}}"
+            },
+            "subject": "{{subject}}",
+            "to": ""
+          },
+          "type": "mime_build"
+        },
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"message\": {\"raw\": \"{{raw}}\", \"threadId\": \"{{threadId}}\"}}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/drafts"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:create-label",
+      "handle": "create-label",
+      "meta": {
+        "short": "Create Label",
+        "description": "Makes a new label, shown in the label list and on messages.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The name of the new label. A slash nests it under another: Clients/Acme.",
+            "label": "Name"
+          },
+          "name": "name",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the new label"
+          },
+          "name": "labelId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The name of the new label"
+          },
+          "name": "name",
+          "selector": ["name"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"name\": \"{{name}}\"}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/labels"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:delete-email",
+      "handle": "delete-email",
+      "meta": {
+        "short": "Delete Email",
+        "description": "Moves an email to Trash; Gmail deletes it for good after 30 days.",
+        "icon": {
+          "type": "name",
+          "value": "trash"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The IDs of the email's labels afterwards"
+          },
+          "name": "labelIds",
+          "selector": ["labelIds"],
+          "type": "Array"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/messages/{{messageId}}/trash"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:delete-email-permanently",
+      "handle": "delete-email-permanently",
+      "meta": {
+        "short": "Delete Email Permanently",
+        "description": "Deletes an email for good, skipping Trash. It cannot be undone.",
+        "icon": {
+          "type": "name",
+          "value": "trash"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [],
+      "steps": [
+        {
+          "http": {
+            "method": "DELETE",
+            "path": {
+              "value": "users/me/messages/{{messageId}}"
+            }
           },
           "type": "http"
         }
@@ -377,6 +808,444 @@
       ]
     },
     {
+      "id": "planetcrust:get-email",
+      "handle": "get-email",
+      "meta": {
+        "short": "Get Email",
+        "description": "Reads one email's sender, recipients, subject, date, Message-ID, snippet and labels.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email"
+          },
+          "name": "messageId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the thread the email belongs to"
+          },
+          "name": "threadId",
+          "selector": ["threadId"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The sender (From header)"
+          },
+          "name": "from",
+          "selector": ["payload", "headers[name=From]", "value"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The recipients (To header)"
+          },
+          "name": "to",
+          "selector": ["payload", "headers[name=To]", "value"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The copied recipients (Cc header)"
+          },
+          "name": "cc",
+          "selector": ["payload", "headers[name=Cc]", "value"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The subject (Subject header)"
+          },
+          "name": "subject",
+          "selector": ["payload", "headers[name=Subject]", "value"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "When it was sent (Date header)"
+          },
+          "name": "date",
+          "selector": ["payload", "headers[name=Date]", "value"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The Message-ID header, which replies refer to"
+          },
+          "name": "internetMessageId",
+          "selector": ["payload", "headers[name=Message-ID]", "value"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "A short snippet of the email"
+          },
+          "name": "snippet",
+          "selector": ["snippet"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The IDs of the email's labels"
+          },
+          "name": "labelIds",
+          "selector": ["labelIds"],
+          "type": "Array"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "users/me/messages/{{messageId}}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=Message-ID"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:mark-email-as-read",
+      "handle": "mark-email-as-read",
+      "meta": {
+        "short": "Mark Email as Read",
+        "description": "Marks an email read (takes the Unread label off).",
+        "icon": {
+          "type": "name",
+          "value": "pencil"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The IDs of the email's labels afterwards"
+          },
+          "name": "labelIds",
+          "selector": ["labelIds"],
+          "type": "Array"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"removeLabelIds\": [\"UNREAD\"]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/messages/{{messageId}}/modify"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:remove-label-from-conversation",
+      "handle": "remove-label-from-conversation",
+      "meta": {
+        "short": "Remove Label from Conversation",
+        "description": "Takes a label off every email in a conversation (thread).",
+        "icon": {
+          "type": "name",
+          "value": "pencil"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the conversation (thread), from Email Received or Get Email.",
+            "label": "Thread ID"
+          },
+          "name": "threadId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The label: picked from the connection's labels, or a label's ID or name.",
+            "label": "Label"
+          },
+          "name": "labelId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the conversation"
+          },
+          "name": "threadId",
+          "selector": ["id"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"removeLabelIds\": [\"{{labelId}}\"]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/threads/{{threadId}}/modify"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:remove-label-from-email",
+      "handle": "remove-label-from-email",
+      "meta": {
+        "short": "Remove Label from Email",
+        "description": "Takes a label off an email.",
+        "icon": {
+          "type": "name",
+          "value": "pencil"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The label: picked from the connection's labels, or a label's ID or name.",
+            "label": "Label"
+          },
+          "name": "labelId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The IDs of the email's labels afterwards"
+          },
+          "name": "labelIds",
+          "selector": ["labelIds"],
+          "type": "Array"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"removeLabelIds\": [\"{{labelId}}\"]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/messages/{{messageId}}/modify"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:reply-to-email",
+      "handle": "reply-to-email",
+      "meta": {
+        "short": "Reply to Email",
+        "description": "Replies in the email's thread, to its sender or, with Reply all, to everyone on it but you.",
+        "icon": {
+          "type": "name",
+          "value": "send"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The reply's text (plain text).",
+            "label": "Body"
+          },
+          "name": "body",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Also send to everyone on the original's To and Cc, except you.",
+            "label": "Reply all"
+          },
+          "name": "replyAll",
+          "required": false,
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "description": "Copy to these addresses, comma-separated.",
+            "label": "Cc"
+          },
+          "name": "cc",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Hidden copy to these addresses, comma-separated.",
+            "label": "Bcc"
+          },
+          "name": "bcc",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Empty: \"Re: \" and the original's subject.",
+            "label": "Subject"
+          },
+          "name": "subject",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "ID of the sent reply"
+          },
+          "name": "messageId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "ID of the thread the reply went into"
+          },
+          "name": "threadId",
+          "selector": ["threadId"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "users/me/profile"
+            },
+            "responseMap": {
+              "myAddress": "emailAddress"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "users/me/messages/{{messageId}}?format=metadata&metadataHeaders=From&metadataHeaders=Reply-To&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Message-ID&metadataHeaders=References"
+            },
+            "responseMap": {
+              "originalHeaders": "payload.headers",
+              "threadId": "threadId"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "mime_build": {
+            "body": "{{body}}",
+            "headers": {
+              "Bcc": "{{bcc}}",
+              "Cc": "{{cc}}"
+            },
+            "output": "raw",
+            "reply": {
+              "all": "{{replyAll}}",
+              "headers": "originalHeaders",
+              "me": "{{myAddress}}"
+            },
+            "subject": "{{subject}}",
+            "to": ""
+          },
+          "type": "mime_build"
+        },
+        {
+          "http": {
+            "bodyTemplate": {
+              "value": "{\"raw\": \"{{raw}}\", \"threadId\": \"{{threadId}}\"}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "users/me/messages/send"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:send-email",
       "handle": "send-email",
       "meta": {
@@ -390,7 +1259,8 @@
       "input": [
         {
           "meta": {
-            "description": "Recipient email address"
+            "description": "Recipient email address",
+            "label": "To"
           },
           "name": "to",
           "required": true,
@@ -398,7 +1268,26 @@
         },
         {
           "meta": {
-            "description": "Email subject"
+            "description": "Copy to these addresses, comma-separated.",
+            "label": "Cc"
+          },
+          "name": "cc",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Hidden copy to these addresses, comma-separated.",
+            "label": "Bcc"
+          },
+          "name": "bcc",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Email subject",
+            "label": "Subject"
           },
           "name": "subject",
           "required": true,
@@ -406,7 +1295,8 @@
         },
         {
           "meta": {
-            "description": "Email body (plain text)"
+            "description": "Email body (plain text)",
+            "label": "Body"
           },
           "name": "body",
           "required": true,
@@ -414,9 +1304,11 @@
         },
         {
           "meta": {
-            "description": "Sender email address (defaults to authenticated user)"
+            "description": "Sender email address (defaults to authenticated user)",
+            "label": "From"
           },
           "name": "from",
+          "required": false,
           "type": "String"
         }
       ],
@@ -435,6 +1327,10 @@
           "mime_build": {
             "body": "{{body}}",
             "from": "{{from}}",
+            "headers": {
+              "Bcc": "{{bcc}}",
+              "Cc": "{{cc}}"
+            },
             "output": "raw",
             "subject": "{{subject}}",
             "to": "{{to}}"
@@ -773,7 +1669,7 @@
             "description": "The subject of the email"
           },
           "name": "subject",
-          "selector": ["payload", "headers", "", "value"],
+          "selector": ["payload", "headers[name=Subject]", "value"],
           "type": "String"
         },
         {
@@ -781,7 +1677,7 @@
             "description": "The sender of the email"
           },
           "name": "from",
-          "selector": ["payload", "headers", "", "value"],
+          "selector": ["payload", "headers[name=From]", "value"],
           "type": "String"
         },
         {
@@ -789,7 +1685,7 @@
             "description": "The recipient of the email"
           },
           "name": "to",
-          "selector": ["payload", "headers", "", "value"],
+          "selector": ["payload", "headers[name=To]", "value"],
           "type": "String"
         },
         {
@@ -797,7 +1693,7 @@
             "description": "The date the email was sent"
           },
           "name": "date",
-          "selector": ["payload", "headers", "", "value"],
+          "selector": ["payload", "headers[name=Date]", "value"],
           "type": "String"
         }
       ],
@@ -950,6 +1846,38 @@
             },
             {
               "meta": {
+                "description": "The recipients of the email (To header)"
+              },
+              "name": "to",
+              "selector": ["payload", "headers[name=To]", "value"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The copied recipients of the email (Cc header)"
+              },
+              "name": "cc",
+              "selector": ["payload", "headers[name=Cc]", "value"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the email was sent (Date header)"
+              },
+              "name": "date",
+              "selector": ["payload", "headers[name=Date]", "value"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The Message-ID header, which replies refer to"
+              },
+              "name": "internetMessageId",
+              "selector": ["payload", "headers[name=Message-ID]", "value"],
+              "type": "String"
+            },
+            {
+              "meta": {
                 "description": "A short snippet of the email"
               },
               "name": "snippet",
@@ -962,7 +1890,7 @@
             "enrich": {
               "method": "GET",
               "path": {
-                "value": "/users/me/messages/{{id}}?format=metadata&metadataHeaders=From&metadataHeaders=Subject"
+                "value": "/users/me/messages/{{id}}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=Message-ID"
               }
             },
             "enrichKey": "id",

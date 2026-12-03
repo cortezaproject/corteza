@@ -234,12 +234,19 @@ type (
 	}
 
 	ConnectionMimeBuildAction struct {
-		To      string            `json:"to"`
-		Subject string            `json:"subject"`
-		Body    string            `json:"body"`
-		From    string            `json:"from,omitempty"`
-		Headers map[string]string `json:"headers,omitempty"`
-		Output  string            `json:"output"`
+		To      string               `json:"to"`
+		Subject string               `json:"subject"`
+		Body    string               `json:"body"`
+		From    string               `json:"from,omitempty"`
+		Headers map[string]string    `json:"headers,omitempty"`
+		Reply   *ConnectionMimeReply `json:"reply,omitempty"`
+		Output  string               `json:"output"`
+	}
+
+	ConnectionMimeReply struct {
+		Headers string `json:"headers"`
+		All     string `json:"all,omitempty"`
+		Me      string `json:"me,omitempty"`
 	}
 )
 
@@ -1670,6 +1677,10 @@ func (r ConnectionMimeBuildAction) Clone() *ConnectionMimeBuildAction {
 		}
 	}
 
+	if r.Reply != nil {
+		dup.Reply = r.Reply.Clone()
+	}
+
 	return &dup
 }
 
@@ -1698,6 +1709,15 @@ func (r ConnectionMimeBuildAction) Diff(cmp *ConnectionMimeBuildAction) []*revis
 		out = append(out, &revisions.Change{Key: "headers", Old: []any{cmp.Headers}, New: []any{r.Headers}})
 	}
 
+	if (r.Reply == nil) != (cmp.Reply == nil) {
+		out = append(out, &revisions.Change{Key: "reply", Old: []any{cmp.Reply}, New: []any{r.Reply}})
+	} else if r.Reply != nil {
+		for _, c := range r.Reply.Diff(cmp.Reply) {
+			c.Key = "reply." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	if r.Output != cmp.Output {
 		out = append(out, &revisions.Change{Key: "output", Old: []any{cmp.Output}, New: []any{r.Output}})
 	}
@@ -1707,6 +1727,34 @@ func (r ConnectionMimeBuildAction) Diff(cmp *ConnectionMimeBuildAction) []*revis
 
 func (r *ConnectionMimeBuildAction) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ConnectionMimeBuildAction) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ConnectionMimeReply) Clone() *ConnectionMimeReply {
+	dup := r
+	return &dup
+}
+
+func (r ConnectionMimeReply) Diff(cmp *ConnectionMimeReply) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ConnectionMimeReply{}
+	}
+	if r.Headers != cmp.Headers {
+		out = append(out, &revisions.Change{Key: "headers", Old: []any{cmp.Headers}, New: []any{r.Headers}})
+	}
+
+	if r.All != cmp.All {
+		out = append(out, &revisions.Change{Key: "all", Old: []any{cmp.All}, New: []any{r.All}})
+	}
+
+	if r.Me != cmp.Me {
+		out = append(out, &revisions.Change{Key: "me", Old: []any{cmp.Me}, New: []any{r.Me}})
+	}
+
+	return out
+}
+
+func (r *ConnectionMimeReply) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ConnectionMimeReply) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func ParseConnectionMeta(ss []string) (p ConnectionMeta, err error) {
 	if len(ss) == 0 {

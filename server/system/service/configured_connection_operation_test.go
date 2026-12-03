@@ -176,6 +176,13 @@ func loadCatalogConnector(t *testing.T, handle string) *types.Connection {
 // on a configured connection signed in with delegated OAuth.
 func runCatalogOperation(t *testing.T, conn *types.Connection, opHandle string, args map[string]any) (map[string]any, error) {
 	t.Helper()
+	return runCatalogOperationWith(t, conn, opHandle, args, nil)
+}
+
+// runCatalogOperationWith runs operation opHandle like runCatalogOperation, on
+// a configured connection whose discovery holds the given resources.
+func runCatalogOperationWith(t *testing.T, conn *types.Connection, opHandle string, args map[string]any, discovery map[string]json.RawMessage) (map[string]any, error) {
+	t.Helper()
 
 	var op *types.ConnectionOperation
 	for i := range conn.Operations {
@@ -192,7 +199,7 @@ func runCatalogOperation(t *testing.T, conn *types.Connection, opHandle string, 
 		Name:         "Test account",
 		Status:       "active",
 		Connection:   *conn,
-		Config:       types.ConfiguredConnectionConfig{AuthMethod: "oauth2_authorization_code"},
+		Config:       types.ConfiguredConnectionConfig{AuthMethod: "oauth2_authorization_code", Discovery: discovery},
 	}
 
 	fakeSignIn(t, cc.ID)

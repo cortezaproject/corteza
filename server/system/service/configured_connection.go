@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"mime"
 	"net/url"
 	"sort"
 	"strconv"
@@ -1229,6 +1230,10 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 				wrapCalendarAttendees(vars)
 			}
 
+			if strings.Contains(baseURL, "gmail.googleapis.com") {
+				resolveGmailLabel(vars, cc.Config.Discovery)
+			}
+
 			var (
 				respBody    []byte
 				respHeaders map[string][]string
@@ -1248,15 +1253,16 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 						continue
 					}
 					mb := step.MimeBuild
-					to, _ := resolveTemplate(types.ConnectionTemplate{Value: mb.To}, vars)
-					subject, _ := resolveTemplate(types.ConnectionTemplate{Value: mb.Subject}, vars)
-					body, _ := resolveTemplate(types.ConnectionTemplate{Value: mb.Body}, vars)
-					from, _ := resolveTemplate(types.ConnectionTemplate{Value: mb.From}, vars)
+					to := strings.TrimSpace(resolveMimeField(mb.To, vars))
+					subject := strings.TrimSpace(resolveMimeField(mb.Subject, vars))
+					body := resolveMimeField(mb.Body, vars)
+					from := strings.TrimSpace(resolveMimeField(mb.From, vars))
 					headers := make(map[string]string, len(mb.Headers))
 					for name, tpl := range mb.Headers {
-						if v, e := resolveTemplate(types.ConnectionTemplate{Value: tpl}, vars); e == nil {
-							headers[name] = v
-						}
+						headers[name] = strings.TrimSpace(resolveMimeField(tpl, vars))
+					}
+					if mb.Reply != nil {
+						applyMimeReply(mb.Reply, vars, &to, &subject, headers)
 					}
 					outKey := mb.Output
 					if outKey == "" {
@@ -2088,18 +2094,29 @@ func (svc *configuredConnection) registerWebhookTriggers(cc types.ConfiguredConn
 }
 
 // buildMIMEEmail constructs a minimal RFC 2822 email message and returns it
-// base64url-encoded, suitable for the Gmail API "raw" field.
+// base64url-encoded, suitable for the Gmail API "raw" field. Header values
+// lose their line breaks, a subject outside ASCII is RFC 2047 encoded, and
+// the extra headers (Cc, Bcc, In-Reply-To, References) follow in name order.
 func buildMIMEEmail(from, to, subject, body string, headers map[string]string) (string, error) {
+	line := func(v string) string {
+		return strings.TrimSpace(strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ").Replace(v))
+	}
+
 	var buf bytes.Buffer
-	if from != "" {
+	if from = line(from); from != "" {
 		buf.WriteString("From: " + from + "\r\n")
 	}
-	buf.WriteString("To: " + to + "\r\n")
-	buf.WriteString("Subject: " + subject + "\r\n")
-	// Extra headers such as In-Reply-To and References for threaded replies.
-	for name, value := range headers {
-		if name != "" && value != "" {
-			buf.WriteString(name + ": " + value + "\r\n")
+	buf.WriteString("To: " + line(to) + "\r\n")
+	buf.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", line(subject)) + "\r\n")
+
+	names := make([]string, 0, len(headers))
+	for name := range headers {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if n, v := line(name), line(headers[name]); n != "" && v != "" {
+			buf.WriteString(n + ": " + v + "\r\n")
 		}
 	}
 	buf.WriteString("Content-Type: text/plain; charset=UTF-8\r\n")
@@ -2165,6 +2182,10 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 
 	if strings.Contains(baseURL, "tasks.googleapis.com") {
 		return svc.syncTaskLists(ctx, cc)
+	}
+
+	if strings.Contains(baseURL, "gmail.googleapis.com") {
+		return svc.syncGmailLabels(ctx, cc)
 	}
 
 	// Google Sheets: list spreadsheets via Drive, then fetch tabs per spreadsheet.
@@ -2792,6 +2813,15 @@ func injectDiscoveredOptions(segments []atypes.ConstructSegment, discovery map[s
 						el.Input.Options = tabs
 						el.Input.Label = "Sheet / Tab"
 						el.Input.Description = "The sheet tab to add the row to."
+					}
+				case "labelId":
+					var labels []atypes.SelectItem
+					if raw, ok := discovery["labels"]; ok {
+						_ = json.Unmarshal(raw, &labels)
+					}
+					if len(labels) > 0 {
+						el.Input.Type = "Select"
+						el.Input.Options = labels
 					}
 				case "calendarId", "destinationCalendarId":
 					var calendars []atypes.SelectItem

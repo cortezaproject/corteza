@@ -197,7 +197,13 @@ _connectionDefs: {
 				{ name: "Body", type: "string", json: "body" },
 				{ name: "From", type: "string", json: "from,omitempty" },
 				{ name: "Headers", goType: "map[string]string", json: "headers,omitempty" },
+				{ name: "Reply", ptr: true, type: _connectionDefs.ConnectionMimeReply, json: "reply,omitempty" },
 				{ name: "Output", type: "string", json: "output" },
+			]}
+			ConnectionMimeReply: { name: "ConnectionMimeReply", fields: [
+				{ name: "Headers", type: "string", json: "headers" },
+				{ name: "All", type: "string", json: "all,omitempty" },
+				{ name: "Me", type: "string", json: "me,omitempty" },
 			]}
 		}
 
