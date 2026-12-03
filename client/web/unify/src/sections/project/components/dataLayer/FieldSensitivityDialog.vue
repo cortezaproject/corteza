@@ -127,6 +127,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { formatDay } from '../../utils/time'
+import { listedName } from '../../config/people'
 import { isFieldLocation, LEVEL_TONE } from '../../config/sensitiveData'
 import StatusPill from '../StatusPill.vue'
 
@@ -163,7 +164,10 @@ const list = a => (a || []).join(', ')
 
 const facts = computed(() => {
   const e = props.entry
-  const owner = props.members.find(m => m.id === e.ownerID)?.name || ''
+  const ownerOf = id => props.members.find(m => m.id === id)
+  const owner = ownerOf(e.ownerID)
+    ? listedName(e.ownerID, ownerOf, t('project.console.people.hidden'))
+    : ''
   const reviewed = e.reviewedAt
     ? t('project.console.sensitiveData.reviewedOn', { when: formatDay(e.reviewedAt, locale.value) })
     : ''

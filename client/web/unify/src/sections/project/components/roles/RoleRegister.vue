@@ -303,7 +303,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT, projectName } from '../../config/projects'
-import { listedName } from '../../config/people'
+import { isHidden, listedName } from '../../config/people'
 import {
   components,
   hue,
@@ -475,6 +475,7 @@ const holders = r =>
       userID: id,
       name: userName(id),
       meta: store.userById(id)?.meta,
+      hidden: isHidden(id, store.userById),
     }),
   )
 

@@ -137,14 +137,24 @@
             </CInputSelect>
           </template>
           <CNotice v-if="dpoGone" tone="attention" data-test-id="summary-dpo-gone">
-            {{ $t(`${S}.privacy.dpoGone`, { name: dpoGone.name }) }}
+            {{
+              dpoGone.name
+                ? $t(`${S}.privacy.dpoGone`, dpoGone)
+                : $t(`${S}.privacy.dpoGoneNameless`)
+            }}
           </CNotice>
           <div
             v-if="dpo"
             class="flex items-center gap-3 rounded-lg border border-surface p-3"
             data-test-id="summary-dpo-card"
           >
-            <CUserAvatar :userID="dpo.id" :name="dpo.name" size="lg" tooltip="" />
+            <CUserAvatar
+              :userID="dpo.id"
+              :name="dpo.name"
+              :hidden="dpo.hidden"
+              size="lg"
+              tooltip=""
+            />
             <div class="min-w-0">
               <div class="text-item-title whitespace-normal break-words">
                 {{ dpo.name }}
@@ -237,6 +247,7 @@ import {
   summaryUpdate,
   toSummaryForm,
 } from '../../config/projectSummary'
+import { personName, withNames } from '../../config/people'
 import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
@@ -310,13 +321,16 @@ const gdprNote = computed(() =>
   form.value.gdprRole ? t(`${S}.privacy.gdprNotes.${form.value.gdprRole}`) : '',
 )
 
-const candidates = computed(() => dpoCandidates(props.members))
+const candidates = computed(() =>
+  withNames(dpoCandidates(props.members), t('project.console.people.hidden')),
+)
 const dpo = computed(() => candidates.value.find(m => m.id === form.value.dpoUserID) || null)
 // A DPO picked earlier who no longer holds the role.
 const dpoGone = computed(() => {
   const id = form.value.dpoUserID
   if (!id || dpo.value) return null
-  return props.members.find(m => m.id === id) || store.userById(id) || { name: id }
+  const memberOf = uid => props.members.find(m => m.id === uid) || store.userById(uid)
+  return { name: personName(id, memberOf) }
 })
 
 const membersRoute = computed(() => ({

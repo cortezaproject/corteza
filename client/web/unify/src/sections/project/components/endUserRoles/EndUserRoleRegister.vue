@@ -241,6 +241,7 @@
             :groups="groups"
             :projectID="String(project.projectID)"
             :name-of="userName"
+            :hidden-of="id => isHidden(id, store.userById)"
             test-id="eur-panel"
           />
         </CFormGroup>
@@ -268,7 +269,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { listedName } from '../../config/people'
+import { isHidden, listedName } from '../../config/people'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import {

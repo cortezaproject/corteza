@@ -972,6 +972,7 @@ console:
     none: Nothing matches these filters.
     created: Created {when}
     updated: Updated {when} by {who}
+    updatedNameless: Updated {when}
     itemActions: More options for {name}
     deleteConfirm: 'Delete “{name}”? It leaves this project version.'
     actionsColumn: Actions
@@ -6983,6 +6984,7 @@ console:
       dpoRolesLink: Open Project roles and members
       dpoPlaceholder: Choose the Data Protection Officer
       dpoGone: '{name} no longer holds the Data Protection Officer role. Choose a member who does.'
+      dpoGoneNameless: The person chosen no longer holds the Data Protection Officer role. Choose a member who does.
       dpoRole: Data Protection Officer
       dpoHolders: 'Data Protection Officer · {count} members hold this role'
       email: Contact email

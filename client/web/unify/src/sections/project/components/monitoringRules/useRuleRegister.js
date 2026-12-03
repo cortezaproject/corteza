@@ -13,6 +13,7 @@ import {
   rulePayload,
   targetID,
 } from '../../config/monitoringRules'
+import { personName } from '../../config/people'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { enforcementFromApi } from '../../config/runtimeEnforcement'
 import { aiSystemFromApi } from '../../config/aiSystems'
@@ -190,7 +191,7 @@ export function useRuleRegister(props) {
     r.fires ? t(`${T}.fires`, { count: r.fires }, r.fires) : t(`${T}.notFired`)
 
   const updatedLine = r => {
-    const owner = members.value.find(m => m.id === r.ownerID)?.name
+    const owner = personName(r.ownerID, id => members.value.find(m => m.id === id))
     const when = relativeTime(r.updatedAt || r.createdAt, locale.value)
     return owner ? t(`${T}.ownerUpdated`, { owner, when }) : t(`${T}.updated`, { when })
   }

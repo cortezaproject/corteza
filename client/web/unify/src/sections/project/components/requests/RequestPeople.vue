@@ -35,6 +35,7 @@
           v-for="p in g.people"
           :key="p.userID"
           :name="nameOf(p.userID)"
+          :hidden="isHidden(p.userID, personOf)"
           :userID="p.userID"
           :removable="mayRemove(p)"
           :remove-label="$t(`${P}.remove.${g.kind}`, { name: nameOf(p.userID) })"
@@ -65,6 +66,7 @@
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { isHidden, personName } from '../../config/people'
 import { useConsoleStore } from '../../stores/console'
 import HolderPill from '../roles/HolderPill.vue'
 
@@ -126,11 +128,11 @@ watch(
   { immediate: true },
 )
 
-const nameOf = id =>
-  names.value[id] ||
-  store.userById(id)?.name ||
-  props.members.find(m => m.id === id)?.name ||
-  t(`${P}.someone`)
+const personOf = id =>
+  (names.value[id] && { name: names.value[id] }) ||
+  store.userById(id) ||
+  props.members.find(m => m.id === id)
+const nameOf = id => personName(id, personOf) || t(`${P}.someone`)
 
 const live = computed(() => !props.request.archived)
 const mayManage = computed(() => props.editable && live.value)

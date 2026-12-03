@@ -8,6 +8,9 @@ export interface AvatarPerson {
   // Initials colours; the theme's when empty.
   color?: string
   bgColor?: string
+  // Someone the reader may not read: a '?', never initials, picture or
+  // colours of theirs.
+  hidden?: boolean
 }
 
 export interface AvatarStack<P extends AvatarPerson> {
@@ -44,7 +47,7 @@ export const initialsOf = (name: string) => initialsOptions(name)[0]
 export function avatarStack<P extends AvatarPerson>(people: P[], max = 3): AvatarStack<P> {
   const used = new Set<string>()
   const shown = (people || []).slice(0, max).map(p => {
-    const options = initialsOptions(p.name)
+    const options = p.hidden ? ['?'] : initialsOptions(p.name)
     const initials = options.find(o => !used.has(o)) || options[0]
     used.add(initials)
     return { ...p, initials }
@@ -58,6 +61,7 @@ type AvatarUser = {
   handle?: string
   email?: string
   meta?: { avatarID?: string; avatarKind?: string; avatarColor?: string; avatarBgColor?: string }
+  hidden?: boolean
 }
 
 // What a user is called where there is room for one line: their name, else
@@ -83,8 +87,9 @@ export function userAvatarColors(user?: AvatarUser): { color?: string; bgColor?:
 
 // A system user as a person for an avatar stack: their picture when they
 // uploaded one, their colours when they picked some, named for the tooltip.
-// `baseURL` is the system API's.
+// A `hidden` user is only their `name` and a '?'. `baseURL` is the system API's.
 export function userAvatarPerson(baseURL: string, user: AvatarUser): AvatarPerson {
+  if (user.hidden) return { id: String(user.userID || ''), name: user.name || '', hidden: true }
   return {
     id: String(user.userID || ''),
     name: userDisplayName(user),

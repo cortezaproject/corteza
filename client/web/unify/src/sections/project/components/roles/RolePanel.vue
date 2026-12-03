@@ -54,6 +54,7 @@
               :key="id"
               :userID="id"
               :name="userName(id)"
+              :hidden="isHidden(id, store.userById)"
               :removable="canEditMembers"
               :remove-label="removeLabel(id)"
               :busy="saving"
@@ -129,7 +130,7 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { listedName } from '../../config/people'
+import { isHidden, listedName } from '../../config/people'
 import { computed, inject, ref, watch } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'

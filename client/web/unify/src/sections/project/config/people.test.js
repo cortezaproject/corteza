@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { listedName, namedLine, personName } from './people'
+import { isHidden, listedName, namedLine, personName, withNames } from './people'
 
 const users = { 9: { name: 'Ada Admin' } }
 const userOf = id => users[id] || null
@@ -25,5 +25,28 @@ describe('people the reader may not see', () => {
 
   it('names nobody for no ID', () => {
     for (const id of ['', '0', 0, null, undefined]) expect(personName(id, userOf)).toBe('')
+  })
+
+  it('marks people listed without a name the reader can see', () => {
+    const listed = withNames(
+      [
+        { id: '9', name: 'Ada Admin' },
+        { id: '7', name: '', hidden: true },
+        { id: '8', name: '8' },
+      ],
+      HIDDEN,
+    )
+    expect(listed.map(p => [p.name, !!p.hidden])).toEqual([
+      ['Ada Admin', false],
+      [HIDDEN, true],
+      [HIDDEN, true],
+    ])
+  })
+
+  it('says who is drawn as a ?', () => {
+    expect(isHidden('9', userOf)).toBe(false)
+    expect(isHidden('525288946919014401', userOf)).toBe(true)
+    expect(isHidden('', userOf)).toBe(false)
+    expect(isHidden('0', userOf)).toBe(false)
   })
 })

@@ -303,6 +303,7 @@
                 <HolderPill
                   :userID="id"
                   :name="userName(id)"
+                  :hidden="isHidden(id, store.userById)"
                   :removable="formManagesMembers"
                   :remove-label="$t(`${BASE}.remove`, { name: userName(id), group: form.name })"
                   :busy="!!busy[`member:${id}`]"
@@ -353,7 +354,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { listedName } from '../../config/people'
+import { isHidden, listedName } from '../../config/people'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import {

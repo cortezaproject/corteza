@@ -235,11 +235,17 @@
         flush
         class="flex-1 min-h-0 overflow-auto"
       >
-        <DataTable :pt="LIST_PT" :value="store.orgMembers" data-test-id="members-table">
+        <DataTable :pt="LIST_PT" :value="orgPeople" data-test-id="members-table">
           <Column :header="$t('project.console.members.columns.name')">
             <template #body="{ data }">
               <div class="flex items-center gap-3">
-                <CUserAvatar :userID="data.id" :name="data.name" size="lg" tooltip="" />
+                <CUserAvatar
+                  :userID="data.id"
+                  :name="data.name"
+                  :hidden="data.hidden"
+                  size="lg"
+                  tooltip=""
+                />
                 <div class="min-w-0">
                   <div class="text-sm font-medium text-color">
                     {{ data.name }}
@@ -300,6 +306,7 @@ import {
   projectName,
   projectStatus,
 } from '../config/projects'
+import { withNames } from '../config/people'
 import { textMatches } from '../config/registerFilters'
 import { sectionParam } from '../config/stages'
 import { useConsoleStore, versionLabel } from '../stores/console'
@@ -423,6 +430,7 @@ const projects = computed(() =>
 
 const { statusLabel, memberPeople } = useProjectFace()
 const people = project => memberPeople(store.membersFor(project))
+const orgPeople = computed(() => withNames(store.orgMembers, t('project.console.people.hidden')))
 
 const openProject = project =>
   router.push({ name: 'project.open', params: { projectId: project.projectID } })

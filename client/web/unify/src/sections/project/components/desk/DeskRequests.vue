@@ -119,6 +119,7 @@
       :group="boardGroup"
       :people="boardPeople"
       :name-of="memberName"
+      :hidden-of="id => isHidden(id, memberOf)"
       :kind-of="kindOf"
       :project-of="boardProject"
       :options-for="moveOptions"
@@ -277,6 +278,7 @@
                 v-if="r.assigneeID"
                 :userID="r.assigneeID"
                 :name="memberName(r.assigneeID)"
+                :hidden="isHidden(r.assigneeID, memberOf)"
               />
               <span
                 v-else
@@ -415,7 +417,7 @@ import {
   typeSection,
 } from '../../config/requests'
 import { activeClock, bySla, isHot } from '../../config/sla'
-import { listedName, namedLine } from '../../config/people'
+import { isHidden, listedName, namedLine } from '../../config/people'
 import { userCan } from '../../config/projectRoles'
 import { sectionHasViews } from '../../config/sectionBodies'
 import { queuesOf, queueValue, stageByKey, subOf } from '../../config/stages'

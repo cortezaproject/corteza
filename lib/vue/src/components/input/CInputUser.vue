@@ -23,14 +23,19 @@
   >
     <template v-if="showAvatar" #chip="{ value, removeCallback }">
       <Chip :removable="!disabled" @remove="removeCallback($event)">
-        <CUserAvatar :user="pickedUser(value)" :userID="value" with-name />
+        <CUserAvatar
+          :user="pickedUser(value)"
+          :userID="value"
+          :hidden="!!pickedUser(value)?.hidden"
+          with-name
+        />
       </Chip>
     </template>
     <template v-if="$slots.option" #option="slotProps">
       <slot name="option" v-bind="slotProps" />
     </template>
     <template v-else-if="showAvatar" #option="{ option }">
-      <CUserAvatar :user="option" with-name />
+      <CUserAvatar :user="option" :hidden="!!option.hidden" with-name />
     </template>
     <template #footer>
       <div
@@ -84,6 +89,7 @@
         v-if="value"
         :user="pickedUser(value)"
         :userID="value"
+        :hidden="!!pickedUser(value)?.hidden"
         with-name
         class="align-top h-[1lh]"
       />
@@ -93,7 +99,7 @@
       <slot name="option" v-bind="slotProps" />
     </template>
     <template v-else-if="showAvatar" #option="{ option }">
-      <CUserAvatar :user="option" with-name />
+      <CUserAvatar :user="option" :hidden="!!option.hidden" with-name />
     </template>
     <template #footer>
       <div
@@ -120,6 +126,7 @@
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
 import { useGroupLabel } from './formGroupLabel'
 import { inject, onBeforeUnmount, onMounted, ref, watch, nextTick, computed } from 'vue'
 import Chip from 'primevue/chip'
@@ -181,6 +188,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'select'])
 
 const $SystemAPI = inject('$SystemAPI')
+const { t } = useI18n()
 const { formatUser, resolveUser, cacheUsers, findCached } = useUserResolver()
 
 // Both branches filter on the same fields; naming it once keeps them in step.
@@ -202,6 +210,13 @@ const filteredOptions = computed(() => {
 
 // The user behind a picked ID: from the options shown, else the cache; the
 // avatar looks them up itself when neither holds them.
+// A picked user the reader may not read: kept as an option named for that,
+// so the value never shows as their ID.
+const hiddenUser = userID => {
+  const name = t('general.hiddenPerson')
+  return { userID, name, label: name, hidden: true }
+}
+
 const pickedUser = userID => options.value.find(u => u.userID === userID) || findCached(userID)
 
 const loading = ref(false)
@@ -339,11 +354,9 @@ async function loadUserById(userID) {
   loading.value = true
   try {
     const user = await resolveUser(userID)
-    if (user) {
-      user.label = formatUser(user)
-      if (!options.value.find(u => u.userID === userID)) {
-        options.value = [...options.value, user]
-      }
+    const option = user ? Object.assign(user, { label: formatUser(user) }) : hiddenUser(userID)
+    if (!options.value.find(u => u.userID === userID)) {
+      options.value = [...options.value, option]
     }
   } catch {
     // User not found or API error
@@ -363,8 +376,8 @@ async function loadUsersByIds(userIDs) {
     // page fetch, so by now another pass may have added the same user.
     const have = new Set(options.value.map(u => u.userID))
     const found = resolved
-      .filter(u => u && !have.has(u.userID))
-      .map(u => ({ ...u, label: formatUser(u) }))
+      .map((u, i) => (u ? { ...u, label: formatUser(u) } : hiddenUser(missing[i])))
+      .filter(u => !have.has(u.userID))
     if (found.length) {
       options.value = [...options.value, ...found]
     }

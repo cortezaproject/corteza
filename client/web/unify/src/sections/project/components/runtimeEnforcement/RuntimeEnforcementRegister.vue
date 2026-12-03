@@ -896,6 +896,7 @@ import {
   rulePayload,
   rulesWatching,
 } from '../../config/monitoringRules'
+import { personName } from '../../config/people'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { useItemMenu } from '../../composables/useItemMenu'
 import { scenarioFromApi } from '../../config/riskFrameworks'
@@ -1211,7 +1212,7 @@ const firesLine = (e, where = '') =>
   e.fires ? t(`${T}.fires`, { count: e.fires }, e.fires) : t(`${T}.notFired${where}`)
 
 const updatedLine = e => {
-  const owner = props.members.find(m => m.id === e.ownerID)?.name
+  const owner = personName(e.ownerID, id => props.members.find(m => m.id === id))
   const when = relativeTime(e.updatedAt || e.createdAt, locale.value)
   return owner ? t(`${T}.ownerUpdated`, { owner, when }) : t(`${T}.updated`, { when })
 }

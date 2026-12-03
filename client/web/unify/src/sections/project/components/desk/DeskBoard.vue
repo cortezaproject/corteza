@@ -13,7 +13,12 @@
           class="shrink-0 flex items-center gap-2 px-3 py-2.5 bg-surface border-b border-surface"
         >
           <template v-if="group === 'owner'">
-            <CUserAvatar v-if="col.id" :userID="col.id" :name="col.name" />
+            <CUserAvatar
+              v-if="col.id"
+              :userID="col.id"
+              :name="col.name"
+              :hidden="hiddenOf(col.id)"
+            />
             <span
               v-else
               class="w-8 h-8 shrink-0 rounded-full border border-dashed border-surface grid place-items-center text-xs text-muted-color"
@@ -101,6 +106,7 @@
                     v-if="r.assigneeID"
                     :userID="r.assigneeID"
                     :name="nameOf(r.assigneeID)"
+                    :hidden="hiddenOf(r.assigneeID)"
                     with-name
                   />
                   <span v-else class="text-muted-color">{{ $t(`${T}.unassigned`) }}</span>
@@ -182,6 +188,8 @@ const props = defineProps({
   projectOf: { type: Function, default: () => null },
   // The members a request may move to; none when the viewer cannot move it.
   optionsFor: { type: Function, required: true },
+  // Whether a person is one the reader cannot see, drawn as a '?'.
+  hiddenOf: { type: Function, default: () => false },
   // The request whose move is being saved.
   moving: { type: String, default: '' },
 })

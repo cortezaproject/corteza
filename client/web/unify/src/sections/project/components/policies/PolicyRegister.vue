@@ -348,6 +348,7 @@
 <script setup>
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import { ownOver } from '@/utils/itemNav'
+import { listedName, personName } from '../../config/people'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -509,14 +510,17 @@ const excerpt = p =>
 const clone = v => JSON.parse(JSON.stringify(v))
 const when = iso => formatDate(iso, locale.value)
 
-const ownerName = id => props.members.find(m => m.id === id)?.name || ''
-const userName = id => store.userById(id)?.name || ownerName(id) || '—'
+const personOf = id => store.userById(id) || props.members.find(m => m.id === id)
+const userName = id =>
+  id && id !== '0' ? listedName(id, personOf, t('project.console.people.hidden')) : '—'
 
-const updatedLine = p =>
-  t('project.console.register.updated', {
-    when: relativeTime(p.updatedAt || p.createdAt, locale.value),
-    who: userName(p.updatedBy),
-  })
+const updatedLine = p => {
+  const when = relativeTime(p.updatedAt || p.createdAt, locale.value)
+  const who = personName(p.updatedBy, personOf)
+  return who
+    ? t('project.console.register.updated', { when, who })
+    : t('project.console.register.updatedNameless', { when })
+}
 
 // --- panel -------------------------------------------------------------------
 

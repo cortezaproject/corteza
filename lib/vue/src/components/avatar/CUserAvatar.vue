@@ -1,6 +1,6 @@
 <template>
   <span
-    v-if="withName && !resolved && !wanted"
+    v-if="withName && !hidden && !resolved && !wanted"
     class="text-muted-color"
     data-user-avatar-part="fallback"
   >
@@ -13,6 +13,7 @@
   >
     <CAvatar
       :name="label"
+      :initials="initials"
       :src="src"
       :color="colors.color"
       :bg-color="colors.bgColor"
@@ -26,6 +27,7 @@
   <CAvatar
     v-else
     :name="label"
+    :initials="initials"
     :src="src"
     :color="colors.color"
     :bg-color="colors.bgColor"
@@ -50,7 +52,8 @@ import CAvatar from './CAvatar.vue'
 // or a picker option does, and shows `fallback` when there is no user at all;
 // the name wraps or stays on one line as the cell around it decides.
 // Alone, the picture names them on hover (`tooltip` overrides) and `lift`
-// raises it among neighbours.
+// raises it among neighbours. A `hidden` user, one the reader may not read, is
+// a '?' named `name`, never looked up.
 defineOptions({ name: 'CUserAvatar' })
 
 type AvatarUser = {
@@ -71,6 +74,7 @@ const props = withDefaults(
     tooltip?: string
     size?: 'xs' | 'sm' | 'md' | 'lg'
     lift?: boolean
+    hidden?: boolean
   }>(),
   {
     userID: '',
@@ -81,18 +85,28 @@ const props = withDefaults(
     tooltip: undefined,
     size: 'sm',
     lift: false,
+    hidden: false,
   },
 )
 
 const $SystemAPI = inject<{ baseURL?: string } | null>('$SystemAPI', null)
 const userStore = useUserStore()
 
-const wanted = computed(() => (props.userID && props.userID !== '0' ? props.userID : ''))
-const resolved = computed<AvatarUser | undefined>(
-  () => props.user || (wanted.value ? userStore.findByID(wanted.value) : undefined),
+const wanted = computed(() =>
+  !props.hidden && props.userID && props.userID !== '0' ? props.userID : '',
+)
+const resolved = computed<AvatarUser | undefined>(() =>
+  props.hidden
+    ? undefined
+    : props.user || (wanted.value ? userStore.findByID(wanted.value) : undefined),
 )
 
-const label = computed(() => userDisplayName(resolved.value) || props.name || wanted.value)
+const label = computed(() =>
+  props.hidden
+    ? props.name || props.user?.name || ''
+    : userDisplayName(resolved.value) || props.name || wanted.value,
+)
+const initials = computed(() => (props.hidden ? '?' : ''))
 const src = computed(() => userAvatarSrc($SystemAPI?.baseURL || '', resolved.value))
 const colors = computed(() => userAvatarColors(resolved.value))
 

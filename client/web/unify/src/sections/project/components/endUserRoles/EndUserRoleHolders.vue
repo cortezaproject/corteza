@@ -16,7 +16,7 @@
         <span class="text-muted-color">{{ g.memberIDs.length }}</span>
       </span>
       <span v-for="id in role.userIDs" :key="id" :data-test-id="`eur-holder-${id}`">
-        <HolderPill :userID="id" :name="nameOf(id)" />
+        <HolderPill :userID="id" :name="nameOf(id)" :hidden="hiddenOf(id)" />
       </span>
     </div>
     <p v-else class="text-sm text-muted-color" :data-test-id="`${testId}-nobody`">
@@ -47,6 +47,8 @@ const props = defineProps({
   groups: { type: Array, default: () => [] },
   projectID: { type: String, required: true },
   nameOf: { type: Function, required: true },
+  // Whether a person is one the reader cannot see, drawn as a '?'.
+  hiddenOf: { type: Function, default: () => false },
   testId: { type: String, required: true },
 })
 

@@ -19,16 +19,17 @@ const sources = dir =>
   )
 
 // A person's name looked up in the user directory or a member list, falling
-// back to the ID it was looked up by.
+// back to the ID it was looked up by, or a stand-in named by that ID.
 const PERSON = /userById|members?\b|names\.value/
 const ID_FALLBACK = /\?\.name\s*\|\|\s*(String\()?(id|key|userID)\b\)?\s*(:|\)|,|$)/
+const NAMED_BY_ID = /\bname:\s*(String\()?(id|key|userID)\b\)?\s*[,}]/
 
 const offenders = () =>
   sources(here).flatMap(file =>
     readFileSync(file, 'utf8')
       .split('\n')
       .map((line, i) => [line, i + 1])
-      .filter(([line]) => PERSON.test(line) && ID_FALLBACK.test(line))
+      .filter(([line]) => PERSON.test(line) && (ID_FALLBACK.test(line) || NAMED_BY_ID.test(line)))
       .map(([line, n]) => `${relative(here, file)}:${n}: ${line.trim()}`),
   )
 

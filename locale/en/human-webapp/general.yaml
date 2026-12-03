@@ -493,6 +493,7 @@ typing:
   one: '{name} is typing'
   two: '{first} and {second} are typing'
   more: '{first}, {second} and one other are typing | {first}, {second} and {count} others are typing'
+hiddenPerson: Someone you cannot see
 placeholder:
   handle: handle (a - z, 0 - 9, underscore, dash)
   sample: Sample

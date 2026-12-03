@@ -68,4 +68,17 @@ describe('CUserAvatar', () => {
     expect(w.find('[data-user-avatar]').exists()).toBe(false)
     expect(api.userList).not.toHaveBeenCalled()
   })
+  it('draws a hidden user as a ? named as given, without looking them up', async () => {
+    const w = mountAvatar({
+      userID: '525303349674049537',
+      name: 'Someone you cannot see',
+      hidden: true,
+      withName: true,
+    })
+    await flushPromises()
+    expect(w.text()).not.toContain('525303349674049537')
+    expect(w.find('[data-user-avatar-part="name"]').text()).toBe('Someone you cannot see')
+    expect(w.find('[data-user-avatar]').text()).toBe('?')
+    expect(api.userList).not.toHaveBeenCalled()
+  })
 })

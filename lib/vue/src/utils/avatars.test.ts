@@ -10,6 +10,12 @@ import {
 describe('avatarStack', () => {
   const m = (id: string, name: string) => ({ id, name })
 
+  it('draws someone hidden as a ?, however many', () => {
+    const hidden = (id: string) => ({ id, name: 'Someone you cannot see', hidden: true })
+    const stack = avatarStack([hidden('1'), m('2', 'Ana Bell'), hidden('3')])
+    expect(stack.shown.map(a => a.initials)).toEqual(['?', 'AB', '?'])
+  })
+
   it('shows three people and counts the rest', () => {
     const list = ['Ana Bell', 'Kai Tan', 'Lee Moss', 'Ola Ray', 'Pia Lund'].map((n, i) =>
       m(String(i), n),
@@ -78,5 +84,17 @@ describe('userAvatarPerson', () => {
     expect(userDisplayName({ userID: '7', email: 'a@x.y' })).toBe('a@x.y')
     expect(userDisplayName({ userID: '7' })).toBe('7')
     expect(userDisplayName(undefined)).toBe('')
+  })
+})
+
+describe('userAvatarPerson for someone hidden', () => {
+  it('keeps only the given name and the flag', () => {
+    const p = userAvatarPerson('/api', {
+      userID: '9',
+      name: 'Someone you cannot see',
+      hidden: true,
+      meta: { avatarID: '1', avatarKind: 'avatar', avatarColor: '#fff' },
+    })
+    expect(p).toEqual({ id: '9', name: 'Someone you cannot see', hidden: true })
   })
 })

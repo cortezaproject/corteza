@@ -18,6 +18,10 @@ export const namedLine = (key, nameless, id, userOf) => {
   return name ? { key, name } : { key: nameless, name: '' }
 }
 
-// People as listed, each without a name the reader can see given `hidden`.
+// People as listed, each without a name the reader can see given `hidden` and
+// marked so, for an avatar of a '?'.
 export const withNames = (people, hidden) =>
-  (people || []).map(p => (p.name && p.name !== p.id ? p : { ...p, name: hidden }))
+  (people || []).map(p => (p.name && p.name !== p.id ? p : { ...p, name: hidden, hidden: true }))
+
+// Whether `id` names someone the reader cannot see, for an avatar of a '?'.
+export const isHidden = (id, userOf) => !!id && String(id) !== '0' && !personName(id, userOf)

@@ -139,7 +139,8 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   const membersOf = computed(() => project => membersByRoot.value[rootOf(project)] || [])
 
-  const asUser = id => userById.value(id) || { id, name: id, email: '' }
+  // A member the reader may not read: no name, never their ID in its place.
+  const asUser = id => userById.value(id) || { id, name: '', email: '', hidden: true }
 
   // Members of the project's chain, one per user, with the roles they hold.
   const membersFor = computed(

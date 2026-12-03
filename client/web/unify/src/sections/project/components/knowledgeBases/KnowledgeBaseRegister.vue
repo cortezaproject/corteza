@@ -66,6 +66,7 @@
               v-if="ownerName(e.ownerID)"
               :userID="e.ownerID"
               :name="ownerName(e.ownerID)"
+              :hidden="ownerHidden(e.ownerID)"
               class="text-sm text-color"
               with-name
             />
@@ -612,6 +613,7 @@
 <script setup>
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import { ownOver } from '@/utils/itemNav'
+import { listedName, personName } from '../../config/people'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
   components,
@@ -787,7 +789,12 @@ const reviewLabel = (group, key) => {
 const choices = (group, keys, value) =>
   withValue(keys, value).map(k => ({ value: k, label: label(group, k) }))
 
-const ownerName = id => props.members.find(m => m.id === id)?.name || ''
+const ownerOf = id => props.members.find(m => m.id === id)
+// The owner as listed: a member's name, "Someone you cannot see" for one the
+// reader cannot read, empty for anyone else.
+const ownerName = id =>
+  ownerOf(id) ? listedName(id, ownerOf, t('project.console.people.hidden')) : ''
+const ownerHidden = id => !!ownerOf(id) && !personName(id, ownerOf)
 const day = iso => formatDay(iso, locale.value)
 
 const moduleNames = e => e.moduleIDs.map(id => moduleOf(id).name)

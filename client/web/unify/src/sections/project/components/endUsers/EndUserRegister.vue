@@ -47,7 +47,7 @@
         <Column :header="$t(`${BASE}.columns.user`)">
           <template #body="{ data: u }">
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`eu-row-${u.id}`">
-              <CUserAvatar :userID="u.id" :name="u.name" size="lg" tooltip="" />
+              <CUserAvatar :userID="u.id" :name="u.name" :hidden="u.hidden" size="lg" tooltip="" />
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span class="text-item-title" data-test-id="eu-row-name">{{ u.name }}</span>

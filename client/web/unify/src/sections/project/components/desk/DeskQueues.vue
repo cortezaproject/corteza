@@ -36,6 +36,7 @@
             v-else-if="q.ownerID"
             :userID="q.ownerID"
             :name="userName(q.ownerID)"
+            :hidden="isHidden(q.ownerID, store.userById)"
             with-name
           />
           <span v-else class="text-sm text-muted-color">{{ $t(`${S}.noOwner`) }}</span>
@@ -68,7 +69,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { monthLabel, monthsFrom } from '../../config/desk'
-import { listedName } from '../../config/people'
+import { isHidden, listedName } from '../../config/people'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 

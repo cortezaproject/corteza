@@ -11,7 +11,12 @@
         :data-test-id="`desk-log-${i}`"
       >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <CUserAvatar :userID="e.by" :name="userName(e.by)" with-name />
+          <CUserAvatar
+            :userID="e.by"
+            :name="userName(e.by)"
+            :hidden="isHidden(e.by, store.userById)"
+            with-name
+          />
           <span class="text-caption" :title="formatDate(e.at, locale)">
             {{ relativeTime(e.at, locale) }}
           </span>
@@ -35,7 +40,7 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
-import { listedName } from '../../config/people'
+import { isHidden, listedName } from '../../config/people'
 import { useConsoleStore } from '../../stores/console'
 import { formatDate, relativeTime } from '../../utils/time'
 import { useDeskChanges } from './useDeskChanges'
