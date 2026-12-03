@@ -411,7 +411,7 @@ func drawsViewsOf(ctx context.Context) bool {
 
 // shownNote heads a result the person is shown as a view, so the model does
 // not write out again what is on screen. A view-only tool says so itself.
-const shownNote = "[SHOWN: the person already sees this result as a table or chart directly above your reply. Do not list, tabulate or restate any of its records, values or counts. Reply in a sentence or two with only what the view does not show, or with nothing at all.]"
+const shownNote = "[SHOWN: the person already sees this result drawn as a table, chart or card directly above your reply. Do not list, tabulate or restate any of its records, values or counts. Reply in a sentence or two with only what the view does not show, or with nothing at all.]"
 
 func agentHasPageTools(agent *types.Agent) bool {
 	for _, t := range agent.Access.Tools {
