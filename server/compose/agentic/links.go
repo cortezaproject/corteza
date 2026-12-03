@@ -87,11 +87,20 @@ func moduleLinks(ctx context.Context, mod *cmpTypes.Module) map[string]string {
 	return map[string]string{"url": weburl.ComposeModuleEdit(nsURLPart(ctx, mod.NamespaceID), mod.ID)}
 }
 
+// chartLinks is the chart's editor, for a caller who can manage the
+// namespace: the admin panel turns anyone else away.
 func chartLinks(ctx context.Context, chart *cmpTypes.Chart) map[string]string {
 	if chart == nil {
 		return nil
 	}
-	return map[string]string{"url": weburl.ComposeChartEdit(nsURLPart(ctx, chart.NamespaceID), chart.ID)}
+	ns, err := cmpService.DefaultNamespace.FindByID(ctx, chart.NamespaceID)
+	if err != nil || ns == nil {
+		return nil
+	}
+	if cmpService.DefaultAccessControl == nil || !cmpService.DefaultAccessControl.CanManageNamespace(ctx, ns) {
+		return nil
+	}
+	return map[string]string{"url": weburl.ComposeChartEdit(urlPartOf(ns), chart.ID)}
 }
 
 // recordLinks is where rec opens for the caller, under "url"; nil when the
