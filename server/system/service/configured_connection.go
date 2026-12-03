@@ -2919,6 +2919,7 @@ func relabelSheetOptions(segments []atypes.ConstructSegment) {
 // - spreadsheetId → list of spreadsheets
 // - sheetName     → deduplicated flat list of all tab names across all spreadsheets
 // - a Drive folder field (folderId, parentFolderId, newParentId) → the folders
+// - a Tasks list field (taskListId, tasklist, tasklistId) → the task lists
 func injectDiscoveredOptions(segments []atypes.ConstructSegment, discovery map[string]json.RawMessage) {
 	var spreadsheets []atypes.SelectItem
 	if raw, ok := discovery["spreadsheets"]; ok {
@@ -2983,6 +2984,15 @@ func injectDiscoveredOptions(segments []atypes.ConstructSegment, discovery map[s
 					if len(folders) > 0 {
 						el.Input.Type = "Select"
 						el.Input.Options = folders
+					}
+				case "taskListId", "tasklist", "tasklistId":
+					var tasklists []atypes.SelectItem
+					if raw, ok := discovery["tasklists"]; ok {
+						_ = json.Unmarshal(raw, &tasklists)
+					}
+					if len(tasklists) > 0 {
+						el.Input.Type = "Select"
+						el.Input.Options = tasklists
 					}
 				case "calendarId", "destinationCalendarId":
 					var calendars []atypes.SelectItem

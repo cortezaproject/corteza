@@ -64,6 +64,104 @@
   },
   "operations": [
     {
+      "id": "planetcrust:complete-task",
+      "handle": "complete-task",
+      "meta": {
+        "short": "Complete Task",
+        "description": "Marks a task as completed.",
+        "icon": {
+          "type": "name",
+          "value": "check"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The task list that holds the task.",
+            "label": "Task list"
+          },
+          "name": "taskListId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the task to tick off.",
+            "label": "Task ID"
+          },
+          "name": "taskId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the completed task."
+          },
+          "name": "taskId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the completed task."
+          },
+          "name": "title",
+          "selector": ["title"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The notes of the completed task."
+          },
+          "name": "notes",
+          "selector": ["notes"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "needsAction while open, completed once ticked off."
+          },
+          "name": "status",
+          "selector": ["status"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The due date, in RFC 3339 format. Google keeps only the date."
+          },
+          "name": "due",
+          "selector": ["due"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "When the task was ticked off, in RFC 3339 format; empty while it is open."
+          },
+          "name": "completed",
+          "selector": ["completed"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [],
+              "value": "{\"status\": \"completed\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "PATCH",
+            "path": "/lists/{{taskListId}}/tasks/{{taskId}}"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:create-task",
       "handle": "create-task",
       "meta": {
@@ -149,6 +247,145 @@
             },
             "method": "POST",
             "path": "/lists/{{taskListId}}/tasks"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:create-task-list",
+      "handle": "create-task-list",
+      "meta": {
+        "short": "Create Task List",
+        "description": "Creates a new task list.",
+        "icon": {
+          "type": "name",
+          "value": "plus"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The name of the new task list.",
+            "label": "Name"
+          },
+          "name": "title",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the new task list."
+          },
+          "name": "taskListId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The name of the new task list."
+          },
+          "name": "title",
+          "selector": ["title"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "The name of the new task list.",
+                  "name": "title",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"title\": \"{{title}}\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "path": "/users/@me/lists"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:delete-task",
+      "handle": "delete-task",
+      "meta": {
+        "short": "Delete Task",
+        "description": "Deletes a task from its task list.",
+        "icon": {
+          "type": "name",
+          "value": "trash"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The task list that holds the task.",
+            "label": "Task list"
+          },
+          "name": "taskListId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the task to delete.",
+            "label": "Task ID"
+          },
+          "name": "taskId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [],
+      "steps": [
+        {
+          "http": {
+            "method": "DELETE",
+            "path": "/lists/{{taskListId}}/tasks/{{taskId}}"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:delete-task-list",
+      "handle": "delete-task-list",
+      "meta": {
+        "short": "Delete Task List",
+        "description": "Deletes a task list with all its tasks.",
+        "icon": {
+          "type": "name",
+          "value": "trash"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The task list to delete, with all its tasks.",
+            "label": "Task list"
+          },
+          "name": "taskListId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [],
+      "steps": [
+        {
+          "http": {
+            "method": "DELETE",
+            "path": "/users/@me/lists/{{taskListId}}"
           },
           "type": "http"
         }
@@ -400,6 +637,94 @@
       ]
     },
     {
+      "id": "planetcrust:find-task-list",
+      "handle": "find-task-list",
+      "meta": {
+        "short": "Find Task List",
+        "description": "Finds a task list by its name.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The name of the task list to find. It matches the whole name, ignoring case.",
+            "label": "Name"
+          },
+          "name": "title",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the task list found. Empty when no list has that name."
+          },
+          "name": "taskListId",
+          "selector": ["items[title={{title}}]", "id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The name of the task list found."
+          },
+          "name": "title",
+          "selector": ["items[title={{title}}]", "title"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/users/@me/lists",
+            "queryParams": {
+              "maxResults": "1000"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:get-task-lists",
+      "handle": "get-task-lists",
+      "meta": {
+        "short": "Get Task Lists",
+        "description": "Lists the account's task lists.",
+        "icon": {
+          "type": "name",
+          "value": "list"
+        }
+      },
+      "input": [],
+      "output": [
+        {
+          "meta": {
+            "description": "Each task list as Google Tasks gives it (id, title, updated …)."
+          },
+          "name": "taskLists",
+          "selector": ["items"],
+          "type": "Array"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/users/@me/lists",
+            "queryParams": {
+              "maxResults": "1000"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:get-tasks-by-list",
       "handle": "get-tasks-by-list",
       "meta": {
@@ -470,6 +795,248 @@
               "showCompleted": "{{showCompleted}}",
               "showHidden": "{{showHidden}}"
             }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:rename-task-list",
+      "handle": "rename-task-list",
+      "meta": {
+        "short": "Rename Task List",
+        "description": "Renames a task list.",
+        "icon": {
+          "type": "name",
+          "value": "pencil"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The task list to rename.",
+            "label": "Task list"
+          },
+          "name": "taskListId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The new name of the task list.",
+            "label": "Name"
+          },
+          "name": "title",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the renamed task list."
+          },
+          "name": "taskListId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The name of the renamed task list."
+          },
+          "name": "title",
+          "selector": ["title"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "The new name of the task list.",
+                  "name": "title",
+                  "required": true,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"title\": \"{{title}}\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "PATCH",
+            "path": "/users/@me/lists/{{taskListId}}"
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:update-task",
+      "handle": "update-task",
+      "meta": {
+        "short": "Update Task",
+        "description": "Changes a task's title, notes, due date or status; empty fields keep their value.",
+        "icon": {
+          "type": "name",
+          "value": "pencil"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The task list that holds the task.",
+            "label": "Task list"
+          },
+          "name": "taskListId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The ID of the task to change.",
+            "label": "Task ID"
+          },
+          "name": "taskId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The new title. Empty keeps the current one.",
+            "label": "Title"
+          },
+          "name": "title",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The new notes. Empty keeps the current ones.",
+            "label": "Notes"
+          },
+          "name": "notes",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The new due date in RFC 3339 format, such as 2026-12-31T00:00:00Z. Google keeps only the date. Empty keeps the current one.",
+            "label": "Due"
+          },
+          "name": "due",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Open or Completed. Empty keeps the current status.",
+            "label": "Status",
+            "options": [
+              {
+                "label": "Open",
+                "value": "needsAction"
+              },
+              {
+                "label": "Completed",
+                "value": "completed"
+              }
+            ]
+          },
+          "name": "status",
+          "required": false,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the updated task."
+          },
+          "name": "taskId",
+          "selector": ["id"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The title of the updated task."
+          },
+          "name": "title",
+          "selector": ["title"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The notes of the updated task."
+          },
+          "name": "notes",
+          "selector": ["notes"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "needsAction while open, completed once ticked off."
+          },
+          "name": "status",
+          "selector": ["status"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The due date, in RFC 3339 format. Google keeps only the date."
+          },
+          "name": "due",
+          "selector": ["due"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "When the task was ticked off, in RFC 3339 format; empty while it is open."
+          },
+          "name": "completed",
+          "selector": ["completed"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "description": "The new title.",
+                  "name": "title",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "description": "The new notes.",
+                  "name": "notes",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "description": "The new due date in RFC 3339 format.",
+                  "name": "due",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "description": "needsAction or completed.",
+                  "name": "status",
+                  "required": false,
+                  "type": "String"
+                }
+              ],
+              "value": "{\"title\": \"{{title}}\", \"notes\": \"{{notes}}\", \"due\": \"{{due}}\", \"status\": \"{{status}}\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "method": "PATCH",
+            "path": "/lists/{{taskListId}}/tasks/{{taskId}}"
           },
           "type": "http"
         }
