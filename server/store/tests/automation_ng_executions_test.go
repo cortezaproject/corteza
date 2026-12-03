@@ -281,6 +281,27 @@ func testAutomationNgExecutions(t *testing.T, s store.AutomationNgExecutions) {
 		req.Equal(0, count(types.RunFilter{Status: []string{"nope"}}))
 		req.Equal(1, count(types.RunFilter{RunID: all[0].RunID}))
 
+		// a scope lets through the runs of the automations it lists, a gone
+		// automation's runs by its Orphan flags, and script runs by Scripts
+		req.NoError(sessions.CreateAutomationSession(ctx, &types.Session{ID: id.Next(), WorkflowID: id.Next(), Status: types.SessionFailed, CreatedAt: at(6)}))
+		req.NoError(s.CreateAutomationNgExecution(ctx, &types.NgExecution{ID: id.Next(), AutomationID: id.Next(), Status: "failed", CreatedAt: at(6)}))
+		scoped := func(sc types.RunScope) (int, uint) {
+			rr, f, err := s.SearchAutomationRuns(ctx, types.RunFilter{Scope: &sc, Paging: filter.Paging{IncTotal: true}})
+			req.NoError(err)
+			return len(rr), f.Total
+		}
+		n, total := scoped(types.RunScope{})
+		req.Equal(0, n, "an empty scope lets nothing through")
+		req.Equal(uint(0), total)
+		n, total = scoped(types.RunScope{Workflows: []uint64{wf.ID}})
+		req.Equal(3, n)
+		req.Equal(uint(3), total, "the total counts only what the scope lets through")
+		n, _ = scoped(types.RunScope{NgAutomations: []uint64{taq.ID}, OrphanTAQs: true})
+		req.Equal(5, n, "the TAQ's four runs and the gone TAQ's one")
+		n, _ = scoped(types.RunScope{OrphanWorkflows: true, OrphanTAQs: true})
+		req.Equal(2, n, "only the runs of gone automations")
+		req.Equal(9, count(types.RunFilter{}), "no scope lets every run through")
+
 		req.NoError(s.TruncateAutomationNgExecutions(ctx))
 		req.NoError(sessions.TruncateAutomationSessions(ctx))
 	})

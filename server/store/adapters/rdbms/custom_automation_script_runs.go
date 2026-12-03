@@ -15,7 +15,7 @@ func (s Store) DeleteExpiredAutomationScriptRuns(ctx context.Context) error {
 // scriptRunsBranch is the Corredor script runs as runs; a script has no ID, so
 // its name stands in for the handle and its label for the name
 func (s Store) scriptRunsBranch(f automationType.RunFilter, after *runKey, backward bool) (*goqu.SelectDataset, error) {
-	if f.AutomationID > 0 {
+	if f.AutomationID > 0 || (f.Scope != nil && !f.Scope.Scripts) {
 		return nil, nil
 	}
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/rbac"
 	sysTypes "github.com/crusttech/human/server/system/types"
 )
@@ -12,6 +13,31 @@ import (
 // CanImpersonateUser checks if current user can impersonate the given user
 func (svc accessControl) CanImpersonateUser(ctx context.Context, u *sysTypes.User) bool {
 	return svc.can(ctx, "impersonate", u)
+}
+
+// CanSearchCorredorScripts checks whether the current user may list Corredor
+// scripts and read their runs, a system operation
+func (svc accessControl) CanSearchCorredorScripts(ctx context.Context) bool {
+	return svc.can(ctx, "corredor-scripts.search", &sysTypes.Component{})
+}
+
+// CanManageSessionsOnEveryWorkflow checks whether the current user holds
+// sessions.manage on every workflow, gone ones included; Can refuses a
+// wildcard resource, so the rules are traced at that breadth, user groups
+// left out
+func (svc accessControl) CanManageSessionsOnEveryWorkflow(ctx context.Context) bool {
+	return svc.holdsOnEvery(ctx, "sessions.manage", types.WorkflowRbacResource(0))
+}
+
+// CanManageExecutionsOnEveryNgAutomation checks whether the current user holds
+// executions.manage on every TAQ, gone ones included, as
+// CanManageSessionsOnEveryWorkflow does for workflows
+func (svc accessControl) CanManageExecutionsOnEveryNgAutomation(ctx context.Context) bool {
+	return svc.holdsOnEvery(ctx, "executions.manage", types.NgAutomationRbacResource(0))
+}
+
+func (svc accessControl) holdsOnEvery(ctx context.Context, op, resource string) bool {
+	return svc.rbac.Trace(rbac.ContextToSession(ctx), op, rbac.NewResource(resource)).Access == rbac.Allow
 }
 
 // CanBuildInProject checks whether the current user may build in the project:

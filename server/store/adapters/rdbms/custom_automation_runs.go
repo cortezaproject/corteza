@@ -202,6 +202,14 @@ func (s Store) workflowRunsBranch(f automationType.RunFilter, after *runKey, bac
 		where = append(where, goqu.I("s.rel_workflow").Eq(f.AutomationID))
 	}
 
+	if f.Scope != nil {
+		scoped, ok := runScopeCondition("s.rel_workflow", "w.id", f.Scope.Workflows, f.Scope.OrphanWorkflows)
+		if !ok {
+			return nil, nil
+		}
+		where = append(where, scoped)
+	}
+
 	name, err := s.Dialect.JsonExtractUnquote(goqu.I("w.meta"), "name")
 	if err != nil {
 		return nil, err
@@ -260,6 +268,14 @@ func (s Store) taqRunsBranch(f automationType.RunFilter, after *runKey, backward
 		where = append(where, goqu.I("e.rel_automation").Eq(f.AutomationID))
 	}
 
+	if f.Scope != nil {
+		scoped, ok := runScopeCondition("e.rel_automation", "a.id", f.Scope.NgAutomations, f.Scope.OrphanTAQs)
+		if !ok {
+			return nil, nil
+		}
+		where = append(where, scoped)
+	}
+
 	name, err := s.Dialect.JsonExtractUnquote(goqu.I("a.meta"), "short")
 	if err != nil {
 		return nil, err
@@ -290,6 +306,31 @@ func (s Store) taqRunsBranch(f automationType.RunFilter, after *runKey, backward
 			goqu.I("e.completed_at").As("completed_at"),
 		).
 		Where(where...), nil
+}
+
+// runScopeCondition lets through the runs of the listed automations, and
+// those whose automation (joined as joinedID) no longer exists when orphans is
+// set; false when it lets nothing through
+func runScopeCondition(rel, joinedID string, ids []uint64, orphans bool) (exp.Expression, bool) {
+	var or []exp.Expression
+
+	if len(ids) > 0 {
+		in := make([]any, len(ids))
+		for i, id := range ids {
+			in[i] = id
+		}
+		or = append(or, goqu.I(rel).In(in...))
+	}
+
+	if orphans {
+		or = append(or, goqu.I(joinedID).IsNull())
+	}
+
+	if len(or) == 0 {
+		return nil, false
+	}
+
+	return goqu.Or(or...), true
 }
 
 // runKeyset is the condition for the runs past k in the newest-first order,

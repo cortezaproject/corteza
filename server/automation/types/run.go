@@ -38,7 +38,22 @@ type (
 		// Script narrows to the runs of one Corredor script, by name
 		Script string `json:"script,omitempty"`
 
+		// Scope bounds the runs to the ones it lets through; nil lets every
+		// run through
+		Scope *RunScope `json:"-"`
+
 		filter.Paging
+	}
+
+	// RunScope is the runs a caller may read: those of the listed workflows
+	// and TAQs, those of a workflow or TAQ that no longer exists when the
+	// matching Orphan flag is set, and script runs when Scripts is set
+	RunScope struct {
+		Workflows       []uint64
+		NgAutomations   []uint64
+		OrphanWorkflows bool
+		OrphanTAQs      bool
+		Scripts         bool
 	}
 )
 

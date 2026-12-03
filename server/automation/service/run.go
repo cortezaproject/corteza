@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
 )
 
@@ -19,10 +20,17 @@ type (
 
 	runStore interface {
 		SearchAutomationRuns(ctx context.Context, f types.RunFilter) (types.RunSet, types.RunFilter, error)
+		SearchAutomationWorkflows(ctx context.Context, f types.WorkflowFilter) (types.WorkflowSet, types.WorkflowFilter, error)
+		SearchAutomationNgAutomations(ctx context.Context, f types.NgAutomationFilter) (types.NgAutomationSet, types.NgAutomationFilter, error)
 	}
 
 	runAccessController interface {
 		CanSearchSessions(context.Context) bool
+		CanManageSessionsOnWorkflow(context.Context, *types.Workflow) bool
+		CanManageExecutionsOnNgAutomation(context.Context, *types.NgAutomation) bool
+		CanManageSessionsOnEveryWorkflow(context.Context) bool
+		CanManageExecutionsOnEveryNgAutomation(context.Context) bool
+		CanSearchCorredorScripts(context.Context) bool
 	}
 )
 
@@ -32,12 +40,13 @@ const (
 	runMaxLimit     = 500
 )
 
-func Run(s store.Storer, ac runAccessController) *run {
+func Run(s runStore, ac runAccessController) *run {
 	return &run{store: s, ac: ac}
 }
 
 // Search lists runs newest first; it takes the permission to search
-// workflow sessions, which the runs log has always been
+// workflow sessions, which the runs log has always been, and lists only the
+// runs the caller may read (scope)
 func (svc *run) Search(ctx context.Context, f types.RunFilter) (types.RunSet, types.RunFilter, error) {
 	if !svc.ac.CanSearchSessions(ctx) {
 		return nil, f, SessionErrNotAllowedToSearch()
@@ -58,7 +67,61 @@ func (svc *run) Search(ctx context.Context, f types.RunFilter) (types.RunSet, ty
 	}
 	f.Limit = min(f.Limit, runMaxLimit)
 
-	return svc.store.SearchAutomationRuns(ctx, f)
+	scope, err := svc.scope(ctx)
+	if err != nil {
+		return nil, f, err
+	}
+
+	f.Scope = scope
+	set, f, err := svc.store.SearchAutomationRuns(ctx, f)
+	f.Scope = nil
+	return set, f, err
+}
+
+// scope is the runs the caller may read, as each engine's own list of runs
+// decides it: a workflow's with sessions.manage on it, a TAQ's with
+// executions.manage, deleted ones included, and script runs with
+// corredor-scripts.search. A run whose workflow or TAQ no longer exists goes
+// to whoever holds the operation on every one.
+func (svc *run) scope(ctx context.Context) (*types.RunScope, error) {
+	scope := &types.RunScope{
+		OrphanWorkflows: svc.ac.CanManageSessionsOnEveryWorkflow(ctx),
+		OrphanTAQs:      svc.ac.CanManageExecutionsOnEveryNgAutomation(ctx),
+		Scripts:         svc.ac.CanSearchCorredorScripts(ctx),
+	}
+
+	wfs, _, err := svc.store.SearchAutomationWorkflows(ctx, types.WorkflowFilter{
+		Deleted:     filter.StateInclusive,
+		Disabled:    filter.StateInclusive,
+		SubWorkflow: filter.StateInclusive,
+		Check: func(wf *types.Workflow) (bool, error) {
+			return svc.ac.CanManageSessionsOnWorkflow(ctx, wf), nil
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	for _, wf := range wfs {
+		scope.Workflows = append(scope.Workflows, wf.ID)
+	}
+
+	atms, _, err := svc.store.SearchAutomationNgAutomations(ctx, types.NgAutomationFilter{
+		Deleted:  filter.StateInclusive,
+		Disabled: filter.StateInclusive,
+		Check: func(atm *types.NgAutomation) (bool, error) {
+			return svc.ac.CanManageExecutionsOnNgAutomation(ctx, atm), nil
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	for _, atm := range atms {
+		scope.NgAutomations = append(scope.NgAutomations, atm.ID)
+	}
+
+	return scope, nil
 }
 
 // LookupByID returns one run of either engine
