@@ -240,6 +240,10 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, c Config) 
 	baseAutomation.SetAttachmentOpener(emailOpener)
 	systemAutomation.SetAttachmentOpener(emailOpener)
 
+	// Connector operations keep the files they receive as compose attachments
+	// and send compose or system ones.
+	systemService.SetConnectorFiles(connectorFileStore{compose: DefaultAttachment, system: systemService.DefaultAttachment, types: automationService.Registry()})
+
 	automation.RecordsHandler(
 		automationService.Registry(),
 		DefaultNamespace,

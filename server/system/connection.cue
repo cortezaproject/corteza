@@ -213,6 +213,8 @@ _connectionDefs: {
 				{ name: "From", type: "string", json: "from,omitempty" },
 				{ name: "Headers", goType: "map[string]string", json: "headers,omitempty" },
 				{ name: "Reply", ptr: true, type: _connectionDefs.ConnectionMimeReply, json: "reply,omitempty" },
+				// Attachments names the Attachment input whose files are attached.
+				{ name: "Attachments", type: "string", json: "attachments,omitempty" },
 				{ name: "Output", type: "string", json: "output" },
 			]}
 			ConnectionMimeReply: { name: "ConnectionMimeReply", fields: [

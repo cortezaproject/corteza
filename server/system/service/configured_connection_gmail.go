@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	atypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/store/adapters/api/drivers/google"
 	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
@@ -431,4 +432,167 @@ func collapseSpace(s string) string {
 		b.WriteRune(r)
 	}
 	return b.String()
+}
+
+// Selectors that read a Gmail message's attachments (format=full): their
+// names, types and sizes; or the files themselves, all of them or, with a
+// name after the selector, the first of that name.
+const (
+	mailAttachmentsSelector     = "$attachments"
+	mailAttachmentFilesSelector = "$attachmentFiles"
+)
+
+// isMailAttachmentsSelector reports whether a selector is $attachments.
+func isMailAttachmentsSelector(selector []string) bool {
+	return len(selector) == 1 && selector[0] == mailAttachmentsSelector
+}
+
+// isMailAttachmentFilesSelector reports whether a selector starts at
+// $attachmentFiles.
+func isMailAttachmentFilesSelector(selector []string) bool {
+	return len(selector) > 0 && selector[0] == mailAttachmentFilesSelector
+}
+
+// gmailAttachmentPart is one attachment of a Gmail message.
+type gmailAttachmentPart struct {
+	name, mimeType, attachmentID, data string
+	size                               int64
+	inline                             bool
+}
+
+// gmailAttachments lists a message's named parts, walking nested multiparts.
+// A part shown in the body (Content-Disposition inline with a Content-ID, such
+// as a signature logo) is marked inline.
+func gmailAttachments(message any) (out []gmailAttachmentPart) {
+	m, _ := message.(map[string]any)
+	var walk func(part map[string]any)
+	walk = func(part map[string]any) {
+		if part == nil {
+			return
+		}
+		body, _ := part["body"].(map[string]any)
+		if name, _ := part["filename"].(string); name != "" {
+			p := gmailAttachmentPart{name: name}
+			p.mimeType, _ = part["mimeType"].(string)
+			p.attachmentID, _ = body["attachmentId"].(string)
+			p.data, _ = body["data"].(string)
+			p.size = jsonInt(body["size"])
+			var disposition, contentID string
+			headers, _ := part["headers"].([]any)
+			for _, h := range headers {
+				hm, _ := h.(map[string]any)
+				name, _ := hm["name"].(string)
+				value, _ := hm["value"].(string)
+				switch strings.ToLower(name) {
+				case "content-disposition":
+					disposition = strings.ToLower(strings.TrimSpace(value))
+				case "content-id":
+					contentID = value
+				}
+			}
+			p.inline = strings.HasPrefix(disposition, "inline") && contentID != ""
+			out = append(out, p)
+			return
+		}
+		parts, _ := part["parts"].([]any)
+		for _, p := range parts {
+			pm, _ := p.(map[string]any)
+			walk(pm)
+		}
+	}
+	payload, _ := m["payload"].(map[string]any)
+	walk(payload)
+	return out
+}
+
+// mailAttachmentsValue is the $attachments list: each attachment's name,
+// type and size, inline images left out.
+func mailAttachmentsValue(message any) []any {
+	out := []any{}
+	for _, p := range gmailAttachments(message) {
+		if p.inline {
+			continue
+		}
+		out = append(out, map[string]any{"name": p.name, "mimeType": p.mimeType, "size": p.size})
+	}
+	return out
+}
+
+// gmailAttachmentFiles fetches a message's attachments and saves each as a
+// file: with a name, the first part of that name (inline ones included);
+// without, every attachment but the inline images.
+func gmailAttachmentFiles(ctx context.Context, execute func(ctx context.Context, method, path string, headers map[string][]string, payload []byte) (int, map[string][]string, []byte, error), message any, name string) ([]expr.TypedValue, error) {
+	m, _ := message.(map[string]any)
+	messageID, _ := m["id"].(string)
+
+	var out []expr.TypedValue
+	for _, p := range gmailAttachments(message) {
+		if name != "" && p.name != name || name == "" && p.inline {
+			continue
+		}
+		if p.size > connectorFileMax {
+			return nil, connectorFileTooBig(ConnectorFile{Name: p.name, Content: make([]byte, p.size)})
+		}
+		data := p.data
+		if p.attachmentID != "" {
+			status, headers, body, err := execute(ctx, "GET", "/users/me/messages/"+messageID+"/attachments/"+p.attachmentID, nil, nil)
+			if err != nil {
+				return nil, fmt.Errorf("attachment %q: %w", p.name, err)
+			}
+			if err = checkHTTPResponse(status, headers, body); err != nil {
+				return nil, fmt.Errorf("attachment %q: %w", p.name, err)
+			}
+			var att struct {
+				Data string `json:"data"`
+			}
+			if err = json.Unmarshal(body, &att); err != nil {
+				return nil, fmt.Errorf("attachment %q: %w", p.name, err)
+			}
+			data = att.Data
+		}
+		content, err := decodeBase64Any(data)
+		if err != nil {
+			return nil, fmt.Errorf("attachment %q: %w", p.name, err)
+		}
+		f, err := saveConnectorFile(ctx, ConnectorFile{Name: p.name, MimeType: p.mimeType, Content: content})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, f)
+		if name != "" {
+			break
+		}
+	}
+	return out, nil
+}
+
+// mailAttachmentFilesOutput reads a $attachmentFiles output: a Boolean says
+// whether the named attachment is there, an Integer how many files there
+// are, an Attachment the first file, and anything else the list.
+func mailAttachmentFilesOutput(field types.ConnectionOperationOutputField, files []expr.TypedValue) (any, error) {
+	switch field.Type {
+	case "Boolean":
+		return len(files) > 0, nil
+	case "Integer":
+		return int64(len(files)), nil
+	case connectorFileType:
+		if len(files) == 0 {
+			return nil, nil
+		}
+		return files[0], nil
+	}
+	return expr.NewArray(files)
+}
+
+// jsonInt reads a JSON number decoded either as float64 or, with UseNumber
+// (as the poll decodes), as json.Number.
+func jsonInt(v any) int64 {
+	switch n := v.(type) {
+	case float64:
+		return int64(n)
+	case json.Number:
+		i, _ := n.Int64()
+		return i
+	}
+	return 0
 }

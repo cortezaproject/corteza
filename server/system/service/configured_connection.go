@@ -1062,6 +1062,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 	// Turn inputs that declare options into a Select and preselect the default.
 	applyInputOptions(segments, op)
 	applyInputPlaceholders(segments, op)
+	applyFileInputs(segments, op)
 
 	// Add the parameter and segment for config ID
 	params = append(atypes.ParamSet{configParam}, params...)
@@ -1248,6 +1249,11 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 				prepareDriveVars(vars)
 			}
 
+			files, err := openFileInputs(ctx, op, vars)
+			if err != nil {
+				return nil, err
+			}
+
 			var (
 				respBody    []byte
 				respHeaders map[string][]string
@@ -1283,7 +1289,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 					if outKey == "" {
 						outKey = "raw"
 					}
-					raw, err := buildMIMEEmail(from, to, subject, body, html, headers)
+					raw, err := buildMIMEEmail(from, to, subject, body, html, headers, files[mb.Attachments]...)
 					if err != nil {
 						return nil, fmt.Errorf("mime_build: %w", err)
 					}
@@ -1296,6 +1302,12 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 					path, headers, payload, err := buildHTTPRequest(*step.HTTP, in, vars)
 					if err != nil {
 						return nil, err
+					}
+
+					if strings.Contains(baseURL, "googleapis.com/drive") {
+						if err = refuseDriveDocDownload(path, vars); err != nil {
+							return nil, err
+						}
 					}
 
 					// Google Calendar update: send only the fields the user filled
@@ -1359,10 +1371,14 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 
 			var respData any
 			if text, ok, err := textResponse(respHeaders, respBody); err != nil {
-				return out, err
+				if !outputsBodyFile(op) {
+					return out, err
+				}
+				contentType, _, _ := mime.ParseMediaType(headerValue(respHeaders, "Content-Type"))
+				respData = map[string]any{"contentType": contentType}
 			} else if ok {
 				respData = text
-			} else if err := json.Unmarshal(respBody, &respData); err != nil {
+			} else if err := json.Unmarshal(respBody, &respData); err != nil && !outputsBodyFile(op) {
 				return out, fmt.Errorf("failed to parse response JSON: %w", err)
 			}
 
@@ -1379,7 +1395,40 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 				}
 			}
 
+			attachmentFiles := map[string][]expr.TypedValue{}
 			for _, outField := range op.Output {
+				if isFileSelector(outField.Selector) {
+					f, err := fileOutput(ctx, outField, respBody, respHeaders, vars)
+					if err != nil {
+						return out, err
+					}
+					if f != nil {
+						_ = out.Set(outField.Name, f)
+					}
+					continue
+				}
+				if isMailAttachmentsSelector(outField.Selector) {
+					_ = out.Set(outField.Name, mailAttachmentsValue(respData))
+					continue
+				}
+				if isMailAttachmentFilesSelector(outField.Selector) {
+					name := strings.Join(resolveSelector(outField.Selector[1:], vars), "")
+					ff, done := attachmentFiles[name]
+					if !done {
+						if ff, err = gmailAttachmentFiles(ctx, execute, respData, name); err != nil {
+							return out, err
+						}
+						attachmentFiles[name] = ff
+					}
+					v, err := mailAttachmentFilesOutput(outField, ff)
+					if err != nil {
+						return out, err
+					}
+					if v != nil {
+						_ = out.Set(outField.Name, v)
+					}
+					continue
+				}
 				if isSheetRowsSelector(outField.Selector) {
 					_ = out.Set(outField.Name, sheetRowsOutput(outField, respData, vars))
 					continue
@@ -1760,7 +1809,7 @@ func generateFunctionArguments(conn types.Connection, op types.ConnectionOperati
 		description, _ := in.Meta["description"].(string)
 		params = append(params, &atypes.Param{
 			ArgumentName: in.Name,
-			Types:        []string{normalizeParamType(in.Type)},
+			Types:        inputParamTypes(in.Type),
 			Required:     in.Required,
 			Aggregate:    in.Aggregate,
 			Meta: &atypes.ParamMeta{
@@ -2152,9 +2201,10 @@ func (svc *configuredConnection) registerWebhookTriggers(cc types.ConfiguredConn
 // base64url-encoded, suitable for the Gmail API "raw" field. Header values
 // lose their line breaks, a subject outside ASCII is RFC 2047 encoded, and
 // the extra headers (Cc, Bcc, In-Reply-To, References) follow in name order.
-// With HTML the message is multipart/alternative, its text part the body or,
+// With HTML the body is multipart/alternative, its text part the body or,
 // when that is empty, the HTML as text; without it the body is plain text.
-func buildMIMEEmail(from, to, subject, body, html string, headers map[string]string) (string, error) {
+// Attachments make the message multipart/mixed: the body, then each file.
+func buildMIMEEmail(from, to, subject, body, html string, headers map[string]string, attachments ...ConnectorFile) (string, error) {
 	line := func(v string) string {
 		return strings.TrimSpace(strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ").Replace(v))
 	}
@@ -2176,11 +2226,47 @@ func buildMIMEEmail(from, to, subject, body, html string, headers map[string]str
 		}
 	}
 
-	if strings.TrimSpace(html) == "" {
-		buf.WriteString("Content-Type: text/plain; charset=UTF-8\r\n")
-		buf.WriteString("\r\n")
-		buf.WriteString(body)
+	contentType, content, err := mimeBody(body, html)
+	if err != nil {
+		return "", err
+	}
+	if len(attachments) == 0 {
+		if strings.HasPrefix(contentType, "multipart/") {
+			buf.WriteString("MIME-Version: 1.0\r\n")
+		}
+		buf.WriteString("Content-Type: " + contentType + "\r\n\r\n")
+		buf.Write(content)
 		return base64.URLEncoding.EncodeToString(buf.Bytes()), nil
+	}
+
+	var parts bytes.Buffer
+	mw := multipart.NewWriter(&parts)
+	w, err := mw.CreatePart(textproto.MIMEHeader{"Content-Type": {contentType}})
+	if err != nil {
+		return "", err
+	}
+	if _, err = w.Write(content); err != nil {
+		return "", err
+	}
+	for _, f := range attachments {
+		if err = writeMIMEAttachment(mw, f); err != nil {
+			return "", err
+		}
+	}
+	if err = mw.Close(); err != nil {
+		return "", err
+	}
+	buf.WriteString("MIME-Version: 1.0\r\n")
+	buf.WriteString("Content-Type: multipart/mixed; boundary=\"" + mw.Boundary() + "\"\r\n\r\n")
+	buf.Write(parts.Bytes())
+	return base64.URLEncoding.EncodeToString(buf.Bytes()), nil
+}
+
+// mimeBody is a message's body entity: plain text, or with HTML a
+// multipart/alternative of a quoted-printable text and HTML part.
+func mimeBody(body, html string) (contentType string, content []byte, err error) {
+	if strings.TrimSpace(html) == "" {
+		return "text/plain; charset=UTF-8", []byte(body), nil
 	}
 
 	if strings.TrimSpace(body) == "" {
@@ -2197,24 +2283,20 @@ func buildMIMEEmail(from, to, subject, body, html string, headers map[string]str
 			"Content-Transfer-Encoding": {"quoted-printable"},
 		})
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		qp := quotedprintable.NewWriter(w)
 		if _, err = qp.Write([]byte(p.content)); err != nil {
-			return "", err
+			return "", nil, err
 		}
 		if err = qp.Close(); err != nil {
-			return "", err
+			return "", nil, err
 		}
 	}
-	if err := mw.Close(); err != nil {
-		return "", err
+	if err = mw.Close(); err != nil {
+		return "", nil, err
 	}
-	buf.WriteString("MIME-Version: 1.0\r\n")
-	buf.WriteString("Content-Type: multipart/alternative; boundary=\"" + mw.Boundary() + "\"\r\n")
-	buf.WriteString("\r\n")
-	buf.Write(parts.Bytes())
-	return base64.URLEncoding.EncodeToString(buf.Bytes()), nil
+	return "multipart/alternative; boundary=\"" + mw.Boundary() + "\"", parts.Bytes(), nil
 }
 
 // syncGoogleDiscovery fetches accessible Google resources for the given

@@ -265,6 +265,16 @@
           "name": "htmlBody",
           "required": false,
           "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Files to attach: upload them, or take a file or a list of files from an earlier step. At most 25 MB each.",
+            "label": "Attachments",
+            "multiple": true
+          },
+          "name": "attachments",
+          "required": false,
+          "type": "Attachment"
         }
       ],
       "output": [
@@ -288,6 +298,7 @@
       "steps": [
         {
           "mime_build": {
+            "attachments": "attachments",
             "body": "{{body}}",
             "headers": {
               "Bcc": "{{bcc}}",
@@ -357,6 +368,16 @@
           "name": "htmlBody",
           "required": false,
           "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Files to attach: upload them, or take a file or a list of files from an earlier step. At most 25 MB each.",
+            "label": "Attachments",
+            "multiple": true
+          },
+          "name": "attachments",
+          "required": false,
+          "type": "Attachment"
         },
         {
           "meta": {
@@ -449,6 +470,7 @@
         },
         {
           "mime_build": {
+            "attachments": "attachments",
             "body": "{{body}}",
             "headers": {
               "Bcc": "{{bcc}}",
@@ -754,6 +776,16 @@
           "name": "htmlBody",
           "required": false,
           "type": "String"
+        },
+        {
+          "meta": {
+            "description": "Files to attach when it is sent: upload them, or take a file or a list of files from an earlier step. At most 25 MB each.",
+            "label": "Attachments",
+            "multiple": true
+          },
+          "name": "attachments",
+          "required": false,
+          "type": "Attachment"
         }
       ],
       "output": [
@@ -800,6 +832,7 @@
         },
         {
           "mime_build": {
+            "attachments": "attachments",
             "body": "{{body}}",
             "html": "{{htmlBody}}",
             "output": "raw",
@@ -845,11 +878,124 @@
       ]
     },
     {
+      "id": "planetcrust:get-all-attachments",
+      "handle": "get-all-attachments",
+      "meta": {
+        "short": "Get All Attachments",
+        "description": "Fetches every attachment of an email as @Human files, leaving out images shown in the body.",
+        "icon": {
+          "type": "name",
+          "value": "paperclip"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The attachments as @Human files, in the order the email holds them"
+          },
+          "name": "files",
+          "selector": ["$attachmentFiles"],
+          "type": "Array"
+        },
+        {
+          "meta": {
+            "description": "How many attachments were fetched"
+          },
+          "name": "count",
+          "selector": ["$attachmentFiles"],
+          "type": "Integer"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "users/me/messages/{{messageId}}?format=full"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:get-attachment-by-filename",
+      "handle": "get-attachment-by-filename",
+      "meta": {
+        "short": "Get Attachment",
+        "description": "Fetches one attachment of an email by its file name and keeps it as an @Human file.",
+        "icon": {
+          "type": "name",
+          "value": "paperclip"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The Gmail ID of the email, from Email Received or Find Email.",
+            "label": "Message ID"
+          },
+          "name": "messageId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The attachment's file name, as Get Email or Email Received lists it. The first attachment of that name is fetched.",
+            "label": "File name"
+          },
+          "name": "filename",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The attachment as an @Human file, for a record's file field, an email or a Drive upload. Empty when the email has no attachment of that name."
+          },
+          "name": "file",
+          "selector": ["$attachmentFiles", "{{filename}}"],
+          "type": "Attachment"
+        },
+        {
+          "meta": {
+            "description": "Whether the email has an attachment of that name"
+          },
+          "name": "found",
+          "selector": ["$attachmentFiles", "{{filename}}"],
+          "type": "Boolean"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "users/me/messages/{{messageId}}?format=full"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:get-email",
       "handle": "get-email",
       "meta": {
         "short": "Get Email",
-        "description": "Reads one email's headers, Message-ID, body as text and HTML, snippet and labels.",
+        "description": "Reads one email's headers, Message-ID, body as text and HTML, snippet, labels and attachment names.",
         "icon": {
           "type": "name",
           "value": "search"
@@ -946,6 +1092,14 @@
           "name": "bodyHtml",
           "selector": ["$bodyHtml"],
           "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The email's attachments, each with its name, mimeType and size in bytes. Images shown in the body are left out. Get Attachment or Get All Attachments fetches the files."
+          },
+          "name": "attachments",
+          "selector": ["$attachments"],
+          "type": "Array"
         },
         {
           "meta": {
@@ -1191,6 +1345,16 @@
         },
         {
           "meta": {
+            "description": "Files to attach: upload them, or take a file or a list of files from an earlier step. At most 25 MB each.",
+            "label": "Attachments",
+            "multiple": true
+          },
+          "name": "attachments",
+          "required": false,
+          "type": "Attachment"
+        },
+        {
+          "meta": {
             "description": "Also send to everyone on the original's To and Cc, except you.",
             "label": "Reply all"
           },
@@ -1272,6 +1436,7 @@
         },
         {
           "mime_build": {
+            "attachments": "attachments",
             "body": "{{body}}",
             "headers": {
               "Bcc": "{{bcc}}",
@@ -1376,6 +1541,16 @@
         },
         {
           "meta": {
+            "description": "Files to attach: upload them, or take a file or a list of files from an earlier step. At most 25 MB each.",
+            "label": "Attachments",
+            "multiple": true
+          },
+          "name": "attachments",
+          "required": false,
+          "type": "Attachment"
+        },
+        {
+          "meta": {
             "description": "Sender email address (defaults to authenticated user)",
             "label": "From"
           },
@@ -1397,6 +1572,7 @@
       "steps": [
         {
           "mime_build": {
+            "attachments": "attachments",
             "body": "{{body}}",
             "from": "{{from}}",
             "headers": {
@@ -1964,6 +2140,14 @@
               "name": "bodyHtml",
               "selector": ["$bodyHtml"],
               "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The email's attachments, each with its name, mimeType and size in bytes; images shown in the body are left out"
+              },
+              "name": "attachments",
+              "selector": ["$attachments"],
+              "type": "Array"
             },
             {
               "meta": {

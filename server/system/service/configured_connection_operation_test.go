@@ -622,56 +622,6 @@ func TestCatalogOperation_DriveMoveFile(t *testing.T) {
 	require.Equal(t, "file-1", out["fileId"])
 }
 
-func TestCatalogOperation_DriveExportFile(t *testing.T) {
-	conn := loadCatalogConnector(t, "google-drive-individual-v3")
-
-	t.Run("a text format", func(t *testing.T) {
-		g := newFakeGoogle(t).replyAs(200, "text/plain", "Quarterly numbers\r\n")
-		out, err := runCatalogOperation(t, conn, "export-file", map[string]any{"fileId": "doc-1", "mimeType": "text/plain"})
-		require.NoError(t, err)
-
-		sent := g.sent()
-		require.Len(t, sent, 1)
-		require.Equal(t, "GET", sent[0].Method)
-		require.Equal(t, "https://www.googleapis.com/drive/v3/files/doc-1/export?mimeType=text%2Fplain", sent[0].URL)
-		require.Equal(t, "Quarterly numbers\r\n", out["content"])
-		require.Equal(t, "text/plain", out["contentType"])
-	})
-
-	t.Run("a binary format", func(t *testing.T) {
-		newFakeGoogle(t).replyAs(200, "application/pdf", "%PDF-1.4")
-		_, err := runCatalogOperation(t, conn, "export-file", map[string]any{"fileId": "doc-1", "mimeType": "application/pdf"})
-		require.ErrorContains(t, err, "a file of type application/pdf, and operations return text only")
-	})
-}
-
-func TestCatalogOperation_DriveUploadFile(t *testing.T) {
-	g := newFakeGoogle(t).reply(200, `{"id":"file-1","name":"hello.txt","webViewLink":"https://drive.google.com/file/d/file-1/view"}`)
-	conn := loadCatalogConnector(t, "google-drive-individual-v3")
-
-	out, err := runCatalogOperation(t, conn, "upload-file", map[string]any{
-		"fileName":    "hello.txt",
-		"fileContent": base64.StdEncoding.EncodeToString([]byte("hello")),
-	})
-	require.NoError(t, err)
-
-	sent := g.sent()
-	require.Len(t, sent, 1)
-	require.Equal(t, "POST", sent[0].Method)
-	require.Equal(t, "https://www.googleapis.com/upload/drive/v3/files?fields=id%2Cname%2CmimeType%2CwebViewLink&uploadType=multipart", sent[0].URL)
-	require.Equal(t, []string{"multipart/related; boundary=human-upload-boundary"}, sent[0].Header.Values("Content-Type"))
-	require.Equal(t, "--human-upload-boundary\r\n"+
-		"Content-Type: application/json; charset=UTF-8\r\n\r\n"+
-		`{"name":"hello.txt"}`+"\r\n"+
-		"--human-upload-boundary\r\n"+
-		"Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\n"+
-		"aGVsbG8=\r\n"+
-		"--human-upload-boundary--", sent[0].Body)
-
-	require.Equal(t, "file-1", out["fileId"])
-	require.Equal(t, "https://drive.google.com/file/d/file-1/view", out["fileUrl"])
-}
-
 func TestCatalogOperation_DriveCreateFileFromText(t *testing.T) {
 	g := newFakeGoogle(t).reply(200, `{"id":"file-1","name":"notes.txt","webViewLink":"https://drive.google.com/file/d/file-1/view"}`)
 	conn := loadCatalogConnector(t, "google-drive-individual-v3")

@@ -1,6 +1,9 @@
 package service
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 const driveFolderMimeType = "application/vnd.google-apps.folder"
 
@@ -41,4 +44,41 @@ func driveSearchQuery(name, folder, kind string) string {
 // driveQuote is a string literal of Drive's query language.
 func driveQuote(s string) string {
 	return "'" + strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(s) + "'"
+}
+
+// driveDocsType starts the MIME type of a Google Docs, Sheets or Slides
+// file, which has no content of its own to download.
+const driveDocsType = "application/vnd.google-apps."
+
+// refuseDriveDocDownload stops a download (alt=media) of a file an earlier
+// step found to be a Google Docs file, naming Export File instead.
+func refuseDriveDocDownload(path string, vars map[string]any) error {
+	if !strings.Contains(path, "alt=media") {
+		return nil
+	}
+	fileType, name := varString(vars["fileType"]), fileLabel(varString(vars["fileName"]))
+	switch {
+	case fileType == driveFolderMimeType:
+		return fmt.Errorf("%s is a folder, and only files can be downloaded", name)
+	case strings.HasPrefix(fileType, driveDocsType):
+		return fmt.Errorf("%s is a Google %s file and has no download: use Export File with a format such as PDF", name, driveDocsKind(fileType))
+	}
+	return nil
+}
+
+// driveDocsKind names a Google Docs editors type: Docs, Sheets, Slides…
+func driveDocsKind(fileType string) string {
+	switch strings.TrimPrefix(fileType, driveDocsType) {
+	case "document":
+		return "Docs"
+	case "spreadsheet":
+		return "Sheets"
+	case "presentation":
+		return "Slides"
+	case "drawing":
+		return "Drawings"
+	case "form":
+		return "Forms"
+	}
+	return "Workspace"
 }

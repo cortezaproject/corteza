@@ -957,6 +957,8 @@ func payloadValue(item any, selector []string) any {
 			return nil
 		case mailBodyTextSelector, mailBodyHTMLSelector:
 			return mailBodyValue(body, selector)
+		case mailAttachmentsSelector:
+			return mailAttachmentsValue(body)
 		}
 	}
 	if len(selector) == 0 {

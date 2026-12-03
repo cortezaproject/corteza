@@ -440,11 +440,88 @@
       ]
     },
     {
+      "id": "planetcrust:download-file",
+      "handle": "download-file",
+      "meta": {
+        "short": "Download File",
+        "description": "Downloads a Drive file as an @Human file. Google Docs, Sheets and Slides have none: use Export File.",
+        "icon": {
+          "type": "name",
+          "value": "download"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The ID of the file to download, from Find Files or a Drive trigger.",
+            "label": "File ID"
+          },
+          "name": "fileId",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The file as an @Human file, for a record's file field, an email or another upload",
+            "fileName": "{{fileName}}",
+            "fileType": "{{fileType}}"
+          },
+          "name": "file",
+          "selector": ["$file"],
+          "type": "Attachment"
+        },
+        {
+          "meta": {
+            "description": "The file's name in Drive"
+          },
+          "name": "fileName",
+          "selector": ["$fileName"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The file's MIME type"
+          },
+          "name": "mimeType",
+          "selector": ["$fileType"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/files/{{fileId}}",
+            "queryParams": {
+              "fields": "name,mimeType"
+            },
+            "responseMap": {
+              "fileName": "name",
+              "fileType": "mimeType"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/files/{{fileId}}",
+            "queryParams": {
+              "alt": "media"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
       "id": "planetcrust:export-file",
       "handle": "export-file",
       "meta": {
         "short": "Export File",
-        "description": "Exports a Google Docs, Sheets or Slides file from Google Drive as text.",
+        "description": "Exports a Google Docs, Sheets or Slides file as PDF or another format, as an @Human file.",
         "icon": {
           "type": "name",
           "value": "download"
@@ -461,7 +538,8 @@
         },
         {
           "meta": {
-            "description": "The text format to export to, such as text/plain, text/html or text/csv. Binary formats such as PDF are not returned yet."
+            "description": "The format to export to, such as application/pdf, text/plain, text/csv, or an Office format such as application/vnd.openxmlformats-officedocument.wordprocessingml.document.",
+            "label": "Format"
           },
           "name": "mimeType",
           "required": true,
@@ -471,7 +549,17 @@
       "output": [
         {
           "meta": {
-            "description": "The exported file's text."
+            "description": "The exported file as an @Human file, named after the Drive file with the format's extension",
+            "fileName": "{{fileName}}",
+            "fileType": "{{mimeType}}"
+          },
+          "name": "file",
+          "selector": ["$file"],
+          "type": "Attachment"
+        },
+        {
+          "meta": {
+            "description": "The exported text, when the format is text; empty for PDF and other files."
           },
           "name": "content",
           "selector": ["content"],
@@ -479,7 +567,7 @@
         },
         {
           "meta": {
-            "description": "The MIME type of the exported text."
+            "description": "The MIME type of the export."
           },
           "name": "contentType",
           "selector": ["contentType"],
@@ -487,6 +575,20 @@
         }
       ],
       "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/files/{{fileId}}",
+            "queryParams": {
+              "fields": "name,mimeType"
+            },
+            "responseMap": {
+              "fileName": "name",
+              "fileType": "mimeType"
+            }
+          },
+          "type": "http"
+        },
         {
           "http": {
             "method": "GET",
@@ -921,7 +1023,7 @@
       "handle": "upload-file",
       "meta": {
         "short": "Upload File",
-        "description": "Uploads a file to Google Drive.",
+        "description": "Uploads an @Human file to Google Drive.",
         "icon": {
           "type": "name",
           "value": "upload"
@@ -930,18 +1032,20 @@
       "input": [
         {
           "meta": {
-            "description": "Name of the file to upload."
+            "description": "The file to upload: upload it here, or take it from an earlier step. At most 25 MB.",
+            "label": "File"
           },
-          "name": "fileName",
+          "name": "file",
           "required": true,
-          "type": "String"
+          "type": "Attachment"
         },
         {
           "meta": {
-            "description": "Base64 encoded content of the file."
+            "description": "The name in Drive. Leave empty to keep the file's own name.",
+            "label": "File name"
           },
-          "name": "fileContent",
-          "required": true,
+          "name": "fileName",
+          "required": false,
           "type": "String"
         },
         {
@@ -955,7 +1059,8 @@
         },
         {
           "meta": {
-            "description": "MIME type of the file. If not provided, Google Drive works it out from the file name."
+            "description": "The file's type in Drive. Leave empty to keep the file's own type.",
+            "label": "MIME type"
           },
           "name": "mimeType",
           "required": false,
@@ -986,9 +1091,9 @@
             "bodyTemplate": {
               "placeholders": [
                 {
-                  "description": "Name of the file to upload.",
+                  "description": "The name in Drive.",
                   "name": "fileName",
-                  "required": true,
+                  "required": false,
                   "type": "String"
                 },
                 {
@@ -998,19 +1103,25 @@
                   "type": "String"
                 },
                 {
-                  "description": "MIME type of the file.",
+                  "description": "The file's type in Drive.",
                   "name": "mimeType",
                   "required": false,
                   "type": "String"
                 },
                 {
-                  "description": "Base64 encoded content of the file.",
-                  "name": "fileContent",
+                  "description": "The file's own type.",
+                  "name": "fileType",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "description": "The file's content as base64.",
+                  "name": "file",
                   "required": true,
                   "type": "String"
                 }
               ],
-              "value": "--human-upload-boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"name\": \"{{fileName}}\", \"parents\": [\"{{folderId}}\"], \"mimeType\": \"{{mimeType}}\"}\r\n--human-upload-boundary\r\nContent-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\n{{fileContent}}\r\n--human-upload-boundary--"
+              "value": "--human-upload-boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"name\": \"{{fileName}}\", \"parents\": [\"{{folderId}}\"], \"mimeType\": \"{{mimeType}}\"}\r\n--human-upload-boundary\r\nContent-Type: {{fileType}}\r\nContent-Transfer-Encoding: base64\r\n\r\n{{file}}\r\n--human-upload-boundary--"
             },
             "headers": {
               "Content-Type": "multipart/related; boundary=human-upload-boundary"

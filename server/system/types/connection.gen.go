@@ -244,14 +244,15 @@ type (
 	}
 
 	ConnectionMimeBuildAction struct {
-		To      string               `json:"to"`
-		Subject string               `json:"subject"`
-		Body    string               `json:"body"`
-		HTML    string               `json:"html,omitempty"`
-		From    string               `json:"from,omitempty"`
-		Headers map[string]string    `json:"headers,omitempty"`
-		Reply   *ConnectionMimeReply `json:"reply,omitempty"`
-		Output  string               `json:"output"`
+		To          string               `json:"to"`
+		Subject     string               `json:"subject"`
+		Body        string               `json:"body"`
+		HTML        string               `json:"html,omitempty"`
+		From        string               `json:"from,omitempty"`
+		Headers     map[string]string    `json:"headers,omitempty"`
+		Reply       *ConnectionMimeReply `json:"reply,omitempty"`
+		Attachments string               `json:"attachments,omitempty"`
+		Output      string               `json:"output"`
 	}
 
 	ConnectionMimeReply struct {
@@ -1794,6 +1795,10 @@ func (r ConnectionMimeBuildAction) Diff(cmp *ConnectionMimeBuildAction) []*revis
 			c.Key = "reply." + c.Key
 			out = append(out, c)
 		}
+	}
+
+	if r.Attachments != cmp.Attachments {
+		out = append(out, &revisions.Change{Key: "attachments", Old: []any{cmp.Attachments}, New: []any{r.Attachments}})
 	}
 
 	if r.Output != cmp.Output {
