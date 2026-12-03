@@ -249,8 +249,16 @@ func (r *Registry) ExecuteTool(ctx context.Context, toolName string, args map[st
 // @Human's chat draws its result with: nil for a tool linked to no page the
 // chat draws, for a call that failed, and for a result its handler attached no
 // view data to, which has nothing to draw.
+//
+// A drawn result comes back without the keys its handler named WithViewOnly.
 func (r *Registry) ExecuteToolWithView(ctx context.Context, toolName string, args map[string]any) (any, *ToolView, error) {
-	return r.execute(ctx, toolName, args)
+	res, view, err := r.execute(ctx, toolName, args)
+	if obj, ok := res.(map[string]any); ok && view != nil {
+		for _, k := range view.viewOnly {
+			delete(obj, k)
+		}
+	}
+	return res, view, err
 }
 
 func (r *Registry) execute(ctx context.Context, toolName string, args map[string]any) (res any, view *ToolView, err error) {
@@ -284,7 +292,8 @@ func (r *Registry) execute(ctx context.Context, toolName string, args map[string
 	if uri := UIOf(t.Tool); r.chatUI[uri] && !result.IsError && result.Meta != nil {
 		if data := result.Meta.AdditionalFields[MetaViewData]; data != nil {
 			shown, _ := result.Meta.AdditionalFields[MetaViewShown].(string)
-			view = &ToolView{Resource: uri, Data: data, Shown: shown}
+			only, _ := result.Meta.AdditionalFields[MetaViewOnly].([]string)
+			view = &ToolView{Resource: uri, Data: data, Shown: shown, viewOnly: only}
 		}
 	}
 

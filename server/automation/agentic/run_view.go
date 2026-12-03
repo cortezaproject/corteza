@@ -74,7 +74,7 @@ func registerRunView(reg toolRegistrar) {
 }
 
 // runShown is what the chat draws a run's trace as, in words for the model.
-const runShown = "a timeline of the run's steps, with the error under the step that failed"
+const runShown = "a timeline of every step the run took, in order, with how often and how long each ran and the error under the step that failed"
 
 // taqRunView is a TAQ run as the run page draws it. The run's row may be
 // missing (older than the runs listed); its status and times then come from

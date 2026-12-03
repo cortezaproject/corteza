@@ -172,7 +172,7 @@ func withRecordView(res *mcp.CallToolResult, mod *cmpTypes.Module, ns *cmpTypes.
 	if ns != nil {
 		v.Module.Namespace = ns.Name
 	}
-	return hmcp.WithViewShown(hmcp.WithViewData(res, v), lookupShown(mod, set))
+	return hmcp.WithViewOnly(hmcp.WithViewShown(hmcp.WithViewData(res, v), lookupShown(mod, set)), "links")
 }
 
 // lookupShown is what the chat draws a lookup as, in words for the model: one
@@ -189,17 +189,17 @@ func lookupShown(mod *cmpTypes.Module, set cmpTypes.RecordSet) string {
 	n := len(set)
 	switch {
 	case n == 1 && located == 1:
-		return "a card of this record, with its location on a small map"
+		return "a card of this record with all its field values, its location on a small map and a link that opens it"
 	case n == 1:
-		return "a card of this record"
+		return "a card of this record with all its field values and a link that opens it"
 	case located == n:
-		return fmt.Sprintf("a map of these %d records, with a Table switch", n)
+		return fmt.Sprintf("a map of these %d records, with a Table switch; each opens its record", n)
 	case located == 1:
-		return fmt.Sprintf("a map of the one record of these %d that has a location, with a Table switch to all of them", n)
+		return fmt.Sprintf("a map of the one record of these %d that has a location, with a Table switch to all of them; each opens its record", n)
 	case located > 1:
-		return fmt.Sprintf("a map of the %d records of these %d that have a location, with a Table switch to all of them", located, n)
+		return fmt.Sprintf("a map of the %d records of these %d that have a location, with a Table switch to all of them; each opens its record", located, n)
 	}
-	return fmt.Sprintf("a table of these %d records", n)
+	return fmt.Sprintf("a table of these %d records, each row opening its record", n)
 }
 
 // hasLocation says whether r holds a point in any of mod's Geometry fields,

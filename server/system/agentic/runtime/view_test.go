@@ -101,7 +101,7 @@ func TestRun_ToolResultKeepsItsView(t *testing.T) {
 	ends := endEvents(events)
 	require.Len(t, ends, 1)
 	assert.Equal(t, want, ends[0].View, "the stream carries the view on the call's end")
-	assert.Equal(t, shownNote("")+"\n"+`{"rows":[1]}`, ends[0].Result, "and the result it draws")
+	assert.Equal(t, shownNote("")+"\n"+`{"rows":[1]}`+"\n"+shownEnd, ends[0].Result, "and the result it draws")
 }
 
 // A drawn result names what the person sees it drawn as, when its tool says;
@@ -112,8 +112,10 @@ func TestRun_DrawnResultNamesItsView(t *testing.T) {
 
 	results := toolResults(store.last)
 	require.Len(t, results, 1)
-	assert.True(t, strings.HasPrefix(results[0].Data, "[SHOWN: the person already sees this result drawn as a map of these 8 records, with a Table switch directly above your reply."), results[0].Data)
+	assert.True(t, strings.HasPrefix(results[0].Data, "[SHOWN: directly above your reply, the person already sees this result drawn as a map of these 8 records, with a Table switch."), results[0].Data)
 	assert.Contains(t, results[0].Data, "do not offer to draw it")
+	assert.Contains(t, results[0].Data, "do not link to what it shows")
+	assert.True(t, strings.HasSuffix(results[0].Data, shownEnd), "the rule is said again after the result")
 
 	stored, err := json.Marshal(results[0].View)
 	require.NoError(t, err)
@@ -133,7 +135,7 @@ func TestRun_DrawnResultSaysItIsShown(t *testing.T) {
 
 	results := toolResults(store.last)
 	require.Len(t, results, 2)
-	assert.Equal(t, shownNote("")+"\n"+`{"rows":[1]}`, results[0].Data)
+	assert.Equal(t, shownNote("")+"\n"+`{"rows":[1]}`+"\n"+shownEnd, results[0].Data, "the note heads the result and its end closes it")
 	assert.Equal(t, `{"rows":[1]}`, results[1].Data, "a view-only tool gets no second note")
 }
 
@@ -150,6 +152,30 @@ func TestRun_ViewsOnlyForTheWebappChat(t *testing.T) {
 	}
 	for _, tool := range llm.capturedTools[0] {
 		assert.False(t, ViewOnlyTools[tool.Name], "%s offered", tool.Name)
+	}
+}
+
+// A run that draws its results is told how to reply under a view; one that
+// draws none, or whose agent hides views, is not.
+func TestRun_ViewsSectionOnlyWhereViewsAreDrawn(t *testing.T) {
+	hidden := activeAgent()
+	hidden.Meta.HideViews = true
+	for _, tc := range []struct {
+		name  string
+		agent *types.Agent
+		req   *AgentRequest
+		want  bool
+	}{
+		{"webapp chat", activeAgent(), &AgentRequest{Webapp: true}, true},
+		{"not the webapp", activeAgent(), &AgentRequest{}, false},
+		{"views hidden", hidden, &AgentRequest{Webapp: true}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			llm := toolCallingLLM()
+			runWithViewLLM(t, tc.agent, map[string]any{"rows": []any{1}}, tc.req, llm)
+			require.NotEmpty(t, llm.capturedPrompts)
+			assert.Equal(t, tc.want, strings.Contains(llm.capturedPrompts[0], viewsSection))
+		})
 	}
 }
 

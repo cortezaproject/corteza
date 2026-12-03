@@ -189,19 +189,19 @@ func TestLookupShownNamesWhatTheChatDraws(t *testing.T) {
 	}
 	at := `{"coordinates":[45.7097,13.873]}`
 
-	assert.Equal(t, "a card of this record", lookupShown(mod, cmpTypes.RecordSet{rec("")}))
-	assert.Equal(t, "a card of this record, with its location on a small map", lookupShown(mod, cmpTypes.RecordSet{rec(at)}))
-	assert.Equal(t, "a table of these 2 records", lookupShown(mod, cmpTypes.RecordSet{rec(""), rec("")}))
-	assert.Equal(t, "a map of these 2 records, with a Table switch", lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(at)}))
-	assert.Equal(t, "a map of the one record of these 2 that has a location, with a Table switch to all of them",
+	assert.Equal(t, "a card of this record with all its field values and a link that opens it", lookupShown(mod, cmpTypes.RecordSet{rec("")}))
+	assert.Equal(t, "a card of this record with all its field values, its location on a small map and a link that opens it", lookupShown(mod, cmpTypes.RecordSet{rec(at)}))
+	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(mod, cmpTypes.RecordSet{rec(""), rec("")}))
+	assert.Equal(t, "a map of these 2 records, with a Table switch; each opens its record", lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(at)}))
+	assert.Equal(t, "a map of the one record of these 2 that has a location, with a Table switch to all of them; each opens its record",
 		lookupShown(mod, cmpTypes.RecordSet{rec(at), rec("")}))
-	assert.Equal(t, "a map of the 2 records of these 3 that have a location, with a Table switch to all of them",
+	assert.Equal(t, "a map of the 2 records of these 3 that have a location, with a Table switch to all of them; each opens its record",
 		lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(""), rec(at)}))
-	assert.Equal(t, "a table of these 2 records", lookupShown(mod, cmpTypes.RecordSet{rec("not json"), rec(`{"coordinates":[1]}`)}),
+	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(mod, cmpTypes.RecordSet{rec("not json"), rec(`{"coordinates":[1]}`)}),
 		"a value that holds no point is no location")
 
 	plain := &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{{Name: "location", Kind: "String"}}}
-	assert.Equal(t, "a table of these 2 records", lookupShown(plain, cmpTypes.RecordSet{rec(at), rec(at)}),
+	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(plain, cmpTypes.RecordSet{rec(at), rec(at)}),
 		"only a Geometry field holds a location")
 }
 

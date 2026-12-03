@@ -409,6 +409,15 @@ func drawsViewsOf(ctx context.Context) bool {
 	return on
 }
 
+// viewsSection tells a run whose results are drawn as views how to reply
+// under one; the [SHOWN …] note on each drawn result points back to it.
+const viewsSection = "\n\n## Results the person sees\n\n" +
+	"In this chat a tool result marked [SHOWN …] is drawn for the person as a table, chart, map, card or timeline directly above your reply, with every record, value, step and link in it. " +
+	"That view is the answer to a request to show, list, find, chart or walk through something, \"step by step\" included: your reply is at most two sentences that add what the view does not hold (why a step failed and how to fix it, a caveat, a choice to make), or nothing at all. " +
+	"Never write out what the view holds: no list or table of its records, no field values, no steps one by one, no figures it shows, and no offer to draw it. " +
+	"Asked a question the view answers (which one, how many, how much), answer that one question in a sentence. " +
+	"Under a view, this replaces the rule to finish with a message saying what was done."
+
 // shownNote heads a result the person is shown as a view, so the model does
 // not write out again what is on screen, named by what the tool says it is
 // drawn as. A view-only tool says so itself.
@@ -416,8 +425,12 @@ func shownNote(shown string) string {
 	if shown == "" {
 		shown = "a table, chart, map or card"
 	}
-	return "[SHOWN: the person already sees this result drawn as " + shown + " directly above your reply. Do not list, tabulate or restate any of its records, values or counts, and do not offer to draw it. Reply in a sentence or two with only what the view does not show, or with nothing at all.]"
+	return "[SHOWN: directly above your reply, the person already sees this result drawn as " + shown + ". Do not list, tabulate or restate any of its records, values, steps or counts, do not link to what it shows, and do not offer to draw it. Asked to show, list, look up or walk through it, the view is the answer. Name no tool or result field such as next; say a next step the way the console names it. Reply in a sentence or two with only what the view does not show, or with nothing at all.]"
 }
+
+// shownEnd closes a result the person is shown as a view: the model writes
+// its reply after reading the whole result, so the rule is said again there.
+const shownEnd = "[END OF SHOWN RESULT: all of the above is on the person's screen. Do not write it out again, link to it or name the tool.]"
 
 func agentHasPageTools(agent *types.Agent) bool {
 	for _, t := range agent.Access.Tools {
@@ -517,6 +530,9 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, tit
 		systemPrompt += buildDiscoveryContext(ctx, agent, r.nsModResolver)
 	}
 	systemPrompt += "\n\n## BEFORE YOU RESPOND\n\nIs the user asking for something to be done in the platform, or asking what exists in their data? If yes — call the relevant tool now. Is the user asking a general question or having a conversation? Answer directly from your own knowledge — no tool call needed."
+	if drawsViewsOf(ctx) && len(agent.Access.Tools) > 0 {
+		systemPrompt += viewsSection
+	}
 
 	if !unattended {
 		systemPrompt += turnContextRule()
@@ -1658,7 +1674,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		// the items that were kept.
 		if execErr == nil && view != nil {
 			if !ViewOnlyTools[call.Name] {
-				toolResult.Data = shownNote(view.Shown) + "\n" + toolResult.Data
+				toolResult.Data = shownNote(view.Shown) + "\n" + toolResult.Data + "\n" + shownEnd
 			}
 			toolResult.View, info.View, info.ViewResult = view, view, toolResult.Data
 		}

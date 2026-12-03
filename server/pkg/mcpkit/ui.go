@@ -128,6 +128,9 @@ type ToolView struct {
 	// Shown is what the person sees the result drawn as, in words for the
 	// model ("a map of 8 records"); empty when the handler did not say.
 	Shown string `json:"-"`
+
+	// viewOnly are the result's keys only the view needs (WithViewOnly).
+	viewOnly []string
 }
 
 // MetaViewData is the result _meta key carrying what a UI resource renders
@@ -171,6 +174,28 @@ func WithViewShown(res *mcp.CallToolResult, text string) *mcp.CallToolResult {
 	return res
 }
 
+// MetaViewOnly is the result _meta key naming the top-level keys of a JSON
+// object result that only its view needs. Only the chat reads it; an MCP
+// client never gets it.
+const MetaViewOnly = "human.dev/viewOnly"
+
+// WithViewOnly names keys of the result that the chat's view draws and the
+// model need not read: a result drawn in the chat reaches the model without
+// them. No keys or a nil result leaves the result as it was.
+func WithViewOnly(res *mcp.CallToolResult, keys ...string) *mcp.CallToolResult {
+	if res == nil || len(keys) == 0 {
+		return res
+	}
+	if res.Meta == nil {
+		res.Meta = &mcp.Meta{}
+	}
+	if res.Meta.AdditionalFields == nil {
+		res.Meta.AdditionalFields = map[string]any{}
+	}
+	res.Meta.AdditionalFields[MetaViewOnly] = keys
+	return res
+}
+
 // structuredForUI copies a UI-linked tool's JSON text result into
 // structuredContent, which the host hands to the page and keeps out of the
 // model's context. The text content is left exactly as the handler wrote it.
@@ -183,6 +208,7 @@ func (m *MCPServer) structuredForUI() server.ToolHandlerMiddleware {
 			res, err := next(ctx, req)
 			if res != nil && res.Meta != nil {
 				delete(res.Meta.AdditionalFields, MetaViewShown)
+				delete(res.Meta.AdditionalFields, MetaViewOnly)
 			}
 			if err != nil || res == nil || res.IsError || res.StructuredContent != nil {
 				return res, err

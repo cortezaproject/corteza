@@ -836,7 +836,7 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	return hmcp.WithViewShown(hmcp.WithViewData(res, projectStatusView{}), "a card of the project's stages, gaps and gates"), nil
+	return hmcp.WithViewShown(hmcp.WithViewData(res, projectStatusView{}), "a card of the project's six stages with their counts, gaps and gate states, and the next step in the console's words"), nil
 }
 
 // statusContext counts the Policies and Risk records, reading policies and

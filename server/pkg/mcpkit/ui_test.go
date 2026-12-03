@@ -33,7 +33,7 @@ func uiTestServer(t *testing.T) *MCPServer {
 
 	reg.RegisterTool(mcp.NewTool("private_view", InGroup(GroupUsage), WithRisk(RiskRead), WithUI("ui://test/private")),
 		"Private view", func(context.Context, mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			return WithViewShown(WithViewData(mcp.NewToolResultText(`{"rows":[]}`), map[string]any{"title": "T"}), "a card"), nil
+			return WithViewOnly(WithViewShown(WithViewData(mcp.NewToolResultText(`{"rows":[],"links":{"1":"https://x.tld/1"}}`), map[string]any{"title": "T"}), "a card"), "links"), nil
 		})
 
 	reg.RegisterUIResource(UIResource{
@@ -153,6 +153,10 @@ func TestPrivateUIHiddenFromMCPClients(t *testing.T) {
 
 	res := rpc(t, m, "tools/call", map[string]any{"name": "private_view", "arguments": map[string]any{}})
 	assert.NotContains(t, res, "structuredContent", "a private page gets no structured copy")
+	assert.Equal(t, `{"rows":[],"links":{"1":"https://x.tld/1"}}`, res["content"].([]any)[0].(map[string]any)["text"],
+		"an MCP client gets the whole result")
+	assert.Equal(t, map[string]any{MetaViewData: map[string]any{"title": "T"}}, res["_meta"],
+		"and neither what the chat draws it as nor what only the view needs")
 
 	assert.Equal(t, "ui://test/private", UIOf(m.reg.tools["private_view"].Tool),
 		"the registry's own tool keeps its link")
@@ -164,8 +168,12 @@ func TestExecuteToolWithView(t *testing.T) {
 
 	res, view, err := m.reg.ExecuteToolWithView(ctx, "private_view", nil)
 	require.NoError(t, err)
-	assert.Equal(t, map[string]any{"rows": []any{}}, res)
-	assert.Equal(t, &ToolView{Resource: "ui://test/private", Data: map[string]any{"title": "T"}, Shown: "a card"}, view)
+	assert.Equal(t, map[string]any{"rows": []any{}}, res, "a drawn result reaches the model without what only its view needs")
+	assert.Equal(t, &ToolView{Resource: "ui://test/private", Data: map[string]any{"title": "T"}, Shown: "a card", viewOnly: []string{"links"}}, view)
+
+	res, err = m.reg.ExecuteTool(ctx, "private_view", nil)
+	require.NoError(t, err)
+	assert.Contains(t, res, "links", "a result that is not drawn keeps it")
 
 	_, view, err = m.reg.ExecuteToolWithView(ctx, "private_bare", nil)
 	require.NoError(t, err)
