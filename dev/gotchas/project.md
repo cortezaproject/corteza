@@ -117,7 +117,7 @@ Every project the REST controller returns goes through `ProjectAsRead` (`system/
 
 ## A person the reader cannot see is named through config/people.js
 
-The console store names a member it cannot read by their ID (`asUser` gives `name: id`), and every member list built from `membersFor` or `orgMembers` carries that. A screen names people through `personName` (a line leaves them out, with a `…Nameless` message), `listedName` ("Someone you cannot see") or `withNames`, which all treat a name equal to the ID as no name; `people.test.js` fails a `?.name || id` fallback anywhere in `sections/project`.
+The console store gives a member it cannot read `name: ''` and `hidden: true` (`asUser`), so every member list built from `membersFor` or `orgMembers` carries no name for them. A screen names people through `personName` (a line leaves them out, with a `…Nameless` message), `listedName` ("Someone you cannot see") or `withNames` (which also sets `hidden`); all treat an empty name or one equal to the ID as no name. An avatar of such a person takes `hidden` (`CUserAvatar`, `HolderPill`, `userAvatarPerson`) and draws a '?': without it `CUserAvatar` falls back to the user ID for its label and initials once the read is refused, which is how IDs reach the screen through a name-less person. `CInputUser` keeps a picked user it cannot read as a `hidden` option named `general.hiddenPerson`. `people.test.js` fails a `?.name || id` fallback or a `name: id` stand-in anywhere in `sections/project`.
 
 ## A member's controls follow the matrix, save where the server also takes update
 
