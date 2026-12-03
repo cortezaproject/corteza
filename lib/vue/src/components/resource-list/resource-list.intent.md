@@ -87,6 +87,10 @@ composing a DataTable by hand.
   a title the header card holds the toolbar alone; with no toolbar either there
   is none. A list rendered another way, such as a card grid, opens with the same
   `CPageHeader` and puts its cards on the page below it.
+- A list table's header cells look one way (`listHeader.ts`): muted,
+  uppercase, semibold on the emphasis tint. `LIST_HEADER_CELL` is the
+  resource list's; `LIST_HEADER_CELL_SMALL`, the same in smaller letters, is
+  the chat views'.
 - Row navigation is NOT part of the pairing: every list screen binds its own
   `@row-click`, because the target route is per-resource. (The composable also
   returns a `handleRowClick`, but it is hardcoded to `namespace.edit` and no

@@ -35,7 +35,9 @@ array in memory; reach for resource-list when the API pages.
   `route`); a `fields` entry keyed `actions` is then dropped.
 - `reorderableRows` adds a drag-handle column and emits `row-reorder` — the
   parent owns persisting the new order. Also emits `sort`, `row-click`.
-- Layout knobs: `fillHeight` (+`scrollHeight`), `resizable`, `rowClass`, `pt`.
+- Layout knobs: `fillHeight` (+`scrollHeight`), `resizable`, `rowClass`, `pt`,
+  and `embedded` for a table inside another card, which is its frame: it then
+  draws no border of its own (the chat views).
 - Exposes `hideActionsMenu()` and the raw `dataTableRef`.
 
 ## When changing this

@@ -8,6 +8,9 @@ depends-on:
 touched-by: []
 tests:
   - lib/vue/src/components/agent/CChatComposer.test.ts
+  - lib/vue/src/components/agent/CAgentChat.approval.test.ts
+  - lib/vue/src/components/agent/chatRun.test.ts
+  - client/web/unify/e2e/sections/assistant/assistant-views.spec.ts
   - client/web/unify/e2e/sections/messaging/writing-assistants.spec.ts
 ---
 
@@ -73,7 +76,15 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   in place of the ":word" with a space; the @ list wins when both would
   open. The emoji data is loaded only by a composer offering either.
   Every link in the chat opens in a
-  new tab, beside the chat. Its markdown is styled at chat size (`chat-md`) over the shared
+  new tab, beside the chat. A link into @Human in a reply is drawn as a chip
+  (`decorateLinks`) once the server has named it for this reader
+  (`useLinkPreviews`): its kind's tile, its name, where it lives and, for a
+  record, its status; something the reader may not read shows only its kind.
+  A reply's tool results that have a view (`chat-views/`, see
+  `lib/vue/vue.intent.md`) are drawn above its text, and the run going on
+  draws them as their calls end; `hideViews` draws none of them. The
+  server sends views only for a run from the webapp's chat (not a Messaging
+  room), and none for an agent with Show views off. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.
   A `run` prop shows the run going on as it happens: an activity block folded
   to "Working · m:ss · <the step it is on>" that a click opens to its trail,
@@ -111,7 +122,13 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   the stream's events; text written before a tool call moves to the
   reasoning as a `said` thought of its own, never joined to another) and `toChatMessages`: a stored conversation as chat messages,
   each reply carrying the tool calls since its question (a call whose result
-  carries an error has failed) and the time since it. Text stored alongside
+  carries an error has failed) and the time since it. A call whose result
+  the server sent with a view (`view`: its UI resource and view data) that
+  the chat draws keeps it (`views`, in call order), live or stored; a call's
+  end lands on the first call of its tool still running, as calls end in the
+  order they were made. Views
+  that no text followed (a turn answered by its views alone, or cut short)
+  are a reply of their own, with no text. Text stored alongside
   tool calls is reasoning, as it is while the run goes; the reply is the text
   with none. Both keep a `trail`, the thoughts and calls in the order they
   happened, the same either way; `trailOf` is a reply's trail. Context and tool messages are not shown; a stored `notice`
@@ -180,8 +197,8 @@ prompt, response}` with exec's whole response (decisions, tool calls,
   active agent's runs going on elsewhere (another tab or device, or before a
   reload) in their own tabs and follows them from their start. A chat with
   `allowedAgentIDs` (a page block) does not. The active agent's
-  `meta.hideReasoning` hides its thinking and `meta.hideToolUsage` its tool
-  calls.
+  `meta.hideReasoning` hides its thinking, `meta.hideToolUsage` its tool
+  calls and `meta.hideViews` its views.
   The `run` translations (reasoning, stop, stopped, working, workedFor, steps,
   loadingTools, stepFailed, stepWaiting, today, yesterday) label this. Before
   anything is sent, an agent the server reports a `setup` for (no AI provider
@@ -190,6 +207,16 @@ prompt, response}` with exec's whole response (decisions, tool calls,
   everyone else. It replaces the
   empty-chat text, and the composer is off with `setup.waiting` as its
   placeholder until the agent list is read again.
+- A run that stops to ask before a tool call (`useAgentTurn`'s `pending`)
+  shows the approval card above the composer, not among the messages: the
+  tool it wants to use, a red line when the call deletes data, and Don't
+  allow, Allow once, and Allow the tool for this chat; when approving every
+  change would cover the call (`allChanges`), also Allow all changes for this
+  chat, noting that deletes still ask every time. When the tool previewed
+  the call (`preview`: a record update), the card names the record and its
+  module instead of the tool and draws the change table
+  (`CRecordChangeView`) under them, whatever the agent's Show views switch
+  says: it is part of the question. The `approval` translations word it.
 - A question queued in `useAgentChatStore` (`queuePrompt`) is sent by the
   sidebar chat, once it is mounted and has an agent, as a new conversation
   when the open one already has messages; the queue is then empty. A chat

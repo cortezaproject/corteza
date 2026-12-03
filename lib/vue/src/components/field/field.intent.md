@@ -65,6 +65,11 @@ pages, page blocks, filters and the TAQ builder.
   plain object, or a `compose.Record` built from `{ ownedBy, values }`.
   `CFieldRecordViewer` still needs `field.options.moduleID` and a `namespace`
   prop, or it falls back to the bare ID.
+- CFieldDateTimeViewer reads a date without moment, which it loads only for a
+  value that needs it (a stored format, relative output) and draws once it
+  has; a date-only value (`2026-08-14`) is that day wherever it is read.
+  CFieldNumberViewer gives a value its `precision`'s digits in the reader's
+  digit grouping, and the reader's own figures without one.
 - CFieldStringViewer renders markup only for a rich-text field
   (`options.useRichTextEditor`), and only after `sanitizeHtml` from lib/js; the
   server's sanitiser is the first layer, not the only one. Any other String

@@ -70,6 +70,24 @@ and both transports; they share nothing about what a tool does.
   cap. Paragraphs a registrant adds with `Registry.AddInstructions` follow it
   in order; mcpkit carries that text without knowing what it says, which is how
   the domain side announces a skill that must be read before any tool runs.
+- `ui.go` — MCP Apps: `WithUI` links a tool to a `ui://` page
+  (`RegisterUIResource`, its CSP on the read contents), and such a tool's
+  JSON object result is copied into `structuredContent` for the page, the
+  text left as written. `WithViewData` puts what the page needs beside the
+  result (`human.dev/view`), which hosts keep out of the model's context. A
+  page that is not `Public` is hidden from MCP clients, page and link both,
+  and still linked for callers inside @Human; `Chat` says @Human's own chat
+  draws it. `ExecuteToolWithView` is the in-process call that also returns
+  the `ToolView` (resource and view data), and none for a page the chat does
+  not draw, a failed call or a result without view data. `WithViewShown`
+  says in words what the chat draws a result as (`human.dev/shown`), read
+  only by the chat and never sent to an MCP client.
+- `preview.go` — a tool registered `WithPreview` answers a preview call:
+  given a context `IsPreview` reports true for (`PreviewMode`), its handler
+  writes nothing and returns what the call would change as view data.
+  `Registry.Preview` makes that call, nil for a tool without the option or
+  a call it has no preview of; a tool without it is never called in preview
+  mode.
 - `toolkit/` — the argument, result and error plumbing every handler repeats.
   `JSONResult` is the only sanctioned path from a Go value to a tool result, so
   the size ceiling lives in one place.
