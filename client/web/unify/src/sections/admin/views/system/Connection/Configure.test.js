@@ -149,4 +149,25 @@ describe('Connection Configure', () => {
     await flushPromises()
     expect(w.find('[data-test-id="connector-steps"]').exists()).toBe(false)
   })
+
+  it("heads the page with the connector's name and description, its buttons on a row below", async () => {
+    api.connectionRead = vi.fn().mockResolvedValue({
+      ...gmail([OAUTH], { canDeleteConnection: true, updateAvailable: true }),
+      meta: { short: 'Gmail', description: 'Send and read email.' },
+    })
+    const w = mountConfigure(api)
+    await flushPromises()
+
+    const header = w.find('[data-test-id="configure-header"]')
+    expect(header.find('[data-page-part="title"]').text()).toBe('Gmail')
+    expect(header.find('[data-page-part="description"]').text()).toContain('Send and read email.')
+    expect(
+      header
+        .find('[data-page-part="actions"] [data-test-id="configure-update-available"]')
+        .exists(),
+    ).toBe(true)
+    const toolbar = header.find('[data-page-part="toolbar"]')
+    expect(toolbar.find('[data-test-id="configure-resync"]').exists()).toBe(true)
+    expect(toolbar.findComponent({ name: 'CInputDelete' }).exists()).toBe(true)
+  })
 })
