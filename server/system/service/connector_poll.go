@@ -338,33 +338,43 @@ func parsePollTime(s string) (time.Time, bool) {
 // (no provider-side cursor field) — e.g. spreadsheet rows. New items are those
 // past the stored count.
 func (svc *configuredConnection) pollWebhookCount(ctx context.Context, cc *types.ConfiguredConnection, runner connectionRunner, wh types.ConnectionWebhook, scopeVars map[string]string, cursorKey, cursor string) error {
-	poll := wh.Poll
-	resp, _, err := runPollAction(ctx, runner, *poll.List, pollVars(scopeVars, ""))
+	fire, next, err := pollCountPass(ctx, runner, wh.Poll, scopeVars, cursor)
 	if err != nil {
 		return err
 	}
-	count := len(collectByPath(resp, poll.Items))
-
-	// Baseline (first poll) or a shrunk list (rows removed): record and move on.
-	if cursor == "" {
-		return svc.savePollCursor(ctx, cc.ID, cursorKey, strconv.Itoa(count))
-	}
-	prev, _ := strconv.Atoi(cursor)
-	if count <= prev {
-		if count < prev {
-			return svc.savePollCursor(ctx, cc.ID, cursorKey, strconv.Itoa(count))
-		}
-		return nil
-	}
-
-	items := collectByPath(resp, poll.Items)
-	for _, item := range items[prev:] {
-		if !pollItemPasses(item, poll.Filter) {
-			continue
-		}
+	for _, item := range fire {
 		svc.dispatchPollItem(ctx, cc, wh, item, scopeVars)
 	}
-	return svc.savePollCursor(ctx, cc.ID, cursorKey, strconv.Itoa(count))
+	if next == cursor {
+		return nil
+	}
+	return svc.savePollCursor(ctx, cc.ID, cursorKey, next)
+}
+
+// pollCountPass lists the items once and returns those past the previous
+// count, as listed items, with the count to keep. With no previous count it
+// fires nothing: the first pass is the baseline. A list that shrank fires
+// nothing either, and an empty item (a blank row) never fires.
+func pollCountPass(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, scopeVars map[string]string, cursor string) ([]any, string, error) {
+	resp, _, err := runPollAction(ctx, runner, *poll.List, pollVars(scopeVars, ""))
+	if err != nil {
+		return nil, "", err
+	}
+	items := collectByPath(resp, poll.Items)
+	next := strconv.Itoa(len(items))
+	prev, err := strconv.Atoi(cursor)
+	if cursor == "" || err != nil || len(items) <= prev {
+		return nil, next, nil
+	}
+
+	var fire []any
+	for i := prev; i < len(items); i++ {
+		if emptyItem(items[i]) || !pollItemPasses(items[i], poll.Filter) {
+			continue
+		}
+		fire = append(fire, listedItem{body: items[i], position: i + 1, first: items[0]})
+	}
+	return fire, next, nil
 }
 
 // pollWebhookSnapshot diffs the listed items against the previous poll's
@@ -423,7 +433,41 @@ func pollSnapshotPass(ctx context.Context, runner connectionRunner, poll *types.
 			fire = append(fire, item)
 		}
 	}
+	if len(poll.Key) == 0 {
+		fire = listedByPosition(fire, keysFor(poll.Emit, added, removed, changed), items, old)
+	}
 	return fire, next, nil
+}
+
+// keysFor is the diff keys of the emit kind, in the order its items fire.
+func keysFor(emit string, added, removed, changed []string) []string {
+	switch emit {
+	case "added":
+		return added
+	case "changed":
+		return changed
+	case "removed":
+		return removed
+	}
+	return nil
+}
+
+// listedByPosition turns the items a positional snapshot fires into listed
+// items: the key is the 0-based position, and the first item is the current
+// list's, or the previous snapshot's when the list is now empty.
+func listedByPosition(fire []any, keys []string, items []any, old map[string]string) []any {
+	var first any
+	if len(items) > 0 {
+		first = items[0]
+	} else if raw, ok := old["0"]; ok {
+		_ = json.Unmarshal([]byte(raw), &first)
+	}
+	out := make([]any, len(fire))
+	for i, item := range fire {
+		pos, _ := strconv.Atoi(keys[i])
+		out[i] = listedItem{body: item, position: pos + 1, first: first}
+	}
+	return out
 }
 
 // pollWebhookNotFound fires once when a resource that previously existed starts
@@ -478,17 +522,30 @@ func buildSnapshot(items []any, keyPath []string) (map[string]string, map[string
 // diffSnapshots classifies keys between the previous and current snapshot:
 // present only now (added), only before (removed), or present in both with a
 // differing body (changed), or with a differing value at compare when given.
-// Each list is sorted.
+// An empty item counts as no item: one that became empty is removed (a cleared
+// row the provider still lists), and an empty one never fires as added or
+// removed. Each list is sorted.
 func diffSnapshots(old, cur map[string]string, compare []string) (added, removed, changed []string) {
 	for k, v := range cur {
-		if prev, ok := old[k]; !ok {
-			added = append(added, k)
-		} else if prev != v && snapshotValue(prev, compare) != snapshotValue(v, compare) {
+		prev, ok := old[k]
+		switch {
+		case !ok || emptyEntry(prev):
+			if emptyEntry(v) {
+				continue
+			}
+			if ok {
+				changed = append(changed, k)
+			} else {
+				added = append(added, k)
+			}
+		case emptyEntry(v):
+			removed = append(removed, k)
+		case prev != v && snapshotValue(prev, compare) != snapshotValue(v, compare):
 			changed = append(changed, k)
 		}
 	}
-	for k := range old {
-		if _, ok := cur[k]; !ok {
+	for k, prev := range old {
+		if _, ok := cur[k]; !ok && !emptyEntry(prev) {
 			removed = append(removed, k)
 		}
 	}
@@ -496,6 +553,30 @@ func diffSnapshots(old, cur map[string]string, compare []string) (added, removed
 	sort.Strings(removed)
 	sort.Strings(changed)
 	return
+}
+
+// emptyEntry is true for a snapshot entry holding an empty item.
+func emptyEntry(entry string) bool {
+	switch entry {
+	case "[]", "{}", "null", `""`:
+		return true
+	}
+	return false
+}
+
+// emptyItem is true for an empty list, map or string, or nothing.
+func emptyItem(item any) bool {
+	switch v := item.(type) {
+	case nil:
+		return true
+	case []any:
+		return len(v) == 0
+	case map[string]any:
+		return len(v) == 0
+	case string:
+		return v == ""
+	}
+	return false
 }
 
 // snapshotValue is what a snapshot entry is compared by: the value at compare,
@@ -833,14 +914,84 @@ func runPollRequest(ctx context.Context, runner connectionRunner, action types.C
 func pollItemVars(item any, ccID uint64, payload []types.ConnectionWebhookField) map[string]any {
 	vars := map[string]any{"configuredConnectionID": ccID}
 	for _, f := range payload {
-		if len(f.Selector) == 0 {
-			continue
-		}
-		if v := extractByPath(item, f.Selector); v != nil {
+		if v := payloadValue(item, f.Selector); v != nil {
 			vars[f.Name] = v
 		}
 	}
 	return vars
+}
+
+// listedItem is an item of a positional list (a sheet's rows) as it fires:
+// its body, its 1-based position in the list and the list's first item (a
+// sheet's heading row).
+type listedItem struct {
+	body     any
+	position int
+	first    any
+}
+
+// payloadValue reads a payload field off a polled item. Besides a path into
+// the item, a selector is one of: $item, the whole item; $position, a listed
+// item's 1-based position; $byHeading, a listed item's values keyed by the
+// first item's values at the same index, a blank or repeated heading by its
+// column letter.
+func payloadValue(item any, selector []string) any {
+	listed, isListed := item.(listedItem)
+	body := item
+	if isListed {
+		body = listed.body
+	}
+	if len(selector) == 1 {
+		switch selector[0] {
+		case "$item":
+			return body
+		case "$position":
+			if isListed && listed.position > 0 {
+				return int64(listed.position)
+			}
+			return nil
+		case "$byHeading":
+			if isListed {
+				return byHeading(listed.body, listed.first)
+			}
+			return nil
+		}
+	}
+	if len(selector) == 0 {
+		return nil
+	}
+	return extractByPath(body, selector)
+}
+
+// byHeading keys a row's cells by the heading row's cell at the same index; a
+// cell whose heading is blank or already taken is keyed by its column letter.
+func byHeading(row, headings any) map[string]any {
+	cells, ok := row.([]any)
+	if !ok {
+		return nil
+	}
+	names, _ := headings.([]any)
+	out := make(map[string]any, len(cells))
+	for i, cell := range cells {
+		name := ""
+		if i < len(names) && names[i] != nil {
+			name = strings.TrimSpace(fmt.Sprint(names[i]))
+		}
+		if _, taken := out[name]; name == "" || taken {
+			name = columnLetter(i)
+		}
+		out[name] = cell
+	}
+	return out
+}
+
+// columnLetter is a 0-based column index as a sheet names it: A … Z, AA ….
+func columnLetter(i int) string {
+	s := ""
+	for i++; i > 0; i = (i - 1) / 26 {
+		s = string(rune('A'+(i-1)%26)) + s
+	}
+	return s
 }
 
 // pollItemPasses is true when the item passes the filter's own field test,

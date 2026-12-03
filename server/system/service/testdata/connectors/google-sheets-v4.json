@@ -1750,7 +1750,7 @@
           "path": "/webhooks/google-sheets/values/updated",
           "meta": {
             "short": "Values Updated",
-            "description": "Triggers when cell values in the spreadsheet are changed.",
+            "description": "Triggers when a row's cells change, once for each changed row.",
             "icon": {
               "type": "name",
               "value": "pencil"
@@ -1777,31 +1777,33 @@
             },
             {
               "meta": {
-                "description": "The A1 range that was updated.",
+                "description": "The row's cells after the change, column A first.",
                 "filterable": false,
-                "short": "Range"
+                "short": "Cells"
               },
-              "name": "range",
-              "selector": ["range"],
-              "type": "String"
+              "name": "values",
+              "selector": ["$item"],
+              "type": "Array"
             },
             {
               "meta": {
-                "description": "The number of rows updated in the range.",
-                "filterable": false
+                "description": "The row's number in the sheet.",
+                "filterable": false,
+                "short": "Row number"
               },
-              "name": "updatedRows",
-              "selector": ["updatedRows"],
+              "name": "rowNumber",
+              "selector": ["$position"],
               "type": "Integer"
             },
             {
               "meta": {
-                "description": "The number of columns updated in the range.",
-                "filterable": false
+                "description": "The row's cells after the change, keyed by the row-1 headings (a blank or repeated heading by its column letter).",
+                "filterable": false,
+                "short": "Cells by heading"
               },
-              "name": "updatedColumns",
-              "selector": ["updatedColumns"],
-              "type": "Integer"
+              "name": "row",
+              "selector": ["$byHeading"],
+              "type": "Vars"
             }
           ],
           "poll": {
@@ -1848,22 +1850,33 @@
             },
             {
               "meta": {
-                "description": "The A1 range where values were appended.",
+                "description": "The new row's cells, column A first.",
                 "filterable": false,
-                "short": "Range"
+                "short": "Cells"
               },
-              "name": "range",
-              "selector": ["range"],
-              "type": "String"
+              "name": "values",
+              "selector": ["$item"],
+              "type": "Array"
             },
             {
               "meta": {
-                "description": "The number of rows appended.",
-                "filterable": false
+                "description": "The new row's number in the sheet.",
+                "filterable": false,
+                "short": "Row number"
               },
-              "name": "updatedRows",
-              "selector": ["updatedRows"],
+              "name": "rowNumber",
+              "selector": ["$position"],
               "type": "Integer"
+            },
+            {
+              "meta": {
+                "description": "The new row's cells, keyed by the row-1 headings (a blank or repeated heading by its column letter).",
+                "filterable": false,
+                "short": "Cells by heading"
+              },
+              "name": "row",
+              "selector": ["$byHeading"],
+              "type": "Vars"
             }
           ],
           "poll": {
@@ -1882,7 +1895,7 @@
           "path": "/webhooks/google-sheets/values/cleared",
           "meta": {
             "short": "Values Cleared",
-            "description": "Triggers when cell values in the spreadsheet are cleared.",
+            "description": "Triggers when a row is cleared, once for each cleared row.",
             "icon": {
               "type": "name",
               "value": "eraser"
@@ -1909,13 +1922,33 @@
             },
             {
               "meta": {
-                "description": "The A1 range that was cleared.",
+                "description": "The cells the row held before it was cleared, column A first.",
                 "filterable": false,
-                "short": "Range"
+                "short": "Cells"
               },
-              "name": "range",
-              "selector": ["range"],
-              "type": "String"
+              "name": "values",
+              "selector": ["$item"],
+              "type": "Array"
+            },
+            {
+              "meta": {
+                "description": "The cleared row's number in the sheet.",
+                "filterable": false,
+                "short": "Row number"
+              },
+              "name": "rowNumber",
+              "selector": ["$position"],
+              "type": "Integer"
+            },
+            {
+              "meta": {
+                "description": "The cells the row held before it was cleared, keyed by the row-1 headings (a blank or repeated heading by its column letter).",
+                "filterable": false,
+                "short": "Cells by heading"
+              },
+              "name": "row",
+              "selector": ["$byHeading"],
+              "type": "Vars"
             }
           ],
           "poll": {
@@ -1934,7 +1967,6 @@
     }
   ],
   "setup": {
-    "credentials": "Google Sheets signs in one of two ways.\n\n#### Sign in with Google (any Google account)\n\nThe connection acts as the Google account that signs in. This is the way for a personal account, and for a Workspace user working in their own data.\n\n1. **Enable the API.** In the Google Cloud project of your instance's Google sign-in, open **APIs & Services → Library** and enable the **Google Sheets API** and the **Google Drive API**. With the API off, the connection's check fails with Google's message \"… has not been used in project … or it is disabled\". Google can take a few minutes to apply the change.\n2. **Register the Google sign-in once.** An administrator creates a Google OAuth client and enters its Client ID and secret on **Admin › Connections › Sign-in providers**, which lists the steps and shows the exact redirect URI to add to the client. The consent screen needs the scopes `https://www.googleapis.com/auth/spreadsheets` and `https://www.googleapis.com/auth/drive.readonly`.\n3. **Test users.** While the consent screen is External and in **Testing**, only the Google accounts listed under **Audience → Test users** can sign in, and a sign-in expires after 7 days: reconnect the connection then, or publish the app.\n4. **Sign in.** On the connection, click **Sign in with Google**, choose the account and allow access. Then run the connection's check.\n\nThe Drive API lists the spreadsheets the connection can pick from; the Sheets API reads and writes them.\n\n#### Service account\n\nThe connection acts as the service account itself: it reaches the spreadsheets shared with the service account's email (the key file's `client_email`). It cannot act as a user.\n\n1. **Enable the API.** In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services → Library** in the service account's project and enable the **Google Sheets API** and the **Google Drive API**.\n2. **Create the service account.** Go to **IAM & Admin → Service Accounts → Create service account**, give it a name and click **Done**; it needs no project role.\n3. **Create a key.** Open the service account, go to **Keys → Add key → Create new key**, choose **JSON** and click **Create**. The file downloads once and cannot be downloaded again; keep it secret.\n4. **Share the spreadsheets.** Share each spreadsheet, or a Drive folder holding them, with the service account's email: Editor to write rows, Viewer to read them.\n5. **Fill in the connection.** Choose the service account sign-in and paste the key file's content into **serviceAccountJSON**.",
-    "webhooks": "**1. Enable Google Drive API**\n\n* In the [**Google Cloud Console**](https://console.cloud.google.com/), navigate to **APIs & Services > Library**.\n* Search for **\"Google Drive API\"** and click **Enable**.\n\n**2. Verify Webhook Destination Domain**\n\n* Go to **APIs & Services > Domain Verification**.\n* Click **\"Add domain\"** and enter the top-level domain of your webhook URL.\n* Complete the site ownership verification through **Google Search Console**.\n\n**3. Configure Service Account Permissions**\n\n* Open the **Google Sheet** you wish to monitor.\n* Click **\"Share\"** and add the service account email.\n* Assign at least **\"Viewer\"** permissions.\n\n**4. Register the Webhook (Watch)**\n\n* Send an authenticated `POST` request to the Google Drive API `watch` endpoint for the spreadsheet file.\n* Specify the verified webhook URL and a unique channel ID in the request body.\n\n**5. Renew Webhook Subscriptions**\n\n* Monitor the expiration timestamp returned by the registration response (usually 7 days).\n* Re-register the webhook channel before the expiration time to ensure continuous monitoring."
+    "credentials": "Google Sheets signs in one of two ways.\n\n#### Sign in with Google (any Google account)\n\nThe connection acts as the Google account that signs in. This is the way for a personal account, and for a Workspace user working in their own data.\n\n1. **Enable the API.** In the Google Cloud project of your instance's Google sign-in, open **APIs & Services → Library** and enable the **Google Sheets API** and the **Google Drive API**. With the API off, the connection's check fails with Google's message \"… has not been used in project … or it is disabled\". Google can take a few minutes to apply the change.\n2. **Register the Google sign-in once.** An administrator creates a Google OAuth client and enters its Client ID and secret on **Admin › Connections › Sign-in providers**, which lists the steps and shows the exact redirect URI to add to the client. The consent screen needs the scopes `https://www.googleapis.com/auth/spreadsheets` and `https://www.googleapis.com/auth/drive.readonly`.\n3. **Test users.** While the consent screen is External and in **Testing**, only the Google accounts listed under **Audience → Test users** can sign in, and a sign-in expires after 7 days: reconnect the connection then, or publish the app.\n4. **Sign in.** On the connection, click **Sign in with Google**, choose the account and allow access. Then run the connection's check.\n\nThe Drive API lists the spreadsheets the connection can pick from; the Sheets API reads and writes them.\n\n#### Service account\n\nThe connection acts as the service account itself: it reaches the spreadsheets shared with the service account's email (the key file's `client_email`). It cannot act as a user.\n\n1. **Enable the API.** In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services → Library** in the service account's project and enable the **Google Sheets API** and the **Google Drive API**.\n2. **Create the service account.** Go to **IAM & Admin → Service Accounts → Create service account**, give it a name and click **Done**; it needs no project role.\n3. **Create a key.** Open the service account, go to **Keys → Add key → Create new key**, choose **JSON** and click **Create**. The file downloads once and cannot be downloaded again; keep it secret.\n4. **Share the spreadsheets.** Share each spreadsheet, or a Drive folder holding them, with the service account's email: Editor to write rows, Viewer to read them.\n5. **Fill in the connection.** Choose the service account sign-in and paste the key file's content into **serviceAccountJSON**."
   }
 }
