@@ -3,6 +3,7 @@
   <CRecordReportView v-else-if="report" :report="report" />
   <CViewShowView v-else-if="spec" :spec="spec" />
   <CProjectStatusView v-else-if="status" :status="status" @open="open" />
+  <CRunTraceView v-else-if="run" :run="run" @open="open" />
 </template>
 
 <script setup lang="ts">
@@ -10,10 +11,18 @@ import { computed } from 'vue'
 import CRecordLookupView from './CRecordLookupView.vue'
 import CRecordReportView from './CRecordReportView.vue'
 import CProjectStatusView from './CProjectStatusView.vue'
+import CRunTraceView from './CRunTraceView.vue'
 import CViewShowView from './CViewShowView.vue'
-import { VIEW_PROJECT_STATUS, VIEW_RECORD_LOOKUP, VIEW_RECORD_REPORT, VIEW_SHOW } from './chatViews'
+import {
+  VIEW_PROJECT_STATUS,
+  VIEW_RECORD_LOOKUP,
+  VIEW_RECORD_REPORT,
+  VIEW_RUN,
+  VIEW_SHOW,
+} from './chatViews'
 import { parseStatus } from './projectStatus'
 import { parseResult } from './recordLookup'
+import { parseRun } from './runTrace'
 import { parseReport } from './recordReport'
 import { type ChatToolView, resultOf } from './toolResult'
 import { specOf } from './viewShow'
@@ -44,6 +53,8 @@ const spec = computed(() => (props.view.resource === VIEW_SHOW ? specOf(result.v
 const status = computed(() =>
   props.view.resource === VIEW_PROJECT_STATUS ? parseStatus(result.value) : undefined,
 )
+
+const run = computed(() => (props.view.resource === VIEW_RUN ? parseRun(result.value) : undefined))
 
 function open(url: string) {
   window.open(url, '_blank', 'noopener,noreferrer')

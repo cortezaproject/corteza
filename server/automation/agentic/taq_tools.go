@@ -52,6 +52,8 @@ Order carries meaning, not presentation. A non-gateway step's second outbound pa
 A gatewayExclusive or gatewayInclusive step needs at least two outbound paths: each carries a "condition", except exactly one which carries none and is the else branch, always tested last. A condition is an AST object, not an expression string: {"ref":"eq","args":[{"symbol":"foo"},{"value":{"@type":"String","@value":"bar"}}]}. Operators: and, or, not, isNull, isNotNull, eq, ne, lt, gt, lte, gte. Nothing checks a condition when it is written — a wrong operator, symbol or scope surfaces only when the TAQ runs.`
 
 func (h *taqHandler) register() {
+	registerRunView(h.reg)
+
 	h.reg.RegisterTool(
 		mcp.NewTool("automation_taq_lookup",
 			mcp.WithDescription(
@@ -291,6 +293,7 @@ func (h *taqHandler) register() {
 			mcp.WithString("executionID", mcp.Required(), mcp.Description("Execution ID as a string (to prevent precision loss), from automation_taq_executions or automation_taq_exec.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			hmcp.WithRisk(hmcp.RiskRead),
+			hmcp.WithUI(uiRunTrace),
 		),
 		"Get TAQ execution trace",
 		h.executionTrace,

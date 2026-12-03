@@ -53,6 +53,8 @@ const (
 )
 
 func (h *workflowHandler) register() {
+	registerRunView(h.reg)
+
 	h.reg.RegisterTool(
 		mcp.NewTool("automation_workflow_lookup",
 			mcp.WithDescription(
@@ -276,6 +278,7 @@ func (h *workflowHandler) register() {
 			mcp.WithString("executionID", mcp.Required(), mcp.Description("Execution ID as a string (to prevent precision loss), from automation_workflow_executions.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			hmcp.WithRisk(hmcp.RiskRead),
+			hmcp.WithUI(uiRunTrace),
 		),
 		"Get workflow execution trace",
 		h.executionTrace,

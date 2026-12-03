@@ -7,12 +7,14 @@ export const VIEW_RECORD_LOOKUP = 'ui://human/compose/record-lookup'
 export const VIEW_RECORD_REPORT = 'ui://human/compose/record-report'
 export const VIEW_SHOW = 'ui://human/system/view'
 export const VIEW_PROJECT_STATUS = 'ui://human/system/project-status'
+export const VIEW_RUN = 'ui://human/automation/run'
 
 export const CHAT_VIEWS = new Set([
   VIEW_RECORD_LOOKUP,
   VIEW_RECORD_REPORT,
   VIEW_SHOW,
   VIEW_PROJECT_STATUS,
+  VIEW_RUN,
 ])
 
 // How many of a reply's views are drawn before the rest fold away.

@@ -220,6 +220,71 @@ const projectCheck = (agentID: string) => ({
   ],
 })
 
+// A turn that read a TAQ run's trace: the frames the model read, and the run
+// beside them as the server sends it.
+const RUN = 'ui://human/automation/run'
+const runError =
+  'function "ngEmailSend", arguments: could not evaluate "": expression "approver.email" failed'
+const traceCheck = (agentID: string) => ({
+  aiConversationID: CONV,
+  agentID,
+  title: 'Quote approval',
+  createdAt: '2026-12-03T10:00:00Z',
+  updatedAt: '2026-12-03T10:00:05Z',
+  messages: [
+    { role: 'user', content: 'Why did Quote approval fail?', createdAt: '2026-12-03T10:00:00Z' },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: [{ callID: 't', name: 'automation_taq_execution_trace', data: '{}' }],
+    },
+    {
+      role: 'tool',
+      toolResults: [
+        {
+          callID: 't',
+          data: JSON.stringify({ frames: [], failedSteps: [{ stepID: '2', error: runError }] }),
+          view: {
+            resource: RUN,
+            data: {
+              kind: 'taq',
+              name: 'Quote approval',
+              url: '/taq/builder/7',
+              status: 'failed',
+              startedAt: '2026-12-03T10:00:01Z',
+              endedAt: '2026-12-03T10:00:01.006Z',
+              startedBy: 'Dev Agent',
+              steps: [
+                { name: 'Manual', kind: 'trigger', runs: 1, ms: 0 },
+                {
+                  name: 'Tell the deal owner',
+                  kind: 'function',
+                  function: 'Send Notification',
+                  runs: 1,
+                  ms: 3.6,
+                },
+                {
+                  name: 'Email the approver',
+                  kind: 'function',
+                  function: 'Send Email',
+                  runs: 1,
+                  ms: 0.1,
+                  error: runError,
+                },
+              ],
+            },
+          },
+        },
+      ],
+    },
+    {
+      role: 'assistant',
+      content: 'Nothing in the run sets approver.',
+      createdAt: '2026-12-03T10:00:05Z',
+    },
+  ],
+})
+
 // The person's conversations: this one only, for whichever agent is asked
 // about; and the link in it named for the reader.
 const serveConversation = async (page: Page, conv = conversation) => {
@@ -346,6 +411,26 @@ test("a project check draws the project's stages, gaps and gates", async ({ page
 
   await page.reload()
   await expect(reply(page).locator('[data-test-id="chat-view-project"]')).toBeVisible({
+    timeout: 20000,
+  })
+})
+
+test('a run trace draws each step with the error under the one that failed', async ({ page }) => {
+  await serveConversation(page, traceCheck)
+  await page.goto('/assistant')
+
+  const card = reply(page).locator('[data-test-id="chat-view-run"]')
+  await expect(card).toBeVisible({ timeout: 20000 })
+  await expect(card.locator('[data-test-id="chat-view-run-status"]')).toHaveText('Failed')
+  const steps = card.locator('[data-test-id="chat-view-run-step"]')
+  await expect(steps).toHaveCount(3)
+  await expect(steps.nth(0)).toContainText('Started by Dev Agent')
+  await expect(steps.nth(2)).toHaveAttribute('data-state', 'failed')
+  await expect(steps.nth(2).locator('[data-test-id="chat-view-run-error"]')).toHaveText(runError)
+  await expect(card).toContainText('Open TAQ')
+
+  await page.reload()
+  await expect(reply(page).locator('[data-test-id="chat-view-run"]')).toBeVisible({
     timeout: 20000,
   })
 })

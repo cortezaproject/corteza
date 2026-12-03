@@ -14,6 +14,7 @@ import (
 	autoTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/filter"
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -526,7 +527,11 @@ func (h *workflowHandler) executionTrace(ctx context.Context, req mcp.CallToolRe
 	if len(failed) > 0 {
 		res["failedSteps"] = failed
 	}
-	return toolkit.JSONResult(res)
+	out, err := toolkit.JSONResult(res)
+	if err != nil {
+		return nil, err
+	}
+	return hmcp.WithViewData(out, workflowRunView(wf, ses, workflowFunctionName)), nil
 }
 
 // search runs a workflow search with the house error wrapping.

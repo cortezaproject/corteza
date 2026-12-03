@@ -90,6 +90,53 @@ recordForm:
   saved: Saved
   saving: Saving…
   waiting: Waiting for the draft…
+run:
+  cut: "One more step isn't shown | {n} more steps aren't shown"
+  ended: Ended here
+  kind:
+    taq: TAQ
+    workflow: Workflow
+  noSteps: "This run kept no steps. A run keeps them when it's started as a test, or when it fails."
+  open:
+    taq: Open TAQ
+    workflow: Open workflow
+  ranTimes: 'ran once | ran {n} times'
+  rounds: 'no rounds | one round | {n} rounds'
+  showMore: 'Show one more step | Show {n} more steps'
+  started: Started
+  startedBy: Started by {name}
+  status:
+    cancelled: Cancelled
+    canceled: Cancelled
+    completed: Completed
+    created: Queued
+    failed: Failed
+    paused: Paused
+    prompted: Waiting for input
+    running: Running
+    started: Running
+    suspended: Suspended
+  step:
+    action: Action
+    block: Block
+    break: Stop the loop
+    continue: Next round
+    debug: Debug
+    delay: Delay
+    error: Raise an error
+    error-handler: Error handler
+    exec-workflow: Run a workflow
+    expressions: Set values
+    function: Function
+    gateway: Gateway
+    iterator: Loop
+    noop: Nothing
+    other: Step
+    prompt: Prompt
+    termination: End
+    trigger: Trigger
+    wait: Wait
+  took: '{at} · took {took}'
 view:
   assistantFigures: Assistant's figures
   assistantFiguresNote: Worked out by the assistant, not read from a record

@@ -472,7 +472,26 @@ func (h *taqHandler) executionTrace(ctx context.Context, req mcp.CallToolRequest
 	if err != nil {
 		return nil, toolkit.Errf("TAQ execution trace", err)
 	}
-	return toolkit.JSONResult(newTaqTraceResult(trace))
+	res, err := toolkit.JSONResult(newTaqTraceResult(trace))
+	if err != nil {
+		return nil, err
+	}
+	return hmcp.WithViewData(res, taqRunView(taq, taqRun(ctx, taq.ID, execID), trace, taqFunctionName)), nil
+}
+
+// taqRun is the listed run with this ID, or nil when it is older than the
+// runs listed or the list cannot be read.
+func taqRun(ctx context.Context, taqID, execID uint64) *execTypes.ExecutionResult {
+	runs, err := autoService.DefaultNgAutomation.GetExecutions(ctx, taqID)
+	if err != nil {
+		return nil
+	}
+	for _, r := range runs {
+		if r.ExecutionID.Num() == execID {
+			return r
+		}
+	}
+	return nil
 }
 
 // taqTraceResult lifts step failures out of the frame list.
