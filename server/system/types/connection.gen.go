@@ -237,6 +237,7 @@ type (
 		To      string               `json:"to"`
 		Subject string               `json:"subject"`
 		Body    string               `json:"body"`
+		HTML    string               `json:"html,omitempty"`
 		From    string               `json:"from,omitempty"`
 		Headers map[string]string    `json:"headers,omitempty"`
 		Reply   *ConnectionMimeReply `json:"reply,omitempty"`
@@ -1699,6 +1700,10 @@ func (r ConnectionMimeBuildAction) Diff(cmp *ConnectionMimeBuildAction) []*revis
 
 	if r.Body != cmp.Body {
 		out = append(out, &revisions.Change{Key: "body", Old: []any{cmp.Body}, New: []any{r.Body}})
+	}
+
+	if r.HTML != cmp.HTML {
+		out = append(out, &revisions.Change{Key: "html", Old: []any{cmp.HTML}, New: []any{r.HTML}})
 	}
 
 	if r.From != cmp.From {

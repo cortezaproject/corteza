@@ -150,9 +150,10 @@ func resolveSelector(selector []string, vars map[string]any) []string {
 }
 
 // isStepValueSelector reports whether a selector starts at "$name": a value a
-// step's responseMap set, rather than the last response. $rows is not one.
+// step's responseMap set, rather than the last response. $rows, $bodyText and
+// $bodyHtml are not.
 func isStepValueSelector(selector []string) bool {
-	return len(selector) > 0 && strings.HasPrefix(selector[0], "$") && !isSheetRowsSelector(selector)
+	return len(selector) > 0 && strings.HasPrefix(selector[0], "$") && !isSheetRowsSelector(selector) && !isMailBodySelector(selector)
 }
 
 // stepValueOutput reads an output whose selector starts at "$name". A Boolean

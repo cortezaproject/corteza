@@ -250,10 +250,19 @@
         },
         {
           "meta": {
-            "description": "Body content of the email",
+            "description": "Body content of the email, as plain text. With an HTML body it is the text version, and left empty it is taken from the HTML.",
             "label": "Body"
           },
           "name": "body",
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The body as HTML. The draft holds both an HTML and a text version.",
+            "label": "HTML body"
+          },
+          "name": "htmlBody",
           "required": false,
           "type": "String"
         }
@@ -284,6 +293,7 @@
               "Bcc": "{{bcc}}",
               "Cc": "{{cc}}"
             },
+            "html": "{{htmlBody}}",
             "output": "raw",
             "subject": "{{subject}}",
             "to": "{{to}}"
@@ -332,11 +342,20 @@
         },
         {
           "meta": {
-            "description": "The reply's text (plain text).",
+            "description": "The reply's text. With an HTML body it is the text version, and left empty it is taken from the HTML.",
             "label": "Body"
           },
           "name": "body",
-          "required": true,
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The reply as HTML. The draft holds both an HTML and a text version.",
+            "label": "HTML body"
+          },
+          "name": "htmlBody",
+          "required": false,
           "type": "String"
         },
         {
@@ -435,6 +454,7 @@
               "Bcc": "{{bcc}}",
               "Cc": "{{cc}}"
             },
+            "html": "{{htmlBody}}",
             "output": "raw",
             "reply": {
               "all": "{{replyAll}}",
@@ -713,10 +733,18 @@
         },
         {
           "meta": {
-            "description": "Plain-text body of the email, used only when it is sent."
+            "description": "Plain-text body of the email, used only when it is sent. With an HTML body it is the text version, and left empty it is taken from the HTML."
           },
           "name": "body",
-          "required": true,
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The body as HTML, used only when it is sent. The email goes out with both an HTML and a text version."
+          },
+          "name": "htmlBody",
+          "required": false,
           "type": "String"
         }
       ],
@@ -765,6 +793,7 @@
         {
           "mime_build": {
             "body": "{{body}}",
+            "html": "{{htmlBody}}",
             "output": "raw",
             "subject": "{{subject}}",
             "to": "{{to}}"
@@ -812,7 +841,7 @@
       "handle": "get-email",
       "meta": {
         "short": "Get Email",
-        "description": "Reads one email's sender, recipients, subject, date, Message-ID, snippet and labels.",
+        "description": "Reads one email's headers, Message-ID, body as text and HTML, snippet and labels.",
         "icon": {
           "type": "name",
           "value": "search"
@@ -896,6 +925,22 @@
         },
         {
           "meta": {
+            "description": "The email's body as plain text; for an email sent only as HTML, the HTML as text"
+          },
+          "name": "bodyText",
+          "selector": ["$bodyText"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The email's body as HTML, empty when it was sent as plain text only"
+          },
+          "name": "bodyHtml",
+          "selector": ["$bodyHtml"],
+          "type": "String"
+        },
+        {
+          "meta": {
             "description": "A short snippet of the email"
           },
           "name": "snippet",
@@ -916,7 +961,7 @@
           "http": {
             "method": "GET",
             "path": {
-              "value": "users/me/messages/{{messageId}}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=Message-ID"
+              "value": "users/me/messages/{{messageId}}?format=full"
             }
           },
           "type": "http"
@@ -1120,11 +1165,20 @@
         },
         {
           "meta": {
-            "description": "The reply's text (plain text).",
+            "description": "The reply's text. With an HTML body it is the text version, and left empty it is taken from the HTML.",
             "label": "Body"
           },
           "name": "body",
-          "required": true,
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The reply as HTML. It is sent with both an HTML and a text version.",
+            "label": "HTML body"
+          },
+          "name": "htmlBody",
+          "required": false,
           "type": "String"
         },
         {
@@ -1215,6 +1269,7 @@
               "Bcc": "{{bcc}}",
               "Cc": "{{cc}}"
             },
+            "html": "{{htmlBody}}",
             "output": "raw",
             "reply": {
               "all": "{{replyAll}}",
@@ -1295,11 +1350,20 @@
         },
         {
           "meta": {
-            "description": "Email body (plain text)",
+            "description": "Email body (plain text). With an HTML body it is the text version, and left empty it is taken from the HTML.",
             "label": "Body"
           },
           "name": "body",
-          "required": true,
+          "required": false,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The body as HTML. The email is sent with both an HTML and a text version.",
+            "label": "HTML body"
+          },
+          "name": "htmlBody",
+          "required": false,
           "type": "String"
         },
         {
@@ -1331,6 +1395,7 @@
               "Bcc": "{{bcc}}",
               "Cc": "{{cc}}"
             },
+            "html": "{{htmlBody}}",
             "output": "raw",
             "subject": "{{subject}}",
             "to": "{{to}}"
@@ -1878,6 +1943,22 @@
             },
             {
               "meta": {
+                "description": "The email's body as plain text; for an email sent only as HTML, the HTML as text"
+              },
+              "name": "bodyText",
+              "selector": ["$bodyText"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The email's body as HTML, empty when it was sent as plain text only"
+              },
+              "name": "bodyHtml",
+              "selector": ["$bodyHtml"],
+              "type": "String"
+            },
+            {
+              "meta": {
                 "description": "A short snippet of the email"
               },
               "name": "snippet",
@@ -1890,7 +1971,7 @@
             "enrich": {
               "method": "GET",
               "path": {
-                "value": "/users/me/messages/{{id}}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=Message-ID"
+                "value": "/users/me/messages/{{id}}?format=full"
               }
             },
             "enrichKey": "id",

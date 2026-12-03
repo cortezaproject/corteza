@@ -2,16 +2,19 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/mail"
 	"sort"
 	"strings"
+	"unicode"
 
 	atypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/store/adapters/api/drivers/google"
 	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
+	xhtml "golang.org/x/net/html"
 )
 
 const gmailBaseURL = "https://gmail.googleapis.com/gmail/v1"
@@ -250,4 +253,182 @@ func resolveMimeField(tpl string, vars map[string]any) string {
 	}
 	v, _ := resolveTemplate(t, vars)
 	return v
+}
+
+// Selectors that read a Gmail message's body (format=full) off its MIME
+// parts: the text part, else the HTML part as text; and the HTML part.
+const (
+	mailBodyTextSelector = "$bodyText"
+	mailBodyHTMLSelector = "$bodyHtml"
+)
+
+// isMailBodySelector reports whether a selector is $bodyText or $bodyHtml.
+func isMailBodySelector(selector []string) bool {
+	return len(selector) == 1 && (selector[0] == mailBodyTextSelector || selector[0] == mailBodyHTMLSelector)
+}
+
+// mailBodyValue reads the body a mail body selector names off a Gmail
+// message resource.
+func mailBodyValue(message any, selector []string) string {
+	text, html := gmailMessageBody(message)
+	if selector[0] == mailBodyHTMLSelector {
+		return html
+	}
+	return text
+}
+
+// gmailMessageBody decodes a Gmail message's first text/plain and first
+// text/html part, walking nested multiparts and skipping attachments and
+// attached messages. Without a text part the text is the HTML's. Bytes that
+// are not UTF-8 are dropped.
+func gmailMessageBody(message any) (text, html string) {
+	m, _ := message.(map[string]any)
+	var walk func(part map[string]any)
+	walk = func(part map[string]any) {
+		if part == nil {
+			return
+		}
+		mimeType, _ := part["mimeType"].(string)
+		mimeType = strings.ToLower(mimeType)
+		body, _ := part["body"].(map[string]any)
+		if filename, _ := part["filename"].(string); filename != "" {
+			return
+		}
+		if id, _ := body["attachmentId"].(string); id != "" {
+			return
+		}
+		switch mimeType {
+		case "message/rfc822":
+			return
+		case "text/plain", "text/html":
+			data, _ := body["data"].(string)
+			decoded := decodeGmailData(data)
+			if mimeType == "text/plain" && text == "" {
+				text = strings.ReplaceAll(decoded, "\r\n", "\n")
+			}
+			if mimeType == "text/html" && html == "" {
+				html = decoded
+			}
+			return
+		}
+		parts, _ := part["parts"].([]any)
+		for _, p := range parts {
+			pm, _ := p.(map[string]any)
+			walk(pm)
+		}
+	}
+	payload, _ := m["payload"].(map[string]any)
+	walk(payload)
+	if text == "" && html != "" {
+		text = htmlToText(html)
+	}
+	return text, html
+}
+
+// decodeGmailData decodes a part's base64url body data, padded or not.
+func decodeGmailData(data string) string {
+	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(data, "="))
+	if err != nil {
+		return ""
+	}
+	return strings.ToValidUTF8(string(raw), "")
+}
+
+var (
+	htmlSkipped = map[string]bool{"head": true, "style": true, "script": true, "title": true, "template": true}
+	htmlBlocks  = map[string]bool{
+		"address": true, "article": true, "aside": true, "blockquote": true, "dd": true, "div": true,
+		"dl": true, "dt": true, "fieldset": true, "figure": true, "footer": true, "form": true,
+		"h1": true, "h2": true, "h3": true, "h4": true, "h5": true, "h6": true, "header": true,
+		"hr": true, "li": true, "main": true, "nav": true, "ol": true, "p": true, "pre": true,
+		"section": true, "table": true, "tr": true, "ul": true,
+	}
+)
+
+// htmlToText is an HTML body as plain text: block elements on lines of their
+// own, a paragraph or <br><br> as one blank line, list items marked "- ".
+func htmlToText(src string) string {
+	root, err := xhtml.Parse(strings.NewReader(src))
+	if err != nil {
+		return ""
+	}
+	var (
+		b       strings.Builder
+		pending int
+	)
+	breakLines := func(n int) {
+		if b.Len() > 0 && pending < n {
+			pending = n
+		}
+	}
+	write := func(s string) {
+		if strings.TrimSpace(s) == "" && (b.Len() == 0 || pending > 0) {
+			return
+		}
+		if pending > 0 {
+			b.WriteString(strings.Repeat("\n", min(pending, 2)))
+			pending = 0
+		}
+		b.WriteString(s)
+	}
+	var walk func(n *xhtml.Node)
+	walk = func(n *xhtml.Node) {
+		tag := ""
+		if n.Type == xhtml.ElementNode {
+			tag = strings.ToLower(n.Data)
+			switch {
+			case htmlSkipped[tag]:
+				return
+			case tag == "br":
+				if b.Len() > 0 {
+					pending++
+				}
+			case tag == "p":
+				breakLines(2)
+			case htmlBlocks[tag]:
+				breakLines(1)
+			case tag == "td" || tag == "th":
+				write(" ")
+			}
+			if tag == "li" {
+				write("- ")
+			}
+		}
+		if n.Type == xhtml.TextNode {
+			write(collapseSpace(n.Data))
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+		if tag == "p" {
+			breakLines(2)
+		} else if htmlBlocks[tag] {
+			breakLines(1)
+		}
+	}
+	walk(root)
+
+	lines := strings.Split(b.String(), "\n")
+	for i, line := range lines {
+		lines[i] = strings.Join(strings.Fields(line), " ")
+	}
+	return strings.TrimSpace(strings.Join(lines, "\n"))
+}
+
+// collapseSpace folds each run of whitespace into one space.
+func collapseSpace(s string) string {
+	var b strings.Builder
+	space := false
+	for _, r := range s {
+		if unicode.IsSpace(r) {
+			if !space {
+				b.WriteByte(' ')
+			}
+			space = true
+			continue
+		}
+		space = false
+		b.WriteRune(r)
+	}
+	return b.String()
 }

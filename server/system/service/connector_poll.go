@@ -934,7 +934,7 @@ type listedItem struct {
 // the item, a selector is one of: $item, the whole item; $position, a listed
 // item's 1-based position; $byHeading, a listed item's values keyed by the
 // first item's values at the same index, a blank or repeated heading by its
-// column letter.
+// column letter; $bodyText and $bodyHtml, a Gmail message's decoded body.
 func payloadValue(item any, selector []string) any {
 	listed, isListed := item.(listedItem)
 	body := item
@@ -955,6 +955,8 @@ func payloadValue(item any, selector []string) any {
 				return byHeading(listed.body, listed.first)
 			}
 			return nil
+		case mailBodyTextSelector, mailBodyHTMLSelector:
+			return mailBodyValue(body, selector)
 		}
 	}
 	if len(selector) == 0 {

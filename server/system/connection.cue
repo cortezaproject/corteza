@@ -195,6 +195,7 @@ _connectionDefs: {
 				{ name: "To", type: "string", json: "to" },
 				{ name: "Subject", type: "string", json: "subject" },
 				{ name: "Body", type: "string", json: "body" },
+				{ name: "HTML", type: "string", json: "html,omitempty" },
 				{ name: "From", type: "string", json: "from,omitempty" },
 				{ name: "Headers", goType: "map[string]string", json: "headers,omitempty" },
 				{ name: "Reply", ptr: true, type: _connectionDefs.ConnectionMimeReply, json: "reply,omitempty" },

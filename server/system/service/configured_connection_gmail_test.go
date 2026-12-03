@@ -4,6 +4,11 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"mime"
+	"mime/multipart"
+	"net/mail"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -252,11 +257,16 @@ func TestCatalogOperation_GmailCreateDraftReply(t *testing.T) {
 }
 
 func TestCatalogOperation_GmailGetEmail(t *testing.T) {
-	g := newFakeGoogle(t).reply(200, `{"id": "m-1", "threadId": "t-1", "labelIds": ["INBOX", "UNREAD"], "snippet": "Hello there",
-		"payload": {"headers": [
+	g := newFakeGoogle(t).reply(200, gmailFullMessage(`{"mimeType": "multipart/mixed", "headers": [
 			{"name": "From", "value": "Ana <ana@example.com>"}, {"name": "To", "value": "me@example.com"},
 			{"name": "Cc", "value": "bo@example.com"}, {"name": "Subject", "value": "Hello"},
-			{"name": "Date", "value": "Thu, 3 Dec 2026 10:00:00 +0100"}, {"name": "Message-Id", "value": "<h1@x>"}]}}`)
+			{"name": "Date", "value": "Thu, 3 Dec 2026 10:00:00 +0100"}, {"name": "Message-Id", "value": "<h1@x>"}],
+			"parts": [
+				{"mimeType": "text/plain", "filename": "notes.txt", "body": {"size": 5, "data": "bm90ZXM"}},
+				{"mimeType": "text/plain", "filename": "", "body": {"attachmentId": "att-1", "size": 9, "data": "YXR0YWNoZWQ"}},
+				{"mimeType": "message/rfc822", "parts": [`+gmailPart("text/html", "<p>forwarded</p>")+`]},
+				{"mimeType": "multipart/alternative", "parts": [`+gmailPart("text/plain", "Dear Bo,\r\n\r\nInvoice attached. čšž")+`,
+					{"mimeType": "multipart/related", "parts": [`+gmailPart("text/html", "<div>Dear Bo,</div><div><br></div><div>Invoice attached. čšž</div>")+`]}]}]}`))
 	conn := loadCatalogConnector(t, "gmail-v1")
 
 	out, err := runCatalogOperation(t, conn, "get-email", map[string]any{"messageId": "m-1"})
@@ -264,8 +274,7 @@ func TestCatalogOperation_GmailGetEmail(t *testing.T) {
 
 	path, q := sentQuery(t, g.sent()[0])
 	require.Equal(t, "/gmail/v1/users/me/messages/m-1", path)
-	require.Equal(t, "metadata", q.Get("format"))
-	require.Equal(t, []string{"From", "To", "Cc", "Subject", "Date", "Message-ID"}, q["metadataHeaders"])
+	require.Equal(t, "full", q.Get("format"))
 
 	require.Equal(t, "t-1", out["threadId"])
 	require.Equal(t, "Ana <ana@example.com>", out["from"])
@@ -276,6 +285,116 @@ func TestCatalogOperation_GmailGetEmail(t *testing.T) {
 	require.Equal(t, "<h1@x>", out["internetMessageId"], "the header name matches whatever its case")
 	require.Equal(t, "Hello there", out["snippet"])
 	require.Equal(t, []any{"INBOX", "UNREAD"}, out["labelIds"])
+	require.Equal(t, "Dear Bo,\n\nInvoice attached. čšž", out["bodyText"], "the text part, not the attached notes")
+	require.Equal(t, "<div>Dear Bo,</div><div><br></div><div>Invoice attached. čšž</div>", out["bodyHtml"], "the nested HTML part, not the forwarded message's")
+}
+
+func TestCatalogOperation_GmailGetEmailSentAsHTMLOnly(t *testing.T) {
+	newFakeGoogle(t).reply(200, gmailFullMessage(`{"mimeType": "text/html", "headers": [{"name": "Subject", "value": "News"}],
+		"body": {"size": 99, "data": "`+base64.URLEncoding.EncodeToString([]byte("<html><head><style>p{}</style></head><body><h1>News</h1><p>One &amp; two</p><ul><li>first</li><li>second</li></ul></body></html>"))+`"}}`))
+	conn := loadCatalogConnector(t, "gmail-v1")
+
+	out, err := runCatalogOperation(t, conn, "get-email", map[string]any{"messageId": "m-1"})
+	require.NoError(t, err)
+	require.Equal(t, "News\n\nOne & two\n\n- first\n- second", out["bodyText"], "the HTML as text, padded base64url decoded")
+	require.Contains(t, out["bodyHtml"], "<h1>News</h1>")
+}
+
+func TestCatalogOperation_GmailGetEmailSentAsTextOnly(t *testing.T) {
+	newFakeGoogle(t).reply(200, gmailFullMessage(`{"mimeType": "text/plain", "headers": [], "body": {"size": 5, "data": "`+base64.RawURLEncoding.EncodeToString([]byte("Hi\xff there"))+`"}}`))
+	conn := loadCatalogConnector(t, "gmail-v1")
+
+	out, err := runCatalogOperation(t, conn, "get-email", map[string]any{"messageId": "m-1"})
+	require.NoError(t, err)
+	require.Equal(t, "Hi there", out["bodyText"], "a byte that is not UTF-8 is dropped")
+	require.Equal(t, "", out["bodyHtml"])
+}
+
+func TestCatalogOperation_GmailSendEmailHTML(t *testing.T) {
+	for name, tc := range map[string]struct{ body, wantText string }{
+		"text given":         {"Hello team,\nsee below.", "Hello team,\nsee below."},
+		"text from the HTML": {"", "Hello team,\nsee below.\n\n- one\n- two"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			html := `<p>Hello <b>team</b>,<br>see below.</p><ul><li>one</li><li>two</li></ul>` + strings.Repeat("<span>long line</span>", 80)
+			if tc.body == "" {
+				html = `<p>Hello <b>team</b>,<br>see below.</p><ul><li>one</li><li>two</li></ul>`
+			}
+			g := newFakeGoogle(t).reply(200, `{"id":"msg-1","threadId":"thr-1"}`)
+			conn := loadCatalogConnector(t, "gmail-v1")
+
+			_, err := runCatalogOperation(t, conn, "send-email", map[string]any{
+				"to": "ana@example.com", "subject": "Plan", "body": tc.body, "htmlBody": html,
+			})
+			require.NoError(t, err)
+
+			text, gotHTML := readAlternative(t, sentMIME(t, g.sent()[0].Body))
+			require.Equal(t, tc.wantText, text)
+			require.Equal(t, html, gotHTML)
+		})
+	}
+}
+
+// gmailFullMessage is message m-1 as format=full returns it, with payload as
+// its MIME tree.
+func gmailFullMessage(payload string) string {
+	return `{"id": "m-1", "threadId": "t-1", "labelIds": ["INBOX", "UNREAD"], "snippet": "Hello there", "payload": ` + payload + `}`
+}
+
+// gmailPart is a leaf MIME part with its content in base64url, unpadded.
+func gmailPart(mimeType, content string) string {
+	return `{"mimeType": "` + mimeType + `", "filename": "", "body": {"size": ` + strconv.Itoa(len(content)) +
+		`, "data": "` + base64.RawURLEncoding.EncodeToString([]byte(content)) + `"}}`
+}
+
+// readAlternative parses a multipart/alternative message into its decoded
+// text and HTML parts.
+func readAlternative(t *testing.T, raw string) (text, html string) {
+	t.Helper()
+	msg, err := mail.ReadMessage(strings.NewReader(raw))
+	require.NoError(t, err)
+	require.Equal(t, "1.0", msg.Header.Get("MIME-Version"))
+	mediaType, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	require.NoError(t, err)
+	require.Equal(t, "multipart/alternative", mediaType)
+
+	mr := multipart.NewReader(msg.Body, params["boundary"])
+	var types []string
+	for {
+		p, err := mr.NextPart()
+		if err == io.EOF {
+			break
+		}
+		require.NoError(t, err)
+		b, err := io.ReadAll(p) // the reader undoes quoted-printable
+		require.NoError(t, err)
+		ct := p.Header.Get("Content-Type")
+		types = append(types, ct)
+		switch ct {
+		case "text/plain; charset=UTF-8":
+			text = strings.ReplaceAll(string(b), "\r\n", "\n") // text lines end in CRLF on the wire
+		case "text/html; charset=UTF-8":
+			html = string(b)
+		}
+	}
+	require.Equal(t, []string{"text/plain; charset=UTF-8", "text/html; charset=UTF-8"}, types, "text first, so a client shows the HTML")
+	for _, line := range strings.Split(raw, "\r\n") {
+		require.LessOrEqual(t, len(line), 998, "no line over the RFC 5322 limit")
+	}
+	return text, html
+}
+
+func TestHTMLToText(t *testing.T) {
+	for src, want := range map[string]string{
+		"<div>Line one</div><div>Line two</div><div><br></div><div>After a gap</div>": "Line one\nLine two\n\nAfter a gap",
+		"Hello <b>World</b>,  <i>again</i>\n and more":                                "Hello World, again and more",
+		"<p>A</p><p>B</p>":                             "A\n\nB",
+		"a<br>b<br><br><br>c":                          "a\nb\n\nc",
+		"<table><tr><td>x</td><td>y</td></tr></table>": "x y",
+		"<script>alert(1)</script>Tom &amp; Ana":       "Tom & Ana",
+	} {
+		require.Equal(t, want, htmlToText(src), src)
+	}
 }
 
 func TestCatalogOperation_GmailLabelsReadArchiveDelete(t *testing.T) {
@@ -374,16 +493,17 @@ func TestGmailOperationForm_PicksALabel(t *testing.T) {
 	require.True(t, found, "the form has a label field")
 }
 
-func TestGmailPoll_EmailReceivedCarriesRecipientsDateAndMessageID(t *testing.T) {
+func TestGmailPoll_EmailReceivedCarriesRecipientsDateMessageIDAndBody(t *testing.T) {
 	conn := loadCatalogConnector(t, "gmail-v1")
 	wh := catalogTrigger(t, conn, "emailReceived")
 
 	g := newFakeGoogle(t).
 		reply(200, `{"history": [{"id": "101", "messagesAdded": [{"message": {"id": "m-1", "threadId": "t-1", "labelIds": ["INBOX", "UNREAD"]}}]}], "historyId": "102"}`).
-		reply(200, `{"id": "m-1", "threadId": "t-1", "snippet": "Hello", "payload": {"headers": [
+		reply(200, gmailFullMessage(`{"mimeType": "multipart/alternative", "headers": [
 			{"name": "From", "value": "Ana <ana@example.com>"}, {"name": "To", "value": "me@example.com"},
 			{"name": "Cc", "value": "bo@example.com"}, {"name": "Subject", "value": "Hello"},
-			{"name": "Date", "value": "Thu, 3 Dec 2026 10:00:00 +0100"}, {"name": "Message-ID", "value": "<h1@x>"}]}}`)
+			{"name": "Date", "value": "Thu, 3 Dec 2026 10:00:00 +0100"}, {"name": "Message-ID", "value": "<h1@x>"}],
+			"parts": [`+gmailPart("text/plain", "Hello Bo,\r\nthe full text.")+`, `+gmailPart("text/html", "<p>Hello Bo,<br>the <b>full</b> text.</p>")+`]}`))
 	fakeSignIn(t, 9001)
 
 	fire, next, err := pollCursorPass(context.Background(), google.NewWrapper(conn.Service.BaseURL.Value, 9001), wh.Poll, nil, pollState{cursor: "100"})
@@ -393,7 +513,7 @@ func TestGmailPoll_EmailReceivedCarriesRecipientsDateAndMessageID(t *testing.T) 
 
 	path, q := sentQuery(t, g.sent()[1])
 	require.Equal(t, "/gmail/v1/users/me/messages/m-1", path)
-	require.Equal(t, []string{"From", "To", "Cc", "Subject", "Date", "Message-ID"}, q["metadataHeaders"])
+	require.Equal(t, "full", q.Get("format"), "each new message is read with its body")
 
 	vars := pollItemVars(fire[0], 9001, wh.Payload)
 	require.Equal(t, "m-1", vars["messageId"])
@@ -403,4 +523,6 @@ func TestGmailPoll_EmailReceivedCarriesRecipientsDateAndMessageID(t *testing.T) 
 	require.Equal(t, "bo@example.com", vars["cc"])
 	require.Equal(t, "Thu, 3 Dec 2026 10:00:00 +0100", vars["date"])
 	require.Equal(t, "<h1@x>", vars["internetMessageId"])
+	require.Equal(t, "Hello Bo,\nthe full text.", vars["bodyText"])
+	require.Equal(t, "<p>Hello Bo,<br>the <b>full</b> text.</p>", vars["bodyHtml"])
 }

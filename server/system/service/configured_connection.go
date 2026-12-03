@@ -8,6 +8,9 @@ import (
 	"fmt"
 	"maps"
 	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
+	"net/textproto"
 	"net/url"
 	"sort"
 	"strconv"
@@ -1256,6 +1259,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 					to := strings.TrimSpace(resolveMimeField(mb.To, vars))
 					subject := strings.TrimSpace(resolveMimeField(mb.Subject, vars))
 					body := resolveMimeField(mb.Body, vars)
+					html := resolveMimeField(mb.HTML, vars)
 					from := strings.TrimSpace(resolveMimeField(mb.From, vars))
 					headers := make(map[string]string, len(mb.Headers))
 					for name, tpl := range mb.Headers {
@@ -1268,7 +1272,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 					if outKey == "" {
 						outKey = "raw"
 					}
-					raw, err := buildMIMEEmail(from, to, subject, body, headers)
+					raw, err := buildMIMEEmail(from, to, subject, body, html, headers)
 					if err != nil {
 						return nil, fmt.Errorf("mime_build: %w", err)
 					}
@@ -1358,6 +1362,10 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			for _, outField := range op.Output {
 				if isSheetRowsSelector(outField.Selector) {
 					_ = out.Set(outField.Name, sheetRowsOutput(outField, respData, vars))
+					continue
+				}
+				if isMailBodySelector(outField.Selector) {
+					_ = out.Set(outField.Name, mailBodyValue(respData, outField.Selector))
 					continue
 				}
 				if isStepValueSelector(outField.Selector) {
@@ -2093,15 +2101,16 @@ func (svc *configuredConnection) registerWebhookTriggers(cc types.ConfiguredConn
 	}
 }
 
-// buildMIMEEmail constructs a minimal RFC 2822 email message and returns it
+// buildMIMEEmail constructs an RFC 2822 email message and returns it
 // base64url-encoded, suitable for the Gmail API "raw" field. Header values
 // lose their line breaks, a subject outside ASCII is RFC 2047 encoded, and
 // the extra headers (Cc, Bcc, In-Reply-To, References) follow in name order.
-func buildMIMEEmail(from, to, subject, body string, headers map[string]string) (string, error) {
+// With HTML the message is multipart/alternative, its text part the body or,
+// when that is empty, the HTML as text; without it the body is plain text.
+func buildMIMEEmail(from, to, subject, body, html string, headers map[string]string) (string, error) {
 	line := func(v string) string {
 		return strings.TrimSpace(strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ").Replace(v))
 	}
-
 	var buf bytes.Buffer
 	if from = line(from); from != "" {
 		buf.WriteString("From: " + from + "\r\n")
@@ -2119,9 +2128,45 @@ func buildMIMEEmail(from, to, subject, body string, headers map[string]string) (
 			buf.WriteString(n + ": " + v + "\r\n")
 		}
 	}
-	buf.WriteString("Content-Type: text/plain; charset=UTF-8\r\n")
+
+	if strings.TrimSpace(html) == "" {
+		buf.WriteString("Content-Type: text/plain; charset=UTF-8\r\n")
+		buf.WriteString("\r\n")
+		buf.WriteString(body)
+		return base64.URLEncoding.EncodeToString(buf.Bytes()), nil
+	}
+
+	if strings.TrimSpace(body) == "" {
+		body = htmlToText(html)
+	}
+	var parts bytes.Buffer
+	mw := multipart.NewWriter(&parts)
+	for _, p := range []struct{ contentType, content string }{
+		{"text/plain; charset=UTF-8", body},
+		{"text/html; charset=UTF-8", html},
+	} {
+		w, err := mw.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {p.contentType},
+			"Content-Transfer-Encoding": {"quoted-printable"},
+		})
+		if err != nil {
+			return "", err
+		}
+		qp := quotedprintable.NewWriter(w)
+		if _, err = qp.Write([]byte(p.content)); err != nil {
+			return "", err
+		}
+		if err = qp.Close(); err != nil {
+			return "", err
+		}
+	}
+	if err := mw.Close(); err != nil {
+		return "", err
+	}
+	buf.WriteString("MIME-Version: 1.0\r\n")
+	buf.WriteString("Content-Type: multipart/alternative; boundary=\"" + mw.Boundary() + "\"\r\n")
 	buf.WriteString("\r\n")
-	buf.WriteString(body)
+	buf.Write(parts.Bytes())
 	return base64.URLEncoding.EncodeToString(buf.Bytes()), nil
 }
 
