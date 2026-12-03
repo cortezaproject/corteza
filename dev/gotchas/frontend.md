@@ -362,3 +362,9 @@ The webapp reports errors only when config.js carries `window.SentryDSN` (the se
 ## Grammarly skips small fields and ProseMirror editors
 
 The Grammarly extension attaches only to a textarea or contenteditable at least 35px tall and 250px wide (`MIN_INIT_REQUIRED_FIELD_HEIGHT` / `isMinSize` in its `Grammarly.js`), measured as `clientHeight`/`clientWidth` when the field is first seen, so a one-row borderless textarea (about 23px) never gets it. No attribute lifts that floor: make the field itself taller (padding counts; `CChatComposer` takes it back out with a negative margin). It also skips any `class="ProseMirror"` editor unless the editor carries `data-enable-grammarly="true"`; `data-gramm="false"` or `data-enable-grammarly="false"` turns it off. The rules are readable in the public extension package (Chrome Web Store id `kbfnbcaeplbcioakkpcpgfkobkghlhen`); look for `ruleName:` in `src/js/Grammarly.js`.
+
+## A chat reply is as wide as what it holds
+
+An assistant reply bubble (`.chat-reply`, `max-w-[92%]`) sizes to its content, so a view inside it has the width of its widest fixed thing: a chart (a canvas with no width of its own) shrinks to its header under a one-line reply and cuts its value labels, and a percentage `min-width` does not help, since a cyclic percentage counts as 0 while the bubble measures. A view that needs room carries a zero-height spacer with a fixed width and `max-w-full` (`h-0 w-[28rem] max-w-full` in the chart views); a view that should not stretch gets a fixed `width` with `maxWidth: 100%` (`tilesWidth` for metric tiles). ECharts' `containLabel` leaves bar value labels out, so the grid's `right` has to make room for the longest one.
+
+A dot at the end of a sparkline drawn with `preserveAspectRatio="none"` turns into an ellipse as a `<circle>`; a zero-length `<line>` with `stroke-linecap="round"` and `vector-effect="non-scaling-stroke"` stays round (`CMetricTiles.vue`).
