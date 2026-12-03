@@ -12,6 +12,7 @@ import (
 	"mime/quotedprintable"
 	"net/textproto"
 	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -1397,14 +1398,12 @@ func buildHTTPRequest(http types.ConnectionHTTPAction, in *expr.Vars, vars map[s
 	if strings.HasPrefix(path, ":") {
 		if len(http.QueryParams) > 0 {
 			q := url.Values{}
-			for k, tpl := range http.QueryParams {
-				v, e := resolveTemplate(tpl, vars)
-				if e != nil {
-					return "", nil, nil, fmt.Errorf("queryParam %q: %w", k, e)
-				}
-				q.Set(k, v)
+			if err = setQueryParams(q, http.QueryParams, vars); err != nil {
+				return "", nil, nil, err
 			}
-			path = path + "?" + q.Encode()
+			if len(q) > 0 {
+				path = path + "?" + q.Encode()
+			}
 		}
 	} else {
 		u, err := url.Parse(path)
@@ -1412,12 +1411,8 @@ func buildHTTPRequest(http types.ConnectionHTTPAction, in *expr.Vars, vars map[s
 			return "", nil, nil, fmt.Errorf("invalid path %q: %w", path, err)
 		}
 		q := u.Query()
-		for k, tpl := range http.QueryParams {
-			v, e := resolveTemplate(tpl, vars)
-			if e != nil {
-				return "", nil, nil, fmt.Errorf("queryParam %q: %w", k, e)
-			}
-			q.Set(k, v)
+		if err = setQueryParams(q, http.QueryParams, vars); err != nil {
+			return "", nil, nil, err
 		}
 		u.RawQuery = q.Encode()
 		path = u.String()
@@ -1443,6 +1438,39 @@ func buildHTTPRequest(http types.ConnectionHTTPAction, in *expr.Vars, vars map[s
 	}
 
 	return
+}
+
+// setQueryParams resolves each query parameter into q. A parameter that is a
+// single placeholder whose value is missing or blank is left out, so an
+// optional input left empty sends no parameter rather than "name=".
+func setQueryParams(q url.Values, params map[string]types.ConnectionTemplate, vars map[string]any) error {
+	for k, tpl := range params {
+		if m := lonePlaceholderRe.FindStringSubmatch(tpl.Value); m != nil && blankVar(vars[m[1]]) {
+			continue
+		}
+		v, err := resolveTemplate(tpl, vars)
+		if err != nil {
+			return fmt.Errorf("queryParam %q: %w", k, err)
+		}
+		q.Set(k, v)
+	}
+	return nil
+}
+
+var lonePlaceholderRe = regexp.MustCompile(`^\s*\{\{\s*(\w+)\s*\}\}\s*$`)
+
+// blankVar reports whether a run variable is missing, nil or a blank string.
+func blankVar(v any) bool {
+	if tv, ok := v.(expr.TypedValue); ok {
+		v = tv.Get()
+	}
+	switch x := v.(type) {
+	case nil:
+		return true
+	case string:
+		return strings.TrimSpace(x) == ""
+	}
+	return false
 }
 
 // checkHTTPResponse returns an error if the response indicates a failure,
