@@ -144,6 +144,9 @@ var baseMarkers = []baseMarker{
 	// Database import connections took the data source operations until they
 	// had their own.
 	{"database import permissions", "admin", "corteza::system:dml-connection/*", "import", false},
+	// Acting as a person and managing their sign-in links were granted to no
+	// role, so only super-admin could set a run-as user.
+	{"user impersonation and credential permissions", "admin", "corteza::system:user/*", "impersonate", false},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

@@ -77,6 +77,17 @@ func TestProvisionBaseAccessControl(t *testing.T) {
 		require.Equal(t, "allow", access(held), "expected an allow for %v", held)
 	}
 
+	// Administrators act as a person and manage their sign-in links; a security
+	// administrator manages the links only.
+	for _, held := range []ruleKey{
+		{"admin", "corteza::system:user/*", "impersonate"},
+		{"admin", "corteza::system:user/*", "credentials.manage"},
+		{"security-admin", "corteza::system:user/*", "credentials.manage"},
+	} {
+		require.Equal(t, "allow", access(held), "expected an allow for %v", held)
+	}
+	require.Equal(t, "<no rule>", access(ruleKey{"security-admin", "corteza::system:user/*", "impersonate"}))
+
 	// Nothing else is granted to everyone: the baseline is login, the menu, and
 	// the list gates whose lists filter each item by read — on their own they
 	// reveal nothing, and a project's members need them (the project-member

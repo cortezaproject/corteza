@@ -329,6 +329,8 @@ allow:
       - suspend
       - unsuspend
       - delete
+      - impersonate
+      - credentials.manage
       - email.unmask
       - name.unmask
 
@@ -576,6 +578,7 @@ allow:
       - suspend
       - unsuspend
       - delete
+      - credentials.manage
 
     corteza::system:role/*:
       - read
