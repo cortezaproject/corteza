@@ -680,7 +680,7 @@
           "path": "/webhooks/google-tasks/tasklists/created",
           "meta": {
             "short": "Task List Created",
-            "description": "Triggers when a new task list is created.",
+            "description": "A task list appears. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "plus"
@@ -689,28 +689,60 @@
           "payload": [
             {
               "meta": {
-                "description": "The unique identifier for the task list."
+                "description": "The new task list.",
+                "filterable": false,
+                "short": "Task list"
               },
-              "name": "id",
+              "name": "tasklistId",
               "selector": ["id"],
               "type": "String"
             },
             {
               "meta": {
-                "description": "The title of the task list."
+                "description": "The task list's name.",
+                "filterable": false
               },
               "name": "title",
               "selector": ["title"],
               "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the task list last changed (RFC 3339).",
+                "filterable": false
+              },
+              "name": "updated",
+              "selector": ["updated"],
+              "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "compare": ["title"],
+            "cursorMode": "snapshot",
+            "emit": "added",
+            "items": ["items", "*"],
+            "key": ["id"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/users/@me/lists"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "1000"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"]
+          }
         },
         {
           "event": "tasklists/updated",
           "path": "/webhooks/google-tasks/tasklists/updated",
           "meta": {
             "short": "Task List Updated",
-            "description": "Triggers when a task list is updated.",
+            "description": "A task list is renamed. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "pencil"
@@ -719,15 +751,17 @@
           "payload": [
             {
               "meta": {
-                "description": "The unique identifier for the task list."
+                "description": "Only this task list. Empty for any.",
+                "short": "Task list"
               },
-              "name": "id",
+              "name": "tasklistId",
               "selector": ["id"],
               "type": "String"
             },
             {
               "meta": {
-                "description": "The title of the task list."
+                "description": "The task list's name.",
+                "filterable": false
               },
               "name": "title",
               "selector": ["title"],
@@ -735,20 +769,41 @@
             },
             {
               "meta": {
-                "description": "Last modification time of the task list."
+                "description": "When the task list last changed (RFC 3339).",
+                "filterable": false
               },
               "name": "updated",
               "selector": ["updated"],
               "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "compare": ["title"],
+            "cursorMode": "snapshot",
+            "emit": "changed",
+            "items": ["items", "*"],
+            "key": ["id"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/users/@me/lists"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "1000"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"]
+          }
         },
         {
           "event": "tasklists/deleted",
           "path": "/webhooks/google-tasks/tasklists/deleted",
           "meta": {
             "short": "Task List Deleted",
-            "description": "Triggers when a task list is deleted.",
+            "description": "A task list is deleted. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "trash"
@@ -757,13 +812,43 @@
           "payload": [
             {
               "meta": {
-                "description": "The unique identifier for the task list."
+                "description": "Only this task list. Empty for any.",
+                "short": "Task list"
               },
-              "name": "id",
+              "name": "tasklistId",
               "selector": ["id"],
               "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The task list's name at the last check.",
+                "filterable": false
+              },
+              "name": "title",
+              "selector": ["title"],
+              "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "compare": ["title"],
+            "cursorMode": "snapshot",
+            "emit": "removed",
+            "items": ["items", "*"],
+            "key": ["id"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/users/@me/lists"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "1000"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"]
+          }
         }
       ]
     },
@@ -1141,7 +1226,7 @@
           "path": "/webhooks/google-tasks/tasks/created",
           "meta": {
             "short": "Task Created",
-            "description": "Triggers when a new task is created.",
+            "description": "A task appears in the list. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "plus"
@@ -1150,15 +1235,26 @@
           "payload": [
             {
               "meta": {
-                "description": "The unique identifier for the task."
+                "description": "Required: the trigger watches this task list.",
+                "short": "Task list"
               },
-              "name": "id",
+              "name": "tasklistId",
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The task's ID.",
+                "filterable": false,
+                "short": "Task"
+              },
+              "name": "taskId",
               "selector": ["id"],
               "type": "String"
             },
             {
               "meta": {
-                "description": "The title of the task."
+                "description": "The task's title.",
+                "filterable": false
               },
               "name": "title",
               "selector": ["title"],
@@ -1166,20 +1262,101 @@
             },
             {
               "meta": {
-                "description": "Notes describing the task."
+                "description": "The task's notes.",
+                "filterable": false
               },
               "name": "notes",
               "selector": ["notes"],
               "type": "String"
+            },
+            {
+              "meta": {
+                "description": "needsAction or completed.",
+                "filterable": false
+              },
+              "name": "status",
+              "selector": ["status"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The day the task is due (RFC 3339, date only), if set.",
+                "filterable": false
+              },
+              "name": "due",
+              "selector": ["due"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the task was completed (RFC 3339), if it is.",
+                "filterable": false
+              },
+              "name": "completed",
+              "selector": ["completed"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The parent task's ID, for a sub-task.",
+                "filterable": false
+              },
+              "name": "parent",
+              "selector": ["parent"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The task in Google Tasks on the web.",
+                "filterable": false
+              },
+              "name": "webViewLink",
+              "selector": ["webViewLink"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the task last changed (RFC 3339).",
+                "filterable": false
+              },
+              "name": "updated",
+              "selector": ["updated"],
+              "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "compare": ["updated"],
+            "cursorMode": "snapshot",
+            "emit": "added",
+            "items": ["items", "*"],
+            "key": ["id"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/lists/{{tasklistId}}/tasks"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "100"
+                },
+                "showCompleted": {
+                  "value": "true"
+                },
+                "showHidden": {
+                  "value": "true"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"]
+          }
         },
         {
           "event": "tasks/updated",
           "path": "/webhooks/google-tasks/tasks/updated",
           "meta": {
             "short": "Task Updated",
-            "description": "Triggers when a task is updated.",
+            "description": "A task in the list changes. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "pencil"
@@ -1188,15 +1365,25 @@
           "payload": [
             {
               "meta": {
-                "description": "The unique identifier for the task."
+                "description": "Required: the trigger watches this task list.",
+                "short": "Task list"
               },
-              "name": "id",
+              "name": "tasklistId",
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Only this task (its ID). Empty for any.",
+                "short": "Task"
+              },
+              "name": "taskId",
               "selector": ["id"],
               "type": "String"
             },
             {
               "meta": {
-                "description": "The title of the task."
+                "description": "The task's title.",
+                "filterable": false
               },
               "name": "title",
               "selector": ["title"],
@@ -1204,7 +1391,17 @@
             },
             {
               "meta": {
-                "description": "Status of the task (needsAction, completed)."
+                "description": "The task's notes.",
+                "filterable": false
+              },
+              "name": "notes",
+              "selector": ["notes"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "needsAction or completed.",
+                "filterable": false
               },
               "name": "status",
               "selector": ["status"],
@@ -1212,20 +1409,83 @@
             },
             {
               "meta": {
-                "description": "Last modification time of the task."
+                "description": "The day the task is due (RFC 3339, date only), if set.",
+                "filterable": false
+              },
+              "name": "due",
+              "selector": ["due"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the task was completed (RFC 3339), if it is.",
+                "filterable": false
+              },
+              "name": "completed",
+              "selector": ["completed"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The parent task's ID, for a sub-task.",
+                "filterable": false
+              },
+              "name": "parent",
+              "selector": ["parent"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The task in Google Tasks on the web.",
+                "filterable": false
+              },
+              "name": "webViewLink",
+              "selector": ["webViewLink"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the task last changed (RFC 3339).",
+                "filterable": false
               },
               "name": "updated",
               "selector": ["updated"],
               "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "compare": ["updated"],
+            "cursorMode": "snapshot",
+            "emit": "changed",
+            "items": ["items", "*"],
+            "key": ["id"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/lists/{{tasklistId}}/tasks"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "100"
+                },
+                "showCompleted": {
+                  "value": "true"
+                },
+                "showHidden": {
+                  "value": "true"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"]
+          }
         },
         {
           "event": "tasks/deleted",
           "path": "/webhooks/google-tasks/tasks/deleted",
           "meta": {
             "short": "Task Deleted",
-            "description": "Triggers when a task is deleted.",
+            "description": "A task leaves the list: deleted, or moved to another list. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "trash"
@@ -1234,19 +1494,126 @@
           "payload": [
             {
               "meta": {
-                "description": "The unique identifier for the task."
+                "description": "Required: the trigger watches this task list.",
+                "short": "Task list"
               },
-              "name": "id",
+              "name": "tasklistId",
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Only this task (its ID). Empty for any.",
+                "short": "Task"
+              },
+              "name": "taskId",
               "selector": ["id"],
               "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The task's title at the last check.",
+                "filterable": false
+              },
+              "name": "title",
+              "selector": ["title"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The task's notes at the last check.",
+                "filterable": false
+              },
+              "name": "notes",
+              "selector": ["notes"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "needsAction or completed at the last check.",
+                "filterable": false
+              },
+              "name": "status",
+              "selector": ["status"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The day the task is due (RFC 3339, date only), if set.",
+                "filterable": false
+              },
+              "name": "due",
+              "selector": ["due"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the task was completed (RFC 3339), if it is.",
+                "filterable": false
+              },
+              "name": "completed",
+              "selector": ["completed"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The parent task's ID, for a sub-task.",
+                "filterable": false
+              },
+              "name": "parent",
+              "selector": ["parent"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The task in Google Tasks on the web.",
+                "filterable": false
+              },
+              "name": "webViewLink",
+              "selector": ["webViewLink"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the task last changed (RFC 3339).",
+                "filterable": false
+              },
+              "name": "updated",
+              "selector": ["updated"],
+              "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "compare": ["updated"],
+            "cursorMode": "snapshot",
+            "emit": "removed",
+            "items": ["items", "*"],
+            "key": ["id"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/lists/{{tasklistId}}/tasks"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "100"
+                },
+                "showCompleted": {
+                  "value": "true"
+                },
+                "showHidden": {
+                  "value": "true"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"]
+          }
         }
       ]
     }
   ],
   "setup": {
     "credentials": "Google Tasks signs in one of two ways.\n\n#### Sign in with Google (any Google account)\n\nThe connection acts as the Google account that signs in. This is the way for a personal account, and for a Workspace user working in their own data.\n\n1. **Enable the API.** In the Google Cloud project of your instance's Google sign-in, open **APIs & Services → Library** and enable the **Google Tasks API**. With the API off, the connection's check fails with Google's message \"… has not been used in project … or it is disabled\". Google can take a few minutes to apply the change.\n2. **Register the Google sign-in once.** An administrator creates a Google OAuth client and enters its Client ID and secret on **Admin › Connections › Sign-in providers**, which lists the steps and shows the exact redirect URI to add to the client. The consent screen needs the scope `https://www.googleapis.com/auth/tasks`.\n3. **Test users.** While the consent screen is External and in **Testing**, only the Google accounts listed under **Audience → Test users** can sign in, and a sign-in expires after 7 days: reconnect the connection then, or publish the app.\n4. **Sign in.** On the connection, click **Sign in with Google**, choose the account and allow access. Then run the connection's check.\n\n#### Service account\n\nThe connection acts as the service account itself, which has task lists of its own and no one else's: Google Tasks cannot be shared. To work in a person's tasks, use Sign in with Google.\n\n1. **Enable the API.** In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services → Library** in the service account's project and enable the **Google Tasks API**.\n2. **Create the service account.** Go to **IAM & Admin → Service Accounts → Create service account**, give it a name and click **Done**; it needs no project role.\n3. **Create a key.** Open the service account, go to **Keys → Add key → Create new key**, choose **JSON** and click **Create**. The file downloads once and cannot be downloaded again; keep it secret.\n4. **Fill in the connection.** Choose the service account sign-in and paste the key file's content into **serviceAccountJSON**.",
-    "webhooks": "**1. Enable the Google Tasks API**\n\n* Go to the [Google Cloud Console](https://console.cloud.google.com/).\n* Navigate to **APIs & Services > Library**.\n* Search for **\"Google Tasks API\"** and ensure it is enabled for your project.\n\n**2. Verify Service Account Scopes**\n\n* In the **Credentials** section, ensure your service account has the necessary OAuth scope: `https://www.googleapis.com/auth/tasks`.\n* This permission is required for the system to poll for changes in your task lists and tasks.\n\n**3. Configure the Connection**\n\n* Use the **Service Account JSON key** obtained in the credentials section to set up your Google Tasks connection.\n* Triggers will use these credentials to monitor your account for updates.\n\n**4. Automated Event Monitoring**\n\n* The Google Tasks API does not currently support native push notifications (webhooks).\n* @Human automatically implements webhook-like functionality through an optimized polling mechanism that checks for changes at regular intervals.\n* No manual registration of a webhook URL or domain verification is required in the Google Cloud Console."
+    "webhooks": "Nothing to register: Google Tasks cannot push changes, so the triggers poll. Each trigger checks once a minute with the connection's own sign-in.\n\n* A task trigger reads its list 100 tasks a call, completed and cleared tasks included, so a list of 1,000 tasks costs 10 calls a minute per trigger.\n* The task list picker offers the lists found when the connection was last saved or refreshed. Click **Refresh** on the connection to see a list made since."
   }
 }

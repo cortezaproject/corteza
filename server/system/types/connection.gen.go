@@ -146,6 +146,7 @@ type (
 		Cursor     []string              `json:"cursor,omitempty"`
 		CursorMode string                `json:"cursorMode,omitempty"`
 		Key        []string              `json:"key,omitempty"`
+		Compare    []string              `json:"compare,omitempty"`
 		Emit       string                `json:"emit,omitempty"`
 		Items      []string              `json:"items"`
 		Filter     *ConnectionPollFilter `json:"filter,omitempty"`
@@ -992,6 +993,11 @@ func (r ConnectionWebhookPoll) Clone() *ConnectionWebhookPoll {
 		copy(dup.Key, r.Key)
 	}
 
+	if r.Compare != nil {
+		dup.Compare = make([]string, len(r.Compare))
+		copy(dup.Compare, r.Compare)
+	}
+
 	if r.Items != nil {
 		dup.Items = make([]string, len(r.Items))
 		copy(dup.Items, r.Items)
@@ -1054,6 +1060,10 @@ func (r ConnectionWebhookPoll) Diff(cmp *ConnectionWebhookPoll) []*revisions.Cha
 
 	if !reflect.DeepEqual(r.Key, cmp.Key) {
 		out = append(out, &revisions.Change{Key: "key", Old: []any{cmp.Key}, New: []any{r.Key}})
+	}
+
+	if !reflect.DeepEqual(r.Compare, cmp.Compare) {
+		out = append(out, &revisions.Change{Key: "compare", Old: []any{cmp.Compare}, New: []any{r.Compare}})
 	}
 
 	if r.Emit != cmp.Emit {

@@ -142,7 +142,7 @@ func TestBuildSnapshot_KeyedAndPositional(t *testing.T) {
 func TestDiffSnapshots_AddedRemovedChanged(t *testing.T) {
 	old := map[string]string{"10": `{"t":"A"}`, "20": `{"t":"B"}`, "99": `{"t":"Z"}`}
 	cur := map[string]string{"10": `{"t":"A"}`, "20": `{"t":"B2"}`, "30": `{"t":"C"}`}
-	added, removed, changed := diffSnapshots(old, cur)
+	added, removed, changed := diffSnapshots(old, cur, nil)
 	require.ElementsMatch(t, []string{"30"}, added)   // new sheet -> sheet.created
 	require.ElementsMatch(t, []string{"99"}, removed) // vanished sheet -> sheet.deleted
 	require.ElementsMatch(t, []string{"20"}, changed) // renamed sheet -> sheet.updated

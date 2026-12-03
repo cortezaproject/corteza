@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"sort"
 	"strconv"
@@ -371,37 +372,58 @@ func (svc *configuredConnection) pollWebhookCount(ctx context.Context, cc *types
 // "added" for new keys, "removed" for vanished ones, "changed" for keys whose
 // body differs. Covers create/update/delete style events with no provider feed.
 func (svc *configuredConnection) pollWebhookSnapshot(ctx context.Context, cc *types.ConfiguredConnection, runner connectionRunner, wh types.ConnectionWebhook, scopeVars map[string]string, cursorKey string) error {
-	poll := wh.Poll
-	resp, _, err := runPollAction(ctx, runner, *poll.List, pollVars(scopeVars, ""))
+	old := readSnapshot(cc, cursorKey)
+	fire, next, err := pollSnapshotPass(ctx, runner, wh.Poll, scopeVars, old)
 	if err != nil {
 		return err
 	}
-	newSnap, bodies := buildSnapshot(collectByPath(resp, poll.Items), poll.Key)
+	for _, item := range fire {
+		svc.dispatchPollItem(ctx, cc, wh, item, scopeVars)
+	}
+	if old != nil && maps.Equal(old, next) {
+		return nil
+	}
+	return svc.saveSnapshot(ctx, cc.ID, cursorKey, next)
+}
 
-	old := readSnapshot(cc, cursorKey)
+// pollSnapshotPass lists every page of items and diffs them against the
+// previous snapshot, returning the items to fire for the poll's emit kind and
+// the snapshot to keep. With no previous snapshot it fires nothing: the first
+// pass is the baseline. A removed item fires with its body from the previous
+// snapshot.
+func pollSnapshotPass(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, scopeVars map[string]string, old map[string]string) ([]any, map[string]string, error) {
+	pages, _, _, err := runPollPages(ctx, runner, poll, *poll.List, pollVars(scopeVars, ""))
+	if err != nil {
+		return nil, nil, err
+	}
+	var items []any
+	for _, p := range pages {
+		items = append(items, collectByPath(p, poll.Items)...)
+	}
+	next, bodies := buildSnapshot(items, poll.Key)
 	if old == nil {
-		// First poll: record a baseline without firing on pre-existing items.
-		return svc.saveSnapshot(ctx, cc.ID, cursorKey, newSnap)
+		return nil, next, nil
 	}
 
-	added, removed, changed := diffSnapshots(old, newSnap)
+	added, removed, changed := diffSnapshots(old, next, poll.Compare)
+	var fire []any
 	switch poll.Emit {
 	case "added":
 		for _, k := range added {
-			svc.dispatchPollItem(ctx, cc, wh, bodies[k], scopeVars)
+			fire = append(fire, bodies[k])
 		}
 	case "changed":
 		for _, k := range changed {
-			svc.dispatchPollItem(ctx, cc, wh, bodies[k], scopeVars)
+			fire = append(fire, bodies[k])
 		}
 	case "removed":
 		for _, k := range removed {
 			var item any
 			_ = json.Unmarshal([]byte(old[k]), &item)
-			svc.dispatchPollItem(ctx, cc, wh, item, scopeVars)
+			fire = append(fire, item)
 		}
 	}
-	return svc.saveSnapshot(ctx, cc.ID, cursorKey, newSnap)
+	return fire, next, nil
 }
 
 // pollWebhookNotFound fires once when a resource that previously existed starts
@@ -455,12 +477,13 @@ func buildSnapshot(items []any, keyPath []string) (map[string]string, map[string
 
 // diffSnapshots classifies keys between the previous and current snapshot:
 // present only now (added), only before (removed), or present in both with a
-// differing body (changed).
-func diffSnapshots(old, cur map[string]string) (added, removed, changed []string) {
+// differing body (changed), or with a differing value at compare when given.
+// Each list is sorted.
+func diffSnapshots(old, cur map[string]string, compare []string) (added, removed, changed []string) {
 	for k, v := range cur {
 		if prev, ok := old[k]; !ok {
 			added = append(added, k)
-		} else if prev != v {
+		} else if prev != v && snapshotValue(prev, compare) != snapshotValue(v, compare) {
 			changed = append(changed, k)
 		}
 	}
@@ -469,7 +492,23 @@ func diffSnapshots(old, cur map[string]string) (added, removed, changed []string
 			removed = append(removed, k)
 		}
 	}
+	sort.Strings(added)
+	sort.Strings(removed)
+	sort.Strings(changed)
 	return
+}
+
+// snapshotValue is what a snapshot entry is compared by: the value at compare,
+// or the whole entry without one.
+func snapshotValue(entry string, compare []string) string {
+	if len(compare) == 0 {
+		return entry
+	}
+	var item any
+	if json.Unmarshal([]byte(entry), &item) != nil {
+		return entry
+	}
+	return extractString(item, compare)
 }
 
 const pollSnapshotPrefix = "pollSnapshot:"

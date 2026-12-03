@@ -107,6 +107,9 @@ _connectionDefs: {
 				{ name: "Cursor", slice: true, type: "string", json: "cursor,omitempty" },
 				{ name: "CursorMode", type: "string", json: "cursorMode,omitempty" },
 				{ name: "Key", slice: true, type: "string", json: "key,omitempty" },
+				// Snapshot mode: an item counts as changed when the value at Compare
+				// differs; without it, when any part of the item differs.
+				{ name: "Compare", slice: true, type: "string", json: "compare,omitempty" },
 				{ name: "Emit", type: "string", json: "emit,omitempty" },
 				{ name: "Items", slice: true, type: "string", json: "items" },
 				{ name: "Filter", ptr: true, type: _connectionDefs.ConnectionPollFilter, json: "filter,omitempty" },

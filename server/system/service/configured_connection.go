@@ -2024,6 +2024,13 @@ func (svc *configuredConnection) registerWebhookTriggers(cc types.ConfiguredConn
 				if len(folders) > 0 {
 					setInputSelect(segments, "parentId", folders, "")
 				}
+				var tasklists []atypes.SelectItem
+				if raw, ok := cc.Config.Discovery["tasklists"]; ok {
+					_ = json.Unmarshal(raw, &tasklists)
+				}
+				if len(tasklists) > 0 {
+					setInputSelect(segments, "tasklistId", tasklists, "")
+				}
 				// A Boolean scope field picks Yes or No; left empty it takes either.
 				for _, f := range wh.Payload {
 					if f.Type == "Boolean" {
@@ -2151,6 +2158,10 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 		return svc.syncDriveFolders(ctx, cc)
 	}
 
+	if strings.Contains(baseURL, "tasks.googleapis.com") {
+		return svc.syncTaskLists(ctx, cc)
+	}
+
 	// Google Sheets: list spreadsheets via Drive, then fetch tabs per spreadsheet.
 	driveWrapper := google.NewWrapper("https://www.googleapis.com/drive/v3", cc.ID)
 
@@ -2275,6 +2286,51 @@ func listDriveFolders(ctx context.Context, drive connectionRunner) ([]atypes.Sel
 		}
 	}
 	return folders, nil
+}
+
+func (svc *configuredConnection) syncTaskLists(ctx context.Context, cc *types.ConfiguredConnection) error {
+	lists, err := listTaskLists(ctx, google.NewWrapper("https://tasks.googleapis.com/tasks/v1", cc.ID))
+	if err != nil {
+		svc.services.logger.Warn("google discovery: task lists unavailable",
+			zap.Uint64("ccID", cc.ID), zap.Error(err))
+		return fmt.Errorf("could not list task lists (is the Google Tasks API enabled?): %w", err)
+	}
+	raw, _ := json.Marshal(lists)
+	return svc.saveDiscovery(ctx, cc, map[string]json.RawMessage{"tasklists": raw})
+}
+
+// listTaskLists lists the account's task lists in Google's order, the default
+// list first.
+func listTaskLists(ctx context.Context, tasks connectionRunner) ([]atypes.SelectItem, error) {
+	lists := []atypes.SelectItem{}
+	token := ""
+	for page := 0; page < 5; page++ {
+		path := "/users/@me/lists?fields=nextPageToken,items(id,title)&maxResults=1000"
+		if token != "" {
+			path += "&pageToken=" + url.QueryEscape(token)
+		}
+		_, _, body, err := tasks.Run(ctx, "GET", path, nil, nil)
+		if err != nil {
+			return nil, err
+		}
+		var resp struct {
+			NextPageToken string `json:"nextPageToken"`
+			Items         []struct {
+				ID    string `json:"id"`
+				Title string `json:"title"`
+			} `json:"items"`
+		}
+		if err := json.Unmarshal(body, &resp); err != nil {
+			return nil, err
+		}
+		for _, l := range resp.Items {
+			lists = append(lists, atypes.SelectItem{Value: l.ID, Label: l.Title})
+		}
+		if token = resp.NextPageToken; token == "" {
+			break
+		}
+	}
+	return lists, nil
 }
 
 // saveDiscovery writes the given discovery keys onto cc and onto the stored
