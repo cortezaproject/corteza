@@ -42,6 +42,8 @@ export type RoleNode = {
   status: string
   // a step of its own, the user being in no user group
   notInGroup?: boolean
+  // matched no rule: its status stands in the rules column, at `note:<id>`
+  note?: boolean
 }
 
 export type RuleNode = {
@@ -71,6 +73,8 @@ export type ExplainGraph = {
 export const WHO = 'who'
 export const VERDICT = 'verdict'
 
+export const noteID = (roleNodeID: string) => `note:${roleNodeID}`
+
 const DIMMED = new Set(['not-reached', 'not-counted', 'outranked', 'ignored'])
 
 export function explainGraph(trace: Trace | null | undefined): ExplainGraph {
@@ -92,7 +96,8 @@ export function explainGraph(trace: Trace | null | undefined): ExplainGraph {
     for (const r of step.roles || []) {
       const id = `role:${step.kind}:${r.groupID || 0}:${r.roleID}`
       const reached = step.outcome !== 'not-reached' && r.status !== 'not-counted'
-      group.roles.push({ id, roleID: r.roleID, groupID: r.groupID, status: r.status })
+      const role: RoleNode = { id, roleID: r.roleID, groupID: r.groupID, status: r.status }
+      group.roles.push(role)
 
       edges.push({
         from: WHO,
@@ -105,7 +110,13 @@ export function explainGraph(trace: Trace | null | undefined): ExplainGraph {
         continue
       }
 
-      if (!r.rule || r.status === 'not-counted') continue
+      if (!r.rule || r.status === 'not-counted') {
+        if (r.status !== 'decided') {
+          role.note = true
+          edges.push({ from: id, to: noteID(id), kind: 'dim' })
+        }
+        continue
+      }
 
       const ruleID = `rule:${id}`
       rules.push({ id: ruleID, roleID: r.roleID, status: r.status, rule: r.rule })
@@ -121,6 +132,17 @@ export function explainGraph(trace: Trace | null | undefined): ExplainGraph {
         rules.push({ id: broader, roleID: r.roleID, status: 'broader', rule, broader: true })
         edges.push({ from: id, to: broader, kind: 'dim' })
       })
+    }
+  }
+
+  // Nothing decided: the roles that matched no rule are why
+  if (!edges.some(e => e.to === VERDICT)) {
+    for (const g of groups) {
+      for (const r of g.roles) {
+        if (r.note && r.status === 'no-rule') {
+          edges.push({ from: noteID(r.id), to: VERDICT, kind: 'decide' })
+        }
+      }
     }
   }
 

@@ -35,7 +35,7 @@
             <span class="lane-title">{{ t('permissions.ui.explain.lanes.roles') }}</span>
             <span class="lane-title">{{ t('permissions.ui.explain.lanes.rules') }}</span>
             <template v-for="group in graph.groups" :key="group.kind">
-              <span class="kind-title col-span-2">
+              <span v-if="graph.groups.length > 1" class="kind-title col-span-2">
                 {{ t(`permissions.ui.explain.kinds.${group.kind}`) }}
               </span>
               <template v-for="role in group.roles" :key="role.id">
@@ -87,7 +87,8 @@
                     </span>
                   </div>
                   <div
-                    v-if="!rulesFor(role.id).length && roleNote(role)"
+                    v-if="role.note"
+                    :ref="el => place(noteID(role.id), el)"
                     class="node node-ghost text-caption whitespace-normal break-words"
                     :data-explain-note="role.status"
                   >
@@ -146,7 +147,7 @@ import CDialog from '../dialog/CDialog.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CNotice from '../CNotice.vue'
 import CPill from '../chip/CPill.vue'
-import { explainGraph, ruleScope, ruleType } from './explainGraph'
+import { explainGraph, noteID, ruleScope, ruleType } from './explainGraph'
 
 // What decided one evaluated permission: the trace of one operation on one
 // resource for a user or a set of roles, drawn as who → roles → rules →
@@ -301,7 +302,6 @@ function rulesFor(id) {
 
 // What stands in the rules column for a role that matched none
 function roleNote(role) {
-  if (role.notInGroup || role.status === 'decided') return ''
   return t(`permissions.ui.explain.status.${role.status}`)
 }
 

@@ -121,6 +121,33 @@ describe('CPermissionExplain', () => {
     )
   })
 
+  it('names each step it weighs when there are several', async () => {
+    await open({ trace: viaGroup })
+
+    const kinds = [...document.querySelectorAll('[data-permission-explain] .kind-title')]
+    expect(kinds.map(k => k.textContent?.trim())).toEqual([
+      'permissions.ui.explain.kinds.common',
+      'permissions.ui.explain.kinds.group',
+    ])
+  })
+
+  it('draws a single step without its name, and the role that matched no rule beside its note', async () => {
+    await open({
+      userID: '',
+      roleID: ['R1'],
+      trace: {
+        resource: res,
+        operation: 'record.read',
+        access: 'inherit',
+        resolution: 'no-match',
+        steps: [viaGroup.steps[0]],
+      },
+    })
+
+    expect(document.querySelectorAll('[data-permission-explain] .kind-title')).toHaveLength(0)
+    expect(q('[data-explain-note]')?.dataset.explainNote).toBe('no-rule')
+  })
+
   it('draws a given trace without reading one', async () => {
     const permissionsTrace = vi.fn()
     await open({ api: { permissionsTrace }, trace: viaGroup })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { explainGraph, ruleScope, ruleType, VERDICT, WHO, type Trace } from './explainGraph'
+import { explainGraph, noteID, ruleScope, ruleType, VERDICT, WHO, type Trace } from './explainGraph'
 
 const res = 'corteza::compose:module/1/2'
 const rule = (roleID: string, resource: string, access: string) => ({
@@ -100,6 +100,50 @@ describe('explainGraph', () => {
     })
     expect(g.groups[0].roles[0].notInGroup).toBe(true)
     expect(edge(g, 'role:group:none', VERDICT)).toBe('decide')
+  })
+
+  it('wires a role that matched no rule through its note to the verdict when nothing decided', () => {
+    const g = explainGraph({
+      resource: 'corteza::system/',
+      operation: 'grant',
+      access: 'inherit',
+      resolution: 'no-match',
+      steps: [{ kind: 'common', outcome: 'none', roles: [{ roleID: '1', status: 'no-rule' }] }],
+    })
+    const role = 'role:common:0:1'
+    expect(g.groups[0].roles[0].note).toBe(true)
+    expect(edge(g, WHO, role)).toBe('live')
+    expect(edge(g, role, noteID(role))).toBe('dim')
+    expect(edge(g, noteID(role), VERDICT)).toBe('decide')
+  })
+
+  it('leaves a no-rule note off the verdict when another role decided', () => {
+    const g = explainGraph({
+      resource: res,
+      operation: 'record.read',
+      access: 'allow',
+      resolution: 'member-group',
+      steps: [
+        { kind: 'common', outcome: 'none', roles: [{ roleID: '1', status: 'no-rule' }] },
+        {
+          kind: 'group',
+          outcome: 'allow',
+          roles: [{ roleID: '2', groupID: '9', status: 'decided', rule: rule('2', res, 'allow') }],
+        },
+      ],
+    })
+    const role = 'role:common:0:1'
+    expect(edge(g, role, noteID(role))).toBe('dim')
+    expect(edge(g, noteID(role), VERDICT)).toBeUndefined()
+    expect(edge(g, 'rule:role:group:9:2', VERDICT)).toBe('decide')
+  })
+
+  it('gives a role that does not count a note, and no rule', () => {
+    const g = explainGraph(deny)
+    const role = g.groups[2].roles.find(r => r.roleID === '8')!
+    expect(role.note).toBe(true)
+    expect(edge(g, role.id, noteID(role.id))).toBe('dim')
+    expect(edge(g, noteID(role.id), VERDICT)).toBeUndefined()
   })
 
   it('marks a trace on a resource with wildcards as scope and an unknown context', () => {

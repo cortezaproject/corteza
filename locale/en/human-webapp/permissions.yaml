@@ -1302,12 +1302,12 @@ ui:
     cell: Show what decided this
     failed: Could not work out what decided this permission
     kinds:
-      anonymous: Anonymous
-      authenticated: Authenticated
-      bypass: Bypass
-      common: Common
-      context: Contextual
-      group: User groups
+      anonymous: Given to everyone not signed in
+      authenticated: Given to everyone signed in
+      bypass: Bypass roles
+      common: Assigned roles
+      context: Contextual roles
+      group: Through user groups
     lanes:
       roles: Roles weighed
       rules: Rules matched
