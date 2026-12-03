@@ -4,7 +4,9 @@ import {
   mountWithContext,
 } from '@planetcrust/human-test-utils'
 import { flushPromises } from '@vue/test-utils'
+import Column from 'primevue/column'
 import ConfirmationService from 'primevue/confirmationservice'
+import DataTable from 'primevue/datatable'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { auth, rolesWith } from '../connections/fixtures'
 import EndUserRegister from './EndUserRegister.vue'
@@ -15,14 +17,15 @@ const ButtonStub = {
   template: '<button @click="$emit(\'click\', $event)">{{ label }}</button>',
 }
 
-const mountRegister = api =>
+const mountRegister = (api, props = {}) =>
   mountWithContext(
     EndUserRegister,
     { systemAPI: api, auth },
     {
-      props: { project: { projectID: '11', rootProjectID: '10' } },
+      props: { project: { projectID: '11', rootProjectID: '10' }, ...props },
       global: {
         plugins: [ConfirmationService],
+        components: { Column, DataTable },
         stubs: { Button: ButtonStub, EndUserPanel: true, Menu: true },
       },
     },
@@ -91,5 +94,44 @@ describe('EndUserRegister', () => {
 
     expect(w.find('[data-test-id="eu-read-only"]').exists()).toBe(false)
     expect(w.find('[data-test-id="eu-empty"]').text()).toBe(`${BASE}.empty`)
+  })
+
+  describe("an acknowledgement recorded on a person's behalf", () => {
+    const NOTICE = {
+      current: { projectPrivacyNoticeVersionID: '50', number: 1, publishedAt: '2026-12-03' },
+      versions: [{ projectPrivacyNoticeVersionID: '50', number: 1, publishedAt: '2026-12-03' }],
+    }
+
+    const recordedBy = async (recorder, readable) => {
+      useRoles({ build: ['read', 'edit'] })
+      api.projectPrivacyNotice = vi.fn().mockResolvedValue(NOTICE)
+      api.projectListPrivacyNotices = vi.fn().mockResolvedValue({
+        set: [{ userID: '7', versionID: '50', acceptedAt: '2026-12-03', recordedBy: recorder }],
+      })
+      api.projectListEndUsers = vi.fn().mockResolvedValue({ set: [{ userID: '7' }] })
+      const known = { 7: 'Erin User', ...readable }
+      api.userList = vi.fn(({ userID }) =>
+        Promise.resolve({
+          set: (userID || [])
+            .filter(id => known[id])
+            .map(id => ({ userID: id, name: known[id], email: `${id}@x.test` })),
+        }),
+      )
+      api.userRead = vi.fn().mockRejectedValue(new Error('not allowed to read this user'))
+      const w = mountRegister(api, { view: 'list' })
+      await flushPromises()
+      return w.find('[data-test-id="eu-row-privacy-detail"]')
+    }
+
+    it('names the recorder the viewer can see', async () => {
+      const detail = await recordedBy('9', { 9: 'Ada Admin' })
+      expect(detail.text()).toBe(`${BASE}.privacyRecordedBy`)
+    })
+
+    it('leaves out a recorder the viewer cannot see, never showing their ID', async () => {
+      const detail = await recordedBy('525288946919014401')
+      expect(detail.text()).toBe(`${BASE}.privacyRecorded`)
+      expect(detail.text()).not.toContain('525288946919014401')
+    })
   })
 })

@@ -305,7 +305,7 @@ import {
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { menuItemsOf, needsToAccept } from '../../config/endUsers'
+import { menuItemsOf, needsToAccept, noticePersonName } from '../../config/endUsers'
 import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -431,7 +431,6 @@ const countsLabel = computed(() => {
 })
 
 const day = iso => formatDay(iso, locale.value)
-const nameOf = id => store.userById(id)?.name || id
 
 const isSuspended = u => !!store.userById(u.id)?.suspended
 
@@ -526,7 +525,8 @@ const privacyDetail = u => {
   if (!a) return ''
   if (u.privacy.state === 'accepted') {
     if (a.method === 'self') return t(`${BASE}.privacyBySelf`)
-    const by = t(`${BASE}.privacyRecordedBy`, { name: nameOf(a.recordedBy) })
+    const name = noticePersonName(a.recordedBy, store.userById)
+    const by = name ? t(`${BASE}.privacyRecordedBy`, { name }) : t(`${BASE}.privacyRecorded`)
     return a.note ? `${by} · ${a.note}` : by
   }
   return t(`${BASE}.privacyLastAccepted`, { number: a.number, date: day(a.acceptedAt) })

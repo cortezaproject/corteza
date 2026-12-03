@@ -177,7 +177,7 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MarkdownText from '@/components/MarkdownText.vue'
 import { usePaneForm } from '../../composables/usePaneForm'
-import { noticeSnapshot } from '../../config/endUsers'
+import { noticeSnapshot, publishedLine } from '../../config/endUsers'
 import { useConsoleStore } from '../../stores/console'
 import { formatDay } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
@@ -217,15 +217,10 @@ const nextNumber = computed(
   () => notice.value.draft?.number || (notice.value.versions[0]?.number || 0) + 1,
 )
 
-const nameOf = id => store.userById(id)?.name || id
-
-const publishedLabel = v =>
-  v.publishedBy
-    ? t(`${BASE}.publishedBy`, {
-        date: formatDay(v.publishedAt, locale.value),
-        name: nameOf(v.publishedBy),
-      })
-    : t(`${BASE}.published`, { date: formatDay(v.publishedAt, locale.value) })
+const publishedLabel = v => {
+  const { key, name } = publishedLine(v, store.userById)
+  return t(`${BASE}.${key}`, { date: formatDay(v.publishedAt, locale.value), name })
+}
 
 const versionMeta = v => {
   const label = v.publishedAt

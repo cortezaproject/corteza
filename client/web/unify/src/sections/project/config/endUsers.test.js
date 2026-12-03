@@ -9,6 +9,8 @@ import {
   newEndUserPayload,
   noticeSnapshot,
   noticeChecklist,
+  noticePersonName,
+  publishedLine,
   toNoticeVersion,
   NOTICE_CHECKLIST,
   privacyStatus,
@@ -254,5 +256,30 @@ describe('menuItemsOf', () => {
 
   it('never acts as or suspends the viewer themselves', () => {
     expect(menuItemsOf(active, { ...all, self: true })).toEqual(['remove'])
+  })
+})
+
+describe('naming a notice person', () => {
+  const userOf = id => ({ 9: { name: 'Ada Admin' } })[id]
+
+  it('names someone the reader can see', () => {
+    expect(noticePersonName('9', userOf)).toBe('Ada Admin')
+    expect(publishedLine({ publishedBy: '9' }, userOf)).toEqual({
+      key: 'publishedBy',
+      name: 'Ada Admin',
+    })
+  })
+
+  it('leaves out someone the reader cannot see, never showing their ID', () => {
+    expect(noticePersonName('525288946919014401', userOf)).toBe('')
+    expect(publishedLine({ publishedBy: '525288946919014401' }, userOf)).toEqual({
+      key: 'published',
+      name: '',
+    })
+  })
+
+  it('names nobody for a version without a publisher', () => {
+    expect(noticePersonName('0', userOf)).toBe('')
+    expect(publishedLine({ publishedBy: '' }, userOf).key).toBe('published')
   })
 })

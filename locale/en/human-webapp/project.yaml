@@ -6421,6 +6421,7 @@ console:
     privacyNoNotice: No privacy notice published yet
     privacyBySelf: Acknowledged by themselves in the application
     privacyRecordedBy: Recorded on their behalf by {name}
+    privacyRecorded: Recorded on their behalf
     privacyLastAccepted: Last acknowledged v{number} on {date}
     empty: This project has no end-users yet. Add a user, then put them in a user group to give them roles in the application.
     emptyReadOnly: This project has no end-users yet.

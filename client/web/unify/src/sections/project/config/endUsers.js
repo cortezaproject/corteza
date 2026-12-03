@@ -153,6 +153,19 @@ export const privacyStatus = (acceptances, notice = EMPTY_NOTICE) => {
   }
 }
 
+// The name of whoever published a notice version or recorded an
+// acknowledgement, as `userOf(id)` gives it; empty when the reader cannot
+// see them, so the line leaves them out rather than show their ID.
+export const noticePersonName = (id, userOf) =>
+  id && String(id) !== '0' ? userOf(String(id))?.name || '' : ''
+
+// The message key of a published version's line and who it names:
+// `publishedBy` with the publisher the reader can see, `published` otherwise.
+export const publishedLine = (version, userOf) => {
+  const name = noticePersonName(version?.publishedBy, userOf)
+  return name ? { key: 'publishedBy', name } : { key: 'published', name: '' }
+}
+
 // Whether the person still has to accept the current notice version.
 export const needsToAccept = person => person?.privacy?.state === 'pending'
 
