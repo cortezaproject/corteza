@@ -690,6 +690,7 @@ func (svc *userGroup) onMemberAdd(ctx context.Context, aProps *userGroupActionPr
 	if err = store.UpdateUser(ctx, svc.store, m); err != nil {
 		return
 	}
+	defer forgetProjectAccess(g.ProjectID)
 
 	err = svc.services.rbac.AssignGroupMembers(id.MustNumID(m.UserGroupID), id.MustNumID(m.ID))
 	if err != nil {
@@ -753,6 +754,7 @@ func (svc *userGroup) onMemberRemove(ctx context.Context, aProps *userGroupActio
 	if err = store.UpdateUser(ctx, svc.store, m); err != nil {
 		return
 	}
+	defer forgetProjectAccess(g.ProjectID)
 
 	return svc.services.rbac.AssignGroupMembers(id.MustNumID(to), id.MustNumID(m.ID))
 }

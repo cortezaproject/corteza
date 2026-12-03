@@ -80,6 +80,16 @@ func TestProjectAccessIndex(t *testing.T) {
 	x.forget()
 	require.ElementsMatch(t, []uint64{builder, approver, owner}, x.coWorkers(added), "an End users record makes an end-user")
 	require.NotContains(t, x.coWorkers(builder), uint64(added), "and opens no member to them")
+
+	// So does a member of one of the project's user groups.
+	grp := &types.UserGroup{ID: nextID(), ProjectID: root.ID, Handle: "acc_crew", CreatedAt: *now()}
+	require.NoError(t, store.CreateUserGroup(ctx, s, grp))
+	inGroup := &types.User{ID: nextID(), Email: "acc-crew@test.local", Handle: "acc_crew_member", UserGroupID: grp.ID, CreatedAt: *now()}
+	require.NoError(t, store.CreateUser(ctx, s, inGroup))
+	x.forget()
+	require.ElementsMatch(t, []uint64{builder, approver, owner}, x.coWorkers(inGroup.ID), "a user group's member is an end-user")
+	require.NotContains(t, x.coWorkers(builder), inGroup.ID, "and opens no member to them")
+
 	require.Subset(t, x.anyMembers(), []uint64{builder, approver}, "members of some project")
 	require.NotContains(t, x.anyMembers(), uint64(endUser), "end-users not among them")
 

@@ -344,8 +344,8 @@ func (x *projectAccessIndex) snapshot() *projectAccessSnapshot {
 }
 
 // load reads every live chain's members and the roles they hold, every
-// version, and each project's end-users: its End users, and who holds its
-// end-user roles.
+// version, and each project's end-users: its End users, who holds its
+// end-user roles, and the members of its user groups.
 func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, error) {
 	snap := &projectAccessSnapshot{
 		at:       time.Now(),
@@ -422,8 +422,8 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 		}
 	}
 
-	// End-users are the people added to a project's End users, and those
-	// holding its end-user roles.
+	// End-users are the people added to a project's End users, those
+	// holding its end-user roles and the members of its user groups.
 	eus, _, err := store.SearchProjectEndUsers(ctx, x.s, types.ProjectEndUserFilter{})
 	if err != nil {
 		return nil, err
@@ -431,6 +431,28 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 	for _, eu := range eus {
 		if root, ok := x.root(ctx, eu.ProjectID); ok {
 			snap.work(eu.UserID, root)
+		}
+	}
+
+	// And the members of its user groups.
+	gg, _, err := store.SearchUserGroups(ctx, x.s, types.UserGroupFilter{})
+	if err != nil {
+		return nil, err
+	}
+	for _, g := range gg {
+		if g.ProjectID == 0 || g.DeletedAt != nil {
+			continue
+		}
+		root, ok := x.root(ctx, g.ProjectID)
+		if !ok {
+			continue
+		}
+		uu, _, err := store.SearchUsers(ctx, x.s, types.UserFilter{UserGroupID: g.ID})
+		if err != nil {
+			return nil, err
+		}
+		for _, u := range uu {
+			snap.work(u.ID, root)
 		}
 	}
 
