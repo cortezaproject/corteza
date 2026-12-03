@@ -307,7 +307,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { menuItemsOf, needsToAccept } from '../../config/endUsers'
 import { personName, withNames } from '../../config/people'
-import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
+import { useEditOrUpdate, useRoleVersion } from '../../composables/useAreaCapability'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useConsoleStore } from '../../stores/console'
@@ -357,8 +357,8 @@ const pending = useHeldLoading(loading)
 const failed = ref(false)
 
 const roleVersion = useRoleVersion(() => props.project)
-// Build › End-users by the matrix; outside the project, update on it.
-const canManage = useAreaCapability(roleVersion, 'build.users', 'edit')
+// Build › End-users by the matrix, or update on the project.
+const canManage = useEditOrUpdate(roleVersion, ['build.users'])
 // Read-only once the roles have arrived: before then canManage is false for
 // editors too.
 const readOnly = computed(() => !!store.rolesFor(roleVersion.value).length && !canManage.value)

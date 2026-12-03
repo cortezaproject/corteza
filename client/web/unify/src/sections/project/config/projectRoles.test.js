@@ -18,6 +18,7 @@ import {
   stageSummary,
   toggleCap,
   userCan,
+  userEditsOrUpdates,
   userReads,
 } from './projectRoles'
 
@@ -231,6 +232,21 @@ describe('userCan', () => {
     expect(userCan(roles, '9', 'setup', 'grant', { canUpdateProject: true })).toBe(false)
     expect(userCan([], '9', 'setup', 'edit', { canUpdateProject: true })).toBe(false)
     expect(userCan(roles, '3', 'setup.connections', 'edit', { canUpdateProject: true })).toBe(false)
+  })
+
+  it('lets a member who may update the project manage End users and the notice', () => {
+    const update = { canUpdateProject: true }
+    const noUpdate = { canUpdateProject: false }
+    const users = ['build.users']
+    const notice = ['context.privacyNotice', 'govern.privacyNotice']
+
+    expect(userCan(roles, '3', 'setup.connections', 'edit', update)).toBe(false)
+    expect(userEditsOrUpdates(roles, '3', ['setup.connections'], update)).toBe(true)
+    expect(userEditsOrUpdates(roles, '3', ['setup.connections'], noUpdate)).toBe(false)
+    expect(userEditsOrUpdates(roles, '3', users, noUpdate)).toBe(true)
+    expect(userEditsOrUpdates(roles, '9', notice, update)).toBe(true)
+    expect(userEditsOrUpdates(roles, '9', notice, noUpdate)).toBe(false)
+    expect(userEditsOrUpdates([], '9', users, update)).toBe(true)
   })
 
   it('reads by the matrix only for someone holding one of the roles', () => {

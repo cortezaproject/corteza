@@ -153,6 +153,12 @@ export const userCan = (roles, userID, area, cap, project = null) => {
 export const userReads = (roles, userID, area) =>
   !holdsRole(roles, userID) || userCan(roles, userID, area, 'read')
 
+// Whether the user edits one of `areas` by the matrix or may update
+// `project`, member or not: the rule of the sections whose server check
+// accepts either, End users and the privacy notice.
+export const userEditsOrUpdates = (roles, userID, areas, project) =>
+  !!project?.canUpdateProject || areas.some(area => userCan(roles, userID, area, 'edit', project))
+
 // The chip of a stage on a role row: abbreviations in canonical order, Full
 // when all four, None when the stage grants nothing; the tone follows the
 // strongest capability and `overrides` counts sections with their own rule.

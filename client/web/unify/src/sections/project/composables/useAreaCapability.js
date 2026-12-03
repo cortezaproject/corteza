@@ -1,5 +1,5 @@
 import { computed, toValue, watch } from 'vue'
-import { userCan, userReads } from '../config/projectRoles'
+import { userCan, userEditsOrUpdates, userReads } from '../config/projectRoles'
 import { liveVersion, useConsoleStore, workingVersion } from '../stores/console'
 
 // Whether the signed-in user holds `cap` on `area` ("<stage>.<section>") of
@@ -9,15 +9,7 @@ import { liveVersion, useConsoleStore, workingVersion } from '../stores/console'
 // is false.
 export function useAreaCapability(project, area, cap = 'edit') {
   const store = useConsoleStore()
-
-  watch(
-    () => toValue(project)?.projectID,
-    id => {
-      const p = toValue(project)
-      if (id && !store.rolesFor(p).length) store.loadRoles(p).catch(() => {})
-    },
-    { immediate: true },
-  )
+  loadRolesOf(store, project)
 
   return computed(() =>
     userCan(
@@ -30,6 +22,33 @@ export function useAreaCapability(project, area, cap = 'edit') {
   )
 }
 
+// Whether the signed-in user edits one of `areas` by the matrix or may update
+// the project; see userEditsOrUpdates.
+export function useEditOrUpdate(project, areas) {
+  const store = useConsoleStore()
+  loadRolesOf(store, project)
+
+  return computed(() =>
+    userEditsOrUpdates(
+      store.rolesFor(toValue(project)),
+      store.currentUserID,
+      toValue(areas),
+      toValue(project),
+    ),
+  )
+}
+
+// Reads the chain's roles once, as soon as the project is known.
+const loadRolesOf = (store, project) =>
+  watch(
+    () => toValue(project)?.projectID,
+    id => {
+      const p = toValue(project)
+      if (id && !store.rolesFor(p).length) store.loadRoles(p).catch(() => {})
+    },
+    { immediate: true },
+  )
+
 // Whether the signed-in user reads any of `areas`, edit and grant included;
 // see userReads.
 export function useSectionRead(project, areas) {
@@ -40,15 +59,7 @@ export function useSectionRead(project, areas) {
 // useSectionRead for areas named later: a function of the areas.
 export function useSectionReader(project) {
   const store = useConsoleStore()
-
-  watch(
-    () => toValue(project)?.projectID,
-    id => {
-      const p = toValue(project)
-      if (id && !store.rolesFor(p).length) store.loadRoles(p).catch(() => {})
-    },
-    { immediate: true },
-  )
+  loadRolesOf(store, project)
 
   return computed(() => {
     const roles = store.rolesFor(toValue(project))

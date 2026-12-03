@@ -26,7 +26,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
+import { useEditOrUpdate, useRoleVersion } from '../../composables/useAreaCapability'
 import { useConsoleStore } from '../../stores/console'
 import { withNames } from '../../config/people'
 import SectionLead from '../shared/SectionLead.vue'
@@ -55,9 +55,8 @@ const loading = ref(true)
 const failed = ref(false)
 
 const roleVersion = useRoleVersion(() => props.project)
-const editsContext = useAreaCapability(roleVersion, 'context.privacyNotice', 'edit')
-const editsGovern = useAreaCapability(roleVersion, 'govern.privacyNotice', 'edit')
-const canManage = computed(() => editsContext.value || editsGovern.value)
+// Either privacy notice section by the matrix, or update on the project.
+const canManage = useEditOrUpdate(roleVersion, ['context.privacyNotice', 'govern.privacyNotice'])
 
 const people = computed(() =>
   withNames(store.endUsersFor(props.project), t('project.console.people.hidden')),
