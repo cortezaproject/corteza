@@ -118,11 +118,15 @@ const editor = useEditor({
   content: props.modelValue || '',
   contentType: 'markdown',
   editorProps: {
-    attributes: Object.fromEntries(
-      ['id', 'data-test-id', 'aria-label']
-        .filter(k => attrs[k] !== undefined)
-        .map(k => [k, String(attrs[k])]),
-    ),
+    attributes: {
+      ...Object.fromEntries(
+        ['id', 'data-test-id', 'aria-label']
+          .filter(k => attrs[k] !== undefined)
+          .map(k => [k, String(attrs[k])]),
+      ),
+      // Grammarly skips a ProseMirror editor unless it carries this.
+      'data-enable-grammarly': 'true',
+    },
   },
   editable: !props.disabled,
   onUpdate: ({ editor: e }) => {

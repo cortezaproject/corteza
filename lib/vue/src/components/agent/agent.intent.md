@@ -8,6 +8,7 @@ depends-on:
 touched-by: []
 tests:
   - lib/vue/src/components/agent/CChatComposer.test.ts
+  - client/web/unify/e2e/sections/messaging/writing-assistants.spec.ts
 ---
 
 # agent/
@@ -50,7 +51,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   also reused by chatbot/ (inbox reply box). The composer is drawn as Home's
   Ask box wherever it is used: one rounded box holding the borderless text
   (one line, growing to six) and the send or Stop button in its bottom-right
-  corner. `inline` (messaging) puts a round send button beside the text
+  corner. The text field is at least 35px tall from its first line, the size
+  writing assistants such as Grammarly need to attach to it. `inline` (messaging) puts a round send button beside the text
   instead, plain until something is typed. ↑ in an empty box emits `up`
   (messaging edits the last message with it). `attachable` (messaging) adds a
   paperclip left of send that opens the device's own picker, several files

@@ -172,4 +172,12 @@ describe('CMarkdownEditor', () => {
     expect(e.getMarkdown()).toBe('Set snake_case_name to [draft] first')
     e.destroy()
   })
+
+  // Grammarly leaves a ProseMirror editor alone unless it is asked in.
+  it('asks writing assistants in', async () => {
+    const w = mount(CMarkdownEditor, { props: { modelValue: 'text' }, attachTo: document.body })
+    await flushPromises()
+    expect(w.find('.ProseMirror').attributes('data-enable-grammarly')).toBe('true')
+    w.unmount()
+  })
 })

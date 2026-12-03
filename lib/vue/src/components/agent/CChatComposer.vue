@@ -87,6 +87,8 @@
         @pick="mentions.pick"
         @hover="i => (mentions.active.value = i)"
       />
+      <!-- At least 35px tall, the size writing assistants (Grammarly) need;
+           a negative margin keeps the padding out of the layout. -->
       <Textarea
         ref="taRef"
         v-model="text"
@@ -95,12 +97,12 @@
         :aria-autocomplete="mentionable.length || emojiShortcodes ? 'list' : undefined"
         :aria-controls="openList?.id"
         :aria-activedescendant="openList ? `${openList.id}-${openList.active}` : undefined"
-        class="w-full resize-none !border-0 !bg-transparent !p-0 !shadow-none"
+        class="w-full resize-none !border-0 !bg-transparent !px-0 !py-2 !shadow-none"
         :class="[
           scrollable ? '!overflow-y-auto' : '!overflow-y-hidden',
-          inline ? 'my-1 min-w-0 flex-1' : '',
+          inline ? '-my-1 min-w-0 flex-1' : '-my-2',
         ]"
-        :style="{ maxHeight: `calc(${maxRows} * 1.5rem)` }"
+        :style="{ maxHeight: `calc(${maxRows} * 1.5rem + 1rem)` }"
         rows="1"
         autoResize
         @input="onInput"

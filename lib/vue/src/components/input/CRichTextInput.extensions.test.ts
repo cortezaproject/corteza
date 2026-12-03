@@ -242,4 +242,11 @@ describe('CRichTextInput mentions', () => {
     expect(w.emitted('submit')).toBeUndefined()
     expect(document.body.querySelector('.mention-dropdown')).toBeNull()
   })
+
+  // Grammarly leaves a ProseMirror editor alone unless it is asked in.
+  it('asks writing assistants in', async () => {
+    const { w } = await mountEditor('<p>text</p>')
+    expect(w.find('.ProseMirror').attributes('data-enable-grammarly')).toBe('true')
+    w.unmount()
+  })
 })

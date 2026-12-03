@@ -336,6 +336,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-20"
     },
+    "client/web/unify/e2e/sections/messaging/writing-assistants.spec.ts": {
+      "h": "b8dc3388273b",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-12-03"
+    },
     "client/web/unify/e2e/sections/project/_members.ts": {
       "h": "2723a090f4d3",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -4942,9 +4947,9 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/agent/CChatComposer.vue": {
-      "h": "778eb50cc219",
+      "h": "dab4c0e3189e",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-12-03"
     },
     "lib/vue/src/components/agent/CChatMessages.test.ts": {
       "h": "7454eb1aa268",
@@ -6111,6 +6116,16 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-16"
     },
+    "lib/vue/src/components/input/CMarkdownEditor.test.ts": {
+      "h": "743d78b0ff2f",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-12-03"
+    },
+    "lib/vue/src/components/input/CMarkdownEditor.vue": {
+      "h": "61ca31fca9bc",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-12-03"
+    },
     "lib/vue/src/components/input/CMentionList.test.ts": {
       "h": "e6979e231498",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -6122,14 +6137,14 @@
       "t": "2026-11-30"
     },
     "lib/vue/src/components/input/CRichTextInput.extensions.test.ts": {
-      "h": "39eb9f568b52",
+      "h": "e6fbd1599e71",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-12-03"
     },
     "lib/vue/src/components/input/CRichTextInput.vue": {
-      "h": "274a0e8e25e8",
+      "h": "7ccdb4b550b3",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-12-03"
     },
     "lib/vue/src/components/input/CRichTextInput/emoji/EmojiList.vue": {
       "h": "dd7ed7547637",

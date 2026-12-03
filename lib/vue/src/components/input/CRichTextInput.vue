@@ -531,6 +531,8 @@ const editor = useEditor({
     preserveWhitespace: 'full',
   },
   editorProps: {
+    // Grammarly skips a ProseMirror editor unless it carries this.
+    attributes: { 'data-enable-grammarly': 'true' },
     handleKeyDown(_view, event) {
       if (
         props.submitOnEnter &&
