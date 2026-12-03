@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly && !failed" data-test-id="eu-read-only">
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-if="!failed && (loading || people.length || canManage)"
       :searchable="loading || !!people.length"
@@ -309,6 +313,7 @@ import { useConsoleStore } from '../../stores/console'
 import { useImpersonate } from '@/utils/impersonate'
 import { formatDay } from '../../utils/time'
 import PanelMissing from '../shared/PanelMissing.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -353,6 +358,9 @@ const failed = ref(false)
 const roleVersion = useRoleVersion(() => props.project)
 // Build › End-users by the matrix; outside the project, update on it.
 const canManage = useAreaCapability(roleVersion, 'build.users', 'edit')
+// Read-only once the roles have arrived: before then canManage is false for
+// editors too.
+const readOnly = computed(() => !!store.rolesFor(roleVersion.value).length && !canManage.value)
 const canCreateUsers = computed(() => rbac.can('system/', 'user.create'))
 
 const notice = computed(() => store.privacyNoticeFor(props.project))
@@ -402,7 +410,9 @@ const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {
-  if (!people.value.length) return { id: 'eu-empty', text: t(`${BASE}.empty`) }
+  if (!people.value.length) {
+    return { id: 'eu-empty', text: t(`${BASE}.${readOnly.value ? 'emptyReadOnly' : 'empty'}`) }
+  }
   if (!shown.value.length) return { id: 'eu-none', text: t('project.console.register.none') }
   return null
 })

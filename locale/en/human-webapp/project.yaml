@@ -6423,6 +6423,8 @@ console:
     privacyRecordedBy: Recorded on their behalf by {name}
     privacyLastAccepted: Last acknowledged v{number} on {date}
     empty: This project has no end-users yet. Add a user, then put them in a user group to give them roles in the application.
+    emptyReadOnly: This project has no end-users yet.
+    readOnly: Your access to this project lets you see its end-users, but not add, change or remove them.
     suspended: Suspended
     active: Active
     menu:
