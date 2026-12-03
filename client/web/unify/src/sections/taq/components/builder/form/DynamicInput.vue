@@ -27,7 +27,7 @@
           :disabled="disabled"
           :options="options"
           :complete-on-focus="hasOptions"
-          v-bind="$attrs"
+          v-bind="{ ...selectProps, ...$attrs }"
         />
         <Button
           v-if="showReferenceToggle && !isAggregate"
@@ -163,6 +163,14 @@ const SELF_CONTAINED_TYPES = ['Worksheet', 'WorksheetName', 'GmailMessage']
 // Options support: map stored ID ↔ option object for CInputSelect
 const hasOptions = computed(
   () => props.options.length > 0 && !SELF_CONTAINED_TYPES.includes(props.type),
+)
+
+// A list of options longer than this gets a search box.
+const SEARCH_FROM = 8
+const selectProps = computed(() =>
+  ['Select', 'Dropdown'].includes(props.type) && hasOptions.value
+    ? { hideSearch: props.options.length < SEARCH_FROM }
+    : {},
 )
 
 const displayValue = computed(() => {
