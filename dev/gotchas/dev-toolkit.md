@@ -398,3 +398,7 @@ Chromium asks before leaving only a page the person has used: a field set with `
 ## `dev_ui_verify` presses no keys
 
 Its steps are click, fill and wait, so Ctrl+K never reaches the page: open the spotlight by clicking `[data-testid=app-topbar] button:has(.pi-search)`.
+
+### `board.sh` keys on the session, not the directory
+
+A session holds one board entry. `board.sh set` run in a worktree moves it there, and `board.sh done` takes it off wherever it now is, whichever checkout the command runs in. So `done` run in the primary to clear the primary's old task clears the worktree's live one. To move a task to a worktree, `set` it there and nothing else.
