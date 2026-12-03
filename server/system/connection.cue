@@ -189,6 +189,7 @@ _connectionDefs: {
 			ConnectionStepCondition: { name: "ConnectionStepCondition", fields: [
 				{ name: "Arg", type: "string", json: "arg" },
 				{ name: "Equals", type: "string", json: "equals" },
+				{ name: "Not", type: "bool", json: "not,omitempty" },
 			]}
 			ConnectionMimeBuildAction: { name: "ConnectionMimeBuildAction", fields: [
 				{ name: "To", type: "string", json: "to" },

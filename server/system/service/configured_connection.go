@@ -1092,11 +1092,11 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 		setInputTypeByArgument(segments, "sheetId", "Worksheet")
 		setInputTypeByArgument(segments, "sourceSheetId", "Worksheet")
 		setInputTypeByArgument(segments, "destSheetId", "Worksheet")
-		if strings.ToLower(op.Handle) == "create-spreadsheet-rows" {
-			// The tab input is a name (used in A1 ranges); give it a picker scoped
-			// to the chosen spreadsheet instead of the flat cross-sheet option list.
-			// The dynamic picker fetches its own options, ignoring any baked ones.
-			setInputTypeByArgument(segments, "sheetName", "WorksheetName")
+		// The tab input is a name (used in A1 ranges); give it a picker scoped
+		// to the chosen spreadsheet instead of the flat cross-sheet option list.
+		// The dynamic picker fetches its own options, ignoring any baked ones.
+		setInputTypeByArgument(segments, "sheetName", "WorksheetName")
+		if in := operationInput(op, "values"); in != nil && in.Aggregate {
 			setInputTypeByArgument(segments, "values", "SheetGrid")
 			setParamAggregateByName(params, "values")
 			// Grid cells are per-cell targets (r{i}c{j}); rebuild the 2D array.
@@ -1214,10 +1214,12 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			}
 
 			// The placeholder engine can only substitute names, so resolve the
-			// Sheets row-op companions here: the tab name for A1 ranges and the
-			// insert window (start/end row) for the top-insert path.
-			if op.Handle == "create-spreadsheet-rows" {
-				injectSheetRowVars(ctx, cc.ID, vars)
+			// Sheets companions here: the numeric sheetId, the 0-based row index
+			// and the insert window.
+			if strings.Contains(baseURL, "sheets.googleapis.com") {
+				if err = injectSheetRowVars(ctx, baseURL, cc.ID, op, vars); err != nil {
+					return nil, err
+				}
 			}
 
 			// Google Calendar: attendees arrive as a list of emails, but the API
@@ -1232,8 +1234,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 				respHeaders map[string][]string
 			)
 			for _, step := range op.Steps {
-				// A step with a when-condition runs only when the named arg matches.
-				if step.When != nil && varString(vars[step.When.Arg]) != step.When.Equals {
+				if !stepRuns(step, vars) {
 					continue
 				}
 				// "fetch" is an alias for an http step whose action is under "fetch".
@@ -1349,6 +1350,10 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			}
 
 			for _, outField := range op.Output {
+				if isSheetRowsSelector(outField.Selector) {
+					_ = out.Set(outField.Name, sheetRowsOutput(outField, respData, vars))
+					continue
+				}
 				if isStepValueSelector(outField.Selector) {
 					continue
 				}
@@ -2411,33 +2416,58 @@ func sheetsGridArgsMerger(_ context.Context, args atypes.ExprSet, raw []expr.Typ
 	return expr.NewVars(aux)
 }
 
-// injectSheetRowVars fills the Sheets row-op placeholders the template engine
-// cannot compute: the numeric sheetId (resolved from the picked sheetName, for
-// insertDimension) and the insert window, both used only by the top-insert path.
-func injectSheetRowVars(ctx context.Context, ccID uint64, vars map[string]any) {
-	if varString(vars["position"]) != "top" {
-		return
+// injectSheetRowVars fills the Sheets placeholders the template engine
+// cannot compute: the numeric sheetId of the picked sheetName when a step
+// sends it, the 0-based rowIndex of rowNumber, the insert window of the
+// top-insert path, and null for the blank cells of a values input marked
+// blankCells: keep, which Google leaves as they are.
+func injectSheetRowVars(ctx context.Context, baseURL string, ccID uint64, op types.ConnectionOperation, vars map[string]any) error {
+	if raw, ok := vars["rowNumber"]; ok && varString(raw) != "" {
+		n, err := strconv.Atoi(strings.TrimSpace(varString(raw)))
+		if err != nil || n < 1 {
+			return fmt.Errorf("rowNumber must be a row number, 1 or more: got %q", varString(raw))
+		}
+		vars["rowNumber"] = n
+		vars["rowIndex"] = n - 1
 	}
 
-	if _, ok := vars["sheetId"]; !ok {
+	if _, ok := vars["sheetId"]; !ok && stepsSend(op, vars, "sheetId") {
 		name := varString(vars["sheetName"])
 		spreadsheetID := varString(vars["spreadsheetId"])
 		if name != "" && spreadsheetID != "" {
-			if tabs, err := ConfiguredConnectionSvc().SheetTabs(ctx, ccID, spreadsheetID); err == nil {
-				for _, t := range tabs {
-					if t.Label == name {
-						vars["sheetId"] = t.Value
-						break
-					}
+			tabs, err := sheetTabs(ctx, baseURL, ccID, spreadsheetID)
+			if err != nil {
+				return err
+			}
+			for _, t := range tabs {
+				if t.Label == name {
+					vars["sheetId"] = t.Value
+					break
 				}
 			}
+			if _, ok := vars["sheetId"]; !ok {
+				return fmt.Errorf("the spreadsheet has no tab named %q", name)
+			}
 		}
+	}
+
+	for _, in := range op.Input {
+		if keep, _ := in.Meta["blankCells"].(string); keep == "keep" {
+			if v, ok := vars[in.Name]; ok {
+				vars[in.Name] = blankCellsToNull(v)
+			}
+		}
+	}
+
+	if varString(vars["position"]) != "top" {
+		return nil
 	}
 
 	// A header row occupies row 1, so new rows insert from row index 1 (0-based).
 	n := sheetRowCount(vars["values"])
 	vars["insertStartIndex"] = 1
 	vars["insertEndIndex"] = 1 + n
+	return nil
 }
 
 // sheetRowCount returns the row count of the aggregated "values" argument.
@@ -2893,7 +2923,13 @@ func (svc *configuredConnection) SheetTabs(ctx context.Context, ID uint64, sprea
 
 	ensureCredential(ctx, svc.store, cc, &cc.Connection)
 
-	w := google.NewWrapper("https://sheets.googleapis.com/v4/spreadsheets", cc.ID)
+	return sheetTabs(ctx, "https://sheets.googleapis.com/v4/spreadsheets", cc.ID, spreadsheetID)
+}
+
+// sheetTabs lists a spreadsheet's tabs, title and numeric sheetId, as the
+// signed-in configured connection ccID.
+func sheetTabs(ctx context.Context, baseURL string, ccID uint64, spreadsheetID string) ([]atypes.SelectItem, error) {
+	w := google.NewWrapper(baseURL, ccID)
 	_, _, body, err := w.Run(ctx, "GET",
 		"/"+spreadsheetID+"?fields=sheets.properties%28sheetId%2Ctitle%29", nil, nil)
 	if err != nil {

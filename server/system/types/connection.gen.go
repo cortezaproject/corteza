@@ -230,6 +230,7 @@ type (
 	ConnectionStepCondition struct {
 		Arg    string `json:"arg"`
 		Equals string `json:"equals"`
+		Not    bool   `json:"not,omitempty"`
 	}
 
 	ConnectionMimeBuildAction struct {
@@ -1648,6 +1649,10 @@ func (r ConnectionStepCondition) Diff(cmp *ConnectionStepCondition) []*revisions
 
 	if r.Equals != cmp.Equals {
 		out = append(out, &revisions.Change{Key: "equals", Old: []any{cmp.Equals}, New: []any{r.Equals}})
+	}
+
+	if r.Not != cmp.Not {
+		out = append(out, &revisions.Change{Key: "not", Old: []any{cmp.Not}, New: []any{r.Not}})
 	}
 
 	return out

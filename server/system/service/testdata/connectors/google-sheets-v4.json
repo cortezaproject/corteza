@@ -1068,6 +1068,406 @@
           }
         }
       ]
+    },
+    {
+      "id": "planetcrust:delete-spreadsheet-row",
+      "handle": "delete-spreadsheet-row",
+      "meta": {
+        "short": "Delete a row",
+        "description": "Removes one row from a Google Sheet; the rows below it move up.",
+        "icon": {
+          "type": "name",
+          "value": "trash"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to change."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The worksheet/tab to delete from. Row 1 holds its headings."
+          },
+          "name": "sheetName",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The row to delete, as Look up a row or Get rows give it."
+          },
+          "name": "rowNumber",
+          "required": true,
+          "type": "Integer"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the spreadsheet that was changed."
+          },
+          "name": "spreadsheetId",
+          "selector": ["spreadsheetId"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "default": "",
+                  "description": "Numeric ID of the tab, resolved by @Human from sheetName.",
+                  "name": "sheetId",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "default": "",
+                  "description": "The row's 0-based index, rowNumber − 1, set by @Human.",
+                  "name": "rowIndex",
+                  "required": true,
+                  "type": "Integer"
+                },
+                {
+                  "default": "",
+                  "description": "The row's number, the exclusive end of the range.",
+                  "name": "rowNumber",
+                  "required": true,
+                  "type": "Integer"
+                }
+              ],
+              "value": "{\"requests\": [{\"deleteDimension\": {\"range\": {\"sheetId\": {{sheetId}}, \"dimension\": \"ROWS\", \"startIndex\": {{rowIndex}}, \"endIndex\": {{rowNumber}}}}}]}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "POST",
+            "path": {
+              "value": "/{{spreadsheetId}}:batchUpdate"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:get-spreadsheet-rows",
+      "handle": "get-spreadsheet-rows",
+      "meta": {
+        "short": "Get rows",
+        "description": "Reads a sheet's rows, or a range's, each with its row number and its cells keyed by heading.",
+        "icon": {
+          "type": "name",
+          "value": "list"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to read."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The worksheet/tab to read. Row 1 holds its headings."
+          },
+          "name": "sheetName",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "A range of cells in the tab, such as A2:D50. Empty reads the whole tab."
+          },
+          "name": "cellRange",
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The rows below the heading row, blank ones left out. Each row is {rowNumber, values, row}: its number in the sheet, its cells padded with \"\" to the headings' width, and the cells keyed by heading (a blank or repeated heading by its column letter)."
+          },
+          "name": "rows",
+          "selector": ["$rows"],
+          "type": "Array"
+        },
+        {
+          "meta": {
+            "description": "The range's cells as Google returns them, a 2-D array, heading row included when the range starts at row 1."
+          },
+          "name": "values",
+          "selector": ["values"],
+          "type": "Array"
+        },
+        {
+          "meta": {
+            "description": "The range that was read, in A1 notation."
+          },
+          "name": "range",
+          "selector": ["range"],
+          "type": "String"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "/{{spreadsheetId}}/values/'{{sheetName}}'!1:1"
+            },
+            "responseMap": {
+              "headings": "values.0"
+            }
+          },
+          "type": "http"
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "/{{spreadsheetId}}/values/'{{sheetName}}'"
+            }
+          },
+          "type": "http",
+          "when": {
+            "arg": "cellRange",
+            "equals": ""
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "/{{spreadsheetId}}/values/'{{sheetName}}'!{{cellRange}}"
+            }
+          },
+          "type": "http",
+          "when": {
+            "arg": "cellRange",
+            "equals": "",
+            "not": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:lookup-spreadsheet-row",
+      "handle": "lookup-spreadsheet-row",
+      "meta": {
+        "short": "Look up a row",
+        "description": "Finds the first row whose cell in a column equals a value, ignoring case and spaces at the ends.",
+        "icon": {
+          "type": "name",
+          "value": "search"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to search."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The worksheet/tab to search. Row 1 holds its headings."
+          },
+          "name": "sheetName",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The column to look in: its heading, or its letter (A, B …) when no heading matches."
+          },
+          "name": "column",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The value to find. Case and spaces at the ends are ignored."
+          },
+          "name": "value",
+          "required": true,
+          "type": "String"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "Whether a row matched."
+          },
+          "name": "found",
+          "selector": ["$rows[{{column}}={{value}}]"],
+          "type": "Boolean"
+        },
+        {
+          "meta": {
+            "description": "The matching row's number in the sheet (row 1 is the headings)."
+          },
+          "name": "rowNumber",
+          "selector": ["$rows[{{column}}={{value}}]", "rowNumber"],
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The matching row's cells, padded with \"\" to the headings' width."
+          },
+          "name": "values",
+          "selector": ["$rows[{{column}}={{value}}]", "values"],
+          "type": "Array"
+        },
+        {
+          "meta": {
+            "description": "The matching row's cells keyed by heading, a blank or repeated heading by its column letter."
+          },
+          "name": "row",
+          "selector": ["$rows[{{column}}={{value}}]", "row"],
+          "type": "Vars"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": {
+              "value": "/{{spreadsheetId}}/values/'{{sheetName}}'"
+            }
+          },
+          "type": "http"
+        }
+      ]
+    },
+    {
+      "id": "planetcrust:update-spreadsheet-row",
+      "handle": "update-spreadsheet-row",
+      "meta": {
+        "short": "Update a row",
+        "description": "Writes cells into one row of a Google Sheet; a cell left blank keeps the value it has.",
+        "icon": {
+          "type": "name",
+          "value": "pencil"
+        }
+      },
+      "input": [
+        {
+          "meta": {
+            "description": "The spreadsheet to update."
+          },
+          "name": "spreadsheetId",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The worksheet/tab to update. Row 1 holds its headings."
+          },
+          "name": "sheetName",
+          "required": true,
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The row to write, as Look up a row or Get rows give it."
+          },
+          "name": "rowNumber",
+          "required": true,
+          "type": "Integer"
+        },
+        {
+          "aggregate": true,
+          "meta": {
+            "blankCells": "keep",
+            "description": "The row's cells, from column A, as a 2-D array holding one row. A blank cell keeps its value."
+          },
+          "name": "values",
+          "required": true,
+          "type": "Array"
+        }
+      ],
+      "output": [
+        {
+          "meta": {
+            "description": "The ID of the spreadsheet that was updated."
+          },
+          "name": "spreadsheetId",
+          "selector": ["spreadsheetId"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The range of cells that were written."
+          },
+          "name": "updatedRange",
+          "selector": ["updatedRange"],
+          "type": "String"
+        },
+        {
+          "meta": {
+            "description": "The number of columns that were written."
+          },
+          "name": "updatedColumns",
+          "selector": ["updatedColumns"],
+          "type": "Integer"
+        },
+        {
+          "meta": {
+            "description": "The number of cells that were written; blank cells are not counted."
+          },
+          "name": "updatedCells",
+          "selector": ["updatedCells"],
+          "type": "Integer"
+        }
+      ],
+      "steps": [
+        {
+          "http": {
+            "bodyTemplate": {
+              "placeholders": [
+                {
+                  "default": "",
+                  "description": "The 2-D array holding the row, blank cells as null.",
+                  "name": "values",
+                  "required": true,
+                  "type": "Array"
+                }
+              ],
+              "value": "{\"values\": {{values}}}"
+            },
+            "headers": {
+              "Content-Type": {
+                "value": "application/json"
+              }
+            },
+            "method": "PUT",
+            "path": {
+              "value": "/{{spreadsheetId}}/values/'{{sheetName}}'!A{{rowNumber}}"
+            },
+            "queryParams": {
+              "valueInputOption": {
+                "value": "USER_ENTERED"
+              }
+            }
+          },
+          "type": "http"
+        }
+      ]
     }
   ],
   "resources": [
