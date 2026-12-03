@@ -84,6 +84,7 @@ import { useChatStore } from '../../stores/useChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { useRightSidebarResize } from '../../composables/useRightSidebarResize'
 import { usePageDirection } from '../../plugins/page-direction'
+import { afterSlide } from '../../utils/slideEnd'
 import CResizeHandle from '../CResizeHandle.vue'
 import CMessagingRooms from './CMessagingRooms.vue'
 import CMessagingThread from './CMessagingThread.vue'
@@ -120,9 +121,6 @@ const host = ref<HTMLElement | null>(null)
 const ROOM_BESIDE = 1100
 const LIST_WIDTH = 280
 const LIST_GAP = 8
-// How long the drawer takes to slide in.
-const SETTLE_MS = 320
-
 const roomBeside = () => typeof window !== 'undefined' && window.innerWidth >= ROOM_BESIDE
 
 const listOpen = ref(false)
@@ -169,13 +167,14 @@ function onResize() {
 }
 
 let hostObserver: ResizeObserver | null = null
-let settleTimer: ReturnType<typeof setTimeout> | null = null
+// Each opening's own count, so a slide that ends after the drawer closed or
+// opened again places nothing.
+let opening = 0
 
 function settle() {
   hostObserver?.disconnect()
   hostObserver = null
-  if (settleTimer) clearTimeout(settleTimer)
-  settleTimer = null
+  opening++
 }
 
 // Opened with nothing shown, the drawer starts on the conversation the store
@@ -210,10 +209,11 @@ watch(
       hostObserver = new ResizeObserver(() => measure())
       hostObserver.observe(host.value)
     }
-    settleTimer = setTimeout(() => {
-      measure()
-      besideReady.value = true
-    }, SETTLE_MS)
+    const current = opening
+    await afterSlide(host.value)
+    if (current !== opening) return
+    measure()
+    besideReady.value = true
   },
   { immediate: true },
 )

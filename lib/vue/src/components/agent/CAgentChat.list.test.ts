@@ -361,3 +361,52 @@ describe('CAgentConversations rows', () => {
     w.unmount()
   })
 })
+
+describe('CAgentChat list beside a drawer still sliding in', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.innerWidth = 1440
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    window.innerWidth = 1024
+  })
+
+  it('waits for the drawer to come to rest before placing the list', async () => {
+    const drawer = document.createElement('div')
+    drawer.className = 'right-sidebar'
+    document.body.appendChild(drawer)
+    const rect = { top: 60, height: 500, left: 1200, right: 1640 }
+    vi.spyOn(drawer, 'getBoundingClientRect').mockImplementation(
+      () =>
+        ({ ...rect, bottom: 560, width: 440, x: rect.left, y: 60, toJSON: () => ({}) }) as DOMRect,
+    )
+    let slid!: () => void
+    const slide = { finished: new Promise<void>(resolve => (slid = resolve)) }
+    ;(drawer as any).getAnimations = () => [slide]
+
+    setActivePinia(createPinia())
+    const api = {
+      agentList: async () => ({ set: [assistant] }),
+      aiConversationList: async () => ({ set: [] }),
+      aiConversationRunning: async () => ({ set: [] }),
+    }
+    const w = mount(CAgentChat, {
+      props: { translations, listPlacement: 'beside' },
+      global: { provide: { $SystemAPI: api } },
+      attachTo: drawer,
+    })
+    await flushPromises()
+    vi.advanceTimersByTime(1000)
+    await flushPromises()
+    expect(panel()).toBeNull()
+
+    rect.left = 900
+    slid()
+    await flushPromises()
+    expect((panel() as HTMLElement).style.left).toBe('612px')
+    w.unmount()
+    drawer.remove()
+  })
+})

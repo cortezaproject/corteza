@@ -232,6 +232,7 @@ import type { AgentChatTranslations } from './translations'
 import { applyRunEvent, newRun, noticeMessage, toChatMessages } from './chatRun'
 import { conversationName, useConversationList } from './conversationList'
 import { finePointer } from '../../utils/chatDrafts'
+import { afterSlide } from '../../utils/slideEnd'
 import { parseRecordChange } from '../chat-views/recordChange'
 
 const CRecordChangeView = defineAsyncComponent(() => import('../chat-views/CRecordChangeView.vue'))
@@ -787,7 +788,7 @@ function onPointerDown(e: PointerEvent) {
 // Beside the drawer: follow its size, and fold when the window gets too
 // narrow for both.
 let hostObserver: ResizeObserver | null = null
-let settleTimer: ReturnType<typeof setTimeout> | null = null
+let unmounted = false
 function onResize() {
   if (props.listPlacement !== 'beside') return
   if (listOpen.value && !roomBeside()) listOpen.value = false
@@ -804,17 +805,18 @@ onMounted(() => {
     const host = besideHost()
     if (host) hostObserver.observe(host)
   }
-  settleTimer = setTimeout(() => {
+  afterSlide(besideHost()).then(() => {
+    if (unmounted) return
     measureBeside()
     besideReady.value = true
-  }, 320)
+  })
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
   document.removeEventListener('pointerdown', onPointerDown, true)
   window.removeEventListener('resize', onResize)
   hostObserver?.disconnect()
-  if (settleTimer) clearTimeout(settleTimer)
+  unmounted = true
 })
 
 // The list open from the start needs every agent's conversations.

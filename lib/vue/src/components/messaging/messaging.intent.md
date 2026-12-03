@@ -280,9 +280,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   (Leave this room?), and a refusal stays in it: only an owner or a
   moderator can add the person back.
 - The drawer's list opens with the drawer when the window is at least
-  1100 px wide or no conversation is picked yet, waits for the drawer to
-  slide in (320 ms) before it is placed, and on a narrower window folds once
-  a conversation is picked.
+  1100 px wide or no conversation is picked yet, is placed once the drawer
+  has finished sliding in (`afterSlide`), however long that takes, and on a
+  narrower window folds once a conversation is picked.
 - @Human is offered first in the @ list of every room and private
   conversation while `messaging.assistant.disabled` is off, and is sent as
   the chip `data-id="human"`, drawn violet. The server answers it once per

@@ -91,3 +91,43 @@ describe('the drawer opened with nothing shown', () => {
     expect(shown(w)).toBe('')
   })
 })
+
+describe('the list beside the drawer', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('is placed once the drawer has slid in, however long the slide takes', async () => {
+    // The drawer is still on its way in, 300 px from where it comes to rest.
+    const rect = { top: 60, height: 500, left: 1200, right: 1640 }
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () =>
+        ({ ...rect, bottom: 560, width: 440, x: rect.left, y: 60, toJSON: () => ({}) }) as DOMRect,
+    )
+    let slid!: () => void
+    const slide = { finished: new Promise<void>(resolve => (slid = resolve)) }
+    ;(HTMLElement.prototype as any).getAnimations = vi.fn(function (this: HTMLElement) {
+      return this.dataset.testid === 'messaging-sidebar' ? [slide] : []
+    })
+    try {
+      const w = opened(1400)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(w.find('[data-testid="messaging-list-panel"]').exists()).toBe(false)
+
+      rect.left = 900
+      rect.right = 1340
+      slid()
+      await flushPromises()
+      expect(w.find('[data-testid="messaging-list-panel"]').attributes('style')).toContain(
+        'left: 612px',
+      )
+    } finally {
+      delete (HTMLElement.prototype as any).getAnimations
+    }
+  })
+})
