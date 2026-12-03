@@ -19,6 +19,14 @@ func (h *viewHandler) register() {
 		HTML:        uiViewShowHTML,
 		Chat:        true,
 	})
+	// The page system_project_status links to.
+	h.reg.RegisterUIResource(hmcp.UIResource{
+		URI:         uiProjectStatus,
+		Name:        "Project status",
+		Description: "Draws a project's stages, gaps and approval gates from a system_project_status call.",
+		HTML:        uiProjectStatusHTML,
+		Chat:        true,
+	})
 
 	h.reg.RegisterTool(
 		mcp.NewTool("system_view_show",

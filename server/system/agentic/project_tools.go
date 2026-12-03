@@ -103,13 +103,17 @@ func (h *projectHandler) register() {
 					"the automations, workflows, knowledge bases, agents, chatbots, custom apps and end-user roles "+
 					"linked to this revision and the end-users holding those roles; manage counts open items across every "+
 					"revision. A stage the product stores nothing for yet reports 'available': false rather than "+
-					"zeros. The top-level 'next' is the single step to take now. Call it when resuming work on a "+
+					"zeros. The top-level 'next' is the single step to take now. A stage's 'gate' is the state of its "+
+					"approval gate and 'sectionGates' those of gates on one of its sections (not-requested, awaiting, "+
+					"signed, sent-back, lapsed); 'gates' tallies them and says whether the version is 'ready' to "+
+					"publish. Gates you may not read are left out. Call it when resuming work on a "+
 					"project or before telling the user it is ready. Counts only — use the lookup tools for the "+
 					"records themselves.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description("ID of the project revision, as a string.")),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskRead),
+			hmcp.WithUI(uiProjectStatus),
 		),
 		"Project status",
 		h.status,

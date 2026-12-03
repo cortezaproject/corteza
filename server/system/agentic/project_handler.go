@@ -15,6 +15,7 @@ import (
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/pkg/weburl"
 	"github.com/crusttech/human/server/store"
@@ -635,6 +636,12 @@ type stageStatus struct {
 	// policy category that may not apply. It never sets next.
 	Optional []string `json:"optional,omitempty"`
 
+	// Gate is the state of the stage's own approval gate and SectionGates
+	// those of the gates on one of its sections; both are left out when the
+	// stage has none the caller may read.
+	Gate         string        `json:"gate,omitempty"`
+	SectionGates []sectionGate `json:"sectionGates,omitempty"`
+
 	// nexts holds the step for each missing entry, in the same order.
 	nexts []string
 }
@@ -678,13 +685,61 @@ func (s *stageStatus) readable(key string) bool {
 	return ok
 }
 
+// sectionGate is a gate on one section of a stage, as the status reports it.
+type sectionGate struct {
+	Section string `json:"section"`
+	State   string `json:"state"`
+}
+
+// statusGates tallies the version's approval gates the caller may read, and
+// whether every gate is signed, which publishing requires.
+type statusGates struct {
+	Ready  bool `json:"ready"`
+	Signed int  `json:"signed"`
+	Total  int  `json:"total"`
+}
+
+// projectStatusView is the view data of a status result. The chat draws the
+// status from the result itself, so it carries nothing more.
+type projectStatusView struct{}
+
 type projectStatusHead struct {
 	ProjectID   string `json:"projectID"`
 	Name        string `json:"name"`
 	Status      string `json:"status"`
 	Revision    int    `json:"revision"`
+	Version     int    `json:"version"`
 	NamespaceID string `json:"namespaceID"`
 	Draft       bool   `json:"draft"`
+	Icon        string `json:"icon,omitempty"`
+	Color       string `json:"color,omitempty"`
+}
+
+// statusGateStates puts each gate's state on its stage and returns the
+// tally; nil when the caller may read none of the gates.
+func statusGateStates(ctx context.Context, projectID uint64, stages []*stageStatus) *statusGates {
+	view, err := projectGates(ctx, projectID)
+	if err != nil || view == nil || len(view.Gates) == 0 {
+		return nil
+	}
+
+	tally := &statusGates{Ready: view.Ready, Total: len(view.Gates)}
+	for _, g := range view.Gates {
+		if g.State == sysTypes.GateStateSigned {
+			tally.Signed++
+		}
+		for _, s := range stages {
+			if s.Stage != g.Stage {
+				continue
+			}
+			if g.Section == "" {
+				s.Gate = g.State
+			} else {
+				s.SectionGates = append(s.SectionGates, sectionGate{Section: g.Section, State: g.State})
+			}
+		}
+	}
+	return tally
 }
 
 func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -758,18 +813,30 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 		stages = append(stages, s)
 	}
 
-	return toolkit.JSONResultWith(map[string]any{
+	out := map[string]any{
 		"project": projectStatusHead{
 			ProjectID:   fmt.Sprintf("%d", p.ID),
 			Name:        p.Meta.Short,
 			Status:      string(p.Status),
 			Revision:    p.Revision,
+			Version:     p.Revision + 1,
 			NamespaceID: fmt.Sprintf("%d", p.Config.NamespaceID),
 			Draft:       p.Status == sysTypes.ProjectStatusDraft,
+			Icon:        p.Meta.Icon,
+			Color:       p.Meta.Color,
 		},
 		"stages": stages,
 		"next":   statusNext(p, stages),
-	}, projectLinks(p))
+	}
+	if gates := statusGateStates(ctx, p.ID, stages); gates != nil {
+		out["gates"] = gates
+	}
+
+	res, err := toolkit.JSONResultWith(out, projectLinks(p))
+	if err != nil {
+		return nil, err
+	}
+	return hmcp.WithViewData(res, projectStatusView{}), nil
 }
 
 // statusContext counts the Policies and Risk records, reading policies and

@@ -5,8 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
+	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -44,10 +46,13 @@ func withStatusFakes(t *testing.T, counts map[string]uint) {
 	rules := fakeMonitoringRecords{fakeRecords: newFake[sysTypes.ProjectMonitoringRule, sysTypes.ProjectMonitoringRuleSet, sysTypes.ProjectMonitoringRuleFilter](
 		func(r *sysTypes.ProjectMonitoringRule) uint64 { return r.ID }, func(r *sysTypes.ProjectMonitoringRule, id uint64) { r.ID = id },
 		&sysTypes.ProjectMonitoringRule{ID: 1}, &sysTypes.ProjectMonitoringRule{ID: 2}, &sysTypes.ProjectMonitoringRule{ID: 3})}
-	origP, origD, origS, origF, origK, origE, origM, origC, origR := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, runtimeEnforcementService, monitoringRuleService, statusCounts, statusReads
+	origP, origD, origS, origF, origK, origE, origM, origC, origR, origG := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, runtimeEnforcementService, monitoringRuleService, statusCounts, statusReads, projectGates
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, runtimeEnforcementService, monitoringRuleService, statusCounts, statusReads = origP, origD, origS, origF, origK, origE, origM, origC, origR
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, runtimeEnforcementService, monitoringRuleService, statusCounts, statusReads, projectGates = origP, origD, origS, origF, origK, origE, origM, origC, origR, origG
 	})
+	projectGates = func(context.Context, uint64) (*sysTypes.ProjectGateView, error) {
+		return nil, sysService.ProjectErrNotAllowedToRead()
+	}
 	reads := func(context.Context, uint64, ...string) bool { return true }
 	statusReads.section, statusReads.chain = reads, reads
 	policyService = func() sysService.ProjectPolicyService { return policies }
@@ -231,4 +236,56 @@ func TestProjectStatusNeedsAProject(t *testing.T) {
 	_, err = reg.call(t, "system_project_status", map[string]any{"projectID": "99"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "project lookup failed")
+}
+
+func TestProjectStatusGates(t *testing.T) {
+	withStatusFakes(t, map[string]uint{"members": 2})
+	projectGates = func(context.Context, uint64) (*sysTypes.ProjectGateView, error) {
+		return &sysTypes.ProjectGateView{Gates: []*sysTypes.ProjectGate{
+			{Key: "setup", Stage: "setup", State: sysTypes.GateStateSigned},
+			{Key: "build", Stage: "build", State: sysTypes.GateStateLapsed},
+			{Key: "build.dataLayer", Stage: "build", Section: "dataLayer", State: sysTypes.GateStateAwaiting},
+			{Key: "comply", Stage: "comply", State: sysTypes.GateStateNotRequested},
+		}}, nil
+	}
+	reg := projectTools(t)
+
+	out, err := reg.call(t, "system_project_status", map[string]any{"projectID": pid(draftProjectID)})
+	require.NoError(t, err)
+
+	assert.Equal(t, map[string]any{"ready": false, "signed": 1.0, "total": 4.0}, out["gates"])
+	assert.Equal(t, "signed", stageByKey(t, out, "setup")["gate"])
+	assert.Equal(t, "lapsed", stageByKey(t, out, "build")["gate"])
+	assert.Equal(t, []any{map[string]any{"section": "dataLayer", "state": "awaiting"}}, stageByKey(t, out, "build")["sectionGates"])
+	assert.Equal(t, "not-requested", stageByKey(t, out, "comply")["gate"], "comply has a gate though nothing is counted for it")
+	assert.NotContains(t, stageByKey(t, out, "context"), "gate", "a stage without a gate reports none")
+
+	project := out["project"].(map[string]any)
+	assert.Equal(t, 1.0, project["version"], "revision 0 is version 1, as the console numbers it")
+}
+
+func TestProjectStatusGatesUnreadable(t *testing.T) {
+	withStatusFakes(t, map[string]uint{"members": 2})
+	reg := projectTools(t)
+
+	out, err := reg.call(t, "system_project_status", map[string]any{"projectID": pid(draftProjectID)})
+	require.NoError(t, err, "gates the caller may not read leave the status intact")
+	assert.NotContains(t, out, "gates")
+	for _, s := range out["stages"].([]any) {
+		assert.NotContains(t, s.(map[string]any), "gate")
+	}
+}
+
+func TestProjectStatusView(t *testing.T) {
+	withStatusFakes(t, map[string]uint{"members": 2})
+	reg := projectTools(t)
+
+	assert.Equal(t, uiProjectStatus, hmcp.UIOf(reg.tools["system_project_status"]))
+
+	req := mcp.CallToolRequest{}
+	req.Params.Arguments = map[string]any{"projectID": pid(draftProjectID)}
+	res, err := reg.handlers["system_project_status"](context.Background(), req)
+	require.NoError(t, err)
+	require.NotNil(t, res.Meta)
+	assert.NotNil(t, res.Meta.AdditionalFields[hmcp.MetaViewData], "a status result carries view data, so the chat draws it")
 }

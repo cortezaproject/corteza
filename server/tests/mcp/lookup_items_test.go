@@ -24,6 +24,7 @@ var notItems = map[string]string{
 	"fedExposedItem":        "a federation exposure, not a resource",
 	"fedSharedItem":         "a federation share, not a resource",
 	"linkView":              "a resolved link, not a resource",
+	"projectStatusView":     "the view data of a status result, not a resource",
 	"permissionRuleItem":    "a permission rule, not a resource",
 	"permissionTypeItem":    "a permission schema entry, not a resource",
 	"approvalItem":          "a gate approval, not a resource",

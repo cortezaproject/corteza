@@ -17,10 +17,18 @@ import (
 
 // Declarations for these handlers are in view_tools.go.
 
-const uiViewShow = "ui://human/system/view"
+const (
+	uiViewShow      = "ui://human/system/view"
+	uiProjectStatus = "ui://human/system/project-status"
+)
 
-//go:embed mcpui/view_show.gen.html
-var uiViewShowHTML []byte
+var (
+	//go:embed mcpui/view_show.gen.html
+	uiViewShowHTML []byte
+
+	//go:embed mcpui/view_project_status.gen.html
+	uiProjectStatusHTML []byte
+)
 
 const (
 	viewMaxColumns = 12

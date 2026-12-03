@@ -160,6 +160,66 @@ const viewsOnly = (agentID: string) => ({
   ],
 })
 
+// A turn that checked a project: its status as the tool returned it.
+const PROJECT_STATUS = 'ui://human/system/project-status'
+const stage = (key: string, label: string, extra: object = {}) => ({
+  stage: key,
+  label,
+  url: `/projects/1/${key}`,
+  available: true,
+  items: {},
+  missing: [],
+  ...extra,
+})
+const projectStatus = {
+  project: { projectID: '1', name: 'Clinic Intake Desk', status: 'draft', version: 2 },
+  stages: [
+    stage('setup', 'Setup', { items: { members: 7 }, gate: 'lapsed' }),
+    stage('context', 'Policies and Risk', {
+      items: { policies: 1 },
+      missing: ['No risk scenario yet'],
+      gate: 'lapsed',
+    }),
+    stage('build', 'Build', { items: { modules: 4 }, missing: ['No end-user'], gate: 'lapsed' }),
+    stage('govern', 'Govern', { missing: ['No AI system registered'] }),
+    stage('manage', 'Manage', { items: { incidents: 2 } }),
+    stage('comply', 'Comply', { available: false, gate: 'not-requested' }),
+  ],
+  gates: { ready: false, signed: 0, total: 4 },
+  next: 'Policies and Risk: write harm and benefit scenarios with system_project_risk_scenario_create',
+  url: '/projects/1',
+}
+const projectCheck = (agentID: string) => ({
+  aiConversationID: CONV,
+  agentID,
+  title: 'Clinic Intake Desk',
+  createdAt: '2026-12-01T10:00:00Z',
+  updatedAt: '2026-12-01T10:00:05Z',
+  messages: [
+    { role: 'user', content: 'Where is the clinic desk at?', createdAt: '2026-12-01T10:00:00Z' },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: [{ callID: 'p', name: 'system_project_status', data: '{}' }],
+    },
+    {
+      role: 'tool',
+      toolResults: [
+        {
+          callID: 'p',
+          data: JSON.stringify(projectStatus),
+          view: { resource: PROJECT_STATUS, data: {} },
+        },
+      ],
+    },
+    {
+      role: 'assistant',
+      content: 'A risk scenario is the next step.',
+      createdAt: '2026-12-01T10:00:05Z',
+    },
+  ],
+})
+
 // The person's conversations: this one only, for whichever agent is asked
 // about; and the link in it named for the reader.
 const serveConversation = async (page: Page, conv = conversation) => {
@@ -256,4 +316,36 @@ test('turns answered by their views alone keep them, a skill after the result in
     'Clinic rollout',
   )
   await expect(replies.nth(1).locator('[data-test-id="metric-tile"]')).toContainText('€190k')
+})
+
+test("a project check draws the project's stages, gaps and gates", async ({ page }) => {
+  await serveConversation(page, projectCheck)
+  await page.goto('/assistant')
+
+  const card = reply(page).locator('[data-test-id="chat-view-project"]')
+  await expect(card).toBeVisible({ timeout: 20000 })
+  await expect(card.locator('[data-test-id="chat-view-version"]')).toHaveText('Version 2 · Draft')
+  await expect(card.locator('[data-test-id="chat-view-stage-mark-setup"]')).toHaveAttribute(
+    'data-state',
+    'done',
+  )
+  await expect(card.locator('[data-test-id="chat-view-stage-mark-comply"]')).toHaveAttribute(
+    'data-state',
+    'off',
+  )
+  await expect(card.locator('[data-test-id="chat-view-next"]')).toContainText(
+    'Policies and Risk · No risk scenario yet',
+  )
+  await expect(card.locator('[data-test-id="chat-view-stage-build"]')).toContainText(
+    'Changed since requested',
+  )
+  await expect(card.locator('[data-test-id="chat-view-ready"]')).toHaveText(
+    'Not ready to publish · 0 of 4 gates signed',
+  )
+  await expect(card).not.toContainText('system_project_')
+
+  await page.reload()
+  await expect(reply(page).locator('[data-test-id="chat-view-project"]')).toBeVisible({
+    timeout: 20000,
+  })
 })

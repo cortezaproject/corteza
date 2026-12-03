@@ -18,6 +18,65 @@ recordReport:
     SUM: Total {field}
   table: Table
   waiting: Waiting for the report result…
+projectStatus:
+  counts:
+    agents: '{n} agent | {n} agents'
+    aiSystems: '{n} AI system | {n} AI systems'
+    automations: '{n} automation | {n} automations'
+    backlogItems: '{n} backlog item | {n} backlog items'
+    chatbots: '{n} chatbot | {n} chatbots'
+    charts: '{n} chart | {n} charts'
+    customApps: '{n} custom app | {n} custom apps'
+    customRiskFrameworks: '{n} custom risk framework | {n} custom risk frameworks'
+    endUserRoles: '{n} end-user role | {n} end-user roles'
+    endUsers: '{n} end-user | {n} end-users'
+    features: '{n} feature | {n} features'
+    incidents: '{n} incident | {n} incidents'
+    knowledgeBases: '{n} knowledge base | {n} knowledge bases'
+    knowledgeRegister: '{n} knowledge register entry | {n} knowledge register entries'
+    members: '{n} member | {n} members'
+    modules: '{n} module | {n} modules'
+    monitoringRules: '{n} monitoring rule | {n} monitoring rules'
+    pages: '{n} page | {n} pages'
+    policies: '{n} policy | {n} policies'
+    privacy: '{n} privacy request | {n} privacy requests'
+    reviews: '{n} review | {n} reviews'
+    riskScenarios: '{n} risk scenario | {n} risk scenarios'
+    runtimeEnforcements: '{n} runtime enforcement | {n} runtime enforcements'
+    sensitiveData: '{n} sensitive data entry | {n} sensitive data entries'
+    tasks: '{n} task | {n} tasks'
+    workflows: '{n} workflow | {n} workflows'
+  gate:
+    awaiting: Awaiting sign-off
+    lapsed: Changed since requested
+    none: No gate
+    not-requested: Not requested
+    sent-back: Sent back
+    signed: Signed
+  next: 'Next:'
+  notReady: 'Not ready to publish · {signed} of {total} gates signed'
+  nothingYet: Nothing yet
+  notTracked: Not tracked yet
+  openItems: '{n} open item: {list} | {n} open items: {list}'
+  openProject: Open project
+  ready: 'Ready to publish · all {total} gates signed'
+  sectionGate: '{section} gate'
+  stages:
+    build: Build
+    comply: Comply
+    context: Policies and Risk
+    govern: Govern
+    manage: Manage
+    setup: Setup
+  status:
+    active: Active
+    archived: Archived
+    deprecated: Deprecated
+    draft: Draft
+    published: Published
+    suspended: Suspended
+  unreadable: Your access to this project does not let you read this stage
+  version: 'Version {n} · {status}'
 recordForm:
   edit: Proposed changes to an existing record
   missing: 'Fill in the required fields first: {fields}'
@@ -54,6 +113,7 @@ view:
   openAll: Open all {count}
   openModule: Open {module}
   openRecord: Open record
+  project: Project
   record: Record
   shownOf: '{shown} of {total}'
   systemField:
