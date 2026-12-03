@@ -171,3 +171,7 @@ A run draws its results as views, gets the `[SHOWN …]` note on them and is giv
 ## A report's date buckets are not all dates, and non-number aggregates read 0
 
 `compose_record_report` grouped by `WEEK(f)` or `QUARTER(f)` returns the week or quarter number (`31`, `3`), with no year; `DATE`, `MONTH` and `YEAR` return a date (`2026-08-01`). Anything that puts groups on a time axis or sorts them as text gets weeks wrong (`isTimeAxis`, `byBucket` in `chat-views/recordReport.ts`). SUM, AVG, MIN or MAX of a field that is not a Number (a String, DateTime or Select) comes back from the store as `0`, not an error; `validateMetrics` refuses one on a module field, and so does one over a record's own column (`MAX(createdAt)`), which reads 0 the same way.
+
+## An approval's preview runs the tool's own handler
+
+When a run stops to ask, the runtime calls `Preview` on the registry (`pkg/mcpkit/preview.go`) and puts what it returns on `pendingApproval.preview`; the approval card draws it. Only a tool registered with `hmcp.WithPreview()` is called, with a context `hmcp.IsPreview` reports true for, and its handler must return before it writes (`compose_record_update` returns `recordChangeView` as view data). A project variant gets the option through the source's register options and runs its project checks before the source handler, so it previews too. A preview that errors leaves the card as it was, and it is computed even for an agent that hides views. A new `*View` type in a handler also needs a `notItems` line in `tests/mcp/lookup_items_test.go`.
