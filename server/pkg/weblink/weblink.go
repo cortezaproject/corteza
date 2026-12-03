@@ -27,9 +27,17 @@ type (
 		// module, a page's namespace).
 		Label   string `json:"label,omitempty"`
 		Context string `json:"context,omitempty"`
-		// Status is the state the thing is in (a record's first Select
-		// field), for kinds that have one.
-		Status string `json:"status,omitempty"`
+		// Status is the state the thing is in (a record's status field), for
+		// kinds that have one; StatusStyle the colours its option sets, when
+		// it sets any.
+		Status      string `json:"status,omitempty"`
+		StatusStyle *Style `json:"statusStyle,omitempty"`
+	}
+
+	// Style is the colours a status is drawn in.
+	Style struct {
+		BackgroundColor string `json:"backgroundColor,omitempty"`
+		TextColor       string `json:"textColor,omitempty"`
 	}
 
 	// Lookup gives the label and context of what ref points at, or an error
@@ -37,8 +45,8 @@ type (
 	Lookup func(ctx context.Context, ref weburl.Ref) (label, context string, err error)
 
 	// StatusLookup gives the status of what ref points at, once Lookup has
-	// named it; "" when it has none.
-	StatusLookup func(ctx context.Context, ref weburl.Ref) string
+	// named it, and the colours it is drawn in; "" when it has none.
+	StatusLookup func(ctx context.Context, ref weburl.Ref) (string, *Style)
 )
 
 var (
@@ -93,7 +101,7 @@ func Resolve(ctx context.Context, link string) (p Preview) {
 	}
 	p.Readable, p.Label, p.Context = true, label, where
 	if status != nil {
-		p.Status = status(ctx, ref)
+		p.Status, p.StatusStyle = status(ctx, ref)
 	}
 	return
 }

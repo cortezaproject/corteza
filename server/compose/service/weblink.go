@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 
 	"github.com/crusttech/human/server/compose/types"
@@ -98,12 +99,12 @@ func weblinkRecord(ctx context.Context, ref weburl.Ref) (string, string, error) 
 	return recordLabel(m, r), m.Name, nil
 }
 
-// weblinkRecordStatus is the record's first single Select field with a value,
-// as the option's text.
-func weblinkRecordStatus(ctx context.Context, ref weburl.Ref) string {
+// weblinkRecordStatus is the record's status, as its option's text, and the
+// colours that option sets.
+func weblinkRecordStatus(ctx context.Context, ref weburl.Ref) (string, *weblink.Style) {
 	r, m, err := weblinkFindRecord(ctx, ref)
 	if err != nil {
-		return ""
+		return "", nil
 	}
 	return recordStatus(m, r)
 }
@@ -145,20 +146,45 @@ func weblinkFindRecord(ctx context.Context, ref weburl.Ref) (*types.Record, *typ
 	return r, m, nil
 }
 
-// recordStatus is the value of the module's first single Select field the
-// record has one for, as its option's text.
-func recordStatus(m *types.Module, r *types.Record) string {
+// statusName is how a field holding a record's status is named or labelled.
+var statusName = regexp.MustCompile(`(?i)(^|[^a-z])(status|state|stage)([^a-z]|$)`)
+
+// recordStatus is the value of the module's first single Select field named
+// or labelled as a status, state or stage that the record has one for, as its
+// option's text, with the colours the option sets. A record without one has
+// no status.
+func recordStatus(m *types.Module, r *types.Record) (string, *weblink.Style) {
 	for _, f := range m.Fields {
-		if f.Kind != "Select" || f.Multi {
+		if f.Kind != "Select" || f.Multi || !(statusName.MatchString(f.Name) || statusName.MatchString(f.Label)) {
 			continue
 		}
 		v := r.Values.Get(f.Name, 0)
 		if v == nil || v.Value == "" {
 			continue
 		}
-		return selectOptionText(f, v.Value)
+		return selectOptionText(f, v.Value), selectOptionStyle(f, v.Value)
 	}
-	return ""
+	return "", nil
+}
+
+// selectOptionStyle is the colours a Select field's option for value sets,
+// or nil when it sets none.
+func selectOptionStyle(f *types.ModuleField, value string) *weblink.Style {
+	opts, _ := f.Options["options"].([]any)
+	for _, o := range opts {
+		opt, ok := o.(map[string]any)
+		if !ok || fmt.Sprint(opt["value"]) != value {
+			continue
+		}
+		style, _ := opt["style"].(map[string]any)
+		bg, _ := style["backgroundColor"].(string)
+		fg, _ := style["textColor"].(string)
+		if bg == "" && fg == "" {
+			return nil
+		}
+		return &weblink.Style{BackgroundColor: bg, TextColor: fg}
+	}
+	return nil
 }
 
 // selectOptionText is the text a Select field shows for value: its option's

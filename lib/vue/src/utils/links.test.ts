@@ -66,9 +66,10 @@ describe('decorateLinks', () => {
     expect(out.endsWith('</a>.</p>')).toBe(true)
   })
 
-  // TL;DR: a record's chip carries its status as a small pill, as text.
-  it('adds the status of what the reader may read', () => {
-    const chip = (readable: boolean) =>
+  // TL;DR: a record's chip carries its status as a small pill, as text, in
+  // its option's colours; a status whose option sets none is left out.
+  it('adds the status of what the reader may read, in its colours', () => {
+    const chip = (readable: boolean, statusStyle?: object) =>
       new DOMParser()
         .parseFromString(
           decorateLinks(
@@ -80,15 +81,21 @@ describe('decorateLinks', () => {
               readable,
               label: 'Deal',
               status: '<i>Won</i>',
+              statusStyle,
             }),
             word,
           ),
           'text/html',
         )
         .querySelector('a')!
-    expect(chip(true).querySelector('.link-chip-status')!.textContent).toBe('<i>Won</i>')
-    expect(chip(true).querySelector('.link-chip-status i')).toBeNull()
-    expect(chip(false).querySelector('.link-chip-status')).toBeNull()
+    const won = { backgroundColor: '#e3f4ee', textColor: '#2f8f72' }
+    const pill = chip(true, won).querySelector<HTMLElement>('.link-chip-status')!
+    expect(pill.textContent).toBe('<i>Won</i>')
+    expect(pill.querySelector('i')).toBeNull()
+    expect(pill.style.backgroundColor).toBe('rgb(227, 244, 238)')
+    expect(pill.style.color).toBe('rgb(47, 143, 114)')
+    expect(chip(true).querySelector('.link-chip-status')).toBeNull()
+    expect(chip(false, won).querySelector('.link-chip-status')).toBeNull()
   })
 
   it('draws one the reader may not read as its kind alone, muted', () => {

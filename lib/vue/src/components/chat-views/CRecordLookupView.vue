@@ -91,7 +91,15 @@
       @row-click="openRow($event.data)"
     >
       <template v-for="col in columns" :key="col.name" #[`body-${col.name}`]="{ data }">
-        <CRecordValue :field="col" :row="data" :refs="page.refs" />
+        <CPill
+          v-if="col === tableStatusField && statusColors(data)"
+          tone="plain"
+          :style="statusColors(data)"
+          data-test-id="chat-view-row-status"
+        >
+          {{ optionText(col, statusValue(data)) }}
+        </CPill>
+        <CRecordValue v-else :field="col" :row="data" :refs="page.refs" />
       </template>
     </CResourceTable>
 
@@ -154,6 +162,7 @@ import {
   type Page,
   type Row,
   columnsOf,
+  isStatusField,
   optionColors,
   optionText,
   statusField,
@@ -196,6 +205,21 @@ const columns = computed(() =>
 const tableHeld = computed(
   () => fields.value.filter(f => props.page.rows.some(r => held(r, f.name))).length,
 )
+// The table's status column is a pill only where the status option sets
+// colours; elsewhere it is the option's text.
+const tableStatusField = computed(() => columns.value.find(isStatusField))
+
+function statusValue(row: Row) {
+  const f = tableStatusField.value
+  return f ? String([row.values[f.name]].flat()[0] ?? '') : ''
+}
+
+function statusColors(row: Row) {
+  const f = tableStatusField.value
+  const v = statusValue(row)
+  return f && v ? optionColors(f, v) : undefined
+}
+
 const tableFields = computed(() =>
   columns.value.map(f => viewColumn(f.name, f.label || f.name, f.kind === 'Number' && !f.multi)),
 )

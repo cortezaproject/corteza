@@ -10,9 +10,10 @@ export interface LinkPreview {
   readable?: boolean
   label?: string
   context?: string
-  // The state the thing is in (a record's first Select field), for kinds
-  // that have one.
+  // The state the thing is in (a record's status field), for kinds that have
+  // one, and the colours its option sets, when it sets any.
   status?: string
+  statusStyle?: { backgroundColor?: string; textColor?: string }
 }
 
 // A web address in text, without the punctuation that ends a sentence
@@ -170,10 +171,14 @@ export function decorateLinks(
       a.append(where)
     }
 
-    if (p.readable && p.status) {
+    // A status is drawn only in the colours its option sets.
+    const style = p.statusStyle
+    if (p.readable && p.status && (style?.backgroundColor || style?.textColor)) {
       const status = doc.createElement('span')
-      status.className = `link-chip-status ${hue('blue').pill}`
+      status.className = 'link-chip-status'
       status.setAttribute('data-testid', 'link-chip-status')
+      status.style.backgroundColor = style.backgroundColor || ''
+      status.style.color = style.textColor || ''
       status.textContent = p.status
       a.append(status)
     }
