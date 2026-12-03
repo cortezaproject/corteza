@@ -322,11 +322,13 @@ func (svc *configuredConnection) onEnable(ctx context.Context, aProps *configure
 		allCCs = append(allCCs, *s)
 	}
 
+	live := *res
 	conn, connErr := loadConnection(ctx, svc.store, res.ConnectionID)
 	if connErr == nil {
 		svc.registerOperations(conn, allCCs)
+		live.Connection = *conn // use the live definition, not the CC snapshot
 	}
-	svc.registerWebhookTriggers(*res, allCCs)
+	svc.registerWebhookTriggers(live, allCCs)
 	return res, nil
 }
 
@@ -2641,8 +2643,8 @@ func injectDiscoveredOptions(segments []atypes.ConstructSegment, discovery map[s
 }
 
 // RefreshDiscovery re-fetches Google resource discovery for the given CC,
-// re-registers operations so the construct library reflects the new options,
-// and returns a summary.
+// re-registers operations and triggers so the construct library reflects the
+// new options, and returns a summary.
 func (svc *configuredConnection) onRefreshDiscovery(ctx context.Context, _ *configuredConnectionActionProps, ID uint64) (res map[string]any, err error) {
 	cc, err := loadConfiguredConnection(ctx, svc.store, ID)
 	if err != nil {
@@ -2673,6 +2675,10 @@ func (svc *configuredConnection) onRefreshDiscovery(ctx context.Context, _ *conf
 	}
 	if conn, connErr := loadConnection(ctx, svc.store, cc.ConnectionID); connErr == nil {
 		svc.registerOperations(conn, allCCs)
+		// Trigger forms offer the discovered options too.
+		live := *cc
+		live.Connection = *conn // use the live definition, not the CC snapshot
+		svc.registerWebhookTriggers(live, allCCs)
 	}
 
 	var spreadsheetCount int
