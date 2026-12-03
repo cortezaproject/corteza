@@ -614,11 +614,11 @@ geometry:
     colorLabel: Marker color
     colorPicker: Choose a color
     connect: Connect the points
-    connectDescription: Join this feed's points into a line or an outline around them.
+    connectDescription: Join this feed's points into a line or a closed polygon, in the order set below.
     connectOptions:
       line: Line through the points
       none: Do not connect
-      polygon: Outline around the points
+      polygon: Polygon through the points
     dashed: Dashed line
     displayLabel: What to draw on the map for each record
     displayMarker: Display marker
@@ -639,7 +639,7 @@ geometry:
     optionLabel: Records
     prefilterLabel: Prefilter sources
     sortField: Order points by
-    sortFieldDescription: The line joins the points in this field's order, smallest or earliest first.
+    sortFieldDescription: The line or polygon joins the points in this field's order, smallest or earliest first.
     sortFieldPlaceholder: (Order the records were created in)
     titleLabel: Title
     titlePlaceholder: Title

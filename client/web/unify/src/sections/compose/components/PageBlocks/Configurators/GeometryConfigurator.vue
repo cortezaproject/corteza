@@ -229,7 +229,7 @@
             </CFormGroup>
 
             <CFormGroup
-              v-if="feedShape(feed) === 'line' && feed.options?.moduleID"
+              v-if="feedShape(feed) !== 'none' && feed.options?.moduleID"
               :label="$t('block.geometry.recordFeed.sortField')"
               :description="$t('block.geometry.recordFeed.sortFieldDescription')"
             >

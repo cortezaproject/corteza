@@ -21,8 +21,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   useModuleStore: () => ({ getByID: () => module, findByID: vi.fn() }),
   usePageStore: () => ({ set: pages }),
   useRecordStore: () => ({ setNavigationIDs }),
-  // The outline is reversed so a test can tell it was asked for.
-  mapGeo: { parseBounds: () => null, outline: pts => [...pts].reverse() },
+  mapGeo: { parseBounds: () => null },
   components: {
     // Stands in for the leaflet map: holds the markers it is given and lets a
     // test click one the way a viewer would.
@@ -190,7 +189,7 @@ describe('GeometryBlock clustering', () => {
   })
 })
 
-describe('GeometryBlock shapes, lines and outlines', () => {
+describe('GeometryBlock shapes, lines and polygons', () => {
   const at = (recordID, lat, lng) => ({
     recordID,
     moduleID: '301',
@@ -250,28 +249,26 @@ describe('GeometryBlock shapes, lines and outlines', () => {
     expect(map.props('polygons')).toEqual([])
   })
 
-  it('asks for no order when the feed is not a line', async () => {
-    await mountMap({ shape: 'polygon', sortField: 'title' })
+  it('asks for no order when the points are not connected', async () => {
+    await mountMap({ sortField: 'title' })
     expect(recordList.mock.calls[0][0].sort).toBeUndefined()
   })
 
-  it('draws an outline around the points with its own fill', async () => {
-    const map = await mountMap({
-      shape: 'polygon',
-      options: { fillColor: '#2563eb', fillOpacity: 0.4 },
-    })
+  it('draws a polygon through the points in the order of its sort field', async () => {
+    const map = await mountMap({ shape: 'polygon', sortField: 'title' })
+    expect(recordList.mock.calls[0][0]).toMatchObject({ sort: 'title' })
     const [polygon] = map.props('polygons')
     expect(polygon.latLngs).toEqual([
-      [23.75, 90.45],
-      [23.8, 90.4],
       [23.7, 90.3],
+      [23.8, 90.4],
+      [23.75, 90.45],
     ])
-    expect(polygon).toMatchObject({ color: '#16a34a', fillColor: '#2563eb', fillOpacity: 0.4 })
+    expect(polygon).toMatchObject({ color: '#16a34a', fillColor: '#16a34a' })
     expect(polygon.dashArray).toBeUndefined()
     expect(map.props('lines')).toEqual([])
   })
 
-  it('fills the outline with the line colour when the feed sets no fill', async () => {
+  it('fills faintly with the line colour when the feed sets no fill', async () => {
     const map = await mountMap({ shape: 'polygon' })
     expect(map.props('polygons')[0]).toMatchObject({ fillColor: '#16a34a', fillOpacity: 0.2 })
   })
@@ -281,7 +278,7 @@ describe('GeometryBlock shapes, lines and outlines', () => {
     expect(map.props('polygons')).toEqual([])
   })
 
-  it('draws no line or outline when the points are not connected', async () => {
+  it('draws no line or polygon when the points are not connected', async () => {
     const map = await mountMap({})
     expect(map.props('lines')).toEqual([])
     expect(map.props('polygons')).toEqual([])

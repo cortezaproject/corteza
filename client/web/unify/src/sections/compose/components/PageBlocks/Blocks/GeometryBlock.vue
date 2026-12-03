@@ -81,7 +81,7 @@ const lockedBounds = computed(() =>
   options.value.lockBounds ? mapGeo.parseBounds(options.value.bounds) : null,
 )
 
-// The dash pattern of a dashed line or outline: 8 px drawn, 6 px gap.
+// The dash pattern of a dashed line or polygon edge: 8 px drawn, 6 px gap.
 const DASH_PATTERN = '8 6'
 
 function parseCoords(raw) {
@@ -138,8 +138,8 @@ async function loadFeeds() {
 
       let records = []
       const feedClone = compose.PageBlockGeometry.makeFeed(feed)
-      // Only a line's points need an order; the server sorts by this field.
-      if (feedClone.shape !== 'line') feedClone.sortField = ''
+      // Only a line's or polygon's points need an order; the server sorts by this field.
+      if (feedClone.shape === 'none') feedClone.sortField = ''
       try {
         const prefilter = feedClone.options.prefilter
 
@@ -203,18 +203,15 @@ async function loadFeeds() {
         outLines.push({ latLngs: feedPoints, color, dashArray, title })
       }
 
-      if (feedClone.shape === 'polygon') {
-        const ring = mapGeo.outline(feedPoints)
-        if (ring.length >= 3) {
-          outPolygons.push({
-            latLngs: ring,
-            color,
-            fillColor: feedClone.options.fillColor || color,
-            fillOpacity: feedClone.options.fillOpacity,
-            dashArray,
-            title,
-          })
-        }
+      if (feedClone.shape === 'polygon' && feedPoints.length >= 3) {
+        outPolygons.push({
+          latLngs: feedPoints,
+          color,
+          fillColor: feedClone.options.fillColor || color,
+          fillOpacity: feedClone.options.fillOpacity,
+          dashArray,
+          title,
+        })
       }
     }
 

@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import {
   boundsRing,
   COORD_EPSILON,
-  outline,
   parseBounds,
   parseLatLng,
   roundBounds,
@@ -142,55 +141,5 @@ describe('boundsRing', () => {
 
   it('has nothing to draw without a box', () => {
     expect(boundsRing(null)).toBe(null)
-  })
-})
-
-describe('outline', () => {
-  it('draws the outline around the points, leaving the inner ones out', () => {
-    // A square with a point in its middle and one on an edge.
-    const ring = outline([
-      [0, 0],
-      [0, 2],
-      [2, 2],
-      [2, 0],
-      [1, 1],
-      [0, 1],
-    ])
-    expect(ring).toHaveLength(4)
-    expect(ring).toEqual(
-      expect.arrayContaining([
-        [0, 0],
-        [0, 2],
-        [2, 2],
-        [2, 0],
-      ]),
-    )
-  })
-
-  it('never crosses itself whatever order the points come in', () => {
-    // Feed order that zigzags across the square.
-    const ring = outline([
-      [0, 0],
-      [2, 2],
-      [0, 2],
-      [2, 0],
-    ])
-    const area = ring.reduce((sum, p, i) => {
-      const q = ring[(i + 1) % ring.length]
-      return sum + (p[1] * q[0] - q[1] * p[0])
-    }, 0)
-    expect(Math.abs(area) / 2).toBe(4)
-  })
-
-  it('drops duplicates and invalid points', () => {
-    expect(outline([[0, 0], [0, 0], 'x', null, [1, 1]])).toEqual([
-      [0, 0],
-      [1, 1],
-    ])
-  })
-
-  it('returns fewer than three points as they are', () => {
-    expect(outline([[5, 5]])).toEqual([[5, 5]])
-    expect(outline([])).toEqual([])
   })
 })

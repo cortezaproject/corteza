@@ -165,7 +165,7 @@ describe('GeometryConfigurator shapes and lines', () => {
     expect(blockDraft.value.options.feeds[0].markerShape).toBe('triangle')
   })
 
-  it('offers the sort field only for a line', async () => {
+  it('offers the sort field for a line and a polygon', async () => {
     const { wrapper } = mountConfigurator({ feeds: [{ ...feed, shape: 'line', sortField: 'seq' }] })
     const sortPickers = () =>
       wrapper
@@ -174,6 +174,10 @@ describe('GeometryConfigurator shapes and lines', () => {
     expect(sortPickers()).toHaveLength(1)
 
     select(wrapper, 'connect-0').vm.$emit('update:modelValue', 'polygon')
+    await wrapper.vm.$nextTick()
+    expect(sortPickers()).toHaveLength(1)
+
+    select(wrapper, 'connect-0').vm.$emit('update:modelValue', 'none')
     await wrapper.vm.$nextTick()
     expect(sortPickers()).toHaveLength(0)
   })

@@ -12,7 +12,7 @@ interface FeedOptions {
 
 export type FeedInput = Partial<Feed> | Feed
 
-/** How a feed's points are joined: not at all, as a line, or as an outline. */
+/** How a feed's points are joined: not at all, as a line, or as a closed polygon. */
 export type FeedShape = 'none' | 'line' | 'polygon'
 
 export type MarkerShape = 'pin' | 'circle' | 'square' | 'triangle' | 'star'
@@ -46,7 +46,7 @@ export default class Feed {
   public markerShape: MarkerShape = 'pin'
   public shape: FeedShape = 'none'
   public dashed = false
-  // The field a line's points are ordered by; empty keeps the records' order.
+  // The field a line's or polygon's points are ordered by; empty keeps the records' order.
   public sortField = ''
   public options: FeedOptions = { ...defOptions }
 
