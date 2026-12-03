@@ -114,10 +114,19 @@ _connectionDefs: {
 				{ name: "EnrichKey", type: "string", json: "enrichKey,omitempty" },
 				{ name: "PageToken", slice: true, type: "string", json: "pageToken,omitempty" },
 				{ name: "PageParam", type: "string", json: "pageParam,omitempty" },
+				{ name: "Since", ptr: true, type: _connectionDefs.ConnectionPollSince, json: "since,omitempty" },
+			]}
+			// Keeps the items whose Field time is newer (or older) than the newest
+			// Track time the previous polls saw.
+			ConnectionPollSince: { name: "ConnectionPollSince", fields: [
+				{ name: "Track", slice: true, type: "string", json: "track" },
+				{ name: "Field", slice: true, type: "string", json: "field" },
+				{ name: "Keep", type: "string", json: "keep" },
 			]}
 			ConnectionPollFilter: { name: "ConnectionPollFilter", fields: [
 				{ name: "Field", slice: true, type: "string", json: "field,omitempty" },
 				{ name: "Contains", type: "string", json: "contains,omitempty" },
+				{ name: "Not", type: "bool", json: "not,omitempty" },
 			]}
 			ConnectionWebhookField: { name: "ConnectionWebhookField", fields: [
 				{ name: "Name", type: "string", json: "name" },

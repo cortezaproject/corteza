@@ -183,16 +183,7 @@ func runCatalogOperation(t *testing.T, conn *types.Connection, opHandle string, 
 		Config:       types.ConfiguredConnectionConfig{AuthMethod: "oauth2_authorization_code"},
 	}
 
-	if DefaultLogger == nil {
-		DefaultLogger = zap.NewNop()
-		t.Cleanup(func() { DefaultLogger = nil })
-	}
-
-	reg, err := cred_registry.New(nil, zap.NewNop())
-	require.NoError(t, err)
-	require.NoError(t, reg.Store(cred_registry.NewBearerCredential(cc.ID, "test-token"), nil))
-	cred_registry.SetDefault(reg)
-	t.Cleanup(func() { _ = reg.Close(); cred_registry.SetDefault(nil) })
+	fakeSignIn(t, cc.ID)
 
 	fn := operationToFunction(*conn, []types.ConfiguredConnection{cc}, *op)
 
@@ -205,6 +196,23 @@ func runCatalogOperation(t *testing.T, conn *types.Connection, opHandle string, 
 
 	out, err := fn.Handler(context.Background(), vars)
 	return out.Dict(), err
+}
+
+// fakeSignIn gives configured connection ccID a bearer token for the rest of
+// the test.
+func fakeSignIn(t *testing.T, ccID uint64) {
+	t.Helper()
+
+	if DefaultLogger == nil {
+		DefaultLogger = zap.NewNop()
+		t.Cleanup(func() { DefaultLogger = nil })
+	}
+
+	reg, err := cred_registry.New(nil, zap.NewNop())
+	require.NoError(t, err)
+	require.NoError(t, reg.Store(cred_registry.NewBearerCredential(ccID, "test-token"), nil))
+	cred_registry.SetDefault(reg)
+	t.Cleanup(func() { _ = reg.Close(); cred_registry.SetDefault(nil) })
 }
 
 func TestCatalogOperation_GmailSendEmail(t *testing.T) {

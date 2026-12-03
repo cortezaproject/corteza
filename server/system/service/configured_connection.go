@@ -2006,6 +2006,13 @@ func (svc *configuredConnection) registerWebhookTriggers(cc types.ConfiguredConn
 				if len(spreadsheets) > 0 {
 					setInputSelect(segments, "spreadsheetId", spreadsheets, "")
 				}
+				var calendars []atypes.SelectItem
+				if raw, ok := cc.Config.Discovery["calendars"]; ok {
+					_ = json.Unmarshal(raw, &calendars)
+				}
+				if len(calendars) > 0 {
+					setInputSelect(segments, "calendarId", calendars, "")
+				}
 				// Scope the tab to the chosen spreadsheet via the dynamic picker,
 				// matching create-spreadsheet-rows. Range stays a plain A1 input.
 				setInputTypeByArgument(segments, "sheetName", "WorksheetName")

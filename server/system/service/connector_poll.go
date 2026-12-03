@@ -23,10 +23,14 @@ import (
 	"github.com/crusttech/human/server/system/types"
 )
 
-const pollCursorPrefix = "pollCursor:"
+const (
+	pollCursorPrefix    = "pollCursor:"
+	pollWatermarkPrefix = "pollWatermark:"
+)
 
 // errPollCursorStale marks a list call the provider rejected because the cursor
-// is too old (e.g. Gmail history.list 404); the engine reseeds and carries on.
+// is too old (Gmail history.list 404, Calendar events.list 410); the engine
+// reseeds and carries on.
 var errPollCursorStale = errors.New("poll cursor stale")
 
 // StartConnectorPollLoop runs the declarative poll engine on an interval. It
@@ -216,37 +220,108 @@ func (svc *configuredConnection) pollWebhook(ctx context.Context, cc *types.Conf
 		return svc.pollWebhookNotFound(ctx, cc, runner, wh, scopeVars, cursorKey, cursor)
 	}
 
-	if cursor == "" {
-		// First poll: record a baseline without firing on pre-existing items.
-		nc, err := runPollBaseline(ctx, runner, poll, scopeVars)
-		if err != nil {
-			return err
-		}
-		return svc.savePollCursor(ctx, cc.ID, cursorKey, nc)
-	}
-
-	items, newCursor, err := collectPollItems(ctx, runner, poll, scopeVars, cursor)
+	watermark := readPollValue(cc, pollWatermarkPrefix+cursorKey)
+	fire, next, err := pollCursorPass(ctx, runner, poll, scopeVars, pollState{cursor: cursor, watermark: watermark})
 	if err != nil {
-		if errors.Is(err, errPollCursorStale) {
-			if nc, berr := runPollBaseline(ctx, runner, poll, scopeVars); berr == nil {
-				return svc.savePollCursor(ctx, cc.ID, cursorKey, nc)
-			}
-		}
 		return err
 	}
-
-	for _, item := range items {
-		if !pollItemPasses(item, poll.Filter) {
-			continue
-		}
-		item = enrichPollItem(ctx, runner, poll, item)
+	for _, item := range fire {
 		svc.dispatchPollItem(ctx, cc, wh, item, scopeVars)
 	}
-
-	if newCursor != "" && newCursor != cursor {
-		return svc.savePollCursor(ctx, cc.ID, cursorKey, newCursor)
+	if next.cursor == "" || (next.cursor == cursor && next.watermark == watermark) {
+		return nil
 	}
-	return nil
+	return svc.savePollValues(ctx, cc.ID, map[string]string{
+		pollCursorPrefix + cursorKey:    next.cursor,
+		pollWatermarkPrefix + cursorKey: next.watermark,
+	})
+}
+
+// pollState is what a cursor-mode poll keeps between passes: the provider's
+// cursor and, for a poll with since, the newest tracked time seen so far.
+type pollState struct {
+	cursor    string
+	watermark string
+}
+
+// pollCursorPass runs one cursor-mode pass: a baseline when there is no cursor
+// yet (or the provider rejected it as stale), otherwise the items changed
+// since the cursor. It returns the items to fire, enriched, and the state to
+// keep.
+func pollCursorPass(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, scopeVars map[string]string, prev pollState) ([]any, pollState, error) {
+	if prev.cursor == "" {
+		next, err := runPollBaseline(ctx, runner, poll, scopeVars)
+		return nil, next, err
+	}
+
+	items, newCursor, err := collectPollItems(ctx, runner, poll, scopeVars, prev.cursor)
+	if errors.Is(err, errPollCursorStale) {
+		next, berr := runPollBaseline(ctx, runner, poll, scopeVars)
+		return nil, next, berr
+	}
+	if err != nil {
+		return nil, prev, err
+	}
+
+	next := pollState{cursor: newCursor, watermark: newestTime(items, poll.Since, prev.watermark)}
+	if next.cursor == "" {
+		next.cursor = prev.cursor
+	}
+	var fire []any
+	for _, item := range items {
+		if !pollItemPasses(item, poll.Filter) || !pollItemSince(item, poll.Since, prev.watermark) {
+			continue
+		}
+		fire = append(fire, enrichPollItem(ctx, runner, poll, item))
+	}
+	return fire, next, nil
+}
+
+// pollItemSince keeps an item whose since.field time is newer than the
+// watermark (keep "newer") or not newer (keep "older"). With no watermark yet
+// every item is newer; an item without a readable time is not.
+func pollItemSince(item any, since *types.ConnectionPollSince, watermark string) bool {
+	if since == nil {
+		return true
+	}
+	newer := false
+	if t, ok := pollTime(item, since.Field); ok {
+		if w, wok := parsePollTime(watermark); !wok || t.After(w) {
+			newer = true
+		}
+	}
+	if since.Keep == "older" {
+		return !newer
+	}
+	return newer
+}
+
+// newestTime returns the latest since.track time among the items, or the
+// watermark when none is later.
+func newestTime(items []any, since *types.ConnectionPollSince, watermark string) string {
+	if since == nil {
+		return ""
+	}
+	best, bestOK := parsePollTime(watermark)
+	out := watermark
+	for _, item := range items {
+		if t, ok := pollTime(item, since.Track); ok && (!bestOK || t.After(best)) {
+			best, bestOK, out = t, true, t.Format(time.RFC3339Nano)
+		}
+	}
+	return out
+}
+
+func pollTime(item any, path []string) (time.Time, bool) {
+	return parsePollTime(extractString(item, path))
+}
+
+func parsePollTime(s string) (time.Time, bool) {
+	if s == "" {
+		return time.Time{}, false
+	}
+	t, err := time.Parse(time.RFC3339Nano, s)
+	return t, err == nil
 }
 
 // pollWebhookCount handles append-only lists whose cursor is the item count
@@ -443,57 +518,83 @@ func pollVars(scopeVars map[string]string, cursor string) map[string]any {
 	return vars
 }
 
-// runPollBaseline establishes the initial cursor without emitting events.
-func runPollBaseline(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, scopeVars map[string]string) (string, error) {
+// runPollBaseline establishes the initial state without emitting events: the
+// cursor of the seed call (or of the list call without one) and, for a poll
+// with since, the newest tracked time among the items it lists.
+func runPollBaseline(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, scopeVars map[string]string) (pollState, error) {
+	action, cursorPath := poll.List, poll.Cursor
 	if poll.Seed != nil {
-		resp, _, err := runPollAction(ctx, runner, *poll.Seed, pollVars(scopeVars, ""))
-		if err != nil {
-			return "", err
-		}
-		return extractString(resp, poll.SeedCursor), nil
+		action, cursorPath = poll.Seed, poll.SeedCursor
 	}
-	resp, _, err := runPollAction(ctx, runner, *poll.List, pollVars(scopeVars, ""))
+	pages, _, err := runPollPages(ctx, runner, poll, *action, pollVars(scopeVars, ""))
 	if err != nil {
-		return "", err
+		return pollState{}, err
 	}
-	return extractString(resp, poll.Cursor), nil
+	var items []any
+	for _, p := range pages {
+		items = append(items, collectByPath(p, poll.Items)...)
+	}
+	return pollState{cursor: lastPageString(pages, cursorPath), watermark: newestTime(items, poll.Since, "")}, nil
 }
 
 // collectPollItems runs the list call (following pagination) and returns the new
 // items plus the next cursor.
 func collectPollItems(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, scopeVars map[string]string, cursor string) ([]any, string, error) {
-	resp, status, err := runPollAction(ctx, runner, *poll.List, pollVars(scopeVars, cursor))
+	pages, status, err := runPollPages(ctx, runner, poll, *poll.List, pollVars(scopeVars, cursor))
 	if err != nil {
-		if status == 404 {
+		if status == 404 || status == 410 {
 			return nil, "", errPollCursorStale
 		}
 		return nil, "", err
 	}
+	var items []any
+	for _, p := range pages {
+		items = append(items, collectByPath(p, poll.Items)...)
+	}
+	return items, lastPageString(pages, poll.Cursor), nil
+}
 
-	items := collectByPath(resp, poll.Items)
-	newCursor := extractString(resp, poll.Cursor)
+// runPollPages runs an action and follows the poll's page token, returning
+// every page's response. A failed page fails the whole call, so no item is
+// fired from a pass whose cursor cannot be kept.
+func runPollPages(ctx context.Context, runner connectionRunner, poll *types.ConnectionWebhookPoll, action types.ConnectionHTTPAction, vars map[string]any) ([]any, int, error) {
+	resp, status, err := runPollAction(ctx, runner, action, vars)
+	if err != nil {
+		return nil, status, err
+	}
+	pages := []any{resp}
+	if len(poll.PageToken) == 0 || poll.PageParam == "" {
+		return pages, status, nil
+	}
+	token := extractString(resp, poll.PageToken)
+	for guard := 0; token != "" && guard < 50; guard++ {
+		page := action
+		qp := map[string]types.ConnectionTemplate{}
+		for k, v := range action.QueryParams {
+			qp[k] = v
+		}
+		qp[poll.PageParam] = types.ConnectionTemplate{Value: token}
+		page.QueryParams = qp
 
-	if len(poll.PageToken) > 0 && poll.PageParam != "" {
-		token := extractString(resp, poll.PageToken)
-		for guard := 0; token != "" && guard < 50; guard++ {
-			page := *poll.List
-			qp := map[string]types.ConnectionTemplate{}
-			for k, v := range poll.List.QueryParams {
-				qp[k] = v
-			}
-			qp[poll.PageParam] = types.ConnectionTemplate{Value: token}
-			page.QueryParams = qp
+		pr, pstatus, perr := runPollAction(ctx, runner, page, vars)
+		if perr != nil {
+			return nil, pstatus, perr
+		}
+		pages = append(pages, pr)
+		token = extractString(pr, poll.PageToken)
+	}
+	return pages, status, nil
+}
 
-			pr, _, perr := runPollAction(ctx, runner, page, pollVars(scopeVars, cursor))
-			if perr != nil {
-				break
-			}
-			items = append(items, collectByPath(pr, poll.Items)...)
-			token = extractString(pr, poll.PageToken)
+// lastPageString reads path off the last page that has it: a sync token comes
+// with the last page only.
+func lastPageString(pages []any, path []string) string {
+	for i := len(pages) - 1; i >= 0; i-- {
+		if s := extractString(pages[i], path); s != "" {
+			return s
 		}
 	}
-
-	return items, newCursor, nil
+	return ""
 }
 
 // actionPlaceholders returns the set of {{name}} placeholders referenced in an
@@ -666,6 +767,10 @@ func pollItemPasses(item any, filter *types.ConnectionPollFilter) bool {
 	if filter == nil || len(filter.Field) == 0 {
 		return true
 	}
+	return pollFieldContains(item, filter) != filter.Not
+}
+
+func pollFieldContains(item any, filter *types.ConnectionPollFilter) bool {
 	switch v := extractByPath(item, filter.Field).(type) {
 	case string:
 		return v == filter.Contains
@@ -718,7 +823,11 @@ func extractString(data any, path []string) string {
 }
 
 func readPollCursor(cc *types.ConfiguredConnection, event string) string {
-	raw, ok := cc.Config.Discovery[pollCursorPrefix+event]
+	return readPollValue(cc, pollCursorPrefix+event)
+}
+
+func readPollValue(cc *types.ConfiguredConnection, key string) string {
+	raw, ok := cc.Config.Discovery[key]
 	if !ok {
 		return ""
 	}
@@ -730,6 +839,12 @@ func readPollCursor(cc *types.ConfiguredConnection, event string) string {
 // savePollCursor persists the cursor, reloading first so a concurrent config
 // write (e.g. discovery refresh) is not clobbered.
 func (svc *configuredConnection) savePollCursor(ctx context.Context, ccID uint64, event, cursor string) error {
+	return svc.savePollValues(ctx, ccID, map[string]string{pollCursorPrefix + event: cursor})
+}
+
+// savePollValues writes poll state keys in one update; an empty value removes
+// its key.
+func (svc *configuredConnection) savePollValues(ctx context.Context, ccID uint64, values map[string]string) error {
 	cc, err := loadConfiguredConnection(ctx, svc.store, ccID)
 	if err != nil {
 		return err
@@ -737,7 +852,13 @@ func (svc *configuredConnection) savePollCursor(ctx context.Context, ccID uint64
 	if cc.Config.Discovery == nil {
 		cc.Config.Discovery = map[string]json.RawMessage{}
 	}
-	raw, _ := json.Marshal(cursor)
-	cc.Config.Discovery[pollCursorPrefix+event] = raw
+	for k, v := range values {
+		if v == "" {
+			delete(cc.Config.Discovery, k)
+			continue
+		}
+		raw, _ := json.Marshal(v)
+		cc.Config.Discovery[k] = raw
+	}
 	return store.UpdateConfiguredConnection(ctx, svc.store, cc)
 }

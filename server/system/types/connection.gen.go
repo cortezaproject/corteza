@@ -153,11 +153,19 @@ type (
 		EnrichKey  string                `json:"enrichKey,omitempty"`
 		PageToken  []string              `json:"pageToken,omitempty"`
 		PageParam  string                `json:"pageParam,omitempty"`
+		Since      *ConnectionPollSince  `json:"since,omitempty"`
+	}
+
+	ConnectionPollSince struct {
+		Track []string `json:"track"`
+		Field []string `json:"field"`
+		Keep  string   `json:"keep"`
 	}
 
 	ConnectionPollFilter struct {
 		Field    []string `json:"field,omitempty"`
 		Contains string   `json:"contains,omitempty"`
+		Not      bool     `json:"not,omitempty"`
 	}
 
 	ConnectionWebhookField struct {
@@ -999,6 +1007,10 @@ func (r ConnectionWebhookPoll) Clone() *ConnectionWebhookPoll {
 		copy(dup.PageToken, r.PageToken)
 	}
 
+	if r.Since != nil {
+		dup.Since = r.Since.Clone()
+	}
+
 	return &dup
 }
 
@@ -1079,11 +1091,58 @@ func (r ConnectionWebhookPoll) Diff(cmp *ConnectionWebhookPoll) []*revisions.Cha
 		out = append(out, &revisions.Change{Key: "pageParam", Old: []any{cmp.PageParam}, New: []any{r.PageParam}})
 	}
 
+	if (r.Since == nil) != (cmp.Since == nil) {
+		out = append(out, &revisions.Change{Key: "since", Old: []any{cmp.Since}, New: []any{r.Since}})
+	} else if r.Since != nil {
+		for _, c := range r.Since.Diff(cmp.Since) {
+			c.Key = "since." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	return out
 }
 
 func (r *ConnectionWebhookPoll) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ConnectionWebhookPoll) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ConnectionPollSince) Clone() *ConnectionPollSince {
+	dup := r
+	if r.Track != nil {
+		dup.Track = make([]string, len(r.Track))
+		copy(dup.Track, r.Track)
+	}
+
+	if r.Field != nil {
+		dup.Field = make([]string, len(r.Field))
+		copy(dup.Field, r.Field)
+	}
+
+	return &dup
+}
+
+func (r ConnectionPollSince) Diff(cmp *ConnectionPollSince) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ConnectionPollSince{}
+	}
+	if !reflect.DeepEqual(r.Track, cmp.Track) {
+		out = append(out, &revisions.Change{Key: "track", Old: []any{cmp.Track}, New: []any{r.Track}})
+	}
+
+	if !reflect.DeepEqual(r.Field, cmp.Field) {
+		out = append(out, &revisions.Change{Key: "field", Old: []any{cmp.Field}, New: []any{r.Field}})
+	}
+
+	if r.Keep != cmp.Keep {
+		out = append(out, &revisions.Change{Key: "keep", Old: []any{cmp.Keep}, New: []any{r.Keep}})
+	}
+
+	return out
+}
+
+func (r *ConnectionPollSince) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ConnectionPollSince) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ConnectionPollFilter) Clone() *ConnectionPollFilter {
 	dup := r
@@ -1106,6 +1165,10 @@ func (r ConnectionPollFilter) Diff(cmp *ConnectionPollFilter) []*revisions.Chang
 
 	if r.Contains != cmp.Contains {
 		out = append(out, &revisions.Change{Key: "contains", Old: []any{cmp.Contains}, New: []any{r.Contains}})
+	}
+
+	if r.Not != cmp.Not {
+		out = append(out, &revisions.Change{Key: "not", Old: []any{cmp.Not}, New: []any{r.Not}})
 	}
 
 	return out

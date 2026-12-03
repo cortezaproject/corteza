@@ -1517,7 +1517,7 @@
           "path": "/webhooks/google-calendar-individual/events/created",
           "meta": {
             "short": "Event Created",
-            "description": "Triggers when a new event is created on the calendar.",
+            "description": "Triggers when an event is created on the calendar. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "plus"
@@ -1526,7 +1526,8 @@
           "payload": [
             {
               "meta": {
-                "description": "The ID of the created event."
+                "description": "The ID of the created event.",
+                "short": "Event"
               },
               "name": "eventId",
               "selector": ["id"],
@@ -1534,20 +1535,194 @@
             },
             {
               "meta": {
-                "description": "The title of the created event."
+                "description": "The calendar the trigger watches. Pick one of the connection's calendars.",
+                "short": "Calendar"
+              },
+              "name": "calendarId",
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The title of the event.",
+                "filterable": false
               },
               "name": "summary",
               "selector": ["summary"],
               "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The description of the event.",
+                "filterable": false
+              },
+              "name": "description",
+              "selector": ["description"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The location of the event.",
+                "filterable": false
+              },
+              "name": "location",
+              "selector": ["location"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The event's status: confirmed or tentative.",
+                "filterable": false
+              },
+              "name": "status",
+              "selector": ["status"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "A link to the event in Google Calendar.",
+                "filterable": false
+              },
+              "name": "htmlLink",
+              "selector": ["htmlLink"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The start time of the event (for timed events).",
+                "filterable": false
+              },
+              "name": "startDateTime",
+              "selector": ["start", "dateTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The start date of the event (for all-day events).",
+                "filterable": false
+              },
+              "name": "startDate",
+              "selector": ["start", "date"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The end time of the event (for timed events).",
+                "filterable": false
+              },
+              "name": "endDateTime",
+              "selector": ["end", "dateTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The end date of the event (for all-day events).",
+                "filterable": false
+              },
+              "name": "endDate",
+              "selector": ["end", "date"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The time zone the start time is given in.",
+                "filterable": false
+              },
+              "name": "timeZone",
+              "selector": ["start", "timeZone"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Email address of the organizer.",
+                "short": "Organizer"
+              },
+              "name": "organizerEmail",
+              "selector": ["organizer", "email"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Email address of the creator.",
+                "short": "Creator"
+              },
+              "name": "creatorEmail",
+              "selector": ["creator", "email"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the event was created (RFC3339).",
+                "filterable": false
+              },
+              "name": "created",
+              "selector": ["created"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the event was last changed (RFC3339).",
+                "filterable": false
+              },
+              "name": "updated",
+              "selector": ["updated"],
+              "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "cursor": ["nextSyncToken"],
+            "filter": {
+              "contains": "cancelled",
+              "field": ["status"],
+              "not": true
+            },
+            "items": ["items", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{calendarId}}/events"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "2500"
+                },
+                "showDeleted": {
+                  "value": "true"
+                },
+                "syncToken": {
+                  "value": "{{cursor}}"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"],
+            "seed": {
+              "method": "GET",
+              "path": {
+                "value": "/{{calendarId}}/events"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "2500"
+                },
+                "showDeleted": {
+                  "value": "true"
+                }
+              }
+            },
+            "seedCursor": ["nextSyncToken"],
+            "since": {
+              "field": ["created"],
+              "keep": "newer",
+              "track": ["updated"]
+            }
+          }
         },
         {
           "event": "eventUpdated",
           "path": "/webhooks/google-calendar-individual/events/updated",
           "meta": {
             "short": "Event Updated",
-            "description": "Triggers when an event on the calendar is updated.",
+            "description": "Triggers when an event that already existed is changed. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "pencil"
@@ -1556,7 +1731,8 @@
           "payload": [
             {
               "meta": {
-                "description": "The ID of the updated event."
+                "description": "The ID of the updated event.",
+                "short": "Event"
               },
               "name": "eventId",
               "selector": ["id"],
@@ -1564,20 +1740,194 @@
             },
             {
               "meta": {
-                "description": "The updated title of the event."
+                "description": "The calendar the trigger watches. Pick one of the connection's calendars.",
+                "short": "Calendar"
+              },
+              "name": "calendarId",
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The title of the event.",
+                "filterable": false
               },
               "name": "summary",
               "selector": ["summary"],
               "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The description of the event.",
+                "filterable": false
+              },
+              "name": "description",
+              "selector": ["description"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The location of the event.",
+                "filterable": false
+              },
+              "name": "location",
+              "selector": ["location"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The event's status: confirmed or tentative.",
+                "filterable": false
+              },
+              "name": "status",
+              "selector": ["status"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "A link to the event in Google Calendar.",
+                "filterable": false
+              },
+              "name": "htmlLink",
+              "selector": ["htmlLink"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The start time of the event (for timed events).",
+                "filterable": false
+              },
+              "name": "startDateTime",
+              "selector": ["start", "dateTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The start date of the event (for all-day events).",
+                "filterable": false
+              },
+              "name": "startDate",
+              "selector": ["start", "date"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The end time of the event (for timed events).",
+                "filterable": false
+              },
+              "name": "endDateTime",
+              "selector": ["end", "dateTime"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The end date of the event (for all-day events).",
+                "filterable": false
+              },
+              "name": "endDate",
+              "selector": ["end", "date"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The time zone the start time is given in.",
+                "filterable": false
+              },
+              "name": "timeZone",
+              "selector": ["start", "timeZone"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Email address of the organizer.",
+                "short": "Organizer"
+              },
+              "name": "organizerEmail",
+              "selector": ["organizer", "email"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "Email address of the creator.",
+                "short": "Creator"
+              },
+              "name": "creatorEmail",
+              "selector": ["creator", "email"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the event was created (RFC3339).",
+                "filterable": false
+              },
+              "name": "created",
+              "selector": ["created"],
+              "type": "String"
+            },
+            {
+              "meta": {
+                "description": "When the event was last changed (RFC3339).",
+                "filterable": false
+              },
+              "name": "updated",
+              "selector": ["updated"],
+              "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "cursor": ["nextSyncToken"],
+            "filter": {
+              "contains": "cancelled",
+              "field": ["status"],
+              "not": true
+            },
+            "items": ["items", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{calendarId}}/events"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "2500"
+                },
+                "showDeleted": {
+                  "value": "true"
+                },
+                "syncToken": {
+                  "value": "{{cursor}}"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"],
+            "seed": {
+              "method": "GET",
+              "path": {
+                "value": "/{{calendarId}}/events"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "2500"
+                },
+                "showDeleted": {
+                  "value": "true"
+                }
+              }
+            },
+            "seedCursor": ["nextSyncToken"],
+            "since": {
+              "field": ["created"],
+              "keep": "older",
+              "track": ["updated"]
+            }
+          }
         },
         {
           "event": "eventDeleted",
           "path": "/webhooks/google-calendar-individual/events/deleted",
           "meta": {
             "short": "Event Deleted",
-            "description": "Triggers when an event is deleted from the calendar.",
+            "description": "Triggers when an event is deleted from the calendar. Checked every minute.",
             "icon": {
               "type": "name",
               "value": "trash"
@@ -1586,19 +1936,69 @@
           "payload": [
             {
               "meta": {
-                "description": "The ID of the deleted event."
+                "description": "The ID of the deleted event.",
+                "short": "Event"
               },
               "name": "eventId",
               "selector": ["id"],
               "type": "String"
+            },
+            {
+              "meta": {
+                "description": "The calendar the trigger watches. Pick one of the connection's calendars.",
+                "short": "Calendar"
+              },
+              "name": "calendarId",
+              "type": "String"
             }
-          ]
+          ],
+          "poll": {
+            "cursor": ["nextSyncToken"],
+            "filter": {
+              "contains": "cancelled",
+              "field": ["status"]
+            },
+            "items": ["items", "*"],
+            "list": {
+              "method": "GET",
+              "path": {
+                "value": "/{{calendarId}}/events"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "2500"
+                },
+                "showDeleted": {
+                  "value": "true"
+                },
+                "syncToken": {
+                  "value": "{{cursor}}"
+                }
+              }
+            },
+            "pageParam": "pageToken",
+            "pageToken": ["nextPageToken"],
+            "seed": {
+              "method": "GET",
+              "path": {
+                "value": "/{{calendarId}}/events"
+              },
+              "queryParams": {
+                "maxResults": {
+                  "value": "2500"
+                },
+                "showDeleted": {
+                  "value": "true"
+                }
+              }
+            },
+            "seedCursor": ["nextSyncToken"]
+          }
         }
       ]
     }
   ],
   "setup": {
-    "credentials": "Google Calendar signs in one of two ways.\n\n#### Sign in with Google (any Google account)\n\nThe connection acts as the Google account that signs in. This is the way for a personal account, and for a Workspace user working in their own data.\n\n1. **Enable the API.** In the Google Cloud project of your instance's Google sign-in, open **APIs & Services → Library** and enable the **Google Calendar API**. With the API off, the connection's check fails with Google's message \"… has not been used in project … or it is disabled\". Google can take a few minutes to apply the change.\n2. **Register the Google sign-in once.** An administrator creates a Google OAuth client and enters its Client ID and secret on **Admin › Connections › Sign-in providers**, which lists the steps and shows the exact redirect URI to add to the client. The consent screen needs the scope `https://www.googleapis.com/auth/calendar`.\n3. **Test users.** While the consent screen is External and in **Testing**, only the Google accounts listed under **Audience → Test users** can sign in, and a sign-in expires after 7 days: reconnect the connection then, or publish the app.\n4. **Sign in.** On the connection, click **Sign in with Google**, choose the account and allow access. Then run the connection's check.\n\n#### Service account (Google Workspace)\n\nThe connection works in the calendars of one user of your Workspace domain, through domain-wide delegation.\n\n1. **Enable the API.** In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services → Library** in the service account's project and enable the **Google Calendar API**.\n2. **Create the service account.** Go to **IAM & Admin → Service Accounts → Create service account**, give it a name and click **Done**; it needs no project role.\n3. **Create a key.** Open the service account, go to **Keys → Add key → Create new key**, choose **JSON** and click **Create**. The file downloads once and cannot be downloaded again; keep it secret.\n4. **Grant domain-wide delegation.** In the [Google Admin console](https://admin.google.com/ac/owl/domainwidedelegation) (**Security → Access and data control → API controls → Manage domain-wide delegation**), click **Add new**. **Client ID** is the service account's **Unique ID**, the number on its **Details** tab (the key file's `client_id`), not its email. **OAuth scope**: `https://www.googleapis.com/auth/calendar`. Click **Authorize**; a grant can take up to 24 hours to apply, usually minutes.\n5. **Fill in the connection.** Choose the service account sign-in, paste the key file's content into **serviceAccountJSON**, and enter the email of the user whose calendars it works in as **Impersonated User**. Their calendars are offered in the operations once the connection is enabled.",
-    "webhooks": "1. **Verify Domain Ownership**\n   * Navigate to the [Google Search Console](https://search.google.com/search-console/welcome).\n   * Add the domain where your webhook endpoint is hosted and complete the verification process.\n2. **Register the Domain in Google Cloud**\n   * Open the [Google Cloud Console](https://console.cloud.google.com/) and select your project.\n   * Navigate to **APIs & Services > Domain Verification**.\n   * Click **Add domain**, enter your verified domain, and confirm the addition.\n3. **Set Up an HTTPS Endpoint**\n   * Deploy a publicly accessible server that uses a valid SSL certificate (self-signed certificates are not supported).\n   * Ensure your endpoint can receive `POST` notifications and responds with a `200 OK` status code.\n4. **Subscribe to Notification Channels**\n   * Send a `POST` request to the `watch` endpoint for the resource you want to monitor (e.g., `https://www.googleapis.com/calendar/v3/calendars/primary/events/watch`).\n   * In the request body, include a unique `id` for the channel, set `type` to `web_hook`, and provide your endpoint URL in the `address` field."
+    "credentials": "Google Calendar signs in one of two ways.\n\n#### Sign in with Google (any Google account)\n\nThe connection acts as the Google account that signs in. This is the way for a personal account, and for a Workspace user working in their own data.\n\n1. **Enable the API.** In the Google Cloud project of your instance's Google sign-in, open **APIs & Services → Library** and enable the **Google Calendar API**. With the API off, the connection's check fails with Google's message \"… has not been used in project … or it is disabled\". Google can take a few minutes to apply the change.\n2. **Register the Google sign-in once.** An administrator creates a Google OAuth client and enters its Client ID and secret on **Admin › Connections › Sign-in providers**, which lists the steps and shows the exact redirect URI to add to the client. The consent screen needs the scope `https://www.googleapis.com/auth/calendar`.\n3. **Test users.** While the consent screen is External and in **Testing**, only the Google accounts listed under **Audience → Test users** can sign in, and a sign-in expires after 7 days: reconnect the connection then, or publish the app.\n4. **Sign in.** On the connection, click **Sign in with Google**, choose the account and allow access. Then run the connection's check.\n\n#### Service account (Google Workspace)\n\nThe connection works in the calendars of one user of your Workspace domain, through domain-wide delegation.\n\n1. **Enable the API.** In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services → Library** in the service account's project and enable the **Google Calendar API**.\n2. **Create the service account.** Go to **IAM & Admin → Service Accounts → Create service account**, give it a name and click **Done**; it needs no project role.\n3. **Create a key.** Open the service account, go to **Keys → Add key → Create new key**, choose **JSON** and click **Create**. The file downloads once and cannot be downloaded again; keep it secret.\n4. **Grant domain-wide delegation.** In the [Google Admin console](https://admin.google.com/ac/owl/domainwidedelegation) (**Security → Access and data control → API controls → Manage domain-wide delegation**), click **Add new**. **Client ID** is the service account's **Unique ID**, the number on its **Details** tab (the key file's `client_id`), not its email. **OAuth scope**: `https://www.googleapis.com/auth/calendar`. Click **Authorize**; a grant can take up to 24 hours to apply, usually minutes.\n5. **Fill in the connection.** Choose the service account sign-in, paste the key file's content into **serviceAccountJSON**, and enter the email of the user whose calendars it works in as **Impersonated User**. Their calendars are offered in the operations once the connection is enabled."
   }
 }
