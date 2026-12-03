@@ -21,10 +21,16 @@
           <div class="relative z-[1] flex flex-col gap-2 min-w-0">
             <span class="lane-title">{{ t('permissions.ui.explain.lanes.who') }}</span>
             <div :ref="el => place('who', el)" class="node">
-              <span class="font-semibold whitespace-normal break-words">{{ who }}</span>
-              <span v-if="!userID" class="text-caption">
-                {{ t('permissions.ui.explain.roles-only') }}
-              </span>
+              <div v-if="userID" class="flex items-center gap-2 min-w-0">
+                <CUserAvatar :user-i-d="userID" :name="who" size="sm" tooltip="" />
+                <span class="font-semibold whitespace-normal break-words min-w-0">{{ who }}</span>
+              </div>
+              <template v-else>
+                <span class="font-semibold whitespace-normal break-words">{{ who }}</span>
+                <span class="text-caption">
+                  {{ t('permissions.ui.explain.roles-only') }}
+                </span>
+              </template>
             </div>
           </div>
 
@@ -49,16 +55,29 @@
                   <span v-if="role.notInGroup" class="font-semibold">
                     {{ t('permissions.ui.explain.role.not-in-group') }}
                   </span>
-                  <template v-else>
-                    <span class="font-semibold whitespace-normal break-words">
-                      {{ roleName(role.roleID) }}
-                    </span>
-                    <span v-if="role.groupID" class="text-caption whitespace-normal break-words">
-                      {{
-                        t('permissions.ui.explain.role.group', { group: groupName(role.groupID) })
-                      }}
-                    </span>
-                  </template>
+                  <div v-else class="flex items-center gap-2 min-w-0">
+                    <CIconTile
+                      v-if="roleTile(role.roleID)"
+                      :icon="roleTile(role.roleID).icon"
+                      :hue="roleTile(role.roleID).hue"
+                      :tile="roleTile(role.roleID).hue ? 'soft' : 'bare'"
+                      size="xs"
+                      class="shrink-0"
+                      data-explain-role-icon
+                    />
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                      <span class="font-semibold whitespace-normal break-words">
+                        {{ roleName(role.roleID) }}
+                      </span>
+                      <span v-if="role.groupID" class="text-caption whitespace-normal break-words">
+                        {{
+                          t('permissions.ui.explain.role.group', {
+                            group: groupName(role.groupID),
+                          })
+                        }}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="flex flex-col gap-2 min-w-0">
@@ -147,6 +166,9 @@ import CDialog from '../dialog/CDialog.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CNotice from '../CNotice.vue'
 import CPill from '../chip/CPill.vue'
+import CIconTile from '../card/CIconTile.vue'
+import CUserAvatar from '../avatar/CUserAvatar.vue'
+import { isHue } from '../../utils/hues'
 import { explainGraph, noteID, ruleScope, ruleType } from './explainGraph'
 
 // What decided one evaluated permission: the trace of one operation on one
@@ -179,6 +201,7 @@ const loading = ref(false)
 const failed = ref(false)
 const loaded = ref(null)
 const roleNames = ref({})
+const roleTiles = ref({})
 const groupNames = ref({})
 
 const current = computed(() => props.trace || loaded.value)
@@ -267,7 +290,7 @@ async function names(trace) {
         .map(roleID =>
           $SystemAPI
             .roleRead({ roleID })
-            .then(r => [roleID, r?.name || r?.handle])
+            .then(r => [roleID, r?.name || r?.handle, r?.meta])
             .catch(() => [roleID, null]),
         ),
     ),
@@ -283,12 +306,28 @@ async function names(trace) {
     ),
   ])
 
-  roleNames.value = { ...roleNames.value, ...Object.fromEntries(rr.filter(([, n]) => n)) }
+  roleNames.value = {
+    ...roleNames.value,
+    ...Object.fromEntries(rr.filter(([, n]) => n).map(([id, n]) => [id, n])),
+  }
+  roleTiles.value = {
+    ...roleTiles.value,
+    ...Object.fromEntries(
+      rr
+        .filter(([, , meta]) => meta?.icon)
+        .map(([id, , meta]) => [id, { icon: meta.icon, hue: isHue(meta.color) ? meta.color : '' }]),
+    ),
+  }
   groupNames.value = { ...groupNames.value, ...Object.fromEntries(gg.filter(([, n]) => n)) }
 }
 
 function roleName(id) {
   return roleNames.value[id] || id
+}
+
+// A role's own icon and colour; a role that picked no icon draws none
+function roleTile(id) {
+  return roleTiles.value[id] || null
 }
 
 function groupName(id) {
@@ -380,7 +419,7 @@ function draw() {
 
 let observer = null
 watch(
-  [graph, board, roleNames, groupNames],
+  [graph, board, roleNames, roleTiles, groupNames],
   async () => {
     await nextTick()
     draw()

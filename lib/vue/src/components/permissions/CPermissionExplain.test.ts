@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import CPermissionExplain from './CPermissionExplain.vue'
 
 beforeAll(() => {
@@ -50,6 +51,7 @@ const viaGroup = {
 const $SystemAPI = {
   roleRead: vi.fn(async ({ roleID }: { roleID: string }) => ({
     name: { R1: 'Sales', R2: 'Regional manager' }[roleID],
+    meta: roleID === 'R1' ? { icon: 'pi pi-star', color: 'teal' } : {},
   })),
   userGroupRead: vi.fn(async () => ({ name: 'EMEA Sales' })),
 }
@@ -66,7 +68,13 @@ function open(props: Record<string, unknown>) {
       userID: 'U1',
       ...props,
     },
-    global: { provide: { $SystemAPI } },
+    global: {
+      plugins: [createPinia()],
+      provide: { $SystemAPI },
+      stubs: {
+        CUserAvatar: { props: ['userID'], template: '<span data-avatar :data-user="userID" />' },
+      },
+    },
     attachTo: document.body,
   })
   return flushPromises()
@@ -146,6 +154,21 @@ describe('CPermissionExplain', () => {
 
     expect(document.querySelectorAll('[data-permission-explain] .kind-title')).toHaveLength(0)
     expect(q('[data-explain-note]')?.dataset.explainNote).toBe('no-rule')
+  })
+
+  it("shows the user's avatar, and a role's own icon only where it set one", async () => {
+    await open({ trace: viaGroup })
+
+    expect(q('[data-permission-explain] [data-avatar]')?.dataset.user).toBe('U1')
+    const tile = q('[data-explain-role="R1"] [data-explain-role-icon]')
+    expect(tile?.querySelector('.pi-star')).not.toBeNull()
+    expect(q('[data-explain-role="R2"] [data-explain-role-icon]')).toBeNull()
+  })
+
+  it('draws no avatar for a set of roles', async () => {
+    await open({ trace: viaGroup, userID: '', roleID: ['R1'] })
+
+    expect(q('[data-permission-explain] [data-avatar]')).toBeNull()
   })
 
   it('draws a given trace without reading one', async () => {
