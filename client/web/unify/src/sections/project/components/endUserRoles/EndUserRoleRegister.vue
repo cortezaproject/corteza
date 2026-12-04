@@ -291,7 +291,7 @@ import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUser
 import { roleHolderIDs } from '../../config/userGroups'
 import { textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
-import { useReadOnlyLine } from '../../composables/useAreaCapability'
+import { useAreaCapability, useReadOnlyLine } from '../../composables/useAreaCapability'
 import { useItemMenu } from '../../composables/useItemMenu'
 import { usePaneForm } from '../../composables/usePaneForm'
 import { useConsoleStore } from '../../stores/console'
@@ -393,9 +393,13 @@ const heldByOf = r => {
 const canEdit = r => props.editable && r.canUpdate
 const canDelete = r => props.editable && r.canDelete
 
-// A new role takes the platform's role.create, whatever the project role.
+// A new role takes Build › Roles edit by the project role, or the platform's
+// role.create.
 const rbac = useRBACStore()
-const canCreate = computed(() => props.editable && rbac.can('system/', 'role.create'))
+const editsRoles = useAreaCapability(() => props.project, 'build.roles', 'edit')
+const canCreate = computed(
+  () => props.editable && (editsRoles.value || rbac.can('system/', 'role.create')),
+)
 const readOnly = useReadOnlyLine(
   () => props.project,
   () => props.editable,

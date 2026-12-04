@@ -248,9 +248,22 @@ describe('EndUserRoleRegister on a draft', () => {
     expect(line(w)).toBe(false)
   })
 
-  it('offers none to a member without role.create, and says why', async () => {
+  it('offers a new role, with no line, to a member who edits Build › Roles', async () => {
     const w = await mountWith(EndUserRoleRegister, { build: ['read', 'edit'] })
+    expect(offersNew(w)).toBe(true)
+    expect(line(w)).toBe(false)
+  })
+
+  it('offers none to a reader without role.create, and says why', async () => {
+    const w = await mountWith(EndUserRoleRegister, reads)
     expect(offersNew(w)).toBe(false)
     expect(line(w)).toBe(true)
+  })
+
+  it('offers none on a version that is not a draft', async () => {
+    const w = await mountWith(EndUserRoleRegister, { build: ['read', 'edit'] }, {}, false, {
+      ops: ['role.create'],
+    })
+    expect(offersNew(w)).toBe(false)
   })
 })
