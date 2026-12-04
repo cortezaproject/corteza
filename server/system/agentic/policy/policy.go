@@ -66,8 +66,25 @@ type (
 		// MissingArg marks a denial for an argument the call left out: a slip
 		// the caller fixes by calling again, not a refusal of access.
 		MissingArg bool
+		// Plain is a denial said the way the console says it, for the model
+		// to tell a person: no tool, entry or ID in it. Reason stays for the
+		// audit log and for whoever configures the agent.
+		Plain string
 	}
 )
+
+// Denials in the console's words, for the person a run answers.
+const (
+	plainNotGranted = "this assistant has not been given this; an admin can grant it under this assistant's Tools & access"
+	plainDenied     = "an admin has turned this off for this assistant under Tools & access"
+	plainOutOfScope = "this is outside the namespaces and modules this assistant may reach; an admin can widen them under this assistant's Tools & access"
+)
+
+// plainNotRunnable is the console's word for a TAQ or workflow the agent
+// may not run.
+func plainNotRunnable(kind string) string {
+	return "this assistant may not run that " + kind + "; an admin can allow it, picked by its name, under this assistant's Tools & access › Actions"
+}
 
 func (m MapValues) Get(key string) (any, bool) { v, ok := m[key]; return v, ok }
 func (m MapValues) Set(key string, val any)    { m[key] = val }
@@ -109,7 +126,7 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 		}
 		entry := namedEntry(agent, gate)
 		if entry == nil {
-			return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is not in the agent's allow-list", tool)}
+			return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is not in the agent's allow-list", tool), Plain: plainNotRunnable(m.Kind())}
 		}
 		return withPermission(allowedDecision(agent, entry, args), entry.Permission)
 	}
@@ -129,6 +146,7 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 		return Decision{
 			Allowed: false,
 			Reason:  fmt.Sprintf("tool %q is not in the agent's allow-list", tool),
+			Plain:   plainNotGranted,
 		}
 	}
 
@@ -136,7 +154,7 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 	// that needs checking before anything else: an operator turning a tool off
 	// means off, not "off unless the resource happens to be in range".
 	if entry.Permission == PermissionDeny {
-		return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is set to deny on this agent", tool)}
+		return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is set to deny on this agent", tool), Plain: plainDenied}
 	}
 
 	// Namespace create has no source namespace to validate against — the namespace
@@ -272,15 +290,15 @@ func evaluateExec(agent *types.Agent, tool, gate string, args ValueGetter) Decis
 		return Decision{Allowed: false, Reason: fmt.Sprintf(
 			"agent is not allowed to run %s %q — grant it as an access.tools entry named %q",
 			kind, refStr, types.AgentMintedToolName(workflow, id),
-		)}
+		), Plain: plainNotRunnable(kind)}
 	}
 
 	entry := namedEntry(agent, tool)
 	if entry == nil {
-		return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is not in the agent's allow-list", tool)}
+		return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is not in the agent's allow-list", tool), Plain: plainNotGranted}
 	}
 	if entry.Permission == PermissionDeny {
-		return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is set to deny on this agent", tool)}
+		return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is set to deny on this agent", tool), Plain: plainDenied}
 	}
 
 	d := withPermission(allowedDecision(agent, entry, args), target.Permission)
@@ -765,7 +783,7 @@ func checkAllow(allow []types.AgentAccessAllow, resource, whose string) Decision
 	}
 
 	if nsListed {
-		return Decision{Allowed: false, Reason: fmt.Sprintf("resource not in allow-list: module %s of namespace %s is outside %s", modStr, nsStr, whose)}
+		return Decision{Allowed: false, Reason: fmt.Sprintf("resource not in allow-list: module %s of namespace %s is outside %s", modStr, nsStr, whose), Plain: plainOutOfScope}
 	}
-	return Decision{Allowed: false, Reason: fmt.Sprintf("resource not in allow-list: namespace %s is outside %s", nsStr, whose)}
+	return Decision{Allowed: false, Reason: fmt.Sprintf("resource not in allow-list: namespace %s is outside %s", nsStr, whose), Plain: plainOutOfScope}
 }

@@ -505,3 +505,37 @@ func TestProjectVariantPassesItsSourceGates(t *testing.T) {
 	}}, "system_project_taq_exec", MapValues{"taq": "1", "projectID": "5"}, nil)
 	assert.True(t, d.Allowed, "reason: %s", d.Reason)
 }
+
+// A denial a run's model reads carries a wording for the person, in the
+// console's words with no tool, entry or ID, while the reason keeps the names
+// whoever configures the agent needs.
+func TestDenialsHaveAPlainWording(t *testing.T) {
+	ctx := context.Background()
+	exec := types.AgentAccessTool{Name: "automation_taq_exec", Permission: PermissionAlways}
+	scoped := types.AgentAccessTool{Name: "compose_record_lookup", Allow: []types.AgentAccessAllow{{NamespaceID: 100, ModuleIDs: []uint64{7}}}}
+	for _, tc := range []struct {
+		name   string
+		tools  []types.AgentAccessTool
+		tool   string
+		args   MapValues
+		reason string
+		plain  string
+	}{
+		{"a TAQ not granted, run by exec", []types.AgentAccessTool{exec}, "automation_taq_exec", MapValues{"taq": "999"}, `"taq_999"`, "may not run that TAQ"},
+		{"a TAQ not granted, called as its tool", nil, "taq_999", MapValues{}, `"taq_999"`, "may not run that TAQ"},
+		{"a workflow not granted", []types.AgentAccessTool{{Name: "automation_workflow_exec"}}, "automation_workflow_exec", MapValues{"workflow": "5"}, `"workflow_5"`, "may not run that workflow"},
+		{"a tool not granted", nil, "compose_record_lookup", MapValues{}, `"compose_record_lookup"`, "has not been given this"},
+		{"a tool set to deny", []types.AgentAccessTool{{Name: "compose_record_lookup", Permission: PermissionDeny}}, "compose_record_lookup", MapValues{}, `"compose_record_lookup"`, "turned this off"},
+		{"a namespace outside the scope", []types.AgentAccessTool{scoped}, "compose_record_lookup", MapValues{"namespaceID": "200"}, "namespace 200", "outside the namespaces"},
+		{"a module outside the scope", []types.AgentAccessTool{scoped}, "compose_record_lookup", MapValues{"namespaceID": "100", "moduleID": "8"}, "module 8", "outside the namespaces"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := Evaluate(ctx, &types.Agent{Access: types.AgentAccess{Tools: tc.tools}}, tc.tool, tc.args, nil)
+			require.False(t, d.Allowed)
+			assert.Contains(t, d.Reason, tc.reason)
+			assert.Contains(t, d.Plain, tc.plain)
+			assert.Contains(t, d.Plain, "Tools & access")
+			assert.NotRegexp(t, `[a-z]_[a-z0-9]|\d`, d.Plain, "no tool, entry or ID")
+		})
+	}
+}

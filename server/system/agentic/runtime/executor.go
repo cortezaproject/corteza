@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"cmp"
 	"context"
 	_ "embed"
 	"encoding/json"
@@ -57,6 +58,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	ctx = actionlog.WithProject(ctx, agent.ProjectID)
 	ctx = withChatRoom(ctx, req.ChatRoomID)
 	ctx = withViews(ctx, (req.Webapp || req.ChatRoomID != 0) && !agent.Meta.HideViews)
+	ctx = withReader(ctx, req.Webapp || req.ChatRoomID != 0 || req.ChatbotID != 0)
 
 	// The run's action-log entry is the cause of everything the run does.
 	var run RunRecord
@@ -443,18 +445,65 @@ const replyNote = "[From the chat, not the person: the result marked [SHOWN …]
 	"plus at most one sentence with what the view does not hold or the answer to a question the person asked. " +
 	"Write none of its values, counts, stages, gaps or steps.]"
 
-// withReplyNote is history with replyNote after it when its last results
-// include one drawn as a view. The note goes to the model only, never into
-// the stored conversation.
-func withReplyNote(history []types.AiConversationMessage) []types.AiConversationMessage {
-	for i := len(history) - 1; i >= 0 && history[i].Role == "tool"; i-- {
-		for _, res := range history[i].ToolResults {
-			if res.View != nil {
-				return append(slices.Clip(history), types.AiConversationMessage{Role: roleContext, Content: replyNote})
-			}
-		}
+// plainReplyNote is the runtime's word to the model before it writes after
+// results nobody sees; with IDs it also keeps numeric IDs out, for a reply a
+// person reads.
+func plainReplyNote(ids bool) string {
+	note := "[From @Human, not the person: the person sees none of the tool calls, results or errors above. " +
+		"If the request still needs a tool call, make it. " +
+		"Otherwise answer in the person's words, the way the console says it. " +
+		"Name no tool and no access entry: an entry such as taq_… or workflow_… is a tool, and an admin allows a TAQ or workflow by picking it by its name under this assistant's Tools & access › Actions. "
+	if ids {
+		note += "Write no numeric ID either: call a thing by its name or handle, or describe it when the results give neither (\"another project\"). "
 	}
-	return history
+	return note + "Name these only when the person asked for them.]"
+}
+
+// readerKey says a person reads the run's reply.
+type readerKey struct{}
+
+// withReader is ctx with its reply read by a person or not: the webapp's
+// chat, a Messaging answer and a chatbot are; a TAQ or workflow step and an
+// MCP caller's run feed what comes next.
+func withReader(ctx context.Context, on bool) context.Context {
+	return context.WithValue(ctx, readerKey{}, on)
+}
+
+// readByPersonOf says whether a person reads ctx's reply.
+func readByPersonOf(ctx context.Context) bool {
+	on, _ := ctx.Value(readerKey{}).(bool)
+	return on
+}
+
+// withReplyNotes is history with a note after each round of tool results:
+// replyNote when one of the round's results is drawn as a view,
+// plainReplyNote otherwise. The notes go to the model only, never into the
+// stored conversation, and sit after every round rather than the last alone,
+// so each call's history extends the previous one's and stays cached.
+func withReplyNotes(history []types.AiConversationMessage, ids bool) []types.AiConversationMessage {
+	var out []types.AiConversationMessage
+	from, drawn := 0, false
+	for i, m := range history {
+		if m.Role != "tool" {
+			continue
+		}
+		for _, res := range m.ToolResults {
+			drawn = drawn || res.View != nil
+		}
+		if i+1 < len(history) && history[i+1].Role == "tool" {
+			continue
+		}
+		note := plainReplyNote(ids)
+		if drawn {
+			note = replyNote
+		}
+		out = append(append(out, history[from:i+1]...), types.AiConversationMessage{Role: roleContext, Content: note})
+		from, drawn = i+1, false
+	}
+	if out == nil {
+		return history
+	}
+	return append(out, history[from:]...)
 }
 
 func agentHasPageTools(agent *types.Agent) bool {
@@ -744,7 +793,7 @@ func (r *runtime) runExecutionLoop(
 		llmResp, llmErr := r.llm.Chat(ctx, ChatRequest{
 			System:     stablePrompt,
 			SystemTail: canaryTail,
-			History:    withReplyNote(names.history(ctx, conversation.Messages)),
+			History:    withReplyNotes(names.history(ctx, conversation.Messages), readByPersonOf(ctx)),
 			Tools:      toolset.callable(),
 			Config:     config,
 			OnDelta:    hooks.onDelta,
@@ -1478,7 +1527,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				Args:  call.Args,
 				Error: decision.Reason,
 			})
-			denialMsg := "Access denied: " + decision.Reason + ". Do not retry this tool call, attempt alternatives, or create records to work around this denial. Continue with the original task using only the tools you are permitted to use."
+			denialMsg := "Access denied: " + cmp.Or(decision.Plain, decision.Reason) + ". Do not retry this tool call, attempt alternatives, or create records to work around this denial. Continue with the original task using only the tools you are permitted to use."
 			messages = append(messages, types.AiConversationMessage{
 				Role: "tool",
 				ToolResults: []types.AiConversationToolResult{

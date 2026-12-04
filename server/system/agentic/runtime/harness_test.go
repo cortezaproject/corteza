@@ -856,8 +856,7 @@ func TestRun_ResumeRunsTheApprovedCall(t *testing.T) {
 	assert.Equal(t, "42", mcp.executed[0].Args["record"], "the call as it was approved")
 
 	// The model's next request ends in the call's real result, once.
-	seen := llm.captured[1]
-	last := seen[len(seen)-1]
+	last := lastTool(llm.captured[1])
 	require.Len(t, last.ToolResults, 1)
 	assert.Equal(t, "1", last.ToolResults[0].CallID)
 	assert.NotContains(t, last.ToolResults[0].Data, waitingPrefix)

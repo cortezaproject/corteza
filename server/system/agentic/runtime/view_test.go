@@ -75,6 +75,17 @@ func runWithViewOf(t *testing.T, agent *types.Agent, result any, req *AgentReque
 	return store, events, resp
 }
 
+// lastTool is the last round of tool results in history: what the model
+// read before the note that follows it.
+func lastTool(history []types.AiConversationMessage) types.AiConversationMessage {
+	for i := len(history) - 1; i >= 0; i-- {
+		if history[i].Role == "tool" {
+			return history[i]
+		}
+	}
+	return types.AiConversationMessage{}
+}
+
 // toolResults are the results stored in c, in order.
 func toolResults(c *types.AiConversation) (out []types.AiConversationToolResult) {
 	for _, m := range c.Messages {
@@ -139,35 +150,44 @@ func TestRun_DrawnResultSaysItIsShown(t *testing.T) {
 	assert.Equal(t, `{"rows":[1]}`, results[1].Data, "a view-only tool gets no second note")
 }
 
-// The model writes under a drawn result with the chat's note last in what it
-// reads; the note is never stored, and a run that drew nothing gets none.
-func TestRun_ReplyUnderAViewIsToldWhatToSay(t *testing.T) {
+// The model writes after tool results with a note last in what it reads:
+// under a drawn result the chat's note, otherwise one keeping tool names out,
+// and numeric IDs too where a person reads the reply. The note is never
+// stored and never comes before a tool has run.
+func TestRun_ReplyAfterToolsIsToldWhatToSay(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		req  *AgentRequest
-		want bool
+		view *types.AiConversationToolView
+		want string
 	}{
-		{"drawn", &AgentRequest{Webapp: true}, true},
-		{"not drawn", &AgentRequest{}, false},
+		{"drawn", &AgentRequest{Webapp: true}, &types.AiConversationToolView{Resource: "ui://test/view"}, replyNote},
+		{"webapp, nothing drawn", &AgentRequest{Webapp: true}, nil, plainReplyNote(true)},
+		{"messaging, nothing drawn", &AgentRequest{ChatRoomID: 7, Unattended: true}, nil, plainReplyNote(true)},
+		{"chatbot", &AgentRequest{ChatbotID: 7, Unattended: true}, &types.AiConversationToolView{Resource: "ui://test/view"}, plainReplyNote(true)},
+		{"automation step", &AgentRequest{Unattended: true}, &types.AiConversationToolView{Resource: "ui://test/view"}, plainReplyNote(false)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			llm := &mockLLM{responses: []LLMResponse{
 				{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}},
 				{Text: "Here it is."},
 			}}
-			store, _, _ := runWithViewLLM(t, activeAgent(), map[string]any{"rows": []any{1}}, tc.req, llm)
+			store, _, _ := runWithViewOf(t, activeAgent(), map[string]any{"rows": []any{1}}, tc.req, llm, tc.view)
 
 			require.Len(t, llm.captured, 2)
 			last := llm.captured[1][len(llm.captured[1])-1]
-			assert.Equal(t, tc.want, last.Role == roleContext && last.Content == replyNote, "the reply call ends with the note: %+v", last)
-			for _, m := range llm.captured[0] {
-				assert.NotEqual(t, replyNote, m.Content, "no note before anything is drawn")
-			}
+			assert.Equal(t, roleContext, last.Role, "the reply call ends with the note: %+v", last)
+			assert.Equal(t, tc.want, last.Content)
+			assert.NotEqual(t, roleContext, llm.captured[0][len(llm.captured[0])-1].Role, "no note before a tool has run")
 			for _, m := range store.last.Messages {
+				assert.NotContains(t, m.Content, "From @Human, not the person", "the note is not stored")
 				assert.NotEqual(t, replyNote, m.Content, "the note is not stored")
 			}
 		})
 	}
+
+	assert.Contains(t, plainReplyNote(true), "numeric ID")
+	assert.NotContains(t, plainReplyNote(false), "numeric ID", "a step's reply keeps the IDs the next step needs")
 }
 
 // Only someone chatting in the webapp or in Messaging sees views: a chatbot,

@@ -94,7 +94,7 @@ func TestRun_KnowledgeSearchTool(t *testing.T) {
 	assert.Equal(t, []string{`[7] "refund time" 2`}, search.asked, "the agent's own knowledge base, at the limit asked")
 	assert.Empty(t, mcp.executed, "the search does not go through the tool registry")
 
-	toolResult := llm.captured[1][len(llm.captured[1])-1].ToolResults[0].Data
+	toolResult := lastTool(llm.captured[1]).ToolResults[0].Data
 	assert.Contains(t, toolResult, `"n":1`)
 	assert.Contains(t, toolResult, `"where":"page 2"`)
 
@@ -159,7 +159,7 @@ func TestRun_KnowledgeCitationsOff(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.NotContains(t, llm.capturedPrompts[0], "like [2]")
-	toolResult := llm.captured[1][len(llm.captured[1])-1].ToolResults[0].Data
+	toolResult := lastTool(llm.captured[1]).ToolResults[0].Data
 	assert.NotContains(t, toolResult, `"n":`)
 
 	assert.Equal(t, "Refunds take 14 days. See section [12] of the law.", resp.Output, "a number no passage had stays")

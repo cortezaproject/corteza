@@ -352,7 +352,7 @@ func TestRun_SkillActivatedAfterToolCall(t *testing.T) {
 
 	// The skill arrives with the result of the call that needed it; the system
 	// prompt stays as it was, so the provider's cached prefix still matches.
-	last := llm.captured[1][len(llm.captured[1])-1]
+	last := lastTool(llm.captured[1])
 	require.Len(t, last.ToolResults, 1)
 	assert.Contains(t, last.ToolResults[0].Data, "## SKILL: demo_skill\n\nDEMO_SKILL_BODY_MARKER")
 	assert.Equal(t, llm.capturedPrompts[0], llm.capturedPrompts[1], "the system prompt never changes within a run")

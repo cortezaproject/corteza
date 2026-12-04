@@ -186,7 +186,8 @@ func TestRun_MisspelledToolIsPointedAtTheRightOne(t *testing.T) {
 	assert.NotContains(t, lastToolResult(t, llm.captured[1]), "Do not retry")
 }
 
-// A tool that exists but is not granted is still an access denial.
+// A tool that exists but is not granted is still an access denial, which
+// the model reads in the console's words.
 func TestRun_UngrantedToolIsStillDenied(t *testing.T) {
 	mcp := &checkingMCP{mockMCP{tools: []Tool{lookupTool(), {Name: "compose_record_delete"}}, result: "ok"}}
 	llm := &mockLLM{responses: []LLMResponse{
@@ -195,9 +196,12 @@ func TestRun_UngrantedToolIsStillDenied(t *testing.T) {
 	}}
 	rt := newRuntime(&mockRegistry{agent: lookupAgent()}, llm, mcp)
 
-	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "delete"})
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "delete"})
 	require.NoError(t, err)
-	assert.Contains(t, lastToolResult(t, llm.captured[1]), "Access denied")
+	seen := lastToolResult(t, llm.captured[1])
+	assert.Contains(t, seen, "Access denied: this assistant has not been given this; an admin can grant it under this assistant's Tools & access.")
+	assert.NotContains(t, seen, "compose_record_delete", "the model reads the denial in the console's words")
+	assert.Contains(t, resp.ToolCalls[0].Error, `"compose_record_delete"`, "the run's log keeps the reason")
 }
 
 // With an allow list, a compose call that names no namespace is a missing
