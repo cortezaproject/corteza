@@ -2,7 +2,7 @@
   <div class="relative" v-if="agentStore.availableAgents.length > 0">
     <Button
       v-tooltip.bottom="tooltipText"
-      :aria-label="tooltipText"
+      :aria-label="label"
       icon="pi pi-sparkles"
       severity="secondary"
       variant="text"
@@ -38,12 +38,13 @@ import { openTint } from '../../utils/resourceKinds'
 import { loadSidebarAgents } from './sidebarAgents'
 
 const { t } = useI18n()
-// The button's name, with the count of unseen replies while there are some;
-// the badge repeats it for the eye.
+// The tooltip names the button, or says a run is going; the spoken name
+// carries the count of unseen replies, which the badge shows to the eye.
 const tooltipText = computed(() =>
-  agentStore.anyRunning
-    ? t('agent.sidebar.workingTooltip')
-    : t('agent.sidebar.button', { count: agentStore.unseenCount }, agentStore.unseenCount),
+  agentStore.anyRunning ? t('agent.sidebar.workingTooltip') : t('agent.sidebar.title'),
+)
+const label = computed(() =>
+  t('agent.sidebar.button', { count: agentStore.unseenCount }, agentStore.unseenCount),
 )
 
 const agentStore = useAgentChatStore()

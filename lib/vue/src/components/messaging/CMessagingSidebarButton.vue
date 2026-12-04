@@ -1,7 +1,7 @@
 <template>
   <div class="relative">
     <Button
-      v-tooltip.bottom="label"
+      v-tooltip.bottom="t('messaging.title')"
       :icon="RESOURCE_KINDS['system:chat-room'].icon"
       :severity="chat.unreadRooms > 0 ? undefined : 'secondary'"
       variant="text"
@@ -37,7 +37,7 @@ const { t } = useI18n()
 const chat = useChatStore()
 const rightSidebarStore = useRightSidebarStore()
 
-// The button's name, with how many conversations hold unread messages while
-// some do; the badge repeats it for the eye.
+// The button's spoken name, with how many conversations hold unread messages
+// while some do; the badge shows it to the eye, the tooltip only names it.
 const label = computed(() => t('messaging.button', { count: chat.unreadRooms }, chat.unreadRooms))
 </script>

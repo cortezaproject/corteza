@@ -24,6 +24,7 @@ const i18n = () =>
     messages: {
       en: {
         messaging: {
+          title: 'Messaging',
           button:
             'Messaging | Messaging, {count} conversation with unread messages | Messaging, {count} conversations with unread messages',
           details: { deactivated: 'Deactivated', roles: { owner: 'Owner', member: 'Member' } },
@@ -57,6 +58,12 @@ const api = () => ({
   })),
 })
 
+// The text a tooltip would show, kept on the element.
+const keepTooltip = (el: HTMLElement, b: any) => {
+  el.dataset.tooltip = typeof b.value === 'string' ? b.value : (b.value?.value ?? '')
+}
+const tooltipText = { mounted: keepTooltip, updated: keepTooltip }
+
 // A messaging block inside the gallery's two conversations: room 10 open
 // with three messages, the last one the reader's own; private 11 with Luka.
 function within(render: () => any, opts: { attachTo?: HTMLElement; stubs?: any } = {}) {
@@ -69,6 +76,7 @@ function within(render: () => any, opts: { attachTo?: HTMLElement; stubs?: any }
       plugins: [createPinia(), i18n()],
       provide: { $SystemAPI: api() },
       stubs: opts.stubs,
+      directives: { tooltip: tooltipText },
     },
   })
 }
@@ -168,6 +176,8 @@ describe('the topbar button', () => {
     await nextTick()
     const button = w.find('[data-testid="messaging-button"]')
     expect(button.attributes('aria-label')).toBe('Messaging, 1 conversation with unread messages')
+    // the tooltip only names the button
+    expect(button.attributes('data-tooltip')).toBe('Messaging')
     expect(w.find('[data-testid="messaging-unread"]').text()).toBe('1')
     expect(w.find('[data-testid="messaging-unread"]').attributes('aria-hidden')).toBe('true')
 

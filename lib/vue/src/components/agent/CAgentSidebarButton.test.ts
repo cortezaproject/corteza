@@ -16,6 +16,7 @@ const i18n = () =>
       en: {
         agent: {
           sidebar: {
+            title: 'Assistant',
             button: 'Assistant | Assistant, {count} new reply | Assistant, {count} new replies',
             workingTooltip: 'Assistant — working on your request',
           },
@@ -30,7 +31,12 @@ function mountButton() {
     global: {
       plugins: [pinia, i18n()],
       provide: { $SystemAPI: {}, $Auth: { user: {} } },
-      directives: { tooltip: {} },
+      directives: {
+        tooltip: {
+          mounted: (el: HTMLElement, b: any) => (el.dataset.tooltip = b.value),
+          updated: (el: HTMLElement, b: any) => (el.dataset.tooltip = b.value),
+        },
+      },
     },
   })
   const store = useAgentChatStore(pinia)
@@ -53,6 +59,8 @@ describe('CAgentSidebarButton', () => {
     expect(badge().attributes('aria-hidden')).toBe('true')
     expect(badge().html()).not.toContain('danger')
     expect(button().attributes('aria-label')).toBe('Assistant, 3 new replies')
+    // the tooltip only names the button
+    expect(button().attributes('data-tooltip')).toBe('Assistant')
 
     store.unseen = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [String(i), true]))
     await nextTick()
