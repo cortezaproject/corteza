@@ -322,7 +322,10 @@ account. An agent cannot start another agent directly; to chain agents, use
 In Messaging, typing `@` in a room or a private conversation offers **@Human**.
 A message that tags it is answered in the conversation: a tinted card appears
 at once, lists each step the agent takes, and then holds the answer, with the
-steps folded behind how long it took. Everyone in the conversation sees it.
+steps folded behind how long it took. Records, reports and figures the agent
+looked up are drawn in the card as tables, charts, maps and record cards, with
+a sentence under them, as in the Assistant; an agent with **Show views in chat** off
+answers in text alone. Everyone in the conversation sees it.
 When the answer arrives it counts as a new message: anyone who had already
 read past the card sees the conversation as unread again, and members who
 hear every message of the conversation get a bell.
