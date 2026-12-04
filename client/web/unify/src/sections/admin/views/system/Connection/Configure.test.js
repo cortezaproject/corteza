@@ -150,7 +150,7 @@ describe('Connection Configure', () => {
     expect(w.find('[data-test-id="connector-steps"]').exists()).toBe(false)
   })
 
-  it("heads the page with the connector's name and description, its buttons on a row below", async () => {
+  it("heads the page with the connector's name and description, its own buttons beside them", async () => {
     api.connectionRead = vi.fn().mockResolvedValue({
       ...gmail([OAUTH], { canDeleteConnection: true, updateAvailable: true }),
       meta: { short: 'Gmail', description: 'Send and read email.' },
@@ -166,8 +166,9 @@ describe('Connection Configure', () => {
         .find('[data-page-part="actions"] [data-test-id="configure-update-available"]')
         .exists(),
     ).toBe(true)
-    const toolbar = header.find('[data-page-part="toolbar"]')
-    expect(toolbar.find('[data-test-id="configure-resync"]').exists()).toBe(true)
-    expect(toolbar.findComponent({ name: 'CInputDelete' }).exists()).toBe(true)
+    const actions = header.find('[data-page-part="actions"]')
+    expect(actions.find('[data-test-id="configure-resync"]').exists()).toBe(true)
+    expect(header.find('[data-page-part="toolbar"]').exists()).toBe(false)
+    expect(actions.find('[data-test-id="editor-menu"]').exists()).toBe(true)
   })
 })

@@ -156,7 +156,6 @@ sessions:
       id: ID
       openWorkflow: Open workflow
       resourceType: Resource type
-      status: Status
       suspendedAt: Suspended at
       title: Basic information
       workflowID: WorkflowID
@@ -198,7 +197,6 @@ sessions:
       runID: Run ID
       startedAt: Started at
       startedBy: Started by
-      status: Status
       title: Basic information
       trigger: Trigger
     openBuilder: Open in builder

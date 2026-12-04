@@ -8,6 +8,46 @@
   <div v-else-if="run" class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
       <CEditorSections>
+        <template #toolbar>
+          <CEditorToolbar
+            :title="automationLabel(run)"
+            :description="$t('automation.sessions.taqRun.title')"
+            resource="automation:ng-automation"
+            :back-to="{ name: 'automation.sessions' }"
+            data-test-id="taq-run-header"
+          >
+            <template #status>
+              <RunStatusPill :status="run.status" />
+            </template>
+            <Button
+              :label="$t('automation.sessions.taqRun.openBuilder')"
+              icon="pi pi-external-link"
+              severity="secondary"
+              size="small"
+              outlined
+              @click="openBuilder"
+            />
+            <Button
+              :label="$t('automation.sessions.taqRun.openTaq')"
+              icon="pi pi-arrow-right"
+              severity="secondary"
+              size="small"
+              outlined
+              @click="$router.push(automationRoute(run))"
+            />
+            <Button
+              v-if="canStop"
+              :label="$t('automation.sessions.taqRun.stop')"
+              icon="pi pi-stop-circle"
+              severity="danger"
+              size="small"
+              outlined
+              :loading="stopping"
+              data-test-id="button-stop-run"
+              @click="handleStop"
+            />
+          </CEditorToolbar>
+        </template>
         <CEditorSection
           id="info"
           icon="pi pi-info-circle"
@@ -25,13 +65,6 @@
               >
                 {{ automationLabel(run) }}
               </router-link>
-            </div>
-
-            <div class="flex flex-col gap-1">
-              <span class="text-xs text-muted-color">
-                {{ $t('automation.sessions.taqRun.info.status') }}
-              </span>
-              <RunStatusPill :status="run.status" class="self-start" />
             </div>
 
             <div class="flex flex-col gap-1">
@@ -142,30 +175,6 @@
         </CEditorSection>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'automation.sessions' }">
-      <Button
-        :label="$t('automation.sessions.taqRun.openBuilder')"
-        icon="pi pi-external-link"
-        severity="secondary"
-        @click="openBuilder"
-      />
-      <Button
-        :label="$t('automation.sessions.taqRun.openTaq')"
-        icon="pi pi-arrow-right"
-        severity="secondary"
-        @click="$router.push(automationRoute(run))"
-      />
-      <Button
-        v-if="canStop"
-        :label="$t('automation.sessions.taqRun.stop')"
-        icon="pi pi-stop-circle"
-        severity="danger"
-        :loading="stopping"
-        data-test-id="button-stop-run"
-        @click="handleStop"
-      />
-    </CEditorActions>
   </div>
 </template>
 
@@ -178,8 +187,15 @@ import { components, filters, plainKeys } from '@planetcrust/human-vue'
 import { automationLabel, automationRoute, runDuration, runRoute } from './runs'
 import RunStatusPill from './RunStatusPill.vue'
 
-const { CLoadingState, CUserAvatar, CEditorSection, CEditorSections, CTypeChip, CViewContainer } =
-  components
+const {
+  CLoadingState,
+  CUserAvatar,
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CTypeChip,
+  CViewContainer,
+} = components
 const { locFullDateTime } = filters
 
 const route = useRoute()

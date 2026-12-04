@@ -8,6 +8,43 @@
   <div v-else-if="session" class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
       <CEditorSections>
+        <template #toolbar>
+          <CEditorToolbar
+            :title="workflowName || $t('automation.sessions.editor.title')"
+            :description="$t('automation.sessions.editor.title')"
+            resource="automation:workflow"
+            :back-to="{ name: 'automation.sessions' }"
+            data-test-id="session-header"
+          >
+            <template #status>
+              <CPill :tone="statusTone(session.status)">{{ session.status }}</CPill>
+            </template>
+            <Button
+              v-if="session.workflowID"
+              :label="$t('automation.sessions.editor.info.openWorkflow')"
+              icon="pi pi-arrow-right"
+              severity="secondary"
+              size="small"
+              outlined
+              @click="
+                $router.push({
+                  name: 'automation.workflows.edit',
+                  params: { workflowID: session.workflowID },
+                })
+              "
+            />
+            <Button
+              v-if="isActive"
+              :label="$t('automation.sessions.editor.info.cancel')"
+              icon="pi pi-times"
+              severity="danger"
+              size="small"
+              outlined
+              :loading="canceling"
+              @click="handleCancel"
+            />
+          </CEditorToolbar>
+        </template>
         <CEditorSection
           id="info"
           icon="pi pi-info-circle"
@@ -27,15 +64,6 @@
                 {{ $t('automation.sessions.editor.info.workflowID') }}
               </span>
               <span class="font-mono text-sm">{{ session.workflowID }}</span>
-            </div>
-
-            <div class="flex flex-col gap-1">
-              <span class="text-xs text-muted-color">
-                {{ $t('automation.sessions.editor.info.status') }}
-              </span>
-              <CPill :tone="statusTone(session.status)" class="self-start">
-                {{ session.status }}
-              </CPill>
             </div>
 
             <div class="flex flex-col gap-1">
@@ -89,29 +117,6 @@
         </CEditorSection>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'automation.sessions' }">
-      <Button
-        v-if="session.workflowID"
-        :label="$t('automation.sessions.editor.info.openWorkflow')"
-        icon="pi pi-arrow-right"
-        severity="secondary"
-        @click="
-          $router.push({
-            name: 'automation.workflows.edit',
-            params: { workflowID: session.workflowID },
-          })
-        "
-      />
-      <Button
-        v-if="isActive"
-        :label="$t('automation.sessions.editor.info.cancel')"
-        icon="pi pi-times"
-        severity="danger"
-        :loading="canceling"
-        @click="handleCancel"
-      />
-    </CEditorActions>
   </div>
 </template>
 
@@ -122,8 +127,15 @@ import { useI18n } from 'vue-i18n'
 import { components, filters, plainKeys } from '@planetcrust/human-vue'
 
 const { locFullDateTime } = filters
-const { CUserAvatar, CEditorSection, CEditorSections, CLoadingState, CPill, CViewContainer } =
-  components
+const {
+  CUserAvatar,
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CLoadingState,
+  CPill,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const router = useRouter()
@@ -137,6 +149,8 @@ const loading = ref(false)
 const canceling = ref(false)
 const session = ref(null)
 const user = ref(null)
+// The run's workflow by name, for the header; its ID until that is known.
+const workflowName = ref('')
 
 const createdByName = computed(() => {
   if (!user.value) return session.value?.createdBy
@@ -166,6 +180,12 @@ async function loadSession() {
   loading.value = true
   try {
     session.value = await $AutomationAPI.sessionRead({ sessionID: route.params.sessionID })
+    if (session.value.workflowID) {
+      $AutomationAPI
+        .workflowRead({ workflowID: session.value.workflowID })
+        .then(w => (workflowName.value = w?.meta?.name || w?.handle || ''))
+        .catch(() => {})
+    }
     if (session.value.createdBy) {
       try {
         user.value = await $SystemAPI.userRead({ userID: session.value.createdBy })

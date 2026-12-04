@@ -11,6 +11,7 @@
             :title="definition?.name || labelName"
             :description="labelLine"
             resource="system:label-definition"
+            :back-to="{ name: 'system.labels' }"
             :icon="definition?.icon"
             :hue="isHue(definition?.color) ? definition.color : ''"
             data-test-id="label-info"
@@ -191,8 +192,6 @@
         </CEditorSection>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'system.labels' }" />
 
     <!-- Create Namespace Dialog -->
     <CDialog

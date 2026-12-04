@@ -27,17 +27,21 @@
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
       <CEditorSections>
+        <template #toolbar>
+          <CEditorToolbar
+            :title="script.label || $t('automation.scripts.list.labelMissing')"
+            :description="script.description"
+            resource="corredor:script"
+            :back-to="{ name: 'automation.scripts' }"
+            data-test-id="script-header"
+          />
+        </template>
         <CEditorSection
           id="script"
-          resource="corredor:script"
-          :description="script.description"
-          data-test-id="script-header"
+          icon="pi pi-info-circle"
+          :title="$t('general.label.details')"
+          data-test-id="script-details"
         >
-          <template #title>
-            <span v-if="script.label">{{ script.label }}</span>
-            <CValueUnset v-else>{{ $t('automation.scripts.list.labelMissing') }}</CValueUnset>
-          </template>
-
           <div class="flex flex-col gap-4">
             <div class="flex items-center gap-2 flex-wrap">
               <CTypeChip :label="kindLabel" />
@@ -212,8 +216,6 @@
         </CEditorSection>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'automation.scripts' }" />
   </div>
 </template>
 
@@ -233,6 +235,7 @@ import ScriptTriggers from './ScriptTriggers.vue'
 const {
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CEmptyState,
   CErrorState,
   CInputSelect,

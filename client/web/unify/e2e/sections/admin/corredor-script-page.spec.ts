@@ -139,8 +139,9 @@ test.describe.serial('the Corredor script page', () => {
 
     const header = byTest(page, 'script-header')
     await expect(header.getByRole('heading', { name: HEARTBEAT })).toBeVisible()
-    await expect(header.getByText(HEARTBEAT_NAME)).toBeVisible()
-    await expect(header.getByText('run as agent@local.dev', { exact: true })).toBeVisible()
+    const details = byTest(page, 'script-details')
+    await expect(details.getByText(HEARTBEAT_NAME)).toBeVisible()
+    await expect(details.getByText('run as agent@local.dev', { exact: true })).toBeVisible()
 
     // Its runs are listed, and one opens in the console.
     const runs = byTest(page, 'script-runs').locator('tbody tr')
