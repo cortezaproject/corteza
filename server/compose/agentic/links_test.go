@@ -13,7 +13,7 @@ import (
 // url part — and keying on the slug alone returned no link at all for those
 // namespaces, which is how this went unnoticed.
 func TestNamespaceLinksFallBackToTheIDWhenThereIsNoSlug(t *testing.T) {
-	links := namespaceLinks(&cmpTypes.Namespace{ID: 509895166871863297, Slug: ""})
+	links := namespaceLinksFor(&cmpTypes.Namespace{ID: 509895166871863297, Slug: ""}, true)
 
 	for key, want := range map[string]string{
 		"url":     "/compose/namespace/509895166871863297",
@@ -26,7 +26,7 @@ func TestNamespaceLinksFallBackToTheIDWhenThereIsNoSlug(t *testing.T) {
 }
 
 func TestNamespaceLinksPreferTheSlug(t *testing.T) {
-	links := namespaceLinks(&cmpTypes.Namespace{ID: 509895166871863297, Slug: "crm"})
+	links := namespaceLinksFor(&cmpTypes.Namespace{ID: 509895166871863297, Slug: "crm"}, true)
 
 	if got := links["url"]; !strings.HasSuffix(got, "/compose/namespace/crm") {
 		t.Errorf("url is %q, want it to end in /compose/namespace/crm", got)
@@ -37,8 +37,42 @@ func TestNamespaceLinksPreferTheSlug(t *testing.T) {
 // or a link to a list, which would read as "here is the thing" and show
 // something else.
 func TestLinksOfNothingAreNothing(t *testing.T) {
-	if links := namespaceLinks(nil); links != nil {
+	if links := namespaceLinksFor(nil, true); links != nil {
 		t.Errorf("got %v, want no links", links)
+	}
+}
+
+// An editor is linked only for a caller the webapp would let in: the admin
+// panel (module editor, page builder) takes the namespace's manage op, the
+// namespace editor its update op. Anyone else gets the page they can read, or
+// nothing.
+func TestEditorLinksOnlyForCallersWhoCanOpenThem(t *testing.T) {
+	ns := &cmpTypes.Namespace{ID: 1, Slug: "crm"}
+	pg := &cmpTypes.Page{ID: 56}
+	layout := &cmpTypes.PageLayout{ID: 78, PageID: 56}
+	mod := &cmpTypes.Module{ID: 12}
+
+	if got := namespaceLinksFor(ns, false); got["editUrl"] != "" || !strings.HasSuffix(got["url"], "/compose/namespace/crm") {
+		t.Errorf("namespace without update: %v, want its pages and no editor", got)
+	}
+	if got := pageLinksFor("crm", pg, false); got["editUrl"] != "" || !strings.HasSuffix(got["url"], "/compose/namespace/crm/pages/56") {
+		t.Errorf("page without manage: %v, want the page and no builder", got)
+	}
+	if got := layoutLinksFor("crm", layout, false); got != nil {
+		t.Errorf("layout without manage: %v, want no links", got)
+	}
+	if got := moduleLinksFor("crm", mod, false); got != nil {
+		t.Errorf("module without manage: %v, want no links", got)
+	}
+
+	if got := pageLinksFor("crm", pg, true)["editUrl"]; !strings.HasSuffix(got, "/compose/namespace/crm/admin/pages/56/builder") {
+		t.Errorf("page builder is %q, want the builder", got)
+	}
+	if got := layoutLinksFor("crm", layout, true)["url"]; !strings.HasSuffix(got, "/compose/namespace/crm/admin/pages/56/builder") {
+		t.Errorf("layout link is %q, want its page's builder", got)
+	}
+	if got := moduleLinksFor("crm", mod, true)["url"]; !strings.HasSuffix(got, "/compose/namespace/crm/admin/modules/12/edit") {
+		t.Errorf("module link is %q, want the field editor", got)
 	}
 }
 

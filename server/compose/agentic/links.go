@@ -18,22 +18,22 @@ import (
 // The alternative is a write that succeeded reported as a failure because a
 // slug lookup did not.
 
-// nsURLPart is what goes in the :slug segment of every compose route.
+// nsOf is the namespace nsID names, nil when the caller cannot read it.
+func nsOf(ctx context.Context, nsID uint64) *cmpTypes.Namespace {
+	ns, err := cmpService.DefaultNamespace.FindByID(ctx, nsID)
+	if err != nil {
+		return nil
+	}
+	return ns
+}
+
+// urlPartOf is what goes in the :slug segment of every compose route; "" for
+// no namespace.
 //
 // The webapp resolves that segment by slug OR by namespaceID
 // (lib/vue/src/stores/useNamespaceStore.js getByUrlPart), and a slug is
 // optional on a namespace — plenty of real ones have none. Falling back to the
-// ID is what keeps those linkable at all; keying on the slug alone silently
-// produced no link for them.
-func nsURLPart(ctx context.Context, nsID uint64) string {
-	ns, err := cmpService.DefaultNamespace.FindByID(ctx, nsID)
-	if err != nil {
-		return ""
-	}
-	return urlPartOf(ns)
-}
-
-// urlPartOf is the part of a link that names ns; "" for none.
+// ID is what keeps those linkable at all.
 func urlPartOf(ns *cmpTypes.Namespace) string {
 	if ns == nil {
 		return ""
@@ -44,47 +44,84 @@ func urlPartOf(ns *cmpTypes.Namespace) string {
 	return strconv.FormatUint(ns.ID, 10)
 }
 
-func namespaceLinks(ns *cmpTypes.Namespace) map[string]string {
+// canManage is whether the caller may open ns's admin panel, which turns
+// anyone without the namespace's manage op away.
+func canManage(ctx context.Context, ns *cmpTypes.Namespace) bool {
+	return ns != nil && cmpService.DefaultAccessControl != nil && cmpService.DefaultAccessControl.CanManageNamespace(ctx, ns)
+}
+
+func namespaceLinks(ctx context.Context, ns *cmpTypes.Namespace) map[string]string {
+	canUpdate := ns != nil && cmpService.DefaultAccessControl != nil && cmpService.DefaultAccessControl.CanUpdateNamespace(ctx, ns)
+	return namespaceLinksFor(ns, canUpdate)
+}
+
+// namespaceLinksFor is the namespace's pages, and its editor for a caller who
+// can update it, the right the webapp shows its Edit button for.
+func namespaceLinksFor(ns *cmpTypes.Namespace, canUpdate bool) map[string]string {
 	if ns == nil {
 		return nil
 	}
-	part := ns.Slug
-	if part == "" {
-		part = strconv.FormatUint(ns.ID, 10)
+	part := urlPartOf(ns)
+	links := map[string]string{"url": weburl.ComposeNamespace(part)}
+	if canUpdate {
+		links["editUrl"] = weburl.ComposeNamespaceEdit(part)
 	}
-	return map[string]string{
-		"url":     weburl.ComposeNamespace(part),
-		"editUrl": weburl.ComposeNamespaceEdit(part),
-	}
+	return links
 }
 
-// pageLinks points at the page as a user sees it, and at the builder, which is
-// where its blocks are arranged.
 func pageLinks(ctx context.Context, pg *cmpTypes.Page) map[string]string {
 	if pg == nil {
 		return nil
 	}
-	slug := nsURLPart(ctx, pg.NamespaceID)
-	return map[string]string{
-		"url":     weburl.ComposePage(slug, pg.ID),
-		"editUrl": weburl.ComposePageBuilder(slug, pg.ID),
-	}
+	ns := nsOf(ctx, pg.NamespaceID)
+	return pageLinksFor(urlPartOf(ns), pg, canManage(ctx, ns))
 }
 
-// layoutLinks point at the builder too: a layout has no screen of its own, it
-// is what the builder edits.
+// pageLinksFor points at the page as a user sees it, and, for a caller who can
+// manage the namespace, at the builder, where its blocks are arranged.
+func pageLinksFor(part string, pg *cmpTypes.Page, manage bool) map[string]string {
+	if pg == nil {
+		return nil
+	}
+	links := map[string]string{"url": weburl.ComposePage(part, pg.ID)}
+	if manage {
+		links["editUrl"] = weburl.ComposePageBuilder(part, pg.ID)
+	}
+	return links
+}
+
 func layoutLinks(ctx context.Context, layout *cmpTypes.PageLayout) map[string]string {
 	if layout == nil {
 		return nil
 	}
-	return map[string]string{"url": weburl.ComposePageBuilder(nsURLPart(ctx, layout.NamespaceID), layout.PageID)}
+	ns := nsOf(ctx, layout.NamespaceID)
+	return layoutLinksFor(urlPartOf(ns), layout, canManage(ctx, ns))
+}
+
+// layoutLinksFor is the builder, for a caller who can manage the namespace: a
+// layout has no screen of its own, it is what the builder edits.
+func layoutLinksFor(part string, layout *cmpTypes.PageLayout, manage bool) map[string]string {
+	if layout == nil || !manage {
+		return nil
+	}
+	return map[string]string{"url": weburl.ComposePageBuilder(part, layout.PageID)}
 }
 
 func moduleLinks(ctx context.Context, mod *cmpTypes.Module) map[string]string {
 	if mod == nil {
 		return nil
 	}
-	return map[string]string{"url": weburl.ComposeModuleEdit(nsURLPart(ctx, mod.NamespaceID), mod.ID)}
+	ns := nsOf(ctx, mod.NamespaceID)
+	return moduleLinksFor(urlPartOf(ns), mod, canManage(ctx, ns))
+}
+
+// moduleLinksFor is the module's field editor, for a caller who can manage the
+// namespace.
+func moduleLinksFor(part string, mod *cmpTypes.Module, manage bool) map[string]string {
+	if mod == nil || !manage {
+		return nil
+	}
+	return map[string]string{"url": weburl.ComposeModuleEdit(part, mod.ID)}
 }
 
 // chartLinks is the chart's editor, for a caller who can manage the
@@ -93,11 +130,8 @@ func chartLinks(ctx context.Context, chart *cmpTypes.Chart) map[string]string {
 	if chart == nil {
 		return nil
 	}
-	ns, err := cmpService.DefaultNamespace.FindByID(ctx, chart.NamespaceID)
-	if err != nil || ns == nil {
-		return nil
-	}
-	if cmpService.DefaultAccessControl == nil || !cmpService.DefaultAccessControl.CanManageNamespace(ctx, ns) {
+	ns := nsOf(ctx, chart.NamespaceID)
+	if !canManage(ctx, ns) {
 		return nil
 	}
 	return map[string]string{"url": weburl.ComposeChartEdit(urlPartOf(ns), chart.ID)}
@@ -136,7 +170,7 @@ func recordLinkerFor(ctx context.Context, ns *cmpTypes.Namespace, moduleID uint6
 		return l
 	}
 	l.pageID = recordPageID(ctx, ns.ID, moduleID)
-	l.manage = cmpService.DefaultAccessControl != nil && cmpService.DefaultAccessControl.CanManageNamespace(ctx, ns)
+	l.manage = canManage(ctx, ns)
 	return l
 }
 
