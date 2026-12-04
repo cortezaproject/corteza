@@ -449,9 +449,10 @@ const replyNote = "[From the chat, not the person: the result marked [SHOWN …]
 // results nobody sees; with IDs it also keeps numeric IDs out, for a reply a
 // person reads.
 func plainReplyNote(ids bool) string {
-	note := "[From @Human, not the person: the person sees none of the tool calls, results or errors above. " +
+	note := "[From @Human, not the person: the person sees none of the tool calls, results or errors above, and none of them is drawn on their screen. " +
 		"If the request still needs a tool call, make it. " +
-		"Otherwise answer in the person's words, the way the console says it. " +
+		"Otherwise answer in the person's words, the way the console says it, writing out what they asked to see: a list they asked for, by name. " +
+		"Never write a bracketed note such as [SHOWN …] yourself. " +
 		"Name no tool and no access entry: an entry such as taq_… or workflow_… is a tool, and an admin allows a TAQ or workflow by picking it by its name under this assistant's Tools & access › Actions. "
 	if ids {
 		note += "Write no numeric ID either: call a thing by its name or handle, or describe it when the results give neither (\"another project\"). "

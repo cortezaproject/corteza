@@ -186,6 +186,10 @@ func TestRun_ReplyAfterToolsIsToldWhatToSay(t *testing.T) {
 		})
 	}
 
+	for _, ids := range []bool{true, false} {
+		assert.Contains(t, plainReplyNote(ids), "none of them is drawn", "a result nobody sees is not passed off as a view")
+		assert.Contains(t, plainReplyNote(ids), "Never write a bracketed note such as [SHOWN …]")
+	}
 	assert.Contains(t, plainReplyNote(true), "numeric ID")
 	assert.NotContains(t, plainReplyNote(false), "numeric ID", "a step's reply keeps the IDs the next step needs")
 }
