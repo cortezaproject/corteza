@@ -369,6 +369,8 @@ An assistant reply bubble (`.chat-reply`, `max-w-[92%]`) sizes to its content, s
 
 A dot at the end of a sparkline drawn with `preserveAspectRatio="none"` turns into an ellipse as a `<circle>`; a zero-length `<line>` with `stroke-linecap="round"` and `vector-effect="non-scaling-stroke"` stays round (`CMetricTiles.vue`).
 
+A tile grid of `repeat(auto-fit, minmax(…, 1fr))` with a least width leaves an empty cell whenever the count does not divide by the columns that fit (three tiles in a 400px reply, five as rows of three). The metric tiles are a wrapping flex row instead, each tile's `flex-basis` switching from `100% / n` to `100%` once the row is narrower than n least widths, `max(calc(100% / n - 1px), min(100%, calc((n × least − 100%) × 999)))` (`tileFlex`): no container query, and a short last row is shared by its tiles. To see a view at phone width, hold `[data-test-id="chat-views"]` at a fixed `width` in a stubbed conversation, as the `headline figures` test in `assistant-views.spec.ts` does.
+
 ## A link inside a PrimeVue table row does not click the row
 
 PrimeVue's DataTable skips its `row-click` when the click lands on a link or button inside the row, so a chip that opens something else (`CLinkChip` in a chat table) never also opens the row's record, with or without `.stop`. A test that removes the `.stop` stays green for that reason; the e2e that counts popups (`assistant-views.spec.ts`) is what shows one opens, and the jsdom render test cannot. A new tab opened with `noopener` starts signed out and lands on `/auth/callback`: read the popup's URL on its `popup` event, not after it loads.
