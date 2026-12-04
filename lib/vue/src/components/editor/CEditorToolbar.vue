@@ -10,8 +10,10 @@
     <template v-if="$slots.tile" #tile>
       <slot name="tile" />
     </template>
-    <template v-if="$slots.description" #description>
-      <slot name="description" />
+    <template v-if="$slots.description || description" #description>
+      <slot name="description">
+        <CMarkdownLine :source="description" />
+      </slot>
     </template>
     <template v-if="filled($slots.status) || endInHead()" #actions>
       <slot name="status" />
@@ -42,15 +44,17 @@
 <script setup lang="ts">
 import { Comment, Fragment, Text, useSlots, type Slot, type VNode } from 'vue'
 import CPageHeader from '../page/CPageHeader.vue'
+import CMarkdownLine from '../CMarkdownLine.vue'
 
 // The card an editor opens with, above its sections: pass it in the `toolbar`
 // slot of CEditorSections so it stays put while they scroll. It is a
 // CPageHeader — the resource's tile (`#tile`, else the `resource` kind's icon,
-// `icon` and `hue` overriding), its name as `title` and one line under it —
-// with the resource's status (`#status`, such as state pills) at its top right
-// and its actions in a band beneath: the default slot on the left, `#end` on
-// the right for what ends or guards it (suspend, archive, permissions). With
-// nothing on the left there is no band and `#end` sits beside the status.
+// `icon` and `hue` overriding), its name as `title` and its `description` as
+// one Markdown line under it — with the resource's status (`#status`, such as
+// state pills) at its top right and its actions in a band beneath: the default
+// slot on the left, `#end` on the right for what ends or guards it (suspend,
+// archive, permissions). With nothing on the left there is no band and `#end`
+// sits beside the status.
 defineProps<{
   title?: string
   description?: string

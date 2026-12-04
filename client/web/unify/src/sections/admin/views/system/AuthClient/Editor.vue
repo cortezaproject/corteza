@@ -18,7 +18,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? authClient.meta?.name || authClient.handle : pageTitle"
-            :description="isEdit && authClient.meta?.name ? authClient.handle : ''"
+            :description="isEdit ? authClient.meta?.description : ''"
             resource="system:auth-client"
           >
             <template v-if="isEdit" #end>

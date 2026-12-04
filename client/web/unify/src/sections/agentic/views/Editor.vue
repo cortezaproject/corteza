@@ -80,9 +80,7 @@
           <template #toolbar>
             <CEditorToolbar
               :title="isCreate ? $t('agent.editor.titleCreate') : agent.meta?.short || agent.handle"
-              :description="
-                isCreate ? '' : agent.meta?.description || (agent.meta?.short ? agent.handle : '')
-              "
+              :description="isCreate ? '' : agent.meta?.description"
               resource="system:agent"
               :icon="headerTile.icon"
               :hue="headerTile.hue"

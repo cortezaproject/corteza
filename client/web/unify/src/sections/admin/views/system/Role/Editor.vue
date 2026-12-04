@@ -20,7 +20,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? role.name || role.handle : pageTitle"
-            :description="isEdit ? role.meta?.description || (role.name ? role.handle : '') : ''"
+            :description="isEdit ? role.meta?.description : ''"
             resource="system:role"
             :icon="headerTile.icon"
             :hue="headerTile.hue"

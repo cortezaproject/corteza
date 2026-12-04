@@ -48,13 +48,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? namespace.name || namespace.slug : pageTitle"
-            :description="
-              isEdit
-                ? namespace.meta?.subtitle ||
-                  namespace.meta?.description ||
-                  (namespace.name ? namespace.slug : '')
-                : ''
-            "
+            :description="isEdit ? namespace.meta?.subtitle || namespace.meta?.description : ''"
             resource="compose:namespace"
           >
             <template v-if="isEdit && namespace" #tile>

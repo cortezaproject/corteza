@@ -24,7 +24,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? chart.name || chart.handle : $t('chart.edit.title')"
-            :description="isEdit ? chart.meta?.description || (chart.name ? chart.handle : '') : ''"
+            :description="isEdit ? chart.meta?.description : ''"
             resource="compose:chart"
             :icon="headerTile.icon"
             :hue="headerTile.hue"

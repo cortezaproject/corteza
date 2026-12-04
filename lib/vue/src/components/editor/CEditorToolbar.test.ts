@@ -18,6 +18,13 @@ describe('CEditorToolbar', () => {
     expect(toolbar.find('[data-test="avatar"]').exists()).toBe(true)
   })
 
+  it('draws the description as one Markdown line', () => {
+    const toolbar = mountToolbar({ title: 'Role', description: 'Grants **all** access' })
+    const line = toolbar.find('[data-page-part="description"]')
+    expect(line.text()).toBe('Grants all access')
+    expect(line.find('strong').text()).toBe('all')
+  })
+
   it('falls back to the resource kind icon without a tile', () => {
     const toolbar = mountToolbar({ title: 'Support agents', resource: 'system:role' })
     expect(toolbar.find('[data-page-part="icon"]').exists()).toBe(true)

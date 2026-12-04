@@ -17,11 +17,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? template.meta?.short || template.handle : pageTitle"
-            :description="
-              isEdit
-                ? template.meta?.description || (template.meta?.short ? template.handle : '')
-                : ''
-            "
+            :description="isEdit ? template.meta?.description : ''"
             resource="system:template"
           >
             <template v-if="isEdit">

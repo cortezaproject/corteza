@@ -52,7 +52,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? page?.title || page?.handle : pageTitle"
-            :description="isEdit ? page?.description || (page?.title ? page?.handle : '') : ''"
+            :description="isEdit ? page?.description : ''"
             resource="compose:page"
             :icon="headerTile.icon"
             :hue="headerTile.hue"

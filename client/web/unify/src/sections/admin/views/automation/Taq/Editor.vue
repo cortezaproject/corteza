@@ -19,9 +19,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? taq.meta?.short || taq.handle : pageTitle"
-            :description="
-              isEdit ? taq.meta?.description || (taq.meta?.short ? taq.handle : '') : ''
-            "
+            :description="isEdit ? taq.meta?.description : ''"
             resource="automation:ng-automation"
           >
             <template v-if="isEdit" #end>

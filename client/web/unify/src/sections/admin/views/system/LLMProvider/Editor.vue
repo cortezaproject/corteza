@@ -18,12 +18,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? llmProvider.meta?.short || llmProvider.handle : pageTitle"
-            :description="
-              isEdit
-                ? llmProvider.meta?.description ||
-                  (llmProvider.meta?.short ? llmProvider.handle : '')
-                : ''
-            "
+            :description="isEdit ? llmProvider.meta?.description : ''"
             resource="system:llm-provider"
             :icon="headerTile.icon"
             :hue="headerTile.hue"

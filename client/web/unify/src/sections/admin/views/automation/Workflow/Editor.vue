@@ -19,11 +19,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? workflow.meta?.name || workflow.handle : pageTitle"
-            :description="
-              isEdit
-                ? workflow.meta?.description || (workflow.meta?.name ? workflow.handle : '')
-                : ''
-            "
+            :description="isEdit ? workflow.meta?.description : ''"
             resource="automation:workflow"
           >
             <template v-if="isEdit" #end>

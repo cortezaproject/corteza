@@ -19,11 +19,7 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? userGroup.meta?.short || userGroup.handle : pageTitle"
-            :description="
-              isEdit
-                ? userGroup.meta?.description || (userGroup.meta?.short ? userGroup.handle : '')
-                : ''
-            "
+            :description="isEdit ? userGroup.meta?.description : ''"
             resource="system:user-group"
           >
             <template v-if="isEdit" #end>

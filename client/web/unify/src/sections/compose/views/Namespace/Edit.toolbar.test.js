@@ -17,7 +17,7 @@ const { route, settings, loaded, slotted } = vi.hoisted(() => {
       slug: 'ns',
       name: 'Ns',
       enabled: true,
-      meta: {},
+      meta: { description: 'The sales team' },
       canExportNamespace: true,
       canGrant: true,
       canUpdateNamespace: true,
@@ -148,7 +148,7 @@ describe('Namespace Edit toolbar and sections', () => {
 
     const toolbar = wrapper.find('[data-toolbar]')
     expect(toolbar.attributes('data-title')).toBe('Ns')
-    expect(toolbar.attributes('data-description')).toBe('ns')
+    expect(toolbar.attributes('data-description')).toBe('The sales team')
     expect(toolbar.find('[data-label="namespace.export"]').exists()).toBe(true)
     expect(toolbar.find('[data-end] [data-permissions]').exists()).toBe(true)
     expect(toolbar.find('[data-label="namespace.manage.toolbar.buttons.createNew"]').exists()).toBe(

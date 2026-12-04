@@ -23,7 +23,6 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? node.name : $t('federation.nodes.editor.title.create')"
-            :description="isEdit ? node.baseURL : ''"
             resource="federation:node"
           >
             <template v-if="isEdit" #end>

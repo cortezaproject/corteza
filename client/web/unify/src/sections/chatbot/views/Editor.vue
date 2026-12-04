@@ -20,7 +20,7 @@
               :title="
                 isCreate ? $t('chatbot.editor.titleCreate') : chatbot?.name || chatbot?.handle
               "
-              :description="!isCreate && chatbot?.name ? chatbot?.handle : ''"
+              :description="isCreate ? '' : chatbot?.description"
               resource="system:chatbot"
               :icon="headerTile.icon"
               :hue="headerTile.hue"

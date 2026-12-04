@@ -17,7 +17,6 @@
         <template #toolbar>
           <CEditorToolbar
             :title="isEdit ? dataSource.meta?.name || dataSource.handle : pageTitle"
-            :description="isEdit && dataSource.meta?.name ? dataSource.handle : ''"
             resource="system:dal-connection"
           >
             <template v-if="isEdit" #end>
