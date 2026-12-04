@@ -43,7 +43,6 @@ const REGISTERS = [
   ['LabelRegister', LabelRegister, 'setup.labels'],
   ['PagesSection', PagesSection, 'build.pages'],
   ['PwaRegister', PwaRegister, 'build.pwa'],
-  ['UserGroupRegister', UserGroupRegister, 'build.userGroups'],
 ]
 
 // Sections that say why by the same matrix rule, their edit gate kept
@@ -61,6 +60,7 @@ const LINES = [
     },
   ],
   ['PrivacyNoticeSection', PrivacyNoticeSection, 'context.privacyNotice', { chainWide: true }],
+  ['UserGroupRegister', UserGroupRegister, 'build.userGroups', { chainWide: true }],
 ]
 
 // The editor routes the registers link to.
@@ -174,11 +174,32 @@ describe('CustomAppRegister on a draft', () => {
   })
 })
 
-describe('UserGroupRegister on a draft', () => {
+describe('UserGroupRegister', () => {
+  const reads = { build: ['read'], 'build.userGroups': ['read'] }
+  const offersNew = w => w.vm.$.setupState.canCreate
+
   it('does not invite a member who may only read it to make a group', async () => {
-    const reads = { build: ['read'], 'build.userGroups': ['read'] }
     const w = await mountWith(UserGroupRegister, reads)
     expect(w.vm.$.setupState.emptyState.text).toBe('project.console.userGroups.emptyReadOnly')
+  })
+
+  it.each([
+    ['a draft', true],
+    ['a live version', false],
+  ])('on %s, offers a new group to a member who edits it', async (_, draft) => {
+    expect(
+      offersNew(await mountWith(UserGroupRegister, { build: ['read', 'edit'] }, {}, draft)),
+    ).toBe(true)
+  })
+
+  it('on a live version, offers none to a member who may only read it', async () => {
+    expect(offersNew(await mountWith(UserGroupRegister, reads, {}, false))).toBe(false)
+  })
+
+  it('offers a new group, with no line, to whoever holds user-group.create', async () => {
+    const w = await mountWith(UserGroupRegister, reads, {}, false, { ops: ['user-group.create'] })
+    expect(offersNew(w)).toBe(true)
+    expect(w.find('[data-test-id="ug-read-only"]').exists()).toBe(false)
   })
 })
 

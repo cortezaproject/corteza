@@ -366,6 +366,7 @@ import {
   useConfirmDelete,
   useHeldLoading,
   useClientPages,
+  useRBACStore,
 } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
@@ -398,16 +399,18 @@ import HolderPill from '../roles/HolderPill.vue'
 // it would pull out of an organisation group.
 const props = defineProps({
   project: { type: Object, required: true },
-  editable: { type: Boolean, default: false },
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
 
-// The live version's matrices say who edits user groups, as the server reads them.
+// The live version's matrices say who edits user groups, as the server reads
+// them; the platform's user-group.create counts too. User groups are changed
+// on any version, so New and the line show on any version.
+const rbac = useRBACStore()
 const roleVersion = useRoleVersion(() => props.project)
 const mayEdit = useAreaCapability(roleVersion, 'build.userGroups', 'edit')
-const editable = computed(() => props.editable && mayEdit.value)
-const readOnly = useReadOnlyLine(roleVersion, () => props.editable, mayEdit)
+const canCreate = computed(() => mayEdit.value || rbac.can('system/', 'user-group.create'))
+const readOnly = useReadOnlyLine(roleVersion, true, canCreate)
 
 defineOptions({ inheritAttrs: false })
 
@@ -468,8 +471,6 @@ const countsLabel = computed(() => {
     .filter(Boolean)
     .join(' · ')
 })
-
-const canCreate = computed(() => editable.value)
 
 const userName = id => listedName(id, store.userById, t('project.console.people.hidden'))
 
