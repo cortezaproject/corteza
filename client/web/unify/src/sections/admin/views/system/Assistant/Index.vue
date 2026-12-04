@@ -23,7 +23,20 @@
           :title="$t('system.assistant.editor.title')"
           :description="$t('system.assistant.editor.description')"
           data-test-id="assistant-header"
-        />
+        >
+          <template #actions>
+            <CSavedAt :at="savedAt" :dirty="dirty" />
+            <Button
+              size="small"
+              :label="$t('general.label.save')"
+              icon="pi pi-check"
+              :loading="saving"
+              :disabled="!canManage || !dirty"
+              data-testid="admin-assistant-save"
+              @click="handleSave"
+            />
+          </template>
+        </CPageHeader>
       </template>
 
       <CEditorSection
@@ -95,17 +108,6 @@
         </div>
       </CEditorSection>
     </CEditorSections>
-
-    <CEditorActions>
-      <Button
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        :disabled="!canManage || !dirty"
-        data-testid="admin-assistant-save"
-        @click="handleSave"
-      />
-    </CEditorActions>
   </div>
 </template>
 
@@ -127,7 +129,11 @@ const {
   CInputSelect,
   CLoadingState,
   CViewContainer,
+  CSavedAt,
 } = components
+
+// When this page last saved, for its header.
+const savedAt = ref(null)
 const { t } = useI18n()
 
 const $toast = inject('$toast')
@@ -280,6 +286,7 @@ async function handleSave() {
     await $SystemAPI.settingsUpdate({ values })
     held.value = { disabled: now.disabled, home: now.home, chat: now.chat }
     $toast.toastSuccess(t('notification.settings.update.success'))
+    savedAt.value = new Date()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.update.error'))(e)
   } finally {

@@ -19,7 +19,11 @@ vi.mock('@planetcrust/human-vue', () => ({
         '<select :id="inputId" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
     },
     CViewContainer: { template: '<div><slot /></div>' },
+    CPageHeader: { template: '<div><slot name="actions" /></div>' },
+    CSavedAt: { template: '<span />' },
   },
+  // Always changed, so Save stays offered: these tests are about what it writes.
+  useDraftGuard: () => ({ capture: () => {}, isDirty: () => true }),
 }))
 
 import Index from './Index.vue'

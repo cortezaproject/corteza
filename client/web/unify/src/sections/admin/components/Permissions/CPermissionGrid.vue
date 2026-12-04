@@ -9,7 +9,10 @@
            whether or not a scrollbar shows. Another part loading dims both. -->
       <template #toolbar>
         <div class="flex flex-col gap-4">
-          <slot name="header" />
+          <slot
+            name="header"
+            :save="{ can: canGrant, saving, dirty: isDirty(), savedAt, submit: onSubmit }"
+          />
           <div
             v-if="canGrant"
             class="flex bg-surface border border-surface rounded-xl transition-opacity"
@@ -185,15 +188,6 @@
       </CEditorSectionAnchor>
     </CEditorSections>
 
-    <CEditorActions v-if="canGrant">
-      <Button
-        :label="$t('permissions.ui.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        @click="onSubmit"
-      />
-    </CEditorActions>
-
     <!-- What decided an evaluated cell -->
     <CPermissionExplain
       v-model:visible="explain.visible"
@@ -325,6 +319,8 @@ const loaded = ref(false)
 const reloading = ref(false)
 const root = ref(null)
 const saving = ref(false)
+// When the grid last saved, for the page's header.
+const savedAt = ref(null)
 const canGrant = ref(false)
 const permissions = ref({})
 const resources = ref(new Set())
@@ -715,6 +711,7 @@ async function onSubmit() {
 
     permissionChanges.value = []
     $toast.toastSuccess(t('permissions.ui.notification.save.success'))
+    savedAt.value = new Date()
   } catch (e) {
     $toast.toastErrorHandler(t('permissions.ui.notification.save.failed'))(e)
   } finally {

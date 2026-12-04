@@ -13,7 +13,20 @@
           :title="$t('compose.settings.editor.title')"
           :description="$t('compose.settings.editor.description')"
           data-test-id="files-header"
-        />
+        >
+          <template #actions>
+            <CSavedAt :at="savedAt" :dirty="isDirty()" />
+            <Button
+              size="small"
+              :label="$t('general.label.save')"
+              icon="pi pi-check"
+              :loading="saving"
+              @click="handleSave"
+              :disabled="!isDirty()"
+              data-test-id="editor-save"
+            />
+          </template>
+        </CPageHeader>
       </template>
 
       <CEditorSection
@@ -101,24 +114,23 @@
         </CFormSection>
       </CEditorSection>
     </CEditorSections>
-
-    <CEditorActions>
-      <Button
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        @click="handleSave"
-      />
-    </CEditorActions>
   </div>
 </template>
 
 <script setup>
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { components } from '@planetcrust/human-vue'
+import { components, useDraftGuard } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CLoadingState, CPageHeader } = components
+const { CEditorSection, CEditorSections, CLoadingState, CPageHeader, CSavedAt } = components
+
+// When this page last saved, for its header.
+const savedAt = ref(null)
+// Whether the page holds a change Save has not stored yet.
+const { capture, isDirty } = useDraftGuard({
+  draft: () => settings,
+  busy: () => saving.value,
+})
 const { t } = useI18n()
 
 const $toast = inject('$toast')
@@ -186,6 +198,7 @@ async function loadSettings() {
     for (const s of (result || []).filter(s => LIMIT.test(s.name))) {
       settings[s.name] = parseValue(s.value)
     }
+    capture()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.fetch.error'))(e)
   } finally {
@@ -203,6 +216,8 @@ async function handleSave() {
 
     await $SystemAPI.settingsUpdate({ values })
     $toast.toastSuccess(t('notification.settings.update.success'))
+    capture()
+    savedAt.value = new Date()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.update.error'))(e)
   } finally {

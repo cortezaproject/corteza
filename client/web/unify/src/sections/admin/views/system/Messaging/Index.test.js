@@ -73,7 +73,7 @@ async function mountPage(settingsList) {
       mocks: { $t: k => k },
       stubs: {
         Teleport: true,
-        MessagingHeader: true,
+        MessagingHeader: { template: '<div><slot name="actions" /></div>' },
         CInputToggleCard: toggle,
         CFormSection: { template: '<div><slot /></div>' },
         CFormGroup: { template: '<div><slot /></div>' },

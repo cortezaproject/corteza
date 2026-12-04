@@ -12,7 +12,9 @@ vi.mock('@planetcrust/human-vue', async importOriginal => {
     useRBACStore: () => ({ can: () => true }),
     components: {
       CEditorSection: slot('CEditorSection'),
-      CEditorSections: slot('CEditorSections'),
+      CEditorSections: { template: '<div><slot name="toolbar" /><slot /></div>' },
+      CPageHeader: { template: '<div><slot name="actions" /></div>' },
+      CSavedAt: { template: '<span />' },
       CErrorState: { name: 'CErrorState', props: ['message'], template: '<div />' },
       CInputSelect: {
         name: 'CInputSelect',

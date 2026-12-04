@@ -76,6 +76,8 @@ async function render({ settingsUpdate = vi.fn().mockResolvedValue({}) } = {}) {
 describe('Appearance', () => {
   it('saves every section in one call', async () => {
     const { w, settingsUpdate, sections } = await render()
+    sections[0].state.dirty = true
+    await flushPromises()
     await w.find('[data-test-id="appearance-save"]').trigger('click')
     await flushPromises()
     expect(settingsUpdate).toHaveBeenCalledTimes(1)
@@ -94,6 +96,8 @@ describe('Appearance', () => {
     const { w, sections, toast } = await render({
       settingsUpdate: vi.fn().mockRejectedValue(new Error('no')),
     })
+    sections[0].state.dirty = true
+    await flushPromises()
     await w.find('[data-test-id="appearance-save"]').trigger('click')
     await flushPromises()
     for (const s of sections) expect(s.state.saved).not.toHaveBeenCalled()

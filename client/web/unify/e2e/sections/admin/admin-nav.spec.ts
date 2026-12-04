@@ -266,7 +266,9 @@ test('Appearance saves all its sections in one request', async ({ page, api }) =
   await expect(page).toHaveURL(/\/admin\/ui\/appearance#map-search$/)
   await expect(row(page, 'appearance')).toHaveAttribute('aria-current', 'page')
   const save = byTestId(page, 'appearance-save')
-  await expect(save).toBeEnabled({ timeout: 30000 })
+  // Save is offered only once something has changed.
+  await expect(save).toBeDisabled({ timeout: 30000 })
+  await expect(page.locator('#section-theme textarea').first()).toBeVisible({ timeout: 30000 })
 
   const css = `/* e2e ${STAMP} */`
   await page.locator('#section-theme textarea').first().fill(css)
@@ -281,6 +283,7 @@ test('Appearance saves all its sections in one request', async ({ page, api }) =
     .click()
   await page.locator('#section-map-search [data-pc-name="select"]').click()
   await page.getByRole('option', { name: 'Esri' }).click()
+  await expect(save).toBeEnabled()
 
   const writes: string[] = []
   page.on('request', r => {
@@ -324,7 +327,11 @@ test('Files and Projects each write only their own settings', async ({ page, api
 
   await page.goto('/admin/compose/settings')
   await expect(row(page, 'files')).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
-  await byTestId(page, 'compose-settings-namespace-max-size').locator('input').fill('5')
+  // A size it does not hold yet, so Save is offered.
+  await byTestId(page, 'compose-settings-namespace-max-size')
+    .locator('input')
+    .fill(String(100 + (STAMP % 900)))
+  await page.keyboard.press('Tab')
   let body = caughtSave(page)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   let written = await body
@@ -405,6 +412,8 @@ test('Security neither shows nor writes the sign-in screen or encryption setting
   await page.goto('/admin/system/settings')
   await expect(page.locator('#section-externalProviders')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('#section-background, #section-sign-in')).toHaveCount(0)
+  // A change, so Save is offered; the write below is refused either way.
+  await page.getByText('Profile avatar enabled', { exact: true }).click()
 
   // The write is caught and refused, so the stored settings stay as they are.
   const body = new Promise<string>(resolve =>

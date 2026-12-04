@@ -10,7 +10,7 @@
   <!-- The header heads the grid's own pinned top, so it shares the grid's
        column with or without a scrollbar; one grid reloads in place per part. -->
   <CPermissionGrid v-else :api="apis[part.key]" :component="part.key">
-    <template #header>
+    <template #header="{ save }">
       <CPageHeader
         resource="console:permissions"
         :title="$t('permissions.ui.title.all')"
@@ -25,6 +25,18 @@
             test-id="permission-part"
             @update:model-value="pick"
           />
+          <template v-if="save.can">
+            <CSavedAt :at="save.savedAt" :dirty="save.dirty" />
+            <Button
+              size="small"
+              :label="$t('permissions.ui.save')"
+              icon="pi pi-check"
+              :loading="save.saving"
+              :disabled="!save.dirty"
+              data-test-id="editor-save"
+              @click="save.submit"
+            />
+          </template>
         </template>
       </CPageHeader>
     </template>
@@ -39,7 +51,7 @@ import { useRoute, useRouter } from 'vue-router'
 import CPermissionGrid from '../../components/Permissions/CPermissionGrid.vue'
 import { reachablePermissionParts } from '../../sidebar/adminNav'
 
-const { CNotice, CPageHeader, CSegmented } = components
+const { CNotice, CPageHeader, CSegmented, CSavedAt } = components
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()

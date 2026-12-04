@@ -13,7 +13,20 @@
           :title="$t('system.settings.editor.title')"
           :description="$t('system.settings.editor.description')"
           data-test-id="security-header"
-        />
+        >
+          <template #actions>
+            <CSavedAt :at="savedAt" :dirty="isDirty()" />
+            <Button
+              size="small"
+              :label="$t('general.label.save')"
+              icon="pi pi-check"
+              :loading="saving"
+              @click="handleSave"
+              :disabled="!isDirty()"
+              data-test-id="editor-save"
+            />
+          </template>
+        </CPageHeader>
       </template>
 
       <!-- Internal Authentication -->
@@ -436,15 +449,6 @@
         </div>
       </template>
     </CDialog>
-
-    <CEditorActions>
-      <Button
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        @click="handleSave"
-      />
-    </CEditorActions>
   </div>
 </template>
 
@@ -452,7 +456,7 @@
 import { computed, inject, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isEqual } from 'lodash-es'
-import { components, IDLE_MIN_SECONDS } from '@planetcrust/human-vue'
+import { components, IDLE_MIN_SECONDS, useDraftGuard } from '@planetcrust/human-vue'
 import ExternalStd from './auth/ExternalStd.vue'
 import ExternalOIDC from './auth/ExternalOIDC.vue'
 import ExternalSAML from './auth/ExternalSAML.vue'
@@ -466,7 +470,17 @@ const {
   CNotice,
   CPill,
   CResourceTable,
+  CSavedAt,
 } = components
+
+// When this page last saved, for its header.
+const savedAt = ref(null)
+// Whether the page holds a change Save has not stored yet.
+const { capture, isDirty } = useDraftGuard({
+  draft: () => settings,
+  busy: () => saving.value,
+  extra: () => external,
+})
 
 const { t } = useI18n()
 
@@ -859,6 +873,7 @@ async function loadSettings() {
     const parsed = prepareExternal(allSettings)
     Object.assign(external, parsed)
     originalExternal = JSON.parse(JSON.stringify(parsed))
+    capture()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.fetch.error'))(e)
   } finally {
@@ -891,6 +906,7 @@ async function handleSave() {
 
     await $SystemAPI.settingsUpdate({ values })
     $toast.toastSuccess(t('notification.settings.update.success'))
+    savedAt.value = new Date()
 
     // Reload to refresh original state
     await loadSettings()

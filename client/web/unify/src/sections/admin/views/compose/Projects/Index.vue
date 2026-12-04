@@ -13,7 +13,20 @@
           :title="$t('compose.settings.projects.title')"
           :description="$t('compose.settings.projects.description')"
           data-test-id="projects-header"
-        />
+        >
+          <template #actions>
+            <CSavedAt :at="savedAt" :dirty="isDirty()" />
+            <Button
+              size="small"
+              :label="$t('general.label.save')"
+              icon="pi pi-check"
+              :loading="saving"
+              data-test-id="projects-save"
+              @click="handleSave"
+              :disabled="!isDirty()"
+            />
+          </template>
+        </CPageHeader>
       </template>
 
       <CEditorSection
@@ -84,23 +97,13 @@
         </CFormList>
       </CEditorSection>
     </CEditorSections>
-
-    <CEditorActions>
-      <Button
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        data-test-id="projects-save"
-        @click="handleSave"
-      />
-    </CEditorActions>
   </div>
 </template>
 
 <script setup>
 import { inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { components } from '@planetcrust/human-vue'
+import { components, useDraftGuard } from '@planetcrust/human-vue'
 import { DECLARED } from '@/sections/project/config/encryption'
 import EncryptionSections from './EncryptionSections.vue'
 import { hostRows, storedHosts } from './hosts'
@@ -108,7 +111,16 @@ import { hostRows, storedHosts } from './hosts'
 // Admin › Projects: the governed-only rule, the encryption every project's
 // Setup › Encryption shows, and the hosts a project may be imported from.
 // One Save writes the three.
-const { CEditorSection, CEditorSections, CLoadingState, CPageHeader } = components
+const { CEditorSection, CEditorSections, CLoadingState, CPageHeader, CSavedAt } = components
+
+// When this page last saved, for its header.
+const savedAt = ref(null)
+// Whether the page holds a change Save has not stored yet.
+const { capture, isDirty } = useDraftGuard({
+  draft: () => declared,
+  busy: () => saving.value,
+  extra: () => [governedOnly.value, hosts.value],
+})
 const { t } = useI18n()
 
 const $toast = inject('$toast')
@@ -141,6 +153,7 @@ async function loadSettings() {
     governedOnly.value = !!valueOf(governance, GOVERNED_ONLY)
     for (const k of DECLARED) declared[k] = valueOf(encryption, encryptionKey(k)) || ''
     hosts.value = hostRows(valueOf(promotion, FETCH_HOSTS))
+    capture()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.fetch.error'))(e)
   } finally {
@@ -166,6 +179,8 @@ async function handleSave() {
     })
     hosts.value = hostRows(storedHosts(hosts.value))
     $toast.toastSuccess(t('notification.settings.update.success'))
+    capture()
+    savedAt.value = new Date()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.update.error'))(e)
   } finally {

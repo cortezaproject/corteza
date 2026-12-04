@@ -24,6 +24,16 @@
               :loading="testing"
               @click="handleTestSmtp"
             />
+            <CSavedAt :at="savedAt" :dirty="isDirty()" />
+            <Button
+              size="small"
+              :label="$t('general.label.save')"
+              icon="pi pi-check"
+              :loading="saving"
+              @click="handleSave"
+              :disabled="!isDirty()"
+              data-test-id="editor-save"
+            />
           </template>
         </CPageHeader>
       </template>
@@ -106,28 +116,28 @@
         </div>
       </CEditorSection>
     </CEditorSections>
-
-    <CEditorActions>
-      <Button
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        @click="handleSave"
-      />
-    </CEditorActions>
   </div>
 </template>
 
 <script setup>
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { components } from '@planetcrust/human-vue'
+import { components, useDraftGuard } from '@planetcrust/human-vue'
 import SmtpServerFields from './SmtpServerFields.vue'
 import { checkSmtpServer } from './smtp'
 import { serverFromSetting, serverToSetting, trimServer } from './trimServer'
 import { listAll } from '@/utils/listAll'
 
-const { CInputSelect } = components
+const { CInputSelect, CSavedAt } = components
+
+// When this page last saved, for its header.
+const savedAt = ref(null)
+// Whether the page holds a change Save has not stored yet.
+const { capture, isDirty } = useDraftGuard({
+  draft: () => server,
+  busy: () => saving.value,
+  extra: () => [mentionEmailDelay.value, mentionEmailsEnabled.value, mentionEmailTemplateID.value],
+})
 
 const { CEditorSection, CEditorSections, CLoadingState, CPageHeader } = components
 const { t } = useI18n()
@@ -210,6 +220,7 @@ async function loadSettings() {
     mentionEmailTemplateID.value = setting(MENTION_EMAIL_TEMPLATE) || null
 
     await loadTemplates()
+    capture()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.fetch.error'))(e)
   } finally {
@@ -235,6 +246,8 @@ async function handleSave() {
       ],
     })
     $toast.toastSuccess(t('notification.settings.update.success'))
+    capture()
+    savedAt.value = new Date()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.update.error'))(e)
   } finally {

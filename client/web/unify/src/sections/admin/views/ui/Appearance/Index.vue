@@ -11,7 +11,20 @@
           :title="$t('ui.settings.editor.appearance.title')"
           :description="$t('ui.settings.editor.appearance.description')"
           data-test-id="appearance-header"
-        />
+        >
+          <template #actions>
+            <CSavedAt :at="savedAt" :dirty="isDirty" />
+            <Button
+              size="small"
+              :label="$t('general.label.save')"
+              icon="pi pi-check"
+              :loading="saving"
+              :disabled="!loaded || !isDirty"
+              data-test-id="appearance-save"
+              @click="handleSave"
+            />
+          </template>
+        </CPageHeader>
       </template>
 
       <ThemeSection ref="theme" />
@@ -20,17 +33,6 @@
       <RecordsSection ref="records" />
       <MapSearchSection ref="mapSearch" />
     </CEditorSections>
-
-    <CEditorActions>
-      <Button
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        :disabled="!loaded"
-        data-test-id="appearance-save"
-        @click="handleSave"
-      />
-    </CEditorActions>
   </div>
 </template>
 
@@ -45,7 +47,10 @@ import SignInSection from './SignInSection.vue'
 import ThemeSection from './ThemeSection.vue'
 import TopBarSection from './TopBarSection.vue'
 
-const { CEditorSections, CPageHeader } = components
+const { CEditorSections, CPageHeader, CSavedAt } = components
+
+// When this page last saved, for its header.
+const savedAt = ref(null)
 const { t } = useI18n()
 const route = useRoute()
 const $toast = inject('$toast')
@@ -74,6 +79,7 @@ async function handleSave() {
     await $SystemAPI.settingsUpdate({ values: sections.flatMap(s => s.value.values()) })
     sections.forEach(s => s.value.saved())
     $toast.toastSuccess(t('notification.settings.appearance.update.success'))
+    savedAt.value = new Date()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.appearance.update.error'))(e)
   } finally {

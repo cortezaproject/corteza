@@ -5,7 +5,20 @@
 
   <div class="flex flex-col h-full">
     <CViewContainer class="flex-1 min-h-0 flex flex-col gap-4">
-      <MessagingHeader class="shrink-0" />
+      <MessagingHeader class="shrink-0">
+        <template v-if="held" #actions>
+          <CSavedAt :at="savedAt" :dirty="dirty" />
+          <Button
+            size="small"
+            :label="$t('general.label.save')"
+            icon="pi pi-check"
+            :loading="saving"
+            :disabled="!canManage || !dirty"
+            data-testid="admin-messaging-save"
+            @click="handleSave"
+          />
+        </template>
+      </MessagingHeader>
       <CLoadingState v-if="loading" fill />
       <CErrorState
         v-else-if="loadFailed !== null"
@@ -220,17 +233,6 @@
         </CEditorSection>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions v-if="held">
-      <Button
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        :disabled="!canManage || !dirty"
-        data-testid="admin-messaging-save"
-        @click="handleSave"
-      />
-    </CEditorActions>
   </div>
 </template>
 
@@ -252,7 +254,11 @@ const {
   CInputUser,
   CLoadingState,
   CViewContainer,
+  CSavedAt,
 } = components
+
+// When this page last saved, for its header.
+const savedAt = ref(null)
 const { t } = useI18n()
 
 const $toast = inject('$toast')
@@ -538,6 +544,7 @@ async function handleSave() {
       assistant,
     }
     $toast.toastSuccess(t('notification.settings.update.success'))
+    savedAt.value = new Date()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.update.error'))(e)
   } finally {
