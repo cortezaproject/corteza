@@ -131,9 +131,9 @@ test.describe.serial('a project connects to the connectors it permits', () => {
     try {
       await page.goto(`/projects/${projectID}/build/connections`)
       await appReady(page)
-      const open = byTestId(page, `cc-card-open-${connector}`)
+      const open = byTestId(page, `cc-card-${connector}`)
       await expect(open).toBeVisible({ timeout: 30000 })
-      await expect(page.locator('[data-test-id^="cc-card-open-"]')).toHaveCount(1)
+      await expect(page.locator('[data-test-id="cc-card-name"]')).toHaveCount(1)
 
       // With no connection yet, the connector opens on the form for the first.
       await open.click()

@@ -78,19 +78,14 @@ describe('ConnectionCatalogue', () => {
     expect(w.find('[data-test-id="cc-card-1"]').exists()).toBe(false)
     expect(w.find('[data-test-id="cc-card-configured-3"]').exists()).toBe(true)
     expect(w.find('[data-test-id="cc-card-available-2"]').exists()).toBe(true)
-    expect(w.find('[data-test-id="cc-card-open-2"]').text()).toBe(
-      'project.console.connections.catalogue.setUp',
-    )
-    expect(w.find('[data-test-id="cc-card-open-3"]').text()).toBe(
-      'project.console.connections.catalogue.view',
-    )
+    expect(w.find('[data-test-id="cc-card-open-2"]').exists()).toBe(false)
   })
 
   it('opens a connector in the pane, recounts after a change and goes back to the cards', async () => {
     const w = mountCatalogue(api)
     await flushPromises()
 
-    await w.find('[data-test-id="cc-card-open-2"]').trigger('click')
+    await w.find('[data-test-id="cc-card-2"]').trigger('click')
     await flushPromises()
     expect(w.vm.$router.currentRoute.value.query).toEqual({ panel: '2' })
     const setup = w.findComponent(SetupStub)
@@ -154,7 +149,9 @@ describe('ConnectionCatalogue', () => {
 
     expect(w.find('[data-test-id="cc-card-missing-9"]').exists()).toBe(true)
     expect(w.find('[data-test-id="cc-card-available-9"]').exists()).toBe(false)
-    expect(w.find('[data-test-id="cc-card-open-9"]').text()).toContain('catalogue.view')
+    await w.find('[data-test-id="cc-card-9"]').trigger('click')
+    await flushPromises()
+    expect(w.vm.$router.currentRoute.value.query).toEqual({ panel: '9' })
   })
 
   it.each([
@@ -166,8 +163,11 @@ describe('ConnectionCatalogue', () => {
     await flushPromises()
 
     expect(w.find('[data-test-id="cc-read-only"]').exists()).toBe(notice)
-    expect(w.find('[data-test-id="cc-card-open-2"]').exists()).toBe(false)
-    await w.find('[data-test-id="cc-card-open-3"]').trigger('click')
+    await w.find('[data-test-id="cc-card-2"]').trigger('click')
+    await flushPromises()
+    expect(w.vm.$router.currentRoute.value.query).toEqual({})
+    expect(w.find('[data-test-id="cc-card-2"]').element.tagName).toBe('ARTICLE')
+    await w.find('[data-test-id="cc-card-3"]').trigger('click')
     await flushPromises()
     expect(w.findComponent(SetupStub).props('canEdit')).toBe(false)
   })
@@ -175,7 +175,7 @@ describe('ConnectionCatalogue', () => {
   describe('as a list', () => {
     const row = (w, id) => w.find(`[data-test-id="cc-row-${id}"]`).element.closest('tr')
 
-    it('shows a row per permitted connector with its connection count and its action', async () => {
+    it('shows a row per permitted connector with its connection count', async () => {
       const w = mountCatalogue(api, { view: 'list' })
       await flushPromises()
 
@@ -184,9 +184,7 @@ describe('ConnectionCatalogue', () => {
       expect(w.find('[data-test-id="cc-row-1"]').exists()).toBe(false)
       expect(w.find('[data-test-id="cc-row-2"]').text()).toContain('GitHub')
       expect(w.find('[data-test-id="cc-row-configured-3"]').exists()).toBe(true)
-      expect(w.find('[data-test-id="cc-row-open-2"]').text()).toBe(
-        'project.console.connections.catalogue.setUp',
-      )
+      expect(w.find('[data-test-id="cc-row-open-2"]').exists()).toBe(false)
     })
 
     it('opens a connector from its row', async () => {
@@ -203,7 +201,6 @@ describe('ConnectionCatalogue', () => {
       const w = mountCatalogue(api, { view: 'list' })
       await flushPromises()
 
-      expect(w.find('[data-test-id="cc-row-open-2"]').exists()).toBe(false)
       row(w, '2').click()
       await flushPromises()
       expect(w.vm.$router.currentRoute.value.query).toEqual({})

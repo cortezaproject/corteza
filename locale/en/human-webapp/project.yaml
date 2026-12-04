@@ -8131,8 +8131,6 @@ console:
         tags: Category
       count: 'No connector permitted | 1 connector permitted | {count} connectors permitted'
       configured: 'No connection set up yet | 1 connection set up | {count} connections set up'
-      setUp: Set up
-      view: View connections
       noDescription: No description given for this connector.
       missingTag: Removed
       availableTag: Available

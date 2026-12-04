@@ -114,19 +114,6 @@
             </div>
           </template>
         </Column>
-        <Column class="w-0 whitespace-nowrap">
-          <template #body="{ data: e }">
-            <Button
-              v-if="opens(e)"
-              :label="actionLabel(e)"
-              :icon="canEdit && !e.missing && !e.configured ? 'pi pi-cog' : 'pi pi-arrow-right'"
-              size="small"
-              :outlined="!!e.configured || !canEdit || e.missing"
-              :data-test-id="`cc-row-open-${connectorID(e)}`"
-              @click.stop="open(e)"
-            />
-          </template>
-        </Column>
       </DataTable>
     </CPanel>
 
@@ -141,7 +128,9 @@
         :key="connectorID(e)"
         :hue="e.missing ? 'amber' : 'teal'"
         :icon="e.missing ? 'pi pi-exclamation-triangle' : ''"
+        :clickable="opens(e)"
         :data-test-id="`cc-card-${connectorID(e)}`"
+        @click="open(e)"
       >
         <template v-if="!e.missing" #icon>
           <ConnectorLogo :icon="e.connection?.meta?.icon" :name="connectorName(e)" />
@@ -197,16 +186,6 @@
             />
           </span>
         </span>
-        <template v-if="opens(e)" #buttons>
-          <Button
-            :label="actionLabel(e)"
-            :icon="canEdit && !e.missing && !e.configured ? 'pi pi-cog' : 'pi pi-arrow-right'"
-            size="small"
-            :outlined="!!e.configured || !canEdit || e.missing"
-            :data-test-id="`cc-card-open-${connectorID(e)}`"
-            @click="open(e)"
-          />
-        </template>
       </CCard>
     </CCardGrid>
   </div>
@@ -286,9 +265,6 @@ const setupLink = computed(() => ({
 // Whether a connector can be opened: one with connections to show, or one the
 // viewer may set up.
 const opens = e => !!e.configured || (!e.missing && canEdit.value)
-
-const actionLabel = e =>
-  canEdit.value && !e.missing && !e.configured ? t(`${BASE}.setUp`) : t(`${BASE}.view`)
 
 const fetchList = async () => {
   const { set = [] } = await $SystemAPI.projectListConnections({ projectID: projectID.value })
