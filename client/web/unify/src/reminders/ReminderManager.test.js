@@ -108,6 +108,29 @@ describe('ReminderManager', () => {
     expect(items()[1].attributes('data-reminder-due')).toBeUndefined()
     expect(items()[1].find('[data-test-id="reminder-time"]').text()).toMatch(/^In 2 hours · /)
     expect(wrapper.find('[data-test-id="reminder-tab-upcoming"]').text()).toContain('2')
+    expect(store.activeBadge).toBe(2)
+  })
+
+  it('counts open reminders up to nine, then 9+', async () => {
+    const store = mountManager()
+    held.push(
+      ...Array.from({ length: 10 }, (_, i) => ({
+        reminderID: String(10 + i),
+        remindAt: iso((i + 3) * HOUR),
+        assignedTo: USER,
+        payload: { title: `Reminder ${i}` },
+      })),
+    )
+    await store.fetchReminders()
+    await flushPromises()
+
+    expect(store.activeCount).toBe(12)
+    expect(store.activeBadge).toBe('9+')
+    expect(wrapper.find('[data-test-id="reminder-tab-upcoming"]').text()).toContain('9+')
+    expect(wrapper.find('[data-test-id="reminder-tab-upcoming"]').text()).not.toContain('12')
+
+    store.reminders = []
+    expect(store.activeBadge).toBeUndefined()
   })
 
   it('wraps titles rather than truncating them, and names the record it is for', async () => {

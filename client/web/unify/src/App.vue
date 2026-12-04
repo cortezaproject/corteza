@@ -304,7 +304,7 @@ const customProfileItems = computed(() => [
   {
     label: t('navigation.userSettings.reminders'),
     icon: resourceKind('system:reminder').icon,
-    badge: reminderStore.activeCount || undefined,
+    badge: reminderStore.activeBadge,
     command: () => rightSidebarStore.toggle('reminders'),
   },
   ...(activeSection.value?.profileItems?.(t) || []),

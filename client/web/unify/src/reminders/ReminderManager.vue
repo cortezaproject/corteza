@@ -35,7 +35,7 @@
               {{ $t('reminder.tabs.upcoming') }}
               <Badge
                 v-if="store.activeCount > 0"
-                :value="store.activeCount"
+                :value="store.activeBadge"
                 severity="danger"
                 size="small"
               />

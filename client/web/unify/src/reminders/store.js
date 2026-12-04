@@ -54,6 +54,10 @@ export const useReminderStore = defineStore('reminder', () => {
   const activeCount = computed(
     () => state.reminders.filter(({ dismissedAt }) => !dismissedAt).length,
   )
+  // The open count as a badge shows it: 9+ above nine, nothing at none.
+  const activeBadge = computed(() =>
+    activeCount.value > 9 ? '9+' : activeCount.value || undefined,
+  )
 
   function clearTimer() {
     if (state.timer) {
@@ -296,6 +300,7 @@ export const useReminderStore = defineStore('reminder', () => {
     processing: toRef(state, 'processing'),
     currentUserID,
     activeCount,
+    activeBadge,
     fetchReminders,
     clearEdit,
     startCreate,
