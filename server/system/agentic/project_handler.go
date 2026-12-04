@@ -286,15 +286,21 @@ func (h *projectHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, toolkit.Errf("project list", err)
 	}
 
+	return toolkit.JSONResult(projectList(set, out.NextPage))
+}
+
+// projectList is a page of projects with how many it holds, so a reply that
+// gives the number reads it rather than counts the list.
+func projectList(set sysTypes.ProjectSet, next *filter.PagingCursor) map[string]any {
 	items := make([]projectItem, 0, len(set))
 	for _, p := range set {
 		items = append(items, newProjectItem(p))
 	}
-
-	return toolkit.JSONResult(map[string]any{
+	return map[string]any{
 		"projects":       items,
-		"nextPageCursor": out.NextPage,
-	})
+		"count":          len(items),
+		"nextPageCursor": next,
+	}
 }
 
 func newProjectItem(p *sysTypes.Project) projectItem {

@@ -270,3 +270,13 @@ func TestProjectCreateNextNamesEveryFamily(t *testing.T) {
 		assert.True(t, named, "the next text of system_project_create does not name system_project_%s_*", family)
 	}
 }
+
+// A list of projects says how many it holds, so a reply giving the number
+// reads it rather than counts the list.
+func TestProjectListCountsItsProjects(t *testing.T) {
+	out := projectList(sysTypes.ProjectSet{{ID: 1}, {ID: 2}, {ID: 3}}, nil)
+	assert.Equal(t, 3, out["count"])
+	assert.Len(t, out["projects"], 3)
+
+	assert.Equal(t, 0, projectList(nil, nil)["count"])
+}
