@@ -28,27 +28,44 @@
             resource="compose:chart"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :back-to="true"
+            @back="goBack({ name: 'admin.charts', params: { slug: route.params.slug } })"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :copy="isEdit ? { label: $t('general.label.saveAsCopy') } : null"
+            :exportable="isEdit && mayExportChart(namespace, chart)"
+            :permissions="
+              isEdit && chart.canGrant
+                ? {
+                    resource: `corteza::compose:chart/${namespace.namespaceID}/${chart.chartID}`,
+                    title: chart.name || chart.handle || chart.chartID,
+                    target: chart.name || chart.handle || chart.chartID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && chart.canDeleteChart
+                ? {
+                    label: $t('general.label.delete'),
+                    message: $t('chart.list.delete'),
+                    header: chart.name,
+                  }
+                : null
+            "
+            @copy="handleClone"
+            @export="exportOpen = true"
+            @remove="handleDelete"
           >
-            <template v-if="isEdit">
+            <template #save>
               <Button
-                v-if="mayExportChart(namespace, chart)"
-                :label="$t('general.label.export')"
-                icon="pi pi-download"
+                v-if="!hideSave"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
                 size="small"
-                severity="secondary"
-                outlined
-                data-test-id="chart-export"
-                @click="exportOpen = true"
-              />
-            </template>
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="chart.canGrant"
-                :resource="`corteza::compose:chart/${namespace.namespaceID}/${chart.chartID}`"
-                :title="chart.name || chart.handle || chart.chartID"
-                :target="chart.name || chart.handle || chart.chartID"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                outlined
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="processingSave"
               />
             </template>
           </CEditorToolbar>
@@ -274,36 +291,6 @@
       ]"
       :name="chart.name || chart.handle || chart.chartID"
     />
-
-    <CEditorActions
-      :back-to="true"
-      @back="goBack({ name: 'admin.charts', params: { slug: route.params.slug } })"
-    >
-      <CInputDelete
-        v-if="isEdit && chart.canDeleteChart"
-        :label="$t('general.label.delete')"
-        :message="$t('chart.list.delete')"
-        :header="chart.name"
-        :disabled="processingDelete"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit"
-        :label="$t('general.label.saveAsCopy')"
-        icon="pi pi-copy"
-        severity="secondary"
-        :loading="processingClone"
-        :disabled="!isValid"
-        @click="handleClone"
-      />
-      <Button
-        v-if="!hideSave"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="processingSave"
-      />
-    </CEditorActions>
   </Form>
 
   <CDialog v-model:visible="colorSchemeModal.show" :title="colorSchemeModalTitle" size="sm">
@@ -392,7 +379,7 @@
 import { useHandleFromName } from '@/utils/useHandleFromName'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { cardTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile, itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { ref, computed, watch, inject, provide, toRaw, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -464,7 +451,7 @@ const chart = ref(null)
 
 // The chart's tile in its header: its own icon and colour, else the kind's.
 const headerTile = computed(() =>
-  cardTile({
+  editorTile({
     icon: chart.value?.meta?.icon,
     color: chart.value?.meta?.color,
     kind: 'compose:chart',
@@ -478,10 +465,12 @@ const topbarTile = computed(() =>
     color: chart.value?.meta?.color,
   }),
 )
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: chart,
   busy: () => processingSave.value || processingDelete.value || processingClone.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 const loading = ref(false)
 const processing = ref(false)
@@ -889,6 +878,7 @@ async function handleSubmit({ valid }) {
       chart.value = chartConstructor(updated)
       capture()
       $toast.toastSuccess(t('notification.chart.updated'))
+      savedAt.value = new Date()
     }
   } catch (e) {
     console.error('Failed to save chart:', e)
@@ -935,6 +925,7 @@ async function handleOverwrite() {
     chart.value = chartConstructor(updated)
     capture()
     $toast.toastSuccess(t('notification.chart.updated'))
+    savedAt.value = new Date()
   } catch (e) {
     console.error('Failed to save chart:', e)
     $toast.toastErrorHandler(t('notification.chart.updateFailed'))(e)

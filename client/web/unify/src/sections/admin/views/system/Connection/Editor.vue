@@ -20,6 +20,28 @@
         :description="isEdit ? connection.meta?.description : ''"
         resource="system:connection"
         class="shrink-0"
+        :back-to="{ name: 'system.connections' }"
+        :saved-at="savedAt"
+        :dirty="isDirty()"
+        :permissions="
+          isEdit && canGrant
+            ? {
+                resource: `corteza::system:connection/${connection.connectionID}`,
+                title: connection.meta?.short || connection.handle || connection.connectionID,
+                target: connection.meta?.short || connection.handle || connection.connectionID,
+              }
+            : null
+        "
+        :remove="
+          isEdit && connection.canDeleteConnection && !connection.deletedAt
+            ? {
+                label: $t('system.connections.editor.delete'),
+                message: $t('system.connections.editor.deleteConfirm'),
+                header: connection.meta?.short || connection.handle,
+              }
+            : null
+        "
+        @remove="handleDelete"
       >
         <template v-if="isEdit" #status>
           <CPill :tone="connection.status === 'active' ? 'green' : 'neutral'">
@@ -38,13 +60,28 @@
             @click="handleEnableClick"
           />
         </template>
-        <template v-if="isEdit" #end>
-          <CPermissionsButton
-            v-if="canGrant"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:connection/${connection.connectionID}`"
-            :title="connection.meta?.short || connection.handle || connection.connectionID"
-            :target="connection.meta?.short || connection.handle || connection.connectionID"
+        <template #save>
+          <Button
+            v-if="isEdit && connection.canDeleteConnection && connection.deletedAt"
+            outlined
+            data-test-id="editor-restore"
+            size="small"
+            :label="$t('general.label.restore')"
+            icon="pi pi-replay"
+            severity="warn"
+            :loading="restoring"
+            :disabled="saving"
+            @click="handleRestore"
+          />
+          <Button
+            v-else-if="canEdit"
+            data-test-id="editor-save"
+            :disabled="!isDirty()"
+            size="small"
+            type="submit"
+            :label="$t('general.label.save')"
+            icon="pi pi-check"
+            :loading="saving"
           />
         </template>
       </CEditorToolbar>
@@ -185,33 +222,6 @@
         {{ $t('general.editor.readOnly') }}
       </CNotice>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'system.connections' }">
-      <CInputDelete
-        v-if="isEdit && connection.canDeleteConnection && !connection.deletedAt"
-        :label="$t('system.connections.editor.delete')"
-        :message="$t('system.connections.editor.deleteConfirm')"
-        :header="connection.meta?.short || connection.handle"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && connection.canDeleteConnection && connection.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 </template>
 
@@ -224,8 +234,7 @@ import { system } from '@planetcrust/human-js'
 import { components, useConfirmDelete, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 
-const { CEditorToolbar, CInputDelete, CInputLabel, CLoadingState, CNotice, CPill, CViewContainer } =
-  components
+const { CEditorToolbar, CInputLabel, CLoadingState, CNotice, CPill, CViewContainer } = components
 
 const route = useRoute()
 const rbac = useRBACStore()
@@ -245,11 +254,13 @@ const deleting = ref(false)
 const restoring = ref(false)
 const enabling = ref(false)
 const connection = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: connection,
   busy: () => saving.value || deleting.value,
   extra: () => ({ ...rawJSON }),
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 const activeTab = ref('general')
 
 const rawJSON = reactive({
@@ -420,6 +431,7 @@ async function handleSubmit({ valid }) {
       initJSONFields()
       capture()
       $toast.toastSuccess(t('notification.connection.update.success'))
+      savedAt.value = new Date()
     } else {
       const created = await $SystemAPI.connectionCreate(payload)
       $toast.toastSuccess(t('notification.connection.create.success'))

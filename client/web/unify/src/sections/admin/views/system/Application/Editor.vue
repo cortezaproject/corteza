@@ -22,6 +22,30 @@
             resource="system:application"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :back-to="{ name: 'system.applications' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :exportable="isEdit && mayExport"
+            :permissions="
+              isEdit && application.canGrant
+                ? {
+                    resource: `corteza::system:application/${application.applicationID}`,
+                    title: application.name || application.applicationID,
+                    target: application.name || application.applicationID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && application.canDeleteApplication && !application.deletedAt
+                ? {
+                    label: $t('system.applications.editor.info.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: application.name,
+                  }
+                : null
+            "
+            @export="openExport('application', application, application.name)"
+            @remove="handleDelete"
           >
             <template v-if="isEdit && tileMode === 'logo' && logoPreviewUrl" #tile>
               <img
@@ -31,25 +55,28 @@
                 data-page-part="icon"
               />
             </template>
-            <template v-if="isEdit">
+            <template #save>
               <Button
-                v-if="mayExport"
-                :label="$t('general.export')"
-                icon="pi pi-download"
-                severity="secondary"
-                size="small"
+                v-if="isEdit && application.canDeleteApplication && application.deletedAt"
                 outlined
-                data-test-id="application-export"
-                @click="openExport('application', application, application.name)"
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
               />
-            </template>
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="application.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:application/${application.applicationID}`"
-                :title="application.name || application.applicationID"
-                :target="application.name || application.applicationID"
+              <Button
+                v-else-if="canEdit || canSaveSource"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -237,33 +264,6 @@
       @overwrite="handleOverwrite"
       @reload="conflict.reload()"
     />
-
-    <CEditorActions :back-to="{ name: 'system.applications' }">
-      <CInputDelete
-        v-if="isEdit && application.canDeleteApplication && !application.deletedAt"
-        :label="$t('system.applications.editor.info.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="application.name"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && application.canDeleteApplication && application.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit || canSaveSource"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 
   <ExportDialog
@@ -281,7 +281,7 @@ import { mayExportApplication } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import TileInput from '@/components/TileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { cardTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile, itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -306,7 +306,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputLabel,
   CInputToggleCard,
   CLoadingState,
@@ -356,7 +355,7 @@ function setTileMode(mode) {
 
 // The application's tile in its header: its own icon and colour, else the kind's.
 const headerTile = computed(() =>
-  cardTile({
+  editorTile({
     icon: application.value?.meta?.icon,
     color: application.value?.meta?.color,
     kind: 'system:application',
@@ -370,11 +369,13 @@ const topbarTile = computed(() =>
     color: application.value?.meta?.color,
   }),
 )
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: application,
   busy: () => saving.value || deleting.value,
   extra: () => ({ source: draftSource.value, declaration: declaration.value }),
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 // Logo upload
 const {
@@ -589,6 +590,7 @@ async function afterApplicationSaved() {
   await loadSource()
   capture()
   $toast.toastSuccess(t('notification.application.update.success'))
+  savedAt.value = new Date()
 }
 
 // Who else has this application open, for the topbar pill.

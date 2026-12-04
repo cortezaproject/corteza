@@ -19,11 +19,36 @@
             :title="isEdit ? snippet.name : pageTitle"
             :description="isEdit ? snippet.description : ''"
             resource="console:code-snippets"
+            :back-to="{ name: 'system.codeSnippets' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :remove="
+              isEdit && canManage
+                ? {
+                    label: $t('general.label.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: snippet.name,
+                  }
+                : null
+            "
+            @remove="handleDelete"
           >
             <template v-if="isEdit" #status>
               <CPill :tone="snippet.enabled ? 'green' : 'neutral'">
                 {{ snippet.enabled ? $t('general.enabled') : $t('general.disabled') }}
               </CPill>
+            </template>
+            <template #save>
+              <Button
+                v-if="canManage"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
+              />
             </template>
           </CEditorToolbar>
         </template>
@@ -156,24 +181,6 @@
         </CNotice>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'system.codeSnippets' }">
-      <CInputDelete
-        v-if="isEdit && canManage"
-        :label="$t('general.label.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="snippet.name"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="canManage"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 </template>
 
@@ -191,7 +198,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputToggleCard,
   CLoadingState,
   CNotice,
@@ -211,10 +217,12 @@ const loading = ref(false)
 const saving = ref(false)
 const deleting = ref(false)
 const snippet = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: snippet,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 const isEdit = computed(() => !!route.params.snippetID)
 
@@ -297,6 +305,7 @@ async function handleSubmit({ valid }) {
     const saved = { ...snippet.value, name: snippet.value.name.trim() }
     await saveSnippet($SystemAPI, saved)
     $toast.toastSuccess(t('notification.settings.code-snippet.update.success'))
+    savedAt.value = new Date()
     if (isEdit.value) {
       snippet.value = saved
       capture()

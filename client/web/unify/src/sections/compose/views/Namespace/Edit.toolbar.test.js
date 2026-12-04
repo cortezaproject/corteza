@@ -24,8 +24,18 @@ const { route, settings, loaded, slotted } = vi.hoisted(() => {
     }),
     slotted: (name, attr) => ({
       name,
-      props: ['id', 'title', 'description', 'icon', 'hue', 'resource', 'fill'],
-      template: `<div ${attr}="" :data-id="id" :data-title="title" :data-description="description"><slot name="toolbar" /><slot /><div data-end=""><slot name="end" /></div></div>`,
+      props: [
+        'id',
+        'title',
+        'description',
+        'icon',
+        'hue',
+        'resource',
+        'fill',
+        'exportable',
+        'permissions',
+      ],
+      template: `<div ${attr}="" :data-id="id" :data-title="title" :data-description="description" :data-exportable="exportable ? '' : undefined" :data-permissions="permissions ? permissions.resource : undefined"><slot name="toolbar" /><slot /><div data-end=""><slot name="end" /></div></div>`,
     }),
   }
 })
@@ -50,7 +60,12 @@ vi.mock('@planetcrust/human-vue', () => ({
   }),
   useHistoryBack: () => vi.fn(),
   useBrandLogo: () => ref(''),
-  useDraftGuard: () => ({ capture: vi.fn(), reset: vi.fn(), markSaved: vi.fn() }),
+  useDraftGuard: () => ({
+    capture: vi.fn(),
+    reset: vi.fn(),
+    markSaved: vi.fn(),
+    isDirty: () => false,
+  }),
   useSaveConflict: () => ({
     run: vi.fn(),
     overwrite: vi.fn(),
@@ -143,14 +158,14 @@ afterEach(() => {
 })
 
 describe('Namespace Edit toolbar and sections', () => {
-  it('heads an existing namespace with its name, Export on the left and Permissions at the end', async () => {
+  it('heads an existing namespace with its name, Export and Permissions in its ⋮', async () => {
     await mountEditor()
 
     const toolbar = wrapper.find('[data-toolbar]')
     expect(toolbar.attributes('data-title')).toBe('Ns')
     expect(toolbar.attributes('data-description')).toBe('The sales team')
-    expect(toolbar.find('[data-label="namespace.export"]').exists()).toBe(true)
-    expect(toolbar.find('[data-end] [data-permissions]').exists()).toBe(true)
+    expect(toolbar.attributes('data-exportable')).toBe('')
+    expect(toolbar.attributes('data-permissions')).toMatch(/^corteza::compose:namespace\//)
     expect(toolbar.find('[data-label="namespace.manage.toolbar.buttons.createNew"]').exists()).toBe(
       false,
     )

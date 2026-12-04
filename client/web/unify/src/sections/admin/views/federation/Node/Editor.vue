@@ -24,14 +24,51 @@
           <CEditorToolbar
             :title="isEdit ? node.name : $t('federation.nodes.editor.title.create')"
             resource="federation:node"
+            :back-to="{ name: 'federation.nodes' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :permissions="
+              isEdit && canGrantNode
+                ? {
+                    resource: `corteza::federation:node/${node.nodeID}`,
+                    title: node.name || node.nodeID,
+                    target: node.name || node.nodeID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && node.canManageNode && !node.deletedAt
+                ? {
+                    label: $t('federation.nodes.editor.delete.label'),
+                    message: $t('general.confirm.delete'),
+                    header: node.name || node.nodeID,
+                  }
+                : null
+            "
+            @remove="handleDelete"
           >
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="canGrantNode"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::federation:node/${node.nodeID}`"
-                :title="node.name || node.nodeID"
-                :target="node.name || node.nodeID"
+            <template #save>
+              <Button
+                v-if="isEdit && node.canManageNode && node.deletedAt"
+                outlined
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                data-test-id="node-restore"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -125,34 +162,6 @@
         </CNotice>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'federation.nodes' }">
-      <CInputDelete
-        v-if="isEdit && node.canManageNode && !node.deletedAt"
-        :label="$t('federation.nodes.editor.delete.label')"
-        :message="$t('general.confirm.delete')"
-        :header="node.name || node.nodeID"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && node.canManageNode && node.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        data-test-id="node-restore"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 
   <!-- Pairing link dialog -->
@@ -250,7 +259,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CLoadingState,
   CNotice,
   CPill,
@@ -274,6 +282,8 @@ const { capture, isDirty, markSaved } = useDraftGuard({
   draft: node,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 const restoring = ref(false)
 const uriDialogVisible = ref(false)
@@ -371,6 +381,7 @@ async function handleSubmit({ valid }) {
       node.value = { ...node.value, ...payload }
       capture()
       $toast.toastSuccess(t('federation.nodes.editor.update.success'))
+      savedAt.value = new Date()
     } else {
       const created = await $FederationAPI.nodeCreate(payload)
       $toast.toastSuccess(t('federation.nodes.editor.create.success'))

@@ -20,14 +20,51 @@
             :title="isEdit ? authClient.meta?.name || authClient.handle : pageTitle"
             :description="isEdit ? authClient.meta?.description : ''"
             resource="system:auth-client"
+            :back-to="{ name: 'system.authClients' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :permissions="
+              isEdit && authClient.canGrant
+                ? {
+                    resource: `corteza::system:auth-client/${authClient.authClientID}`,
+                    title: authClient.meta?.name || authClient.handle || authClient.authClientID,
+                    target: authClient.meta?.name || authClient.handle || authClient.authClientID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && authClient.canDeleteAuthClient && !authClient.deletedAt
+                ? {
+                    label: $t('system.authclients.editor.info.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: authClient.meta?.name || authClient.handle,
+                  }
+                : null
+            "
+            @remove="handleDelete"
           >
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="authClient.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:auth-client/${authClient.authClientID}`"
-                :title="authClient.meta?.name || authClient.handle || authClient.authClientID"
-                :target="authClient.meta?.name || authClient.handle || authClient.authClientID"
+            <template #save>
+              <Button
+                v-if="isEdit && authClient.canDeleteAuthClient && authClient.deletedAt"
+                outlined
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -437,33 +474,6 @@
       @overwrite="handleOverwrite"
       @reload="conflict.reload()"
     />
-
-    <CEditorActions :back-to="{ name: 'system.authClients' }">
-      <CInputDelete
-        v-if="isEdit && authClient.canDeleteAuthClient && !authClient.deletedAt"
-        :label="$t('system.authclients.editor.info.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="authClient.meta?.name || authClient.handle"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && authClient.canDeleteAuthClient && authClient.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 </template>
 
@@ -489,7 +499,6 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDateTime,
-  CInputDelete,
   CInputRole,
   CInputToggleCard,
   CInputUser,
@@ -522,10 +531,12 @@ const topbarTile = computed(() =>
     color: authClient.value?.meta?.color,
   }),
 )
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: authClient,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 // Local role lists with full role objects for display
 const permittedRoles = ref([])
@@ -869,6 +880,7 @@ function applySavedAuthClient(raw) {
   authClient.value = new system.AuthClient(raw)
   capture()
   $toast.toastSuccess(t('notification.authclient.update.success'))
+  savedAt.value = new Date()
 }
 
 // Who else has this auth client open, for the topbar pill.

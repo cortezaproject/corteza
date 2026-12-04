@@ -56,28 +56,43 @@
             resource="compose:page"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :back-to="{ name: 'admin.pages' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :copy="isEdit && !isRecordPage ? { label: $t('general.label.saveAsCopy') } : null"
+            :exportable="isEdit && mayExportPage(namespace, page)"
+            :permissions="
+              isEdit && page?.canGrant
+                ? {
+                    resource: `corteza::compose:page/${page.namespaceID}/${page.pageID}`,
+                    title: page.title || page.handle || page.pageID,
+                    target: page.title || page.handle || page.pageID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && page.canDeletePage && !hasChildren
+                ? {
+                    label: $t('general.label.delete'),
+                    message: $t('page.edit.deleteConfirm'),
+                    header: page.title,
+                  }
+                : null
+            "
+            :menu="isEdit && page.canDeletePage && hasChildren ? deleteMenuItems : []"
+            @copy="handleClone"
+            @export="exportOpen = true"
+            @remove="handleDelete('abort')"
           >
-            <template v-if="isEdit">
+            <template #save>
               <Button
-                v-if="mayExportPage(namespace, page)"
-                :label="$t('general.label.export')"
-                icon="pi pi-download"
+                data-test-id="editor-save"
                 size="small"
-                severity="secondary"
-                outlined
-                data-test-id="page-export"
-                @click="exportOpen = true"
-              />
-            </template>
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="page?.canGrant"
-                :resource="`corteza::compose:page/${page.namespaceID}/${page.pageID}`"
-                :title="page.title || page.handle || page.pageID"
-                :target="page.title || page.handle || page.pageID"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                severity="secondary"
-                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
+                :disabled="!canSave || !isDirty()"
               />
             </template>
           </CEditorToolbar>
@@ -354,49 +369,6 @@
       ]"
       :name="page.title || page.handle || page.pageID"
     />
-
-    <CEditorActions :back-to="{ name: 'admin.pages' }">
-      <!-- Delete with strategy for pages with children -->
-      <template v-if="isEdit && page.canDeletePage">
-        <template v-if="hasChildren">
-          <Button
-            :label="$t('general.label.delete')"
-            icon="pi pi-trash"
-            severity="danger"
-            size="small"
-            @click="toggleDeleteMenu"
-          />
-          <TieredMenu ref="deleteMenu" :model="deleteMenuItems" popup />
-        </template>
-
-        <CInputDelete
-          v-else
-          :label="$t('general.label.delete')"
-          :message="$t('page.edit.deleteConfirm')"
-          :header="page.title"
-          :disabled="deleting"
-          @confirm="handleDelete('abort')"
-        />
-      </template>
-
-      <Button
-        v-if="isEdit && !isRecordPage"
-        :label="$t('general.label.saveAsCopy')"
-        icon="pi pi-copy"
-        severity="secondary"
-        :loading="cloning"
-        :disabled="!canSave"
-        @click="handleClone"
-      />
-
-      <Button
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        :disabled="!canSave"
-      />
-    </CEditorActions>
   </Form>
 
   <!-- Layout Configuration Dialog -->
@@ -730,7 +702,7 @@
 import { useHandleFromName } from '@/utils/useHandleFromName'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
-import { cardTile } from '@/utils/itemNav'
+import { editorTile } from '@/utils/itemNav'
 import { usePageStore } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
@@ -752,7 +724,6 @@ const {
   CEditorSections,
   CEditorToolbar,
   CFieldMessage,
-  CInputDelete,
   CInputExpression,
   CInputLabel,
   CInputSelect,
@@ -799,16 +770,20 @@ const layouts = ref([])
 const initialLayouts = ref([])
 const removedLayouts = ref([])
 
+function isDirty() {
+  if (saving.value || deleting.value || cloning.value) return false
+  if (!page.value || !initialPage.value) return false
+  if (!isEqual(page.value, initialPage.value)) return true
+  if (!isEqual(layouts.value, initialLayouts.value)) return true
+  return false
+}
+
 const { markSaved } = useUnsavedGuard({
-  isDirty: () => {
-    if (saving.value || deleting.value || cloning.value) return false
-    if (!page.value || !initialPage.value) return false
-    if (!isEqual(page.value, initialPage.value)) return true
-    if (!isEqual(layouts.value, initialLayouts.value)) return true
-    return false
-  },
+  isDirty,
   messageKey: 'general.editor.unsavedChanges',
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 let layoutKeyCounter = 0
 
 // Layout config dialog state
@@ -816,9 +791,6 @@ const layoutConfigVisible = ref(false)
 const configLayout = ref(null)
 const configLayoutIndex = ref(-1)
 const layoutConfigIsNew = ref(false)
-
-// Delete menu ref
-const deleteMenu = ref()
 
 // Computed
 const isEdit = computed(() => !!route.params.pageID)
@@ -885,7 +857,7 @@ const parentPage = computed(() => {
 
 // The page's tile in its header: its own icon and colour, else the kind's.
 const headerTile = computed(() =>
-  cardTile({ icon: preset.value?.icon, color: preset.value?.hue, kind: 'compose:page' }),
+  editorTile({ icon: preset.value?.icon, color: preset.value?.hue, kind: 'compose:page' }),
 )
 
 const pageTitle = computed(() => {
@@ -977,14 +949,18 @@ const notificationsEnabled = computed({
   },
 })
 
-// Delete menu items for pages with children
+// The ⋮'s two ways to delete a page with children
 const deleteMenuItems = computed(() => [
   {
+    key: 'delete-rebase',
+    danger: true,
     label: t('page.delete.rebase'),
     icon: 'pi pi-arrow-up',
     command: () => handleDelete('rebase'),
   },
   {
+    key: 'delete-cascade',
+    danger: true,
     label: t('page.delete.cascade'),
     icon: 'pi pi-trash',
     command: () => handleDelete('cascade'),
@@ -1290,6 +1266,7 @@ async function finishPageSave(updated) {
   initialPage.value = cloneDeep(page.value)
   initialLayouts.value = cloneDeep(layouts.value)
   $toast.toastSuccess(t('notification.page.saved'))
+  savedAt.value = new Date()
 }
 
 // Who else has this page open, for the topbar pill.
@@ -1392,10 +1369,6 @@ async function saveLayouts() {
   // Reload layouts from API
   removedLayouts.value = []
   await loadLayouts()
-}
-
-function toggleDeleteMenu(event) {
-  deleteMenu.value.toggle(event)
 }
 
 async function handleClone() {

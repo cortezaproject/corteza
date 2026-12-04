@@ -15,8 +15,14 @@ vi.mock('@planetcrust/human-vue', async () => {
     components: {
       CEditorSection: slot('CEditorSection'),
       CEditorSections: slot('CEditorSections'),
-      CEditorToolbar: slot('CEditorToolbar'),
-      CInputDelete: { name: 'CInputDelete', template: '<div data-test-id="node-delete" />' },
+      // The header, with its ⋮'s Delete standing as `node-delete` when offered.
+      CEditorToolbar: {
+        name: 'CEditorToolbar',
+        props: ['remove'],
+        template:
+          '<div><i v-if="remove" data-test-id="node-delete" /><slot /><slot name="end" /><slot name="save" /></div>',
+      },
+      CInputDelete: { name: 'CInputDelete', template: '<div />' },
       CLoadingState: { name: 'CLoadingState', template: '<div />' },
       CNotice: slot('CNotice'),
       CPill: { name: 'CPill', template: '<span><slot /></span>' },

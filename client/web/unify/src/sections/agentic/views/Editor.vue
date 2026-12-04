@@ -84,6 +84,29 @@
               resource="system:agent"
               :icon="headerTile.icon"
               :hue="headerTile.hue"
+              :back-to="true"
+              @back="goBack({ name: 'agentic' })"
+              :saved-at="savedAt"
+              :dirty="isDirty()"
+              :permissions="
+                !isCreate && !isCreate && agent.canGrant
+                  ? {
+                      resource: `corteza::system:agent/${agent.agentID}`,
+                      title: agent.meta?.short || agent.handle || agent.agentID,
+                      target: agent.meta?.short || agent.handle || agent.agentID,
+                    }
+                  : null
+              "
+              :remove="
+                !isCreate && agent.canDeleteAgent && !isSystem
+                  ? {
+                      label: $t('general.label.delete'),
+                      message: $t('agent.list.delete'),
+                      header: agent?.meta?.short || agent?.handle || $t('general.label.delete'),
+                    }
+                  : null
+              "
+              @remove="handleDelete"
             >
               <Button
                 v-if="!showChat && !isCreate"
@@ -96,13 +119,17 @@
                 data-testid="agent-chat-open"
                 @click="chatOpen = true"
               />
-              <template v-if="!isCreate" #end>
-                <CPermissionsButton
-                  v-if="!isCreate && agent.canGrant"
-                  v-tooltip.bottom="$t('general.label.permissions')"
-                  :resource="`corteza::system:agent/${agent.agentID}`"
-                  :title="agent.meta?.short || agent.handle || agent.agentID"
-                  :target="agent.meta?.short || agent.handle || agent.agentID"
+              <template #save>
+                <Button
+                  v-if="canEdit"
+                  data-test-id="editor-save"
+                  :disabled="!isDirty()"
+                  size="small"
+                  type="button"
+                  :label="$t('general.label.save')"
+                  icon="pi pi-check"
+                  :loading="saving"
+                  @click="submitForm"
                 />
               </template>
             </CEditorToolbar>
@@ -1023,24 +1050,6 @@
     </div>
 
     <!-- Tool Configuration Dialog -->
-
-    <CEditorActions :back-to="true" @back="goBack({ name: 'agentic' })">
-      <CInputDelete
-        v-if="!isCreate && agent.canDeleteAgent && !isSystem"
-        :label="$t('general.label.delete')"
-        :message="$t('agent.list.delete')"
-        :header="agent?.meta?.short || agent?.handle || $t('general.label.delete')"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="canEdit"
-        type="button"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        @click="submitForm"
-      />
-    </CEditorActions>
   </Form>
 
   <CSaveConflictDialog
@@ -1058,7 +1067,7 @@
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { cardTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile, itemTopbarTile } from '@/utils/itemNav'
 import {
   ASSISTANT_PLACES,
   CAgentChat,
@@ -1116,7 +1125,6 @@ const {
   CEditorAside,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputDuration,
   CInputKnowledgeBase,
   CInputLLM,
@@ -1144,7 +1152,7 @@ const route = useRoute()
 
 // The agent's tile in its header: its own icon and colour, else the kind's.
 const headerTile = computed(() =>
-  cardTile({
+  editorTile({
     icon: agent.value?.meta?.icon,
     color: agent.value?.meta?.color,
     kind: 'system:agent',
@@ -1194,10 +1202,12 @@ useAgentScreen(() => {
     builtIn: !!a.meta?.system || undefined,
   }
 })
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: agent,
   busy: () => saving.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 // The open rail view; null shows the config sections
 const activeView = ref(null)
 const sectionsRef = ref(null)
@@ -1664,6 +1674,7 @@ async function handleSubmit({ valid }) {
       agentChatStore.updateAvailableAgent(updated)
       applyAgentData(updated)
       $toast.toastSuccess(t('notification.agent.saved'))
+      savedAt.value = new Date()
     }
   } catch (err) {
     console.error(err)
@@ -1705,6 +1716,7 @@ async function handleOverwrite() {
     agentChatStore.updateAvailableAgent(updated)
     applyAgentData(updated)
     $toast.toastSuccess(t('notification.agent.saved'))
+    savedAt.value = new Date()
   } catch (err) {
     console.error(err)
     $toast.toastErrorHandler(t('notification.agent.saveFailed'))(err)

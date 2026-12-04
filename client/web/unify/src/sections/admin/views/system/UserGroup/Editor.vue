@@ -21,14 +21,52 @@
             :title="isEdit ? userGroup.meta?.short || userGroup.handle : pageTitle"
             :description="isEdit ? userGroup.meta?.description : ''"
             resource="system:user-group"
+            :back-to="{ name: 'system.userGroups' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :permissions="
+              isEdit && userGroup.canGrant
+                ? {
+                    resource: `corteza::system:user-group/${userGroup.userGroupID}`,
+                    title: userGroup.meta?.short || userGroup.handle || userGroup.userGroupID,
+                    target: userGroup.meta?.short || userGroup.handle || userGroup.userGroupID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && userGroup.canDeleteUserGroup && !userGroup.deletedAt
+                ? {
+                    label: $t('system.user-groups.editor.info.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: userGroup.meta.short || userGroup.handle || userGroup.userGroupID,
+                  }
+                : null
+            "
+            :before-remove="noBlockers"
+            @remove="handleDelete"
           >
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="userGroup.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:user-group/${userGroup.userGroupID}`"
-                :title="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
-                :target="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
+            <template #save>
+              <Button
+                v-if="isEdit && userGroup.canDeleteUserGroup && userGroup.deletedAt"
+                outlined
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -175,47 +213,12 @@
       </CEditorSections>
     </CViewContainer>
 
-    <CEditorActions :back-to="{ name: 'system.userGroups' }">
-      <CInputDelete
-        v-if="isEdit && userGroup.canDeleteUserGroup && !userGroup.deletedAt"
-        v-slot="{ trigger }"
-        :message="$t('general.confirm.delete')"
-        :header="userGroup.meta.short || userGroup.handle || userGroup.userGroupID"
-        @confirm="handleDelete"
-      >
-        <Button
-          :label="$t('system.user-groups.editor.info.delete')"
-          icon="pi pi-trash"
-          severity="danger"
-          :loading="checkingDelete"
-          :disabled="deleting"
-          data-testid="user-group-delete"
-          @click="deleteUnlessBlocked(trigger)"
-        />
-      </CInputDelete>
-      <UserGroupDeleteBlocked
-        v-model:visible="blocked.visible"
-        :name="userGroup.meta.short || userGroup.handle || userGroup.userGroupID"
-        :members="blocked.members"
-        :child-groups="blocked.childGroups"
-      />
-      <Button
-        v-if="isEdit && userGroup.canDeleteUserGroup && userGroup.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
+    <UserGroupDeleteBlocked
+      v-model:visible="blocked.visible"
+      :name="userGroup.meta.short || userGroup.handle || userGroup.userGroupID"
+      :members="blocked.members"
+      :child-groups="blocked.childGroups"
+    />
   </Form>
 </template>
 
@@ -235,7 +238,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputLabel,
   CInputUserGroup,
   CLoadingState,
@@ -278,10 +280,12 @@ const restoring = ref(false)
 const checkingDelete = ref(false)
 const blocked = reactive({ visible: false, members: 0, childGroups: 0 })
 const userGroup = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: userGroup,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 // Computed
 const isEdit = computed(() => !!route.params.userGroupID)
@@ -385,6 +389,7 @@ async function handleSubmit({ valid }) {
       userGroup.value = new system.UserGroup(raw)
       capture()
       $toast.toastSuccess(t('notification.userGroup.update.success'))
+      savedAt.value = new Date()
     } else {
       const created = await $SystemAPI.userGroupCreate(payload)
       $toast.toastSuccess(t('notification.userGroup.create.success'))
@@ -406,9 +411,9 @@ async function handleSubmit({ valid }) {
   }
 }
 
-// Opens the delete confirm, or the blocked dialog when the group still has
-// members or child groups.
-async function deleteUnlessBlocked(trigger) {
+// Whether the group can be deleted: without members and child groups; else
+// the blocked dialog says what holds it.
+async function noBlockers() {
   checkingDelete.value = true
   try {
     const { members, childGroups } = await userGroupDeleteBlockers(
@@ -417,15 +422,14 @@ async function deleteUnlessBlocked(trigger) {
     )
     if (members || childGroups) {
       Object.assign(blocked, { visible: true, members, childGroups })
-      return
+      return false
     }
   } catch {
     // counting failed; the server still refuses a delete it cannot take
   } finally {
     checkingDelete.value = false
   }
-
-  trigger()
+  return true
 }
 
 async function handleDelete() {

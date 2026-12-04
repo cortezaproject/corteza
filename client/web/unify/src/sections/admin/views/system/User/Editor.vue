@@ -21,6 +21,30 @@
             :title="headerTitle"
             :description="headerDescription"
             resource="system:user"
+            :back-to="{ name: 'system.users' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :permissions="
+              isEdit && user.canGrant
+                ? {
+                    resource: `corteza::system:user/${user.userID}`,
+                    title: user.name || user.handle || user.email || user.userID,
+                    target: user.name || user.handle || user.email || user.userID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && user.canDeleteUser && !user.deletedAt
+                ? {
+                    label: $t('system.users.editor.info.delete'),
+                    message: $t('system.users.editor.info.deleteConfirm'),
+                    header: user.name || user.handle || user.email || user.userID,
+                  }
+                : null
+            "
+            :scripts="isEdit ? { resourceType: 'system:user', uiPage: 'user/editor' } : null"
+            @remove="handleDelete"
+            @script="handleScriptButton"
           >
             <template v-if="isEdit" #tile>
               <CAvatar
@@ -47,7 +71,7 @@
                 v-if="canConfirmEmail"
                 :label="$t('system.users.editor.info.confirmEmail')"
                 icon="pi pi-check-circle"
-                severity="success"
+                severity="secondary"
                 size="small"
                 outlined
                 :loading="confirmingEmail"
@@ -58,7 +82,7 @@
                 v-if="canSetPassword"
                 :label="$t('system.users.editor.info.sendInvite')"
                 icon="pi pi-send"
-                severity="info"
+                severity="secondary"
                 size="small"
                 outlined
                 :loading="sendingInvite"
@@ -69,7 +93,7 @@
                 v-if="canSetPassword"
                 :label="$t('system.users.editor.password.set')"
                 icon="pi pi-key"
-                severity="info"
+                severity="secondary"
                 size="small"
                 outlined
                 @click="passwordDialogVisible = true"
@@ -78,18 +102,11 @@
                 v-if="canImpersonate"
                 :label="$t('system.users.editor.info.impersonate')"
                 icon="pi pi-user"
-                severity="help"
+                severity="secondary"
                 size="small"
                 outlined
                 data-testid="user-impersonate"
                 @click="confirmImpersonate"
-              />
-              <!-- Corredor scripts bound to the user editor's toolbar -->
-              <CManualScriptButtons
-                resource-type="system:user"
-                ui-page="user/editor"
-                ui-slot="toolbar"
-                @click="handleScriptButton"
               />
             </template>
             <template v-if="isEdit" #end>
@@ -103,7 +120,7 @@
                 <Button
                   :label="$t('system.users.editor.info.revokeAllSession')"
                   icon="pi pi-sign-out"
-                  severity="warn"
+                  severity="secondary"
                   size="small"
                   outlined
                   :disabled="revoking || isSelf"
@@ -114,7 +131,7 @@
                 v-if="!user.suspendedAt && user.canSuspendUser"
                 :label="$t('system.users.editor.info.suspend')"
                 icon="pi pi-pause"
-                severity="danger"
+                severity="secondary"
                 size="small"
                 outlined
                 :disabled="suspending"
@@ -124,19 +141,35 @@
                 v-else-if="user.suspendedAt && user.canUnsuspendUser"
                 :label="$t('system.users.editor.info.unsuspend')"
                 icon="pi pi-play"
-                severity="success"
+                severity="secondary"
                 size="small"
                 outlined
                 :disabled="suspending"
                 @click="confirmUnsuspend"
               />
-
-              <CPermissionsButton
-                v-if="user.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:user/${user.userID}`"
-                :title="user.name || user.handle || user.email || user.userID"
-                :target="user.name || user.handle || user.email || user.userID"
+            </template>
+            <template #save>
+              <Button
+                v-if="isEdit && user.canDeleteUser && user.deletedAt"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                size="small"
+                outlined
+                :loading="restoring"
+                :disabled="saving"
+                data-test-id="editor-restore"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="canEdit"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                size="small"
+                :loading="saving"
+                :disabled="!isDirty()"
+                data-test-id="editor-save"
               />
             </template>
           </CEditorToolbar>
@@ -266,33 +299,6 @@
       @overwrite="handleOverwrite"
       @reload="conflict.reload()"
     />
-
-    <CEditorActions :back-to="{ name: 'system.users' }">
-      <CInputDelete
-        v-if="isEdit && user.canDeleteUser && !user.deletedAt"
-        :label="$t('system.users.editor.info.delete')"
-        :message="$t('system.users.editor.info.deleteConfirm')"
-        :header="user.name || user.handle || user.email || user.userID"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && user.canDeleteUser && user.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 
   <UserPasswordDialog
@@ -327,7 +333,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputLabel,
   CInputUserGroup,
   CLoadingState,
@@ -380,13 +385,15 @@ useAgentScreen(() => {
 })
 const confirmingEmail = ref(false)
 const sendingInvite = ref(false)
-const { capture, adopt, markSaved } = useDraftGuard({
+const { capture, adopt, markSaved, isDirty } = useDraftGuard({
   draft: user,
   busy: () => saving.value || deleting.value,
   extra: () => [...membershipIDs.value].sort(),
 })
 const externalAuthRef = ref(null)
 const passwordDialogVisible = ref(false)
+// When this screen last saved the user, for the header.
+const savedAt = ref(null)
 
 const initialMembershipIDs = ref(new Set())
 const membershipIDs = ref(new Set())
@@ -605,6 +612,7 @@ async function applySavedUser(raw) {
 
   // After the role sync, so the baseline covers the saved memberships too.
   capture()
+  savedAt.value = new Date()
 
   $toast.toastSuccess(t('notification.user.update.success'))
 }

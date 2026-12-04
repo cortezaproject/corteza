@@ -66,6 +66,12 @@ export function cardTile({ icon, color, kind, active = true }) {
   }
 }
 
+// An item's tile in its editor's header: its own icon, on its colour or its
+// kind's; none when it has picked no icon.
+export function editorTile({ icon, color, kind }) {
+  return icon ? cardTile({ icon, color, kind }) : { image: '', icon: '', hue: '' }
+}
+
 // An item's own icon and colour over the tile its register draws otherwise,
 // which says something of its own (its kind, its category); either one the
 // item did not pick stays as the register draws it.

@@ -15,14 +15,54 @@
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
         <template #toolbar>
-          <CEditorToolbar :title="isEdit ? queue.queue : pageTitle" resource="system:queue">
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="queue.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:queue/${queue.queueID}`"
-                :title="queue.queue"
-                :target="queue.queue"
+          <CEditorToolbar
+            :title="isEdit ? queue.queue : pageTitle"
+            resource="system:queue"
+            :back-to="{ name: 'system.queues' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :permissions="
+              isEdit && queue.canGrant
+                ? {
+                    resource: `corteza::system:queue/${queue.queueID}`,
+                    title: queue.queue,
+                    target: queue.queue,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && queue.canDeleteQueue && !queue.deletedAt
+                ? {
+                    label: $t('system.queues.editor.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: queue.queue || queue.queueID,
+                  }
+                : null
+            "
+            @remove="handleDelete"
+          >
+            <template #save>
+              <Button
+                v-if="isEdit && queue.canDeleteQueue && queue.deletedAt"
+                outlined
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -70,33 +110,6 @@
         </CNotice>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'system.queues' }">
-      <CInputDelete
-        v-if="isEdit && queue.canDeleteQueue && !queue.deletedAt"
-        :label="$t('system.queues.editor.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="queue.queue || queue.queueID"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && queue.canDeleteQueue && queue.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 </template>
 
@@ -110,7 +123,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputDuration,
   CInputSelect,
   CLoadingState,
@@ -130,10 +142,12 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const queue = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: queue,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 const consumerOptions = computed(() => [
   { label: t('system.queues.editor.info.consumerOptions.store'), value: 'store' },
@@ -236,6 +250,7 @@ async function handleSubmit({ valid }) {
       queue.value = normalizeQueue(raw)
       capture()
       $toast.toastSuccess(t('notification.queue.update.success'))
+      savedAt.value = new Date()
     } else {
       const created = await $SystemAPI.queuesCreate(payload)
       $toast.toastSuccess(t('notification.queue.create.success'))

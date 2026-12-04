@@ -24,6 +24,32 @@
             resource="system:role"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :back-to="{ name: 'system.roles' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :scripts="isEdit ? { resourceType: 'system:role', uiPage: 'role/editor' } : null"
+            :exportable="isEdit && mayExport"
+            :permissions="
+              isEdit && role.canGrant
+                ? {
+                    resource: `corteza::system:role/${role.roleID}`,
+                    title: role.name || role.handle || role.roleID,
+                    target: role.name || role.handle || role.roleID,
+                  }
+                : null
+            "
+            :remove="
+              !role.isClosed && isEdit && role.canDeleteRole && !role.deletedAt && !role.isSystem
+                ? {
+                    label: $t('system.roles.editor.info.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: role.name || role.handle || role.roleID,
+                  }
+                : null
+            "
+            @script="handleScriptButton"
+            @export="openExport('role', role, role.name || role.handle)"
+            @remove="handleDelete"
           >
             <template v-if="isEdit && role.archivedAt" #status>
               <CPill tone="neutral" data-test-id="role-state">
@@ -39,23 +65,6 @@
                 size="small"
                 outlined
                 @click="showCloneDialog = true"
-              />
-              <Button
-                v-if="mayExport"
-                :label="$t('general.export')"
-                icon="pi pi-download"
-                severity="secondary"
-                size="small"
-                outlined
-                data-test-id="role-export"
-                @click="openExport('role', role, role.name || role.handle)"
-              />
-              <!-- Corredor scripts bound to this slot of the role editor -->
-              <CManualScriptButtons
-                resource-type="system:role"
-                ui-page="role/editor"
-                ui-slot="toolbar"
-                @click="handleScriptButton"
               />
             </template>
             <template v-if="isEdit" #end>
@@ -79,12 +88,31 @@
                 :disabled="saving"
                 @click="confirmUnarchive"
               />
-              <CPermissionsButton
-                v-if="role.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:role/${role.roleID}`"
-                :title="role.name || role.handle || role.roleID"
-                :target="role.name || role.handle || role.roleID"
+            </template>
+            <template #save>
+              <Button
+                v-if="
+                  !role.isClosed && isEdit && role.canDeleteRole && role.deletedAt && !role.isSystem
+                "
+                outlined
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="!role.isClosed && canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -236,35 +264,6 @@
       @overwrite="handleOverwrite"
       @reload="conflict.reload()"
     />
-
-    <CEditorActions :back-to="{ name: 'system.roles' }">
-      <template v-if="!role.isClosed">
-        <CInputDelete
-          v-if="isEdit && role.canDeleteRole && !role.deletedAt && !role.isSystem"
-          :label="$t('system.roles.editor.info.delete')"
-          :message="$t('general.confirm.delete')"
-          :header="role.name || role.handle || role.roleID"
-          :disabled="deleting"
-          @confirm="handleDelete"
-        />
-        <Button
-          v-if="isEdit && role.canDeleteRole && role.deletedAt && !role.isSystem"
-          :label="$t('general.label.restore')"
-          icon="pi pi-replay"
-          severity="warn"
-          :loading="restoring"
-          :disabled="saving"
-          @click="handleRestore"
-        />
-        <Button
-          v-if="canEdit"
-          type="submit"
-          :label="$t('general.label.save')"
-          icon="pi pi-save"
-          :loading="saving"
-        />
-      </template>
-    </CEditorActions>
   </Form>
 
   <ExportDialog
@@ -290,7 +289,7 @@ import { mayExportRole } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { cardTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile, itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -313,12 +312,10 @@ const {
   CPill,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputExpression,
   CInputLabel,
   CInputToggleCard,
   CLoadingState,
-  CManualScriptButtons,
   CNotice,
   CSaveConflictDialog,
   CViewContainer,
@@ -342,7 +339,7 @@ const role = ref(null)
 
 // The role's tile in its header: its own icon and colour, else the kind's.
 const headerTile = computed(() =>
-  cardTile({ icon: role.value?.meta?.icon, color: role.value?.meta?.color, kind: 'system:role' }),
+  editorTile({ icon: role.value?.meta?.icon, color: role.value?.meta?.color, kind: 'system:role' }),
 )
 
 // The role's own tile before its name in the topbar; none until it picks an icon.
@@ -365,11 +362,13 @@ useAgentScreen(() => {
     contextual: !!r.meta?.context?.expr || undefined,
   }
 })
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: role,
   busy: () => saving.value || deleting.value,
   extra: () => [...memberIDs.value].sort(),
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 const memberIDs = ref(new Set())
 const initialMemberIDs = ref(new Set())
 const showCloneDialog = ref(false)
@@ -570,6 +569,8 @@ async function applySavedRole(raw) {
   capture()
 
   $toast.toastSuccess(t('notification.role.update.success'))
+
+  savedAt.value = new Date()
 }
 
 // Who else has this role open, for the topbar pill.

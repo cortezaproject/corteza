@@ -40,7 +40,12 @@ vi.mock('@planetcrust/human-vue', () => ({
   useHistoryBack: () => goBack,
   useBrandLogo: () => ref(''),
   ITEM_ICONS: [],
-  useDraftGuard: () => ({ capture: vi.fn(), reset: vi.fn(), markSaved: vi.fn() }),
+  useDraftGuard: () => ({
+    capture: vi.fn(),
+    reset: vi.fn(),
+    markSaved: vi.fn(),
+    isDirty: () => false,
+  }),
   // A pass-through conflict: the save runs with no stamp and never opens.
   useSaveConflict: ({ save }) => ({
     run: () => save(undefined),
@@ -63,6 +68,17 @@ vi.mock('@planetcrust/human-vue', () => ({
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CPresencePill: { name: 'CPresencePill', template: '<div />' },
     CInputDelete: { template: '<div />' },
+    CEditorSections: { template: '<div><slot name="toolbar" /><slot /></div>' },
+    CEditorSection: { template: '<div><slot /></div>' },
+    CViewContainer: { template: '<div><slot /></div>' },
+    // Stands in for the header so the test can fire its arrow's `back` event
+    // without depending on PrimeVue's button being registered.
+    CEditorToolbar: {
+      name: 'CEditorToolbar',
+      props: ['backTo', 'backLabel'],
+      emits: ['back'],
+      template: '<div class="editor-back" @click="$emit(\'back\')"><slot /></div>',
+    },
     CFileDropZone: { template: '<div />' },
     CInputLabel: { template: '<div />' },
   },
@@ -84,21 +100,11 @@ vi.mock('@/sections/compose/components/Namespaces/NamespaceTranslator.vue', () =
 
 import Edit from './Edit.vue'
 
-// Stands in for the real footer so the test can fire its `back` event without
-// depending on PrimeVue's button being registered.
-const EditorActions = {
-  name: 'CEditorActions',
-  props: ['backTo', 'backLabel'],
-  emits: ['back'],
-  template: '<div class="editor-actions" @click="$emit(\'back\')"><slot /></div>',
-}
-
 let wrapper
 
 async function mountEditor() {
   wrapper = mount(Edit, {
     global: {
-      components: { CEditorActions: EditorActions },
       stubs: { teleport: true, Teleport: true },
       directives: { tooltip: {} },
       mocks: { $t: k => k, $router: router, $route: route },
@@ -128,14 +134,14 @@ afterEach(() => {
 describe('Namespace Edit back button', () => {
   it('names the namespace list as the fallback', async () => {
     await mountEditor()
-    await wrapper.find('.editor-actions').trigger('click')
+    await wrapper.find('.editor-back').trigger('click')
 
     expect(goBack).toHaveBeenCalledWith({ name: 'namespace.list' })
   })
 
   it('never navigates on its own', async () => {
     await mountEditor()
-    await wrapper.find('.editor-actions').trigger('click')
+    await wrapper.find('.editor-back').trigger('click')
 
     expect(router.back).not.toHaveBeenCalled()
     expect(router.push).not.toHaveBeenCalled()

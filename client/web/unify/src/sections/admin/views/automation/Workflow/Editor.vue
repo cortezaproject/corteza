@@ -21,14 +21,51 @@
             :title="isEdit ? workflow.meta?.name || workflow.handle : pageTitle"
             :description="isEdit ? workflow.meta?.description : ''"
             resource="automation:workflow"
+            :back-to="{ name: 'automation.workflows' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :permissions="
+              isEdit && workflow.canGrant
+                ? {
+                    resource: `corteza::automation:workflow/${workflow.workflowID}`,
+                    title: workflow.meta?.name || workflow.handle || workflow.workflowID,
+                    target: workflow.meta?.name || workflow.handle || workflow.workflowID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && workflow.canDeleteWorkflow && !workflow.deletedAt
+                ? {
+                    label: $t('automation.workflows.editor.info.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: workflow.meta?.name || workflow.handle || workflow.workflowID,
+                  }
+                : null
+            "
+            @remove="handleDelete"
           >
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="workflow.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::automation:workflow/${workflow.workflowID}`"
-                :title="workflow.meta?.name || workflow.handle || workflow.workflowID"
-                :target="workflow.meta?.name || workflow.handle || workflow.workflowID"
+            <template #save>
+              <Button
+                v-if="isEdit && workflow.canUndeleteWorkflow && workflow.deletedAt"
+                outlined
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="!isEdit || workflow.canUpdateWorkflow"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -102,33 +139,6 @@
       @overwrite="handleOverwrite"
       @reload="conflict.reload()"
     />
-
-    <CEditorActions :back-to="{ name: 'automation.workflows' }">
-      <CInputDelete
-        v-if="isEdit && workflow.canDeleteWorkflow && !workflow.deletedAt"
-        :label="$t('automation.workflows.editor.info.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="workflow.meta?.name || workflow.handle || workflow.workflowID"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && workflow.canUndeleteWorkflow && workflow.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="!isEdit || workflow.canUpdateWorkflow"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 </template>
 
@@ -147,7 +157,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputLabel,
   CLoadingState,
   CSaveConflictDialog,
@@ -167,10 +176,12 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const workflow = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: workflow,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 const triggers = ref([])
 
 const isEdit = computed(() => !!route.params.workflowID)
@@ -279,6 +290,7 @@ function applySavedWorkflow(raw) {
   capture()
   workflowStore.updateInList(workflow.value)
   $toast.toastSuccess(t('notification.workflow.update.success'))
+  savedAt.value = new Date()
 }
 
 // Who else has this workflow open, for the topbar pill.

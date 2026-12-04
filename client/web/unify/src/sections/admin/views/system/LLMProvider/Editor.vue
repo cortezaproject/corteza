@@ -22,6 +22,19 @@
             resource="system:llm-provider"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :back-to="{ name: 'system.llmProviders' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :remove="
+              isEdit && llmProvider.canDeleteLlmProvider
+                ? {
+                    label: $t('system.llmProviders.editor.info.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: llmProvider.meta?.short || llmProvider.handle,
+                  }
+                : null
+            "
+            @remove="handleDelete"
           >
             <template v-if="isEdit" #status>
               <CPill :tone="statusTag.tone" :icon="statusTag.icon">
@@ -46,6 +59,18 @@
                 size="small"
                 outlined
                 @click="openApiKeyDialog"
+              />
+            </template>
+            <template #save>
+              <Button
+                v-if="canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -185,24 +210,6 @@
         </CNotice>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'system.llmProviders' }">
-      <CInputDelete
-        v-if="isEdit && llmProvider.canDeleteLlmProvider"
-        :label="$t('system.llmProviders.editor.info.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="llmProvider.meta?.short || llmProvider.handle"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 
   <CDialog
@@ -238,7 +245,7 @@
 <script setup>
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { cardTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile, itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import TokenUsage from '@/components/tokenUsage/TokenUsage.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
@@ -252,7 +259,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputDuration,
   CInputSelect,
   CLoadingState,
@@ -277,7 +283,7 @@ const llmProvider = ref(null)
 
 // The provider's tile in its header: its own icon and colour, else the kind's.
 const headerTile = computed(() =>
-  cardTile({
+  editorTile({
     icon: llmProvider.value?.meta?.icon,
     color: llmProvider.value?.meta?.color,
     kind: 'system:llm-provider',
@@ -301,6 +307,8 @@ const { capture, markSaved, isDirty } = useDraftGuard({
   draft: llmProvider,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 const apiKey = ref('')
 
 const isEdit = computed(() => !!route.params.llmProviderID)
@@ -419,6 +427,7 @@ async function handleSubmit({ valid }) {
       capture()
       statusReason.value = raw.statusReason || ''
       $toast.toastSuccess(t('notification.llmProvider.update.success'))
+      savedAt.value = new Date()
     } else {
       payload.apiKey = apiKey.value
       const created = await $SystemAPI.llmProviderCreate(payload)

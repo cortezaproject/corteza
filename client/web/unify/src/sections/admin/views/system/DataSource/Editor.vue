@@ -18,14 +18,51 @@
           <CEditorToolbar
             :title="isEdit ? dataSource.meta?.name || dataSource.handle : pageTitle"
             resource="system:dal-connection"
+            :back-to="{ name: 'system.dataSources' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :permissions="
+              isEdit && canGrant
+                ? {
+                    resource: `corteza::system:dal-connection/${dataSource.connectionID}`,
+                    title: dataSource.meta?.name || dataSource.handle,
+                    target: dataSource.meta?.name || dataSource.handle,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && dataSource.canDeleteConnection && !dataSource.deletedAt
+                ? {
+                    label: $t('system.data-sources.editor.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: dataSource.meta?.name || dataSource.handle,
+                  }
+                : null
+            "
+            @remove="handleDelete"
           >
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:dal-connection/${dataSource.connectionID}`"
-                :title="dataSource.meta?.name || dataSource.handle"
-                :target="dataSource.meta?.name || dataSource.handle"
+            <template #save>
+              <Button
+                v-if="isEdit && dataSource.canDeleteConnection && dataSource.deletedAt"
+                outlined
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -242,33 +279,6 @@
         </CNotice>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'system.dataSources' }">
-      <CInputDelete
-        v-if="isEdit && dataSource.canDeleteConnection && !dataSource.deletedAt"
-        :label="$t('system.data-sources.editor.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="dataSource.meta?.name || dataSource.handle"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && dataSource.canDeleteConnection && dataSource.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 </template>
 
@@ -285,7 +295,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputLocation,
   CInputToggleCard,
   CLoadingState,
@@ -307,11 +316,13 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const dataSource = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: dataSource,
   busy: () => saving.value || deleting.value,
   extra: () => rawDalParams.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 const rawDalParams = ref('{}')
 
 // The connection type as typed and shown, without the prefix its stored key
@@ -491,6 +502,7 @@ async function handleSubmit({ valid }) {
       initRawFields()
       capture()
       $toast.toastSuccess(t('notification.data-source.update.success'))
+      savedAt.value = new Date()
     } else {
       const created = await $SystemAPI.dalConnectionCreate(payload)
       $toast.toastSuccess(t('notification.data-source.create.success'))

@@ -24,6 +24,29 @@
               resource="system:chatbot"
               :icon="headerTile.icon"
               :hue="headerTile.hue"
+              :back-to="true"
+              @back="goBack({ name: 'chatbot' })"
+              :saved-at="savedAt"
+              :dirty="isDirty()"
+              :permissions="
+                !isCreate && chatbot.canGrant
+                  ? {
+                      resource: `corteza::system:chatbot/${route.params.chatbotID}`,
+                      title: chatbot?.name || chatbot?.handle || route.params.chatbotID,
+                      target: chatbot?.name || chatbot?.handle || route.params.chatbotID,
+                    }
+                  : null
+              "
+              :remove="
+                !isCreate && chatbot.canDeleteChatbot
+                  ? {
+                      label: $t('general.label.delete'),
+                      message: $t('chatbot.list.delete'),
+                      header: chatbot?.name || chatbot?.handle || $t('general.label.delete'),
+                    }
+                  : null
+              "
+              @remove="handleDelete"
             >
               <template v-if="!isCreate" #status>
                 <CPill :tone="chatbot.enabled ? 'green' : 'neutral'">
@@ -43,13 +66,17 @@
                   @click="previewOpen = true"
                 />
               </template>
-              <template v-if="!isCreate" #end>
-                <CPermissionsButton
-                  v-if="chatbot.canGrant"
-                  v-tooltip.bottom="$t('general.label.permissions')"
-                  :resource="`corteza::system:chatbot/${route.params.chatbotID}`"
-                  :title="chatbot?.name || chatbot?.handle || route.params.chatbotID"
-                  :target="chatbot?.name || chatbot?.handle || route.params.chatbotID"
+              <template #save>
+                <Button
+                  v-if="canEdit"
+                  data-test-id="editor-save"
+                  size="small"
+                  type="button"
+                  :label="$t('general.label.save')"
+                  icon="pi pi-check"
+                  :loading="saving"
+                  :disabled="!canSave || !isDirty()"
+                  @click="handleSubmit"
                 />
               </template>
             </CEditorToolbar>
@@ -101,25 +128,6 @@
     <CNotice v-if="!canEdit" tone="attention">
       {{ $t('general.editor.readOnly') }}
     </CNotice>
-
-    <CEditorActions :back-to="true" @back="goBack({ name: 'chatbot' })">
-      <CInputDelete
-        v-if="!isCreate && chatbot.canDeleteChatbot"
-        :label="$t('general.label.delete')"
-        :message="$t('chatbot.list.delete')"
-        :header="chatbot?.name || chatbot?.handle || $t('general.label.delete')"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="canEdit"
-        type="button"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        :disabled="!canSave"
-        @click="handleSubmit"
-      />
-    </CEditorActions>
   </div>
 </template>
 
@@ -139,7 +147,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useChatbotStore } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { cardTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile, itemTopbarTile } from '@/utils/itemNav'
 
 import General from './Editor/General.vue'
 import Styling from './Editor/Styling.vue'
@@ -151,7 +159,6 @@ const {
   CEditorAside,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CLoadingState,
   CNotice,
   CPill,
@@ -162,7 +169,7 @@ const route = useRoute()
 
 // The chatbot's tile in its header: its own icon and colour, else the kind's.
 const headerTile = computed(() =>
-  cardTile({ icon: chatbot.value?.icon, color: chatbot.value?.color, kind: 'system:chatbot' }),
+  editorTile({ icon: chatbot.value?.icon, color: chatbot.value?.color, kind: 'system:chatbot' }),
 )
 
 // The chatbot's tile before its name in the topbar, as its drawer row draws it.
@@ -215,10 +222,12 @@ useAgentScreen(() => {
     enabled: c.enabled,
   }
 })
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: chatbot,
   busy: () => saving.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 const agents = ref([])
 
 const isCreate = computed(() => !route.params.chatbotID)
@@ -304,6 +313,7 @@ async function handleSubmit() {
       applyChatbot(updated)
       chatbotStore.updateInList(updated)
       $toast.toastSuccess(t('notification.chatbot.saved'))
+      savedAt.value = new Date()
     }
   } catch (err) {
     console.error(err)

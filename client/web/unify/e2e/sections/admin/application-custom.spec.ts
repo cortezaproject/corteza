@@ -32,7 +32,9 @@ async function saveSettled(page: Page, applicationID: string) {
   )
   await saveButton(page).click()
   await reread
-  await expect(saveButton(page)).toBeEnabled()
+  // Saved and settled: nothing left to save, and no longer saving.
+  await expect(saveButton(page)).toBeDisabled()
+  await expect(saveButton(page)).not.toHaveClass(/p-button-loading/)
 }
 
 const sourceEditor = (page: Page) => page.locator('#customSource .cm-content')

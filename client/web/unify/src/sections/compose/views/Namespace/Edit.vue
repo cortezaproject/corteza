@@ -50,30 +50,46 @@
             :title="isEdit ? namespace.name || namespace.slug : pageTitle"
             :description="isEdit ? namespace.meta?.subtitle || namespace.meta?.description : ''"
             resource="compose:namespace"
+            :back-to="true"
+            @back="goBack({ name: 'namespace.list' })"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :copy="isEdit && !governedOnly ? { label: $t('namespace.clone') } : null"
+            :exportable="isEdit && mayExportNamespace(namespace)"
+            :permissions="
+              isEdit && namespace.canGrant
+                ? {
+                    resource: `corteza::compose:namespace/${namespace.namespaceID}`,
+                    title: namespace.name || namespace.slug || namespace.namespaceID,
+                    target: namespace.name || namespace.slug || namespace.namespaceID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && namespace.canDeleteNamespace
+                ? {
+                    label: $t('general.label.delete'),
+                    message: $t('namespace.deleteConfirm'),
+                    header: namespace.name,
+                  }
+                : null
+            "
+            @copy="handleClone"
+            @export="exportOpen = true"
+            @remove="handleDelete"
           >
             <template v-if="isEdit && namespace" #tile>
               <NamespaceTile :namespace="namespace" data-page-part="icon" />
             </template>
-            <template v-if="isEdit">
+            <template #save>
               <Button
-                v-if="mayExportNamespace(namespace)"
-                :label="$t('namespace.export')"
-                icon="pi pi-download"
+                data-test-id="editor-save"
                 size="small"
-                severity="secondary"
-                outlined
-                data-test-id="namespace-export"
-                @click="exportOpen = true"
-              />
-            </template>
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="namespace.canGrant"
-                :resource="`corteza::compose:namespace/${namespace.namespaceID}`"
-                :title="namespace.name || namespace.slug || namespace.namespaceID"
-                :target="namespace.name || namespace.slug || namespace.namespaceID"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                outlined
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
+                :disabled="!canSave || !isDirty()"
               />
             </template>
           </CEditorToolbar>
@@ -194,32 +210,6 @@
       :select="[exportSelector('namespace', namespace.slug || namespace.namespaceID)]"
       :name="namespace.name || namespace.slug || namespace.namespaceID"
     />
-
-    <CEditorActions :back-to="true" @back="goBack({ name: 'namespace.list' })">
-      <CInputDelete
-        v-if="isEdit && namespace.canDeleteNamespace"
-        :label="$t('general.label.delete')"
-        :message="$t('namespace.deleteConfirm')"
-        :header="namespace.name"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && !governedOnly"
-        :label="$t('namespace.clone')"
-        icon="pi pi-copy"
-        severity="secondary"
-        :loading="cloning"
-        @click="handleClone"
-      />
-      <Button
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        :disabled="!canSave"
-      />
-    </CEditorActions>
   </Form>
 </template>
 
@@ -245,7 +235,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputLabel,
   CLoadingState,
   CViewContainer,
@@ -272,10 +261,12 @@ const deleting = ref(false)
 const cloning = ref(false)
 const exportOpen = ref(false)
 const namespace = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: namespace,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 // Logo upload
 const {
@@ -406,6 +397,7 @@ async function handleSubmit({ valid }) {
       namespace.value = updated
       capture()
       $toast.toastSuccess(t('notification.namespace.saved'))
+      savedAt.value = new Date()
     } else {
       const created = await namespaceStore.create(payload)
       $toast.toastSuccess(t('notification.namespace.saved'))
@@ -460,6 +452,7 @@ async function handleOverwrite() {
     namespace.value = await conflict.overwrite()
     capture()
     $toast.toastSuccess(t('notification.namespace.saved'))
+    savedAt.value = new Date()
   } catch (e) {
     console.error('Failed to save namespace:', e)
     $toast.toastErrorHandler(t('notification.namespace.saveFailed'))(e)

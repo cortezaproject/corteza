@@ -43,6 +43,21 @@
         :icon="headerTile.icon"
         :hue="headerTile.hue"
         class="mb-4 shrink-0"
+        :back-to="true"
+        @back="goBack({ name: 'admin.modules', params: { slug: route.params.slug } })"
+        :saved-at="savedAt"
+        :dirty="isDirty()"
+        :copy="isEdit ? { label: $t('general.label.saveAsCopy') } : null"
+        :exportable="isEdit && namespace?.canManageNamespace && mayExportModule(namespace, module)"
+        :remove="
+          isEdit && module.canDeleteModule
+            ? { label: $t('general.label.delete'), ask: false }
+            : null
+        "
+        :menu="isEdit && module.canGrant ? permissionsMenuItems : []"
+        @copy="handleClone"
+        @export="exportOpen = true"
+        @remove="onDelete"
       >
         <template v-if="isEdit && namespace?.canManageNamespace">
           <!-- Discovery & Federation Buttons -->
@@ -66,17 +81,6 @@
           />
 
           <!-- Export Button -->
-          <Button
-            v-if="mayExportModule(namespace, module)"
-            :label="$t('general.label.export')"
-            icon="pi pi-download"
-            size="small"
-            severity="secondary"
-            outlined
-            data-test-id="module-export"
-            @click="exportOpen = true"
-          />
-
           <!-- Record Page Button -->
           <CRouterLinkButton
             v-if="recordPage"
@@ -120,24 +124,15 @@
             @click="handleRecordListPageCreation"
           />
         </template>
-        <template v-if="isEdit && namespace?.canManageNamespace" #end>
+        <template #save>
           <Button
-            v-if="isEdit && module.canGrant"
-            type="button"
-            icon="pi pi-lock"
-            v-tooltip.bottom="$t('general.label.permissions')"
+            data-test-id="editor-save"
             size="small"
-            severity="secondary"
-            @click="togglePermissionsMenu"
-            aria-haspopup="true"
-            aria-controls="permissions_menu"
-            outlined
-          />
-          <Menu
-            ref="permissionsMenu"
-            id="permissions_menu"
-            :model="permissionsMenuItems"
-            :popup="true"
+            type="submit"
+            :label="$t('general.label.save')"
+            icon="pi pi-check"
+            :loading="saving"
+            :disabled="!canSave || !isDirty()"
           />
         </template>
       </CEditorToolbar>
@@ -412,37 +407,6 @@
       :name="module.name || module.handle || module.moduleID"
     />
 
-    <CEditorActions
-      :back-to="true"
-      @back="goBack({ name: 'admin.modules', params: { slug: route.params.slug } })"
-    >
-      <Button
-        v-if="isEdit && module.canDeleteModule"
-        :label="$t('general.label.delete')"
-        icon="pi pi-trash"
-        severity="danger"
-        :loading="deleting"
-        data-test-id="module-delete"
-        @click="onDelete"
-      />
-      <Button
-        v-if="isEdit"
-        :label="$t('general.label.saveAsCopy')"
-        icon="pi pi-copy"
-        severity="secondary"
-        :loading="cloning"
-        :disabled="!canSave"
-        @click="handleClone"
-      />
-      <Button
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-        :disabled="!canSave"
-      />
-    </CEditorActions>
-
     <!-- Field Configurator Modal -->
     <CFieldConfigurator
       v-model:visible="configuratorVisible"
@@ -494,7 +458,7 @@ import DalSchemaAlterations from '@/sections/compose/components/Admin/Module/Dal
 import ModuleIssues from '@/sections/compose/components/Admin/Module/ModuleIssues.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { cardTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile, itemTopbarTile } from '@/utils/itemNav'
 import ModuleTranslator from '@/sections/compose/components/Admin/Module/ModuleTranslator.vue'
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { useResourceTranslations } from '@/sections/compose/composables/useResourceTranslations'
@@ -542,10 +506,12 @@ const exportOpen = ref(false)
 const deleting = ref(false)
 const cloning = ref(false)
 const module = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: module,
   busy: () => saving.value || deleting.value || cloning.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 provide('moduleDraft', module)
 const activeTab = ref('fields')
@@ -569,20 +535,17 @@ const schemaModal = ref(false)
 const schemaBatch = ref(undefined)
 
 // Permissions State
-const permissionsMenu = ref(null)
 const { open: openPermissions } = usePermissions()
 const $ComposeAPI = inject('$ComposeAPI')
 const translatorStore = useTranslatorStore()
 const { showTranslatorButton, currentLanguage } = useResourceTranslations()
 
-const togglePermissionsMenu = event => {
-  permissionsMenu.value?.toggle(event)
-}
-
 const permissionsMenuItems = computed(() => {
   if (!module.value) return []
   return [
     {
+      key: 'permissions',
+      icon: 'pi pi-lock',
       label: t('module.tooltip.permissions'),
       command: () => {
         openPermissions({
@@ -593,6 +556,8 @@ const permissionsMenuItems = computed(() => {
       },
     },
     {
+      key: 'field-permissions',
+      icon: 'pi pi-lock',
       label: t('module.fieldPermissions'),
       command: () => {
         openPermissions({
@@ -604,6 +569,8 @@ const permissionsMenuItems = computed(() => {
       },
     },
     {
+      key: 'record-permissions',
+      icon: 'pi pi-lock',
       label: t('module.recordPermissions'),
       command: () => {
         openPermissions({
@@ -700,7 +667,7 @@ const topbarTile = computed(() => {
 
 // The module's tile in its header: its own icon and colour, else the kind's.
 const headerTile = computed(() =>
-  cardTile({
+  editorTile({
     icon: module.value?.meta?.icon,
     color: module.value?.meta?.color,
     kind: 'compose:module',
@@ -1016,6 +983,7 @@ async function handleSubmit({ valid }) {
       module.value = new compose.Module({ ...updated })
       capture()
       $toast.toastSuccess(t('notification.module.saved'))
+      savedAt.value = new Date()
     } else {
       const created = await moduleStore.create(payload)
       $toast.toastSuccess(t('notification.module.created'))
@@ -1067,6 +1035,7 @@ async function handleOverwrite() {
     module.value = new compose.Module({ ...updated })
     capture()
     $toast.toastSuccess(t('notification.module.saved'))
+    savedAt.value = new Date()
   } catch (e) {
     console.error('Failed to save module:', e)
     $toast.toastErrorHandler(t('notification.module.saveFailed'))(e)

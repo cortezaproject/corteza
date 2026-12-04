@@ -67,7 +67,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   useChartStore: () => chartStore,
   useModuleStore: () => ({ set: [], getByID: () => undefined }),
   useHistoryBack: () => vi.fn(),
-  useDraftGuard: () => ({ capture: vi.fn(), markSaved: vi.fn() }),
+  useDraftGuard: () => ({ capture: vi.fn(), markSaved: vi.fn(), isDirty: () => false }),
   useRBACStore: () => ({ can: (...a) => can(...a) }),
   // A pass-through conflict: the save runs with no stamp and never opens.
   useSaveConflict: ({ save }) => ({

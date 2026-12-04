@@ -386,6 +386,7 @@ label:
   saveAndClose: Save and close
   saveAs: Save as
   saveAsCopy: Save as copy
+  savedAt: Saved {time}
   script:
     plural: Scripts
     single: Script

@@ -19,14 +19,51 @@
             :title="isEdit ? [route_.method, route_.endpoint].filter(Boolean).join(' ') : pageTitle"
             :description="isEdit ? route_.meta?.description : ''"
             resource="system:apigw-route"
+            :back-to="{ name: 'system.apiGateway' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :permissions="
+              isEdit && route_.canGrant
+                ? {
+                    resource: `corteza::system:apigw-route/${route_.routeID}`,
+                    title: route_.endpoint || route_.routeID,
+                    target: route_.endpoint || route_.routeID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && route_.canDeleteApigwRoute && !route_.deletedAt
+                ? {
+                    label: $t('system.apigw.editor.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: route_.endpoint || route_.routeID,
+                  }
+                : null
+            "
+            @remove="handleDelete"
           >
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="route_.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:apigw-route/${route_.routeID}`"
-                :title="route_.endpoint || route_.routeID"
-                :target="route_.endpoint || route_.routeID"
+            <template #save>
+              <Button
+                v-if="isEdit && route_.canDeleteApigwRoute && route_.deletedAt"
+                outlined
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -199,33 +236,6 @@
         </div>
       </template>
     </CDialog>
-
-    <CEditorActions :back-to="{ name: 'system.apiGateway' }">
-      <CInputDelete
-        v-if="isEdit && route_.canDeleteApigwRoute && !route_.deletedAt"
-        :label="$t('system.apigw.editor.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="route_.endpoint || route_.routeID"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && route_.canDeleteApigwRoute && route_.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 </template>
 
@@ -242,7 +252,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputSelect,
   CInputToggleCard,
   CLoadingState,
@@ -264,11 +273,13 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const route_ = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: route_,
   busy: () => saving.value || deleting.value,
   extra: () => hasFilterChanges.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 // Filter state
 const steps = ['prefilter', 'processer', 'postfilter']
@@ -613,6 +624,7 @@ async function handleSubmit({ valid }) {
       // baseline has to agree with.
       capture()
       $toast.toastSuccess(t('notification.gateway.update.success'))
+      savedAt.value = new Date()
     } else {
       const created = await $SystemAPI.apigwRouteCreate(payload)
       $toast.toastSuccess(t('notification.gateway.create.success'))

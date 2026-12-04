@@ -19,39 +19,63 @@
             :title="isEdit ? template.meta?.short || template.handle : pageTitle"
             :description="isEdit ? template.meta?.description : ''"
             resource="system:template"
+            :back-to="{ name: 'system.templates' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :scripts="
+              isEdit ? { resourceType: 'system:template', uiPage: 'template/editor' } : null
+            "
+            :exportable="isEdit && mayExport"
+            :permissions="
+              isEdit && template.canGrant
+                ? {
+                    resource: `corteza::system:template/${template.templateID}`,
+                    title: template.meta?.short || template.handle || template.templateID,
+                    target: template.meta?.short || template.handle || template.templateID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && template.canDeleteTemplate && !template.deletedAt
+                ? {
+                    label: $t('system.templates.editor.info.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: template.meta?.short || template.handle,
+                  }
+                : null
+            "
+            @script="handleScriptButton"
+            @export="
+              openExport(
+                'template',
+                template,
+                template.meta?.short || template.handle || template.templateID,
+              )
+            "
+            @remove="handleDelete"
           >
-            <template v-if="isEdit">
+            <template #save>
               <Button
-                v-if="mayExport"
-                :label="$t('general.export')"
-                icon="pi pi-download"
-                severity="secondary"
-                size="small"
+                v-if="isEdit && template.canDeleteTemplate && template.deletedAt"
                 outlined
-                data-test-id="template-export"
-                @click="
-                  openExport(
-                    'template',
-                    template,
-                    template.meta?.short || template.handle || template.templateID,
-                  )
-                "
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
               />
-              <!-- Corredor scripts bound to the template editor's toolbar -->
-              <CManualScriptButtons
-                resource-type="system:template"
-                ui-page="template/editor"
-                ui-slot="toolbar"
-                @click="handleScriptButton"
-              />
-            </template>
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="template.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:template/${template.templateID}`"
-                :title="template.meta?.short || template.handle || template.templateID"
-                :target="template.meta?.short || template.handle || template.templateID"
+              <Button
+                v-else-if="canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -207,33 +231,6 @@
         </CNotice>
       </CEditorSections>
     </CViewContainer>
-
-    <CEditorActions :back-to="{ name: 'system.templates' }">
-      <CInputDelete
-        v-if="isEdit && template.canDeleteTemplate && !template.deletedAt"
-        :label="$t('system.templates.editor.info.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="template.meta?.short || template.handle"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && template.canDeleteTemplate && template.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 
   <ExportDialog
@@ -265,8 +262,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CManualScriptButtons,
-  CInputDelete,
   CInputLabel,
   CInputSelect,
   CInputToggleCard,
@@ -288,10 +283,12 @@ const deleting = ref(false)
 const restoring = ref(false)
 const template = ref(null)
 const handleScriptButton = useScriptButton(() => ({ template: template.value }))
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: template,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 const partials = ref([])
 
 const typeOptions = computed(() =>
@@ -432,6 +429,7 @@ async function handleSubmit({ valid }) {
       template.value = new system.Template(raw)
       capture()
       $toast.toastSuccess(t('notification.template.update.success'))
+      savedAt.value = new Date()
     } else {
       const created = await $SystemAPI.templateCreate(payload)
       $toast.toastSuccess(t('notification.template.create.success'))

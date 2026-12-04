@@ -21,14 +21,61 @@
             :title="isEdit ? taq.meta?.short || taq.handle : pageTitle"
             :description="isEdit ? taq.meta?.description : ''"
             resource="automation:ng-automation"
+            :back-to="{ name: 'automation.taq' }"
+            :saved-at="savedAt"
+            :dirty="isDirty()"
+            :permissions="
+              isEdit && taq.canGrant
+                ? {
+                    resource: `corteza::automation:ng-automation/${taq.automationID}`,
+                    title: taq.meta?.short || taq.handle || taq.automationID,
+                    target: taq.meta?.short || taq.handle || taq.automationID,
+                  }
+                : null
+            "
+            :remove="
+              isEdit && taq.canDeleteNgAutomation && !taq.deletedAt
+                ? {
+                    label: $t('automation.taq.editor.info.delete'),
+                    message: $t('general.confirm.delete'),
+                    header: taq.meta?.short || taq.handle || taq.automationID,
+                  }
+                : null
+            "
+            @remove="handleDelete"
           >
-            <template v-if="isEdit" #end>
-              <CPermissionsButton
-                v-if="taq.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::automation:ng-automation/${taq.automationID}`"
-                :title="taq.meta?.short || taq.handle || taq.automationID"
-                :target="taq.meta?.short || taq.handle || taq.automationID"
+            <template v-if="isEdit">
+              <Button
+                :label="$t('automation.taq.editor.info.openBuilder')"
+                icon="pi pi-external-link"
+                severity="secondary"
+                size="small"
+                outlined
+                @click="openInBuilder"
+              />
+            </template>
+            <template #save>
+              <Button
+                v-if="isEdit && taq.canUndeleteNgAutomation && taq.deletedAt"
+                outlined
+                data-test-id="editor-restore"
+                size="small"
+                :label="$t('general.label.restore')"
+                icon="pi pi-replay"
+                severity="warn"
+                :loading="restoring"
+                :disabled="saving"
+                @click="handleRestore"
+              />
+              <Button
+                v-else-if="canEdit"
+                data-test-id="editor-save"
+                :disabled="!isDirty()"
+                size="small"
+                type="submit"
+                :label="$t('general.label.save')"
+                icon="pi pi-check"
+                :loading="saving"
               />
             </template>
           </CEditorToolbar>
@@ -117,40 +164,6 @@
       @overwrite="handleOverwrite"
       @reload="conflict.reload()"
     />
-
-    <CEditorActions :back-to="{ name: 'automation.taq' }">
-      <Button
-        v-if="isEdit"
-        :label="$t('automation.taq.editor.info.openBuilder')"
-        icon="pi pi-external-link"
-        severity="secondary"
-        @click="openInBuilder"
-      />
-      <CInputDelete
-        v-if="isEdit && taq.canDeleteNgAutomation && !taq.deletedAt"
-        :label="$t('automation.taq.editor.info.delete')"
-        :message="$t('general.confirm.delete')"
-        :header="taq.meta?.short || taq.handle || taq.automationID"
-        :disabled="deleting"
-        @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && taq.canUndeleteNgAutomation && taq.deletedAt"
-        :label="$t('general.label.restore')"
-        icon="pi pi-replay"
-        severity="warn"
-        :loading="restoring"
-        :disabled="saving"
-        @click="handleRestore"
-      />
-      <Button
-        v-if="canEdit"
-        type="submit"
-        :label="$t('general.label.save')"
-        icon="pi pi-save"
-        :loading="saving"
-      />
-    </CEditorActions>
   </Form>
 </template>
 
@@ -173,7 +186,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CLoadingState,
   CNotice,
   CSaveConflictDialog,
@@ -194,10 +206,12 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const taq = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: taq,
   busy: () => saving.value || deleting.value,
 })
+// When this screen last saved, for the header.
+const savedAt = ref(null)
 
 const isEdit = computed(() => !!route.params.automationID)
 
@@ -310,6 +324,7 @@ function applySavedTaq(raw) {
   capture()
   automationStore.updateInList(taq.value)
   $toast.toastSuccess(t('notification.taq.update.success'))
+  savedAt.value = new Date()
 }
 
 // Who else has this TAQ open, for the topbar pill.

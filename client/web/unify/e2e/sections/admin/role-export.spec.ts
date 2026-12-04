@@ -38,7 +38,8 @@ test.describe.serial('role export', () => {
 
     await page.goto(`/admin/system/roles/${roleID}`)
     await appReady(page)
-    await expect(page.locator(tid('role-export'))).toBeVisible()
+    await page.locator(tid('editor-menu')).click()
+    await expect(page.locator(tid('editor-menu-export'))).toBeVisible()
   })
 
   test('a built-in role has no Export', async ({ page }) => {
@@ -50,7 +51,10 @@ test.describe.serial('role export', () => {
     await expect(page.getByRole('textbox', { name: 'Handle' })).toHaveValue('super-admin', {
       timeout: 15000,
     })
-    await expect(page.locator(tid('role-export'))).toHaveCount(0)
+    await page.locator(tid('editor-menu')).click()
+    await expect(page.locator(tid('editor-menu-permissions'))).toBeVisible()
+    await expect(page.locator(tid('editor-menu-export'))).toHaveCount(0)
+    await page.keyboard.press('Escape')
 
     await page.goto('/admin/system/roles')
     await appReady(page)
