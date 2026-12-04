@@ -1,18 +1,10 @@
 <template>
-  <div
-    class="grid gap-px overflow-hidden"
-    :style="{
-      gridTemplateColumns: tileColumns(
-        tiles.length,
-        tiles.some(t => t.rows),
-      ),
-    }"
-    data-test-id="metric-tiles"
-  >
+  <div class="flex flex-wrap gap-px overflow-hidden" data-test-id="metric-tiles">
     <div
       v-for="tile in tiles"
       :key="tile.key"
       class="flex flex-col gap-0.5 px-4 py-3 min-w-0 shadow-[0_0_0_1px_var(--p-content-border-color)]"
+      :style="{ flex: tileFlex(tiles.length, grouped) }"
       data-test-id="metric-tile"
     >
       <template v-if="tile.rows">
@@ -88,17 +80,19 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import CLinkChip from '../chip/CLinkChip.vue'
 import { PILL_MEANINGS } from '../chip/pillTones'
 import { hue } from '../../utils/hues'
-import { tileColumns } from './metricTiles'
+import { tileFlex } from './metricTiles'
 
 // Headline figures side by side, each a label, its value, and optionally its
 // change, a note on how it was worked out and a sparkline of the series it
 // ends, the line's last point marked. A tile with rows is one group's
 // figures, headed by the group (a compact link chip for a referenced record
 // or person, opened through `open`), each value right of its label. The
-// tiles fill the width the frame gives them (`tilesWidth`), a few to a row.
+// tiles fill the width the frame gives them (`tilesWidth`): a few to a row,
+// one to a row in a narrow reply.
 defineOptions({ name: 'CMetricTiles' })
 
 export type MetricTile = {
@@ -114,8 +108,10 @@ export type MetricTile = {
   series?: number[]
 }
 
-defineProps<{ tiles: MetricTile[] }>()
+const props = defineProps<{ tiles: MetricTile[] }>()
 const emit = defineEmits<{ open: [url: string] }>()
+
+const grouped = computed(() => props.tiles.some(t => t.rows))
 
 const toneClass = {
   up: hue(PILL_MEANINGS.positive).text,

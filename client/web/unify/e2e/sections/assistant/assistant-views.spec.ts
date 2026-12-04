@@ -897,3 +897,130 @@ test('a report grouped by a Record field names its groups as chips', async ({ pa
   await view.locator('tbody a[data-kind="compose:record"]').click()
   await expect.poll(() => opened).toEqual([ACCOUNT_LINK])
 })
+
+// Headline figures three ways: totals, a tile per group, five by month.
+const amount = { key: 'sum_amount', field: 'amount', aggregate: 'SUM', label: 'Amount' }
+const tileMetrics = [
+  amount,
+  { key: 'count' },
+  { key: 'avg_amount', field: 'amount', aggregate: 'AVG', label: 'Amount' },
+]
+const fiveMetrics = [
+  ...tileMetrics,
+  { key: 'max_amount', field: 'amount', aggregate: 'MAX', label: 'Amount' },
+  { key: 'min_amount', field: 'amount', aggregate: 'MIN', label: 'Amount' },
+]
+const figure = (count: number, sum: number) => ({
+  count,
+  sum_amount: sum,
+  avg_amount: sum / count,
+  max_amount: sum / 2,
+  min_amount: sum / 8,
+})
+const tileCalls = [
+  {
+    data: { rows: [figure(38, 1284500)], units: { amount: { prefix: '€' } } },
+    metrics: tileMetrics,
+  },
+  {
+    data: {
+      rows: [
+        { dimension_0: 'neg', ...figure(4, 184000) },
+        { dimension_0: 'won', ...figure(3, 96500) },
+        { dimension_0: 'lost', ...figure(1, 18200) },
+      ],
+      units: { amount: { prefix: '€' } },
+    },
+    metrics: tileMetrics,
+    dimension: fields[1],
+  },
+  {
+    data: {
+      rows: [
+        { dimension_0: '2026-09-01', ...figure(7, 251000) },
+        { dimension_0: '2026-10-01', ...figure(5, 162300) },
+        { dimension_0: '2026-11-01', ...figure(8, 298400) },
+      ],
+      units: { amount: { prefix: '€' } },
+    },
+    metrics: fiveMetrics,
+    dimension: { name: 'closeDate', label: 'Close date', kind: 'DateTime' },
+    bucket: 'MONTH',
+  },
+]
+const figures = (agentID: string) => ({
+  aiConversationID: CONV,
+  agentID,
+  title: 'Pipeline figures',
+  createdAt: '2026-12-04T10:00:00Z',
+  updatedAt: '2026-12-04T10:00:10Z',
+  messages: [
+    { role: 'user', content: 'Pipeline figures', createdAt: '2026-12-04T10:00:00Z' },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: tileCalls.map((_, i) => ({
+        callID: `t${i}`,
+        name: 'compose_record_report',
+        data: '{}',
+      })),
+    },
+    ...tileCalls.map(({ data, ...view }, i) => ({
+      role: 'tool',
+      toolResults: [
+        {
+          callID: `t${i}`,
+          data: JSON.stringify(data),
+          view: {
+            resource: REPORT,
+            data: { module: { name: 'Opportunities' }, display: 'metrics', ...view },
+          },
+        },
+      ],
+    })),
+    { role: 'assistant', content: 'November closed highest.', createdAt: '2026-12-04T10:00:10Z' },
+  ],
+})
+
+test('headline figures fill their rows, one tile to a row in a narrow reply', async ({ page }) => {
+  await serveConversation(page, figures)
+  await page.goto('/assistant')
+
+  const views = reply(page).locator('[data-test-id="chat-views"]')
+  const grids = views.locator('[data-test-id="metric-tiles"]')
+  await expect(grids).toHaveCount(3, { timeout: 20000 })
+
+  // Each tile's box against its grid's.
+  const boxes = () =>
+    grids.evaluateAll(els =>
+      els.map(g => {
+        const r = g.getBoundingClientRect()
+        return {
+          left: r.left,
+          right: r.right,
+          tiles: [...g.querySelectorAll('[data-test-id="metric-tile"]')].map(t => {
+            const b = t.getBoundingClientRect()
+            return { left: b.left, right: b.right, top: b.top }
+          }),
+        }
+      }),
+    )
+
+  // Wide: three share a row; five are three and two, the two filling theirs.
+  const [totals, groups, five] = await boxes()
+  for (const g of [totals, groups]) {
+    expect(new Set(g.tiles.map(t => Math.round(t.top))).size).toBe(1)
+    expect(g.tiles[2].right).toBeCloseTo(g.right, 0)
+  }
+  expect(five.tiles[3].top).toBeGreaterThan(five.tiles[2].top)
+  expect(five.tiles[3].left).toBeCloseTo(five.left, 0)
+  expect(five.tiles[4].right).toBeCloseTo(five.right, 0)
+
+  // A phone-width reply: every tile spans its grid.
+  await views.evaluate(el => (el.style.width = '400px'))
+  for (const g of await boxes())
+    for (const t of g.tiles) {
+      expect(t.left).toBeCloseTo(g.left, 0)
+      expect(t.right).toBeCloseTo(g.right, 0)
+    }
+})

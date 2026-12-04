@@ -22,10 +22,12 @@ export function tilesWidth(count: number) {
   return { width: `${rem}rem`, maxWidth: '100%' }
 }
 
-// The tile grid's columns: as many as tilesPerRow while each keeps its
-// least width, fewer in a narrow chat.
-export function tileColumns(count: number, grouped = false) {
+// How a tile grows in the wrapping row of tiles: from an even share of the
+// row while the row holds tilesPerRow of them at their least width, else from
+// the whole row, one tile to a row. A row left short (five tiles as three and
+// two) is shared by the tiles on it.
+export function tileFlex(count: number, grouped = false) {
   const n = tilesPerRow(count)
-  const min = grouped ? groupTileMinRem : tileMinRem
-  return `repeat(auto-fit, minmax(max(${min}rem, calc(100% / ${n} - 1px)), 1fr))`
+  const least = n * (grouped ? groupTileMinRem : tileMinRem)
+  return `1 1 max(calc(100% / ${n} - 1px), min(100%, calc((${least}rem - 100%) * 999)))`
 }
