@@ -31,17 +31,22 @@ describe('useAgentChatStore runs', () => {
 
     store.handleRealtime(msg('finished'))
     expect(store.anyRunning).toBe(false)
-    expect(store.unseenReply).toBe(true)
-    store.markSeen()
-    expect(store.unseenReply).toBe(false)
+    expect(store.unseen['9']).toBe(true)
+    expect(store.unseenCount).toBe(1)
+    store.markConversationSeen('9')
+    expect(store.unseenCount).toBe(0)
   })
 
-  it('does not mark a reply that ends with the drawer open', () => {
+  // Opening the drawer is not reading: a reply in a conversation it does not
+  // show still counts until that conversation is opened.
+  it('counts a reply that ends with the drawer open on another conversation', () => {
     const store = storeWith({})
     useRightSidebarStore().open('agent')
-    store.handleRealtime(msg('started'))
-    store.handleRealtime(msg('finished'))
-    expect(store.unseenReply).toBe(false)
+    store.handleRealtime(msg('started', '8'))
+    store.handleRealtime(msg('finished', '8'))
+    store.handleRealtime(msg('started', '9'))
+    store.handleRealtime(msg('finished', '9'))
+    expect(store.unseenCount).toBe(2)
   })
 
   // A run started elsewhere opens in its own tab and is followed from its start.

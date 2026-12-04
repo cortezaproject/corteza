@@ -443,6 +443,7 @@ sidebar:
     title: Permission needed
     update: The agent wants to update {record} in {module}. It has not run yet.
     updateUnnamed: The agent wants to update a record in {module}. It has not run yet.
+  button: 'Assistant | Assistant, {count} new reply | Assistant, {count} new replies'
   chatTab: Chat {id}
   clearAllChats: Clear All Chats
   deleteChat: Delete Chat

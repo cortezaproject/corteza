@@ -2,6 +2,7 @@
   <div class="relative" v-if="agentStore.availableAgents.length > 0">
     <Button
       v-tooltip.bottom="tooltipText"
+      :aria-label="tooltipText"
       icon="pi pi-sparkles"
       severity="secondary"
       variant="text"
@@ -15,17 +16,21 @@
       class="agent-ring pointer-events-none absolute inset-0 rounded-full"
       data-testid="agent-running"
     />
-    <!-- A reply arrived while the drawer was closed -->
-    <span
-      v-else-if="agentStore.unseenReply"
-      class="pointer-events-none absolute top-1 end-1 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[var(--p-content-background)]"
+    <!-- How many conversations hold a reply not yet looked at -->
+    <Badge
+      v-if="agentStore.unseenCount > 0"
+      :value="agentStore.unseenCount > 9 ? '9+' : agentStore.unseenCount"
+      class="!absolute !-top-1 !-end-1 !pointer-events-none"
+      size="small"
+      aria-hidden="true"
       data-testid="agent-unseen"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { inject, onMounted, computed, watch } from 'vue'
+import { inject, onMounted, computed } from 'vue'
+import Badge from 'primevue/badge'
 import { useI18n } from 'vue-i18n'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
@@ -33,22 +38,18 @@ import { openTint } from '../../utils/resourceKinds'
 import { loadSidebarAgents } from './sidebarAgents'
 
 const { t } = useI18n()
+// The button's name, with the count of unseen replies while there are some;
+// the badge repeats it for the eye.
 const tooltipText = computed(() =>
-  agentStore.anyRunning ? t('agent.sidebar.workingTooltip') : t('agent.sidebar.title'),
+  agentStore.anyRunning
+    ? t('agent.sidebar.workingTooltip')
+    : t('agent.sidebar.button', { count: agentStore.unseenCount }, agentStore.unseenCount),
 )
 
 const agentStore = useAgentChatStore()
 const rightSidebarStore = useRightSidebarStore()
 const $SystemAPI = inject<any>('$SystemAPI')
 const $Auth = inject<any>('$Auth')
-
-// Opening the drawer is seeing the reply.
-watch(
-  () => rightSidebarStore.isOpen('agent'),
-  open => {
-    if (open) agentStore.markSeen()
-  },
-)
 
 onMounted(async () => {
   if (agentStore.availableAgents.length > 0) return // Already loaded
