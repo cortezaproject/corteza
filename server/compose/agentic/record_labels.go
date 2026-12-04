@@ -351,14 +351,19 @@ func userLabel(u *sysTypes.User) string {
 // returns, so a caller reads both the same way. dims are the report's
 // dimensions in order; dimension_<i> holds the groups of dims[i], and every
 // Record or User dimension lands in the one dictionary, since IDs do not
-// collide.
-func dimensionRefs(ctx context.Context, mod *cmpTypes.Module, dims []string, rows any) map[string]string {
+// collide. Each group the caller may read also gets its refView, the way a
+// lookup's view draws it.
+func dimensionRefs(ctx context.Context, mod *cmpTypes.Module, dims []string, rows any) (res resolvedRefs) {
 	if mod == nil || len(dims) == 0 {
-		return nil
+		return
 	}
 
 	decoded := reportRows(rows)
-	out := map[string]string{}
+	var (
+		out   = map[string]string{}
+		views = map[string]refView{}
+		ns    *cmpTypes.Namespace
+	)
 
 	for i, dim := range dims {
 		f := mod.Fields.FindByName(dim)
@@ -385,20 +390,26 @@ func dimensionRefs(ctx context.Context, mod *cmpTypes.Module, dims []string, row
 			if err != nil || refMod == 0 {
 				continue
 			}
-			addRecordLabels(ctx, out, nil, nil, mod.NamespaceID, refMod, &refTarget{
+			if ns == nil {
+				ns, _ = cmpService.DefaultNamespace.FindByID(ctx, mod.NamespaceID)
+			}
+			addRecordLabels(ctx, out, views, ns, mod.NamespaceID, refMod, &refTarget{
 				ids:              ids,
 				labelField:       f.Options.String("labelField"),
 				recordLabelField: f.Options.String("recordLabelField"),
 			})
 		case "User":
-			addUserLabels(ctx, out, nil, ids)
+			addUserLabels(ctx, out, views, ids)
 		}
 	}
 
-	if len(out) == 0 {
-		return nil
+	if len(out) > 0 {
+		res.labels = out
 	}
-	return out
+	if len(views) > 0 {
+		res.views = views
+	}
+	return
 }
 
 // systemRefField is a system column holding IDs, as the field that would

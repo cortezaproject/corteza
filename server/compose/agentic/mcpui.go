@@ -91,6 +91,10 @@ type (
 		Bucket    string           `json:"bucket,omitempty"`
 		Metrics   []reportMetric   `json:"metrics"`
 		Display   string           `json:"display,omitempty"`
+
+		// References is where each Record or User group opens for the
+		// caller, keyed by ID; a group the caller may not read has none.
+		References map[string]refView `json:"references,omitempty"`
 	}
 
 	// reportMetric is a metric's key in the result rows and the field it

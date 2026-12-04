@@ -412,6 +412,7 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 	out = sortAndLimitRows(out, parseSortSpec(toolkit.Str(args, "sort")), reportLimit(args))
 
 	res := map[string]any{"rows": out}
+	var refs resolvedRefs
 
 	// A bare number carries no unit, and a caller that has to guess one guesses
 	// wrong — a total off a field prefixed "$ " came back reported in euros.
@@ -421,8 +422,9 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 		if units := metricUnits(mod, metrics); len(units) > 0 {
 			res["units"] = units
 		}
-		if refs := dimensionRefs(ctx, mod, dims, out); refs != nil {
-			res["refs"] = refs
+		refs = dimensionRefs(ctx, mod, dims, out)
+		if refs.labels != nil {
+			res["refs"] = refs.labels
 		}
 	}
 
@@ -434,7 +436,9 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 			first = dims[0]
 		}
 		display := toolkit.Str(args, "display")
-		result = hmcp.WithViewData(result, reportViewOf(mod, first, metrics, display))
+		view := reportViewOf(mod, first, metrics, display)
+		view.References = refs.views
+		result = hmcp.WithViewData(result, view)
 		result = hmcp.WithViewShown(result, reportShown(first, display))
 	}
 	return result, err

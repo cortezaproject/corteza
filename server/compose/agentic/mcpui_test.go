@@ -1,6 +1,7 @@
 package agentic
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -211,4 +212,20 @@ func TestReportShownNamesWhatTheChatDraws(t *testing.T) {
 	assert.Equal(t, "headline figures", reportShown("", ""))
 	assert.Equal(t, "headline figures", reportShown("stage", "metrics"))
 	assert.Contains(t, reportShown("stage", ""), "a chart of these groups")
+}
+
+// A report's view carries where each group opens under "references", keyed
+// by ID as the lookup's does, and nothing when no group has one.
+func TestReportViewCarriesGroupReferences(t *testing.T) {
+	mod := &cmpTypes.Module{Name: "Opportunities", Fields: cmpTypes.ModuleFieldSet{{Name: "account", Kind: "Record"}}}
+
+	v := reportViewOf(mod, "account", "", "")
+	enc, err := json.Marshal(v)
+	assert.NoError(t, err)
+	assert.NotContains(t, string(enc), `"references"`)
+
+	v.References = map[string]refView{"11": {URL: "https://x/records/11"}, "12": {}}
+	enc, err = json.Marshal(v)
+	assert.NoError(t, err)
+	assert.Contains(t, string(enc), `"references":{"11":{"url":"https://x/records/11"},"12":{}}`)
 }

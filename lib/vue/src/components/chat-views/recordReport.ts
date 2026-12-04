@@ -1,7 +1,7 @@
 // What the record report view reads out of a compose_record_report result, and
 // the chart form it picks for it.
 
-import type { ViewField } from './recordLookup'
+import { type RefChip, type RefView, type ViewField, isRefKind } from './recordLookup'
 import { type ToolResultLike as ToolResult, viewDataKey } from './toolResult'
 
 // A metric's key in the rows and the field it aggregates; one aggregate of one
@@ -21,6 +21,9 @@ export type ReportView = {
   // figures it is.
   chart?: { name: string; url?: string }
   report?: number
+  // The records and people a Record or User dimension's groups are that the
+  // reader may read, by ID: where each opens for them.
+  references?: Record<string, RefView>
 }
 
 export type Unit = { prefix?: string; suffix?: string; label?: string }
@@ -150,8 +153,10 @@ export function isCount(m: Metric) {
 type SelectOption = { value: string; text?: string } | string
 
 // The name a person reads for a group: a Select option's text, a referenced
-// record's or user's name, or the value as stored. Empty groups get `empty`.
-export function groupLabel(value: unknown, report: Report, empty: string): string {
+// record's or user's name, or the value as stored. Empty groups get `empty`,
+// and a record or person the reader may not read `hidden` (its kind), never
+// its ID.
+export function groupLabel(value: unknown, report: Report, empty: string, hidden = ''): string {
   if (value === null || value === undefined || value === '') return empty
 
   const v = String(value)
@@ -164,7 +169,27 @@ export function groupLabel(value: unknown, report: Report, empty: string): strin
     if (opt && typeof opt !== 'string' && opt.text) return opt.text
   }
 
+  if (dim && isRefKind(dim.kind)) return report.refs[v] ?? hidden
   return report.refs[v] ?? v
+}
+
+// A Record or User group as a chip draws it: the name the result's refs give
+// it, where it opens from the view's references. An ID that neither holds is
+// one the reader may not read. Undefined for an empty group or any other
+// dimension.
+export function groupChip(value: unknown, report: Report): RefChip | undefined {
+  const dim = report.view?.dimension
+  if (!dim || !isRefKind(dim.kind) || value === null || value === undefined || value === '')
+    return undefined
+  const id = String(value)
+  const views = report.view?.references ?? {}
+  return {
+    id,
+    kind: dim.kind === 'User' ? 'system:user' : 'compose:record',
+    label: report.refs[id] ?? '',
+    readable: id in report.refs || id in views,
+    ...views[id],
+  }
 }
 
 // The name a person reads for a date bucket: a day, "Week 33", "August 2026",

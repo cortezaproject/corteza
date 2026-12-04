@@ -831,3 +831,69 @@ test('Record and User values are chips that open what they name', async ({ page 
   await page.waitForTimeout(1000)
   expect(opened).toEqual([ACCOUNT_LINK])
 })
+
+// A report grouped by Account as a table: 11 opens, 12 the reader may read
+// but open nowhere, 519 they may not read, and an empty group.
+const reportRefsConversation = (agentID: string) => ({
+  aiConversationID: CONV,
+  agentID,
+  title: 'Pipeline by account',
+  createdAt: '2026-12-01T10:00:00Z',
+  updatedAt: '2026-12-01T10:00:10Z',
+  messages: [
+    { role: 'user', content: 'Deals by account, as a table', createdAt: '2026-12-01T10:00:00Z' },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: [{ callID: 'p0', name: 'compose_record_report', data: '{}' }],
+    },
+    {
+      role: 'tool',
+      toolResults: [
+        {
+          callID: 'p0',
+          data: JSON.stringify({
+            rows: [
+              { dimension_0: '11', count: 4 },
+              { dimension_0: '12', count: 3 },
+              { dimension_0: '519', count: 1 },
+              { dimension_0: '', count: 1 },
+            ],
+            refs: { '11': 'Northwind Freight', '12': 'Sava Health' },
+          }),
+          view: {
+            resource: REPORT,
+            data: {
+              module: { name: 'Opportunities' },
+              dimension: { name: 'account', label: 'Account', kind: 'Record' },
+              metrics: [],
+              display: 'table',
+              references: { '11': { url: ACCOUNT_LINK }, '12': {} },
+            },
+          },
+        },
+      ],
+    },
+    { role: 'assistant', content: 'Northwind leads.', createdAt: '2026-12-01T10:00:10Z' },
+  ],
+})
+
+test('a report grouped by a Record field names its groups as chips', async ({ page }) => {
+  await serveConversation(page, reportRefsConversation)
+  await page.goto('/assistant')
+
+  const view = reply(page).locator('[data-test-id="chat-view-report"]')
+  await expect(view).toBeVisible({ timeout: 20000 })
+  const chips = view.locator('tbody .link-chip-compact')
+  await expect(chips).toHaveText(['Northwind Freight', 'Sava Health', 'Record'])
+  await expect(view.locator('tbody span[data-kind="compose:record"]').first()).toHaveText(
+    'Sava Health',
+  )
+  await expect(view.locator('.link-chip-muted')).toHaveText('Record')
+  await expect(view.locator('tbody')).not.toContainText('519')
+
+  const opened: string[] = []
+  page.on('popup', p => opened.push(new URL(p.url()).pathname))
+  await view.locator('tbody a[data-kind="compose:record"]').click()
+  await expect.poll(() => opened).toEqual([ACCOUNT_LINK])
+})

@@ -20,7 +20,16 @@
           class="text-xs font-semibold whitespace-normal break-words"
           data-test-id="metric-group"
         >
-          {{ tile.label }}
+          <CLinkChip
+            v-if="tile.chip"
+            :kind="tile.chip.kind"
+            :label="tile.label"
+            :readable="tile.chip.readable"
+            :url="tile.chip.url"
+            compact
+            @open="emit('open', $event)"
+          />
+          <template v-else>{{ tile.label }}</template>
         </span>
         <div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
           <template v-for="row in tile.rows" :key="row.label">
@@ -79,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import CLinkChip from '../chip/CLinkChip.vue'
 import { PILL_MEANINGS } from '../chip/pillTones'
 import { hue } from '../../utils/hues'
 import { tileColumns } from './metricTiles'
@@ -86,8 +96,9 @@ import { tileColumns } from './metricTiles'
 // Headline figures side by side, each a label, its value, and optionally its
 // change, a note on how it was worked out and a sparkline of the series it
 // ends, the line's last point marked. A tile with rows is one group's
-// figures, headed by the group, each value right of its label. The tiles
-// fill the width the frame gives them (`tilesWidth`), a few to a row.
+// figures, headed by the group (a compact link chip for a referenced record
+// or person, opened through `open`), each value right of its label. The
+// tiles fill the width the frame gives them (`tilesWidth`), a few to a row.
 defineOptions({ name: 'CMetricTiles' })
 
 export type MetricTile = {
@@ -95,12 +106,16 @@ export type MetricTile = {
   label: string
   value: string
   rows?: { label: string; value: string }[]
+  // A group tile's record or person: its kind, whether the reader may read
+  // it and where it opens.
+  chip?: { kind: string; readable: boolean; url?: string }
   change?: { text: string; tone: 'up' | 'down' | 'flat' }
   note?: string
   series?: number[]
 }
 
 defineProps<{ tiles: MetricTile[] }>()
+const emit = defineEmits<{ open: [url: string] }>()
 
 const toneClass = {
   up: hue(PILL_MEANINGS.positive).text,

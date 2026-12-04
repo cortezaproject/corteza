@@ -4,6 +4,7 @@ import {
   categoryForm,
   formOf,
   formatValue,
+  groupChip,
   groupLabel,
   groupTilesOf,
   isTimeAxis,
@@ -94,6 +95,47 @@ describe('groupLabel', () => {
     expect(groupLabel('lead', r, '(empty)')).toBe('lead')
     expect(groupLabel('42', r, '(empty)')).toBe('Alice Novak')
     expect(groupLabel(null, r, '(empty)')).toBe('(empty)')
+  })
+
+  it('names a record or person the reader may not read by its kind, never its ID', () => {
+    const r = report(
+      [],
+      { ...selectView, dimension: { name: 'account', kind: 'Record' } },
+      {
+        refs: { '11': 'Northwind' },
+      },
+    )
+    expect(groupLabel('11', r, '(empty)', 'Record')).toBe('Northwind')
+    expect(groupLabel('519', r, '(empty)', 'Record')).toBe('Record')
+    expect(groupLabel('', r, '(empty)', 'Record')).toBe('(empty)')
+  })
+})
+
+describe('groupChip', () => {
+  const byAccount = {
+    ...selectView,
+    dimension: { name: 'account', kind: 'Record' },
+    references: { '11': { url: '/account/11' }, '12': {} },
+  }
+
+  it('links a group only where its view gives one, and mutes one the reader may not read', () => {
+    const r = report([], byAccount, { refs: { '11': 'Northwind', '12': 'Sava' } })
+    expect(groupChip('11', r)).toMatchObject({
+      kind: 'compose:record',
+      label: 'Northwind',
+      readable: true,
+      url: '/account/11',
+    })
+    expect(groupChip('12', r)).toMatchObject({ readable: true })
+    expect(groupChip('12', r)?.url).toBeUndefined()
+    expect(groupChip('519', r)).toMatchObject({ readable: false, label: '' })
+    expect(groupChip('', r)).toBeUndefined()
+  })
+
+  it('draws a person as a user chip and any other dimension as text', () => {
+    const owner = { ...selectView, dimension: { name: 'ownedBy', kind: 'User' } }
+    expect(groupChip('21', report([], owner, { refs: { '21': 'Maja' } }))?.kind).toBe('system:user')
+    expect(groupChip('won', report([], selectView))).toBeUndefined()
   })
 })
 

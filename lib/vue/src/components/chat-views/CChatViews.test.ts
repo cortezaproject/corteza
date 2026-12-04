@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import CChatMessages from '../agent/CChatMessages.vue'
 import CChatViews from './CChatViews.vue'
 import CRecordLookupView from './CRecordLookupView.vue'
+import CRecordReportView from './CRecordReportView.vue'
 import { parseResult, viewDataKey } from './recordLookup'
 import { VIEW_CHART, VIEW_RECORD_LOOKUP, VIEW_RECORD_REPORT, VIEW_SHOW } from './chatViews'
+import { parseReport } from './recordReport'
 
 const metricsView = (label: string) => ({
   resource: VIEW_SHOW,
@@ -414,6 +416,57 @@ describe('CChatViews', () => {
 
     await table.find('a[data-kind="compose:record"]').trigger('click')
     expect(table.emitted('open')).toEqual([['/account/11']])
+  })
+
+  // TL;DR: a report grouped by a Record or User field names each group with
+  // the lookup table's compact chip, in its table and its group tiles; a
+  // chip opens what it names; one the reader may not read names its kind,
+  // never its ID; the empty group stays text.
+  it('draws reference groups as compact chips in the table and the tiles', async () => {
+    const reportOf = (display: string) =>
+      parseReport({
+        structuredContent: {
+          rows: [
+            { dimension_0: '11', count: 4 },
+            { dimension_0: '12', count: 3 },
+            { dimension_0: '519', count: 1 },
+            { dimension_0: '', count: 1 },
+          ],
+          refs: { '11': 'Northwind', '12': 'Sava Health' },
+        },
+        _meta: {
+          [viewDataKey]: {
+            module: { name: 'Opportunities' },
+            dimension: { name: 'account', label: 'Account', kind: 'Record' },
+            metrics: [{ key: 'count', aggregate: 'COUNT' }],
+            display,
+            references: { '11': { url: '/account/11' }, '12': {} },
+          },
+        },
+      })
+
+    const table = mount(CRecordReportView, { props: { report: reportOf('table') } })
+    const cells = table.findAll('tbody tr').map(r => r.findAll('td')[0])
+    const chips = table.findAll('[data-testid="link-chip"]')
+    expect(chips).toHaveLength(3)
+    expect(chips.every(c => c.classes('link-chip-compact'))).toBe(true)
+    expect(chips[0].element.tagName).toBe('A')
+    expect(chips[0].attributes('href')).toBe('/account/11')
+    expect(chips[1].element.tagName).toBe('SPAN')
+    expect(chips[1].text()).toBe('Sava Health')
+    expect(chips[2].classes('link-chip-muted')).toBe(true)
+    expect(cells[2].text()).not.toContain('519')
+    expect(cells[3].find('[data-testid="link-chip"]').exists()).toBe(false)
+    await chips[0].trigger('click')
+    expect(table.emitted('open')).toEqual([['/account/11']])
+
+    const tiles = mount(CRecordReportView, { props: { report: reportOf('metrics') } })
+    const heads = tiles.findAll('[data-test-id="metric-group"]')
+    expect(heads[0].find('a[data-testid="link-chip"]').attributes('href')).toBe('/account/11')
+    expect(heads[2].find('.link-chip-muted').exists()).toBe(true)
+    expect(heads[2].text()).not.toContain('519')
+    await heads[0].find('a').trigger('click')
+    expect(tiles.emitted('open')).toEqual([['/account/11']])
   })
 
   // TL;DR: records holding a location open on a map with a Map / Table

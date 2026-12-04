@@ -16,7 +16,7 @@
       <CSegmented v-model="mode" :options="modes" size="medium" test-id="chat-view-mode" />
     </template>
 
-    <CMetricTiles v-if="figures" :tiles="tiles" />
+    <CMetricTiles v-if="figures" :tiles="tiles" @open="emit('open', $event)" />
 
     <CResourceTable
       v-else-if="mode === 'table'"
@@ -25,7 +25,20 @@
       size="small"
       embedded
       :pt="VIEW_TABLE_PT"
-    />
+    >
+      <template #body-group="{ data }">
+        <CLinkChip
+          v-if="data._chip"
+          :kind="data._chip.kind"
+          :label="data.group"
+          :readable="data._chip.readable"
+          :url="data._chip.url"
+          compact
+          @open="emit('open', $event)"
+        />
+        <span v-else>{{ data.group }}</span>
+      </template>
+    </CResourceTable>
 
     <div v-else class="flex flex-col gap-4 px-4 py-3" data-test-id="chat-view-chart">
       <div v-for="m in metrics" :key="m.key">
@@ -64,6 +77,8 @@
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIsDark } from '../../composables/useTheme'
+import { linkKindKey } from '../../utils/links'
+import CLinkChip from '../chip/CLinkChip.vue'
 import CTypeChip from '../chip/CTypeChip.vue'
 import CSegmented from '../input/CSegmented.vue'
 import CResourceTable from '../resource-table/CResourceTable.vue'
@@ -78,6 +93,7 @@ import {
   dimensionKey,
   formOf,
   formatValue,
+  groupChip,
   groupLabel,
   groupTilesOf,
   isCount,
@@ -124,11 +140,25 @@ const dimensionName = computed(() => {
 })
 
 // A group as a person reads it: a date bucket by its name, anything else by
-// its option text or referenced name.
+// its option text or referenced name, a record or person the reader may not
+// read by its kind.
 function label(value: unknown) {
   if (bucket.value && value !== null && value !== undefined && value !== '')
     return periodLabel(value, bucket.value, t, locale.value)
-  return groupLabel(value, props.report, t('mcpApp.recordReport.empty'))
+  return groupLabel(value, props.report, t('mcpApp.recordReport.empty'), hiddenWord.value)
+}
+
+// What a Record or User group the reader may not read is called: its kind.
+const hiddenWord = computed(() => {
+  const key = linkKindKey(
+    props.report.view?.dimension?.kind === 'User' ? 'system:user' : 'compose:record',
+  )
+  return te(key) ? t(key) : t('messaging.links.kinds.other')
+})
+
+// A group's chip, without one for a date bucket.
+function chipOf(value: unknown) {
+  return bucket.value ? undefined : groupChip(value, props.report)
 }
 
 function metricTitle(m: Metric) {
@@ -145,6 +175,7 @@ const tiles = computed<MetricTile[]>(() => {
     return groupTilesOf(props.report).map((g, i) => ({
       key: String(i),
       label: label(g.group),
+      chip: chipOf(g.group),
       value: '',
       rows: g.values.map(v => ({
         label: metricTitle(byKey[v.key]),
@@ -283,6 +314,7 @@ const tableFields = computed(() => [
 const tableRows = computed(() =>
   props.report.rows.map((r, i) => ({
     _dataKey: String(i),
+    _chip: chipOf(r[dimensionKey]),
     group: labels.value[i],
     ...Object.fromEntries(metrics.value.map(m => [m.key, format(r[m.key], m)])),
   })),
