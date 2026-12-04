@@ -69,9 +69,8 @@ type fakeConnectorCatalog struct {
 	refuse bool
 
 	// updates is what a newer catalog definition changes, per installed
-	// connector; refuseUpdate whether the person may not update connectors.
-	updates      map[uint64][]types.ConnectionUpdateChange
-	refuseUpdate bool
+	// connector.
+	updates map[uint64][]types.ConnectionUpdateChange
 }
 
 func (f *fakeConnectorCatalog) mayInstall(context.Context) bool { return !f.refuse }
@@ -79,10 +78,6 @@ func (f *fakeConnectorCatalog) mayInstall(context.Context) bool { return !f.refu
 func (f *fakeConnectorCatalog) markCatalogUpdate(c *types.Connection) {
 	c.UpdateChanges = f.updates[c.ID]
 	c.UpdateAvailable = len(c.UpdateChanges) > 0
-}
-
-func (f *fakeConnectorCatalog) mayUpdate(context.Context, *types.Connection) bool {
-	return !f.refuseUpdate
 }
 
 func (f *fakeConnectorCatalog) catalogConnectors(context.Context) ([]*types.Connection, error) {
@@ -561,8 +556,7 @@ func TestProject_ListConnectionsNeedsAConnectionsSection(t *testing.T) {
 }
 
 // TestProject_ListConnectionsUpdate — a connector with a newer catalog
-// definition is listed with what it changes, and with whether the person may
-// update it.
+// definition is listed with what it changes.
 func TestProject_ListConnectionsUpdate(t *testing.T) {
 	ctx, s := newScenarioTestStore(t)
 	stale := seedConnector(t, s, "calendar", "active")
@@ -588,13 +582,6 @@ func TestProject_ListConnectionsUpdate(t *testing.T) {
 	got := byID()
 	require.True(t, got[stale.ID].Connection.UpdateAvailable)
 	require.Equal(t, changes, got[stale.ID].Connection.UpdateChanges)
-	require.True(t, got[stale.ID].CanUpdate, "the person may update connectors")
 	require.False(t, got[current.ID].Connection.UpdateAvailable)
-	require.False(t, got[current.ID].CanUpdate, "nothing to update")
-
-	catalog.refuseUpdate = true
-	got = byID()
-	require.True(t, got[stale.ID].Connection.UpdateAvailable, "the notice shows to everyone")
-	require.False(t, got[stale.ID].CanUpdate, "the update only to who may make it")
 	_ = ctx
 }

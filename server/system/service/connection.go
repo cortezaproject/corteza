@@ -963,11 +963,6 @@ func (svc *connection) catalogConnectors(ctx context.Context) ([]*types.Connecti
 	return out, nil
 }
 
-// mayUpdate is whether the person may update an installed connector.
-func (svc *connection) mayUpdate(ctx context.Context, c *types.Connection) bool {
-	return svc.ac.CanUpdateConnection(ctx, c)
-}
-
 // mayInstall is whether the person may install an app-store connector.
 func (svc *connection) mayInstall(ctx context.Context) bool {
 	return svc.ac.CanCreateConnection(ctx)

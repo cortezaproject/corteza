@@ -28,7 +28,6 @@ type projectConnectorCatalog interface {
 	installForProject(ctx context.Context, catalogID string, projectID uint64) (*types.Connection, error)
 	mayInstall(ctx context.Context) bool
 	markCatalogUpdate(c *types.Connection)
-	mayUpdate(ctx context.Context, c *types.Connection) bool
 }
 
 // ListConnections is every installed connector and every app-store connector
@@ -198,7 +197,6 @@ func (svc *project) projectConnectors(ctx context.Context, p *types.Project) (ty
 		}
 		if svc.services != nil && svc.services.connectors != nil && c.Source == "catalog" {
 			svc.services.connectors.markCatalogUpdate(row.Connection)
-			row.CanUpdate = row.Connection.UpdateAvailable && svc.services.connectors.mayUpdate(ctx, c)
 		}
 		out = append(out, row)
 	}
