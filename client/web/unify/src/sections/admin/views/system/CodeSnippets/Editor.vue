@@ -14,6 +14,19 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
+        <template #toolbar>
+          <CEditorToolbar
+            :title="isEdit ? snippet.name : pageTitle"
+            :description="isEdit ? snippet.description : ''"
+            resource="console:code-snippets"
+          >
+            <template v-if="isEdit" #status>
+              <CPill :tone="snippet.enabled ? 'green' : 'neutral'">
+                {{ snippet.enabled ? $t('general.enabled') : $t('general.disabled') }}
+              </CPill>
+            </template>
+          </CEditorToolbar>
+        </template>
         <CEditorSection
           id="info"
           icon="pi pi-code"
@@ -177,10 +190,12 @@ const {
   CCodeEditor,
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CInputDelete,
   CInputToggleCard,
   CLoadingState,
   CNotice,
+  CPill,
   CTypeChip,
   CViewContainer,
 } = components

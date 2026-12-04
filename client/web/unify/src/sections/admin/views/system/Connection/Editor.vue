@@ -15,24 +15,39 @@
     class="flex flex-col h-full"
   >
     <CViewContainer scroll>
-      <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-        <Button
-          v-if="canEnable"
-          :label="$t('system.connections.editor.enable')"
-          icon="pi pi-check-circle"
-          severity="success"
-          outlined
-          :loading="enabling"
-          @click="handleEnableClick"
-        />
-        <CPermissionsButton
-          v-if="canGrant"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:connection/${connection.connectionID}`"
-          :title="connection.meta?.short || connection.handle || connection.connectionID"
-          :target="connection.meta?.short || connection.handle || connection.connectionID"
-        />
-      </div>
+      <CEditorToolbar
+        :title="isEdit ? connection.meta?.short || connection.handle : pageTitle"
+        :description="isEdit ? connection.meta?.description : ''"
+        resource="system:connection"
+        class="shrink-0"
+      >
+        <template v-if="isEdit" #status>
+          <CPill :tone="connection.status === 'active' ? 'green' : 'neutral'">
+            {{ $t(`system.connections.editor.statusValues.${connection.status || 'draft'}`) }}
+          </CPill>
+        </template>
+        <template v-if="isEdit">
+          <Button
+            v-if="canEnable"
+            :label="$t('system.connections.editor.enable')"
+            icon="pi pi-check-circle"
+            severity="success"
+            size="small"
+            outlined
+            :loading="enabling"
+            @click="handleEnableClick"
+          />
+        </template>
+        <template v-if="isEdit" #end>
+          <CPermissionsButton
+            v-if="canGrant"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:connection/${connection.connectionID}`"
+            :title="connection.meta?.short || connection.handle || connection.connectionID"
+            :target="connection.meta?.short || connection.handle || connection.connectionID"
+          />
+        </template>
+      </CEditorToolbar>
       <Card
         :pt="{
           body: { class: 'p-0 flex flex-col h-full min-h-0' },
@@ -209,7 +224,8 @@ import { system } from '@planetcrust/human-js'
 import { components, useConfirmDelete, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 
-const { CInputDelete, CInputLabel, CLoadingState, CNotice, CViewContainer } = components
+const { CEditorToolbar, CInputDelete, CInputLabel, CLoadingState, CNotice, CPill, CViewContainer } =
+  components
 
 const route = useRoute()
 const rbac = useRBACStore()

@@ -6,53 +6,28 @@
   <div class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
       <CEditorSections>
-        <!-- The label itself -->
-        <CEditorSection
-          id="label"
-          resource="console:labels"
-          :title="$t('system.labels.editor.info.title')"
-          :description="$t('system.labels.editor.info.description')"
-        >
-          <div class="flex flex-wrap items-center gap-4 p-4" data-test-id="label-info">
-            <CLabel
-              v-if="definition"
-              :name="definition.name"
-              :color="definition.color"
-              :icon="definition.icon"
-            />
-            <span v-else class="text-muted-color">
-              {{ $t('system.labels.editor.info.missing') }}
-            </span>
-            <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              <div class="flex gap-2">
-                <dt class="text-muted-color">{{ $t('system.labels.list.columns.key') }}</dt>
-                <dd>
-                  <code class="text-xs">{{ labelName }}</code>
-                </dd>
-              </div>
-              <div v-if="definition" class="flex gap-2">
-                <dt class="text-muted-color">{{ $t('system.labels.list.columns.scope') }}</dt>
-                <dd>
-                  {{
-                    definition.projectID && definition.projectID !== '0'
-                      ? $t('general.resourceLabels.scope.project')
-                      : $t('general.resourceLabels.scope.global')
-                  }}
-                </dd>
-              </div>
-            </dl>
-            <Button
-              v-if="definition?.canUpdate"
-              :label="$t('general.label.edit')"
-              icon="pi pi-pencil"
-              severity="secondary"
-              size="small"
-              class="ms-auto"
-              data-test-id="label-edit"
-              @click="openForm"
-            />
-          </div>
-        </CEditorSection>
+        <template #toolbar>
+          <CEditorToolbar
+            :title="definition?.name || labelName"
+            :description="labelLine"
+            resource="system:label-definition"
+            :icon="definition?.icon"
+            :hue="isHue(definition?.color) ? definition.color : ''"
+            data-test-id="label-info"
+          >
+            <template #end>
+              <Button
+                v-if="definition?.canUpdate"
+                :label="$t('general.label.edit')"
+                icon="pi pi-pencil"
+                severity="secondary"
+                size="small"
+                data-test-id="label-edit"
+                @click="openForm"
+              />
+            </template>
+          </CEditorToolbar>
+        </template>
 
         <!-- Namespaces with this label -->
         <CEditorSection
@@ -362,6 +337,7 @@ import { useRoute } from 'vue-router'
 import {
   components,
   invalidateLabelCatalogue,
+  isHue,
   resourceKind,
   useConfirmDelete,
   usePermissions,
@@ -374,7 +350,7 @@ const LABEL = resourceKind('system:label-definition')
 const {
   CEditorSection,
   CEditorSections,
-  CLabel,
+  CEditorToolbar,
   CLabelForm,
   CPill,
   CResourceTable,
@@ -397,6 +373,18 @@ const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')
 
 const labelName = computed(() => decodeURIComponent(route.params.labelID || ''))
+
+// The line under the label's name: its key and where it applies, or that no
+// definition exists for the key.
+const labelLine = computed(() => {
+  const key = `${t('system.labels.list.columns.key')} ${labelName.value}`
+  if (!definition.value) return `${key} · ${t('system.labels.editor.info.missing')}`
+  const scope =
+    definition.value.projectID && definition.value.projectID !== '0'
+      ? t('general.resourceLabels.scope.project')
+      : t('general.resourceLabels.scope.global')
+  return `${key} · ${t('system.labels.list.columns.scope')} ${scope}`
+})
 
 function buildCrossAppUrl(appBase, path) {
   const u = new URL(window.location)

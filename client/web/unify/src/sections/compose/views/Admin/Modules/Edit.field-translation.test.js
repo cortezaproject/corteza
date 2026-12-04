@@ -69,7 +69,12 @@ vi.mock('@planetcrust/human-vue', () => ({
     busy: ref(false),
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
+  resourceKind: () => ({ icon: 'pi pi-box', hue: 'indigo' }),
   components: {
+    CEditorToolbar: {
+      name: 'CEditorToolbar',
+      template: '<div><slot name="status" /><slot /><slot name="end" /></div>',
+    },
     CConsequencesDialog: { name: 'CConsequencesDialog', template: '<div />' },
     CPresencePill: { name: 'CPresencePill', template: '<div />' },
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },

@@ -1234,9 +1234,7 @@ labels:
       namePlaceholder: Automation name...
       title: TAQ Automations
     info:
-      description: How the label looks wherever it is shown, and the key resources store it under.
       missing: This key has no label in the catalogue, so it is not shown anywhere.
-      title: Label
     namespaces:
       columns:
         enabled: Status

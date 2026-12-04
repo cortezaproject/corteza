@@ -36,105 +36,111 @@
          and the active tab scrolls inside it, so the tab strip and the action
          bar stay put however many fields a module has. -->
     <CViewContainer width="list" class="flex flex-col">
-      <!-- Related Pages Actions -->
-      <div
-        v-if="isEdit && namespace?.canManageNamespace"
-        class="flex justify-end gap-2 mb-4 shrink-0"
+      <CEditorToolbar
+        :title="isEdit ? module.name || module.handle : pageTitle"
+        :description="isEdit ? module.meta?.description : ''"
+        resource="compose:module"
+        :icon="headerTile.icon"
+        :hue="headerTile.hue"
+        class="mb-4 shrink-0"
       >
-        <!-- Discovery & Federation Buttons -->
-        <Button
-          v-if="discoveryEnabled"
-          :label="$t('module.edit.discoverySettings.title')"
-          icon="pi pi-globe"
-          size="small"
-          severity="secondary"
-          outlined
-          @click="discoveryModal = true"
-        />
-        <Button
-          v-if="federationEnabled"
-          :label="$t('module.edit.federationSettings.title')"
-          icon="pi pi-share-alt"
-          size="small"
-          severity="secondary"
-          outlined
-          @click="federationModal = true"
-        />
+        <template v-if="isEdit && namespace?.canManageNamespace">
+          <!-- Discovery & Federation Buttons -->
+          <Button
+            v-if="discoveryEnabled"
+            :label="$t('module.edit.discoverySettings.title')"
+            icon="pi pi-globe"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="discoveryModal = true"
+          />
+          <Button
+            v-if="federationEnabled"
+            :label="$t('module.edit.federationSettings.title')"
+            icon="pi pi-share-alt"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="federationModal = true"
+          />
 
-        <!-- Export Button -->
-        <Button
-          v-if="mayExportModule(namespace, module)"
-          :label="$t('general.label.export')"
-          icon="pi pi-download"
-          size="small"
-          severity="secondary"
-          outlined
-          data-test-id="module-export"
-          @click="exportOpen = true"
-        />
+          <!-- Export Button -->
+          <Button
+            v-if="mayExportModule(namespace, module)"
+            :label="$t('general.label.export')"
+            icon="pi pi-download"
+            size="small"
+            severity="secondary"
+            outlined
+            data-test-id="module-export"
+            @click="exportOpen = true"
+          />
 
-        <!-- Record Page Button -->
-        <CRouterLinkButton
-          v-if="recordPage"
-          :to="{ name: 'admin.pages.builder', params: { pageID: recordPage.pageID } }"
-          :label="$t('module.recordPage.edit')"
-          icon="pi pi-file-edit"
-          size="small"
-          severity="secondary"
-          outlined
-        />
-        <Button
-          v-else
-          :label="$t('module.recordPage.create')"
-          icon="pi pi-file-plus"
-          size="small"
-          severity="secondary"
-          outlined
-          :loading="creatingRecordPage"
-          @click="handleRecordPageCreation"
-        />
+          <!-- Record Page Button -->
+          <CRouterLinkButton
+            v-if="recordPage"
+            :to="{ name: 'admin.pages.builder', params: { pageID: recordPage.pageID } }"
+            :label="$t('module.recordPage.edit')"
+            icon="pi pi-file-edit"
+            size="small"
+            severity="secondary"
+            outlined
+          />
+          <Button
+            v-else
+            :label="$t('module.recordPage.create')"
+            icon="pi pi-file-plus"
+            size="small"
+            severity="secondary"
+            outlined
+            :loading="creatingRecordPage"
+            @click="handleRecordPageCreation"
+          />
 
-        <!-- Record List Page Button -->
-        <CRouterLinkButton
-          v-if="recordListPage"
-          :to="{ name: 'admin.pages.builder', params: { pageID: recordListPage.pageID } }"
-          :label="$t('module.recordListPage.edit')"
-          icon="pi pi-list"
-          size="small"
-          severity="secondary"
-          outlined
-        />
-        <Button
-          v-else
-          :label="$t('module.recordListPage.create')"
-          icon="pi pi-list"
-          size="small"
-          severity="secondary"
-          outlined
-          :loading="creatingRecordListPage"
-          :disabled="!recordPage"
-          @click="handleRecordListPageCreation"
-        />
-
-        <Button
-          v-if="isEdit && module.canGrant"
-          type="button"
-          icon="pi pi-lock"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          size="small"
-          severity="secondary"
-          @click="togglePermissionsMenu"
-          aria-haspopup="true"
-          aria-controls="permissions_menu"
-          outlined
-        />
-        <Menu
-          ref="permissionsMenu"
-          id="permissions_menu"
-          :model="permissionsMenuItems"
-          :popup="true"
-        />
-      </div>
+          <!-- Record List Page Button -->
+          <CRouterLinkButton
+            v-if="recordListPage"
+            :to="{ name: 'admin.pages.builder', params: { pageID: recordListPage.pageID } }"
+            :label="$t('module.recordListPage.edit')"
+            icon="pi pi-list"
+            size="small"
+            severity="secondary"
+            outlined
+          />
+          <Button
+            v-else
+            :label="$t('module.recordListPage.create')"
+            icon="pi pi-list"
+            size="small"
+            severity="secondary"
+            outlined
+            :loading="creatingRecordListPage"
+            :disabled="!recordPage"
+            @click="handleRecordListPageCreation"
+          />
+        </template>
+        <template v-if="isEdit && namespace?.canManageNamespace" #end>
+          <Button
+            v-if="isEdit && module.canGrant"
+            type="button"
+            icon="pi pi-lock"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            size="small"
+            severity="secondary"
+            @click="togglePermissionsMenu"
+            aria-haspopup="true"
+            aria-controls="permissions_menu"
+            outlined
+          />
+          <Menu
+            ref="permissionsMenu"
+            id="permissions_menu"
+            :model="permissionsMenuItems"
+            :popup="true"
+          />
+        </template>
+      </CEditorToolbar>
 
       <Card
         :pt="{
@@ -488,7 +494,7 @@ import DalSchemaAlterations from '@/sections/compose/components/Admin/Module/Dal
 import ModuleIssues from '@/sections/compose/components/Admin/Module/ModuleIssues.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { itemTopbarTile } from '@/utils/itemNav'
+import { cardTile, itemTopbarTile } from '@/utils/itemNav'
 import ModuleTranslator from '@/sections/compose/components/Admin/Module/ModuleTranslator.vue'
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { useResourceTranslations } from '@/sections/compose/composables/useResourceTranslations'
@@ -501,6 +507,7 @@ import {
 
 const {
   CConsequencesDialog,
+  CEditorToolbar,
   CFieldMessage,
   CInputLabel,
   CInputSelect,
@@ -690,6 +697,15 @@ const topbarTile = computed(() => {
     color: saved?.meta?.color,
   })
 })
+
+// The module's tile in its header: its own icon and colour, else the kind's.
+const headerTile = computed(() =>
+  cardTile({
+    icon: module.value?.meta?.icon,
+    color: module.value?.meta?.color,
+    kind: 'compose:module',
+  }),
+)
 
 const pageTitle = computed(() => {
   return isEdit.value ? t('module.edit.edit') : t('module.edit.create')
