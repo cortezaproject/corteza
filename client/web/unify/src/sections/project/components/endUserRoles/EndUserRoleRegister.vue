@@ -10,13 +10,17 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly" data-test-id="eur-read-only">
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-if="!failed"
       v-model:query="query"
       :search-placeholder="$t(`${BASE}.registerSearch`)"
       test-id="eur"
     >
-      <template v-if="editable" #actions>
+      <template v-if="canCreate" #actions>
         <Button
           :label="$t(`${BASE}.new`)"
           icon="pi pi-plus"
@@ -277,6 +281,7 @@ import {
   useConfirmDelete,
   useHeldLoading,
   useClientPages,
+  useRBACStore,
 } from '@planetcrust/human-vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import { cardTile } from '@/utils/itemNav'
@@ -286,6 +291,7 @@ import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUser
 import { roleHolderIDs } from '../../config/userGroups'
 import { textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
+import { useReadOnlyLine } from '../../composables/useAreaCapability'
 import { useItemMenu } from '../../composables/useItemMenu'
 import { usePaneForm } from '../../composables/usePaneForm'
 import { useConsoleStore } from '../../stores/console'
@@ -293,6 +299,7 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserRoleHolders from './EndUserRoleHolders.vue'
@@ -386,6 +393,15 @@ const heldByOf = r => {
 const canEdit = r => props.editable && r.canUpdate
 const canDelete = r => props.editable && r.canDelete
 
+// A new role takes the platform's role.create, whatever the project role.
+const rbac = useRBACStore()
+const canCreate = computed(() => props.editable && rbac.can('system/', 'role.create'))
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  () => canCreate.value || roles.value.some(r => r.canUpdate || r.canDelete),
+)
+
 const load = async () => {
   loading.value = true
   failed.value = false
@@ -419,7 +435,7 @@ const formRole = computed(() =>
 const nameOfNew = n => t(`${BASE}.newName`, { n })
 
 // Whether the name, description and labels can be changed.
-const formWritable = computed(() => (formRole.value ? canEdit(formRole.value) : props.editable))
+const formWritable = computed(() => (formRole.value ? canEdit(formRole.value) : canCreate.value))
 
 // Name, description and labels as edited, kept until Save; going back drops
 // them.

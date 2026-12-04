@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly" data-test-id="cdn-read-only">
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-if="!failed && (loading || cdns.length || editable)"
       :searchable="loading || !!cdns.length"
@@ -247,7 +251,7 @@ import { namedLine } from '../../config/people'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { textMatches } from '../../config/registerFilters'
 import { formatDay } from '../../utils/time'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useReadOnlyLine } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useCdnsStore } from '../../stores/cdns'
 import { useConsoleStore } from '../../stores/console'
@@ -256,6 +260,7 @@ import { useItemMenu } from '../../composables/useItemMenu'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import CdnPanel from './CdnPanel.vue'
 import { listAll } from '@/utils/listAll'
@@ -303,6 +308,11 @@ const failed = ref(false)
 
 const mayEdit = useAreaCapability(() => props.project, 'setup.cdn', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  mayEdit,
+)
 
 const cdns = computed(() => store.cdnsFor(props.project))
 const cdnjs = computed(() => store.cdnjsFor(props.project))

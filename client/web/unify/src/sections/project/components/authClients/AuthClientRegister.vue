@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly" data-test-id="ac-read-only">
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-if="!failed && (loading || clients.length || canCreate)"
       :searchable="loading || !!clients.length"
@@ -171,7 +175,7 @@
     <RegisterPager :pages="pages" test-id="ac" />
 
     <CEmptyState v-if="!pending && !failed && !clients.length" data-test-id="ac-empty">
-      {{ $t(`${BASE}.empty`) }}
+      {{ $t(`${BASE}.${canCreate ? 'empty' : 'emptyReadOnly'}`) }}
     </CEmptyState>
   </div>
 
@@ -224,7 +228,11 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { personName, withNames } from '../../config/people'
 import { endUsersOf } from '../../config/endUsers'
 import { textMatches } from '../../config/registerFilters'
-import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
+import {
+  useAreaCapability,
+  useReadOnlyLine,
+  useRoleVersion,
+} from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useAuthClientsStore } from '../../stores/authClients'
 import { useConsoleStore } from '../../stores/console'
@@ -233,6 +241,7 @@ import { useItemMenu } from '../../composables/useItemMenu'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import AuthClientPanel from './AuthClientPanel.vue'
 
@@ -279,6 +288,8 @@ const roleVersion = useRoleVersion(() => props.project)
 
 const mayEdit = useAreaCapability(roleVersion, 'build.clients', 'edit')
 const canCreate = computed(() => mayEdit.value || rbac.can('system/', 'auth-client.create'))
+// Auth clients are changed on any version, so the line shows on any version.
+const readOnly = useReadOnlyLine(roleVersion, true, canCreate)
 
 const clients = computed(() => store.clientsFor(props.project))
 const groups = computed(() => store.groupsFor(props.project))

@@ -450,6 +450,7 @@ console:
       record: The sign-off record of {gate}
       signs: 'Signers: {roles} · {needs}'
   gates:
+    readOnly: Your access to this project lets you see this version's approval gates, but not change which gates it has.
     lead: "The gates to sign before this version of {project} goes live."
     counts: '{signed} of {total} gate signed | {signed} of {total} gates signed'
     kind:
@@ -2131,6 +2132,7 @@ console:
       noRule: No active monitoring rule watches this event yet.
       watchedBy: 'Watched by {names}'
   monitoringRules:
+    readOnly: Your access to this project lets you see this version's monitoring rules, but not add, change or remove them.
     columns:
       rule: Rule
       watches: Watches for
@@ -3954,6 +3956,7 @@ console:
         short: e.g. UK GDPR
   # Setup › Project roles and members.
   roles:
+    readOnly: Your access to this project lets you see its roles and who holds them, but not change what a role may do or who holds it.
     search: Search roles…
     roleCount: 'No roles | 1 role | {count} roles'
     memberCount: '0 members | 1 member | {count} members'
@@ -6249,6 +6252,7 @@ console:
       deleteFailed: The custom app could not be deleted
   # Build › Roles: the project's own access roles and who holds each.
   endUserRoles:
+    readOnly: Your access to this project lets you see this version's roles, but not add, change or remove them.
     registerSearch: Search roles…
     new: New role
     newName: Role {n}
@@ -6504,6 +6508,8 @@ console:
       add: Add
       save: Save
     notice:
+      readOnly: Your access to this project lets you see its privacy notice, but not write, change or publish it.
+      noneReadOnly: This project has no privacy notice yet.
       none: No privacy notice yet. Write the notice end-users read and acknowledge before they use the application, then publish it.
       currentPill: Current · v{number}
       draftPill: Draft · v{number}
@@ -6555,6 +6561,8 @@ console:
           requirement: Whether the data is required, and what follows if not
           automated_decisions: Automated decisions, their logic and consequences
   authClients:
+    readOnly: Your access to this project lets you see its auth clients, but not add, change or remove them.
+    emptyReadOnly: This project has no auth clients of its own yet. Pages and Custom apps sign people in through the platform's shared client.
     search: Search auth clients…
     new: New auth client
     count: 'No auth clients of its own | 1 auth client of its own | {count} auth clients of its own'
@@ -6694,6 +6702,7 @@ console:
     sourceNote: What changed
     sourceNotePlaceholder: What this version changes
   externalForms:
+    readOnly: Your access to this project lets you see this version's external forms, but not add, change or remove them.
     search: Search external forms…
     new: Add a form
     meetAll: "{count} of {total} meet all four"
@@ -6811,6 +6820,7 @@ console:
       noClient: "No client linked. This form can't talk to {'@'}Human, and it can't go live."
       missingClient: An auth client no longer in the project ({id})
   pwa:
+    readOnly: Your access to this project lets you see this version's progressive web apps, but not add, change or remove them.
     search: Search PWAs…
     new: Add a PWA
     meetAll: "{count} of {total} meet all four"
@@ -7247,6 +7257,7 @@ console:
     organisation: Organisation
     inProject: 'in {project}'
   cdns:
+    readOnly: Your access to this project lets you see this version's content delivery networks, but not add, change or remove them.
     search: Search CDNs…
     new: Add a CDN
     count: "{approved} approved · {total} in all"

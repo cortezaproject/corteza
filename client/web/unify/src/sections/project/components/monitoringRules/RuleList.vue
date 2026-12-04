@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly" data-test-id="mr-read-only">
+      {{ $t(`${T}.readOnly`) }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-model:filter="filter"
       v-model:query="query"
@@ -225,6 +229,7 @@ import {
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { useItemMenu } from '../../composables/useItemMenu'
 import RegisterPager from '../shared/RegisterPager.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
@@ -245,6 +250,7 @@ const RULE = resourceKind('system:project-monitoring-rule')
 const { t } = useI18n()
 const {
   editable,
+  readOnly,
   items,
   loading,
   failed,

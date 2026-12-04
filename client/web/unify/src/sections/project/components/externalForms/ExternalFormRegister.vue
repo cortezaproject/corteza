@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly" data-test-id="ef-read-only">
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
+
     <CNotice tone="attention" data-test-id="ef-warn">{{ $t(`${BASE}.warn`) }}</CNotice>
 
     <RegisterToolbar
@@ -250,7 +254,7 @@ import {
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { listedName } from '../../config/people'
 import { textMatches } from '../../config/registerFilters'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useReadOnlyLine } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useAuthClientsStore } from '../../stores/authClients'
 import { useConsoleStore } from '../../stores/console'
@@ -260,6 +264,7 @@ import { useItemMenu } from '../../composables/useItemMenu'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ExternalFormPanel from './ExternalFormPanel.vue'
 
@@ -313,6 +318,11 @@ const failed = ref(false)
 
 const mayEdit = useAreaCapability(() => props.project, 'build.externalForms', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  mayEdit,
+)
 
 const forms = computed(() => store.formsFor(props.project))
 const clients = computed(() => clientsStore.clientsFor(props.project))

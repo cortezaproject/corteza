@@ -38,11 +38,13 @@ export function useEditOrUpdate(project, areas) {
   )
 }
 
-// Whether a draft register shows its read-only line: `draft` is true, the
-// chain's roles have arrived and `mayEdit` is false. Before the roles arrive
-// mayEdit is false for editors too, so the line waits for them.
+// Whether a draft register shows its read-only line: `draft` is true (always,
+// for a section changed on any version), the chain's roles have arrived and
+// `mayEdit` is false. Before the roles arrive mayEdit is false for editors
+// too, so the line waits for them; it reads them if nothing else has.
 export function useReadOnlyLine(project, draft, mayEdit) {
   const store = useConsoleStore()
+  loadRolesOf(store, project)
   return computed(
     () => !!toValue(draft) && !!store.rolesFor(toValue(project)).length && !toValue(mayEdit),
   )

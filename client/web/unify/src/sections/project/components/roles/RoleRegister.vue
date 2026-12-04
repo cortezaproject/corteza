@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly" data-test-id="roles-read-only">
+      {{ $t('project.console.roles.readOnly') }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-if="!failed"
       v-model:filter="filter"
@@ -314,6 +318,7 @@ import {
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
+import { useReadOnlyLine } from '../../composables/useAreaCapability'
 import { useRoleText } from '../../composables/useRoleText'
 import {
   CAP_ABBR,
@@ -328,6 +333,7 @@ import {
 import { relativeTime } from '../../utils/time'
 import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
@@ -384,6 +390,13 @@ const WARN = hue('amber').text
 const companion = useCompanionStore()
 
 const roles = computed(() => store.rolesFor(props.project))
+
+// Holders change on any version, and only for whoever manages the members.
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  true,
+  () => !!props.project?.canManageMembers,
+)
 
 const panelRole = computed(() => roles.value.find(r => r.role === openId.value) || null)
 

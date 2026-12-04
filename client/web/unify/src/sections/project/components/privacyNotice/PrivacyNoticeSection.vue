@@ -11,6 +11,9 @@
 
   <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="pn-section">
     <SectionLead :text="lead" />
+    <ReadOnlyNotice v-if="readOnly" data-test-id="pn-read-only">
+      {{ $t('project.console.endUsers.notice.readOnly') }}
+    </ReadOnlyNotice>
     <CLoadingState v-if="loading" />
     <PrivacyNoticeCard
       v-else-if="!failed"
@@ -26,9 +29,14 @@ import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useEditOrUpdate, useRoleVersion } from '../../composables/useAreaCapability'
+import {
+  useEditOrUpdate,
+  useReadOnlyLine,
+  useRoleVersion,
+} from '../../composables/useAreaCapability'
 import { useConsoleStore } from '../../stores/console'
 import { withNames } from '../../config/people'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import PrivacyNoticeCard from './PrivacyNoticeCard.vue'
 import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
@@ -57,6 +65,7 @@ const failed = ref(false)
 const roleVersion = useRoleVersion(() => props.project)
 // Either privacy notice section by the matrix, or update on the project.
 const canManage = useEditOrUpdate(roleVersion, ['context.privacyNotice', 'govern.privacyNotice'])
+const readOnly = useReadOnlyLine(roleVersion, true, canManage)
 
 const people = computed(() =>
   withNames(store.endUsersFor(props.project), t('project.console.people.hidden')),

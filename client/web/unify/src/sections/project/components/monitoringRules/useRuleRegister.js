@@ -17,7 +17,7 @@ import { personName } from '../../config/people'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { enforcementFromApi } from '../../config/runtimeEnforcement'
 import { aiSystemFromApi } from '../../config/aiSystems'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useReadOnlyLine } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRecords } from '../../composables/useRecords'
 import { relativeTime } from '../../utils/time'
@@ -46,6 +46,11 @@ export function useRuleRegister(props) {
 
   const mayEdit = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
   const editable = computed(() => props.editable && mayEdit.value)
+  const readOnly = useReadOnlyLine(
+    () => props.project,
+    () => props.editable,
+    mayEdit,
+  )
 
   const project = toRef(props, 'project')
   const members = toRef(props, 'members')
@@ -248,6 +253,7 @@ export function useRuleRegister(props) {
     projectID,
     members,
     editable,
+    readOnly,
     records,
     items,
     loading,

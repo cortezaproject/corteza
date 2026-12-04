@@ -30,6 +30,10 @@
       </div>
     </Teleport>
 
+    <ReadOnlyNotice v-if="readOnly" data-test-id="gates-read-only">
+      {{ $t('project.console.gates.readOnly') }}
+    </ReadOnlyNotice>
+
     <CompanionBanner :flow="FLOW" :project="project" />
 
     <CCardGrid
@@ -196,7 +200,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useReadOnlyLine } from '../../composables/useAreaCapability'
 import { useGates } from '../../composables/useGates'
 import { useRoleText } from '../../composables/useRoleText'
 import {
@@ -212,6 +216,7 @@ import { STAGE_KEYS } from '../../config/projectRoles'
 import { stageByKey } from '../../config/stages'
 import { useCompanionStore } from '../../stores/companion'
 import { useConsoleStore } from '../../stores/console'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import { useRouter } from 'vue-router'
@@ -264,6 +269,11 @@ const {
 
 // The Companion changes the gate set, so it takes the right to edit Approval Gates.
 const mayEdit = useAreaCapability(() => props.project, 'setup.gates', 'edit')
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  mayEdit,
+)
 
 const load = async () => {
   loading.value = true

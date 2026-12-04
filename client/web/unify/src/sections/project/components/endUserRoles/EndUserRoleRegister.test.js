@@ -3,7 +3,7 @@ import {
   createTestPinia,
   mountWithContext,
 } from '@planetcrust/human-test-utils'
-import { PermissionsKey } from '@planetcrust/human-vue'
+import { PermissionsKey, useRBACStore } from '@planetcrust/human-vue'
 import { flushPromises } from '@vue/test-utils'
 import Column from 'primevue/column'
 import PrimeVue from 'primevue/config'
@@ -55,7 +55,8 @@ describe('EndUserRoleRegister', () => {
 
   beforeEach(() => {
     api = createMockSystemAPI()
-    createTestPinia({ $SystemAPI: api })
+    const pinia = createTestPinia({ $SystemAPI: api })
+    vi.spyOn(useRBACStore(pinia), 'can').mockImplementation((_, op) => op === 'role.create')
     api.roleList = vi.fn().mockResolvedValue({ set: [rawRole('5', 'Teacher')] })
     api.roleMemberList = vi.fn().mockResolvedValue([])
     api.userList = vi.fn().mockResolvedValue({ set: [] })

@@ -4,7 +4,7 @@ import {
   createMockSystemAPI,
   createTestPinia,
 } from '@planetcrust/human-test-utils'
-import { PermissionsKey } from '@planetcrust/human-vue'
+import { PermissionsKey, useRBACStore } from '@planetcrust/human-vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
@@ -13,12 +13,21 @@ import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { auth, rolesWith } from './connections/fixtures'
 import AgentRegister from './agents/AgentRegister.vue'
+import AuthClientRegister from './authClients/AuthClientRegister.vue'
 import AutomationRegister from './automations/AutomationRegister.vue'
+import CdnRegister from './cdns/CdnRegister.vue'
 import ChatbotRegister from './chatbots/ChatbotRegister.vue'
 import CustomAppRegister from './customApps/CustomAppRegister.vue'
 import DataLayerRegister from './dataLayer/DataLayerRegister.vue'
+import EndUserRoleRegister from './endUserRoles/EndUserRoleRegister.vue'
+import ExternalFormRegister from './externalForms/ExternalFormRegister.vue'
+import GateRegister from './gates/GateRegister.vue'
 import LabelRegister from './labels/LabelRegister.vue'
+import MonitoringRuleRegister from './monitoringRules/MonitoringRuleRegister.vue'
 import PagesSection from './pages/PagesSection.vue'
+import PrivacyNoticeSection from './privacyNotice/PrivacyNoticeSection.vue'
+import PwaRegister from './pwa/PwaRegister.vue'
+import RoleRegister from './roles/RoleRegister.vue'
 import UserGroupRegister from './userGroups/UserGroupRegister.vue'
 
 // Each register offers its changes on a draft only to a member whose role may
@@ -26,12 +35,32 @@ import UserGroupRegister from './userGroups/UserGroupRegister.vue'
 const REGISTERS = [
   ['AgentRegister', AgentRegister, 'build.agents'],
   ['AutomationRegister', AutomationRegister, 'build.automations'],
+  ['CdnRegister', CdnRegister, 'setup.cdn'],
   ['ChatbotRegister', ChatbotRegister, 'build.chatbots'],
   ['CustomAppRegister', CustomAppRegister, 'build.customApp'],
   ['DataLayerRegister', DataLayerRegister, 'build.dataLayer'],
+  ['ExternalFormRegister', ExternalFormRegister, 'build.externalForms'],
   ['LabelRegister', LabelRegister, 'setup.labels'],
   ['PagesSection', PagesSection, 'build.pages'],
+  ['PwaRegister', PwaRegister, 'build.pwa'],
   ['UserGroupRegister', UserGroupRegister, 'build.userGroups'],
+]
+
+// Sections that say why by the same matrix rule, their edit gate kept
+// elsewhere (a child, a Companion flow or a platform right). One changed on
+// any version (chainWide) says it on any version.
+const LINES = [
+  ['AuthClientRegister', AuthClientRegister, 'build.clients', { chainWide: true }],
+  ['GateRegister', GateRegister, 'setup.gates'],
+  [
+    'MonitoringRuleRegister',
+    MonitoringRuleRegister,
+    'govern.monitoringRules',
+    {
+      stubs: { RuleList: false },
+    },
+  ],
+  ['PrivacyNoticeSection', PrivacyNoticeSection, 'context.privacyNotice', { chainWide: true }],
 ]
 
 // The editor routes the registers link to.
@@ -64,7 +93,7 @@ beforeEach(() => {
   automation = anyCall(createMockAutomationAPI())
 })
 
-const mountWith = async (component, matrix, project = {}, editable = true) => {
+const mountWith = async (component, matrix, project = {}, editable = true, opts = {}) => {
   system.projectListRoles = vi.fn(async () => ({ set: rolesWith(matrix) }))
   const pinia = createTestPinia({
     $SystemAPI: system,
@@ -72,6 +101,8 @@ const mountWith = async (component, matrix, project = {}, editable = true) => {
     $AutomationAPI: automation,
     $Auth: auth,
   })
+  const ops = opts.ops || []
+  vi.spyOn(useRBACStore(pinia), 'can').mockImplementation((_, op) => ops.includes(op))
   const provide = {
     $SystemAPI: system,
     $ComposeAPI: compose,
@@ -104,6 +135,7 @@ const mountWith = async (component, matrix, project = {}, editable = true) => {
       ],
       provide,
       directives: { tooltip: {} },
+      stubs: opts.stubs || {},
     },
   })
   await flushPromises()
@@ -147,5 +179,78 @@ describe('UserGroupRegister on a draft', () => {
     const reads = { build: ['read'], 'build.userGroups': ['read'] }
     const w = await mountWith(UserGroupRegister, reads)
     expect(w.vm.$.setupState.emptyState.text).toBe('project.console.userGroups.emptyReadOnly')
+  })
+})
+
+describe.each(LINES)('%s on a draft', (_, component, area, { stubs, chainWide } = {}) => {
+  const stage = area.split('.')[0]
+  const line = w => w.find('[data-test-id$="-read-only"]').exists()
+  const mountAs = (matrix, editable = true) => mountWith(component, matrix, {}, editable, { stubs })
+
+  it('has no read-only line for a member who may edit its area', async () => {
+    expect(line(await mountAs({ [stage]: ['read', 'edit'] }))).toBe(false)
+  })
+
+  it('says why to a member who may only read it', async () => {
+    expect(line(await mountAs({ [stage]: ['read'], [area]: ['read'] }))).toBe(true)
+  })
+
+  it('on a version that is not a draft, says why only where it is not locked', async () => {
+    expect(line(await mountAs({ [stage]: ['read'], [area]: ['read'] }, false))).toBe(!!chainWide)
+  })
+})
+
+describe('AuthClientRegister on a draft', () => {
+  it('has no line for a reader who may create auth clients on the platform', async () => {
+    const reads = { build: ['read'], 'build.clients': ['read'] }
+    const w = await mountWith(AuthClientRegister, reads, {}, true, { ops: ['auth-client.create'] })
+    expect(w.find('[data-test-id="ac-read-only"]').exists()).toBe(false)
+  })
+
+  it('does not invite a reader to add an auth client', async () => {
+    const reads = { build: ['read'], 'build.clients': ['read'] }
+    const w = await mountWith(AuthClientRegister, reads, {}, true, {
+      stubs: { CEmptyState: { template: '<div><slot /></div>' } },
+    })
+    expect(w.find('[data-test-id="ac-empty"]').text()).toBe(
+      'project.console.authClients.emptyReadOnly',
+    )
+  })
+})
+
+describe('RoleRegister on a draft', () => {
+  const reads = { setup: ['read'] }
+  const line = w => w.find('[data-test-id="roles-read-only"]').exists()
+
+  it('has no line for a member who manages the members', async () => {
+    expect(line(await mountWith(RoleRegister, reads, { canManageMembers: true }))).toBe(false)
+  })
+
+  it('says why to a member who does not', async () => {
+    expect(line(await mountWith(RoleRegister, reads, { canManageMembers: false }))).toBe(true)
+  })
+
+  it('says why on any version, as holders change on any version', async () => {
+    expect(line(await mountWith(RoleRegister, reads, { canManageMembers: false }, false))).toBe(
+      true,
+    )
+  })
+})
+
+describe('EndUserRoleRegister on a draft', () => {
+  const reads = { build: ['read'], 'build.roles': ['read'] }
+  const offersNew = w => w.vm.$.setupState.canCreate
+  const line = w => w.find('[data-test-id="eur-read-only"]').exists()
+
+  it('offers a new role, with no line, to whoever holds role.create', async () => {
+    const w = await mountWith(EndUserRoleRegister, reads, {}, true, { ops: ['role.create'] })
+    expect(offersNew(w)).toBe(true)
+    expect(line(w)).toBe(false)
+  })
+
+  it('offers none to a member without role.create, and says why', async () => {
+    const w = await mountWith(EndUserRoleRegister, { build: ['read', 'edit'] })
+    expect(offersNew(w)).toBe(false)
+    expect(line(w)).toBe(true)
   })
 })

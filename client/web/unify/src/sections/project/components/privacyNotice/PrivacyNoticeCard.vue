@@ -5,7 +5,7 @@
       class="text-sm text-muted-color"
       data-test-id="pn-none"
     >
-      {{ $t(`${BASE}.none`) }}
+      {{ $t(`${BASE}.${canManage ? 'none' : 'noneReadOnly'}`) }}
     </p>
 
     <div
