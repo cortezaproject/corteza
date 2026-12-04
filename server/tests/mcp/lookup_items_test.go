@@ -51,6 +51,7 @@ var notItems = map[string]string{
 	"recordFormView":        "a UI view of a record, carried in _meta",
 	"recordView":            "a UI view of records, carried in _meta",
 	"reportView":            "a UI view of a report, carried in _meta",
+	"refView":               "where a referenced record or person opens, part of a record view's _meta",
 }
 
 var itemSuffixes = []string{"Item", "Detail", "Summary", "Brief", "View"}
