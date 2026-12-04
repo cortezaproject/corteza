@@ -131,7 +131,9 @@ func (svc *chat) tellListening(ctx context.Context, r *types.ChatRoom, m *types.
 // bellNames are who wrote m and where, as a bell's title says them.
 func (svc *chat) bellNames(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage) (author, place string) {
 	author = "Someone"
-	if names, err := monitoringActorNames(ctx, svc.store, map[uint64]bool{m.CreatedBy: true}); err != nil {
+	if m.Meta.Assistant != nil {
+		author = m.Meta.Assistant.Name
+	} else if names, err := monitoringActorNames(ctx, svc.store, map[uint64]bool{m.CreatedBy: true}); err != nil {
 		svc.logMentionNotice(m, err)
 	} else if name := names[strconv.FormatUint(m.CreatedBy, 10)]; name != "" {
 		author = name

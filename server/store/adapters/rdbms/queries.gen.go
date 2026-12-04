@@ -2241,6 +2241,7 @@ var (
 			"notify",
 			"email_off",
 			"marked_unread",
+			"answers_unread",
 			"created_at",
 		).From(chatMemberTable)
 	}
@@ -2251,15 +2252,16 @@ var (
 	chatMemberInsertQuery = func(d goqu.DialectWrapper, res *systemType.ChatMember) *goqu.InsertDataset {
 		return d.Insert(chatMemberTable).
 			Rows(goqu.Record{
-				"rel_room":      res.RoomID,
-				"rel_user":      res.UserID,
-				"role":          res.Role,
-				"last_read_seq": res.LastReadSeq,
-				"last_read_at":  res.LastReadAt,
-				"notify":        res.Notify,
-				"email_off":     res.EmailOff,
-				"marked_unread": res.MarkedUnread,
-				"created_at":    res.CreatedAt,
+				"rel_room":       res.RoomID,
+				"rel_user":       res.UserID,
+				"role":           res.Role,
+				"last_read_seq":  res.LastReadSeq,
+				"last_read_at":   res.LastReadAt,
+				"notify":         res.Notify,
+				"email_off":      res.EmailOff,
+				"marked_unread":  res.MarkedUnread,
+				"answers_unread": res.AnswersUnread,
+				"created_at":     res.CreatedAt,
 			})
 	}
 
@@ -2273,13 +2275,14 @@ var (
 			OnConflict(
 				goqu.DoUpdate(target[1:],
 					goqu.Record{
-						"role":          res.Role,
-						"last_read_seq": res.LastReadSeq,
-						"last_read_at":  res.LastReadAt,
-						"notify":        res.Notify,
-						"email_off":     res.EmailOff,
-						"marked_unread": res.MarkedUnread,
-						"created_at":    res.CreatedAt,
+						"role":           res.Role,
+						"last_read_seq":  res.LastReadSeq,
+						"last_read_at":   res.LastReadAt,
+						"notify":         res.Notify,
+						"email_off":      res.EmailOff,
+						"marked_unread":  res.MarkedUnread,
+						"answers_unread": res.AnswersUnread,
+						"created_at":     res.CreatedAt,
 					},
 				),
 			)
@@ -2291,13 +2294,14 @@ var (
 	chatMemberUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ChatMember) *goqu.UpdateDataset {
 		return d.Update(chatMemberTable).
 			Set(goqu.Record{
-				"role":          res.Role,
-				"last_read_seq": res.LastReadSeq,
-				"last_read_at":  res.LastReadAt,
-				"notify":        res.Notify,
-				"email_off":     res.EmailOff,
-				"marked_unread": res.MarkedUnread,
-				"created_at":    res.CreatedAt,
+				"role":           res.Role,
+				"last_read_seq":  res.LastReadSeq,
+				"last_read_at":   res.LastReadAt,
+				"notify":         res.Notify,
+				"email_off":      res.EmailOff,
+				"marked_unread":  res.MarkedUnread,
+				"answers_unread": res.AnswersUnread,
+				"created_at":     res.CreatedAt,
 			}).
 			Where(chatMemberPrimaryKeys(res))
 	}

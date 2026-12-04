@@ -380,6 +380,7 @@ type (
 
 		DeleteChatMemberByRoomIDUserID(ctx context.Context, roomID uint64, userID uint64) error
 		TruncateChatMembers(ctx context.Context) error
+		LandChatAnswer(ctx context.Context, roomID uint64, seq int) ([]uint64, error)
 	}
 
 	ChatMessages interface {
@@ -2573,6 +2574,13 @@ func DeleteChatMemberByRoomIDUserID(ctx context.Context, s ChatMembers, roomID u
 // This function is auto-generated
 func TruncateChatMembers(ctx context.Context, s ChatMembers) error {
 	return s.TruncateChatMembers(ctx)
+}
+
+// LandChatAnswer
+//
+// This function is auto-generated
+func LandChatAnswer(ctx context.Context, s ChatMembers, roomID uint64, seq int) ([]uint64, error) {
+	return s.LandChatAnswer(ctx, roomID, seq)
 }
 
 // SearchChatMessages returns all matching ChatMessages from store

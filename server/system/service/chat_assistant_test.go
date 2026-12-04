@@ -918,3 +918,100 @@ func TestChatAssistant_AnEarlierAttemptIsLeftOut(t *testing.T) {
 
 	r.True(inputguard.Check(run.runs[2].screened).Blocked, "a reply to the attempt is refused")
 }
+
+// TL;DR: an answer counts as a new message when it lands, in its place:
+// whoever had read past its working card has it unread until they read the
+// room again, whoever had not counts it once, and only those who hear every
+// message in the room get its bell.
+// Example: Ana asks and reads on while it works; Bor, away, hears all of
+// Launch. When the answer lands Ana has 1 unread and no bell, Bor still has
+// 2 (the ask and the answer) and a bell from "@Human Assistant".
+func TestChatAssistant_ALandedAnswerCountsAsNew(t *testing.T) {
+	svc, run, _, wire, as, room, _, ana, bor, _ := newChatAssistantTest(t)
+	r := require.New(t)
+	dropChatBells(t, svc)
+
+	_, err := svc.SetNotifications(as(bor), room.ID, types.ChatNotifyAll, true)
+	r.NoError(err)
+
+	run.hold = make(chan struct{})
+	ask, err := svc.Post(as(ana), room.ID, "<p>"+chatHumanChip+" what is still open?</p>")
+	r.NoError(err)
+	card := ask.Seq + 1
+
+	// Ana reads the working card
+	seen, err := svc.MarkRead(as(ana), room.ID, card)
+	r.NoError(err)
+	r.Zero(seen.Unread)
+
+	heard := len(wire.heard)
+	close(run.hold)
+	answers := chatAnswers(t, svc, as(ana), room.ID)
+	r.Len(answers, 1)
+	r.Equal(ChatAssistantDone, answers[0].Meta.Assistant.Status)
+	r.Equal(card, answers[0].Seq, "the answer stays where it was working")
+
+	mine, err := svc.Room(as(ana), room.ID)
+	r.NoError(err)
+	r.Equal(1, mine.Unread)
+	r.Equal(1, mine.AnswersUnread)
+	total, err := svc.Unread(as(ana))
+	r.NoError(err)
+	r.Equal(1, total)
+
+	away, err := svc.Room(as(bor), room.ID)
+	r.NoError(err)
+	r.Equal(2, away.Unread, "counted once for whoever had not seen it working")
+	r.Zero(away.AnswersUnread)
+
+	// Ana's screens load the room again; Bor's have nothing to reload
+	reloaded := false
+	for _, h := range wire.heard[heard:] {
+		if h.kind == chatEventRoom {
+			r.Equal([]uint64{ana}, h.userIDs)
+			reloaded = true
+		}
+	}
+	r.True(reloaded, "the counted are told")
+
+	// the bell rings as for a new message: for Bor, who hears everything
+	rang := func(who uint64) (titles []string) {
+		for _, n := range chatBells(t, svc, who, room.ID) {
+			if n.Config.Chat.MessageID == answers[0].ID {
+				titles = append(titles, n.Config.Simple.Title)
+			}
+		}
+		return
+	}
+	r.Equal([]string{"@Human Assistant wrote in Launch"}, rang(bor))
+	r.Empty(rang(ana))
+
+	// reading the room clears it, though no number moved
+	read, err := svc.MarkRead(as(ana), room.ID, card)
+	r.NoError(err)
+	r.Zero(read.Unread)
+	r.Zero(read.AnswersUnread)
+
+	// someone else's count is theirs alone
+	for _, m := range read.Members {
+		r.Zero(m.AnswersUnread)
+	}
+
+	// writing in the room reads it too
+	run.hold = make(chan struct{})
+	again, err := svc.Post(as(ana), room.ID, "<p>"+chatHumanChip+" and after Friday?</p>")
+	r.NoError(err)
+	_, err = svc.MarkRead(as(ana), room.ID, again.Seq+1)
+	r.NoError(err)
+	close(run.hold)
+	r.Len(chatAnswers(t, svc, as(ana), room.ID), 2)
+	mine, err = svc.Room(as(ana), room.ID)
+	r.NoError(err)
+	r.Equal(1, mine.AnswersUnread)
+	_, err = svc.Post(as(ana), room.ID, "<p>Thanks</p>")
+	r.NoError(err)
+	mine, err = svc.Room(as(ana), room.ID)
+	r.NoError(err)
+	r.Zero(mine.Unread)
+	r.Zero(mine.AnswersUnread)
+}

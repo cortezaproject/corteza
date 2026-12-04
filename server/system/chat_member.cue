@@ -84,6 +84,16 @@ chat_member: {
 				dal: {type: "Boolean", default: false}
 				json: {field: "markedUnread", omitEmpty: true}
 			}
+			// Assistant answers that landed on a message the person had
+			// already read past, unread until they next read the room.
+			answers_unread: {
+				ident:      "answersUnread"
+				expIdent:   "AnswersUnread"
+				goType:     "int"
+				storeIdent: "answers_unread"
+				dal: {type: "Number", default: 0, meta: {"rdbms:type": "integer"}}
+				json: {field: "answersUnread", omitEmpty: true}
+			}
 			created_at: schema.SortableTimestampNowField
 		}
 
@@ -109,6 +119,19 @@ chat_member: {
 	store: {
 		api: {
 			lookups: []
+			functions: [
+				{
+					// Counts an answer that landed at seq as unread for every
+					// member of the room who had read up to it, in one
+					// statement, and gives back who they are.
+					expIdent: "LandChatAnswer"
+					args: [
+						{ident: "roomID", goType: "uint64"},
+						{ident: "seq", goType: "int"},
+					]
+					return: ["[]uint64"]
+				},
+			]
 		}
 	}
 }

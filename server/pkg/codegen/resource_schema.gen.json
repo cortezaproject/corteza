@@ -1713,6 +1713,7 @@
   "notify": "string",
   "emailOff": "bool",
   "markedUnread": "bool",
+  "answersUnread": "int",
   "createdAt": "time.Time"
 } },
   { "chat-message": {

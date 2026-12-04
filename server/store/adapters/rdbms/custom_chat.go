@@ -47,6 +47,33 @@ func (s Store) AdvanceChatRoom(ctx context.Context, roomID, messageID uint64) (s
 	return seq, rows.Scan(&seq)
 }
 
+// LandChatAnswer raises answers_unread by one for every member of roomID who
+// has read up to seq and returns their user IDs. The increment is the
+// database's, so a read mark moved meanwhile is not written over.
+func (s Store) LandChatAnswer(ctx context.Context, roomID uint64, seq int) (userIDs []uint64, err error) {
+	read := goqu.Ex{"rel_room": roomID, "last_read_seq": goqu.Op{"gte": seq}}
+	land := s.Dialect.GOQU().Update(chatMemberTable).
+		Set(goqu.Record{"answers_unread": goqu.L("answers_unread + 1")}).
+		Where(read)
+	if err = s.Exec(ctx, land); err != nil {
+		return nil, err
+	}
+
+	rows, err := s.Query(ctx, s.Dialect.GOQU().From(chatMemberTable).Select("rel_user").Where(read))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uint64
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		userIDs = append(userIDs, id)
+	}
+	return userIDs, rows.Err()
+}
+
 // DeleteChatReactionsByMessageID takes every reaction off a message.
 func (s Store) DeleteChatReactionsByMessageID(ctx context.Context, messageID uint64) error {
 	return s.Exec(ctx, chatReactionDeleteQuery(s.Dialect.GOQU(), goqu.C("rel_message").Eq(messageID)))

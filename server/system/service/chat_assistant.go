@@ -402,7 +402,14 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 		}
 	}
 	card.Body = chatTextHTML(output)
+	// counted before the room hears of it, so a screen that reads it then
+	// clears the count
+	landed, err := store.LandChatAnswer(ctx, svc.store, card.RoomID, card.Seq)
+	if err != nil {
+		svc.logAssistant(card, err)
+	}
 	svc.saveAssistant(ctx, card)
+	svc.answerLanded(ctx, r, card, landed)
 
 	// the answer is the record: the run leaves no conversation behind
 	if convID != 0 {
@@ -476,6 +483,27 @@ func (svc *chat) saveAssistant(ctx context.Context, card *types.ChatMessage) {
 		"roomID":  strconv.FormatUint(card.RoomID, 10),
 		"message": card.Clone(),
 	}, svc.roomUserIDs(ctx, card.RoomID)...)
+}
+
+// answerLanded tells the room an answer has landed as a new message would:
+// those it was counted unread for, userIDs, load the room again, and those
+// who hear every message in r get its bell.
+func (svc *chat) answerLanded(ctx context.Context, r *types.ChatRoom, card *types.ChatMessage, userIDs []uint64) {
+	people, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{r.ID}})
+	if err != nil {
+		svc.logAssistant(card, err)
+		return
+	}
+	var counted []*types.ChatMember
+	for _, p := range people {
+		if slices.Contains(userIDs, p.UserID) {
+			counted = append(counted, p)
+		}
+	}
+	if len(counted) > 0 {
+		svc.tellRoom(ctx, counted, r.ID)
+	}
+	svc.tellListening(ctx, r, card, people, nil)
 }
 
 // roomUserIDs are the people in a room right now.

@@ -779,7 +779,7 @@ func (svc *chat) post(ctx context.Context, roomID, replyTo uint64, body string, 
 				return err
 			}
 			if mine.LastReadSeq < res.Seq {
-				mine.LastReadSeq, mine.LastReadAt = res.Seq, now()
+				mine.LastReadSeq, mine.LastReadAt, mine.AnswersUnread = res.Seq, now(), 0
 				return store.UpdateChatMember(ctx, s, mine)
 			}
 			return nil
@@ -1152,16 +1152,16 @@ func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.C
 		return nil, err
 	}
 
-	if mine.MarkedUnread && seq <= mine.LastReadSeq {
-		// opened again: the mark has done its work
-		mine.MarkedUnread = false
+	if (mine.MarkedUnread || mine.AnswersUnread > 0) && seq <= mine.LastReadSeq {
+		// opened again: the mark and the answers landed since have done their work
+		mine.MarkedUnread, mine.AnswersUnread = false, 0
 		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
 			return nil, err
 		}
 		svc.tellRoom(ctx, []*types.ChatMember{mine}, r.ID)
 	}
 	if seq = min(seq, r.LastSeq); seq > mine.LastReadSeq {
-		mine.LastReadSeq, mine.LastReadAt, mine.MarkedUnread = seq, now(), false
+		mine.LastReadSeq, mine.LastReadAt, mine.MarkedUnread, mine.AnswersUnread = seq, now(), false, 0
 		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
 			return nil, err
 		}
@@ -1441,9 +1441,9 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 	byRoom := map[uint64][]*types.ChatRoomMember{}
 	for _, m := range people {
 		// what a room does to someone else's bell is theirs alone to know
-		if m.UserID != me && (fixed.ReadReceiptsHidden || m.Notify != "" || m.EmailOff || m.MarkedUnread) {
+		if m.UserID != me && (fixed.ReadReceiptsHidden || m.Notify != "" || m.EmailOff || m.MarkedUnread || m.AnswersUnread > 0) {
 			m = m.Clone()
-			m.Notify, m.EmailOff, m.MarkedUnread = "", false, false
+			m.Notify, m.EmailOff, m.MarkedUnread, m.AnswersUnread = "", false, false, 0
 			if fixed.ReadReceiptsHidden {
 				m.LastReadSeq, m.LastReadAt = 0, nil
 			}
@@ -1479,7 +1479,8 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		owns := room && mine.Role == types.ChatMemberOwner
 		moderates := room && chatModerates(mine.Role)
 		v.LastReadSeq = mine.LastReadSeq
-		v.Unread = max(r.LastSeq-mine.LastReadSeq, 0)
+		v.AnswersUnread = mine.AnswersUnread
+		v.Unread = max(r.LastSeq-mine.LastReadSeq, 0) + mine.AnswersUnread
 		v.ReadReceipts = !fixed.ReadReceiptsHidden
 		v.Notify, v.Email = mine.Notify, !mine.EmailOff
 		v.BellsOn = !fixed.MentionBellsDisabled

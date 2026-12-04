@@ -234,6 +234,39 @@ describe('useChatStore', () => {
     expect(store.unreadRooms).toBe(1)
   })
 
+  // TL;DR: an @Human answer lands in place, with no new seq; the server
+  // counts it in answersUnread and has the room read again. On screen it is
+  // read at once; away it shows as unread until the room is read.
+  // Example: Launch read to 2, the answer on 2 lands: watched, chatRead is
+  // sent and nothing shows; away, the room shows 1 until it is opened.
+  it('reads an answer that lands in a room on screen, and counts it in one that is not', async () => {
+    const landed = room({ unread: 1, answersUnread: 1 })
+    const chatRead = vi.fn(async () => ({}))
+    const chatRoomRead = vi.fn(async () => ({ ...landed }))
+    const store = await loaded({ chatRead, chatRoomRead })
+
+    const release = store.watch('10')
+    store.handleRealtime({ '@type': 'chatRoom', '@value': { roomID: '10' } })
+    await vi.waitFor(() => expect(chatRead).toHaveBeenCalledWith({ roomID: '10', seq: 2 }))
+    expect(store.findRoom('10').unread).toBe(0)
+    expect(store.findRoom('10').answersUnread).toBe(0)
+    release()
+
+    store.handleRealtime({ '@type': 'chatRoom', '@value': { roomID: '10' } })
+    await vi.waitFor(() => expect(chatRoomRead).toHaveBeenCalledTimes(2))
+    await new Promise(r => setTimeout(r, 0))
+    expect(chatRead).toHaveBeenCalledTimes(1)
+    expect(store.findRoom('10').unread).toBe(1)
+
+    // a message after it adds to the answer, not over it
+    store.handleRealtime(arrived(message(3)))
+    expect(store.findRoom('10').unread).toBe(2)
+
+    store.watch('10')
+    expect(chatRead).toHaveBeenLastCalledWith({ roomID: '10', seq: 3 })
+    expect(store.findRoom('10').unread).toBe(0)
+  })
+
   describe('while the tab is hidden', () => {
     let state: DocumentVisibilityState = 'visible'
     const setVisibility = (next: DocumentVisibilityState) => {

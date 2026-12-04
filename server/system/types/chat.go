@@ -225,8 +225,12 @@ type (
 		*ChatRoom
 
 		Members []*ChatRoomMember `json:"members"`
-		// Messages newer than the viewer last read.
+		// Messages newer than the viewer last read, and the answers that
+		// landed since on ones they had read.
 		Unread int `json:"unread"`
+		// Of Unread, the assistant answers that landed on a message the
+		// viewer had already read past.
+		AnswersUnread int `json:"answersUnread"`
 		// The viewer's own place in the room.
 		LastReadSeq int `json:"lastReadSeq"`
 		// Members carry how far each has read; their lastReadSeq is 0 otherwise.

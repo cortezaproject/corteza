@@ -14,15 +14,16 @@ import (
 
 type (
 	ChatMember struct {
-		RoomID       uint64     `json:"roomID,string"`
-		UserID       uint64     `json:"userID,string"`
-		Role         string     `json:"role"`
-		LastReadSeq  int        `json:"lastReadSeq"`
-		LastReadAt   *time.Time `json:"lastReadAt,omitempty"`
-		Notify       string     `json:"notify,omitempty"`
-		EmailOff     bool       `json:"emailOff,omitempty"`
-		MarkedUnread bool       `json:"markedUnread,omitempty"`
-		CreatedAt    time.Time  `json:"createdAt,omitempty"`
+		RoomID        uint64     `json:"roomID,string"`
+		UserID        uint64     `json:"userID,string"`
+		Role          string     `json:"role"`
+		LastReadSeq   int        `json:"lastReadSeq"`
+		LastReadAt    *time.Time `json:"lastReadAt,omitempty"`
+		Notify        string     `json:"notify,omitempty"`
+		EmailOff      bool       `json:"emailOff,omitempty"`
+		MarkedUnread  bool       `json:"markedUnread,omitempty"`
+		AnswersUnread int        `json:"answersUnread,omitempty"`
+		CreatedAt     time.Time  `json:"createdAt,omitempty"`
 	}
 )
 
@@ -71,6 +72,10 @@ func (r ChatMember) Diff(cmp *ChatMember) []*revisions.Change {
 
 	if r.MarkedUnread != cmp.MarkedUnread {
 		out = append(out, &revisions.Change{Key: "markedUnread", Old: []any{cmp.MarkedUnread}, New: []any{r.MarkedUnread}})
+	}
+
+	if r.AnswersUnread != cmp.AnswersUnread {
+		out = append(out, &revisions.Change{Key: "answersUnread", Old: []any{cmp.AnswersUnread}, New: []any{r.AnswersUnread}})
 	}
 
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {

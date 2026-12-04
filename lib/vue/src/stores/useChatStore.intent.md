@@ -90,6 +90,12 @@ section.
 - `editMessage` and `deleteMessage` put the server's answer in place; so does
   a `chatMessageChanged`, in the thread and as the room's `lastMessage` when
   it is that one. Neither moves `seq`, the last-message markers or `unread`.
+- An assistant's answer lands in place, with no new `seq`: the server counts
+  it in the room's `answersUnread` (part of `unread`) for whoever had read
+  past its card and sends them a `chatRoom`. A room re-read while a screen
+  watches it is marked read at once; otherwise `unread` is the messages past
+  `lastReadSeq` plus `answersUnread`. `markRead`, the person's own
+  `chatRead` and their own message clear it.
   A deleted message keeps its place with no body; a delete is final, and an
   older edit never replaces a newer one. A blank edit is not sent.
 - A message's emoji are `reactions`, one entry per emoji with its people,

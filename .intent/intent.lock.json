@@ -7482,14 +7482,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/useChatStore.test.ts": {
-      "h": "f572ef9cf033",
+      "h": "c730204bef5d",
       "doc": "lib/vue/src/stores/stores.intent.md",
-      "t": "2026-11-30"
+      "t": "2026-12-04"
     },
     "lib/vue/src/stores/useChatStore.ts": {
-      "h": "25223f9c0dde",
+      "h": "60bef3655bbb",
       "doc": "lib/vue/src/stores/useChatStore.intent.md",
-      "t": "2026-11-30"
+      "t": "2026-12-04"
     },
     "lib/vue/src/stores/useModuleStore.js": {
       "h": "30b6f04de7b5",

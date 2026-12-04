@@ -553,6 +553,7 @@ export const useChatStore = defineStore('chat', () => {
     if (String(message.createdBy) === me()) {
       room.lastReadSeq = message.seq
       room.unread = 0
+      room.answersUnread = 0
     }
   }
 
@@ -571,11 +572,12 @@ export const useChatStore = defineStore('chat', () => {
     const room = findRoom(roomID)
     if (!room || !room.lastSeq) return
     // one marked unread is read by being opened again
-    if (!room.markedUnread && (room.lastReadSeq || 0) >= room.lastSeq) return
+    if (!room.markedUnread && !room.answersUnread && (room.lastReadSeq || 0) >= room.lastSeq) return
     const seq = room.lastSeq
     room.lastReadSeq = seq
     room.unread = 0
     room.markedUnread = false
+    room.answersUnread = 0
     try {
       await $SystemAPI.chatRead({ roomID, seq })
     } catch {
@@ -683,6 +685,8 @@ export const useChatStore = defineStore('chat', () => {
   async function refreshRoom(roomID: string) {
     try {
       putRoom(await $SystemAPI.chatRoomRead({ roomID }))
+      // an answer that landed in a room on screen is read as it lands
+      if (watching(roomID)) markRead(roomID)
     } catch (e) {
       if (ROOM_GONE.includes(errorType(e))) dropRoom(roomID)
     }
@@ -750,6 +754,7 @@ export const useChatStore = defineStore('chat', () => {
       }
       if (seq > (room.lastReadSeq || 0)) {
         room.lastReadSeq = seq
+        room.answersUnread = 0
         room.unread = Math.max(0, (room.lastSeq || 0) - seq)
       }
       return true
@@ -779,7 +784,9 @@ export const useChatStore = defineStore('chat', () => {
     if (!mine) moveReader(room, String(message.createdBy), message.seq, message.createdAt)
     if (!mine) {
       if (watching(roomID)) markRead(roomID)
-      else room.unread = Math.max(0, room.lastSeq - (room.lastReadSeq || 0))
+      else
+        room.unread =
+          Math.max(0, room.lastSeq - (room.lastReadSeq || 0)) + (room.answersUnread || 0)
     }
     return true
   }
