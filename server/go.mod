@@ -2,7 +2,7 @@ module github.com/cortezaproject/corteza/server
 
 go 1.25.0
 
-toolchain go1.25.14
+toolchain go1.26.11
 
 // This is useful when testing changes on corteza-locale
 // and you do not want to push on every change in the locale repo
