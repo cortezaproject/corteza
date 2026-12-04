@@ -2,10 +2,13 @@ package handlers
 
 import (
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/cortezaproject/corteza/server/pkg/actionlog"
 	"github.com/cortezaproject/corteza/server/pkg/auth"
 	"github.com/cortezaproject/corteza/server/pkg/locale"
+	"github.com/cortezaproject/corteza/server/pkg/options"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/httprate"
 	"github.com/gorilla/csrf"
@@ -41,13 +44,7 @@ func (h *AuthHandlers) MountHttpRoutes(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			// all routes protected with CSRF:
 			if h.Opt.CsrfEnabled {
-				r.Use(csrf.Protect(
-					[]byte(h.Opt.CsrfSecret),
-					csrf.SameSite(csrf.SameSiteStrictMode),
-					csrf.Secure(h.Opt.SessionCookieSecure),
-					csrf.FieldName(h.Opt.CsrfFieldName),
-					csrf.CookieName(h.Opt.CsrfCookieName),
-				))
+				r.Use(csrfProtect(h.Opt))
 			}
 
 			r.Get(tbp(l.Profile), h.handle(authOnly(h.profileForm)))
@@ -145,4 +142,43 @@ func (h *AuthHandlers) MountHttpRoutes(r chi.Router) {
 		r.HandleFunc("/auth/oauth2/info", h.oauth2Info)
 		r.HandleFunc("/auth/oauth2/public-keys", h.oauth2PublicKeys)
 	})
+}
+
+// csrfProtect protects forms against cross-site request forgery
+func csrfProtect(opt options.AuthOpt) func(http.Handler) http.Handler {
+	var trustedOrigins []string
+	if base, err := url.Parse(opt.BaseURL); err == nil && base.Host != "" {
+		// origin of the auth pages when a proxy rewrites the Host header
+		trustedOrigins = append(trustedOrigins, base.Host)
+	}
+
+	protect := csrf.Protect(
+		[]byte(opt.CsrfSecret),
+		csrf.SameSite(csrf.SameSiteStrictMode),
+		csrf.Secure(opt.SessionCookieSecure),
+		csrf.FieldName(opt.CsrfFieldName),
+		csrf.CookieName(opt.CsrfCookieName),
+		csrf.TrustedOrigins(trustedOrigins),
+	)
+
+	return func(next http.Handler) http.Handler {
+		next = protect(next)
+
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case r.TLS == nil && !opt.SessionCookieSecure:
+				// served over plain HTTP, origins are checked as HTTPS otherwise
+				r = csrf.PlaintextHTTPRequest(r)
+
+			case r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && r.Method != http.MethodTrace &&
+				strings.HasPrefix(strings.ToLower(r.Header.Get("Origin")), "http:"):
+				// trusted origins are matched by host only,
+				// plain HTTP origins are refused when served over HTTPS
+				http.Error(w, "Forbidden - origin invalid", http.StatusForbidden)
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
 }

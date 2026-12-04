@@ -9,6 +9,8 @@ import (
 	"github.com/cortezaproject/corteza/server/auth/settings"
 	"github.com/cortezaproject/corteza/server/system/service"
 	"github.com/cortezaproject/corteza/server/system/types"
+	"github.com/gorilla/sessions"
+	"github.com/markbates/goth/gothic"
 	"github.com/stretchr/testify/require"
 )
 
@@ -26,6 +28,10 @@ func Test_logoutProc(t *testing.T) {
 
 		rq = require.New(t)
 	)
+
+	// gothic's default store has no key unless SESSION_SECRET is set
+	defer func(s sessions.Store) { gothic.Store = s }(gothic.Store)
+	gothic.Store = sessions.NewCookieStore([]byte("secret"))
 
 	service.CurrentSettings = &types.AppSettings{}
 	service.CurrentSettings.Auth.Internal.Enabled = true
