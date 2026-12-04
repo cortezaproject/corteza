@@ -64,7 +64,7 @@ beforeEach(() => {
   automation = anyCall(createMockAutomationAPI())
 })
 
-const mountWith = async (component, matrix) => {
+const mountWith = async (component, matrix, project = {}, editable = true) => {
   system.projectListRoles = vi.fn(async () => ({ set: rolesWith(matrix) }))
   const pinia = createTestPinia({
     $SystemAPI: system,
@@ -83,7 +83,7 @@ const mountWith = async (component, matrix) => {
     [PermissionsKey]: { open: () => {} },
   }
   const w = mount(component, {
-    props: { project: { projectID: '11', handle: 'p', meta: {} }, editable: true },
+    props: { project: { projectID: '11', handle: 'p', meta: {}, ...project }, editable },
     shallow: true,
     global: {
       plugins: [
@@ -112,5 +112,13 @@ describe.each(REGISTERS)('%s on a draft', (_, component, area) => {
   it('offers none to a member who may only read it', async () => {
     const w = await mountWith(component, { [stage]: ['read'], [area]: ['read'] })
     expect(w.vm.$.setupState.editable).toBe(false)
+  })
+})
+
+describe('CustomAppRegister on a draft', () => {
+  it('offers changes to a member who only reads it but may update the project', async () => {
+    const reads = { build: ['read'], 'build.customApp': ['read'] }
+    const w = await mountWith(CustomAppRegister, reads, { canUpdateProject: true })
+    expect(w.vm.$.setupState.editable).toBe(true)
   })
 })

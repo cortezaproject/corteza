@@ -191,7 +191,7 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, useClientPages, useConfirmDelete } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useEditOrUpdate } from '../../composables/useAreaCapability'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -225,7 +225,8 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
 })
 
-const mayEdit = useAreaCapability(() => props.project, 'build.customApp', 'edit')
+// Build › Custom apps by the matrix, or update on the project.
+const mayEdit = useEditOrUpdate(() => props.project, ['build.customApp'])
 const editable = computed(() => props.editable && mayEdit.value)
 
 defineOptions({ inheritAttrs: false })
