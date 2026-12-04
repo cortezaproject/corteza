@@ -115,7 +115,7 @@ checkToken:
 		// Ignore ws... next token...
 		goto next
 	case ILLEGAL:
-		return nil, fmt.Errorf("found an illegal token (%+v)", t)
+		return nil, illegalTokenError(t)
 	case IDENT:
 		var ident parserNode
 		if ident, err = p.parseIdent(t); err != nil {
@@ -157,11 +157,33 @@ checkToken:
 	case PARENTHESIS_OPEN:
 		depth := p.level
 		p.level++
-		if sub, err := p.parse(p.nextToken()); err != nil {
+		sub, err := p.parse(p.nextToken())
+		if err != nil {
 			return nil, err
-		} else {
-			list = append(list, sub)
 		}
+
+		if p.peekToken(1).Is(COMMA) {
+			// A comma-delimited list: (a, b, c)
+			items := valueList{sub}
+			for p.peekToken(1).Is(COMMA) {
+				p.nextToken()
+				if sub, err = p.parse(p.nextToken()); err != nil {
+					return nil, err
+				}
+				items = append(items, sub)
+			}
+
+			// The last item stopped at the closing parenthesis and decreased the level
+			if !p.peekToken(1).Is(PARENTHESIS_CLOSE) {
+				return nil, fmt.Errorf("unterminated list in expression")
+			}
+			p.nextToken()
+
+			list = append(list, items)
+			goto next
+		}
+
+		list = append(list, sub)
 
 		// Allow parent level to continue parsing.
 		// Example: ((A) AND (B))
@@ -306,4 +328,15 @@ func (p *Parser) parseKeyword(t Token) (list parserNode, err error) {
 	default:
 		return keyword{keyword: t.literal}, nil
 	}
+}
+
+// illegalTokenError says what the parser could not read
+func illegalTokenError(t Token) error {
+	switch {
+	case t.literal == `"`:
+		return fmt.Errorf(`found a double quote: text is quoted with single quotes, as in status = 'open'`)
+	case strings.HasSuffix(t.literal, string(eof)):
+		return fmt.Errorf("found quoted text that is not closed: end it with a single quote")
+	}
+	return fmt.Errorf("found an illegal token %q", t.literal)
 }
