@@ -899,10 +899,10 @@
     "@babel/helper-string-parser" "^7.29.7"
     "@babel/helper-validator-identifier" "^7.29.7"
 
-"@cortezaproject/corteza-js@^2026.9.0":
-  version "2026.9.0"
-  resolved "https://registry.yarnpkg.com/@cortezaproject/corteza-js/-/corteza-js-2026.9.0.tgz#b701fbf4abf22091b29cebdcdb7a4a9dc4d3c5da"
-  integrity sha512-rVdNAqDQwnhmMF37f5FkgXosBLzhnNYsfF7ueW0jr1Ssxx7K092YBeGag92zZfPV5//vYV7ftp7TBn0ZPR1nEg==
+"@cortezaproject/corteza-js@^2026.9.1-rc.1":
+  version "2026.9.1-rc.1"
+  resolved "https://registry.yarnpkg.com/@cortezaproject/corteza-js/-/corteza-js-2026.9.1-rc.1.tgz#e9d3637b0e65e9e97b1eaa592ffdcce670dae233"
+  integrity sha512-8CoOJi8qpvoMl48OYvgaX3f8v+RksHJJytdFnPzK1Atarh0OdFj0aak1UC5dXlQ92T5qwPNGJ3Ub8hdR2DmBRw==
   dependencies:
     axios "^1.8.3"
     hex-rgb "^5.0.0"
