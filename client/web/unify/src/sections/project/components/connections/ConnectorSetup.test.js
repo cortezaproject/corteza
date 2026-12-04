@@ -194,6 +194,18 @@ describe('ConnectorSetup', () => {
     expect(w.findComponent(FormStub).props('oauthReady')).toBe(false)
   })
 
+  it('says when the library has a newer version, and nothing when it has not', async () => {
+    const stale = gmail()
+    stale.connection.updateAvailable = true
+    const w = mountSetup(stale)
+    await flushPromises()
+    expect(w.find('[data-test-id="cc-update-notice"]').exists()).toBe(true)
+
+    const current = mountSetup(gmail())
+    await flushPromises()
+    expect(current.find('[data-test-id="cc-update-notice"]').exists()).toBe(false)
+  })
+
   it('says nothing of sign-in once it is set up', async () => {
     const w = mountSetup(gmail())
     await flushPromises()

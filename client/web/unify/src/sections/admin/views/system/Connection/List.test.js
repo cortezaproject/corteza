@@ -85,6 +85,7 @@ describe('Connection List', () => {
             catalogue('1', 'Gmail', {
               status: 'active',
               updateAvailable: true,
+              updateChanges: [{ change: 'added', part: 'operations', names: ['Get Email'] }],
               canDeleteConnection: true,
             }),
             catalogue('2', 'Drive', { status: 'active' }),
@@ -205,6 +206,10 @@ describe('Connection List', () => {
     await w.find('[data-test-id="connection-update"]').trigger('click')
     expect(confirmRequire).toHaveBeenCalledTimes(1)
     expect(api.api).not.toHaveBeenCalled()
+    expect(confirmRequire.mock.calls[0][0]).toMatchObject({
+      group: 'connector-update',
+      changes: [{ change: 'added', part: 'operations', names: ['Get Email'] }],
+    })
 
     confirmRequire.mock.calls[0][0].accept()
     await flushPromises()

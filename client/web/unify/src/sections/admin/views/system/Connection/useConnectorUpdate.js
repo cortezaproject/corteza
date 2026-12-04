@@ -2,9 +2,13 @@ import { inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 
+// The confirmation group ConnectorUpdateDialog draws, with the change list.
+export const CONNECTOR_UPDATE_GROUP = 'connector-update'
+
 // Updating a library connector to its latest catalogue definition, after a
-// confirmation naming it. `updating` holds the connector being updated;
-// `done` runs once the update is stored.
+// confirmation naming it and listing what changes (ConnectorUpdateDialog,
+// mounted by the view). `updating` holds the connector being updated; `done`
+// runs once the update is stored.
 export function useConnectorUpdate(done = () => {}) {
   const { t } = useI18n()
   const confirm = useConfirm()
@@ -31,6 +35,8 @@ export function useConnectorUpdate(done = () => {}) {
   const confirmUpdate = c => {
     const name = c.meta?.short || c.handle
     confirm.require({
+      group: CONNECTOR_UPDATE_GROUP,
+      changes: c.updateChanges || [],
       header: t('system.connections.update.confirmTitle', { name }),
       message: t('system.connections.update.confirm', { name }),
       icon: 'pi pi-refresh',

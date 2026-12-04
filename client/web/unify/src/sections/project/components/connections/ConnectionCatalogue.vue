@@ -85,14 +85,22 @@
         <Column :header="$t(`${BASE}.columns.connections`)">
           <template #body="{ data: e }">
             <CPill v-if="e.missing" tone="attention">{{ $t(`${BASE}.missingTag`) }}</CPill>
-            <CPill
-              v-else
-              variant="outline"
-              :tone="e.configured ? 'teal' : 'plain'"
-              :data-test-id="`cc-row-configured-${connectorID(e)}`"
-            >
-              {{ $t(`${BASE}.configured`, { count: e.configured }, e.configured) }}
-            </CPill>
+            <span v-else class="flex flex-wrap gap-1.5">
+              <CPill
+                variant="outline"
+                :tone="e.configured ? 'teal' : 'plain'"
+                :data-test-id="`cc-row-configured-${connectorID(e)}`"
+              >
+                {{ $t(`${BASE}.configured`, { count: e.configured }, e.configured) }}
+              </CPill>
+              <CPill
+                v-if="e.connection?.updateAvailable"
+                tone="attention"
+                :data-test-id="`cc-row-update-${connectorID(e)}`"
+              >
+                {{ $t(`${BASE}.updateTag`) }}
+              </CPill>
+            </span>
           </template>
         </Column>
         <Column :header="$t(`${BASE}.columns.tags`)">
@@ -154,6 +162,13 @@
           >
             {{ $t(`${BASE}.missingTag`) }}
           </CPill>
+          <CPill
+            v-else-if="e.connection?.updateAvailable"
+            tone="attention"
+            :data-test-id="`cc-card-update-${connectorID(e)}`"
+          >
+            {{ $t(`${BASE}.updateTag`) }}
+          </CPill>
           <CPill v-else tone="positive" :data-test-id="`cc-card-available-${connectorID(e)}`">
             {{ $t(`${BASE}.availableTag`) }}
           </CPill>
@@ -167,6 +182,7 @@
             />
             <template v-else>{{ $t(`${BASE}.noDescription`) }}</template>
           </span>
+          <ConnectorUpdateNotice v-if="!e.missing && e.connection?.updateAvailable" :entry="e" />
           <span class="flex items-center gap-2 flex-wrap">
             <CPill
               variant="outline"
@@ -217,13 +233,15 @@ import PanelMissing from '../shared/PanelMissing.vue'
 import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ConnectorSetup from './ConnectorSetup.vue'
+import ConnectorUpdateNotice from './ConnectorUpdateNotice.vue'
 
 // Build › Connections: the connectors Setup › Connections permits, as cards or
 // rows with how many configured connections this version has of each. A card's
 // button or a row opens its connector in the pane (`?panel=<connectorID>`), where this
 // project's connections of it are set up, signed in, checked and deleted. A
 // permitted connector an administrator uninstalled shows as a warning and
-// cannot be set up. Changing anything takes a draft and Edit on Build ›
+// cannot be set up. One whose library has a newer version says so, and who
+// updates it. Changing anything takes a draft and Edit on Build ›
 // Connections.
 const props = defineProps({
   project: { type: Object, required: true },

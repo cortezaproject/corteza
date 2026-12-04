@@ -173,6 +173,8 @@
     />
 
     <CEditorActions :back-to="{ name: 'system.connections' }" />
+
+    <ConnectorUpdateDialog />
   </div>
 </template>
 
@@ -187,6 +189,7 @@ import ConnectorCapabilities from './ConnectorCapabilities.vue'
 import ConnectorLogo from './ConnectorLogo.vue'
 import ConnectorSetupSteps from './ConnectorSetupSteps.vue'
 import { connectorTagLabel } from './tags'
+import ConnectorUpdateDialog from './ConnectorUpdateDialog.vue'
 import { useConnectorUpdate } from './useConnectorUpdate'
 
 const {

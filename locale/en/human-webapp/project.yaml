@@ -8136,6 +8136,11 @@ console:
       noDescription: No description given for this connector.
       missingTag: Removed
       availableTag: Available
+      updateTag: Update available
+      update:
+        body: 'A newer version of {name} is in the connector library.'
+        others: An administrator updates it in Admin › Connections.
+        link: Update it in Admin › Connections
       missing: An administrator has removed this connector from the instance. No new connection can be set up and the existing ones cannot be used until it is back; ask an administrator, or delete its connections here and remove it from the project in Setup › Connections.
       readOnly: Your access to this project lets you see its connections, but not set them up, change or delete them.
       loadFailed: The connectors this project may use could not be loaded

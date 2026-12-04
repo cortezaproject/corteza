@@ -289,6 +289,8 @@
       />
     </div>
   </Popover>
+
+  <ConnectorUpdateDialog />
 </template>
 
 <script setup>
@@ -309,6 +311,7 @@ import { useRouter } from 'vue-router'
 import ConnectorListToolbar from './ConnectorListToolbar.vue'
 import ConnectorLogo from './ConnectorLogo.vue'
 import { connectorTagLabel } from './tags'
+import ConnectorUpdateDialog from './ConnectorUpdateDialog.vue'
 import { useConnectorUpdate } from './useConnectorUpdate'
 import { connectorProvider, connectorTags } from '../../../../project/config/connections'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../../../project/config/projects'

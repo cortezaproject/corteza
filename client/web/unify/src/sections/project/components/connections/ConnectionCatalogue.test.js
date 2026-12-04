@@ -209,4 +209,56 @@ describe('ConnectionCatalogue', () => {
       expect(w.vm.$router.currentRoute.value.query).toEqual({})
     })
   })
+
+  describe('a connector with a newer version in the library', () => {
+    const stale = (extra = {}) => {
+      const e = connector('3', 'Gmail', { permitted: true, configured: 1, ...extra })
+      e.connection.updateAvailable = true
+      return e
+    }
+
+    it('says so on its card, and who updates it', async () => {
+      api.projectListConnections = vi
+        .fn()
+        .mockResolvedValue({ set: [connector('2', 'GitHub', { permitted: true }), stale()] })
+      const w = mountCatalogue(api)
+      await flushPromises()
+
+      expect(w.find('[data-test-id="cc-card-update-3"]').text()).toBe(
+        'project.console.connections.catalogue.updateTag',
+      )
+      expect(w.find('[data-test-id="cc-card-available-3"]').exists()).toBe(false)
+      expect(w.find('[data-test-id="cc-card-update-2"]').exists()).toBe(false)
+      expect(w.find('[data-test-id="cc-card-available-2"]').exists()).toBe(true)
+
+      const notices = w.findAll('[data-test-id="cc-update-notice"]')
+      expect(notices).toHaveLength(1)
+      expect(notices[0].text()).toContain('project.console.connections.catalogue.update.others')
+      expect(w.find('[data-test-id="cc-update-link"]').exists()).toBe(false)
+    })
+
+    it('links whoever may update it to the connector in Admin', async () => {
+      api.projectListConnections = vi.fn().mockResolvedValue({ set: [stale({ canUpdate: true })] })
+      const w = mountCatalogue(api)
+      await flushPromises()
+
+      const link = w.find('[data-test-id="cc-update-link"]')
+      expect(JSON.parse(link.attributes('data-to'))).toEqual({
+        name: 'system.connections.configure',
+        params: { connectionID: '3' },
+      })
+      expect(w.find('[data-test-id="cc-update-notice"]').text()).not.toContain(
+        'project.console.connections.catalogue.update.others',
+      )
+    })
+
+    it('shows the pill beside the count in the list', async () => {
+      api.projectListConnections = vi.fn().mockResolvedValue({ set: [stale()] })
+      const w = mountCatalogue(api, { view: 'list' })
+      await flushPromises()
+
+      expect(w.find('[data-test-id="cc-row-update-3"]').exists()).toBe(true)
+      expect(w.find('[data-test-id="cc-row-configured-3"]').exists()).toBe(true)
+    })
+  })
 })
