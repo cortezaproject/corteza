@@ -46,6 +46,8 @@ Past 75% of the profile's `contextWindow` (per call input), the runtime asks the
 
 `llm.ResolveProfile` (provider kind + model prefix, overridden by `config.profile`) decides the API, caching, thinking and `upfrontTools` (20). Beyond that, Anthropic models get every tool with `defer_loading` and the API's own tool search; other providers get only `load_tools`, whose description lists every deferred name, and loaded tools are appended and rebuilt from history next turn. A tool called without loading still runs if granted.
 
+So on Mistral a deferred tool is a bare name, and a starter tool whose description seems to answer the question wins: asked "What is the status of the Supplier Onboarding project?", the Assistant answered from `system_project_lookup`'s revision `status` in 6 of 6 runs and never called `system_project_status`. Once the lookup's description said its `status` is only the version and sent a status question on to `system_project_status`, all 6 runs called it, with no load. Point the starter tool at the deferred one before reaching for `starterTools`, which every conversation pays for.
+
 ## Agents have no invocation switches
 
 No `invocation` object: the drawer, Assistant app and Home offer follows `meta.offer` (a chat block's own agent list bypasses it), and every run, whoever starts it, needs `run` on the agent (`runtime.Run`, `SetRunAccess`): workflow `agentRun` runs as the workflow's runAs, and a chatbot scenario carries `runAs`, so those accounts need it too; `agentLookup` takes the first match on a shared handle.
