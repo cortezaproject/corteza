@@ -289,3 +289,14 @@ func TestProjectStatusView(t *testing.T) {
 	require.NotNil(t, res.Meta)
 	assert.NotNil(t, res.Meta.AdditionalFields[hmcp.MetaViewData], "a status result carries view data, so the chat draws it")
 }
+
+// A model that sees only the lookup in full answers "what is the status of
+// project X" from the lookup's revision 'status' unless the lookup sends it on.
+func TestProjectLookupSendsAStatusQuestionToTheStatusTool(t *testing.T) {
+	reg := &handlerRegistrar{}
+	ProjectHandler(reg)
+
+	lookup := reg.tools["system_project_lookup"].tool.Description
+	assert.Contains(t, lookup, "then call system_project_status")
+	assert.Contains(t, reg.tools["system_project_status"].tool.Description, "asks for the status or progress of a project")
+}

@@ -23,11 +23,13 @@ func (h *projectHandler) register() {
 			mcp.WithDescription(
 				"Look up a project — a governed application with its own namespace, policies, sensitive-data "+
 					"register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, "+
-					"which returns its status, revision, approval status, icon, colour and the 'namespaceID' its "+
+					"which returns its revision status, revision, icon, colour and the 'namespaceID' its "+
 					"modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns "+
 					"a compact row per revision. A project is a revision chain: 'draft' is the one revision that can "+
 					"still change, 'active' is the published one; set 'chain' with a project to list its versions. "+
-					"Only a draft may be changed through these tools. "+
+					"Only a draft may be changed through these tools. 'status' here is only which version this is: "+
+					"asked for a project's status or progress, find it here, then call system_project_status for its "+
+					"stages, what is missing and its approval gates. "+
 					"A project is not a Manage request — an incident, feature request, task and the like are system_project_request_*.",
 			),
 			mcp.WithString("projectID", mcp.Description("Project ID as a string, to prevent precision loss. Omit (with 'handle') to list instead.")),
@@ -96,7 +98,8 @@ func (h *projectHandler) register() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_status",
 			mcp.WithDescription(
-				"Show how far a project has got: one entry per stage, in the console's order — setup, "+
+				"A project's status: how far it has got, the answer whenever someone asks for the status or progress "+
+					"of a project. One entry per stage, in the console's order — setup, "+
 					"context (Policies and Risk), build, govern, manage, comply — each with its console 'url', "+
 					"counts of what exists ('items'), what is still 'missing' in plain words, and the 'next' step. "+
 					"Setup counts the members; build counts the modules, pages and charts in the project's namespace, "+
