@@ -14,18 +14,21 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || canGrant)" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'system.dataSources.create' } : null"
-            :create-label="$t('system.data-sources.list.createNew')"
+            :title="isEdit ? dataSource.meta?.name || dataSource.handle : pageTitle"
+            :description="isEdit && dataSource.meta?.name ? dataSource.handle : ''"
+            resource="system:dal-connection"
           >
-            <CPermissionsButton
-              v-if="canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::system:dal-connection/${dataSource.connectionID}`"
-              :title="dataSource.meta?.name || dataSource.handle"
-              :target="dataSource.meta?.name || dataSource.handle"
-            />
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::system:dal-connection/${dataSource.connectionID}`"
+                :title="dataSource.meta?.name || dataSource.handle"
+                :target="dataSource.meta?.name || dataSource.handle"
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -293,7 +296,6 @@ const {
 
 const route = useRoute()
 const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'dal-connection.create'))
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const router = useRouter()
 const { t } = useI18n()

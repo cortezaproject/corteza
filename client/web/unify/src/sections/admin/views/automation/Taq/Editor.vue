@@ -16,18 +16,23 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || taq.canGrant)" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'automation.taq.create' } : null"
-            :create-label="$t('automation.taq.list.createNew')"
+            :title="isEdit ? taq.meta?.short || taq.handle : pageTitle"
+            :description="
+              isEdit ? taq.meta?.description || (taq.meta?.short ? taq.handle : '') : ''
+            "
+            resource="automation:ng-automation"
           >
-            <CPermissionsButton
-              v-if="taq.canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::automation:ng-automation/${taq.automationID}`"
-              :title="taq.meta?.short || taq.handle || taq.automationID"
-              :target="taq.meta?.short || taq.handle || taq.automationID"
-            />
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="taq.canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::automation:ng-automation/${taq.automationID}`"
+                :title="taq.meta?.short || taq.handle || taq.automationID"
+                :target="taq.meta?.short || taq.handle || taq.automationID"
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -161,7 +166,6 @@ import {
   components,
   filters,
   useDraftGuard,
-  useRBACStore,
   useSaveConflict,
   usePresence,
 } from '@planetcrust/human-vue'
@@ -180,8 +184,6 @@ const {
 const { locFullDateTime } = filters
 
 const route = useRoute()
-const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('automation/', 'ng-automation.create'))
 const router = useRouter()
 const { t } = useI18n()
 

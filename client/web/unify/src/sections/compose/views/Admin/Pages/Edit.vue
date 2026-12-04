@@ -49,35 +49,37 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template
-          v-if="
-            isEdit && (namespace?.canCreatePage || mayExportPage(namespace, page) || page?.canGrant)
-          "
-          #toolbar
-        >
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="namespace?.canCreatePage ? { name: 'admin.pages.create' } : null"
-            :create-label="$t('page.createNew')"
+            :title="isEdit ? page?.title || page?.handle : pageTitle"
+            :description="isEdit ? page?.description || (page?.title ? page?.handle : '') : ''"
+            resource="compose:page"
+            :icon="headerTile.icon"
+            :hue="headerTile.hue"
           >
-            <Button
-              v-if="mayExportPage(namespace, page)"
-              :label="$t('general.label.export')"
-              icon="pi pi-download"
-              size="small"
-              severity="secondary"
-              outlined
-              data-test-id="page-export"
-              @click="exportOpen = true"
-            />
-            <CPermissionsButton
-              v-if="page?.canGrant"
-              :resource="`corteza::compose:page/${page.namespaceID}/${page.pageID}`"
-              :title="page.title || page.handle || page.pageID"
-              :target="page.title || page.handle || page.pageID"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              severity="secondary"
-              size="small"
-            />
+            <template v-if="isEdit">
+              <Button
+                v-if="mayExportPage(namespace, page)"
+                :label="$t('general.label.export')"
+                icon="pi pi-download"
+                size="small"
+                severity="secondary"
+                outlined
+                data-test-id="page-export"
+                @click="exportOpen = true"
+              />
+            </template>
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="page?.canGrant"
+                :resource="`corteza::compose:page/${page.namespaceID}/${page.pageID}`"
+                :title="page.title || page.handle || page.pageID"
+                :target="page.title || page.handle || page.pageID"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                severity="secondary"
+                size="small"
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -728,6 +730,7 @@
 import { useHandleFromName } from '@/utils/useHandleFromName'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
+import { cardTile } from '@/utils/itemNav'
 import { usePageStore } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
@@ -879,6 +882,11 @@ const parentPage = computed(() => {
   const parentID = route.query.parent
   return parentID ? pageStore.set.find(p => p.pageID === parentID) : undefined
 })
+
+// The page's tile in its header: its own icon and colour, else the kind's.
+const headerTile = computed(() =>
+  cardTile({ icon: preset.value?.icon, color: preset.value?.hue, kind: 'compose:page' }),
+)
 
 const pageTitle = computed(() => {
   if (isEdit.value) return t('page.edit.edit')

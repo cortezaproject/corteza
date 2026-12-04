@@ -16,12 +16,25 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template v-if="isEdit" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'system.users.create' } : null"
-            :create-label="$t('system.users.list.createNew')"
+            :title="headerTitle"
+            :description="headerDescription"
+            resource="system:user"
           >
-            <template #start>
+            <template v-if="isEdit" #tile>
+              <CAvatar
+                :name="user.name || user.email || user.handle || ''"
+                :src="userAvatarSrc($SystemAPI.baseURL, user)"
+                :color="userAvatarColors(user).color"
+                :bg-color="userAvatarColors(user).bgColor"
+                tooltip=""
+                size="lg"
+                :lift="false"
+                class="shrink-0"
+              />
+            </template>
+            <template v-if="isEdit" #status>
               <CPill v-if="userState" :tone="USER_STATE_TONE[userState]" data-testid="user-state">
                 {{ $t(`general.resourceList.state.${userState}`) }}
               </CPill>
@@ -29,100 +42,103 @@
                 {{ $t('system.users.list.unconfirmed') }}
               </CPill>
             </template>
-            <Button
-              v-if="canConfirmEmail"
-              :label="$t('system.users.editor.info.confirmEmail')"
-              icon="pi pi-check-circle"
-              severity="success"
-              size="small"
-              outlined
-              :loading="confirmingEmail"
-              data-testid="user-confirm-email"
-              @click="handleConfirmEmail"
-            />
-            <Button
-              v-if="canSetPassword"
-              :label="$t('system.users.editor.info.sendInvite')"
-              icon="pi pi-send"
-              severity="info"
-              size="small"
-              outlined
-              :loading="sendingInvite"
-              data-testid="user-send-invite"
-              @click="handleSendInvite"
-            />
-            <Button
-              v-if="canSetPassword"
-              :label="$t('system.users.editor.password.set')"
-              icon="pi pi-key"
-              severity="info"
-              size="small"
-              outlined
-              @click="passwordDialogVisible = true"
-            />
-            <Button
-              v-if="canImpersonate"
-              :label="$t('system.users.editor.info.impersonate')"
-              icon="pi pi-user"
-              severity="help"
-              size="small"
-              outlined
-              data-testid="user-impersonate"
-              @click="confirmImpersonate"
-            />
-            <span
-              v-if="user.canUpdateUser"
-              v-tooltip.bottom="
-                isSelf ? $t('system.users.editor.info.revokeOwnSessionsDisabled') : null
-              "
-              class="inline-flex"
-            >
+            <template v-if="isEdit">
               <Button
-                :label="$t('system.users.editor.info.revokeAllSession')"
-                icon="pi pi-sign-out"
-                severity="warn"
+                v-if="canConfirmEmail"
+                :label="$t('system.users.editor.info.confirmEmail')"
+                icon="pi pi-check-circle"
+                severity="success"
                 size="small"
                 outlined
-                :disabled="revoking || isSelf"
-                @click="confirmRevokeSessions"
+                :loading="confirmingEmail"
+                data-testid="user-confirm-email"
+                @click="handleConfirmEmail"
               />
-            </span>
-            <Button
-              v-if="!user.suspendedAt && user.canSuspendUser"
-              :label="$t('system.users.editor.info.suspend')"
-              icon="pi pi-pause"
-              severity="danger"
-              size="small"
-              outlined
-              :disabled="suspending"
-              @click="confirmSuspend"
-            />
-            <Button
-              v-else-if="user.suspendedAt && user.canUnsuspendUser"
-              :label="$t('system.users.editor.info.unsuspend')"
-              icon="pi pi-play"
-              severity="success"
-              size="small"
-              outlined
-              :disabled="suspending"
-              @click="confirmUnsuspend"
-            />
+              <Button
+                v-if="canSetPassword"
+                :label="$t('system.users.editor.info.sendInvite')"
+                icon="pi pi-send"
+                severity="info"
+                size="small"
+                outlined
+                :loading="sendingInvite"
+                data-testid="user-send-invite"
+                @click="handleSendInvite"
+              />
+              <Button
+                v-if="canSetPassword"
+                :label="$t('system.users.editor.password.set')"
+                icon="pi pi-key"
+                severity="info"
+                size="small"
+                outlined
+                @click="passwordDialogVisible = true"
+              />
+              <Button
+                v-if="canImpersonate"
+                :label="$t('system.users.editor.info.impersonate')"
+                icon="pi pi-user"
+                severity="help"
+                size="small"
+                outlined
+                data-testid="user-impersonate"
+                @click="confirmImpersonate"
+              />
+              <!-- Corredor scripts bound to the user editor's toolbar -->
+              <CManualScriptButtons
+                resource-type="system:user"
+                ui-page="user/editor"
+                ui-slot="toolbar"
+                @click="handleScriptButton"
+              />
+            </template>
+            <template v-if="isEdit" #end>
+              <span
+                v-if="user.canUpdateUser"
+                v-tooltip.bottom="
+                  isSelf ? $t('system.users.editor.info.revokeOwnSessionsDisabled') : null
+                "
+                class="inline-flex"
+              >
+                <Button
+                  :label="$t('system.users.editor.info.revokeAllSession')"
+                  icon="pi pi-sign-out"
+                  severity="warn"
+                  size="small"
+                  outlined
+                  :disabled="revoking || isSelf"
+                  @click="confirmRevokeSessions"
+                />
+              </span>
+              <Button
+                v-if="!user.suspendedAt && user.canSuspendUser"
+                :label="$t('system.users.editor.info.suspend')"
+                icon="pi pi-pause"
+                severity="danger"
+                size="small"
+                outlined
+                :disabled="suspending"
+                @click="confirmSuspend"
+              />
+              <Button
+                v-else-if="user.suspendedAt && user.canUnsuspendUser"
+                :label="$t('system.users.editor.info.unsuspend')"
+                icon="pi pi-play"
+                severity="success"
+                size="small"
+                outlined
+                :disabled="suspending"
+                @click="confirmUnsuspend"
+              />
 
-            <CPermissionsButton
-              v-if="user.canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::system:user/${user.userID}`"
-              :title="user.name || user.handle || user.email || user.userID"
-              :target="user.name || user.handle || user.email || user.userID"
-            />
-
-            <!-- Corredor scripts bound to the user editor's toolbar -->
-            <CManualScriptButtons
-              resource-type="system:user"
-              ui-page="user/editor"
-              ui-slot="toolbar"
-              @click="handleScriptButton"
-            />
+              <CPermissionsButton
+                v-if="user.canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::system:user/${user.userID}`"
+                :title="user.name || user.handle || user.email || user.userID"
+                :target="user.name || user.handle || user.email || user.userID"
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -299,13 +315,15 @@ import {
   useDraftGuard,
   useUserStore,
   useAgentScreen,
-  useRBACStore,
   useSaveConflict,
   usePresence,
+  userAvatarColors,
+  userAvatarSrc,
 } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
 
 const {
+  CAvatar,
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
@@ -328,8 +346,6 @@ import UserExternalAuth from '@/sections/admin/components/User/UserExternalAuth.
 import { useImpersonate } from '@/utils/impersonate'
 
 const route = useRoute()
-const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'user.create'))
 const router = useRouter()
 const { t } = useI18n()
 const confirm = useConfirm()
@@ -411,6 +427,15 @@ const canImpersonate = computed(
 
 const pageTitle = computed(() => {
   return isEdit.value ? t('system.users.editor.title.edit') : t('system.users.editor.title.create')
+})
+
+const headerTitle = computed(() =>
+  isEdit.value ? user.value?.name || user.value?.email || '' : pageTitle.value,
+)
+
+const headerDescription = computed(() => {
+  if (!isEdit.value) return ''
+  return user.value?.name ? user.value?.email || '' : user.value?.handle || ''
 })
 
 const initialValues = computed(() => {

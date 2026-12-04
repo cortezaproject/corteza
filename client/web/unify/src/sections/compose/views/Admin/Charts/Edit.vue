@@ -21,29 +21,36 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="namespace?.canCreateChart ? { name: 'admin.charts.create' } : null"
-            :create-label="$t('chart.createNew')"
+            :title="isEdit ? chart.name || chart.handle : $t('chart.edit.title')"
+            :description="isEdit ? chart.meta?.description || (chart.name ? chart.handle : '') : ''"
+            resource="compose:chart"
+            :icon="headerTile.icon"
+            :hue="headerTile.hue"
           >
-            <Button
-              v-if="mayExportChart(namespace, chart)"
-              :label="$t('general.label.export')"
-              icon="pi pi-download"
-              size="small"
-              severity="secondary"
-              outlined
-              data-test-id="chart-export"
-              @click="exportOpen = true"
-            />
-            <CPermissionsButton
-              v-if="chart.canGrant"
-              :resource="`corteza::compose:chart/${namespace.namespaceID}/${chart.chartID}`"
-              :title="chart.name || chart.handle || chart.chartID"
-              :target="chart.name || chart.handle || chart.chartID"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              outlined
-            />
+            <template v-if="isEdit">
+              <Button
+                v-if="mayExportChart(namespace, chart)"
+                :label="$t('general.label.export')"
+                icon="pi pi-download"
+                size="small"
+                severity="secondary"
+                outlined
+                data-test-id="chart-export"
+                @click="exportOpen = true"
+              />
+            </template>
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="chart.canGrant"
+                :resource="`corteza::compose:chart/${namespace.namespaceID}/${chart.chartID}`"
+                :title="chart.name || chart.handle || chart.chartID"
+                :target="chart.name || chart.handle || chart.chartID"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                outlined
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -385,7 +392,7 @@
 import { useHandleFromName } from '@/utils/useHandleFromName'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { itemTopbarTile } from '@/utils/itemNav'
+import { cardTile, itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { ref, computed, watch, inject, provide, toRaw, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -454,6 +461,15 @@ const props = defineProps({
 
 // State
 const chart = ref(null)
+
+// The chart's tile in its header: its own icon and colour, else the kind's.
+const headerTile = computed(() =>
+  cardTile({
+    icon: chart.value?.meta?.icon,
+    color: chart.value?.meta?.color,
+    kind: 'compose:chart',
+  }),
+)
 
 // The chart's own tile before its name in the topbar; none until it picks an icon.
 const topbarTile = computed(() =>

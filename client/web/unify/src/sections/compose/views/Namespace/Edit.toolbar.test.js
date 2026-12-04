@@ -2,16 +2,15 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 
-// The editor opens like every other editor: a toolbar card (New namespace,
-// Export, Permissions) over two titled sections, General and Presentation.
-// The toolbar is for an existing namespace only; the create form has the
-// sections alone.
+// The editor opens like every other editor: a header naming the namespace,
+// Export on its left and Permissions at its end, over two titled sections,
+// General and Presentation. The create form's header is its title alone.
 
-const { route, perms, settings, loaded, slotted } = vi.hoisted(() => {
+const { route, settings, loaded, slotted } = vi.hoisted(() => {
   const { reactive } = require('vue')
   return {
     route: reactive({ name: 'namespace.edit', params: { slug: 'ns' }, query: {} }),
-    perms: { create: true },
+
     settings: { governedOnly: false },
     loaded: () => ({
       namespaceID: 'N1',
@@ -25,8 +24,8 @@ const { route, perms, settings, loaded, slotted } = vi.hoisted(() => {
     }),
     slotted: (name, attr) => ({
       name,
-      props: ['id', 'title', 'description', 'icon', 'createTo', 'createLabel', 'fill'],
-      template: `<div ${attr}="" :data-id="id" :data-title="title" :data-create="createTo ? createTo.name : ''"><slot name="toolbar" /><slot /></div>`,
+      props: ['id', 'title', 'description', 'icon', 'hue', 'resource', 'fill'],
+      template: `<div ${attr}="" :data-id="id" :data-title="title" :data-description="description"><slot name="toolbar" /><slot /><div data-end=""><slot name="end" /></div></div>`,
     }),
   }
 })
@@ -63,7 +62,8 @@ vi.mock('@planetcrust/human-vue', () => ({
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
   ITEM_ICONS: [],
-  useRBACStore: () => ({ can: (_, op) => op === 'namespace.create' && perms.create }),
+  isHue: () => false,
+  resourceKind: () => ({ icon: 'pi pi-box', hue: 'indigo' }),
   useFileUpload: () => ({
     uploading: ref(false),
     uploadError: ref(null),
@@ -139,19 +139,21 @@ afterEach(() => {
   wrapper?.unmount()
   wrapper = null
   route.params = { slug: 'ns' }
-  perms.create = true
   settings.governedOnly = false
 })
 
 describe('Namespace Edit toolbar and sections', () => {
-  it('heads an existing namespace with the toolbar: New, Export and Permissions', async () => {
+  it('heads an existing namespace with its name, Export on the left and Permissions at the end', async () => {
     await mountEditor()
 
     const toolbar = wrapper.find('[data-toolbar]')
-    expect(toolbar.exists()).toBe(true)
-    expect(toolbar.attributes('data-create')).toBe('namespace.create')
+    expect(toolbar.attributes('data-title')).toBe('Ns')
+    expect(toolbar.attributes('data-description')).toBe('ns')
     expect(toolbar.find('[data-label="namespace.export"]').exists()).toBe(true)
-    expect(toolbar.find('[data-permissions]').exists()).toBe(true)
+    expect(toolbar.find('[data-end] [data-permissions]').exists()).toBe(true)
+    expect(toolbar.find('[data-label="namespace.manage.toolbar.buttons.createNew"]').exists()).toBe(
+      false,
+    )
   })
 
   it('splits the form into General and Presentation', async () => {
@@ -163,25 +165,14 @@ describe('Namespace Edit toolbar and sections', () => {
     expect(sections[1].find('#subtitle').exists()).toBe(true)
   })
 
-  it('offers no New without the create permission', async () => {
-    perms.create = false
-    await mountEditor()
-
-    expect(wrapper.find('[data-toolbar]').attributes('data-create')).toBe('')
-  })
-
-  it('offers no New where only governed projects may be created', async () => {
-    settings.governedOnly = true
-    await mountEditor()
-
-    expect(wrapper.find('[data-toolbar]').attributes('data-create')).toBe('')
-  })
-
-  it('gives the create form its sections but no toolbar', async () => {
+  it('heads the create form with its title alone', async () => {
     route.params = {}
     await mountEditor()
 
-    expect(wrapper.find('[data-toolbar]').exists()).toBe(false)
+    const toolbar = wrapper.find('[data-toolbar]')
+    expect(toolbar.attributes('data-title')).toBe('namespace.create')
+    expect(toolbar.find('[data-label]').exists()).toBe(false)
+    expect(toolbar.find('[data-permissions]').exists()).toBe(false)
     expect(wrapper.findAll('[data-section]')).toHaveLength(2)
   })
 })

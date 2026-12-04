@@ -14,42 +14,50 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || template.canGrant || mayExport)" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'system.templates.create' } : null"
-            :create-label="$t('system.templates.list.createNew')"
+            :title="isEdit ? template.meta?.short || template.handle : pageTitle"
+            :description="
+              isEdit
+                ? template.meta?.description || (template.meta?.short ? template.handle : '')
+                : ''
+            "
+            resource="system:template"
           >
-            <Button
-              v-if="mayExport"
-              :label="$t('general.export')"
-              icon="pi pi-download"
-              severity="secondary"
-              size="small"
-              outlined
-              data-test-id="template-export"
-              @click="
-                openExport(
-                  'template',
-                  template,
-                  template.meta?.short || template.handle || template.templateID,
-                )
-              "
-            />
-            <CPermissionsButton
-              v-if="template.canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::system:template/${template.templateID}`"
-              :title="template.meta?.short || template.handle || template.templateID"
-              :target="template.meta?.short || template.handle || template.templateID"
-            />
-
-            <!-- Corredor scripts bound to the template editor's toolbar -->
-            <CManualScriptButtons
-              resource-type="system:template"
-              ui-page="template/editor"
-              ui-slot="toolbar"
-              @click="handleScriptButton"
-            />
+            <template v-if="isEdit">
+              <Button
+                v-if="mayExport"
+                :label="$t('general.export')"
+                icon="pi pi-download"
+                severity="secondary"
+                size="small"
+                outlined
+                data-test-id="template-export"
+                @click="
+                  openExport(
+                    'template',
+                    template,
+                    template.meta?.short || template.handle || template.templateID,
+                  )
+                "
+              />
+              <!-- Corredor scripts bound to the template editor's toolbar -->
+              <CManualScriptButtons
+                resource-type="system:template"
+                ui-page="template/editor"
+                ui-slot="toolbar"
+                @click="handleScriptButton"
+              />
+            </template>
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="template.canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::system:template/${template.templateID}`"
+                :title="template.meta?.short || template.handle || template.templateID"
+                :target="template.meta?.short || template.handle || template.templateID"
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -250,7 +258,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { NoID, system } from '@planetcrust/human-js'
-import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { components, useDraftGuard } from '@planetcrust/human-vue'
 import CTemplateToolbox from '@/sections/admin/components/Template/CTemplateToolbox.vue'
 import CTemplatePreview from '@/sections/admin/components/Template/CTemplatePreview.vue'
 import { TEMPLATE_TYPES } from '@/sections/admin/components/Template/templateTypes'
@@ -272,8 +280,6 @@ const {
 } = components
 
 const route = useRoute()
-const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'template.create'))
 const router = useRouter()
 const { t } = useI18n()
 

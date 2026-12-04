@@ -15,28 +15,43 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || application.canGrant || mayExport)" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'system.applications.create' } : null"
-            :create-label="$t('system.applications.list.createNew')"
+            :title="isEdit ? application.name : pageTitle"
+            :description="isEdit ? application.meta?.description : ''"
+            resource="system:application"
+            :icon="headerTile.icon"
+            :hue="headerTile.hue"
           >
-            <Button
-              v-if="mayExport"
-              :label="$t('general.export')"
-              icon="pi pi-download"
-              severity="secondary"
-              size="small"
-              outlined
-              data-test-id="application-export"
-              @click="openExport('application', application, application.name)"
-            />
-            <CPermissionsButton
-              v-if="application.canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::system:application/${application.applicationID}`"
-              :title="application.name || application.applicationID"
-              :target="application.name || application.applicationID"
-            />
+            <template v-if="isEdit && tileMode === 'logo' && logoPreviewUrl" #tile>
+              <img
+                :src="logoPreviewUrl"
+                alt=""
+                class="w-10 h-10 rounded-lg object-contain shrink-0"
+                data-page-part="icon"
+              />
+            </template>
+            <template v-if="isEdit">
+              <Button
+                v-if="mayExport"
+                :label="$t('general.export')"
+                icon="pi pi-download"
+                severity="secondary"
+                size="small"
+                outlined
+                data-test-id="application-export"
+                @click="openExport('application', application, application.name)"
+              />
+            </template>
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="application.canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::system:application/${application.applicationID}`"
+                :title="application.name || application.applicationID"
+                :target="application.name || application.applicationID"
+              />
+            </template>
           </CEditorToolbar>
         </template>
         <CEditorSection
@@ -266,7 +281,7 @@ import { mayExportApplication } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import TileInput from '@/components/TileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { itemTopbarTile } from '@/utils/itemNav'
+import { cardTile, itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -338,6 +353,15 @@ function setTileMode(mode) {
     meta.icon = asideIcon.value
   }
 }
+
+// The application's tile in its header: its own icon and colour, else the kind's.
+const headerTile = computed(() =>
+  cardTile({
+    icon: application.value?.meta?.icon,
+    color: application.value?.meta?.color,
+    kind: 'system:application',
+  }),
+)
 
 // The application's own tile before its name in the topbar; none until it picks an icon.
 const topbarTile = computed(() =>
@@ -439,7 +463,6 @@ const canEdit = computed(() => !isEdit.value || !!application.value?.canUpdateAp
 
 // The instance-wide home application is the global application flag's to set.
 const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'application.create'))
 const canSetHome = computed(() => rbac.can('system/', 'application.flag.global'))
 
 const pageTitle = computed(() =>

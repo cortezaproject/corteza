@@ -79,8 +79,13 @@
         >
           <template #toolbar>
             <CEditorToolbar
-              :create-to="!isCreate && canCreate ? { name: 'agentic.create' } : null"
-              :create-label="$t('agent.editor.new')"
+              :title="isCreate ? $t('agent.editor.titleCreate') : agent.meta?.short || agent.handle"
+              :description="
+                isCreate ? '' : agent.meta?.description || (agent.meta?.short ? agent.handle : '')
+              "
+              resource="system:agent"
+              :icon="headerTile.icon"
+              :hue="headerTile.hue"
             >
               <Button
                 v-if="!showChat && !isCreate"
@@ -93,13 +98,15 @@
                 data-testid="agent-chat-open"
                 @click="chatOpen = true"
               />
-              <CPermissionsButton
-                v-if="!isCreate && agent.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:agent/${agent.agentID}`"
-                :title="agent.meta?.short || agent.handle || agent.agentID"
-                :target="agent.meta?.short || agent.handle || agent.agentID"
-              />
+              <template v-if="!isCreate" #end>
+                <CPermissionsButton
+                  v-if="!isCreate && agent.canGrant"
+                  v-tooltip.bottom="$t('general.label.permissions')"
+                  :resource="`corteza::system:agent/${agent.agentID}`"
+                  :title="agent.meta?.short || agent.handle || agent.agentID"
+                  :target="agent.meta?.short || agent.handle || agent.agentID"
+                />
+              </template>
             </CEditorToolbar>
           </template>
 
@@ -1053,7 +1060,7 @@
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { itemTopbarTile } from '@/utils/itemNav'
+import { cardTile, itemTopbarTile } from '@/utils/itemNav'
 import {
   ASSISTANT_PLACES,
   CAgentChat,
@@ -1137,6 +1144,15 @@ const {
 
 const route = useRoute()
 
+// The agent's tile in its header: its own icon and colour, else the kind's.
+const headerTile = computed(() =>
+  cardTile({
+    icon: agent.value?.meta?.icon,
+    color: agent.value?.meta?.color,
+    kind: 'system:agent',
+  }),
+)
+
 // The agent's tile before its name in the topbar, as its drawer row draws it.
 const topbarTile = computed(() =>
   itemTopbarTile({
@@ -1145,7 +1161,6 @@ const topbarTile = computed(() =>
   }),
 )
 const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'agent.create'))
 const router = useRouter()
 const canCreateProvider = computed(() => rbac.can('system/', 'llm-provider.create'))
 const newProviderHref = computed(() => router.resolve({ name: 'system.llmProviders.create' }).href)

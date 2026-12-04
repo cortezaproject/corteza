@@ -16,18 +16,25 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || workflow.canGrant)" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'automation.workflows.create' } : null"
-            :create-label="$t('automation.workflows.list.createNew')"
+            :title="isEdit ? workflow.meta?.name || workflow.handle : pageTitle"
+            :description="
+              isEdit
+                ? workflow.meta?.description || (workflow.meta?.name ? workflow.handle : '')
+                : ''
+            "
+            resource="automation:workflow"
           >
-            <CPermissionsButton
-              v-if="workflow.canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::automation:workflow/${workflow.workflowID}`"
-              :title="workflow.meta?.name || workflow.handle || workflow.workflowID"
-              :target="workflow.meta?.name || workflow.handle || workflow.workflowID"
-            />
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="workflow.canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::automation:workflow/${workflow.workflowID}`"
+                :title="workflow.meta?.name || workflow.handle || workflow.workflowID"
+                :target="workflow.meta?.name || workflow.handle || workflow.workflowID"
+              />
+            </template>
           </CEditorToolbar>
         </template>
         <CEditorSection
@@ -137,13 +144,7 @@ import WorkflowTriggers from '@/sections/admin/components/Workflow/WorkflowTrigg
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { automation } from '@planetcrust/human-js'
-import {
-  components,
-  useDraftGuard,
-  useRBACStore,
-  useSaveConflict,
-  usePresence,
-} from '@planetcrust/human-vue'
+import { components, useDraftGuard, useSaveConflict, usePresence } from '@planetcrust/human-vue'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 
 const {
@@ -158,8 +159,6 @@ const {
 } = components
 
 const route = useRoute()
-const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('automation/', 'workflow.create'))
 const router = useRouter()
 const { t } = useI18n()
 

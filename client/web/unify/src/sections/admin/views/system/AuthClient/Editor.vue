@@ -15,18 +15,21 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || authClient.canGrant)" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'system.authClients.create' } : null"
-            :create-label="$t('system.authclients.list.createNew')"
+            :title="isEdit ? authClient.meta?.name || authClient.handle : pageTitle"
+            :description="isEdit && authClient.meta?.name ? authClient.handle : ''"
+            resource="system:auth-client"
           >
-            <CPermissionsButton
-              v-if="authClient.canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::system:auth-client/${authClient.authClientID}`"
-              :title="authClient.meta?.name || authClient.handle || authClient.authClientID"
-              :target="authClient.meta?.name || authClient.handle || authClient.authClientID"
-            />
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="authClient.canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::system:auth-client/${authClient.authClientID}`"
+                :title="authClient.meta?.name || authClient.handle || authClient.authClientID"
+                :target="authClient.meta?.name || authClient.handle || authClient.authClientID"
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -474,13 +477,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { system, NoID } from '@planetcrust/human-js'
-import {
-  components,
-  useDraftGuard,
-  useRBACStore,
-  useSaveConflict,
-  usePresence,
-} from '@planetcrust/human-vue'
+import { components, useDraftGuard, useSaveConflict, usePresence } from '@planetcrust/human-vue'
 import axios from 'axios'
 import { readRoles } from '../../../components/readByIDs'
 
@@ -504,8 +501,6 @@ const {
 } = components
 
 const route = useRoute()
-const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'auth-client.create'))
 const router = useRouter()
 const { t } = useI18n()
 const confirm = useConfirm()

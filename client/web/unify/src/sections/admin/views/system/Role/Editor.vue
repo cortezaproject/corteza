@@ -17,65 +17,76 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template v-if="isEdit" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'system.roles.create' } : null"
-            :create-label="$t('system.roles.list.createNew')"
+            :title="isEdit ? role.name || role.handle : pageTitle"
+            :description="isEdit ? role.meta?.description || (role.name ? role.handle : '') : ''"
+            resource="system:role"
+            :icon="headerTile.icon"
+            :hue="headerTile.hue"
           >
-            <Button
-              v-if="!role.archivedAt && role.canUpdateRole && !role.isSystem && !role.isClosed"
-              :label="$t('system.roles.editor.info.archive')"
-              icon="pi pi-box"
-              severity="secondary"
-              size="small"
-              outlined
-              :disabled="saving"
-              @click="confirmArchive"
-            />
-            <Button
-              v-if="role.archivedAt && role.canDeleteRole && !role.isSystem && !role.isClosed"
-              :label="$t('system.roles.editor.info.unarchive')"
-              icon="pi pi-box"
-              severity="secondary"
-              size="small"
-              outlined
-              :disabled="saving"
-              @click="confirmUnarchive"
-            />
-            <Button
-              v-if="role.canGrant"
-              :label="$t('system.roles.editor.clone.title')"
-              icon="pi pi-copy"
-              severity="secondary"
-              size="small"
-              outlined
-              @click="showCloneDialog = true"
-            />
-            <Button
-              v-if="mayExport"
-              :label="$t('general.export')"
-              icon="pi pi-download"
-              severity="secondary"
-              size="small"
-              outlined
-              data-test-id="role-export"
-              @click="openExport('role', role, role.name || role.handle)"
-            />
-            <CPermissionsButton
-              v-if="role.canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::system:role/${role.roleID}`"
-              :title="role.name || role.handle || role.roleID"
-              :target="role.name || role.handle || role.roleID"
-            />
-
-            <!-- Corredor scripts bound to this slot of the role editor -->
-            <CManualScriptButtons
-              resource-type="system:role"
-              ui-page="role/editor"
-              ui-slot="toolbar"
-              @click="handleScriptButton"
-            />
+            <template v-if="isEdit && role.archivedAt" #status>
+              <CPill tone="neutral" data-test-id="role-state">
+                {{ $t('general.resourceList.state.archived') }}
+              </CPill>
+            </template>
+            <template v-if="isEdit">
+              <Button
+                v-if="role.canGrant"
+                :label="$t('system.roles.editor.clone.title')"
+                icon="pi pi-copy"
+                severity="secondary"
+                size="small"
+                outlined
+                @click="showCloneDialog = true"
+              />
+              <Button
+                v-if="mayExport"
+                :label="$t('general.export')"
+                icon="pi pi-download"
+                severity="secondary"
+                size="small"
+                outlined
+                data-test-id="role-export"
+                @click="openExport('role', role, role.name || role.handle)"
+              />
+              <!-- Corredor scripts bound to this slot of the role editor -->
+              <CManualScriptButtons
+                resource-type="system:role"
+                ui-page="role/editor"
+                ui-slot="toolbar"
+                @click="handleScriptButton"
+              />
+            </template>
+            <template v-if="isEdit" #end>
+              <Button
+                v-if="!role.archivedAt && role.canUpdateRole && !role.isSystem && !role.isClosed"
+                :label="$t('system.roles.editor.info.archive')"
+                icon="pi pi-box"
+                severity="secondary"
+                size="small"
+                outlined
+                :disabled="saving"
+                @click="confirmArchive"
+              />
+              <Button
+                v-if="role.archivedAt && role.canDeleteRole && !role.isSystem && !role.isClosed"
+                :label="$t('system.roles.editor.info.unarchive')"
+                icon="pi pi-box"
+                severity="secondary"
+                size="small"
+                outlined
+                :disabled="saving"
+                @click="confirmUnarchive"
+              />
+              <CPermissionsButton
+                v-if="role.canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::system:role/${role.roleID}`"
+                :title="role.name || role.handle || role.roleID"
+                :target="role.name || role.handle || role.roleID"
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -279,7 +290,7 @@ import { mayExportRole } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { itemTopbarTile } from '@/utils/itemNav'
+import { cardTile, itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -290,7 +301,6 @@ import {
   components,
   useDraftGuard,
   useAgentScreen,
-  useRBACStore,
   useSaveConflict,
   usePresence,
   buildRoleScope,
@@ -300,6 +310,7 @@ import RolePermissionClone from '@/sections/admin/components/Role/RolePermission
 
 const {
   CEditorSection,
+  CPill,
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
@@ -314,8 +325,6 @@ const {
 } = components
 
 const route = useRoute()
-const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'role.create'))
 const router = useRouter()
 const { t } = useI18n()
 
@@ -330,6 +339,11 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const role = ref(null)
+
+// The role's tile in its header: its own icon and colour, else the kind's.
+const headerTile = computed(() =>
+  cardTile({ icon: role.value?.meta?.icon, color: role.value?.meta?.color, kind: 'system:role' }),
+)
 
 // The role's own tile before its name in the topbar; none until it picks an icon.
 const topbarTile = computed(() =>

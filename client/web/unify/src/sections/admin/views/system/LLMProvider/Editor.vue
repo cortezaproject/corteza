@@ -15,33 +15,44 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template v-if="isEdit" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'system.llmProviders.create' } : null"
-            :create-label="$t('system.llmProviders.list.createNew')"
+            :title="isEdit ? llmProvider.meta?.short || llmProvider.handle : pageTitle"
+            :description="
+              isEdit
+                ? llmProvider.meta?.description ||
+                  (llmProvider.meta?.short ? llmProvider.handle : '')
+                : ''
+            "
+            resource="system:llm-provider"
+            :icon="headerTile.icon"
+            :hue="headerTile.hue"
           >
-            <CPill :tone="statusTag.tone" :icon="statusTag.icon">
-              {{ $t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`) }}
-            </CPill>
-            <Button
-              v-if="canEdit"
-              :label="$t('system.llmProviders.editor.info.checkAgain')"
-              icon="pi pi-refresh"
-              severity="secondary"
-              size="small"
-              text
-              :loading="checking"
-              @click="handleCheck"
-            />
-            <Divider layout="vertical" />
-            <Button
-              :label="$t('system.llmProviders.editor.info.updateKey')"
-              icon="pi pi-key"
-              severity="secondary"
-              size="small"
-              outlined
-              @click="openApiKeyDialog"
-            />
+            <template v-if="isEdit" #status>
+              <CPill :tone="statusTag.tone" :icon="statusTag.icon">
+                {{ $t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`) }}
+              </CPill>
+            </template>
+            <template v-if="isEdit">
+              <Button
+                v-if="canEdit"
+                :label="$t('system.llmProviders.editor.info.checkAgain')"
+                icon="pi pi-refresh"
+                severity="secondary"
+                size="small"
+                text
+                :loading="checking"
+                @click="handleCheck"
+              />
+              <Button
+                :label="$t('system.llmProviders.editor.info.updateKey')"
+                icon="pi pi-key"
+                severity="secondary"
+                size="small"
+                outlined
+                @click="openApiKeyDialog"
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -232,14 +243,14 @@
 <script setup>
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { itemTopbarTile } from '@/utils/itemNav'
+import { cardTile, itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import TokenUsage from '@/components/tokenUsage/TokenUsage.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
-import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { components, useDraftGuard } from '@planetcrust/human-vue'
 import { PROVIDER_URLS, providerOptions as kindOptions, useProviderKind } from './providerKind'
 
 const {
@@ -256,8 +267,6 @@ const {
 } = components
 
 const route = useRoute()
-const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'llm-provider.create'))
 const router = useRouter()
 const { t } = useI18n()
 
@@ -270,6 +279,15 @@ const deleting = ref(false)
 const savingApiKey = ref(false)
 const apiKeyDialog = ref(false)
 const llmProvider = ref(null)
+
+// The provider's tile in its header: its own icon and colour, else the kind's.
+const headerTile = computed(() =>
+  cardTile({
+    icon: llmProvider.value?.meta?.icon,
+    color: llmProvider.value?.meta?.color,
+    kind: 'system:llm-provider',
+  }),
+)
 
 // The llmProvider's own tile before its name in the topbar; none until it picks an icon.
 const topbarTile = computed(() =>

@@ -15,34 +15,43 @@
     <div class="flex-1 flex flex-row min-h-0 overflow-hidden">
       <CViewContainer width="sections" class="flex-1 flex flex-col min-h-0">
         <CEditorSections v-model:view="activeView" fill :aside="390" :views="views">
-          <template v-if="!isCreate" #toolbar>
+          <template #toolbar>
             <CEditorToolbar
-              :create-to="canCreate ? { name: 'chatbot.create' } : null"
-              :create-label="$t('chatbot.editor.new')"
+              :title="
+                isCreate ? $t('chatbot.editor.titleCreate') : chatbot?.name || chatbot?.handle
+              "
+              :description="!isCreate && chatbot?.name ? chatbot?.handle : ''"
+              resource="system:chatbot"
+              :icon="headerTile.icon"
+              :hue="headerTile.hue"
             >
-              <template #start>
+              <template v-if="!isCreate" #status>
                 <CPill :tone="chatbot.enabled ? 'green' : 'neutral'">
                   {{ chatbot.enabled ? $t('general.enabled') : $t('general.disabled') }}
                 </CPill>
               </template>
-              <Button
-                v-if="!previewDocked"
-                type="button"
-                :label="$t('chatbot.editor.preview.show')"
-                icon="pi pi-eye"
-                severity="secondary"
-                size="small"
-                :aria-expanded="previewOpen ? 'true' : 'false'"
-                data-testid="chatbot-preview-open"
-                @click="previewOpen = true"
-              />
-              <CPermissionsButton
-                v-if="chatbot.canGrant"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:chatbot/${route.params.chatbotID}`"
-                :title="chatbot?.name || chatbot?.handle || route.params.chatbotID"
-                :target="chatbot?.name || chatbot?.handle || route.params.chatbotID"
-              />
+              <template v-if="!isCreate">
+                <Button
+                  v-if="!previewDocked"
+                  type="button"
+                  :label="$t('chatbot.editor.preview.show')"
+                  icon="pi pi-eye"
+                  severity="secondary"
+                  size="small"
+                  :aria-expanded="previewOpen ? 'true' : 'false'"
+                  data-testid="chatbot-preview-open"
+                  @click="previewOpen = true"
+                />
+              </template>
+              <template v-if="!isCreate" #end>
+                <CPermissionsButton
+                  v-if="chatbot.canGrant"
+                  v-tooltip.bottom="$t('general.label.permissions')"
+                  :resource="`corteza::system:chatbot/${route.params.chatbotID}`"
+                  :title="chatbot?.name || chatbot?.handle || route.params.chatbotID"
+                  :target="chatbot?.name || chatbot?.handle || route.params.chatbotID"
+                />
+              </template>
             </CEditorToolbar>
           </template>
 
@@ -122,7 +131,6 @@ import {
   useHistoryBack,
   useDraftGuard,
   useAgentScreen,
-  useRBACStore,
 } from '@planetcrust/human-vue'
 import { system } from '@planetcrust/human-js'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -131,7 +139,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useChatbotStore } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
 import TopbarTile from '@/components/TopbarTile.vue'
-import { itemTopbarTile } from '@/utils/itemNav'
+import { cardTile, itemTopbarTile } from '@/utils/itemNav'
 
 import General from './Editor/General.vue'
 import Styling from './Editor/Styling.vue'
@@ -152,6 +160,11 @@ const {
 
 const route = useRoute()
 
+// The chatbot's tile in its header: its own icon and colour, else the kind's.
+const headerTile = computed(() =>
+  cardTile({ icon: chatbot.value?.icon, color: chatbot.value?.color, kind: 'system:chatbot' }),
+)
+
 // The chatbot's tile before its name in the topbar, as its drawer row draws it.
 const topbarTile = computed(() =>
   itemTopbarTile({
@@ -159,8 +172,6 @@ const topbarTile = computed(() =>
     color: chatbot.value?.color,
   }),
 )
-const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'chatbot.create'))
 const router = useRouter()
 const goBack = useHistoryBack()
 const { t } = useI18n()

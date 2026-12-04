@@ -45,32 +45,43 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template
-          v-if="isEdit && (canCreate || mayExportNamespace(namespace) || namespace.canGrant)"
-          #toolbar
-        >
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'namespace.create' } : null"
-            :create-label="$t('namespace.manage.toolbar.buttons.createNew')"
+            :title="isEdit ? namespace.name || namespace.slug : pageTitle"
+            :description="
+              isEdit
+                ? namespace.meta?.subtitle ||
+                  namespace.meta?.description ||
+                  (namespace.name ? namespace.slug : '')
+                : ''
+            "
+            resource="compose:namespace"
           >
-            <Button
-              v-if="mayExportNamespace(namespace)"
-              :label="$t('namespace.export')"
-              icon="pi pi-download"
-              size="small"
-              severity="secondary"
-              outlined
-              data-test-id="namespace-export"
-              @click="exportOpen = true"
-            />
-            <CPermissionsButton
-              v-if="namespace.canGrant"
-              :resource="`corteza::compose:namespace/${namespace.namespaceID}`"
-              :title="namespace.name || namespace.slug || namespace.namespaceID"
-              :target="namespace.name || namespace.slug || namespace.namespaceID"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              outlined
-            />
+            <template v-if="isEdit && namespace" #tile>
+              <NamespaceTile :namespace="namespace" data-page-part="icon" />
+            </template>
+            <template v-if="isEdit">
+              <Button
+                v-if="mayExportNamespace(namespace)"
+                :label="$t('namespace.export')"
+                icon="pi pi-download"
+                size="small"
+                severity="secondary"
+                outlined
+                data-test-id="namespace-export"
+                @click="exportOpen = true"
+              />
+            </template>
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="namespace.canGrant"
+                :resource="`corteza::compose:namespace/${namespace.namespaceID}`"
+                :title="namespace.name || namespace.slug || namespace.namespaceID"
+                :target="namespace.name || namespace.slug || namespace.namespaceID"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                outlined
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -233,7 +244,6 @@ import {
   useDraftGuard,
   useSaveConflict,
   usePresence,
-  useRBACStore,
 } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 
@@ -301,8 +311,6 @@ const $Settings = inject('$Settings')
 const governedOnly = computed(() => !!$Settings?.get('compose.namespace.governedOnly', false))
 
 // New namespace, offered as the namespace list offers it.
-const rbac = useRBACStore()
-const canCreate = computed(() => !governedOnly.value && rbac.can('compose/', 'namespace.create'))
 
 const pageTitle = computed(() => {
   return isEdit.value ? t('namespace.edit') : t('namespace.create')

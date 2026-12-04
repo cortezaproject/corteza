@@ -16,18 +16,25 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || userGroup.canGrant)" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'system.userGroups.create' } : null"
-            :create-label="$t('system.user-groups.list.createNew')"
+            :title="isEdit ? userGroup.meta?.short || userGroup.handle : pageTitle"
+            :description="
+              isEdit
+                ? userGroup.meta?.description || (userGroup.meta?.short ? userGroup.handle : '')
+                : ''
+            "
+            resource="system:user-group"
           >
-            <CPermissionsButton
-              v-if="userGroup.canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::system:user-group/${userGroup.userGroupID}`"
-              :title="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
-              :target="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
-            />
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="userGroup.canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::system:user-group/${userGroup.userGroupID}`"
+                :title="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
+                :target="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
+              />
+            </template>
           </CEditorToolbar>
         </template>
         <CEditorSection
@@ -222,7 +229,7 @@ import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
-import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { components, useDraftGuard } from '@planetcrust/human-vue'
 import UserGroupMembers from '@/sections/admin/components/UserGroup/UserGroupMembers.vue'
 import UserGroupRoles from '@/sections/admin/components/UserGroup/UserGroupRoles.vue'
 import UserGroupDeleteBlocked from '@/sections/admin/components/UserGroup/UserGroupDeleteBlocked.vue'
@@ -242,8 +249,6 @@ const {
 } = components
 
 const route = useRoute()
-const rbac = useRBACStore()
-const canCreate = computed(() => rbac.can('system/', 'user-group.create'))
 const router = useRouter()
 const { t } = useI18n()
 

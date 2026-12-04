@@ -7,12 +7,23 @@
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
         <template #toolbar>
-          <CEditorToolbar>
+          <CEditorToolbar
+            :title="
+              hit
+                ? [hit.method, hit.path || hit.url].filter(Boolean).join(' ')
+                : $t('system.apigw.profiler.hit.title')
+            "
+            :description="hit ? formatTime(hit.ts) : ''"
+            resource="console:profiler"
+          >
+            <template v-if="hit?.status" #status>
+              <CPill :tone="statusTone(hit.status)" variant="outline">{{ hit.status }}</CPill>
+            </template>
             <Button
               icon="pi pi-arrow-left"
               :label="$t('general.label.back')"
               severity="secondary"
-              class="me-auto"
+              size="small"
               @click="$router.go(-1)"
             />
             <Button
@@ -20,6 +31,7 @@
               icon="pi pi-copy"
               :label="$t('system.apigw.profiler.hit.copyCurl')"
               severity="secondary"
+              size="small"
               outlined
               data-testid="profiler-hit-curl"
               @click="copyCurl"
@@ -29,6 +41,7 @@
               icon="pi pi-external-link"
               :label="$t('system.apigw.profiler.hit.openRoute')"
               severity="secondary"
+              size="small"
               outlined
               data-testid="profiler-hit-route"
               @click="

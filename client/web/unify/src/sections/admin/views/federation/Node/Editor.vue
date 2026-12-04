@@ -20,18 +20,21 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit && (canCreate || canGrantNode)" #toolbar>
+        <template #toolbar>
           <CEditorToolbar
-            :create-to="canCreate ? { name: 'federation.nodes.create' } : null"
-            :create-label="$t('federation.nodes.list.createNew')"
+            :title="isEdit ? node.name : $t('federation.nodes.editor.title.create')"
+            :description="isEdit ? node.baseURL : ''"
+            resource="federation:node"
           >
-            <CPermissionsButton
-              v-if="canGrantNode"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              :resource="`corteza::federation:node/${node.nodeID}`"
-              :title="node.name || node.nodeID"
-              :target="node.name || node.nodeID"
-            />
+            <template v-if="isEdit" #end>
+              <CPermissionsButton
+                v-if="canGrantNode"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::federation:node/${node.nodeID}`"
+                :title="node.name || node.nodeID"
+                :target="node.name || node.nodeID"
+              />
+            </template>
           </CEditorToolbar>
         </template>
 
@@ -258,7 +261,6 @@ const {
 const vueRoute = useRoute()
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('federation/', 'grant'))
-const canCreate = computed(() => rbac.can('federation/', 'node.create'))
 const router = useRouter()
 const { t } = useI18n()
 const $toast = inject('$toast')
