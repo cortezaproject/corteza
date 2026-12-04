@@ -139,6 +139,37 @@ func TestRun_DrawnResultSaysItIsShown(t *testing.T) {
 	assert.Equal(t, `{"rows":[1]}`, results[1].Data, "a view-only tool gets no second note")
 }
 
+// The model writes under a drawn result with the chat's note last in what it
+// reads; the note is never stored, and a run that drew nothing gets none.
+func TestRun_ReplyUnderAViewIsToldWhatToSay(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		req  *AgentRequest
+		want bool
+	}{
+		{"drawn", &AgentRequest{Webapp: true}, true},
+		{"not drawn", &AgentRequest{}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			llm := &mockLLM{responses: []LLMResponse{
+				{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}},
+				{Text: "Here it is."},
+			}}
+			store, _, _ := runWithViewLLM(t, activeAgent(), map[string]any{"rows": []any{1}}, tc.req, llm)
+
+			require.Len(t, llm.captured, 2)
+			last := llm.captured[1][len(llm.captured[1])-1]
+			assert.Equal(t, tc.want, last.Role == roleContext && last.Content == replyNote, "the reply call ends with the note: %+v", last)
+			for _, m := range llm.captured[0] {
+				assert.NotEqual(t, replyNote, m.Content, "no note before anything is drawn")
+			}
+			for _, m := range store.last.Messages {
+				assert.NotEqual(t, replyNote, m.Content, "the note is not stored")
+			}
+		})
+	}
+}
+
 // Only someone chatting in the webapp or in Messaging sees views: a chatbot,
 // a workflow step or an MCP caller is given neither a view nor the note nor
 // the view tool.

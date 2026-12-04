@@ -436,6 +436,27 @@ func shownNote(shown string) string {
 // its reply after reading the whole result, so the rule is said again there.
 const shownEnd = "[END OF SHOWN RESULT: all of the above is on the person's screen. Do not write it out again, link to it or name the tool.]"
 
+// replyNote is the chat's own word to the model right before it writes under
+// a result drawn as a view.
+const replyNote = "[From the chat, not the person: the result marked [SHOWN …] is drawn on the person's screen directly above your reply. " +
+	"If the request still needs a tool call, make it. Otherwise reply in one short sentence that says what is shown, such as \"Here it is.\" or \"Here is where the project stands.\", " +
+	"plus at most one sentence with what the view does not hold or the answer to a question the person asked. " +
+	"Write none of its values, counts, stages, gaps or steps.]"
+
+// withReplyNote is history with replyNote after it when its last results
+// include one drawn as a view. The note goes to the model only, never into
+// the stored conversation.
+func withReplyNote(history []types.AiConversationMessage) []types.AiConversationMessage {
+	for i := len(history) - 1; i >= 0 && history[i].Role == "tool"; i-- {
+		for _, res := range history[i].ToolResults {
+			if res.View != nil {
+				return append(slices.Clip(history), types.AiConversationMessage{Role: roleContext, Content: replyNote})
+			}
+		}
+	}
+	return history
+}
+
 func agentHasPageTools(agent *types.Agent) bool {
 	for _, t := range agent.Access.Tools {
 		if strings.HasPrefix(t.Name, "compose_page_") {
@@ -723,7 +744,7 @@ func (r *runtime) runExecutionLoop(
 		llmResp, llmErr := r.llm.Chat(ctx, ChatRequest{
 			System:     stablePrompt,
 			SystemTail: canaryTail,
-			History:    names.history(ctx, conversation.Messages),
+			History:    withReplyNote(names.history(ctx, conversation.Messages)),
 			Tools:      toolset.callable(),
 			Config:     config,
 			OnDelta:    hooks.onDelta,

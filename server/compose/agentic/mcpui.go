@@ -197,9 +197,9 @@ func lookupShown(mod *cmpTypes.Module, set cmpTypes.RecordSet) string {
 	n := len(set)
 	switch {
 	case n == 1 && located == 1:
-		return "a card of this record with all its field values, its location on a small map and a link that opens it"
+		return "a card of this record with all its field values, its location on a small map and a link that opens it; under it, say only which record it is"
 	case n == 1:
-		return "a card of this record with all its field values and a link that opens it"
+		return "a card of this record with all its field values and a link that opens it; under it, say only which record it is"
 	case located == n:
 		return fmt.Sprintf("a map of these %d records, with a Table switch; each opens its record", n)
 	case located == 1:

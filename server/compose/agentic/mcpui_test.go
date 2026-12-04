@@ -190,8 +190,8 @@ func TestLookupShownNamesWhatTheChatDraws(t *testing.T) {
 	}
 	at := `{"coordinates":[45.7097,13.873]}`
 
-	assert.Equal(t, "a card of this record with all its field values and a link that opens it", lookupShown(mod, cmpTypes.RecordSet{rec("")}))
-	assert.Equal(t, "a card of this record with all its field values, its location on a small map and a link that opens it", lookupShown(mod, cmpTypes.RecordSet{rec(at)}))
+	assert.Equal(t, "a card of this record with all its field values and a link that opens it; under it, say only which record it is", lookupShown(mod, cmpTypes.RecordSet{rec("")}))
+	assert.Equal(t, "a card of this record with all its field values, its location on a small map and a link that opens it; under it, say only which record it is", lookupShown(mod, cmpTypes.RecordSet{rec(at)}))
 	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(mod, cmpTypes.RecordSet{rec(""), rec("")}))
 	assert.Equal(t, "a map of these 2 records, with a Table switch; each opens its record", lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(at)}))
 	assert.Equal(t, "a map of the one record of these 2 that has a location, with a Table switch to all of them; each opens its record",
