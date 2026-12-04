@@ -290,7 +290,12 @@
     </div>
   </Popover>
 
-  <ConnectorUpdateDialog />
+  <ConnectorUpdateDialog
+    :connector="pending"
+    :busy="!!updating"
+    @accept="accept"
+    @cancel="cancel"
+  />
 </template>
 
 <script setup>
@@ -370,7 +375,7 @@ const {
   pagination: { limit: 200 },
 })
 
-const { updating, confirmUpdate } = useConnectorUpdate(() => filterList())
+const { pending, updating, confirmUpdate, accept, cancel } = useConnectorUpdate(() => filterList())
 
 const catalogConnectors = computed(() =>
   (connectionList.value || []).filter(c => c.source === 'catalog'),

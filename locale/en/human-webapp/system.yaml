@@ -699,9 +699,8 @@ connections:
     error: The connector could not be updated
     confirmTitle: 'Update {name}?'
     confirm: '{name} is replaced with its latest version from the connector library. Its configured connections stay, and automations that use them switch to the new version straight away.'
-    changesTitle: What changes
     changes:
-      added: Added
+      added: New
       changed: Changed
       removed: Removed
     parts:

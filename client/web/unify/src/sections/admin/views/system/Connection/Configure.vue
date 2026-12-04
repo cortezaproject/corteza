@@ -174,7 +174,12 @@
 
     <CEditorActions :back-to="{ name: 'system.connections' }" />
 
-    <ConnectorUpdateDialog />
+    <ConnectorUpdateDialog
+      :connector="pending"
+      :busy="!!updating"
+      @accept="accept"
+      @cancel="cancel"
+    />
   </div>
 </template>
 
@@ -323,7 +328,9 @@ function handleAuthSaved() {
 }
 
 const resyncing = ref(false)
-const { updating, confirmUpdate } = useConnectorUpdate(() => loadConnection())
+const { pending, updating, confirmUpdate, accept, cancel } = useConnectorUpdate(() =>
+  loadConnection(),
+)
 
 // Re-import the connector definition from the catalog and refresh its automation
 // functions live. Typed client method isn't generated, so call the axios instance.

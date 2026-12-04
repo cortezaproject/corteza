@@ -1,66 +1,89 @@
 <template>
-  <ConfirmDialog
-    :group="CONNECTOR_UPDATE_GROUP"
-    class="max-w-xl mx-4"
-    :pt="{ message: { class: 'min-w-0 [overflow-wrap:anywhere]' } }"
+  <CDialog
+    :visible="!!connector"
+    :title="$t(`${BASE}.confirmTitle`, { name })"
+    size="md"
+    @update:visible="v => v || $emit('cancel')"
   >
-    <template #message="{ message }">
-      <div class="flex gap-4 min-w-0" data-test-id="connector-update-message">
-        <i class="pi pi-refresh text-2xl text-muted-color mt-1" aria-hidden="true" />
-        <div class="flex flex-col gap-3 min-w-0">
-          <span class="whitespace-normal break-words">{{ message.message }}</span>
-          <div v-if="lines(message.changes).length" class="flex flex-col gap-2">
-            <span class="font-semibold text-sm">{{ $t(`${BASE}.changesTitle`) }}</span>
-            <ul
-              class="flex flex-col gap-1.5 m-0 p-0 list-none"
-              data-test-id="connector-update-changes"
-            >
-              <li
-                v-for="(line, i) in lines(message.changes)"
-                :key="i"
-                class="flex gap-2 items-baseline text-sm"
-                :data-test-id="`connector-update-change-${line.change}-${line.part}`"
-              >
-                <span class="w-20 shrink-0">
-                  <CPill :tone="TONES[line.change]">
-                    {{ $t(`${BASE}.changes.${line.change}`) }}
-                  </CPill>
-                </span>
-                <span class="whitespace-normal break-words min-w-0">{{ line.text }}</span>
-              </li>
-            </ul>
-          </div>
-        </div>
+    <div class="flex flex-col gap-4" data-test-id="connector-update-message">
+      <p class="m-0 whitespace-normal break-words">{{ $t(`${BASE}.confirm`, { name }) }}</p>
+      <section
+        v-for="group in groups"
+        :key="group.change"
+        class="flex flex-col gap-1.5"
+        :data-test-id="`connector-update-${group.change}`"
+      >
+        <span class="flex items-center gap-2">
+          <CPill :tone="TONES[group.change]">{{ $t(`${BASE}.changes.${group.change}`) }}</CPill>
+          <span class="text-sm text-muted-color">{{ group.items.length }}</span>
+        </span>
+        <ul class="m-0 ps-5 list-disc text-sm columns-1 sm:columns-2 gap-6">
+          <li v-for="(item, i) in group.items" :key="i" class="break-inside-avoid break-words">
+            {{ item }}
+          </li>
+        </ul>
+      </section>
+    </div>
+    <template #footer>
+      <div class="flex justify-end gap-2">
+        <Button
+          :label="$t('general.label.cancel')"
+          severity="secondary"
+          text
+          size="small"
+          data-test-id="connector-update-cancel"
+          @click="$emit('cancel')"
+        />
+        <Button
+          :label="$t('system.connections.list.update')"
+          icon="pi pi-refresh"
+          size="small"
+          :loading="busy"
+          data-test-id="connector-update-accept"
+          @click="$emit('accept')"
+        />
       </div>
     </template>
-  </ConfirmDialog>
+  </CDialog>
 </template>
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CONNECTOR_UPDATE_GROUP } from './useConnectorUpdate'
 
-// The Update dialog of a library connector: the confirmation, then what its
-// newer definition adds, changes and removes, one line per kind and part, the
-// operations and triggers by name.
-const { CPill } = components
+// The Update dialog of a library connector: what an update does, then what
+// its newer definition adds, changes and removes, one section each with the
+// operations, triggers, resources and connection parts it touches.
+const props = defineProps({
+  connector: { type: Object, default: null },
+  busy: { type: Boolean, default: false },
+})
+defineEmits(['accept', 'cancel'])
+
+const { CDialog, CPill } = components
 const { t, te } = useI18n()
 
 const BASE = 'system.connections.update'
 const TONES = { added: 'positive', changed: 'attention', removed: 'negative' }
-const ORDER = ['added', 'changed', 'removed']
+const KINDS = ['added', 'changed', 'removed']
+const NAMED = ['operations', 'triggers', 'resources']
 
-const lines = (changes = []) =>
-  [...(changes || [])]
-    .filter(c => ORDER.includes(c.change))
-    .sort((a, b) => ORDER.indexOf(a.change) - ORDER.indexOf(b.change))
-    .map(c => {
-      const part = te(`${BASE}.parts.${c.part}`) ? t(`${BASE}.parts.${c.part}`) : c.part
-      return {
-        change: c.change,
-        part: c.part,
-        text: c.names?.length ? `${part}: ${c.names.join(', ')}` : part,
-      }
-    })
+const name = computed(() => props.connector?.meta?.short || props.connector?.handle || '')
+
+const partLabel = part => (te(`${BASE}.parts.${part}`) ? t(`${BASE}.parts.${part}`) : part)
+
+// Named parts first (operations, triggers, resources), each by its names, then
+// the connection's other parts by their label.
+const rank = part => (NAMED.includes(part) ? NAMED.indexOf(part) : NAMED.length)
+
+const groups = computed(() =>
+  KINDS.map(change => ({
+    change,
+    items: (props.connector?.updateChanges || [])
+      .filter(c => c.change === change)
+      .sort((a, b) => rank(a.part) - rank(b.part))
+      .flatMap(c => (c.names?.length ? c.names : [partLabel(c.part)])),
+  })).filter(g => g.items.length),
+)
 </script>

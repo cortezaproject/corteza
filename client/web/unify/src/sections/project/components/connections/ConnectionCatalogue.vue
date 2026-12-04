@@ -182,7 +182,6 @@
             />
             <template v-else>{{ $t(`${BASE}.noDescription`) }}</template>
           </span>
-          <ConnectorUpdateNotice v-if="!e.missing && e.connection?.updateAvailable" :entry="e" />
           <span class="flex items-center gap-2 flex-wrap">
             <CPill
               variant="outline"
@@ -233,15 +232,14 @@ import PanelMissing from '../shared/PanelMissing.vue'
 import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ConnectorSetup from './ConnectorSetup.vue'
-import ConnectorUpdateNotice from './ConnectorUpdateNotice.vue'
 
 // Build › Connections: the connectors Setup › Connections permits, as cards or
 // rows with how many configured connections this version has of each. A card's
 // button or a row opens its connector in the pane (`?panel=<connectorID>`), where this
 // project's connections of it are set up, signed in, checked and deleted. A
 // permitted connector an administrator uninstalled shows as a warning and
-// cannot be set up. One whose library has a newer version says so, and who
-// updates it. Changing anything takes a draft and Edit on Build ›
+// cannot be set up. One whose library has a newer version shows Update
+// available as its status. Changing anything takes a draft and Edit on Build ›
 // Connections.
 const props = defineProps({
   project: { type: Object, required: true },

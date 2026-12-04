@@ -217,7 +217,7 @@ describe('ConnectionCatalogue', () => {
       return e
     }
 
-    it('says so on its card, and who updates it', async () => {
+    it('shows Update available as its status, and no banner', async () => {
       api.projectListConnections = vi
         .fn()
         .mockResolvedValue({ set: [connector('2', 'GitHub', { permitted: true }), stale()] })
@@ -230,26 +230,7 @@ describe('ConnectionCatalogue', () => {
       expect(w.find('[data-test-id="cc-card-available-3"]').exists()).toBe(false)
       expect(w.find('[data-test-id="cc-card-update-2"]').exists()).toBe(false)
       expect(w.find('[data-test-id="cc-card-available-2"]').exists()).toBe(true)
-
-      const notices = w.findAll('[data-test-id="cc-update-notice"]')
-      expect(notices).toHaveLength(1)
-      expect(notices[0].text()).toContain('project.console.connections.catalogue.update.others')
-      expect(w.find('[data-test-id="cc-update-link"]').exists()).toBe(false)
-    })
-
-    it('links whoever may update it to the connector in Admin', async () => {
-      api.projectListConnections = vi.fn().mockResolvedValue({ set: [stale({ canUpdate: true })] })
-      const w = mountCatalogue(api)
-      await flushPromises()
-
-      const link = w.find('[data-test-id="cc-update-link"]')
-      expect(JSON.parse(link.attributes('data-to'))).toEqual({
-        name: 'system.connections.configure',
-        params: { connectionID: '3' },
-      })
-      expect(w.find('[data-test-id="cc-update-notice"]').text()).not.toContain(
-        'project.console.connections.catalogue.update.others',
-      )
+      expect(w.find('[data-test-id="cc-update-notice"]').exists()).toBe(false)
     })
 
     it('shows the pill beside the count in the list', async () => {

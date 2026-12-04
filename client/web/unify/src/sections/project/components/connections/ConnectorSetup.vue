@@ -51,12 +51,6 @@
     </PanelHeader>
 
     <PanelBody class="flex flex-col gap-4">
-      <ConnectorUpdateNotice
-        v-if="!entry.missing && entry.connection?.updateAvailable"
-        :entry="entry"
-        class="max-w-3xl"
-      />
-
       <p
         v-if="entry.missing"
         class="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400 max-w-3xl whitespace-normal break-words"
@@ -181,7 +175,6 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import ConnectionForm from './ConnectionForm.vue'
-import ConnectorUpdateNotice from './ConnectorUpdateNotice.vue'
 import { useItemMenu } from '../../composables/useItemMenu'
 
 // A connector open in Build › Connections: what it is and who provides it,

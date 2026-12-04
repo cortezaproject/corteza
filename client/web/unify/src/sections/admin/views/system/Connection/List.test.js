@@ -34,6 +34,13 @@ const ResourceListStub = {
     '<div><slot name="header" /><div v-for="item in items" :key="item.connectionID"><slot name="body-state" :data="item" /></div></div>',
 }
 
+const UpdateDialogStub = {
+  name: 'ConnectorUpdateDialog',
+  props: ['connector', 'busy'],
+  emits: ['accept', 'cancel'],
+  template: '<div />',
+}
+
 const catalogue = (id, short, extra = {}) => ({
   connectionID: id,
   catalogID: `cat-${id}`,
@@ -65,6 +72,7 @@ const mountList = api =>
           CPermissionsButton: true,
           CRouterLinkButton: true,
           RouterLink: { template: '<a><slot /></a>' },
+          ConnectorUpdateDialog: UpdateDialogStub,
         },
       },
     },
@@ -197,22 +205,29 @@ describe('Connection List', () => {
     expect(chips[0]).toMatch(/^(Email|system\.connections\.tags\.email)$/)
   })
 
-  it('updates a connector only once the confirmation is accepted', async () => {
+  it('updates a connector only once its Update dialog is accepted', async () => {
     api.api = vi.fn().mockReturnValue({ post: vi.fn().mockResolvedValue({}) })
     const w = mountList(api)
     await flushPromises()
 
-    confirmRequire.mockClear()
+    const dialog = w.findComponent(UpdateDialogStub)
+    expect(dialog.props('connector')).toBeNull()
     await w.find('[data-test-id="connection-update"]').trigger('click')
-    expect(confirmRequire).toHaveBeenCalledTimes(1)
-    expect(api.api).not.toHaveBeenCalled()
-    expect(confirmRequire.mock.calls[0][0]).toMatchObject({
-      group: 'connector-update',
-      changes: [{ change: 'added', part: 'operations', names: ['Get Email'] }],
+    expect(dialog.props('connector')).toMatchObject({
+      connectionID: '1',
+      updateChanges: [{ change: 'added', part: 'operations', names: ['Get Email'] }],
     })
+    expect(api.api).not.toHaveBeenCalled()
 
-    confirmRequire.mock.calls[0][0].accept()
+    dialog.vm.$emit('cancel')
     await flushPromises()
+    expect(dialog.props('connector')).toBeNull()
+    expect(api.api).not.toHaveBeenCalled()
+
+    await w.find('[data-test-id="connection-update"]').trigger('click')
+    dialog.vm.$emit('accept')
+    await flushPromises()
+    expect(dialog.props('connector')).toBeNull()
     expect(api.api().post).toHaveBeenCalledWith('/connections/1/resync')
     expect(toast.toastDanger).not.toHaveBeenCalled()
     expect(toast.toastSuccess).toHaveBeenCalledTimes(1)
