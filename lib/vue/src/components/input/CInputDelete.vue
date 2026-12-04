@@ -1,6 +1,8 @@
 <template>
   <slot :trigger="trigger">
     <Button
+      v-bind="$attrs"
+      v-tooltip.bottom="label ? null : $attrs['aria-label']"
       :label="label"
       :icon="icon"
       :severity="severity"
@@ -15,6 +17,10 @@
 
 <script setup>
 import { useConfirmDelete } from '../../composables/useConfirmDelete'
+
+// Attributes (aria-label, test ids) go to the button; without a label its
+// aria-label is also its tooltip.
+defineOptions({ inheritAttrs: false })
 
 const { confirmDelete } = useConfirmDelete()
 
