@@ -87,20 +87,20 @@ describe('mergeMessages', () => {
 })
 
 describe('useChatStore', () => {
-  it('lists rooms most recently written first and adds up what is unread', async () => {
+  it('lists rooms most recently written first and counts the ones with unread messages', async () => {
     const store = await loaded({}, [
       room({ unread: 2 }),
       room({ roomID: '11', lastMessageID: '205', unread: 3 }),
       room({ roomID: '12', lastMessageID: '', unread: 0, createdAt: '2026-11-16T11:00:00Z' }),
     ])
     expect(store.sortedRooms.map(r => r.roomID)).toEqual(['11', '10', '12'])
-    expect(store.unread).toBe(5)
+    expect(store.unreadRooms).toBe(2)
   })
 
-  // TL;DR: a muted room's unread messages stay out of the total, and the
-  // person's choice for a room is saved through the API.
-  // Example: rooms with 2 and 3 unread, the second muted, add up to 2;
-  // muting the first sends level "muted" with email on and leaves 0.
+  // TL;DR: a muted room stays out of the count, and the person's choice for
+  // a room is saved through the API.
+  // Example: rooms with 2 and 3 unread, the second muted, count 1; muting the
+  // first sends level "muted" with email on and leaves 0.
   it('leaves muted rooms out of what is unread and saves the choice', async () => {
     const chatNotifications = vi.fn(async (a: any) =>
       room({ unread: 2, notify: a.level, email: a.email }),
@@ -109,12 +109,12 @@ describe('useChatStore', () => {
       room({ unread: 2 }),
       room({ roomID: '11', lastMessageID: '205', unread: 3, notify: 'muted' }),
     ])
-    expect(store.unread).toBe(2)
+    expect(store.unreadRooms).toBe(1)
 
     await store.setNotifications('10', 'muted', true)
     expect(chatNotifications).toHaveBeenCalledWith({ roomID: '10', level: 'muted', email: true })
     expect(store.findRoom('10')?.notify).toBe('muted')
-    expect(store.unread).toBe(0)
+    expect(store.unreadRooms).toBe(0)
   })
 
   // TL;DR: a room marked unread counts once and is read by being opened
@@ -127,13 +127,13 @@ describe('useChatStore', () => {
     )
     const chatRead = vi.fn(async () => ({}))
     const store = await loaded({ chatMarkUnread, chatRead }, [room({ lastSeq: 2, lastReadSeq: 2 })])
-    expect(store.unread).toBe(0)
+    expect(store.unreadRooms).toBe(0)
 
     await store.markUnread('10')
-    expect(store.unread).toBe(1)
+    expect(store.unreadRooms).toBe(1)
     await store.markRead('10')
     expect(chatRead).toHaveBeenCalledWith({ roomID: '10', seq: 2 })
-    expect(store.unread).toBe(0)
+    expect(store.unreadRooms).toBe(0)
   })
 
   it('pages back through older messages until there are none', async () => {
@@ -206,12 +206,17 @@ describe('useChatStore', () => {
     expect(store.handleRealtime(arrived(message(3)))).toBe(true)
     expect(store.thread('10').messages.at(-1).messageID).toBe('103')
     expect(store.findRoom('10')).toMatchObject({ lastSeq: 3, unread: 1 })
-    expect(store.unread).toBe(1)
+    expect(store.unreadRooms).toBe(1)
     expect(chatRead).not.toHaveBeenCalled()
 
     // The same message told twice counts once.
     store.handleRealtime(arrived(message(3)))
-    expect(store.unread).toBe(1)
+    expect(store.findRoom('10')?.unread).toBe(1)
+
+    // A second message is one more in the room, and still one room.
+    store.handleRealtime(arrived(message(4)))
+    expect(store.findRoom('10')?.unread).toBe(2)
+    expect(store.unreadRooms).toBe(1)
   })
 
   it('reads a message as it arrives in a room a screen shows', async () => {
@@ -221,12 +226,12 @@ describe('useChatStore', () => {
 
     store.handleRealtime(arrived(message(3)))
     expect(chatRead).toHaveBeenCalledWith({ roomID: '10', seq: 3 })
-    expect(store.unread).toBe(0)
+    expect(store.unreadRooms).toBe(0)
 
     release()
     store.handleRealtime(arrived(message(4)))
     expect(chatRead).toHaveBeenCalledTimes(1)
-    expect(store.unread).toBe(1)
+    expect(store.unreadRooms).toBe(1)
   })
 
   describe('while the tab is hidden', () => {
@@ -253,11 +258,11 @@ describe('useChatStore', () => {
 
       const release = store.watch('10')
       expect(chatRead).not.toHaveBeenCalled()
-      expect(store.unread).toBe(1)
+      expect(store.unreadRooms).toBe(1)
 
       setVisibility('visible')
       expect(chatRead).toHaveBeenCalledWith({ roomID: '10', seq: 3 })
-      expect(store.unread).toBe(0)
+      expect(store.unreadRooms).toBe(0)
       release()
     })
 
@@ -518,7 +523,7 @@ describe('useChatStore', () => {
     chatMessageList.mockResolvedValueOnce({ set: [message(2), message(3)], filter: {} })
 
     await store.resync()
-    expect(store.unread).toBe(1)
+    expect(store.unreadRooms).toBe(1)
     expect(store.thread('10').messages.map(m => m.messageID)).toEqual(['101', '102', '103'])
   })
 
@@ -688,7 +693,7 @@ describe('useChatStore', () => {
       expect(store.handleRealtime(changed(theirs))).toBe(true)
       expect(store.thread('10').messages[1].body).toBe('<p>theirs, fixed</p>')
       expect(store.findRoom('10').lastMessage).toEqual(theirs)
-      expect(store.unread).toBe(0)
+      expect(store.unreadRooms).toBe(0)
 
       const gone = message(2, OTHER, { body: '', deletedAt: '2026-11-16T10:06:00Z' })
       store.handleRealtime(changed(gone))
@@ -772,7 +777,7 @@ describe('useChatStore', () => {
       expect(store.handleRealtime(reacted('101', [{ emoji: '👀', userIDs: [OTHER] }]))).toBe(true)
       expect(held(store, '101').reactions).toEqual([{ emoji: '👀', userIDs: [OTHER] }])
       expect(store.findRoom('10')).toEqual(before)
-      expect(store.unread).toBe(0)
+      expect(store.unreadRooms).toBe(0)
     })
 
     it('keeps the emoji through an edit and drops them with a delete', async () => {

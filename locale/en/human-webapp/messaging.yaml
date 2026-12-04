@@ -13,7 +13,7 @@ assistant:
   steps: '{count} step | {count} steps'
   workedFor: Worked for {time}
   working: Working… {time}
-button: 'Messaging | Messaging, {count} unread message | Messaging, {count} unread messages'
+button: 'Messaging | Messaging, {count} conversation with unread messages | Messaging, {count} conversations with unread messages'
 details:
   add: Add a person
   addPeople: Add people

@@ -3,7 +3,7 @@
     <Button
       v-tooltip.bottom="label"
       :icon="RESOURCE_KINDS['system:chat-room'].icon"
-      :severity="chat.unread > 0 ? undefined : 'secondary'"
+      :severity="chat.unreadRooms > 0 ? undefined : 'secondary'"
       variant="text"
       rounded
       :aria-label="label"
@@ -12,8 +12,8 @@
       @click="rightSidebarStore.toggle('messaging')"
     />
     <Badge
-      v-if="chat.unread > 0"
-      :value="chat.unread > 9 ? '9+' : chat.unread"
+      v-if="chat.unreadRooms > 0"
+      :value="chat.unreadRooms > 9 ? '9+' : chat.unreadRooms"
       class="!absolute !-top-1 !-end-1 !pointer-events-none"
       size="small"
       aria-hidden="true"
@@ -29,15 +29,15 @@ import { useChatStore } from '../../stores/useChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 
-// The topbar's way into the messaging drawer, with how many messages the
-// person has not read yet across their conversations.
+// The topbar's way into the messaging drawer, with how many of the person's
+// conversations hold messages they have not read yet.
 defineOptions({ name: 'CMessagingSidebarButton' })
 
 const { t } = useI18n()
 const chat = useChatStore()
 const rightSidebarStore = useRightSidebarStore()
 
-// The button's name, with the unread count while there is one; the badge
-// repeats it for the eye.
-const label = computed(() => t('messaging.button', { count: chat.unread }, chat.unread))
+// The button's name, with how many conversations hold unread messages while
+// some do; the badge repeats it for the eye.
+const label = computed(() => t('messaging.button', { count: chat.unreadRooms }, chat.unreadRooms))
 </script>

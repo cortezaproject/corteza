@@ -160,13 +160,10 @@ export const useChatStore = defineStore('chat', () => {
     ),
   )
 
-  // What is unread over every conversation but the muted ones; one marked
-  // unread counts once.
-  const unread = computed(() =>
-    rooms.value.reduce(
-      (n, r) => n + (r.notify === 'muted' ? 0 : r.unread || (r.markedUnread ? 1 : 0)),
-      0,
-    ),
+  // How many conversations, muted ones aside, hold unread messages or were
+  // marked unread; each counts once, whatever it holds.
+  const unreadRooms = computed(
+    () => rooms.value.filter(r => r.notify !== 'muted' && (r.unread > 0 || r.markedUnread)).length,
   )
 
   // A page of a conversation's details somebody outside it asked for: its
@@ -846,7 +843,7 @@ export const useChatStore = defineStore('chat', () => {
     startRoomID,
     openStart,
     activeRoom,
-    unread,
+    unreadRooms,
     findRoom,
     loadRooms,
     thread,

@@ -25,7 +25,7 @@ const i18n = () =>
       en: {
         messaging: {
           button:
-            'Messaging | Messaging, {count} unread message | Messaging, {count} unread messages',
+            'Messaging | Messaging, {count} conversation with unread messages | Messaging, {count} conversations with unread messages',
           details: { deactivated: 'Deactivated', roles: { owner: 'Owner', member: 'Member' } },
           thread: {
             announce: 'New message from {name}: {text}',
@@ -161,13 +161,14 @@ describe('the drawer, right to left', () => {
 })
 
 describe('the topbar button', () => {
-  it('says how many messages are unread in its name, and only the eye reads the badge', async () => {
+  it('says how many conversations hold unread messages, and only the eye reads the badge', async () => {
     const w = within(() => h(CMessagingSidebarButton))
     const chat = useChatStore()
     chat.rooms[1].unread = 3
     await nextTick()
     const button = w.find('[data-testid="messaging-button"]')
-    expect(button.attributes('aria-label')).toBe('Messaging, 3 unread messages')
+    expect(button.attributes('aria-label')).toBe('Messaging, 1 conversation with unread messages')
+    expect(w.find('[data-testid="messaging-unread"]').text()).toBe('1')
     expect(w.find('[data-testid="messaging-unread"]').attributes('aria-hidden')).toBe('true')
 
     chat.rooms[1].unread = 0
@@ -175,19 +176,23 @@ describe('the topbar button', () => {
     expect(button.attributes('aria-label')).toBe('Messaging')
   })
 
-  it('badges up to nine and 9+ above, while its name keeps the exact count', async () => {
+  it('badges up to nine conversations and 9+ above, while its name keeps the exact count', async () => {
     const w = within(() => h(CMessagingSidebarButton))
     const chat = useChatStore()
-    chat.rooms[1].unread = 9
+    const badge = () => w.find('[data-testid="messaging-unread"]')
+    const more = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...chat.rooms[1], roomID: `x${i}`, unread: 2 }))
+    // the fixture's own room 11 already holds unread messages
+    chat.rooms = [...chat.rooms, ...more(8)]
     await nextTick()
-    expect(w.find('[data-testid="messaging-unread"]').text()).toBe('9')
+    expect(badge().text()).toBe('9')
 
-    chat.rooms[1].unread = 12
+    chat.rooms = [...chat.rooms, ...more(3).map((r, i) => ({ ...r, roomID: `y${i}` }))]
     await nextTick()
-    expect(w.find('[data-testid="messaging-unread"]').text()).toBe('9+')
-    expect(w.find('[data-testid="messaging-unread"]').html()).not.toContain('danger')
+    expect(badge().text()).toBe('9+')
+    expect(badge().html()).not.toContain('danger')
     expect(w.find('[data-testid="messaging-button"]').attributes('aria-label')).toBe(
-      'Messaging, 12 unread messages',
+      'Messaging, 12 conversations with unread messages',
     )
   })
 })
