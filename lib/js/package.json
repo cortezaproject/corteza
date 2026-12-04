@@ -30,7 +30,7 @@
     "lodash": "^4.17.21",
     "minimalist": "^1.0.0",
     "minimatch": "^10.0.1",
-    "moment": "2.30.1",
+    "moment": "2.31.0",
     "numeral": "^2.0.6",
     "pino": "^9.6.0"
   },
