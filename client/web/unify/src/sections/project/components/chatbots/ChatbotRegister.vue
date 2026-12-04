@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly && !failed" data-test-id="cb-read-only">
+      {{ $t('project.console.chatbots.readOnly') }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-if="!failed"
       v-model:filter="filter"
@@ -235,7 +239,12 @@ import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useCompanionStore } from '../../stores/companion'
-import { useAreaCapability, useSectionRead } from '../../composables/useAreaCapability'
+import {
+  useAreaCapability,
+  useReadOnlyLine,
+  useSectionRead,
+} from '../../composables/useAreaCapability'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import { useItemMenu } from '../../composables/useItemMenu'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import RegisterPager from '../shared/RegisterPager.vue'
@@ -259,6 +268,11 @@ const props = defineProps({
 
 const mayEdit = useAreaCapability(() => props.project, 'build.chatbots', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  mayEdit,
+)
 
 defineOptions({ inheritAttrs: false })
 

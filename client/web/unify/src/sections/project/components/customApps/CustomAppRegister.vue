@@ -21,6 +21,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly && !failed" data-test-id="ca-read-only">
+      {{ $t('project.console.customApps.readOnly') }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-if="!failed && (loading || apps.length || editable)"
       :searchable="loading || !!apps.length"
@@ -191,7 +195,8 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, useClientPages, useConfirmDelete } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
-import { useEditOrUpdate } from '../../composables/useAreaCapability'
+import { useEditOrUpdate, useReadOnlyLine } from '../../composables/useAreaCapability'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -228,6 +233,11 @@ const props = defineProps({
 // Build › Custom apps by the matrix, or update on the project.
 const mayEdit = useEditOrUpdate(() => props.project, ['build.customApp'])
 const editable = computed(() => props.editable && mayEdit.value)
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  mayEdit,
+)
 
 defineOptions({ inheritAttrs: false })
 

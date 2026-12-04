@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly && !failed" data-test-id="au-read-only">
+      {{ $t('project.console.automations.readOnly') }}
+    </ReadOnlyNotice>
+
     <p
       v-for="k in KINDS.filter(k => !editorOpen[k])"
       :key="k"
@@ -270,7 +274,8 @@ import {
   useClientPages,
 } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useReadOnlyLine } from '../../composables/useAreaCapability'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import { useItemMenu } from '../../composables/useItemMenu'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -308,6 +313,11 @@ const props = defineProps({
 
 const mayEdit = useAreaCapability(() => props.project, 'build.automations', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  mayEdit,
+)
 
 defineOptions({ inheritAttrs: false })
 

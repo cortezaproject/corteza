@@ -83,7 +83,16 @@ const mountWith = async (component, matrix, project = {}, editable = true) => {
     [PermissionsKey]: { open: () => {} },
   }
   const w = mount(component, {
-    props: { project: { projectID: '11', handle: 'p', meta: {}, ...project }, editable },
+    props: {
+      project: {
+        projectID: '11',
+        handle: 'p',
+        meta: {},
+        config: { namespaceID: '12' },
+        ...project,
+      },
+      editable,
+    },
     shallow: true,
     global: {
       plugins: [
@@ -104,14 +113,23 @@ const mountWith = async (component, matrix, project = {}, editable = true) => {
 describe.each(REGISTERS)('%s on a draft', (_, component, area) => {
   const stage = area.split('.')[0]
 
-  it('offers changes to a member who may edit its area', async () => {
+  const line = w => w.find('[data-test-id$="-read-only"]').exists()
+
+  it('offers changes to a member who may edit its area, with no read-only line', async () => {
     const w = await mountWith(component, { [stage]: ['read', 'edit'] })
     expect(w.vm.$.setupState.editable).toBe(true)
+    expect(line(w)).toBe(false)
   })
 
-  it('offers none to a member who may only read it', async () => {
+  it('offers none to a member who may only read it, and says why', async () => {
     const w = await mountWith(component, { [stage]: ['read'], [area]: ['read'] })
     expect(w.vm.$.setupState.editable).toBe(false)
+    expect(line(w)).toBe(true)
+  })
+
+  it('leaves the line to the lock band on a version that is not a draft', async () => {
+    const w = await mountWith(component, { [stage]: ['read'], [area]: ['read'] }, {}, false)
+    expect(line(w)).toBe(false)
   })
 })
 
@@ -120,5 +138,14 @@ describe('CustomAppRegister on a draft', () => {
     const reads = { build: ['read'], 'build.customApp': ['read'] }
     const w = await mountWith(CustomAppRegister, reads, { canUpdateProject: true })
     expect(w.vm.$.setupState.editable).toBe(true)
+    expect(w.find('[data-test-id="ca-read-only"]').exists()).toBe(false)
+  })
+})
+
+describe('UserGroupRegister on a draft', () => {
+  it('does not invite a member who may only read it to make a group', async () => {
+    const reads = { build: ['read'], 'build.userGroups': ['read'] }
+    const w = await mountWith(UserGroupRegister, reads)
+    expect(w.vm.$.setupState.emptyState.text).toBe('project.console.userGroups.emptyReadOnly')
   })
 })

@@ -33,6 +33,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly && !failed" data-test-id="pg-read-only">
+      {{ $t('project.console.pages.readOnly') }}
+    </ReadOnlyNotice>
+
     <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
       <div
         v-if="editable && !loading && !failed"
@@ -99,7 +103,8 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useReadOnlyLine } from '../../composables/useAreaCapability'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -144,6 +149,11 @@ const props = defineProps({
 
 const mayEdit = useAreaCapability(() => props.project, 'build.pages', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  mayEdit,
+)
 
 defineOptions({ inheritAttrs: false })
 

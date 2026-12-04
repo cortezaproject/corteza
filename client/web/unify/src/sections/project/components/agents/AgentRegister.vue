@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly && !failed" data-test-id="ag-read-only">
+      {{ $t('project.console.agents.readOnly') }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-if="!failed"
       v-model:filter="filter"
@@ -223,7 +227,8 @@ import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, useHeldLoading, useClientPages } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useReadOnlyLine } from '../../composables/useAreaCapability'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import { useItemMenu } from '../../composables/useItemMenu'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -260,6 +265,11 @@ const props = defineProps({
 
 const mayEdit = useAreaCapability(() => props.project, 'build.agents', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  mayEdit,
+)
 
 defineOptions({ inheritAttrs: false })
 

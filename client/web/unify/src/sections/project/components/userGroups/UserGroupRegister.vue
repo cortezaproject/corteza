@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly && !failed" data-test-id="ug-read-only">
+      {{ $t('project.console.userGroups.readOnly') }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar
       v-if="!failed"
       v-model:query="query"
@@ -365,7 +369,12 @@ import {
 } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
-import { useAreaCapability, useRoleVersion } from '../../composables/useAreaCapability'
+import {
+  useAreaCapability,
+  useReadOnlyLine,
+  useRoleVersion,
+} from '../../composables/useAreaCapability'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import { useI18n } from 'vue-i18n'
 import { heldByAll, nextUserGroupNumber, rolesGivenBy } from '../../config/userGroups'
 import { textMatches } from '../../config/registerFilters'
@@ -395,12 +404,10 @@ const props = defineProps({
 })
 
 // The live version's matrices say who edits user groups, as the server reads them.
-const mayEdit = useAreaCapability(
-  useRoleVersion(() => props.project),
-  'build.userGroups',
-  'edit',
-)
+const roleVersion = useRoleVersion(() => props.project)
+const mayEdit = useAreaCapability(roleVersion, 'build.userGroups', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+const readOnly = useReadOnlyLine(roleVersion, () => props.editable, mayEdit)
 
 defineOptions({ inheritAttrs: false })
 
@@ -447,7 +454,9 @@ const emptyState = computed(() => {
   if (!shown.value.length)
     return {
       id: 'ug-empty',
-      text: groups.value.length ? t('project.console.register.none') : t(`${BASE}.empty`),
+      text: groups.value.length
+        ? t('project.console.register.none')
+        : t(`${BASE}.${readOnly.value ? 'emptyReadOnly' : 'empty'}`),
     }
   return null
 })

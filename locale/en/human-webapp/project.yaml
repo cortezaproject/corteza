@@ -6124,6 +6124,7 @@ console:
   agents:
     search: Search agents…
     new: New agent
+    readOnly: Your access to this project lets you see this version's agents, but not add, change or remove them.
     agent: Agent
     newName: Agent {n}
     newTitle: New agent
@@ -6162,6 +6163,7 @@ console:
   chatbots:
     search: Search chatbots…
     new: New chatbot
+    readOnly: Your access to this project lets you see this version's chatbots, but not add, change or remove them.
     newName: Chatbot {n}
     newTitle: New chatbot
     count: 'No chatbots | 1 chatbot | {count} chatbots'
@@ -6208,6 +6210,7 @@ console:
     count: 'No custom apps | 1 custom app | {count} custom apps'
     kind: Custom app
     new: New app
+    readOnly: Your access to this project lets you see this version's custom apps, but not add, change or remove them.
     newName: App {n}
     createFailed: The app could not be created in this version
     disable: Disable
@@ -6287,6 +6290,8 @@ console:
       holders: Held by
   userGroups:
     new: New group
+    readOnly: Your access to this project lets you see its user groups, but not add, change or remove them.
+    emptyReadOnly: This project has no user groups yet.
     newName: Group {n}
     search: Search groups…
     count: 'No groups | 1 group | {count} groups'
@@ -7366,9 +7371,11 @@ console:
     empty: No labels yet.
     globalNote: Global labels are managed in Admin › Labels.
     new: New label
+    readOnly: Your access to this project lets you see its labels, but not add, change or remove them.
   automations:
     search: Search automations…
     new: New automation
+    readOnly: Your access to this project lets you see this version's automations, but not add, change or remove them.
     newName: TAQ {n}
     newTypes:
       taq: New TAQ
@@ -7445,6 +7452,7 @@ console:
         subWorkflow: Runs when another workflow calls it. Open it in the workflow editor to see its steps.
   pages:
     new: New page
+    readOnly: Your access to this project lets you see this version's pages, but not add, change or remove them.
     newName: Page {n}
     count: 'No pages | 1 page | {count} pages'
     visibleCount: '{count} in the menu'
@@ -7533,6 +7541,7 @@ console:
       openRegister: Open the register
     search: Search modules…
     new: New module
+    readOnly: Your access to this project lets you see this version's modules, but not add, change or remove them.
     module: Module
     moduleName: Module name
     moduleDescription: Description

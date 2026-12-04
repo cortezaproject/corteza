@@ -10,6 +10,10 @@
       </span>
     </SectionLead>
 
+    <ReadOnlyNotice v-if="readOnly" data-test-id="lbl-read-only">
+      {{ $t('project.console.labels.readOnly') }}
+    </ReadOnlyNotice>
+
     <RegisterToolbar v-if="editable" :searchable="false" test-id="lbl">
       <template #actions>
         <Button
@@ -116,7 +120,8 @@
 
 <script setup>
 import { computed, inject, ref } from 'vue'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useReadOnlyLine } from '../../composables/useAreaCapability'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import { useI18n } from 'vue-i18n'
 import {
   components,
@@ -144,6 +149,11 @@ const props = defineProps({
 
 const mayEdit = useAreaCapability(() => props.project, 'setup.labels', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+const readOnly = useReadOnlyLine(
+  () => props.project,
+  () => props.editable,
+  mayEdit,
+)
 
 defineOptions({ inheritAttrs: false })
 
