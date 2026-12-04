@@ -244,6 +244,22 @@ describe('the list of conversations', () => {
     expect(title.classes()).toEqual(expect.arrayContaining(['room-fade', 'whitespace-nowrap']))
     expect(row.find('.text-caption').exists()).toBe(false)
   })
+
+  it('sets a read conversation regular and an unread one semibold, counting up to 9+', async () => {
+    const w = within(() => h(CMessagingRooms))
+    await settle()
+    const row = (id: string) =>
+      w.findAll('[data-testid="messaging-room"]').find(r => r.attributes('data-room-id') === id)!
+    const title = (id: string) => row(id).find('[data-testid="messaging-room-title"]').classes()
+    expect(title('10')).toContain('font-normal')
+    expect(title('10')).not.toContain('font-medium')
+    expect(title('11')).toContain('font-semibold')
+    expect(row('11').find('[data-testid="messaging-room-unread"]').text()).toBe('2')
+
+    useChatStore().rooms.find((r: any) => r.roomID === '11')!.unread = 12
+    await settle()
+    expect(row('11').find('[data-testid="messaging-room-unread"]').text()).toBe('9+')
+  })
 })
 
 describe('the thread', () => {

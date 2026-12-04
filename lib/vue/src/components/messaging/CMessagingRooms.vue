@@ -62,7 +62,7 @@
                 ? 'font-normal text-muted-color'
                 : row.unread || row.marked
                   ? 'font-semibold'
-                  : 'font-medium'
+                  : 'font-normal'
             "
             data-testid="messaging-room-title"
           >
@@ -90,7 +90,7 @@
             </span>
             <CCount
               v-if="row.unread && !row.muted"
-              :value="row.unread > 99 ? '99+' : row.unread"
+              :value="row.unread > 9 ? '9+' : row.unread"
               tone="attention"
               class="shrink-0"
               data-testid="messaging-room-unread"
