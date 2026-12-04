@@ -17,6 +17,7 @@ depends-on:
   - lib/vue/src/composables/useRBAC.ts
   - lib/vue/src/components/agent/CChatTrail.vue
   - lib/vue/src/components/agent/chatRun.ts
+  - lib/vue/src/components/chat-views/CChatViews.vue
 touched-by:
   - client/web/unify/src/App.vue
   - client/web/unify/src/sections/messaging/index.js
@@ -157,7 +158,11 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   48rem and never wider than the row. While it works,
   one line with the step it is on, how many so far and the time so far
   ("Working…" and the time before the first step); once done, the answer,
-  drawn from Markdown, under "Worked for 9s · 4 steps". Either line ends in
+  drawn from Markdown, under "Worked for 9s · 4 steps". The results it drew
+  as views (`meta.assistant.views`, `chat-views/`'s `CChatViews`) sit in the
+  box between that line and the text, as each call ends while it works,
+  with no text block under views that came with none; a failed run draws
+  none, and a wide view scrolls sideways inside the box. Either line ends in
   a chevron and opens every step (`CChatTrail`), each call its own row,
   scrolling inside the card past 13rem with the newest in view; open stays
   open when the answer arrives; a failed run says why instead (it broke,

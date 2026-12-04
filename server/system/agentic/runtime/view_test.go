@@ -139,8 +139,9 @@ func TestRun_DrawnResultSaysItIsShown(t *testing.T) {
 	assert.Equal(t, `{"rows":[1]}`, results[1].Data, "a view-only tool gets no second note")
 }
 
-// Only someone chatting in the webapp sees views: a chatbot, a workflow step
-// or an MCP caller is given neither a view nor the note nor the view tool.
+// Only someone chatting in the webapp or in Messaging sees views: a chatbot,
+// a workflow step or an MCP caller is given neither a view nor the note nor
+// the view tool.
 func TestRun_ViewsOnlyForTheWebappChat(t *testing.T) {
 	llm := toolCallingLLM()
 	store, events, _ := runWithViewLLM(t, activeAgent(), map[string]any{"rows": []any{1}}, &AgentRequest{}, llm)
@@ -167,16 +168,33 @@ func TestRun_ViewsSectionOnlyWhereViewsAreDrawn(t *testing.T) {
 		want  bool
 	}{
 		{"webapp chat", activeAgent(), &AgentRequest{Webapp: true}, true},
+		{"messaging answer", activeAgent(), &AgentRequest{ChatRoomID: 7}, true},
 		{"not the webapp", activeAgent(), &AgentRequest{}, false},
 		{"views hidden", hidden, &AgentRequest{Webapp: true}, false},
+		{"views hidden in messaging", hidden, &AgentRequest{ChatRoomID: 7}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			llm := toolCallingLLM()
 			runWithViewLLM(t, tc.agent, map[string]any{"rows": []any{1}}, tc.req, llm)
 			require.NotEmpty(t, llm.capturedPrompts)
 			assert.Equal(t, tc.want, strings.Contains(llm.capturedPrompts[0], viewsSection))
+			assert.Equal(t, tc.want && tc.req.ChatRoomID != 0, strings.Contains(llm.capturedPrompts[0], chatViewsLine), "a sentence under the view, asked of a Messaging answer only")
 		})
 	}
+}
+
+// A Messaging answer draws its results as views: the end event carries the
+// view and the result the model read, which the answer keeps.
+func TestRun_MessagingAnswerDrawsViews(t *testing.T) {
+	llm := toolCallingLLM()
+	store, events, _ := runWithViewLLM(t, activeAgent(), map[string]any{"rows": []any{1}}, &AgentRequest{ChatRoomID: 7, Unattended: true}, llm)
+
+	require.Len(t, storedViews(store.last), 1)
+	require.NotNil(t, storedViews(store.last)[0])
+	ends := endEvents(events)
+	require.Len(t, ends, 1)
+	require.NotNil(t, ends[0].View)
+	assert.Equal(t, shownNote("")+"\n"+`{"rows":[1]}`+"\n"+shownEnd, ends[0].Result)
 }
 
 // A turn the model ends with nothing to add to its views has answered: it is
@@ -230,12 +248,6 @@ func TestRun_EmptyResultHasNoView(t *testing.T) {
 	}
 }
 
-func TestRun_ChatAnswerHasNoView(t *testing.T) {
-	store, _ := runWithView(t, activeAgent(), map[string]any{"rows": []any{1}}, &AgentRequest{ChatRoomID: 77, Unattended: true})
-
-	assert.Equal(t, []*types.AiConversationToolView{nil}, storedViews(store.last), "Messaging draws no views")
-}
-
 func TestRun_ViewOnlyToolsWithheldWhereNoViewIsDrawn(t *testing.T) {
 	tools := []Tool{{Name: "test_tool"}, {Name: "system_view_show"}}
 	offered := func(agent *types.Agent, roomID uint64) []string {
@@ -254,9 +266,10 @@ func TestRun_ViewOnlyToolsWithheldWhereNoViewIsDrawn(t *testing.T) {
 	}
 
 	assert.ElementsMatch(t, []string{"test_tool", "system_view_show"}, offered(activeAgent(), 0))
-	assert.Equal(t, []string{"test_tool"}, offered(activeAgent(), 77), "Messaging draws no views")
+	assert.ElementsMatch(t, []string{"test_tool", "system_view_show"}, offered(activeAgent(), 77), "Messaging draws views")
 
 	hidden := activeAgent()
 	hidden.Meta.HideViews = true
 	assert.Equal(t, []string{"test_tool"}, offered(hidden, 0), "an agent with views hidden")
+	assert.Equal(t, []string{"test_tool"}, offered(hidden, 77), "an agent with views hidden, in Messaging")
 }

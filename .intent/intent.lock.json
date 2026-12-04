@@ -282,9 +282,9 @@
       "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/messaging/assistant.spec.ts": {
-      "h": "86c8ab5d06d1",
+      "h": "220ab10e417d",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-21"
+      "t": "2026-12-04"
     },
     "client/web/unify/e2e/sections/messaging/attachments.spec.ts": {
       "h": "6abbbbb5c8ad",
@@ -6427,14 +6427,14 @@
       "t": "2026-11-10"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.test.ts": {
-      "h": "b4c109194f17",
+      "h": "fc04d149e68a",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-21"
+      "t": "2026-12-04"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.vue": {
-      "h": "97336f19905c",
+      "h": "4699a93418b3",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-27"
+      "t": "2026-12-04"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.test.ts": {
       "h": "4e492d3b89d3",

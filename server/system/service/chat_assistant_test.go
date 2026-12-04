@@ -28,7 +28,6 @@ type chatRun struct {
 	as       uint64
 	input    string
 	screened string
-	tools    bool
 	private  bool
 	room     uint64
 	titled   bool
@@ -43,8 +42,10 @@ type chatRunner struct {
 	runs   []chatRun
 	output string
 	err    error
-	convs  []uint64
-	hold   chan struct{}
+	// the view its tool call's result is drawn with, if any
+	view  *types.AiConversationToolView
+	convs []uint64
+	hold  chan struct{}
 	// runs under way, and the most there were at once
 	active, peak int
 }
@@ -60,7 +61,7 @@ func (f *chatRunner) Run(ctx context.Context, req *runtime.AgentRequest) (*runti
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	defer func() { f.active-- }()
-	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, screened: req.Screened, tools: req.OnTool != nil, private: req.Private, room: req.ChatRoomID, titled: req.Titled})
+	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, screened: req.Screened, private: req.Private, room: req.ChatRoomID, titled: req.Titled})
 	if !req.Unattended {
 		return nil, fmt.Errorf("a run in a conversation has nobody to ask")
 	}
@@ -75,7 +76,11 @@ func (f *chatRunner) Run(ctx context.Context, req *runtime.AgentRequest) (*runti
 	}
 	if req.OnTool != nil {
 		req.OnTool(runtime.ToolEvent{Phase: "start", Tool: "compose_record_lookup", Title: "Look up records"})
-		req.OnTool(runtime.ToolEvent{Phase: "end", Tool: "compose_record_lookup"})
+		end := runtime.ToolEvent{Phase: "end", Tool: "compose_record_lookup"}
+		if f.view != nil {
+			end.View, end.Result = f.view, `{"records":[{"recordID":"1"}]}`
+		}
+		req.OnTool(end)
 	}
 	if f.err != nil {
 		return nil, f.err
@@ -503,7 +508,6 @@ func TestChatAssistant_HiddenStepsAndFailures(t *testing.T) {
 	card := ask()
 	r.Equal(ChatAssistantDone, card.Meta.Assistant.Status)
 	r.Empty(card.Meta.Assistant.Steps)
-	r.False(run.runs[0].tools)
 	shipped.Meta.HideToolUsage = false
 	r.NoError(store.UpdateAgent(ctx, svc.store, shipped))
 
@@ -1014,4 +1018,48 @@ func TestChatAssistant_ALandedAnswerCountsAsNew(t *testing.T) {
 	r.NoError(err)
 	r.Zero(mine.Unread)
 	r.Zero(mine.AnswersUnread)
+}
+
+// TL;DR: a result the run draws as a view is kept on the answer as its call
+// ends, whether or not the agent shows its steps, and views with no text
+// under them are an answer.
+// Example: the record lookup's table is the card's one view; the quiet agent
+// keeps it with no steps; a run that wrote nothing under it is done, one that
+// wrote nothing and drew nothing failed.
+func TestChatAssistant_KeepsItsViews(t *testing.T) {
+	svc, run, _, _, as, room, shipped, ana, _, _ := newChatAssistantTest(t)
+	r := require.New(t)
+	ctx := context.Background()
+	ask := func() *types.ChatMessage {
+		_, err := svc.Post(as(ana), room.ID, "<p>"+chatHumanChip+" list them</p>")
+		r.NoError(err)
+		answers := chatAnswers(t, svc, as(ana), room.ID)
+		return answers[len(answers)-1]
+	}
+	run.view = &types.AiConversationToolView{Resource: "ui://human/compose/record-lookup", Data: map[string]any{"title": "Contacts"}}
+
+	card := ask()
+	r.Equal(ChatAssistantDone, card.Meta.Assistant.Status)
+	r.Len(card.Meta.Assistant.Steps, 1)
+	r.Equal([]types.ChatAssistantView{{
+		Resource: "ui://human/compose/record-lookup",
+		Data:     map[string]any{"title": "Contacts"},
+		Result:   `{"records":[{"recordID":"1"}]}`,
+	}}, card.Meta.Assistant.Views)
+
+	shipped.Meta.HideToolUsage = true
+	r.NoError(store.UpdateAgent(ctx, svc.store, shipped))
+	card = ask()
+	r.Empty(card.Meta.Assistant.Steps)
+	r.Len(card.Meta.Assistant.Views, 1, "views show with the steps hidden")
+
+	run.output = ""
+	card = ask()
+	r.Equal(ChatAssistantDone, card.Meta.Assistant.Status, "views alone answer")
+	r.Empty(card.Body)
+
+	run.view = nil
+	card = ask()
+	r.Equal(ChatAssistantFailed, card.Meta.Assistant.Status, "nothing written and nothing drawn")
+	r.Empty(card.Meta.Assistant.Views)
 }

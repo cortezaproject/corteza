@@ -1749,6 +1749,11 @@
   "title": "string",
   "status": "string"
 },
+  "views": {
+  "resource": "string",
+  "data": "any",
+  "result": "string"
+},
   "durationMs": "int"
 },
   "replyTo": "string"

@@ -56,7 +56,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	ctx = projectlink.WithCaller(ctx, agent.ProjectID)
 	ctx = actionlog.WithProject(ctx, agent.ProjectID)
 	ctx = withChatRoom(ctx, req.ChatRoomID)
-	ctx = withViews(ctx, req.Webapp && req.ChatRoomID == 0 && !agent.Meta.HideViews)
+	ctx = withViews(ctx, (req.Webapp || req.ChatRoomID != 0) && !agent.Meta.HideViews)
 
 	// The run's action-log entry is the cause of everything the run does.
 	var run RunRecord
@@ -396,9 +396,9 @@ var ViewOnlyTools = map[string]bool{
 // viewsKey says the run's results are drawn as views.
 type viewsKey struct{}
 
-// withViews is ctx with its results drawn as views or not. Only the webapp's
-// chat draws them, and not for an agent with HideViews: a chatbot, a
-// Messaging answer, a workflow or TAQ step and an MCP caller draw none.
+// withViews is ctx with its results drawn as views or not. The webapp's chat
+// and a Messaging answer draw them, and not for an agent with HideViews: a
+// chatbot, a workflow or TAQ step and an MCP caller draw none.
 func withViews(ctx context.Context, on bool) context.Context {
 	return context.WithValue(ctx, viewsKey{}, on)
 }
@@ -417,6 +417,10 @@ const viewsSection = "\n\n## Results the person sees\n\n" +
 	"Never write out what the view holds: no list or table of its records, no field values, no steps one by one, no figures it shows, and no offer to draw it. " +
 	"Asked a question the view answers (which one, how many, how much), answer that one question in a sentence. " +
 	"Under a view, this replaces the rule to finish with a message saying what was done."
+
+// chatViewsLine asks a run answering in Messaging for text under its views:
+// the conversation list and a reply's quote show only the text.
+const chatViewsLine = " In this conversation never leave the reply empty: write one sentence under the view, since the conversation list and replies quote only your text."
 
 // shownNote heads a result the person is shown as a view, so the model does
 // not write out again what is on screen, named by what the tool says it is
@@ -532,6 +536,9 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, tit
 	systemPrompt += "\n\n## BEFORE YOU RESPOND\n\nIs the user asking for something to be done in the platform, or asking what exists in their data? If yes — call the relevant tool now. Is the user asking a general question or having a conversation? Answer directly from your own knowledge — no tool call needed."
 	if drawsViewsOf(ctx) && len(agent.Access.Tools) > 0 {
 		systemPrompt += viewsSection
+		if chatRoomOf(ctx) != 0 {
+			systemPrompt += chatViewsLine
+		}
 	}
 
 	if !unattended {

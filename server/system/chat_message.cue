@@ -35,7 +35,17 @@ _chat_messageDefs: {
 		{name: "Reason", type: "string", json: "reason,omitempty"},
 		// The tools called, in order; none for an agent that hides its tool usage.
 		{name: "Steps", slice: true, type: _chat_messageDefs.ChatAssistantStep, json: "steps,omitempty"},
+		// The results drawn above the answer, in the order their calls ended.
+		{name: "Views", slice: true, type: _chat_messageDefs.ChatAssistantView, json: "views,omitempty"},
 		{name: "DurationMs", type: "int", json: "durationMs,omitempty"},
+	]}
+	// A tool result drawn in an answer: the UI resource it is drawn with,
+	// what that page needs beside the result, and the result as the model
+	// read it.
+	ChatAssistantView: {name: "ChatAssistantView", fields: [
+		{name: "Resource", type: "string", json: "resource"},
+		{name: "Data", goType: "any", json: "data,omitempty"},
+		{name: "Result", type: "string", json: "result"},
 	]}
 	// One tool call of an assistant's run: running, done or failed.
 	ChatAssistantStep: {name: "ChatAssistantStep", fields: [

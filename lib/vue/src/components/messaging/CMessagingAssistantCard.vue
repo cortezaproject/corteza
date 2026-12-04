@@ -55,6 +55,7 @@
         >
           <CChatTrail :entries="entries" live :describe="stepText" />
         </div>
+        <CChatViews v-if="views.length" :views="views" />
       </template>
 
       <template v-else>
@@ -82,6 +83,7 @@
           <CChatTrail :entries="entries" :describe="stepText" />
         </div>
 
+        <CChatViews v-if="!failed && views.length" :views="views" />
         <p
           v-if="failed"
           class="m-0 flex items-start gap-1.5 text-muted-color"
@@ -93,7 +95,7 @@
         </p>
         <!-- Markdown, rendered here with no HTML, picture or class of its own -->
         <div
-          v-else
+          v-else-if="answer || !views.length"
           class="assistant-answer rt-content break-words"
           data-testid="messaging-assistant-answer"
           v-html="answer"
@@ -105,16 +107,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { renderMarkdown } from '@planetcrust/human-js'
 import CChatTrail from '../agent/CChatTrail.vue'
 import { formatDuration, stepLabel, type ChatStep, type ChatTrailEntry } from '../agent/chatRun'
 import { htmlToText } from './rooms'
+import { CHAT_VIEWS } from '../chat-views/chatViews'
+import type { ChatToolView } from '../chat-views/toolResult'
+
+const CChatViews = defineAsyncComponent(() => import('../chat-views/CChatViews.vue'))
 
 // An assistant's answer in a conversation: who answered and who asked, the
 // step it is on while it works, then the answer; either way its steps are
-// folded behind one line that opens them all. A run that failed says why instead.
+// folded behind one line that opens them all, and the results it drew as
+// views sit above the answer. A run that failed says why instead.
 defineOptions({ name: 'CMessagingAssistantCard' })
 
 const props = defineProps<{
@@ -124,6 +131,8 @@ const props = defineProps<{
     status: string
     reason?: string
     steps?: { tool: string; title?: string; status: string }[]
+    // The results it drew, in the order their calls ended.
+    views?: { resource: string; data?: unknown; result: string }[]
     durationMs?: number
   }
   // The answer as the message holds it: Markdown kept as text.
@@ -147,6 +156,11 @@ const entries = computed<ChatTrailEntry[]>(() =>
     kind: 'step',
     step: { tool: s.tool, title: s.title, status: s.status } as ChatStep,
   })),
+)
+
+// Its views the chat knows how to draw.
+const views = computed<ChatToolView[]>(() =>
+  (props.reply.views || []).filter(v => CHAT_VIEWS.has(v.resource) && v.result),
 )
 
 function stepText(step: ChatStep): string {

@@ -47,7 +47,14 @@ type (
 		Status     string              `json:"status"`
 		Reason     string              `json:"reason,omitempty"`
 		Steps      []ChatAssistantStep `json:"steps,omitempty"`
+		Views      []ChatAssistantView `json:"views,omitempty"`
 		DurationMs int                 `json:"durationMs,omitempty"`
+	}
+
+	ChatAssistantView struct {
+		Resource string `json:"resource"`
+		Data     any    `json:"data,omitempty"`
+		Result   string `json:"result"`
 	}
 
 	ChatAssistantStep struct {
@@ -196,6 +203,13 @@ func (r ChatAssistantReply) Clone() *ChatAssistantReply {
 		}
 	}
 
+	if r.Views != nil {
+		dup.Views = make([]ChatAssistantView, len(r.Views))
+		for i := range r.Views {
+			dup.Views[i] = *r.Views[i].Clone()
+		}
+	}
+
 	return &dup
 }
 
@@ -244,6 +258,10 @@ func (r ChatAssistantReply) Diff(cmp *ChatAssistantReply) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "steps", Old: []any{cmp.Steps}, New: []any{r.Steps}})
 	}
 
+	if !reflect.DeepEqual(r.Views, cmp.Views) {
+		out = append(out, &revisions.Change{Key: "views", Old: []any{cmp.Views}, New: []any{r.Views}})
+	}
+
 	if r.DurationMs != cmp.DurationMs {
 		out = append(out, &revisions.Change{Key: "durationMs", Old: []any{cmp.DurationMs}, New: []any{r.DurationMs}})
 	}
@@ -253,6 +271,34 @@ func (r ChatAssistantReply) Diff(cmp *ChatAssistantReply) []*revisions.Change {
 
 func (r *ChatAssistantReply) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ChatAssistantReply) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ChatAssistantView) Clone() *ChatAssistantView {
+	dup := r
+	return &dup
+}
+
+func (r ChatAssistantView) Diff(cmp *ChatAssistantView) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ChatAssistantView{}
+	}
+	if r.Resource != cmp.Resource {
+		out = append(out, &revisions.Change{Key: "resource", Old: []any{cmp.Resource}, New: []any{r.Resource}})
+	}
+
+	if !reflect.DeepEqual(r.Data, cmp.Data) {
+		out = append(out, &revisions.Change{Key: "data", Old: []any{cmp.Data}, New: []any{r.Data}})
+	}
+
+	if r.Result != cmp.Result {
+		out = append(out, &revisions.Change{Key: "result", Old: []any{cmp.Result}, New: []any{r.Result}})
+	}
+
+	return out
+}
+
+func (r *ChatAssistantView) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ChatAssistantView) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ChatAssistantStep) Clone() *ChatAssistantStep {
 	dup := r

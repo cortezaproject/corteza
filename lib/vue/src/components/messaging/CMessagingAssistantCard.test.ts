@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import CMessagingAssistantCard from './CMessagingAssistantCard.vue'
 import { htmlToText, textToHTML } from './rooms'
 import { ASSISTANT, ASSISTANT_PICK, mentionChip, mentionIDs } from '../../utils/mentions'
+import { VIEW_SHOW } from '../chat-views/chatViews'
 
 const render = (reply: any, body = '') =>
   mount(CMessagingAssistantCard, {
@@ -14,6 +15,12 @@ const render = (reply: any, body = '') =>
       time: '3:02 PM',
     },
   })
+
+// Lets the async views load and draw.
+const settle = async () => {
+  await vi.dynamicImportSettled()
+  await flushPromises()
+}
 
 const steps = [
   { tool: 'compose_record_lookup', title: 'Look up records', status: 'done' },
@@ -190,6 +197,60 @@ describe('CMessagingAssistantCard', () => {
       expect(w.find('[data-testid="messaging-assistant-answer"]').exists()).toBe(false)
       expect(w.find('[data-testid="messaging-assistant-working"]').exists()).toBe(false)
     }
+  })
+
+  // TL;DR: the results the assistant drew sit in the card as views, between
+  // the step line and the text under them, while it works and once it is done;
+  // a failed answer draws none, and one it cannot draw is left out.
+  // Example: a metrics view drawn under "Worked for 2s · 1 step", above
+  // "Two are open."; the same view while working; none on a failed card.
+  it('draws its views above the answer', async () => {
+    const views = [
+      {
+        resource: VIEW_SHOW,
+        data: { kind: 'metrics', metrics: [{ label: 'Open', value: '2' }] },
+        result: '{"shown":"metrics","items":1}',
+      },
+      { resource: 'ui://elsewhere/view', result: '{}' },
+    ]
+    const done = render(
+      { status: 'done', durationMs: 2000, steps: steps.slice(0, 1), views },
+      'Two are open.',
+    )
+    await settle()
+    const box = done.find('[data-testid="messaging-assistant-box"]').element
+    const view = box.querySelector('[data-test-id="chat-views"]')!
+    expect(view).not.toBeNull()
+    expect(done.findAll('[data-test-id="metric-tile"]')).toHaveLength(1)
+    const answer = box.querySelector('[data-testid="messaging-assistant-answer"]')!
+    const summary = box.querySelector('[data-testid="messaging-assistant-summary"]')!
+    expect(summary.compareDocumentPosition(view) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(view.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    const working = render({ status: 'working', steps: steps.slice(0, 1), views })
+    await settle()
+    expect(working.findAll('[data-test-id="metric-tile"]')).toHaveLength(1)
+
+    const failed = render({ status: 'failed', reason: 'failed', views })
+    await settle()
+    expect(failed.find('[data-test-id="chat-views"]').exists()).toBe(false)
+  })
+
+  // TL;DR: an answer of views alone has no empty text block under them.
+  it('leaves out the text block when only views answer', async () => {
+    const w = render({
+      status: 'done',
+      views: [
+        {
+          resource: VIEW_SHOW,
+          data: { kind: 'metrics', metrics: [{ label: 'Open', value: '2' }] },
+          result: '{"shown":"metrics","items":1}',
+        },
+      ],
+    })
+    await settle()
+    expect(w.find('[data-test-id="chat-views"]').exists()).toBe(true)
+    expect(w.find('[data-testid="messaging-assistant-answer"]').exists()).toBe(false)
   })
 })
 

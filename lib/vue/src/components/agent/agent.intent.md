@@ -83,8 +83,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   A reply's tool results that have a view (`chat-views/`, see
   `lib/vue/vue.intent.md`) are drawn above its text, and the run going on
   draws them as their calls end; `hideViews` draws none of them. The
-  server sends views only for a run from the webapp's chat (not a Messaging
-  room), and none for an agent with Show views off. Its markdown is styled at chat size (`chat-md`) over the shared
+  server sends views for a run from the webapp's chat or answering in
+  Messaging (drawn there by `CMessagingAssistantCard`), and none for an
+  agent with Show views off. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.
   A `run` prop shows the run going on as it happens: an activity block folded
   to "Working · m:ss · <the step it is on>" that a click opens to its trail,

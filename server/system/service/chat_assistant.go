@@ -359,11 +359,11 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 			OnConversation: func(id uint64) { convID = id },
 			Titled:         true,
 		}
-		if !agent.Meta.HideToolUsage {
-			req.OnTool = func(ev runtime.ToolEvent) {
-				if chatAssistantStep(reply, ev) {
-					svc.saveAssistant(ctx, card)
-				}
+		steps := !agent.Meta.HideToolUsage
+		req.OnTool = func(ev runtime.ToolEvent) {
+			stepped := steps && chatAssistantStep(reply, ev)
+			if chatAssistantView(reply, ev) || stepped {
+				svc.saveAssistant(ctx, card)
 			}
 		}
 
@@ -376,7 +376,7 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 		case err != nil:
 			svc.logAssistant(card, err)
 			reason = ChatAssistantReasonFailed
-		case resp == nil || strings.TrimSpace(resp.Output) == "":
+		case resp == nil || strings.TrimSpace(resp.Output) == "" && len(reply.Views) == 0:
 			reason = ChatAssistantReasonFailed
 		default:
 			output = strings.TrimSpace(resp.Output)
@@ -469,6 +469,16 @@ func chatAssistantStep(reply *types.ChatAssistantReply, ev runtime.ToolEvent) bo
 		return true
 	}
 	return false
+}
+
+// chatAssistantView keeps the result a tool call ended with on reply when it
+// is drawn as a view, and says whether it did.
+func chatAssistantView(reply *types.ChatAssistantReply, ev runtime.ToolEvent) bool {
+	if ev.Phase != "end" || ev.View == nil || ev.Error != "" || ev.Result == "" {
+		return false
+	}
+	reply.Views = append(reply.Views, types.ChatAssistantView{Resource: ev.View.Resource, Data: ev.View.Data, Result: ev.Result})
+	return true
 }
 
 // saveAssistant stores an answer as it now is and shows it to the room.

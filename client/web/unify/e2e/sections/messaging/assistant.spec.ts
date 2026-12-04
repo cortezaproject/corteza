@@ -15,6 +15,8 @@ const AGENT = `E2E room assistant ${STAMP}`
 const ASK = `what is open ${STAMP}?`
 const FOLLOW_UP = `and which is first ${STAMP}?`
 const ANSWER = `Two things are **open** ${STAMP}:\n\n- the banner\n- the release notes`
+const VIEW_ASK = `show the open things as a table ${STAMP}`
+const UNDER_VIEW = `Both are due Friday ${STAMP}.`
 
 // An OpenAI-compatible model that calls one tool, waits, then answers; held
 // answers let the page be seen while the run is still working.
@@ -39,9 +41,27 @@ function stubModel(): Promise<{ server: Server; url: string; asked: string[] }> 
       const body = JSON.parse(raw || '{}')
       const messages: any[] = body.messages || []
       const called = messages.some(m => m.role === 'tool')
-      const tool = (body.tools || [])
-        .map((t: any) => t.function?.name)
-        .find((n: string) => n === 'system_user_lookup')
+      const names = (body.tools || []).map((t: any) => t.function?.name)
+      const lastAsk = String([...messages].reverse().find(m => m.role === 'user')?.content || '')
+      // asked for a table, it draws one with the view tool
+      const table = lastAsk.includes(VIEW_ASK) && names.includes('system_view_show')
+      const tool = table
+        ? 'system_view_show'
+        : names.find((n: string) => n === 'system_user_lookup')
+      const args = table
+        ? JSON.stringify({
+            kind: 'table',
+            title: `Open things ${STAMP}`,
+            columns: [
+              { key: 'thing', label: 'Thing' },
+              { key: 'due', label: 'Due' },
+            ],
+            rows: [
+              { thing: 'the banner', due: 'Friday' },
+              { thing: 'the release notes', due: 'Friday' },
+            ],
+          })
+        : '{"limit":1}'
       asked.push(JSON.stringify(messages))
       res.writeHead(200, { 'content-type': 'text/event-stream' })
       res.write(chunk({ role: 'assistant', content: '' }))
@@ -61,7 +81,7 @@ function stubModel(): Promise<{ server: Server; url: string; asked: string[] }> 
                   index: 0,
                   id: 'call1e2e0',
                   type: 'function',
-                  function: { name: tool, arguments: '{"limit":1}' },
+                  function: { name: tool, arguments: args },
                 },
               ],
             },
@@ -73,7 +93,7 @@ function stubModel(): Promise<{ server: Server; url: string; asked: string[] }> 
       }
       // long enough for the watcher to see the card working
       setTimeout(() => {
-        res.write(chunk({ content: ANSWER }, 'stop'))
+        res.write(chunk({ content: table ? UNDER_VIEW : ANSWER }, 'stop'))
         res.end(usage)
       }, 2500)
     })
@@ -128,7 +148,7 @@ test.describe.serial('messaging @Human', () => {
       meta: { short: AGENT, description: '' },
       behavior: { systemPrompt: 'Answer briefly.' },
       execution: { model: { llmProviderID: providerID, model: 'e2e-stub' } },
-      access: { tools: [{ name: 'system_user_lookup' }] },
+      access: { tools: [{ name: 'system_user_lookup' }, { name: 'system_view_show' }] },
     })
     agentID = agent.agentID
 
@@ -262,5 +282,49 @@ test.describe.serial('messaging @Human', () => {
     await expect(card(page)).toHaveAttribute('data-status', 'done', { timeout: 30000 })
     expect(stub.asked.join('\n')).toContain(FOLLOW_UP)
     expect(stub.asked.join('\n')).toContain('replied to your earlier answer')
+  })
+  test('an answer draws its results as a view in the card, for everyone', async ({
+    page,
+    browser,
+  }) => {
+    const boContext = await contextAs(browser, BO.email, PASSWORD)
+    const boPage = await boContext.newPage()
+    await boPage.goto(`${BASE_URL}/messaging/${roomID}`)
+    await appReady(boPage)
+    // the two answers of the tests before
+    const cards = boPage.locator('[data-testid="messaging-assistant-card"]')
+    await expect(cards).toHaveCount(2)
+
+    await page.goto(`/messaging/${roomID}`)
+    const box = page.locator('[data-testid="chat-composer-box"] textarea')
+    await expect(box).toBeEnabled()
+    await box.pressSequentially('@Hum')
+    await box.press('Enter')
+    await box.pressSequentially(VIEW_ASK)
+    await box.press('Enter')
+
+    // Bo sees the table inside the answer's card, the sentence under it.
+    await expect(cards).toHaveCount(3)
+    await expect(card(boPage)).toHaveAttribute('data-status', 'done', { timeout: 30000 })
+    const views = card(boPage).locator(
+      '[data-testid="messaging-assistant-box"] [data-test-id="chat-views"]',
+    )
+    await expect(views).toBeVisible()
+    await expect(views).toContainText(`Open things ${STAMP}`)
+    await expect(views).toContainText('the release notes')
+    const answer = card(boPage).locator('[data-testid="messaging-assistant-answer"]')
+    await expect(answer).toHaveText(UNDER_VIEW)
+    const below = await views.evaluate(
+      (v, a) => !!(v.compareDocumentPosition(a!) & 4),
+      await answer.elementHandle(),
+    )
+    expect(below, 'the text sits under the view').toBe(true)
+
+    // The model was told it is drawn, and asked for a sentence under it.
+    const asked = stub.asked.find(a => a.includes(VIEW_ASK) && a.includes('"role":"tool"'))
+    expect(asked).toContain('Results the person sees')
+    expect(asked).toContain('never leave the reply empty')
+
+    await boContext.close()
   })
 })
