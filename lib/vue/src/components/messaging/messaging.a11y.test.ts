@@ -185,6 +185,7 @@ describe('the topbar button', () => {
     chat.rooms[1].unread = 12
     await nextTick()
     expect(w.find('[data-testid="messaging-unread"]').text()).toBe('9+')
+    expect(w.find('[data-testid="messaging-unread"]').html()).not.toContain('danger')
     expect(w.find('[data-testid="messaging-button"]').attributes('aria-label')).toBe(
       'Messaging, 12 unread messages',
     )
@@ -259,6 +260,9 @@ describe('the list of conversations', () => {
     useChatStore().rooms.find((r: any) => r.roomID === '11')!.unread = 12
     await settle()
     expect(row('11').find('[data-testid="messaging-room-unread"]').text()).toBe('9+')
+    expect(row('11').find('[data-testid="messaging-room-unread"]').attributes('data-tone')).toBe(
+      'primary',
+    )
   })
 })
 

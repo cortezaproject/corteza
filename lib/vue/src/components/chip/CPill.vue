@@ -18,7 +18,8 @@ import { PILL_MEANINGS } from './pillTones'
 // pill in bold; `outline` adds a border and reads as a quieter fact chip.
 // `tone` is what the state means — `positive`, `info`, `attention`,
 // `negative` — which this pill colours the same way everywhere; or a hue name
-// from utils/hues, `neutral` (grey surface) or `plain` (no fill, muted text).
+// from utils/hues, `neutral` (grey surface), `plain` (no fill, muted text) or
+// `primary` (solid in the app's own colour, for a count of new things).
 // A label wider than its container wraps inside it.
 defineOptions({ name: 'CPill' })
 
@@ -38,27 +39,32 @@ const SHAPE: Record<PillVariant, string> = {
   outline: 'gap-1.5 px-2.5 font-semibold border',
 }
 
-const NEUTRAL: Record<PillVariant, Record<'neutral' | 'plain', string>> = {
-  soft: { neutral: 'bg-emphasis text-muted-color', plain: 'text-muted-color' },
+const UNHUED: Record<PillVariant, Record<'neutral' | 'plain' | 'primary', string>> = {
+  soft: {
+    neutral: 'bg-emphasis text-muted-color',
+    plain: 'text-muted-color',
+    primary: 'bg-primary text-primary-contrast',
+  },
   outline: {
     neutral: 'bg-emphasis border-surface text-color',
     plain: 'border-surface text-muted-color',
+    primary: 'border-primary text-primary',
   },
 }
 
 const variantName = computed<PillVariant>(() => (props.variant === 'outline' ? 'outline' : 'soft'))
 
-const toneName = computed((): HueName | 'plain' | 'neutral' => {
+const toneName = computed((): HueName | 'plain' | 'neutral' | 'primary' => {
   // A meaning resolves to its hue; `data-tone` carries the hue.
   const tone: string = PILL_MEANINGS[props.tone as keyof typeof PILL_MEANINGS] ?? props.tone
-  return isHue(tone) || tone === 'plain' ? tone : 'neutral'
+  return isHue(tone) || tone === 'plain' || tone === 'primary' ? tone : 'neutral'
 })
 
 const classes = computed(() => {
   const v = variantName.value
   const t = toneName.value
   let colour: string
-  if (t === 'neutral' || t === 'plain') colour = NEUTRAL[v][t]
+  if (t === 'neutral' || t === 'plain' || t === 'primary') colour = UNHUED[v][t]
   else colour = v === 'outline' ? `${hue(t).pill} ${hue(t).border}` : hue(t).pill
   return `${SHAPE[v]} ${colour}`
 })

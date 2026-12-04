@@ -59,6 +59,15 @@ describe('CPill', () => {
     expect(pill({ tone: 'positive' }).classes()).toContain('text-green-700')
   })
 
+  it('draws a primary pill solid in the app colour', () => {
+    const w = pill({ tone: 'primary' })
+    expect(w.attributes('data-tone')).toBe('primary')
+    expect(w.classes()).toEqual(expect.arrayContaining(['bg-primary', 'text-primary-contrast']))
+    expect(pill({ tone: 'primary', variant: 'outline' }).classes()).toEqual(
+      expect.arrayContaining(['border-primary', 'text-primary']),
+    )
+  })
+
   it('falls back to neutral for a tone it does not know', () => {
     const w = pill({ tone: 'draft' })
     expect(w.attributes('data-tone')).toBe('neutral')

@@ -19,7 +19,6 @@
       v-if="notifications.badgeCount > 0"
       :value="notifications.badgeCount > 9 ? '9+' : notifications.badgeCount"
       class="!absolute !-top-1 !-end-1 !pointer-events-none"
-      severity="danger"
       size="small"
     />
   </div>

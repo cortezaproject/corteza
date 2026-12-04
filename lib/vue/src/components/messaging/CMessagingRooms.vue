@@ -91,7 +91,7 @@
             <CCount
               v-if="row.unread && !row.muted"
               :value="row.unread > 9 ? '9+' : row.unread"
-              tone="attention"
+              tone="primary"
               class="shrink-0"
               data-testid="messaging-room-unread"
             />

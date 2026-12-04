@@ -56,6 +56,10 @@ describe('CNotificationButton', () => {
     await flushPromises()
 
     expect(bell(wrapper).attributes('data-severity')).toBe('primary')
+    // its count too: a badge with no severity is drawn in primary
+    const badge = wrapper.find('badge-stub')
+    expect(badge.exists()).toBe(true)
+    expect(badge.attributes('severity')).toBeUndefined()
   })
 
   it('rings when a notification arrives, and stops', async () => {

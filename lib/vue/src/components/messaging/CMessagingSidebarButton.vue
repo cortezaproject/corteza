@@ -15,7 +15,6 @@
       v-if="chat.unread > 0"
       :value="chat.unread > 9 ? '9+' : chat.unread"
       class="!absolute !-top-1 !-end-1 !pointer-events-none"
-      severity="danger"
       size="small"
       aria-hidden="true"
       data-testid="messaging-unread"
