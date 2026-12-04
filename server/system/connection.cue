@@ -65,6 +65,11 @@ _connectionDefs: {
 				{ name: "Default", type: "string", json: "default" },
 				{ name: "Options", slice: true, type: "string", json: "options,omitempty" },
 			]}
+			ConnectionUpdateChange: { name: "ConnectionUpdateChange", fields: [
+				{ name: "Change", type: "string", json: "change" },
+				{ name: "Part", type: "string", json: "part" },
+				{ name: "Names", slice: true, type: "string", json: "names,omitempty" },
+			]}
 			ConnectionResources: { name: "ConnectionResources", elem: _connectionDefs.ConnectionResource }
 			ConnectionOperations: { name: "ConnectionOperations", elem: _connectionDefs.ConnectionOperation }
 			ConnectionResource: { name: "ConnectionResource", fields: [
@@ -309,6 +314,14 @@ connection: {
 				omitGetter: true
 				omitSetter: true
 				json: { field: "updateAvailable", omitEmpty: true }
+			}
+			update_changes: {
+				type: _connectionDefs.ConnectionUpdateChange
+				slice: true
+				store: false
+				omitGetter: true
+				omitSetter: true
+				json: { field: "updateChanges", omitEmpty: true }
 			}
 
 			created_at: schema.SortableTimestampNowField

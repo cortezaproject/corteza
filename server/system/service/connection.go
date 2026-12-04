@@ -63,10 +63,11 @@ type (
 		catalog              appstore.Client
 		logger               *zap.Logger
 
-		// catalogUpdates flags catalog connections whose catalog definition
-		// differs from the stored one. Populated by the detection loop and
-		// surfaced as Connection.UpdateAvailable; derived state, not persisted.
-		catalogUpdates   map[uint64]bool
+		// catalogUpdates holds, per catalog connection, what its newer catalog
+		// definition would change. Populated by the detection loop and
+		// surfaced as Connection.UpdateAvailable and UpdateChanges; derived
+		// state, not persisted.
+		catalogUpdates   map[uint64][]types.ConnectionUpdateChange
 		catalogUpdatesMu sync.RWMutex
 	}
 )
@@ -169,7 +170,7 @@ func Connection() *connection {
 		ac:        DefaultAccessControl,
 		services: &connectionServices{
 			logger:         DefaultLogger.Named("connection"),
-			catalogUpdates: make(map[uint64]bool),
+			catalogUpdates: make(map[uint64][]types.ConnectionUpdateChange),
 		},
 	}
 }
@@ -217,7 +218,7 @@ func (svc *connection) FindByID(ctx context.Context, ID uint64) (res *types.Conn
 
 		if res.Source == "catalog" {
 			res.Status = "active"
-			res.UpdateAvailable = svc.catalogUpdate(res.ID)
+			svc.markCatalogUpdate(res)
 		}
 
 		svc.deriveParams(res)
@@ -611,7 +612,7 @@ func (svc *connection) Search(ctx context.Context, filter types.ConnectionFilter
 		for _, c := range set {
 			svc.deriveParams(c)
 			if c.Source == "catalog" {
-				c.UpdateAvailable = svc.catalogUpdate(c.ID)
+				svc.markCatalogUpdate(c)
 			}
 		}
 		return nil
@@ -701,12 +702,26 @@ func (svc *connection) Import(ctx context.Context, catalogID string) (res *types
 }
 
 // applyCatalogRefresh overlays the catalog-owned definition onto conn and returns
-// whether anything changed. Operations, resources, auth options and the check
-// probe carry no user data (credentials and config live on the ConfiguredConnection), so they are
-// re-synced wholesale to pick up connector fixes. Auth params are healed
-// surgically: a stored empty value is restored, a user-set value never overwritten.
+// whether anything changed. Operations, resources, the service's address,
+// headers, params, auth options and check probe, and the connector's name,
+// description, icon, tags and setup text carry no user data (credentials and
+// config live on the ConfiguredConnection), so they are re-synced wholesale to
+// pick up connector fixes. Auth params are healed surgically: a stored empty
+// value is restored, a user-set value never overwritten.
 func applyCatalogRefresh(conn, fresh *types.Connection) bool {
 	changed := healCatalogAuthParams(conn, fresh)
+	if len(catalogChanges(conn, fresh)) > 0 {
+		changed = true
+	}
+	conn.Service.BaseURL = fresh.Service.BaseURL
+	conn.Service.Protocol = fresh.Service.Protocol
+	conn.Service.ContentType = fresh.Service.ContentType
+	conn.Service.Headers = fresh.Service.Headers
+	conn.Service.Params = fresh.Service.Params
+	conn.Meta.Short = fresh.Meta.Short
+	conn.Meta.Description = fresh.Meta.Description
+	conn.Meta.Icon = fresh.Meta.Icon
+	conn.Meta.Tags = fresh.Meta.Tags
 	if jsonDiffers(conn.Operations, fresh.Operations) {
 		conn.Operations = fresh.Operations
 		changed = true
@@ -730,17 +745,10 @@ func applyCatalogRefresh(conn, fresh *types.Connection) bool {
 	return changed
 }
 
-// refreshCatalogConnection pulls the latest catalog definition for one catalog
-// connection and persists it directly (no RBAC), returning whether it changed.
 // catalogDiffers reports whether the catalog definition differs from the stored
-// one, without mutating conn. applyCatalogRefresh runs the same comparison but
-// also writes; this is the read-only half used for update detection.
+// one, without mutating conn.
 func catalogDiffers(conn, fresh *types.Connection) bool {
-	return jsonDiffers(conn.Operations, fresh.Operations) ||
-		jsonDiffers(conn.Resources, fresh.Resources) ||
-		jsonDiffers(conn.Service.AuthOptions, fresh.Service.AuthOptions) ||
-		jsonDiffers(conn.Service.Probe, fresh.Service.Probe) ||
-		jsonDiffers(conn.Meta.Setup, fresh.Meta.Setup)
+	return len(catalogChanges(conn, fresh)) > 0
 }
 
 // jsonDiffers reports whether a and b differ by their JSON encoding. Unlike
@@ -753,19 +761,46 @@ func jsonDiffers(a, b any) bool {
 	if errA != nil || errB != nil {
 		return true
 	}
-	return string(aj) != string(bj)
+	return emptyJSON(aj) != emptyJSON(bj)
 }
 
-func (svc *connection) setCatalogUpdate(id uint64, avail bool) {
+// emptyJSON is an encoding with null, [] and {} read as one empty value.
+func emptyJSON(j []byte) string {
+	switch s := string(j); s {
+	case "null", "[]", "{}", `""`:
+		return ""
+	default:
+		return s
+	}
+}
+
+// isEmptyJSON is whether v encodes as nothing: nil, empty or zero text.
+func isEmptyJSON(v any) bool {
+	j, err := json.Marshal(v)
+	return err == nil && emptyJSON(j) == ""
+}
+
+func (svc *connection) setCatalogUpdate(id uint64, changes []types.ConnectionUpdateChange) {
 	svc.services.catalogUpdatesMu.Lock()
-	svc.services.catalogUpdates[id] = avail
+	if len(changes) == 0 {
+		delete(svc.services.catalogUpdates, id)
+	} else {
+		svc.services.catalogUpdates[id] = changes
+	}
 	svc.services.catalogUpdatesMu.Unlock()
 }
 
-func (svc *connection) catalogUpdate(id uint64) bool {
+func (svc *connection) catalogUpdate(id uint64) []types.ConnectionUpdateChange {
 	svc.services.catalogUpdatesMu.RLock()
 	defer svc.services.catalogUpdatesMu.RUnlock()
 	return svc.services.catalogUpdates[id]
+}
+
+// markCatalogUpdate sets whether c has a newer catalog definition, and what
+// it would change.
+func (svc *connection) markCatalogUpdate(c *types.Connection) {
+	c.UpdateChanges = svc.catalogUpdate(c.ID)
+	c.UpdateAvailable = len(c.UpdateChanges) > 0
 }
 
 // checkCatalogUpdates flags catalog connections whose catalog definition has
@@ -795,7 +830,7 @@ func (svc *connection) CheckCatalogUpdates(ctx context.Context) {
 			// appstore unavailable — leave the existing flag untouched
 			continue
 		}
-		svc.setCatalogUpdate(conn.ID, catalogDiffers(conn, catalogConnectionToLocal(catalogConn)))
+		svc.setCatalogUpdate(conn.ID, catalogChanges(conn, catalogConnectionToLocal(catalogConn)))
 	}
 }
 
@@ -862,7 +897,7 @@ func (svc *connection) Resync(ctx context.Context, connectionID uint64) (*types.
 	}
 
 	// The stored definition now matches the catalog — clear the update flag.
-	svc.setCatalogUpdate(updated.ID, false)
+	svc.setCatalogUpdate(updated.ID, nil)
 
 	return updated, nil
 }
@@ -926,6 +961,11 @@ func (svc *connection) catalogConnectors(ctx context.Context) ([]*types.Connecti
 		}
 	}
 	return out, nil
+}
+
+// mayUpdate is whether the person may update an installed connector.
+func (svc *connection) mayUpdate(ctx context.Context, c *types.Connection) bool {
+	return svc.ac.CanUpdateConnection(ctx, c)
 }
 
 // mayInstall is whether the person may install an app-store connector.

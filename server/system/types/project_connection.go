@@ -26,6 +26,10 @@ type (
 		// connector, or one with an InstallID.
 		CanInstall bool `json:"canInstall,omitempty"`
 
+		// CanUpdate is whether the person may update the connector to a newer
+		// catalog definition, shown on Connection as UpdateAvailable.
+		CanUpdate bool `json:"canUpdate,omitempty"`
+
 		// OAuthApp names the OAuth app the connector signs in with, and
 		// OAuthReady whether that app is registered on the instance.
 		OAuthApp   string `json:"oauthApp,omitempty"`

@@ -67,7 +67,7 @@ func TestConnection_InstallForProject(t *testing.T) {
 		ac:    creatorConnectionAccess{creators: map[uint64]bool{adminID: true}},
 		services: &connectionServices{
 			logger:         zap.NewNop(),
-			catalogUpdates: map[uint64]bool{},
+			catalogUpdates: map[uint64][]types.ConnectionUpdateChange{},
 		},
 	}).WithCatalog(oneEntryAppstore{entry: appstore.Connection{
 		ID: catalogID, Handle: catalogID, Meta: appstore.Meta{Short: "Notion"},

@@ -33,7 +33,8 @@ func (h *connectionHandler) register() {
 			mcp.WithDescription(
 				"Look up connectors: the third-party services this instance can connect to, installed or offered by the app store. "+
 					connectorDoc+" Provide 'connection' to fetch one with its guide; omit it to list them as "+
-					"{connectionID, handle, name, description, installed, source, configured, signIn, updateAvailable}. "+
+					"{connectionID, handle, name, description, installed, source, configured, signIn, updateAvailable, updateChanges}; "+
+					"updateChanges lists what the newer definition adds, changes or removes ({change, part, names}). "+
 					"An app-store connector nobody installed yet is listed with installed false and is installed with "+
 					"system_connection_install. "+connectorGuideDoc,
 			),

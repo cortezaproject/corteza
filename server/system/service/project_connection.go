@@ -27,6 +27,8 @@ type projectConnectorCatalog interface {
 	catalogConnectors(ctx context.Context) ([]*types.Connection, error)
 	installForProject(ctx context.Context, catalogID string, projectID uint64) (*types.Connection, error)
 	mayInstall(ctx context.Context) bool
+	markCatalogUpdate(c *types.Connection)
+	mayUpdate(ctx context.Context, c *types.Connection) bool
 }
 
 // ListConnections is every installed connector and every app-store connector
@@ -187,13 +189,18 @@ func (svc *project) projectConnectors(ctx context.Context, p *types.Project) (ty
 		auth, _ := findOAuthOption(c)
 		app := auth.OAuthApp
 		_, _, ready := CurrentSettings.ConnectionOAuthApp(app)
-		out = append(out, &types.ProjectConnector{
+		row := &types.ProjectConnector{
 			Connection: publicConnector(c),
 			Permitted:  permitted[c.ID] != nil,
 			Configured: used[c.ID],
 			OAuthApp:   app,
 			OAuthReady: app != "" && ready,
-		})
+		}
+		if svc.services != nil && svc.services.connectors != nil && c.Source == "catalog" {
+			svc.services.connectors.markCatalogUpdate(row.Connection)
+			row.CanUpdate = row.Connection.UpdateAvailable && svc.services.connectors.mayUpdate(ctx, c)
+		}
+		out = append(out, row)
 	}
 
 	for _, pc := range p.Config.ResourceManagement.Connections {

@@ -67,7 +67,7 @@ func TestConnectionFindByIDCountsItsConnections(t *testing.T) {
 		ac:    creatorConnectionAccess{},
 		services: &connectionServices{
 			logger:         zap.NewNop(),
-			catalogUpdates: map[uint64]bool{},
+			catalogUpdates: map[uint64][]types.ConnectionUpdateChange{},
 		},
 	}
 

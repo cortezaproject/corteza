@@ -67,9 +67,23 @@ type fakeConnectorCatalog struct {
 
 	// refuse is whether the person may not install connectors.
 	refuse bool
+
+	// updates is what a newer catalog definition changes, per installed
+	// connector; refuseUpdate whether the person may not update connectors.
+	updates      map[uint64][]types.ConnectionUpdateChange
+	refuseUpdate bool
 }
 
 func (f *fakeConnectorCatalog) mayInstall(context.Context) bool { return !f.refuse }
+
+func (f *fakeConnectorCatalog) markCatalogUpdate(c *types.Connection) {
+	c.UpdateChanges = f.updates[c.ID]
+	c.UpdateAvailable = len(c.UpdateChanges) > 0
+}
+
+func (f *fakeConnectorCatalog) mayUpdate(context.Context, *types.Connection) bool {
+	return !f.refuseUpdate
+}
 
 func (f *fakeConnectorCatalog) catalogConnectors(context.Context) ([]*types.Connection, error) {
 	return f.entries, nil
@@ -544,4 +558,43 @@ func TestProject_ListConnectionsNeedsAConnectionsSection(t *testing.T) {
 	x.forget()
 	_, err = svc.ListConnections(asUser(builder), p.ID)
 	require.NoError(t, err, "Build's is enough")
+}
+
+// TestProject_ListConnectionsUpdate — a connector with a newer catalog
+// definition is listed with what it changes, and with whether the person may
+// update it.
+func TestProject_ListConnectionsUpdate(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	stale := seedConnector(t, s, "calendar", "active")
+	current := seedConnector(t, s, "tasks", "active")
+	changes := []types.ConnectionUpdateChange{{Change: "added", Part: "operations", Names: []string{"Find Events"}}}
+	catalog := &fakeConnectorCatalog{s: s, updates: map[uint64][]types.ConnectionUpdateChange{stale.ID: changes}}
+	svc := &project{store: s, ac: permissiveProjectAccess{}, services: &projectServices{connectors: catalog}}
+
+	p := seedConnectorProject(t, s, types.ProjectStatusDraft, stale, current)
+	owner := nextID()
+	seedProjectMember(t, s, p.ID, owner, types.ProjectMemberRoleProjectOwner)
+
+	byID := func() map[uint64]*types.ProjectConnector {
+		set, err := svc.ListConnections(asUser(owner), p.ID)
+		require.NoError(t, err)
+		out := map[uint64]*types.ProjectConnector{}
+		for _, pc := range set {
+			out[pc.Connection.ID] = pc
+		}
+		return out
+	}
+
+	got := byID()
+	require.True(t, got[stale.ID].Connection.UpdateAvailable)
+	require.Equal(t, changes, got[stale.ID].Connection.UpdateChanges)
+	require.True(t, got[stale.ID].CanUpdate, "the person may update connectors")
+	require.False(t, got[current.ID].Connection.UpdateAvailable)
+	require.False(t, got[current.ID].CanUpdate, "nothing to update")
+
+	catalog.refuseUpdate = true
+	got = byID()
+	require.True(t, got[stale.ID].Connection.UpdateAvailable, "the notice shows to everyone")
+	require.False(t, got[stale.ID].CanUpdate, "the update only to who may make it")
+	_ = ctx
 }

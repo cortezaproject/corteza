@@ -18,7 +18,7 @@ func TestConnection_UninstallRefusedWhileAProjectPermitsIt(t *testing.T) {
 
 	svc := &connection{
 		store:    s,
-		services: &connectionServices{logger: zap.NewNop(), catalogUpdates: map[uint64]bool{}},
+		services: &connectionServices{logger: zap.NewNop(), catalogUpdates: map[uint64][]types.ConnectionUpdateChange{}},
 	}
 
 	c := &types.Connection{ID: nextID(), Handle: "notion", CreatedAt: *now()}
@@ -45,7 +45,7 @@ func TestConnection_UninstallRefusedWhileADraftVersionPermitsIt(t *testing.T) {
 
 	svc := &connection{
 		store:    s,
-		services: &connectionServices{logger: zap.NewNop(), catalogUpdates: map[uint64]bool{}},
+		services: &connectionServices{logger: zap.NewNop(), catalogUpdates: map[uint64][]types.ConnectionUpdateChange{}},
 	}
 
 	c := &types.Connection{ID: nextID(), Handle: "airtable", CreatedAt: *now()}

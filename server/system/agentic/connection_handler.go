@@ -84,6 +84,9 @@ type connectorItem struct {
 	Configured      int      `json:"configured"`
 	SignIn          []string `json:"signIn,omitempty"`
 	UpdateAvailable bool     `json:"updateAvailable,omitempty"`
+
+	// UpdateChanges is what the newer catalog definition changes.
+	UpdateChanges []sysTypes.ConnectionUpdateChange `json:"updateChanges,omitempty"`
 }
 
 // connectorDetail is one connector with its guide.
@@ -104,6 +107,7 @@ func connectorItemOf(c *sysTypes.Connection) connectorItem {
 		Source:          c.Source,
 		Configured:      c.InstalledCount,
 		UpdateAvailable: c.UpdateAvailable,
+		UpdateChanges:   c.UpdateChanges,
 	}
 	for _, a := range connectorAuthMethods(c) {
 		it.SignIn = append(it.SignIn, a.Method)

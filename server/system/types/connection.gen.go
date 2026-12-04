@@ -31,6 +31,7 @@ type (
 		CatalogID       string                           `json:"catalogID,omitempty"`
 		InstalledCount  int                              `json:"installedCount,omitempty"`
 		UpdateAvailable bool                             `json:"updateAvailable,omitempty"`
+		UpdateChanges   []ConnectionUpdateChange         `json:"updateChanges,omitempty"`
 		CreatedAt       time.Time                        `json:"createdAt,omitempty"`
 		UpdatedAt       *time.Time                       `json:"updatedAt,omitempty"`
 		DeletedAt       *time.Time                       `json:"deletedAt,omitempty"`
@@ -101,6 +102,12 @@ type (
 		Required    bool     `json:"required"`
 		Default     string   `json:"default"`
 		Options     []string `json:"options,omitempty"`
+	}
+
+	ConnectionUpdateChange struct {
+		Change string   `json:"change"`
+		Part   string   `json:"part"`
+		Names  []string `json:"names,omitempty"`
 	}
 
 	ConnectionResource struct {
@@ -275,6 +282,13 @@ func (r Connection) Clone() *Connection {
 		}
 	}
 
+	if r.UpdateChanges != nil {
+		dup.UpdateChanges = make([]ConnectionUpdateChange, len(r.UpdateChanges))
+		for i := range r.UpdateChanges {
+			dup.UpdateChanges[i] = *r.UpdateChanges[i].Clone()
+		}
+	}
+
 	if r.UpdatedAt != nil {
 		v := *r.UpdatedAt
 		dup.UpdatedAt = &v
@@ -351,6 +365,10 @@ func (r Connection) Diff(cmp *Connection) []*revisions.Change {
 
 	if r.UpdateAvailable != cmp.UpdateAvailable {
 		out = append(out, &revisions.Change{Key: "updateAvailable", Old: []any{cmp.UpdateAvailable}, New: []any{r.UpdateAvailable}})
+	}
+
+	if !reflect.DeepEqual(r.UpdateChanges, cmp.UpdateChanges) {
+		out = append(out, &revisions.Change{Key: "updateChanges", Old: []any{cmp.UpdateChanges}, New: []any{r.UpdateChanges}})
 	}
 
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {
@@ -750,6 +768,39 @@ func (r ConnectionDerivedParam) Diff(cmp *ConnectionDerivedParam) []*revisions.C
 
 func (r *ConnectionDerivedParam) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ConnectionDerivedParam) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ConnectionUpdateChange) Clone() *ConnectionUpdateChange {
+	dup := r
+	if r.Names != nil {
+		dup.Names = make([]string, len(r.Names))
+		copy(dup.Names, r.Names)
+	}
+
+	return &dup
+}
+
+func (r ConnectionUpdateChange) Diff(cmp *ConnectionUpdateChange) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ConnectionUpdateChange{}
+	}
+	if r.Change != cmp.Change {
+		out = append(out, &revisions.Change{Key: "change", Old: []any{cmp.Change}, New: []any{r.Change}})
+	}
+
+	if r.Part != cmp.Part {
+		out = append(out, &revisions.Change{Key: "part", Old: []any{cmp.Part}, New: []any{r.Part}})
+	}
+
+	if !reflect.DeepEqual(r.Names, cmp.Names) {
+		out = append(out, &revisions.Change{Key: "names", Old: []any{cmp.Names}, New: []any{r.Names}})
+	}
+
+	return out
+}
+
+func (r *ConnectionUpdateChange) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ConnectionUpdateChange) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ConnectionResource) Clone() *ConnectionResource {
 	dup := r

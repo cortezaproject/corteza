@@ -575,6 +575,11 @@
   "catalogID": "string",
   "installedCount": "int",
   "updateAvailable": "bool",
+  "updateChanges": {
+  "change": "string",
+  "part": "string",
+  "names": "string"
+},
   "createdAt": "time.Time",
   "updatedAt": "time.Time",
   "deletedAt": "time.Time",

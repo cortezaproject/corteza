@@ -58,7 +58,7 @@ func TestConnection_SearchPagesShowEveryEntryOnce(t *testing.T) {
 	}}
 	svc := &connection{
 		store: s, ac: openConnectionAccess{},
-		services: &connectionServices{logger: zap.NewNop(), catalog: catalog, catalogUpdates: map[uint64]bool{}},
+		services: &connectionServices{logger: zap.NewNop(), catalog: catalog, catalogUpdates: map[uint64][]types.ConnectionUpdateChange{}},
 	}
 
 	handles := func(limit uint) []string {
