@@ -50,7 +50,7 @@
         >
           <div
             class="conversation-fade min-w-0 flex-1 overflow-hidden whitespace-nowrap text-sm"
-            :class="item.unseen ? 'font-semibold' : 'font-medium'"
+            :class="item.unseen ? 'font-semibold' : 'font-normal'"
             data-testid="agent-list-name"
           >
             {{ item.label }}

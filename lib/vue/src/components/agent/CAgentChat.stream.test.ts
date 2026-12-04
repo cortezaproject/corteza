@@ -513,6 +513,11 @@ describe('CAgentChat conversation list', () => {
     const row = (label: string) => rows.find(r => r.text().startsWith(label))!
     expect(row('a').find('[data-testid="agent-list-running"]').exists()).toBe(true)
     expect(row('b').find('[data-testid="agent-list-unseen"]').exists()).toBe(true)
+    // An unseen reply sets its row semibold; a seen one is regular.
+    const name = (label: string) => row(label).find('[data-testid="agent-list-name"]').classes()
+    expect(name('b')).toContain('font-semibold')
+    expect(name('c')).toContain('font-normal')
+    expect(name('c')).not.toContain('font-medium')
     // A row with nothing to say carries no marker at its end.
     for (const id of ['agent-list-running', 'agent-list-failed', 'agent-list-unseen']) {
       expect(row('c').find(`[data-testid="${id}"]`).exists()).toBe(false)
