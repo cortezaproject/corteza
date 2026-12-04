@@ -165,7 +165,9 @@ in CI; `check --changed` is the scoped form.
   through `ItemTileInput` and stored as `icon` + `color`. No section-local
   list, picker or meta key, no guessing from a name. Nothing is written at
   creation: a resource starts with no icon, and where one is drawn without
-  it, its kind's icon stands in. Only the shipped applications come with one.
+  it, its kind's icon stands in, save on the item's own page: its header
+  draws a tile only for an icon it has. Only the shipped applications come
+  with one.
 - **The built-in app icon is the same on both themes**: only the wordmark
   ships a dark twin; `IconLogoDark` has no default.
 - **A read-only line says why**: the person's access ("Your access to this
