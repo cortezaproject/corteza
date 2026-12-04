@@ -133,7 +133,7 @@ func TestReportViewWithoutAKnownDimensionHasNone(t *testing.T) {
 // is nothing to draw.
 func TestEmptyResultsCarryNoView(t *testing.T) {
 	res := mcp.NewToolResultText(`{"records":[]}`)
-	out := withRecordView(res, &cmpTypes.Module{ID: 1, Name: "Deals"}, nil, recordLinker{}, nil, false, nil, nil)
+	out := withRecordView(res, &cmpTypes.Module{ID: 1, Name: "Deals"}, nil, recordLinker{}, nil, lookupPage{}, false, nil, nil)
 	assert.Nil(t, out.Meta, "a lookup with no records")
 
 	assert.False(t, hasRows([]map[string]any{}))
@@ -175,7 +175,8 @@ func TestNamedFieldsAreTheFilterAndSortFields(t *testing.T) {
 }
 
 // TL;DR: a lookup tells the model what the chat draws it as: one record as a
-// card, located records as a map with a Table switch, the rest as a table.
+// card, located records as a map with a Table switch, the rest as a table,
+// and how many match when more do than came back.
 func TestLookupShownNamesWhatTheChatDraws(t *testing.T) {
 	mod := &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{
 		{Name: "name", Kind: "String"},
@@ -190,19 +191,37 @@ func TestLookupShownNamesWhatTheChatDraws(t *testing.T) {
 	}
 	at := `{"coordinates":[45.7097,13.873]}`
 
-	assert.Equal(t, "a card of this record with all its field values and a link that opens it; under it, say only which record it is", lookupShown(mod, cmpTypes.RecordSet{rec("")}))
-	assert.Equal(t, "a card of this record with all its field values, its location on a small map and a link that opens it; under it, say only which record it is", lookupShown(mod, cmpTypes.RecordSet{rec(at)}))
-	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(mod, cmpTypes.RecordSet{rec(""), rec("")}))
-	assert.Equal(t, "a map of these 2 records, with a Table switch; each opens its record", lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(at)}))
+	assert.Equal(t, "a card of this record with all its field values and a link that opens it; under it, say only which record it is", lookupShown(mod, cmpTypes.RecordSet{rec("")}, lookupPage{}))
+	assert.Equal(t, "a card of this record with all its field values, its location on a small map and a link that opens it; under it, say only which record it is", lookupShown(mod, cmpTypes.RecordSet{rec(at)}, lookupPage{}))
+	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(mod, cmpTypes.RecordSet{rec(""), rec("")}, lookupPage{}))
+	assert.Equal(t, "a map of these 2 records, with a Table switch; each opens its record", lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(at)}, lookupPage{}))
 	assert.Equal(t, "a map of the one record of these 2 that has a location, with a Table switch to all of them; each opens its record",
-		lookupShown(mod, cmpTypes.RecordSet{rec(at), rec("")}))
+		lookupShown(mod, cmpTypes.RecordSet{rec(at), rec("")}, lookupPage{}))
 	assert.Equal(t, "a map of the 2 records of these 3 that have a location, with a Table switch to all of them; each opens its record",
-		lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(""), rec(at)}))
-	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(mod, cmpTypes.RecordSet{rec("not json"), rec(`{"coordinates":[1]}`)}),
+		lookupShown(mod, cmpTypes.RecordSet{rec(at), rec(""), rec(at)}, lookupPage{}))
+	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(mod, cmpTypes.RecordSet{rec("not json"), rec(`{"coordinates":[1]}`)}, lookupPage{}),
 		"a value that holds no point is no location")
 
+	// Fewer came back than match: a lone record is a table saying so, unless the
+	// caller ordered them and it is the first; the others say how many match.
+	assert.Equal(t, "a table of 1 of the 2 records that match, each row opening its record",
+		lookupShown(mod, cmpTypes.RecordSet{rec("")}, lookupPage{Total: 2, More: true}))
+	assert.Equal(t, "a table of the first 1 of more records that match, each row opening its record",
+		lookupShown(mod, cmpTypes.RecordSet{rec("")}, lookupPage{More: true}))
+	assert.Equal(t, "a map of 1 of the 2 records that match, with a Table switch; each opens its record",
+		lookupShown(mod, cmpTypes.RecordSet{rec(at)}, lookupPage{Total: 2, More: true}))
+	assert.Equal(t, "a card of this record with all its field values and a link that opens it; under it, say only which record it is",
+		lookupShown(mod, cmpTypes.RecordSet{rec("")}, lookupPage{Total: 42, More: true, Sorted: true}),
+		"the first in the caller's order is the answer")
+	assert.Equal(t, "a table of the first 2 of more records that match, each row opening its record",
+		lookupShown(mod, cmpTypes.RecordSet{rec(""), rec("")}, lookupPage{More: true, Sorted: true}))
+	assert.Equal(t, "a map of the one record of these 2 that has a location, with a Table switch to all of them; each opens its record; they are 2 of the 9 records that match",
+		lookupShown(mod, cmpTypes.RecordSet{rec(at), rec("")}, lookupPage{Total: 9, More: true}))
+	assert.Equal(t, "a table of these 2 records, each row opening its record",
+		lookupShown(mod, cmpTypes.RecordSet{rec(""), rec("")}, lookupPage{Total: 2}), "a total no larger than what came back")
+
 	plain := &cmpTypes.Module{Fields: cmpTypes.ModuleFieldSet{{Name: "location", Kind: "String"}}}
-	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(plain, cmpTypes.RecordSet{rec(at), rec(at)}),
+	assert.Equal(t, "a table of these 2 records, each row opening its record", lookupShown(plain, cmpTypes.RecordSet{rec(at), rec(at)}, lookupPage{}),
 		"only a Geometry field holds a location")
 }
 

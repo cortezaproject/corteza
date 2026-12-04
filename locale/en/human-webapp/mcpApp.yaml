@@ -171,6 +171,7 @@ view:
   project: Project
   record: Record
   shownOf: '{shown} of {total}'
+  shownMore: '{shown} shown · more match'
   systemField:
     recordID: Record
     createdAt: Created

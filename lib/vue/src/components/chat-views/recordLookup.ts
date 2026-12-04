@@ -23,6 +23,9 @@ export type RecordView = {
   // The records and people the Record and User values point at that the
   // reader may read, by ID: where each opens for them and its status.
   references?: Record<string, RefView>
+  // The caller ordered the records, so the first is the answer even when
+  // more match.
+  sorted?: boolean
 }
 
 export type RefView = {

@@ -187,7 +187,8 @@ import {
 import { recordMapOf } from './recordMap'
 
 // What a compose_record_lookup returned: a table of the records, or a card
-// when it found exactly one. A link opens through `open`, which the caller
+// when it found exactly one, or returned the first of several in the order
+// it asked for. A link opens through `open`, which the caller
 // routes (a new tab in the chat, the host in an MCP Apps page). A caller that
 // draws maps fills the `map` slot: records holding a location then open on a
 // map with a Map / Table switch, and a card gets a map strip.
@@ -239,12 +240,18 @@ const tableFields = computed(() =>
   columns.value.map(f => viewColumn(f.name, f.label || f.name, f.kind === 'Number' && !f.multi)),
 )
 
-// One record is a card, unless a further page can be loaded here.
-const card = computed(() =>
-  props.page.rows.length === 1 && !(props.page.cursor && props.loadable)
-    ? props.page.rows[0]
-    : undefined,
+// More records match than came back: a further page, or a total beyond them.
+const moreMatch = computed(
+  () => !!props.page.cursor || (props.page.total ?? 0) > props.page.rows.length,
 )
+
+// One record is a card when it is all that matched, or the first in the
+// caller's order; never where a further page can be loaded here.
+const card = computed(() => {
+  const p = props.page
+  if (p.rows.length !== 1 || (p.cursor && props.loadable)) return undefined
+  return !moreMatch.value || p.view?.sorted ? p.rows[0] : undefined
+})
 const cardTitleField = computed(() => card.value && titleField(fields.value, card.value))
 const cardStatusField = computed(() => card.value && statusField(fields.value, card.value))
 const cardTitle = computed(() => {
@@ -290,9 +297,9 @@ function held(row: Row, name: string) {
 const countText = computed(() => {
   const n = props.page.rows.length
   const total = props.page.total
-  return total !== undefined && total > n
-    ? t('mcpApp.view.shownOf', { shown: n, total })
-    : t('mcpApp.recordLookup.count', n)
+  if (total !== undefined && total > n) return t('mcpApp.view.shownOf', { shown: n, total })
+  if (props.page.cursor) return t('mcpApp.view.shownMore', { shown: n })
+  return t('mcpApp.recordLookup.count', n)
 })
 
 // The whole module's list is what was found only when nothing narrowed it.

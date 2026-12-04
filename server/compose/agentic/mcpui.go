@@ -79,6 +79,18 @@ type (
 		// References are the records and people the records' Record and User
 		// values point at that the caller may read, by ID.
 		References map[string]refView `json:"references,omitempty"`
+		// Sorted says the caller ordered the records, so the first of them is
+		// the answer even when more match.
+		Sorted bool `json:"sorted,omitempty"`
+	}
+
+	// lookupPage is how a lookup's records stand against all that match:
+	// Total counts them when the caller asked for it, More says a further page
+	// holds others, Sorted that the caller ordered them.
+	lookupPage struct {
+		Total  uint
+		More   bool
+		Sorted bool
 	}
 
 	// reportView is what the record report page needs to label a report: the
@@ -166,27 +178,29 @@ func lookupLinks(ctx context.Context, mod *cmpTypes.Module) (*cmpTypes.Namespace
 }
 
 // withRecordView attaches the record lookup page's data to a lookup result;
-// filtered says a filter narrowed the lookup, named are the fields it and
-// the sort use, and refs what the records' references resolved to. Without
-// the module there are no columns to describe, and without records nothing to
-// draw, so the result goes out as it is.
-func withRecordView(res *mcp.CallToolResult, mod *cmpTypes.Module, ns *cmpTypes.Namespace, links recordLinker, set cmpTypes.RecordSet, filtered bool, named []string, refs map[string]refView) *mcp.CallToolResult {
+// page is how the records stand against all that match, filtered says a
+// filter narrowed the lookup, named are the fields it and the sort use, and
+// refs what the records' references resolved to. Without the module there are
+// no columns to describe, and without records nothing to draw, so the result
+// goes out as it is.
+func withRecordView(res *mcp.CallToolResult, mod *cmpTypes.Module, ns *cmpTypes.Namespace, links recordLinker, set cmpTypes.RecordSet, page lookupPage, filtered bool, named []string, refs map[string]refView) *mcp.CallToolResult {
 	if res == nil || mod == nil || len(set) == 0 {
 		return res
 	}
 
 	v := recordViewOf(mod, links, set)
-	v.List, v.Filtered, v.Named, v.References = links.list(), filtered, named, refs
+	v.List, v.Filtered, v.Named, v.References, v.Sorted = links.list(), filtered, named, refs, page.Sorted
 	if ns != nil {
 		v.Module.Namespace = ns.Name
 	}
-	return hmcp.WithViewOnly(hmcp.WithViewShown(hmcp.WithViewData(res, v), lookupShown(mod, set)), "links")
+	return hmcp.WithViewOnly(hmcp.WithViewShown(hmcp.WithViewData(res, v), lookupShown(mod, set, page)), "links")
 }
 
 // lookupShown is what the chat draws a lookup as, in words for the model: one
-// record as a card, records any of which holds a location as a map with a
-// Table switch, any others as a table.
-func lookupShown(mod *cmpTypes.Module, set cmpTypes.RecordSet) string {
+// record as a card when it is all that matched or the first in the caller's
+// order, records any of which holds a location as a map with a Table switch,
+// any others as a table, each saying when more records match than it holds.
+func lookupShown(mod *cmpTypes.Module, set cmpTypes.RecordSet, page lookupPage) string {
 	located := 0
 	for _, r := range set {
 		if hasLocation(mod, r) {
@@ -195,19 +209,34 @@ func lookupShown(mod *cmpTypes.Module, set cmpTypes.RecordSet) string {
 	}
 
 	n := len(set)
-	switch {
-	case n == 1 && located == 1:
-		return "a card of this record with all its field values, its location on a small map and a link that opens it; under it, say only which record it is"
-	case n == 1:
+	more := page.More || int(page.Total) > n
+	if n == 1 && (!more || page.Sorted) {
+		if located == 1 {
+			return "a card of this record with all its field values, its location on a small map and a link that opens it; under it, say only which record it is"
+		}
 		return "a card of this record with all its field values and a link that opens it; under it, say only which record it is"
-	case located == n:
-		return fmt.Sprintf("a map of these %d records, with a Table switch; each opens its record", n)
-	case located == 1:
-		return fmt.Sprintf("a map of the one record of these %d that has a location, with a Table switch to all of them; each opens its record", n)
-	case located > 1:
-		return fmt.Sprintf("a map of the %d records of these %d that have a location, with a Table switch to all of them; each opens its record", located, n)
 	}
-	return fmt.Sprintf("a table of these %d records, each row opening its record", n)
+
+	these, part := fmt.Sprintf("these %d records", n), ""
+	switch {
+	case int(page.Total) > n:
+		these = fmt.Sprintf("%d of the %d records that match", n, page.Total)
+	case more:
+		these = fmt.Sprintf("the first %d of more records that match", n)
+	}
+	if more {
+		part = "; they are " + these
+	}
+
+	switch {
+	case located == n:
+		return fmt.Sprintf("a map of %s, with a Table switch; each opens its record", these)
+	case located == 1:
+		return fmt.Sprintf("a map of the one record of these %d that has a location, with a Table switch to all of them; each opens its record%s", n, part)
+	case located > 1:
+		return fmt.Sprintf("a map of the %d records of these %d that have a location, with a Table switch to all of them; each opens its record%s", located, n, part)
+	}
+	return fmt.Sprintf("a table of %s, each row opening its record", these)
 }
 
 // hasLocation says whether r holds a point in any of mod's Geometry fields,

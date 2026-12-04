@@ -40,7 +40,7 @@ const lookupView = (records: object[], extra: object = {}) => ({
     list: 'https://human.example/records',
     ...extra,
   },
-  result: JSON.stringify({ records, total: 42 }),
+  result: JSON.stringify({ records, total: records.length > 1 ? 42 : 1 }),
 })
 
 describe('CChatViews', () => {
@@ -162,11 +162,12 @@ describe('CChatViews', () => {
     expect(cells.map(c => c.classes().includes('text-end'))).toEqual([false, true])
   })
 
-  // TL;DR: one record is a card even when the lookup could page on, and its
-  // values read by their field's options: a date with no time, an amount
-  // with its prefix.
+  // TL;DR: one record is a card when it is the first in the lookup's order,
+  // even though more match, and its values read by their field's options: a
+  // date with no time, an amount with its prefix.
   it('draws one record as a card with its fields read by their options', () => {
     const view = lookupView([record('1', 'Fleet renewal')], {
+      sorted: true,
       fields: [
         fields[0],
         fields[1],
@@ -467,6 +468,32 @@ describe('CChatViews', () => {
     expect(heads[2].text()).not.toContain('519')
     await heads[0].find('a').trigger('click')
     expect(tiles.emitted('open')).toEqual([['/account/11']])
+  })
+
+  // TL;DR: one record of several that match is a table saying how many match,
+  // "1 of 2" with a total and "1 shown · more match" without; the first in
+  // the lookup's order stays a card.
+  it('draws one record of several that match as a table that says so', () => {
+    const one = (result: object, extra: object = {}) => {
+      const view = lookupView([record('1', 'Helios')], extra)
+      view.result = JSON.stringify({ records: [record('1', 'Helios')], ...result })
+      return mount(CChatViews, { props: { views: [view] } })
+    }
+
+    const counted = one({ total: 2, nextPageCursor: 'more' })
+    expect(counted.find('[data-test-id="chat-view-record"]').exists()).toBe(false)
+    expect(counted.findAll('[data-test-id="chat-view-table"] tbody tr')).toHaveLength(1)
+    expect(counted.find('[data-test-id="chat-view-count"]').text()).toBe('mcpApp.view.shownOf')
+
+    const paged = one({ nextPageCursor: 'more' })
+    expect(paged.find('[data-test-id="chat-view-table"]').exists()).toBe(true)
+    expect(paged.find('[data-test-id="chat-view-count"]').text()).toBe('mcpApp.view.shownMore')
+
+    const first = one({ total: 2, nextPageCursor: 'more' }, { sorted: true })
+    expect(first.find('[data-test-id="chat-view-record"]').exists()).toBe(true)
+
+    const only = one({ total: 1 })
+    expect(only.find('[data-test-id="chat-view-record"]').exists()).toBe(true)
   })
 
   // TL;DR: records holding a location open on a map with a Map / Table

@@ -243,7 +243,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 			return nil, err
 		}
 		res, err := toolkit.JSONResultWithAny(rec, extra)
-		return withRecordView(res, mod, ns, links, cmpTypes.RecordSet{rec}, false, nil, refs.views), err
+		return withRecordView(res, mod, ns, links, cmpTypes.RecordSet{rec}, lookupPage{}, false, nil, refs.views), err
 	}
 
 	// A caller holding several IDs — the group keys of a report, say — asks for
@@ -317,7 +317,11 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	}
 
 	result, err := toolkit.JSONResult(res)
-	return withRecordView(result, mod, ns, links, set, query != "", namedFields(mod, query, f.Sort), refs.views), err
+	shown := lookupPage{More: out.NextPage != nil, Sorted: len(f.Sort) > 0}
+	if wantTotal {
+		shown.Total = out.Total
+	}
+	return withRecordView(result, mod, ns, links, set, shown, query != "", namedFields(mod, query, f.Sort), refs.views), err
 }
 
 // addExpansion puts the values behind the requested reference paths into res
@@ -1140,7 +1144,7 @@ func (h *recordHandler) lookupByIDs(ctx context.Context, args map[string]any, ns
 	}
 
 	out, err := toolkit.JSONResult(res)
-	return withRecordView(out, mod, ns, links, set, true, nil, refs.views), err
+	return withRecordView(out, mod, ns, links, set, lookupPage{}, true, nil, refs.views), err
 }
 
 // sortSpec is one "column DESC" ordering over report rows.
