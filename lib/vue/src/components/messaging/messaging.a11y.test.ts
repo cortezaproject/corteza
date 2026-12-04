@@ -174,6 +174,21 @@ describe('the topbar button', () => {
     await nextTick()
     expect(button.attributes('aria-label')).toBe('Messaging')
   })
+
+  it('badges up to nine and 9+ above, while its name keeps the exact count', async () => {
+    const w = within(() => h(CMessagingSidebarButton))
+    const chat = useChatStore()
+    chat.rooms[1].unread = 9
+    await nextTick()
+    expect(w.find('[data-testid="messaging-unread"]').text()).toBe('9')
+
+    chat.rooms[1].unread = 12
+    await nextTick()
+    expect(w.find('[data-testid="messaging-unread"]').text()).toBe('9+')
+    expect(w.find('[data-testid="messaging-button"]').attributes('aria-label')).toBe(
+      'Messaging, 12 unread messages',
+    )
+  })
 })
 
 describe('the list of conversations', () => {
