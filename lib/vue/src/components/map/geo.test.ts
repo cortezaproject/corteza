@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  onEarth,
   unwrapLngs,
   boundsRing,
   COORD_EPSILON,
@@ -170,5 +171,16 @@ describe('unwrapLngs', () => {
       [23.7, 90.3],
       [23.8, 90.4],
     ])
+  })
+})
+
+describe('onEarth', () => {
+  it('drops a latitude past the poles and wraps a longitude past the date line', () => {
+    expect(onEarth([95, 90.4])).toBeNull()
+    expect(onEarth([-90.5, 0])).toBeNull()
+    expect(onEarth([23.8, 200])).toEqual([23.8, -160])
+    expect(onEarth([23.8, -190])).toEqual([23.8, 170])
+    expect(onEarth([23.8, 90.4])).toEqual([23.8, 90.4])
+    expect(onEarth('x')).toBeNull()
   })
 })

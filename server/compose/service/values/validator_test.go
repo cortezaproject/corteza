@@ -134,6 +134,43 @@ func Test_validator_vNumber(t *testing.T) {
 	}
 }
 
+func Test_validator_vGeometry(t *testing.T) {
+	var (
+		vldtr = validator{localeSvc: makeLocaleService()}
+		bad   = func(val string) []types.RecordValueError {
+			return e2s(types.RecordValueError{Kind: "invalidValue", Meta: map[string]interface{}{"field": "", "value": val}, Message: "record-field.errors.invalidValue"})
+		}
+		tests = []struct {
+			name string
+			val  string
+			ok   bool
+		}{
+			{name: "a point in Dhaka", val: `{"coordinates":[23.8103,90.4125]}`, ok: true},
+			{name: "the corners of the globe", val: `{"coordinates":[-90,180]}`, ok: true},
+			{name: "numbers written as text", val: `{"coordinates":["23.8","90.4"]}`, ok: true},
+			{name: "a third altitude value", val: `{"coordinates":[23.8,90.4,5]}`, ok: true},
+			{name: "latitude past the pole", val: `{"coordinates":[95,90.4]}`},
+			{name: "longitude past the date line", val: `{"coordinates":[23.8,200]}`},
+			{name: "not coordinates", val: `not-a-geometry`},
+			{name: "one value", val: `{"coordinates":[23.8]}`},
+			{name: "four values", val: `{"coordinates":[1,2,3,4]}`},
+			{name: "text that is not a number", val: `{"coordinates":["north",90.4]}`},
+		}
+	)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var want []types.RecordValueError
+			if !tt.ok {
+				want = bad(tt.val)
+			}
+			if got := vldtr.vGeometry(context.Background(), &types.RecordValue{Value: tt.val}, &types.ModuleField{}, nil, nil); !reflect.DeepEqual(got, want) {
+				t.Errorf("vGeometry() = %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
 func Test_validator_vUrl(t *testing.T) {
 	var (
 		vldtr = validator{

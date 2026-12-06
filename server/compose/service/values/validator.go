@@ -2,7 +2,9 @@ package values
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"math"
 	"math/big"
 	"net/mail"
 	"net/url"
@@ -208,6 +210,8 @@ fields:
 				out.Push(vldtr.vEmail(ctx, v, f, r, m)...)
 			case "file":
 				out.Push(vldtr.vFile(ctx, s, v, f, r, m)...)
+			case "geometry":
+				out.Push(vldtr.vGeometry(ctx, v, f, r, m)...)
 			case "number":
 				out.Push(vldtr.vNumber(ctx, v, f, r, m)...)
 			case "record":
@@ -378,6 +382,34 @@ func (vldtr validator) vFile(ctx context.Context, s store.Storer, v *types.Recor
 		return e2s(makeInternalErr(f, err))
 	} else if !ok {
 		return e2s(makeInvalidRefErr(ctx, f, v.Ref, vldtr.localeSvc))
+	}
+
+	return nil
+}
+
+// vGeometry accepts a point stored as {"coordinates":[lat, lng]}, with an
+// optional third (altitude) value, that lies on the globe: latitude within ±90
+// and longitude within ±180. Numbers written as text are read as numbers.
+func (vldtr validator) vGeometry(ctx context.Context, v *types.RecordValue, f *types.ModuleField, r *types.Record, m *types.Module) []types.RecordValueError {
+	var point struct {
+		Coordinates []json.RawMessage `json:"coordinates"`
+	}
+	if err := json.Unmarshal([]byte(v.Value), &point); err != nil || len(point.Coordinates) < 2 || len(point.Coordinates) > 3 {
+		return e2s(makeInvalidValueErr(ctx, f, v.Value, vldtr.localeSvc))
+	}
+
+	var ll [2]float64
+	for i := range ll {
+		raw := strings.Trim(string(point.Coordinates[i]), `"`)
+		n, err := strconv.ParseFloat(raw, 64)
+		if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
+			return e2s(makeInvalidValueErr(ctx, f, v.Value, vldtr.localeSvc))
+		}
+		ll[i] = n
+	}
+
+	if math.Abs(ll[0]) > 90 || math.Abs(ll[1]) > 180 {
+		return e2s(makeInvalidValueErr(ctx, f, v.Value, vldtr.localeSvc))
 	}
 
 	return nil

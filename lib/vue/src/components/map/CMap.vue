@@ -116,7 +116,7 @@ import L from 'leaflet'
 import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { useGeoSearchProvider } from './geosearch'
-import { parseBounds, parseLatLng, sameBounds, sameLatLng, unwrapLngs } from './geo'
+import { onEarth, parseBounds, parseLatLng, sameBounds, sameLatLng, unwrapLngs } from './geo'
 
 const { t: $t } = useI18n()
 
@@ -194,21 +194,25 @@ const effectiveMaxBounds = computed(() => parseBounds(props.maxBounds))
 const canZoomIn = computed(() => currentZoom.value < zoomCeil.value)
 const canZoomOut = computed(() => currentZoom.value > zoomFloor.value)
 
+// Points off the globe (a latitude past the poles) are dropped; longitudes past
+// the date line are read the way round the globe they mean.
 const validMarkers = computed(() =>
-  (props.markers || []).filter(m => parseLatLng(m?.value) !== null),
+  (props.markers || [])
+    .filter(m => onEarth(m?.value) !== null)
+    .map(m => ({ ...m, value: onEarth(m.value) })),
 )
 
 const validPolygons = computed(() =>
   (props.polygons || [])
     .filter(p => Array.isArray(p?.latLngs))
-    .map(p => ({ ...p, latLngs: p.latLngs.filter(pt => parseLatLng(pt) !== null) }))
+    .map(p => ({ ...p, latLngs: p.latLngs.map(onEarth).filter(Boolean) }))
     .filter(p => p.latLngs.length >= 3),
 )
 
 const validLines = computed(() =>
   (props.lines || [])
     .filter(l => Array.isArray(l?.latLngs))
-    .map(l => ({ ...l, latLngs: l.latLngs.filter(pt => parseLatLng(pt) !== null) }))
+    .map(l => ({ ...l, latLngs: l.latLngs.map(onEarth).filter(Boolean) }))
     .filter(l => l.latLngs.length >= 2),
 )
 

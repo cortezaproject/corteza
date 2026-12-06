@@ -114,3 +114,14 @@ export function unwrapLngs(points: LatLng[]): LatLng[] {
     return [lat, near] as LatLng
   })
 }
+
+/**
+ * A lat-lng that exists on the globe: latitude within ±90 (else null), and
+ * longitude wrapped into -180..180, so 200 is read as -160.
+ */
+export function onEarth(v: unknown): LatLng | null {
+  const ll = parseLatLng(v)
+  if (!ll || Math.abs(ll[0]) > 90) return null
+  const [lat, lng] = ll
+  return [lat, Math.abs(lng) <= 180 ? lng : ((((lng + 180) % 360) + 360) % 360) - 180]
+}

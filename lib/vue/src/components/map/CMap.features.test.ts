@@ -417,6 +417,11 @@ describe('CMap: the date line', () => {
     expect(spans).toEqual([15, 15, 15])
   })
 
+  it('drops a point past the poles and draws longitude 200 at -160', async () => {
+    const map = await mountMap({ markers: [{ value: [95, 90.4] }, { value: [23.8, 200] }] })
+    expect(drawn(map)).toEqual([-520, -160, 200])
+  })
+
   it('scrolls no further than the three copies', async () => {
     const map = await mountMap()
     const b = map.options.maxBounds as L.LatLngBounds
