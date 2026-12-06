@@ -106,15 +106,18 @@ const DASH_PATTERN = '8 6'
 // How strongly a polygon with no fill colour of its own is filled with its line colour.
 const DEFAULT_FILL_OPACITY = 0.2
 
+// A stored point is {coordinates: [lat, lng]}; numbers written as text are
+// read as numbers, and a third (altitude) value is ignored.
 function parseCoords(raw) {
   if (!raw) return null
   try {
-    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
-    if (parsed?.coordinates?.length === 2) return parsed.coordinates
+    const coords = (typeof raw === 'string' ? JSON.parse(raw) : raw)?.coordinates
+    if (!Array.isArray(coords) || coords.length < 2 || coords.length > 3) return null
+    const latLng = coords.slice(0, 2).map(c => (typeof c === 'string' && c.trim() ? Number(c) : c))
+    return latLng.every(c => typeof c === 'number' && Number.isFinite(c)) ? latLng : null
   } catch {
-    // ignore
+    return null
   }
-  return null
 }
 
 /**

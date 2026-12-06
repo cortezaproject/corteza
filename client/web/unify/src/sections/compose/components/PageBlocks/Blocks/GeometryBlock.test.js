@@ -366,3 +366,62 @@ describe('GeometryBlock feeds that fail to load', () => {
     expect(w.find('[data-test-id="geometry-feed-error"]').exists()).toBe(false)
   })
 })
+
+describe('GeometryBlock location values', () => {
+  async function drawn(values) {
+    recordList.mockReset()
+    recordList.mockResolvedValue({
+      set: values.map((value, i) => ({
+        recordID: String(500 + i),
+        values: [{ name: 'location', value }],
+      })),
+    })
+    const w = mount(GeometryBlock, {
+      props: {
+        block: {
+          options: {
+            feeds: [
+              {
+                resource: 'compose:record',
+                geometryField: 'location',
+                options: { moduleID: '301', color: '#16a34a' },
+              },
+            ],
+          },
+        },
+        namespace: { namespaceID: '201' },
+      },
+      global: { provide: { $ComposeAPI: { recordList } }, mocks: { $t: k => k } },
+    })
+    await flushPromises()
+    return w
+      .findComponent({ name: 'CMap' })
+      .props('markers')
+      .map(m => m.value)
+  }
+
+  it('reads numbers written as text and ignores a third, altitude value', async () => {
+    expect(
+      await drawn([
+        '{"coordinates":["23.8","90.4"]}',
+        '{"coordinates":[23.8,90.4,5]}',
+        '{"coordinates":[23.81,90.41]}',
+      ]),
+    ).toEqual([
+      [23.8, 90.4],
+      [23.8, 90.4],
+      [23.81, 90.41],
+    ])
+  })
+
+  it('still skips values that are not coordinates', async () => {
+    expect(
+      await drawn([
+        'not-a-geometry',
+        '{"coordinates":["north","east"]}',
+        '{"coordinates":[1]}',
+        '',
+      ]),
+    ).toEqual([])
+  })
+})
