@@ -556,7 +556,7 @@ function makeClusterGroup() {
 }
 
 function renderMarkers() {
-  if (!renderLayer) return
+  if (!renderLayer) return null
   const target = props.cluster ? makeClusterGroup() : renderLayer
   const layers = []
   validMarkers.value.forEach((marker, index) => {
@@ -582,10 +582,11 @@ function renderMarkers() {
   })
   if (target === renderLayer) {
     layers.forEach(l => l.addTo(renderLayer))
-  } else {
-    target.addLayers(layers)
-    target.addTo(renderLayer)
+    return null
   }
+  target.addLayers(layers)
+  target.addTo(renderLayer)
+  return target
 }
 
 // A shape's label shows on hover: a polygon's at its centre, a line's halfway
@@ -629,15 +630,32 @@ function renderLines() {
 }
 
 function renderAll() {
+  // A fan-out ring open before a redraw (an auto refresh) opens again after it.
+  // The cluster's own position: its markers stand on the ring while it is open.
+  const fannedAt = fannedCluster ? fannedCluster.getLatLng() : null
+  fannedCluster = null
   clearRenderLayer()
   renderPolygons()
   renderLines()
-  renderMarkers()
+  const group = renderMarkers()
+  if (fannedAt && group) refan(group, fannedAt)
 }
 
-watch(validMarkers, renderAll, { deep: true })
-watch(validPolygons, renderAll, { deep: true })
-watch(validLines, renderAll, { deep: true })
+// Fans out again the cluster now drawn at `latLng`, if there is one.
+function refan(group, latLng) {
+  for (const marker of group.getLayers()) {
+    const parent = group.getVisibleParent(marker)
+    if (parent && parent !== marker && parent.getLatLng().equals(latLng)) {
+      parent.spiderfy()
+      // Known open at once: the plugin reports it only once its animation ends.
+      fannedCluster = parent
+      return
+    }
+  }
+}
+
+// One redraw however many of the three change at once, as a refresh changes all of them.
+watch([validMarkers, validPolygons, validLines], renderAll, { deep: true })
 
 function onGeoSearch() {
   if (searchTimeout) clearTimeout(searchTimeout)

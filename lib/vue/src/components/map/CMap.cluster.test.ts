@@ -250,6 +250,54 @@ describe('CMap clustering', () => {
     expect(map.getZoom()).toBe(zoom)
   })
 
+  it('keeps a fanned-out pin open when the markers are redrawn, as an auto refresh does', async () => {
+    const offices = [
+      { value: SPOT, title: 'Office 1' },
+      { value: SPOT, title: 'Office 2' },
+    ]
+    const map = await mountMap({ cluster: true, markers: offices })
+    const [only] = shown(clusterGroup(map)!)
+    only.layer.fire('click', { originalEvent: new MouseEvent('click') }, true)
+    await settle()
+
+    await wrapper!.setProps({ markers: offices.map(m => ({ ...m })) })
+    await flushPromises()
+
+    const group = clusterGroup(map)!
+    expect(group._spiderfied).not.toBeNull()
+    expect(group._spiderfied!.getChildCount()).toBe(2)
+  })
+
+  it('keeps it open through a refresh that redraws markers, lines and polygons together, twice', async () => {
+    const offices = [
+      { value: SPOT, title: 'Office 1' },
+      { value: SPOT, title: 'Office 2' },
+    ]
+    const map = await mountMap({ cluster: true, markers: offices, lines: [], polygons: [] })
+    const [only] = shown(clusterGroup(map)!)
+    only.layer.fire('click', { originalEvent: new MouseEvent('click') }, true)
+    await settle()
+
+    const refresh = () =>
+      wrapper!.setProps({ markers: offices.map(m => ({ ...m })), lines: [], polygons: [] })
+    await refresh()
+    await refresh()
+    await flushPromises()
+
+    expect(clusterGroup(map)!._spiderfied).not.toBeNull()
+  })
+
+  it('leaves the markers closed after a redraw when none was fanned out', async () => {
+    const offices = [
+      { value: SPOT, title: 'Office 1' },
+      { value: SPOT, title: 'Office 2' },
+    ]
+    const map = await mountMap({ cluster: true, markers: offices })
+    await wrapper!.setProps({ markers: offices.map(m => ({ ...m })) })
+    await flushPromises()
+    expect(clusterGroup(map)!._spiderfied).toBeNull()
+  })
+
   it('zooms into a circle when it is clicked', async () => {
     const map = await mountMap({ cluster: true })
     const group = clusterGroup(map)!
