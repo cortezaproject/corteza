@@ -101,3 +101,16 @@ export function boundsRing(v: unknown): LatLng[] | null {
     [swLat, neLng],
   ]
 }
+
+/**
+ * The points with each longitude moved to the copy of the world nearest the
+ * previous point's, so a line or ring across the date line stays in one piece.
+ */
+export function unwrapLngs(points: LatLng[]): LatLng[] {
+  let prev: number | null = null
+  return points.map(([lat, lng]) => {
+    const near = prev === null ? lng : lng + 360 * Math.round((prev - lng) / 360)
+    prev = near
+    return [lat, near] as LatLng
+  })
+}

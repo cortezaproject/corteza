@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import type { Map as LeafletMap } from 'leaflet'
+import type { Map as LeafletMap, Marker } from 'leaflet'
 import CMap from './CMap.vue'
 
 describe('CMap marker tooltip', () => {
@@ -16,7 +16,9 @@ describe('CMap marker tooltip', () => {
     let opened = 0
     map.eachLayer(layer => {
       const l = layer as unknown as { getTooltip?: () => unknown; openTooltip?: () => void }
-      if (l.getTooltip?.()) {
+      // The marker on the real world; the other two copies carry the same tooltip.
+      const lng = (layer as Marker).getLatLng?.().lng ?? 0
+      if (l.getTooltip?.() && Math.abs(lng) <= 180) {
         l.openTooltip!()
         opened++
       }

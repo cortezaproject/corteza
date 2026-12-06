@@ -116,7 +116,7 @@ import L from 'leaflet'
 import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { useGeoSearchProvider } from './geosearch'
-import { parseBounds, parseLatLng, sameBounds, sameLatLng } from './geo'
+import { parseBounds, parseLatLng, sameBounds, sameLatLng, unwrapLngs } from './geo'
 
 const { t: $t } = useI18n()
 
@@ -212,6 +212,18 @@ const validLines = computed(() =>
     .filter(l => l.latLngs.length >= 2),
 )
 
+// The map repeats the world three times side by side and scrolls no further; every
+// marker, line and polygon is drawn on each copy, so any copy in view shows them.
+const WORLD_COPIES = [-360, 0, 360]
+const THREE_WORLDS = [
+  [-90, -540],
+  [90, 540],
+]
+
+function onCopy(latLngs, offset) {
+  return latLngs.map(([lat, lng]) => [lat, lng + offset])
+}
+
 function initMap() {
   if (!mapEl.value || leafletMap.value) return
 
@@ -223,7 +235,7 @@ function initMap() {
     zoomControl: false,
     minZoom: props.minZoom || undefined,
     maxZoom: props.maxZoom || undefined,
-    maxBounds: effectiveMaxBounds.value || undefined,
+    maxBounds: effectiveMaxBounds.value || THREE_WORLDS,
   })
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -560,25 +572,27 @@ function renderMarkers() {
   const target = props.cluster ? makeClusterGroup() : renderLayer
   const layers = []
   validMarkers.value.forEach((marker, index) => {
-    const latLng = marker.value
     const shape = markerShape(marker.shape)
     // While clustering, or drawn as a shape, a marker with no colour takes the
     // one its clusters fall back to, so a lone marker and its group match.
     const color = marker.color || (props.cluster || shape !== 'pin' ? DEFAULT_PIN_COLOR : null)
-    const layer = color
-      ? L.marker(latLng, { icon: markerIcon(shape, color), pinColor: color, pinShape: shape })
-      : L.marker(latLng)
-    if (marker.title) {
-      // A text node: leaflet sets a string tooltip as innerHTML, and titles are record values.
-      layer.bindTooltip(document.createTextNode(String(marker.title)))
+    for (const offset of WORLD_COPIES) {
+      const [latLng] = onCopy([marker.value], offset)
+      const layer = color
+        ? L.marker(latLng, { icon: markerIcon(shape, color), pinColor: color, pinShape: shape })
+        : L.marker(latLng)
+      if (marker.title) {
+        // A text node: leaflet sets a string tooltip as innerHTML, and titles are record values.
+        layer.bindTooltip(document.createTextNode(String(marker.title)))
+      }
+      layer.on('click', e => {
+        // Prevent the click from also triggering map-click underneath.
+        L.DomEvent.stopPropagation(e)
+        if (e.originalEvent) e.originalEvent.preventDefault()
+        emit('marker-click', { index, marker, event: e })
+      })
+      layers.push(layer)
     }
-    layer.on('click', e => {
-      // Prevent the click from also triggering map-click underneath.
-      L.DomEvent.stopPropagation(e)
-      if (e.originalEvent) e.originalEvent.preventDefault()
-      emit('marker-click', { index, marker, event: e })
-    })
-    layers.push(layer)
   })
   if (target === renderLayer) {
     layers.forEach(l => l.addTo(renderLayer))
@@ -600,32 +614,38 @@ function renderPolygons() {
   if (!renderLayer) return
   validPolygons.value.forEach(polygon => {
     const color = safeColor(polygon.color, DEFAULT_PIN_COLOR)
-    labelShape(
-      L.polygon(polygon.latLngs, {
-        color,
-        fillColor: polygon.fillColor ? safeColor(polygon.fillColor, color) : color,
-        weight: polygon.weight ?? 3,
-        dashArray: polygon.dashArray || undefined,
-        fillOpacity: polygon.fillOpacity ?? 0.2,
-        interactive: polygon.interactive ?? true,
-      }),
-      polygon.title,
-    ).addTo(renderLayer)
+    const ring = unwrapLngs(polygon.latLngs)
+    for (const offset of WORLD_COPIES) {
+      labelShape(
+        L.polygon(onCopy(ring, offset), {
+          color,
+          fillColor: polygon.fillColor ? safeColor(polygon.fillColor, color) : color,
+          weight: polygon.weight ?? 3,
+          dashArray: polygon.dashArray || undefined,
+          fillOpacity: polygon.fillOpacity ?? 0.2,
+          interactive: polygon.interactive ?? true,
+        }),
+        polygon.title,
+      ).addTo(renderLayer)
+    }
   })
 }
 
 function renderLines() {
   if (!renderLayer) return
   validLines.value.forEach(line => {
-    labelShape(
-      L.polyline(line.latLngs, {
-        color: safeColor(line.color, DEFAULT_PIN_COLOR),
-        weight: line.weight ?? 3,
-        dashArray: line.dashArray || undefined,
-        interactive: !!line.title,
-      }),
-      line.title,
-    ).addTo(renderLayer)
+    const path = unwrapLngs(line.latLngs)
+    for (const offset of WORLD_COPIES) {
+      labelShape(
+        L.polyline(onCopy(path, offset), {
+          color: safeColor(line.color, DEFAULT_PIN_COLOR),
+          weight: line.weight ?? 3,
+          dashArray: line.dashArray || undefined,
+          interactive: !!line.title,
+        }),
+        line.title,
+      ).addTo(renderLayer)
+    }
   })
 }
 
@@ -868,7 +888,7 @@ watch(effectiveMaxBounds, bounds => {
   // reporting — but re-applying an unchanged box would move it for nothing.
   if (!map || sameBounds(bounds, appliedMaxBounds)) return
   appliedMaxBounds = bounds
-  map.setMaxBounds(bounds || null)
+  map.setMaxBounds(bounds || THREE_WORLDS)
   applyZoomFloor(map)
 })
 </script>

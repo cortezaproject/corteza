@@ -102,7 +102,7 @@ describe('CMap clustering', () => {
 
     let pins = 0
     map.eachLayer(layer => {
-      if (layer instanceof L.Marker) pins++
+      if (layer instanceof L.Marker && Math.abs(layer.getLatLng().lng) <= 180) pins++
     })
     expect(pins).toBe(markers.length)
   })

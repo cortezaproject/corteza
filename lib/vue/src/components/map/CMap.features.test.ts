@@ -254,9 +254,13 @@ describe('CMap: lines and polygons', () => {
   const paths = (map: LeafletMap) => {
     const lines: L.Polyline[] = []
     const polygons: L.Polygon[] = []
+    // The copy on the real world; the other two are the same shape 360 degrees aside.
+    const onRealWorld = (l: { getLatLngs(): unknown }) =>
+      ((l.getLatLngs() as unknown[]).flat(2) as L.LatLng[]).every(p => Math.abs(p.lng) <= 180)
     map.eachLayer(l => {
-      if (l instanceof L.Polygon) polygons.push(l)
-      else if (l instanceof L.Polyline) lines.push(l)
+      if (l instanceof L.Polygon) {
+        if (onRealWorld(l)) polygons.push(l)
+      } else if (l instanceof L.Polyline && onRealWorld(l)) lines.push(l)
     })
     return { lines, polygons }
   }
@@ -367,5 +371,55 @@ describe('CMap: tiles', () => {
     const map = await mountMap({ maxZoom: 20 })
     expect(tileLayer(map).options).toMatchObject({ maxNativeZoom: 19, maxZoom: 20 })
     expect(map.getMaxZoom()).toBe(20)
+  })
+})
+
+describe('CMap: the date line', () => {
+  const drawn = (map: LeafletMap) => {
+    const lngs: number[] = []
+    map.eachLayer(l => {
+      if (l instanceof L.Marker) lngs.push(l.getLatLng().lng)
+    })
+    return lngs.sort((a, b) => a - b)
+  }
+
+  it('draws every marker on each of the three copies of the world', async () => {
+    const map = await mountMap({
+      markers: [{ value: [39.74, -104.99] }, { value: [30.66, 104.07] }],
+    })
+    expect(drawn(map)).toEqual([-464.99, -255.93, -104.99, 104.07, 255.01, 464.07])
+  })
+
+  it('draws points either side of the date line next to each other on some copy', async () => {
+    const map = await mountMap({ markers: [{ value: [10, 179.9] }, { value: [10, -179.9] }] })
+    expect(drawn(map).some(lng => Math.abs(lng - 180.1) < 1e-6)).toBe(true)
+    expect(drawn(map).some(lng => Math.abs(lng - 179.9) < 1e-6)).toBe(true)
+  })
+
+  it('keeps a line across the date line in one piece', async () => {
+    const map = await mountMap({
+      lines: [
+        {
+          latLngs: [
+            [10, 170],
+            [12, -175],
+          ],
+        },
+      ],
+    })
+    const spans: number[] = []
+    map.eachLayer(l => {
+      if (l instanceof L.Polyline) {
+        const [a, b] = (l.getLatLngs() as L.LatLng[]).map(p => p.lng)
+        spans.push(b - a)
+      }
+    })
+    expect(spans).toEqual([15, 15, 15])
+  })
+
+  it('scrolls no further than the three copies', async () => {
+    const map = await mountMap()
+    const b = map.options.maxBounds as L.LatLngBounds
+    expect([b.getWest(), b.getEast()]).toEqual([-540, 540])
   })
 })
