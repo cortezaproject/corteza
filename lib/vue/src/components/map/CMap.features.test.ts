@@ -85,6 +85,36 @@ describe('CMap: show my position', () => {
     expect(message().exists()).toBe(false)
   })
 
+  it('stays inside a locked area and says the viewer is outside it', async () => {
+    const map = await mountMap({
+      maxBounds: [
+        [23.69, 90.33],
+        [23.9, 90.5],
+      ],
+    })
+    const flyTo = vi.spyOn(map, 'flyTo')
+    fakeGeolocation({ coords: { latitude: 22.35, longitude: 91.78, accuracy: 30 } })
+    await locate()
+
+    expect(flyTo).not.toHaveBeenCalled()
+    expect(message().text()).toBe('field.kind.geometry.location.outsideArea')
+  })
+
+  it('flies to a position inside a locked area as usual', async () => {
+    const map = await mountMap({
+      maxBounds: [
+        [23.69, 90.33],
+        [23.9, 90.5],
+      ],
+    })
+    const flyTo = vi.spyOn(map, 'flyTo')
+    fakeGeolocation({ coords: { latitude: 23.79, longitude: 90.4, accuracy: 30 } })
+    await locate()
+
+    expect(flyTo).toHaveBeenCalledTimes(1)
+    expect(message().exists()).toBe(false)
+  })
+
   it('keeps one dot when asked again, at the new position', async () => {
     const map = await mountMap()
     fakeGeolocation({ coords: { latitude: 23.79, longitude: 90.4, accuracy: 20 } })

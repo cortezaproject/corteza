@@ -721,6 +721,13 @@ function showLocation({ latitude, longitude, accuracy }) {
     .addTo(locationLayer)
   locationShown.value = true
 
+  // A map locked to an area stays on it; the viewer is told they are outside.
+  const area = effectiveMaxBounds.value
+  if (area && !L.latLngBounds(area).contains(latLng)) {
+    showLocationError('outsideArea')
+    return
+  }
+
   const near = Math.max(map.getZoom(), LOCATE_ZOOM)
   const fits = accuracy > 0 ? map.getBoundsZoom(L.latLng(latLng).toBounds(accuracy * 2)) : near
   map.flyTo(latLng, Math.min(near, fits, map.getMaxZoom()))

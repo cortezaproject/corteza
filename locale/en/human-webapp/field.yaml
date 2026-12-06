@@ -116,6 +116,7 @@ kind:
     location:
       denied: Your browser is not sharing your location with this site. Allow location access in the browser's site settings, then try again.
       insecure: "Your location can only be shown when {'@'}Human is opened over a secure (HTTPS) connection."
+      outsideArea: You are outside this map's area, so the map stays here.
       timeout: Finding your location took too long. Try again.
       unavailable: Your location could not be found. Check that location services are turned on, then try again.
       unsupported: This browser cannot share your location.
