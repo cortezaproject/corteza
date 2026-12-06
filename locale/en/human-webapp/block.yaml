@@ -594,6 +594,8 @@ geometry:
   feedModulePlaceholder: (No module)
   feedPrefilter: Prefilter sources
   feedPrefilterPlaceholder: field1 = 1 AND field2 = 232
+  feedShapeLabel: Label
+  feedShapeLabelDescription: Shown when hovering this feed's line or polygon. Empty uses the module's name.
   feedTitleField: Title field
   feeds: Feeds
   feedsEmpty: No feeds yet. Add one to get started.

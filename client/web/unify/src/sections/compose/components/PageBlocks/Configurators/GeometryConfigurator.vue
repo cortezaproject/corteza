@@ -166,6 +166,19 @@
                     @update:model-value="updateFeedOption(i, 'color', $event)"
                   />
                 </CFormGroup>
+
+                <CFormGroup
+                  :label="$t('block.geometry.feedShapeLabel')"
+                  :description="$t('block.geometry.feedShapeLabelDescription')"
+                >
+                  <InputText
+                    :model-value="feed.label || ''"
+                    :input-id="`label-${i}`"
+                    :placeholder="feedLabel(feed, i)"
+                    class="w-full"
+                    @update:model-value="updateFeed(i, 'label', $event || '')"
+                  />
+                </CFormGroup>
               </template>
 
               <CFormGroup :label="$t('block.geometry.feedPrefilter')">

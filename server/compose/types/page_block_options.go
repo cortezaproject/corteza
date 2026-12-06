@@ -335,8 +335,10 @@ type (
 	}
 
 	GeometryFeed struct {
-		Resource      string `json:"resource"` // "compose:record"
-		TitleField    string `json:"titleField"`
+		Resource   string `json:"resource"` // "compose:record"
+		TitleField string `json:"titleField"`
+		// The hover label of the feed's line or polygon; empty uses the module's name
+		Label         string `json:"label"`
 		GeometryField string `json:"geometryField"`
 		DisplayMarker bool   `json:"displayMarker"`
 		// pin, circle, square, triangle or star

@@ -33,6 +33,11 @@ describe('compose/types/page-block/geometry/feed', () => {
   })
 
   describe('line and fill options', () => {
+    it('keeps the label, empty by default', () => {
+      expect(new Feed({ ...base }).label).to.equal('')
+      expect(new Feed({ ...base, label: 'Morning route' }).label).to.equal('Morning route')
+    })
+
     it('keeps dashed and the sort field', () => {
       const f = new Feed({ ...base, dashed: true, sortField: 'seq' })
       expect(f.dashed).to.equal(true)

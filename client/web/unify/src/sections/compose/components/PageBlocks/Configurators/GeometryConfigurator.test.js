@@ -64,6 +64,7 @@ function mountConfigurator(options) {
         CInputModuleField: stub('CInputModuleField', ['modelValue']),
         CInputExpression: stub('CInputExpression', ['modelValue']),
         CExpressionHint: stub('CExpressionHint'),
+        InputText: { name: 'InputText', props: ['modelValue', 'inputId'], template: '<input />' },
       },
     },
   })
@@ -157,6 +158,15 @@ describe('GeometryConfigurator shapes and lines', () => {
     select(wrapper, 'connect-0').vm.$emit('update:modelValue', 'polygon')
     expect(blockDraft.value.options.feeds[0].shape).toBe('polygon')
     expect(blockDraft.value.options.feeds[0]).not.toHaveProperty('displayPolygon')
+  })
+
+  it("writes the feed's label for its line or polygon", () => {
+    const { blockDraft, wrapper } = mountConfigurator({ feeds: [feed] })
+    const input = wrapper
+      .findAllComponents({ name: 'InputText' })
+      .find(c => c.props('inputId') === 'label-0')
+    input.vm.$emit('update:modelValue', 'Morning route')
+    expect(blockDraft.value.options.feeds[0].label).toBe('Morning route')
   })
 
   it('writes the marker shape', () => {

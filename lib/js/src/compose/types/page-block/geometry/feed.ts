@@ -39,6 +39,8 @@ const defOptions = {
 export default class Feed {
   public resource = 'compose:record'
   public titleField = ''
+  // The hover label of the feed's line or polygon; empty uses the module's name.
+  public label = ''
   public geometryField = ''
   public displayMarker = true
   public markerShape: MarkerShape = 'pin'
@@ -56,7 +58,7 @@ export default class Feed {
     if (!i) return
 
     if (IsOf<Feed>(i, 'resource')) {
-      Apply(this, i, String, 'resource', 'titleField', 'geometryField', 'sortField')
+      Apply(this, i, String, 'resource', 'titleField', 'label', 'geometryField', 'sortField')
       Apply(this, i, Boolean, 'displayMarker', 'dashed')
 
       if (markerShapes.includes(i.markerShape as MarkerShape)) {

@@ -231,7 +231,7 @@ async function loadFeeds() {
       }
 
       const dashArray = feedClone.dashed ? DASH_PATTERN : undefined
-      const title = module.name || module.handle
+      const title = feedClone.label || module.name || module.handle
 
       if (feedClone.shape === 'line' && feedPoints.length >= 2) {
         outLines.push({ latLngs: feedPoints, color, dashArray, title })

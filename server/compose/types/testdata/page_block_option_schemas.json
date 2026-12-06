@@ -146,6 +146,7 @@
       {
         "resource": "",
         "titleField": "",
+        "label": "",
         "geometryField": "",
         "displayMarker": false,
         "markerShape": "",

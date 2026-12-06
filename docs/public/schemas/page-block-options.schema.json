@@ -575,6 +575,9 @@
             "titleField": {
               "type": "string"
             },
+            "label": {
+              "type": "string"
+            },
             "geometryField": {
               "type": "string"
             },
@@ -602,6 +605,7 @@
           "required": [
             "resource",
             "titleField",
+            "label",
             "geometryField",
             "displayMarker",
             "markerShape",

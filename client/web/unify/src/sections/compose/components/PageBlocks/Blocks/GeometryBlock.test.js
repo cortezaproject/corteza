@@ -250,6 +250,13 @@ describe('GeometryBlock shapes, lines and polygons', () => {
     expect(map.props('polygons')).toEqual([])
   })
 
+  it("labels a line with the feed's label, or the module's name when it has none", async () => {
+    const labelled = await mountMap({ shape: 'line', label: 'Morning route' })
+    expect(labelled.props('lines')[0].title).toBe('Morning route')
+    const unlabelled = await mountMap({ shape: 'line' })
+    expect(unlabelled.props('lines')[0].title).toBe(module.name || module.handle)
+  })
+
   it('asks for no order when the points are not connected', async () => {
     await mountMap({ sortField: 'title' })
     expect(recordList.mock.calls[0][0].sort).toBeUndefined()
