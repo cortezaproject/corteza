@@ -428,3 +428,21 @@ describe('CMap: the date line', () => {
     expect([b.getWest(), b.getEast()]).toEqual([-540, 540])
   })
 })
+
+describe('CMap: markers that open nothing', () => {
+  it('keeps the arrow cursor on a marker marked not clickable', async () => {
+    const map = await mountMap({
+      markers: [
+        { value: DHAKA, color: '#dc2626', clickable: false },
+        { value: [23.7, 90.3], color: '#dc2626' },
+      ],
+    })
+    const classes: string[] = []
+    map.eachLayer(l => {
+      if (l instanceof L.Marker) classes.push(l.getElement()?.className || '')
+    })
+    // One marker on each of the three copies of the world.
+    expect(classes.filter(c => c.includes('c-map-marker-static'))).toHaveLength(3)
+    expect(classes).toHaveLength(6)
+  })
+})

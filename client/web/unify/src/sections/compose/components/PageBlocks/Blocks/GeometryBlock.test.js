@@ -414,6 +414,40 @@ describe('GeometryBlock location values', () => {
     ])
   })
 
+  it('marks markers clickable only when their module has a record page', async () => {
+    const markersWith = async list => {
+      pages.splice(0, pages.length, ...list)
+      recordList.mockReset()
+      recordList.mockResolvedValue({
+        set: [
+          { recordID: '401', values: [{ name: 'location', value: '{"coordinates":[46,14]}' }] },
+        ],
+      })
+      const w = mount(GeometryBlock, {
+        props: {
+          block: {
+            options: {
+              feeds: [
+                {
+                  resource: 'compose:record',
+                  geometryField: 'location',
+                  options: { moduleID: '301' },
+                },
+              ],
+            },
+          },
+          namespace: { namespaceID: '201' },
+        },
+        global: { provide: { $ComposeAPI: { recordList } }, mocks: { $t: k => k } },
+      })
+      await flushPromises()
+      return w.findComponent({ name: 'CMap' }).props('markers')[0].clickable
+    }
+    expect(await markersWith([{ pageID: '501', moduleID: '301' }])).toBe(true)
+    expect(await markersWith([{ pageID: '502', moduleID: '999' }])).toBe(false)
+    pages.splice(0, pages.length)
+  })
+
   it('still skips values that are not coordinates', async () => {
     expect(
       await drawn([

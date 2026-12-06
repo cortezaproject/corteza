@@ -222,6 +222,8 @@ async function loadFeeds() {
               title: feed.titleField ? r.values?.[feed.titleField] : undefined,
               recordID: r.recordID,
               moduleID: module.moduleID,
+              // A module with no record page has nothing for its markers to open.
+              clickable: hasRecordPage(module.moduleID),
               canUpdateRecord: r.canUpdateRecord,
             })
           }
@@ -265,6 +267,10 @@ function navigationIDs(moduleID) {
     .filter(m => m.moduleID === moduleID && m.recordID)
     .sort((a, b) => String(a.title ?? '').localeCompare(String(b.title ?? '')))
   return [...new Set(own.map(m => m.recordID))]
+}
+
+function hasRecordPage(moduleID) {
+  return (pageStore.set || []).some(p => p.moduleID === moduleID)
 }
 
 /**

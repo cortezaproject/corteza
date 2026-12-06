@@ -123,7 +123,8 @@ const { t: $t } = useI18n()
 const props = defineProps({
   center: { type: Array, default: () => [30, 30] },
   zoom: { type: Number, default: 3 },
-  // {value, title?, color?, shape?}: shape is pin, circle, square, triangle or star.
+  // {value, title?, color?, shape?, clickable?}: shape is pin, circle, square, triangle or
+  // star; a marker with clickable false opens nothing and keeps the arrow cursor.
   markers: { type: Array, default: () => [] },
   // {latLngs, color?, fillColor?, fillOpacity?, weight?, dashArray?, title?, interactive?}
   polygons: { type: Array, default: () => [] },
@@ -589,6 +590,9 @@ function renderMarkers() {
         // A text node: leaflet sets a string tooltip as innerHTML, and titles are record values.
         layer.bindTooltip(document.createTextNode(String(marker.title)))
       }
+      if (marker.clickable === false) {
+        layer.on('add', () => layer.getElement()?.classList.add('c-map-marker-static'))
+      }
       layer.on('click', e => {
         // Prevent the click from also triggering map-click underneath.
         L.DomEvent.stopPropagation(e)
@@ -898,6 +902,10 @@ watch(effectiveMaxBounds, bounds => {
 </script>
 
 <style>
+.c-map-marker-static {
+  cursor: default;
+}
+
 .c-map {
   overflow: hidden;
 }
