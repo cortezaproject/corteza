@@ -927,10 +927,11 @@ watch(effectiveMaxBounds, bounds => {
 .geo-search-result {
   padding: 0.5rem 0.75rem;
   font-size: 0.85rem;
+  line-height: 1.35;
   cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Long place names wrap, so two similar places can be told apart. */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .geo-search-result:hover {
