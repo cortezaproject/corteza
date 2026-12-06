@@ -31,6 +31,7 @@ vi.mock('@planetcrust/human-vue', () => ({
       emits: ['marker-click'],
       template: '<div />',
     },
+    CNotice: { name: 'CNotice', props: ['tone'], template: '<div class="notice"><slot /></div>' },
   },
 }))
 
@@ -288,5 +289,80 @@ describe('GeometryBlock shapes, lines and polygons', () => {
     expect(map.props('lines')).toEqual([])
     expect(map.props('polygons')).toEqual([])
     expect(map.props('markers')).toHaveLength(3)
+  })
+})
+
+describe('GeometryBlock feeds that fail to load', () => {
+  const feed = (moduleID, geometryField = 'location') => ({
+    resource: 'compose:record',
+    geometryField,
+    titleField: 'title',
+    options: { moduleID, color: '#16a34a', prefilter: 'name ===' },
+  })
+
+  it('names each feed that could not load and gives the reason, and still draws the others', async () => {
+    recordList.mockReset()
+    recordList
+      .mockRejectedValueOnce(
+        new Error("malformed expression, unexpected operator '===' at last node"),
+      )
+      .mockResolvedValueOnce({
+        set: [
+          { recordID: '401', values: [{ name: 'location', value: '{"coordinates":[46,14]}' }] },
+        ],
+      })
+    const w = mount(GeometryBlock, {
+      props: {
+        block: {
+          options: { feeds: [feed('301'), { ...feed('301'), options: { moduleID: '301' } }] },
+        },
+        namespace: { namespaceID: '201' },
+      },
+      global: {
+        stubs: { ProgressSpinner: true },
+        provide: { $ComposeAPI: { recordList } },
+        mocks: { $t: (k, p) => `${k} ${JSON.stringify(p || {})}` },
+      },
+    })
+    await flushPromises()
+
+    const notices = w.findAll('[data-test-id="geometry-feed-error"]')
+    expect(notices).toHaveLength(1)
+    expect(notices[0].text()).toContain('block.geometry.feedLoadError')
+    expect(notices[0].text()).toContain(module.name || module.handle || '')
+    expect(notices[0].text()).toContain("unexpected operator '==='")
+    expect(w.findComponent({ name: 'CMap' }).props('markers')).toHaveLength(1)
+  })
+
+  it('shows no notice when the failure is a missing order field', async () => {
+    recordList.mockReset()
+    recordList.mockRejectedValueOnce(new Error('unknown attribute "no_such_field"'))
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const w = mount(GeometryBlock, {
+      props: {
+        block: {
+          options: {
+            feeds: [{ ...feed('301'), shape: 'line', sortField: 'no_such_field', options: { moduleID: '301' } }],
+          },
+        },
+        namespace: { namespaceID: '201' },
+      },
+      global: { provide: { $ComposeAPI: { recordList } }, mocks: { $t: k => k } },
+    })
+    await flushPromises()
+    expect(w.find('[data-test-id="geometry-feed-error"]').exists()).toBe(false)
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  it('shows no notice when every feed loads', async () => {
+    recordList.mockReset()
+    recordList.mockResolvedValue({ set: [] })
+    const w = mount(GeometryBlock, {
+      props: { block: { options: { feeds: [feed('301')] } }, namespace: { namespaceID: '201' } },
+      global: { provide: { $ComposeAPI: { recordList } }, mocks: { $t: k => k } },
+    })
+    await flushPromises()
+    expect(w.find('[data-test-id="geometry-feed-error"]').exists()).toBe(false)
   })
 })

@@ -589,6 +589,7 @@ geometry:
   feedColorDescription: Colours this feed's markers, lines and polygons.
   feedGeometryField: Location field
   feedLabel: Configure Sources
+  feedLoadError: "{feed} could not be loaded."
   feedModule: Module
   feedModulePlaceholder: (No module)
   feedPrefilter: Prefilter sources

@@ -22,6 +22,24 @@
         class="h-full w-full"
         @marker-click="onMarkerClick"
       />
+
+      <div
+        v-if="feedErrors.length"
+        class="absolute top-2 inset-x-2 z-[1000] flex flex-col gap-1.5 pointer-events-none"
+      >
+        <CNotice
+          v-for="(failed, i) in feedErrors"
+          :key="i"
+          tone="attention"
+          class="pointer-events-auto shadow-sm"
+          data-test-id="geometry-feed-error"
+        >
+          <span class="font-medium">
+            {{ $t('block.geometry.feedLoadError', { feed: failed.feed }) }}
+          </span>
+          {{ failed.message }}
+        </CNotice>
+      </div>
     </div>
   </PageBlock>
 </template>
@@ -40,7 +58,7 @@ import {
 import PageBlock from './PageBlock.vue'
 import { evaluatePrefilter, usesRecordVariables } from '../../../lib/record-filter'
 
-const { CLoadingState, CMap } = components
+const { CLoadingState, CMap, CNotice } = components
 
 const props = defineProps({
   block: { type: Object, required: true },
@@ -59,6 +77,8 @@ const pageStore = usePageStore()
 const recordStore = useRecordStore()
 
 const processing = ref(false)
+// The feeds that failed to load, by name, with the server's reason.
+const feedErrors = ref([])
 const markers = ref([])
 const polygons = ref([])
 const lines = ref([])
@@ -116,6 +136,7 @@ async function loadFeeds() {
   processing.value = true
   try {
     const outMarkers = []
+    const outErrors = []
     const outPolygons = []
     const outLines = []
     const feeds = options.value.feeds || []
@@ -172,7 +193,13 @@ async function loadFeeds() {
           feedClone,
         )
       } catch (e) {
-        console.error('Failed to load geometry feed:', e)
+        const message = e?.message || String(e)
+        // A missing order field fails the feed without a notice on the map.
+        if (feedClone.sortField && message.includes(`"${feedClone.sortField}"`)) {
+          console.error('Failed to load geometry feed:', e)
+        } else {
+          outErrors.push({ feed: module.name || module.handle, message })
+        }
         continue
       }
 
@@ -219,6 +246,7 @@ async function loadFeeds() {
       }
     }
 
+    feedErrors.value = outErrors
     markers.value = outMarkers
     polygons.value = outPolygons
     lines.value = outLines
