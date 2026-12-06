@@ -80,3 +80,57 @@ describe('CInputLocation', () => {
     expect(coords(wrapper)).toEqual([null, null])
   })
 })
+
+describe('CInputLocation: use my location', () => {
+  const realGeolocation = Object.getOwnPropertyDescriptor(navigator, 'geolocation')
+  type Answer = (ok: (position: object) => void, fail: (error: object) => void) => void
+  function fakeGeolocation(answer: Answer | null) {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: vi.fn((ok, fail) => answer?.(ok, fail)) },
+    })
+  }
+  const restore = () => {
+    if (realGeolocation) Object.defineProperty(navigator, 'geolocation', realGeolocation)
+    else delete (navigator as unknown as { geolocation?: unknown }).geolocation
+  }
+  const locate = async (wrapper: ReturnType<typeof mount>) => {
+    await wrapper.find('.c-input-location-locate').trigger('click')
+    await flushPromises()
+  }
+  const message = (wrapper: ReturnType<typeof mount>) => wrapper.find('.c-input-location-message')
+
+  it('says why when the browser refuses, as the map does', async () => {
+    fakeGeolocation((_ok, fail) => fail({ code: 1 }))
+    const wrapper = mount(Parent)
+    await locate(wrapper)
+    expect(message(wrapper).text()).toBe('field.kind.geometry.location.denied')
+    expect(wrapper.vm.point).toBe(null)
+    restore()
+  })
+
+  it('fills the field with the position it is given, with no message', async () => {
+    fakeGeolocation(ok => ok({ coords: { latitude: 23.81, longitude: 90.41 } }))
+    const wrapper = mount(Parent)
+    await locate(wrapper)
+    expect(wrapper.vm.point).toEqual({ type: 'Point', coordinates: [90.41, 23.81] })
+    expect(message(wrapper).exists()).toBe(false)
+    restore()
+  })
+
+  it('shows a spinner on the button while the browser is still looking', async () => {
+    fakeGeolocation(null)
+    const wrapper = mount(Parent)
+    await locate(wrapper)
+    expect(wrapper.find('.c-input-location-locate').attributes('aria-busy')).toBe('true')
+    restore()
+  })
+
+  it('stays silent when the prefill on opening is refused', async () => {
+    fakeGeolocation((_ok, fail) => fail({ code: 1 }))
+    const wrapper = mount(CInputLocation, { props: { prefillWithCurrentLocation: true } })
+    await flushPromises()
+    expect(message(wrapper).exists()).toBe(false)
+    restore()
+  })
+})

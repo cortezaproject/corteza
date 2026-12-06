@@ -48,13 +48,29 @@
       <Button
         v-if="!hideCurrentLocationButton"
         v-tooltip.top="$t('field.kind.geometry.tooltip.useCurrentLocation')"
-        icon="pi pi-map-marker"
+        :aria-label="$t('field.kind.geometry.tooltip.useCurrentLocation')"
         text
         severity="primary"
         :disabled="disabled"
-        class="flex-shrink-0"
-        @click="useCurrentLocation"
-      />
+        :loading="locating"
+        :aria-busy="locating"
+        class="flex-shrink-0 c-input-location-locate"
+        @click="useCurrentLocation()"
+      >
+        <template #icon>
+          <!-- The crosshair the map's own location button shows. -->
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="c-input-location-icon">
+            <path
+              fill="currentColor"
+              d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
+            />
+          </svg>
+        </template>
+      </Button>
+    </div>
+
+    <div v-if="locationError" class="c-input-location-message" role="status">
+      {{ locationError }}
     </div>
 
     <CDialog
@@ -106,9 +122,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CMap from '../map/CMap.vue'
+import { LOCATE_OPTIONS, LOCATION_MESSAGE_MS, locationErrorReason } from '../map/locate'
 
 const { t: $t } = useI18n()
 
@@ -234,20 +251,70 @@ function cancelMap() {
   showMapDialog.value = false
 }
 
-function useCurrentLocation() {
-  if (!navigator.geolocation) return
+const locating = ref(false)
+const locationError = ref('')
+let locationErrorTimer = null
 
+function showLocationError(reason) {
+  if (locationErrorTimer) clearTimeout(locationErrorTimer)
+  locationError.value = $t(`field.kind.geometry.location.${reason}`)
+  locationErrorTimer = setTimeout(() => {
+    locationError.value = ''
+    locationErrorTimer = null
+  }, LOCATION_MESSAGE_MS)
+}
+
+// Asked from the button, a failure is explained; the prefill on opening stays silent.
+function useCurrentLocation({ quiet = false } = {}) {
+  if (locationErrorTimer) clearTimeout(locationErrorTimer)
+  locationError.value = ''
+  if (!navigator.geolocation) {
+    if (!quiet) showLocationError('unsupported')
+    return
+  }
+
+  locating.value = true
   navigator.geolocation.getCurrentPosition(
-    ({ coords }) => emitValue(coords.longitude, coords.latitude),
-    () => {
-      // silent fail
+    ({ coords }) => {
+      locating.value = false
+      emitValue(coords.longitude, coords.latitude)
     },
+    err => {
+      locating.value = false
+      if (!quiet) showLocationError(locationErrorReason(err))
+    },
+    LOCATE_OPTIONS,
   )
 }
 
 onMounted(() => {
   if (props.prefillWithCurrentLocation && !hasValue.value) {
-    useCurrentLocation()
+    useCurrentLocation({ quiet: true })
   }
 })
+
+onBeforeUnmount(() => {
+  if (locationErrorTimer) clearTimeout(locationErrorTimer)
+})
 </script>
+
+<style>
+/* A Button's #icon slot lays its content out in a row and shrinks an <svg>. */
+.c-input-location-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+
+.c-input-location-message {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+  border: 1px solid var(--p-content-border-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-size: 0.85rem;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+</style>

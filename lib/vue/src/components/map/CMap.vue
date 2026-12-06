@@ -117,6 +117,7 @@ import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { useGeoSearchProvider } from './geosearch'
 import { onEarth, parseBounds, parseLatLng, sameBounds, sameLatLng, unwrapLngs } from './geo'
+import { LOCATE_OPTIONS, LOCATION_MESSAGE_MS, locationErrorReason } from './locate'
 
 const { t: $t } = useI18n()
 
@@ -723,7 +724,6 @@ function placeGeoSearchResult(result) {
 const LOCATE_ZOOM = 15
 const LOCATION_COLOR = '#1a73e8'
 const LOCATION_PANE = 'cMapLocation'
-const LOCATION_ERROR_MS = 8000
 
 function showLocationError(reason) {
   if (locationErrorTimer) clearTimeout(locationErrorTimer)
@@ -731,7 +731,7 @@ function showLocationError(reason) {
   locationErrorTimer = setTimeout(() => {
     locationError.value = ''
     locationErrorTimer = null
-  }, LOCATION_ERROR_MS)
+  }, LOCATION_MESSAGE_MS)
 }
 
 /** Draws the viewer's position: a blue dot, and a pale circle as wide as the reading's accuracy. */
@@ -796,14 +796,9 @@ function goToCurrentLocation() {
     },
     err => {
       locating.value = false
-      if (err?.code === 1) {
-        // Browsers refuse every request from a page that is not served over HTTPS.
-        showLocationError(window.isSecureContext === false ? 'insecure' : 'denied')
-      } else {
-        showLocationError(err?.code === 3 ? 'timeout' : 'unavailable')
-      }
+      showLocationError(locationErrorReason(err))
     },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
+    LOCATE_OPTIONS,
   )
 }
 
