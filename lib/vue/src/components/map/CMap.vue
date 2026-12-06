@@ -228,6 +228,9 @@ function initMap() {
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: "&copy; <a target='_blank' href='http://osm.org/copyright'>OpenStreetMap</a>",
+    // OSM draws tiles down to 19; zoom 20 enlarges those rather than showing grey.
+    maxNativeZoom: TILE_NATIVE_MAX_ZOOM,
+    maxZoom: TILE_MAX_ZOOM,
   }).addTo(map)
 
   renderLayer = L.layerGroup().addTo(map)
@@ -351,6 +354,10 @@ function handleMapClick(e) {
 function clearRenderLayer() {
   if (renderLayer) renderLayer.clearLayers()
 }
+
+// The deepest zoom OSM has tiles for, and the deepest the map block's slider offers.
+const TILE_NATIVE_MAX_ZOOM = 19
+const TILE_MAX_ZOOM = 20
 
 const DEFAULT_PIN_COLOR = '#E56B5B'
 // How far apart, in pixels, two markers may sit and still merge. At the map's

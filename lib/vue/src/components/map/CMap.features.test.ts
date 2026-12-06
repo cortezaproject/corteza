@@ -323,3 +323,19 @@ describe('CMap: controls', () => {
     expect(wrapper!.find('.c-map-zoom-in').exists()).toBe(true)
   })
 })
+
+describe('CMap: tiles', () => {
+  const tileLayer = (map: LeafletMap) => {
+    let found: L.TileLayer | null = null
+    map.eachLayer(l => {
+      if (l instanceof L.TileLayer) found = l
+    })
+    return found as unknown as L.TileLayer
+  }
+
+  it('draws tiles down to zoom 20, enlarging the deepest ones OSM has', async () => {
+    const map = await mountMap({ maxZoom: 20 })
+    expect(tileLayer(map).options).toMatchObject({ maxNativeZoom: 19, maxZoom: 20 })
+    expect(map.getMaxZoom()).toBe(20)
+  })
+})
