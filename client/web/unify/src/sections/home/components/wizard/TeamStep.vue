@@ -16,6 +16,7 @@
         <InputText
           v-model="draft.email"
           type="email"
+          size="small"
           :placeholder="$t('home.wizard.team.email')"
           :aria-label="$t('home.wizard.team.email')"
           :invalid="duplicate"
@@ -25,6 +26,7 @@
         <InputText
           v-model="draft.name"
           :placeholder="$t('home.wizard.team.name')"
+          size="small"
           :aria-label="$t('home.wizard.team.name')"
           data-test-id="home-wizard-team-name"
           @keydown.enter.prevent="add"
@@ -38,12 +40,14 @@
           option-label="label"
           option-value="value"
           :placeholder="$t('home.wizard.team.noRole')"
+          size="small"
           data-test-id="home-wizard-team-draft-role"
         />
         <Button
           :label="$t('home.wizard.team.add')"
+          icon="pi pi-plus"
           severity="secondary"
-          outlined
+          size="small"
           :disabled="!canAdd"
           data-test-id="home-wizard-team-add"
           @click="add"

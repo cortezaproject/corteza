@@ -2,13 +2,13 @@
   <CDialog
     :visible="visible"
     :title="$t('home.wizard.title')"
-    size="lg"
+    size="xl"
     data-test-id="home-wizard"
     @update:visible="v => !v && $emit('close')"
   >
     <div class="grid gap-6 md:h-[min(30rem,62vh)] md:grid-cols-[13rem_minmax(0,1fr)]">
       <ol
-        class="m-0 flex list-none flex-col gap-1 p-0 md:overflow-y-auto"
+        class="m-0 flex list-none flex-col gap-1 p-0 md:overflow-y-auto md:border-e md:border-surface md:pe-4"
         :aria-label="$t('home.wizard.stepsLabel')"
       >
         <li v-for="(page, i) in pages" :key="page.key">
@@ -122,7 +122,6 @@
           <Button
             :label="$t('home.wizard.skip')"
             severity="secondary"
-            variant="text"
             size="small"
             :disabled="action.busy"
             data-test-id="home-wizard-skip"
