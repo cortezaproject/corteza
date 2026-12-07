@@ -10,6 +10,7 @@
     <div
       v-if="isVisible"
       class="right-sidebar flex flex-row"
+      :class="{ 'right-sidebar-joined': listJoined }"
       :style="{ width: `${drawerWidth}px` }"
     >
       <CResizeHandle @mousedown="startDrawerResize" />
@@ -18,6 +19,7 @@
           :translations="translations"
           :context-provider="contextProvider"
           list-placement="beside"
+          @beside-list="listJoined = $event"
         >
           <template #actions>
             <!-- The conversation on the Assistant page, the drawer closed -->
@@ -51,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
@@ -78,6 +80,8 @@ const translations = computed(() => makeAgentChatTranslations(t, 'agent.sidebar.
 const agentStore = useAgentChatStore()
 const rightSidebarStore = useRightSidebarStore()
 const { drawerWidth, startDrawerResize } = useRightSidebarResize(440, { shared: true })
+// The conversation list is open against the drawer's start edge.
+const listJoined = ref(false)
 
 const isVisible = computed({
   get: () => rightSidebarStore.isOpen('agent'),

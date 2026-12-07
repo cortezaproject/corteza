@@ -81,6 +81,10 @@ describe('the drawer opened with nothing shown', () => {
     await flushPromises()
     expect(shown(w)).toBe('11')
     expect(w.find('[data-testid="messaging-list-panel"]').exists()).toBe(false)
+    // Without its list the drawer keeps all four corners.
+    expect(w.find('[data-testid="messaging-sidebar"]').classes()).not.toContain(
+      'right-sidebar-joined',
+    )
   })
 
   it('shows nothing for someone with no conversations', async () => {
@@ -123,8 +127,12 @@ describe('the list beside the drawer', () => {
       rect.right = 1340
       slid()
       await flushPromises()
+      // Flush against the drawer's start edge, one card with it.
       expect(w.find('[data-testid="messaging-list-panel"]').attributes('style')).toContain(
-        'left: 612px',
+        'left: 620px',
+      )
+      expect(w.find('[data-testid="messaging-sidebar"]').classes()).toContain(
+        'right-sidebar-joined',
       )
     } finally {
       delete (HTMLElement.prototype as any).getAnimations

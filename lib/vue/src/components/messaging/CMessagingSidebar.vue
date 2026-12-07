@@ -11,6 +11,7 @@
       v-if="isVisible"
       ref="host"
       class="right-sidebar flex flex-row"
+      :class="{ 'right-sidebar-joined': listShown }"
       :style="{ width: `${drawerWidth}px` }"
       data-testid="messaging-sidebar"
     >
@@ -50,7 +51,7 @@
         </CMessagingThread>
       </div>
 
-      <!-- The person's conversations, beside the drawer and over the page -->
+      <!-- The person's conversations, against the drawer and over the page -->
       <Teleport to="body">
         <Transition
           enter-active-class="transition duration-150 ease-out"
@@ -60,7 +61,7 @@
         >
           <div
             v-if="listShown"
-            class="messaging-list-panel fixed z-50 border border-surface rounded-xl overflow-hidden"
+            class="right-sidebar-list fixed z-50 overflow-hidden"
             :style="besideStyle"
             data-testid="messaging-list-panel"
           >
@@ -120,7 +121,6 @@ const host = ref<HTMLElement | null>(null)
 // the page and folds once a conversation is picked.
 const ROOM_BESIDE = 1100
 const LIST_WIDTH = 280
-const LIST_GAP = 8
 const roomBeside = () => typeof window !== 'undefined' && window.innerWidth >= ROOM_BESIDE
 
 const listOpen = ref(false)
@@ -128,16 +128,16 @@ const listOpen = ref(false)
 const besideReady = ref(false)
 const listShown = computed(() => isVisible.value && listOpen.value && besideReady.value)
 
-// The list sits on the drawer's start side: its left left to right, its
-// right right to left.
+// The list sits against the drawer's start side, never past the window's
+// edge: its left left to right, its right right to left.
 const direction = usePageDirection()
 const besideRect = ref({ top: 0, left: 0, right: 0, height: 0 })
 const besideStyle = computed(() => {
   const r = besideRect.value
   const left =
     direction.value === 'rtl'
-      ? Math.min(r.right + LIST_GAP, window.innerWidth - LIST_WIDTH - 8)
-      : Math.max(8, r.left - LIST_WIDTH - LIST_GAP)
+      ? Math.min(r.right, window.innerWidth - LIST_WIDTH)
+      : Math.max(0, r.left - LIST_WIDTH)
   return {
     top: `${r.top}px`,
     left: `${left}px`,
@@ -224,11 +224,3 @@ onBeforeUnmount(() => {
   settle()
 })
 </script>
-
-<style scoped>
-/* The list beside the drawer, in the drawer's own surface and shadow. */
-.messaging-list-panel {
-  background-color: var(--p-content-background);
-  box-shadow: var(--p-overlay-popover-shadow);
-}
-</style>

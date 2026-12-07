@@ -258,6 +258,27 @@ export function getTheme(theme: Theme) {
         overflow: hidden;
       }
 
+      /* A drawer's conversation list, flush against its start edge: one card
+         with it, the drawer's own border the line between them. */
+      .right-sidebar-list {
+        background-color: var(--p-content-background);
+        border: 1px solid var(--p-content-border-color);
+        border-inline-end: 0;
+        border-start-start-radius: var(--p-border-radius-xl);
+        border-end-start-radius: var(--p-border-radius-xl);
+        box-shadow: var(--p-overlay-popover-shadow);
+        clip-path: inset(-3rem 0 -3rem -3rem);
+      }
+
+      [dir='rtl'] .right-sidebar-list {
+        clip-path: inset(-3rem -3rem -3rem 0);
+      }
+
+      .right-sidebar.right-sidebar-joined {
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+      }
+
       /* A screen with a bottom toolbar keeps the sidebars clear of it. */
       :root:has([data-bottom-toolbar]) {
         --right-sidebar-bottom: calc(64px + 0.75rem);

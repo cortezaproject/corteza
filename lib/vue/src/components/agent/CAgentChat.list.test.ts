@@ -405,7 +405,15 @@ describe('CAgentChat list beside a drawer still sliding in', () => {
     rect.left = 900
     slid()
     await flushPromises()
-    expect((panel() as HTMLElement).style.left).toBe('612px')
+    // Flush against the drawer's start edge, and the drawer told so.
+    expect((panel() as HTMLElement).style.left).toBe('620px')
+    expect(w.emitted('besideList')?.at(-1)).toEqual([true])
+
+    // Folded with ›, the drawer is told it stands alone again.
+    w.findComponent({ name: 'CConversationList' }).vm.$emit('close')
+    await flushPromises()
+    expect(panel()).toBeNull()
+    expect(w.emitted('besideList')?.at(-1)).toEqual([false])
     w.unmount()
     drawer.remove()
   })

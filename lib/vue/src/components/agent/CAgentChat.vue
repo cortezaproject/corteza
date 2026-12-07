@@ -70,7 +70,7 @@
           ref="listPanel"
           :class="
             listPlacement === 'beside'
-              ? 'fixed z-50 bg-[var(--p-content-background)] border border-surface rounded-xl shadow-[var(--p-overlay-popover-shadow)] overflow-hidden'
+              ? 'right-sidebar-list fixed z-50 overflow-hidden'
               : 'absolute inset-y-0 start-0 z-20 w-[min(280px,90%)] bg-[var(--p-content-background)] border-e border-surface shadow-lg'
           "
           :style="listPlacement === 'beside' ? besideStyle : undefined"
@@ -292,6 +292,9 @@ const props = defineProps({
 // editor's Inspect): the question it answered ('' for an approval), the
 // conversation, and exec's whole response or what failed.
 const emit = defineEmits<{
+  // Whether the list is open against the drawer, which squares its corners
+  // on that side to read as one card with it.
+  besideList: [shown: boolean]
   turn: [
     turn: {
       agentID: string
@@ -710,15 +713,18 @@ const listOpen = ref(props.listPlacement === 'beside' && props.listOpen && roomB
 // The drawer slides in; the list waits for it to settle before measuring.
 const besideReady = ref(props.listPlacement !== 'beside')
 const listShown = computed(() => listOpen.value && besideReady.value)
+watch(listShown, shown => {
+  if (props.listPlacement === 'beside') emit('besideList', shown)
+})
 
-// Where the list sits beside the drawer: against its left edge, as tall as it.
+// Where the list sits beside the drawer: flush against its left edge, as
+// tall as it, never past the window's.
 const besideRect = ref({ top: 0, left: 0, height: 0 })
 const LIST_WIDTH = 280
-const LIST_GAP = 8
 
 const besideStyle = computed(() => ({
   top: `${besideRect.value.top}px`,
-  left: `${Math.max(8, besideRect.value.left - LIST_WIDTH - LIST_GAP)}px`,
+  left: `${Math.max(0, besideRect.value.left - LIST_WIDTH)}px`,
   height: `${besideRect.value.height}px`,
   width: `${LIST_WIDTH}px`,
 }))

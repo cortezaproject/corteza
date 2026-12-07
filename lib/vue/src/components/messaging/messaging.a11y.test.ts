@@ -151,11 +151,11 @@ describe('the drawer, right to left', () => {
     expect(list.attributes('enterfromclass')).toContain('rtl:-translate-x-2')
   })
 
-  it('places the list on the drawer’s start side', async () => {
+  it('places the list flush against the drawer’s start side', async () => {
     const ltr = drawer({ left: 900, right: 1340 })
     await vi.advanceTimersByTimeAsync(400)
     expect(ltr.find('[data-testid="messaging-list-panel"]').attributes('style')).toContain(
-      'left: 612px',
+      'left: 620px',
     )
     ltr.unmount()
 
@@ -163,7 +163,7 @@ describe('the drawer, right to left', () => {
     const rtl = drawer({ left: 12, right: 452 })
     await vi.advanceTimersByTimeAsync(400)
     expect(rtl.find('[data-testid="messaging-list-panel"]').attributes('style')).toContain(
-      'left: 460px',
+      'left: 452px',
     )
   })
 })
