@@ -53,7 +53,7 @@
     </div>
 
     <!-- Record toolbar -->
-    <div class="shrink-0 border-t border-surface bg-surface">
+    <div data-bottom-toolbar class="shrink-0 border-t border-surface bg-surface">
       <div class="flex items-center justify-between p-3">
         <Button
           :label="$t('general.label.cancel')"

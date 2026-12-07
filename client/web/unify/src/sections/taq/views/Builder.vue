@@ -473,7 +473,7 @@
       <div
         v-if="selectedNode && showReferencePanel"
         class="right-sidebar"
-        :style="{ insetInlineEnd: `calc(${drawerWidth}px + 1.75rem)`, width: '300px' }"
+        :style="{ insetInlineEnd: `calc(${drawerWidth}px + 1.75rem)`, width: '300px', zIndex: 51 }"
       >
         <ReferencePanel
           :upstream-results="upstreamResults"

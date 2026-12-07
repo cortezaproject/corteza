@@ -78,7 +78,11 @@
     </div>
 
     <!-- Record Toolbar (only on record pages) -->
-    <div v-if="page?.isRecordPage" class="shrink-0 border-t border-surface bg-surface">
+    <div
+      v-if="page?.isRecordPage"
+      data-bottom-toolbar
+      class="shrink-0 border-t border-surface bg-surface"
+    >
       <div class="flex items-center justify-between p-3">
         <!-- Left side -->
         <div class="flex gap-2">

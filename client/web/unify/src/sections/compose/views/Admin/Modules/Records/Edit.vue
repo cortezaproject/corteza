@@ -65,7 +65,7 @@
     </div>
 
     <!-- Record toolbar — same as public RecordView -->
-    <div class="shrink-0 border-t border-surface bg-surface">
+    <div data-bottom-toolbar class="shrink-0 border-t border-surface bg-surface">
       <div class="flex items-center justify-between p-3">
         <!-- Left: Back / Cancel -->
         <div class="flex gap-2">

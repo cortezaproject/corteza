@@ -116,7 +116,7 @@ export function getTheme(theme: Theme) {
         --sidebar-width: 20rem;
         --sidebar-bg: ${variables['sidebar-bg']};
         --right-sidebar-width: 440px;
-        --right-sidebar-bottom: calc(58px + 0.75rem);
+        --right-sidebar-bottom: 0.75rem;
         --body-bg: ${variables['body-bg']};
         --p-drawer-border-color: #ffffff00;
         --p-overlay-modal-padding: 1rem;
@@ -249,13 +249,35 @@ export function getTheme(theme: Theme) {
         inset-inline-end: 0.75rem;
         bottom: var(--right-sidebar-bottom);
         width: var(--right-sidebar-width);
-        max-width: 100%;
+        max-width: calc(100% - 1.5rem);
         z-index: 50;
         background-color: var(--p-content-background);
         border: 1px solid var(--p-content-border-color);
         border-radius: var(--p-border-radius-xl);
         box-shadow: var(--p-overlay-popover-shadow);
         overflow: hidden;
+      }
+
+      /* A screen with a bottom toolbar keeps the sidebars clear of it. */
+      :root:has([data-bottom-toolbar]) {
+        --right-sidebar-bottom: calc(64px + 0.75rem);
+      }
+
+      /* On a phone a sidebar is the whole screen, over the topbar. The
+         !important overrides the drawn width and offsets set inline. */
+      @media (max-width: 639.98px) {
+        .right-sidebar {
+          inset: 0 !important;
+          width: auto !important;
+          max-width: none;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
+
+        .right-sidebar .resize-handle {
+          display: none;
+        }
       }
     `,
   })
