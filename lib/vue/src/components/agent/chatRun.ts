@@ -63,6 +63,14 @@ export interface ChatMessage {
   sources?: ChatSource[]
   // Its tool results the chat draws, in the order they were called.
   views?: ChatToolView[]
+  // The files a question was sent with.
+  files?: ChatFile[]
+}
+
+// A file sent with a question.
+export interface ChatFile {
+  attachmentID: string
+  name: string
 }
 
 export function newRun(startedAt = Date.now()): ChatRun {
@@ -182,9 +190,18 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
     const role = m.role === 'assistant' ? 'agent' : m.role
     if (m.createdAt && role !== 'user' && role !== 'notice') last = m.createdAt
     if (role === 'user') {
-      if (!m.content) continue
+      const files = (m.files || []).map((f: any) => ({
+        attachmentID: String(f.attachmentID),
+        name: f.name,
+      }))
+      if (!m.content && !files.length) continue
       flushViews()
-      out.push({ role, content: m.content, createdAt: m.createdAt })
+      out.push({
+        role,
+        content: m.content || '',
+        createdAt: m.createdAt,
+        ...(files.length ? { files } : {}),
+      })
       asked = m.createdAt
       steps = []
       thinking = ''

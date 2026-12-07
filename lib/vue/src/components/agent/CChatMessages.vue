@@ -108,12 +108,37 @@
                   :sources="msg.sources"
                 />
               </template>
-              <div
-                v-else
-                class="rt-content chat-md chat-md-own"
-                data-test-id="chat-own-message"
-                v-html="linksInNewTab(renderMarkdown(msg.content, { html: false }))"
-              />
+              <template v-else>
+                <div
+                  v-if="msg.content"
+                  class="rt-content chat-md chat-md-own"
+                  data-test-id="chat-own-message"
+                  v-html="linksInNewTab(renderMarkdown(msg.content, { html: false }))"
+                />
+                <!-- The files the question was sent with -->
+                <ul
+                  v-if="msg.files?.length"
+                  class="m-0 flex list-none flex-wrap justify-end gap-1.5 p-0"
+                  :class="{ 'mt-2': msg.content }"
+                  data-test-id="chat-own-files"
+                >
+                  <li v-for="f in msg.files" :key="f.attachmentID" class="max-w-full">
+                    <button
+                      type="button"
+                      class="flex max-w-full items-center gap-1.5 rounded-border bg-white/15 px-2 py-1 text-start text-sm text-primary-contrast hover:bg-white/25"
+                      :title="fileLabels.open(f.name)"
+                      :aria-label="fileLabels.open(f.name)"
+                      data-test-id="chat-own-file"
+                      @click.stop="emit('open-file', f)"
+                    >
+                      <i class="pi pi-file shrink-0" aria-hidden="true" />
+                      <span class="whitespace-normal break-words [overflow-wrap:anywhere]">
+                        {{ f.name }}
+                      </span>
+                    </button>
+                  </li>
+                </ul>
+              </template>
             </div>
             <div
               v-if="msg.createdAt || isReply(msg)"
@@ -246,14 +271,30 @@
       :loading="executing"
       :stoppable="stoppable"
       :stop-label="runLabels.stop"
+      :attachable="attachable"
+      :files="files"
+      :files-ready="filesReady"
+      :attach-label="fileLabels.attach"
+      :remove-label="fileLabels.remove"
       @send="submit"
       @stop="emit('stop')"
+      @attach="emit('attach', $event)"
+      @remove="emit('remove', $event)"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  inject,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  watch,
+  type PropType,
+} from 'vue'
 import { routerKey } from 'vue-router'
 import { renderMarkdown } from '@planetcrust/human-js'
 import { linksInNewTab } from './chatLinks'
@@ -262,7 +303,7 @@ import { useLinkPreviews } from '../../composables/useLinkPreviews'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
 import Menu from 'primevue/menu'
 import CNotice from '../CNotice.vue'
-import CChatComposer from './CChatComposer.vue'
+import CChatComposer, { type ComposerFile } from './CChatComposer.vue'
 import CChatTrail from './CChatTrail.vue'
 import CChatSources from './CChatSources.vue'
 import { citeMarkers, type ChatSource } from './chatSources'
@@ -273,6 +314,7 @@ import {
   trailOf,
   viewsOf,
   type ChatActivity,
+  type ChatFile,
   type ChatRun,
   type ChatStep,
   type ChatTrailEntry,
@@ -283,6 +325,8 @@ const CChatViews = defineAsyncComponent(() => import('../chat-views/CChatViews.v
 interface ChatMessage {
   role: 'user' | 'agent' | 'assistant' | string
   content: string
+  // The files a question was sent with.
+  files?: ChatFile[]
   traceIndex?: number
   // The model's reasoning summary.
   thinking?: string
@@ -443,6 +487,24 @@ const props = defineProps({
     type: Object as () => Record<string, string>,
     default: () => ({}),
   },
+  // Offers files with a message: the host uploads what `attach` hands it and
+  // shows them back through `files` (CChatComposer).
+  attachable: {
+    type: Boolean,
+    default: false,
+  },
+  files: {
+    type: Array as PropType<ComposerFile[]>,
+    default: () => [],
+  },
+  filesReady: {
+    type: Boolean,
+    default: true,
+  },
+  fileLabels: {
+    type: Object as PropType<{ attach: string; remove: string; open: (_name: string) => string }>,
+    default: () => ({ attach: 'Attach files', remove: 'Remove', open: (name: string) => name }),
+  },
 })
 
 const runLabels = computed<Required<ChatRunLabels>>(() => ({ ...defaultLabels, ...props.labels }))
@@ -453,6 +515,10 @@ const emit = defineEmits<{
   (_e: 'retry', _question: string): void
   (_e: 'new-chat'): void
   (_e: 'trace-select', _traceIndex: number, _type: 'prompt' | 'response'): void
+  (_e: 'attach', _files: File[]): void
+  (_e: 'remove', _key: string): void
+  // a file a question was sent with, to download
+  (_e: 'open-file', _file: ChatFile): void
 }>()
 
 // Optional: a chat outside a routed app keeps native link behaviour.
@@ -467,7 +533,7 @@ const visibleMessages = computed(() =>
     m =>
       m.role === 'notice' ||
       (['user', 'agent', 'assistant'].includes(m.role) &&
-        (m.content || m.thinking || (!props.hideViews && m.views?.length))),
+        (m.content || m.thinking || m.files?.length || (!props.hideViews && m.views?.length))),
   ),
 )
 
@@ -628,7 +694,12 @@ function plainText(markdown: string): string {
 }
 
 function submit(input: string) {
-  if (!input.trim() || props.executing || props.disabled) return
+  if (
+    (!input.trim() && !(props.attachable && props.files.length)) ||
+    props.executing ||
+    props.disabled
+  )
+    return
   emit('send', input)
 }
 

@@ -758,6 +758,16 @@
                 data-testid="agent-show-views"
                 @update:model-value="on => setChatShows('hideViews', on)"
               />
+
+              <CInputToggleCard
+                :model-value="!!agent.meta.acceptFiles"
+                :label="$t('agent.editor.acceptFiles.label')"
+                :description="$t('agent.editor.acceptFiles.help')"
+                :disabled="!canEdit"
+                class="!max-w-none"
+                data-testid="agent-accept-files"
+                @update:model-value="on => (agent.meta = { ...agent.meta, acceptFiles: on })"
+              />
             </CFormSection>
           </CEditorSection>
 

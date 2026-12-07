@@ -111,7 +111,12 @@ export function useAgentTurn(opts: AgentTurnOptions) {
   // run covers both a fresh question and the resume that follows an approval; a
   // resume carries no input of its own, only the tools it may use, and goes to
   // the conversation that asked.
-  async function run(input: string, once: string[] = [], resume?: PendingApproval) {
+  async function run(
+    input: string,
+    once: string[] = [],
+    resume?: PendingApproval,
+    files: string[] = [],
+  ) {
     const agentID = resume ? resume.agentID : opts.agentID()
     if (!agentID) return
 
@@ -134,6 +139,7 @@ export function useAgentTurn(opts: AgentTurnOptions) {
         ...(conversationID ? { conversationID } : {}),
         ...(context && Object.keys(context).length > 0 ? { context } : {}),
         ...(approved.length ? { approvedTools: approved } : {}),
+        ...(files.length ? { files } : {}),
       }
 
       let res: any
@@ -180,8 +186,9 @@ export function useAgentTurn(opts: AgentTurnOptions) {
     controller?.abort()
   }
 
-  async function send(input: string) {
-    return run(input)
+  // files are the IDs of the uploads that go with the question.
+  async function send(input: string, files: string[] = []) {
+    return run(input, [], undefined, files)
   }
 
   async function approve(scope: ApprovalScope) {

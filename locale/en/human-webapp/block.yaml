@@ -49,6 +49,13 @@ agentChat:
     toolsFailed: The agent's tools couldn't be loaded.
     tryAgain: Try again
     withheld: The reply was held back because it would have revealed the agent's instructions.
+  files:
+    attach: Attach files
+    open: Download {name}
+    remove: Remove
+    tooLarge: This file is over 25 MB, the most an agent takes.
+    tooMany: A message can carry at most {max} files.
+    uploadFailed: This file could not be uploaded.
   history:
     button: History
     deleteTooltip: Delete conversation

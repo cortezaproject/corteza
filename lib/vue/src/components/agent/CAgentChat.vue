@@ -121,9 +121,16 @@
       :failure="translations.failure"
       :fix-links="fixLinks"
       :retryable="ownConversation"
+      :attachable="takesFiles"
+      :files="picked.files.value"
+      :files-ready="picked.ready.value"
+      :file-labels="translations.files"
       stoppable
       @send="onSend"
-      @retry="onSend"
+      @retry="onRetry"
+      @attach="picked.attach"
+      @remove="picked.remove"
+      @open-file="openFile"
       @new-chat="onNewChat()"
       @stop="onStop"
     >
@@ -229,7 +236,8 @@ import { agentFace } from './agentFace'
 import { loadSidebarAgents } from './sidebarAgents'
 import CConversationList from './CConversationList.vue'
 import type { AgentChatTranslations } from './translations'
-import { applyRunEvent, newRun, noticeMessage, toChatMessages } from './chatRun'
+import { applyRunEvent, newRun, noticeMessage, toChatMessages, type ChatFile } from './chatRun'
+import { usePickedFiles } from '../../composables/usePickedFiles'
 import { conversationName, useConversationList } from './conversationList'
 import { finePointer } from '../../utils/chatDrafts'
 import { afterSlide } from '../../utils/slideEnd'
@@ -661,6 +669,65 @@ const conversationKey = computed(() => {
   return conv ? `${activeAgentID.value}:${conv.id}` : ''
 })
 
+// The files picked for the next question, uploaded to the open
+// conversation's agent; switching conversation takes them back.
+const takesFiles = computed(() => !!activeAgentMeta.value?.acceptFiles && ownConversation.value)
+const picked = usePickedFiles({
+  scope: () => conversationKey.value,
+  max: 10,
+  maxBytes: 25 * 1024 * 1024,
+  upload: (scope, file, progress) => uploadFile(scope.split(':')[0], file, progress),
+  discard: (scope, att) =>
+    $SystemAPI.agentFileDiscard({ agentID: scope.split(':')[0], attachmentID: att.attachmentID }),
+  tooLarge: () => props.translations.files.tooLarge,
+  failed: (err: any) => err?.said || props.translations.files.uploadFailed,
+  tooMany: max => props.translations.files.tooMany(max),
+})
+watch(conversationKey, (_, before) => {
+  if (before) picked.drop(before)
+})
+
+// uploadFile uploads a file for the agent's next question; a refusal carries
+// the server's reason as said.
+async function uploadFile(agentID: string, file: File, progress: (_share: number) => void) {
+  const fd = new FormData()
+  fd.append('upload', file)
+  let data: any
+  try {
+    // multipart, so the client's default application/json is cleared and
+    // axios sets the boundary
+    ;({ data } = await $SystemAPI.api().post($SystemAPI.agentFileUploadEndpoint({ agentID }), fd, {
+      headers: { 'Content-Type': undefined },
+      onUploadProgress: (e: any) => progress(e.total ? e.loaded / e.total : 0),
+    }))
+  } catch (err: any) {
+    throw Object.assign(new Error('upload failed'), { said: err?.response?.data?.error?.message })
+  }
+  if (data?.error) throw Object.assign(new Error('upload failed'), { said: data.error.message })
+  const att = data?.response || data
+  if (!att?.attachmentID) throw new Error('no attachment id')
+  return att
+}
+
+// openFile downloads a file a question in the open conversation was sent with.
+async function openFile(f: ChatFile) {
+  const conv = activeConversation.value as any
+  if (!conv?.conversationID) return
+  const { data } = await $SystemAPI.api().get(
+    $SystemAPI.aiConversationFileOriginalEndpoint({
+      aiConversationID: conv.conversationID,
+      attachmentID: f.attachmentID,
+    }),
+    { responseType: 'blob' },
+  )
+  const url = URL.createObjectURL(data)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = f.name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
 // What is typed and not sent stays with its conversation: the person's, per
 // agent; every new chat of an agent shares one, since opening a conversation
 // can take over the new chat's tab.
@@ -826,6 +893,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPointerDown, true)
   window.removeEventListener('resize', onResize)
   hostObserver?.disconnect()
+  picked.drop()
   unmounted = true
 })
 
@@ -887,17 +955,31 @@ async function onApprove(scope: ApprovalScope) {
   await turn.approve(scope)
 }
 
-async function onSend(input: string) {
+// again is the files of a question asked again; otherwise those picked go.
+async function onSend(input: string, again?: ChatFile[]) {
   if (!activeAgentID.value) return
 
+  const files: ChatFile[] =
+    again || picked.take().map((a: any) => ({ attachmentID: String(a.attachmentID), name: a.name }))
   agentStore.addMessage(activeAgentID.value, {
     role: 'user',
     content: input,
     createdAt: new Date().toISOString(),
+    ...(files.length ? { files } : {}),
   })
   turnPrompt = input
   startRun()
-  await turn.send(input)
+  await turn.send(
+    input,
+    files.map(f => f.attachmentID),
+  )
+}
+
+// A question asked again goes with the files it was first sent with.
+function onRetry(question: string) {
+  const msgs = (activeConversation.value as any)?.messages || []
+  const asked = [...msgs].reverse().find((m: any) => m.role === 'user')
+  onSend(question, asked?.files || [])
 }
 
 defineExpose({

@@ -38,6 +38,15 @@ export interface AgentChatTranslations {
     moreActions: string
     failed: string
   }
+  // Files sent with a message, for an agent that takes them.
+  files: {
+    attach: string
+    open: (name: string) => string
+    remove: string
+    tooLarge: string
+    tooMany: (max: number) => string
+    uploadFailed: string
+  }
   history: {
     button: string
     empty: string
@@ -121,6 +130,14 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       deleteConfirm: k('list.deleteConfirm'),
       moreActions: k('list.moreActions'),
       failed: k('list.failed'),
+    },
+    files: {
+      attach: k('files.attach'),
+      open: (name: string) => k('files.open', { name }),
+      remove: k('files.remove'),
+      tooLarge: k('files.tooLarge'),
+      tooMany: (max: number) => k('files.tooMany', { max }),
+      uploadFailed: k('files.uploadFailed'),
     },
     history: {
       button: k('history.button'),

@@ -551,6 +551,26 @@ describe('What the chat shows', () => {
     expect(guard.isDirty()).toBe(false)
   })
 
+  // TL;DR: files are off until switched on, and an off is stored as such, so
+  // the shipped Assistant's provisioning leaves it off.
+  // Example: an agent never set shows the switch off; on stores true, off
+  // stores false.
+  it('stores the files switch as acceptFiles, off as false', async () => {
+    const w = await mountEditor()
+    const card = () =>
+      w.find('[data-testid="agent-accept-files"]').findComponent({ name: 'CInputToggleCard' })
+    expect(card().props('modelValue')).toBe(false)
+
+    card().vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(guard.draft.value.meta.acceptFiles).toBe(true)
+    expect(card().props('modelValue')).toBe(true)
+
+    card().vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(guard.draft.value.meta.acceptFiles).toBe(false)
+  })
+
   it('shows a switch the agent stores as hidden as off', async () => {
     const agent = agentRecord()
     agent.meta.hideToolUsage = true
