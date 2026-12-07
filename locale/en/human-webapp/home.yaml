@@ -159,21 +159,26 @@ wizard:
   stepOf: Step {step} of {total}
   stepsLabel: Setup steps
   team:
-    add: Add another person
+    add: Add
     createContinue: Create the accounts and continue
-    created: An account for {email} is created. Send the invitation from Administration › Users once email is set up.
     createFinish: Create the accounts and finish
+    duplicate: '{email} is already in the list.'
     email: Email address
-    failed: 'The account for {email} could not be created: {reason}'
     inviteContinue: Invite and continue
     inviteFinish: Invite and finish
-    invited: '{email} is invited by email.'
     lead: Add the people who will build and use your applications. Each gets an account and, when email works, an invitation to set a password.
+    listLabel: People to add
     name: Name (optional)
     noEmail: Outgoing email is not set up yet, so accounts are created without an invitation. Set up email first to invite people by email.
+    noName: No name given
     noRole: No role
-    remove: Remove this person
+    remove: Remove {email} from the list
     role: Role
+    roleOf: Role for {email}
+    status:
+      created: Account created
+      failed: Not created
+      invited: Invited
   title: Set up {'@'}Human
   welcome:
     later: Every step can be skipped. Whatever you skip stays on your home page as a checklist.

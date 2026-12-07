@@ -11,6 +11,7 @@ vi.mock('@planetcrust/human-vue', () => ({
       template: '<div><slot /><slot name="footer" /></div>',
     },
     CNotice: { name: 'CNotice', props: ['tone'], template: '<div class="notice"><slot /></div>' },
+    CPill: { name: 'CPill', props: ['tone'], template: '<span class="pill"><slot /></span>' },
     CInputSelect: { name: 'CInputSelect', props: ['options'], template: '<div />' },
     CInputChoices: {
       name: 'CInputChoices',
@@ -232,6 +233,7 @@ describe('TeamStep', () => {
     { roleID: 'PJ', handle: 'proj_123_editor', name: 'Project editor' },
     { roleID: 'AR', handle: 'old', name: 'Old', archivedAt: '2026-01-01' },
     { roleID: 'DV', handle: 'developer', name: 'Developer' },
+    { roleID: 'QA', handle: 'reviewer', name: 'Reviewer' },
   ]
 
   function api() {
@@ -243,88 +245,120 @@ describe('TeamStep', () => {
     }
   }
 
-  function mountTeam(props, $SystemAPI) {
-    return mount(TeamStep, {
-      props,
-      global: {
-        ...global({ $SystemAPI }),
-        stubs: {
-          ...global().stubs,
-          CInputSelect: { name: 'CInputSelect', props: ['options'], template: '<div />' },
-        },
-      },
-    })
+  const Select = {
+    name: 'CInputSelect',
+    props: ['options', 'modelValue'],
+    emits: ['update:modelValue'],
+    template: '<div />',
   }
 
-  it('offers only roles a person can be given: no system, bypass, context, project or archived ones', async () => {
-    const w = mountTeam({ emailReady: true }, api())
+  async function mountTeam(props, $SystemAPI) {
+    const w = mount(TeamStep, {
+      props,
+      global: { ...global({ $SystemAPI }), stubs: { ...global().stubs, CInputSelect: Select } },
+    })
     await flushPromises()
+    return w
+  }
+
+  const draftRole = (w, roleID) =>
+    w
+      .findComponent('[data-test-id="home-wizard-team-draft-role"]')
+      .vm.$emit('update:modelValue', roleID)
+
+  async function addPerson(w, email, { name = '', roleID, enter = false } = {}) {
+    if (roleID !== undefined) await draftRole(w, roleID)
+    await byTest(w, 'home-wizard-team-email').setValue(email)
+    await byTest(w, 'home-wizard-team-name').setValue(name)
+    if (enter) await byTest(w, 'home-wizard-team-email').trigger('keydown', { key: 'Enter' })
+    else await byTest(w, 'home-wizard-team-add').trigger('click')
+  }
+
+  it('offers only roles a person can be given: no system, bypass, context, project or archived ones, after No role', async () => {
+    const w = await mountTeam({ emailReady: true }, api())
     expect(w.findComponent({ name: 'CInputSelect' }).props('options')).toEqual([
+      { value: '', label: 'home.wizard.team.noRole' },
       { value: 'DV', label: 'Developer' },
+      { value: 'QA', label: 'Reviewer' },
     ])
   })
 
-  it('creates the account, adds the role and sends the invitation when email works', async () => {
-    const a = api()
-    const w = mountTeam({ emailReady: true }, a)
-    await flushPromises()
-    await w.findAll('input')[1].setValue('ana@example.com')
-    w.vm.$.setupState.people[0].roleID = 'DV'
-    expect(w.vm.action.label).toBe('home.wizard.team.inviteContinue')
-    expect(await w.vm.action.run()).toBe(true)
+  it('adds a person from the add line, by Add or Enter, and keeps the role for the next one', async () => {
+    const w = await mountTeam({ emailReady: true }, api())
+    expect(byTest(w, 'home-wizard-team-add').attributes('disabled')).toBeDefined()
+    await addPerson(w, 'ana@example.com', { name: 'Ana Novak', roleID: 'DV' })
+    await addPerson(w, 'bo@example.com', { enter: true })
 
+    const rows = w.findAll('[data-test-id="home-wizard-team-row"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('Ana Novak')
+    expect(rows[0].text()).toContain('AN')
+    expect(rows[1].text()).toContain('home.wizard.team.noName')
+    expect(w.vm.$.setupState.people.map(p => p.roleID)).toEqual(['DV', 'DV'])
+    expect(byTest(w, 'home-wizard-team-email').element.value).toBe('')
+  })
+
+  it('refuses an email already in the list', async () => {
+    const w = await mountTeam({ emailReady: true }, api())
+    await addPerson(w, 'ana@example.com')
+    await byTest(w, 'home-wizard-team-email').setValue(' ANA@example.com ')
+    expect(byTest(w, 'home-wizard-team-duplicate').exists()).toBe(true)
+    expect(byTest(w, 'home-wizard-team-add').attributes('disabled')).toBeDefined()
+  })
+
+  it('gives each person their own role, and adds an email still on the add line', async () => {
+    const a = api()
+    const w = await mountTeam({ emailReady: true }, a)
+    await addPerson(w, 'ana@example.com', { roleID: 'DV' })
+    await w
+      .findComponent('[data-test-id="home-wizard-team-role"]')
+      .vm.$emit('update:modelValue', 'QA')
+    await draftRole(w, '')
+    await byTest(w, 'home-wizard-team-email').setValue('cy@example.com')
+
+    expect(w.vm.action.ready).toBe(true)
+    expect(await w.vm.action.run()).toBe(true)
     expect(a.userCreate).toHaveBeenCalledWith({
       email: 'ana@example.com',
       name: undefined,
       userGroupID: '0',
     })
-    expect(a.roleMemberAdd).toHaveBeenCalledWith({ roleID: 'DV', userID: 'U-ana@example.com' })
-    expect(a.userSendInvite).toHaveBeenCalledWith({ userID: 'U-ana@example.com' })
-  })
-
-  it('gives each person the role in their row, and a new row starts with the role above', async () => {
-    const a = api()
-    const w = mountTeam({ emailReady: false }, a)
-    await flushPromises()
-    const people = w.vm.$.setupState.people
-    people[0].roleID = 'DV'
-    await w.findAll('input')[1].setValue('ana@example.com')
-    await w
-      .findAll('button')
-      .find(b => b.text() === 'home.wizard.team.add')
-      .trigger('click')
-    expect(people.at(-1).roleID).toBe('DV')
-    people.at(-1).roleID = 'QA'
-    people.at(-1).email = 'bo@example.com'
-    expect(w.findAllComponents({ name: 'CInputSelect' }).length).toBe(people.length)
-
-    expect(await w.vm.action.run()).toBe(true)
-    expect(a.roleMemberAdd.mock.calls).toEqual([
-      [{ roleID: 'DV', userID: 'U-ana@example.com' }],
-      [{ roleID: 'QA', userID: 'U-bo@example.com' }],
-    ])
+    expect(a.userCreate).toHaveBeenCalledTimes(2)
+    expect(a.roleMemberAdd.mock.calls).toEqual([[{ roleID: 'QA', userID: 'U-ana@example.com' }]])
+    expect(a.userSendInvite).toHaveBeenCalledTimes(2)
   })
 
   it('creates the account without an invitation while email is not set up', async () => {
     const a = api()
-    const w = mountTeam({ emailReady: false }, a)
-    await flushPromises()
-    await w.findAll('input')[1].setValue('bo@example.com')
+    const w = await mountTeam({ emailReady: false }, a)
+    await addPerson(w, 'bo@example.com')
     expect(w.vm.action.label).toBe('home.wizard.team.createContinue')
     await w.vm.action.run()
     await flushPromises()
 
     expect(a.userCreate).toHaveBeenCalledTimes(1)
-    expect(a.roleMemberAdd).not.toHaveBeenCalled()
     expect(a.userSendInvite).not.toHaveBeenCalled()
-    expect(w.text()).toContain('home.wizard.team.created')
+    expect(byTest(w, 'home-wizard-team-status').text()).toBe('home.wizard.team.status.created')
+  })
+
+  it('keeps a failed person with the reason and lets them be removed', async () => {
+    const a = api()
+    a.userCreate.mockRejectedValueOnce(new Error('email taken'))
+    const w = await mountTeam({ emailReady: true }, a)
+    await addPerson(w, 'ana@example.com')
+    expect(await w.vm.action.run()).toBe(false)
+    await flushPromises()
+
+    expect(byTest(w, 'home-wizard-team-status').text()).toBe('home.wizard.team.status.failed')
+    expect(w.text()).toContain('email taken')
+    await byTest(w, 'home-wizard-team-remove').trigger('click')
+    expect(w.findAll('[data-test-id="home-wizard-team-row"]')).toHaveLength(0)
   })
 
   it('offers no action on a done step with nobody listed', async () => {
-    const w = mountTeam({ emailReady: true, done: true }, api())
-    await flushPromises()
+    const w = await mountTeam({ emailReady: true, done: true }, api())
     expect(w.vm.action.offered).toBe(false)
-    await w.findAll('input')[1].setValue('cy@example.com')
+    await byTest(w, 'home-wizard-team-email').setValue('cy@example.com')
     expect(w.vm.action.offered).toBe(true)
   })
 })
