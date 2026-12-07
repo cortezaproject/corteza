@@ -76,6 +76,7 @@
       <CFormGroup :label="$t('system.oauthApps.editor.clientId')" :required="!alreadyConfigured">
         <InputText
           v-model="clientID"
+          autocomplete="off"
           :placeholder="alreadyConfigured ? $t('system.oauthApps.editor.keepPlaceholder') : ''"
           class="w-full"
         />
@@ -87,6 +88,7 @@
       >
         <Password
           v-model="clientSecret"
+          :input-props="{ autocomplete: 'new-password' }"
           :placeholder="alreadyConfigured ? $t('system.oauthApps.editor.keepPlaceholder') : ''"
           toggle-mask
           :feedback="false"

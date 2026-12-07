@@ -6,6 +6,9 @@ import {
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { components } from '@planetcrust/human-vue'
+import PrimeVue from 'primevue/config'
+import InputText from 'primevue/inputtext'
+import Password from 'primevue/password'
 import OAuthApps from './OAuthApps.vue'
 import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
 import CCheckbox from '@planetcrust/human-vue/src/components/input/CCheckbox.vue'
@@ -32,7 +35,8 @@ const mountApps = api =>
     },
     {
       global: {
-        components: { CDialog, CCheckbox, CInputChoices },
+        plugins: [[PrimeVue, { unstyled: true }]],
+        components: { CDialog, CCheckbox, CInputChoices, InputText, Password },
         stubs: {
           Card: { template: '<div><slot name="header" /><slot name="content" /></div>' },
           Dialog: DialogStub,
@@ -76,5 +80,18 @@ describe('Sign-in providers', () => {
       /^connection\.oauth\.apps\.google\./,
     )
     expect(w.find('[data-test-id="dialog"]').exists()).toBe(false)
+  })
+
+  it('keeps the browser from filling client ID and secret as a saved login', async () => {
+    const w = mountApps(api)
+    await flushPromises()
+    await w.find('[data-test-id="oauth-app-google"]').trigger('click')
+
+    const dialog = w.find('[data-test-id="dialog"]')
+    const secret = dialog.find('input[type="password"]')
+    const inputs = dialog.findAll('input')
+    const clientID = inputs[inputs.findIndex(i => i.element === secret.element) - 1]
+    expect(clientID.attributes('autocomplete')).toBe('off')
+    expect(secret.attributes('autocomplete')).toBe('new-password')
   })
 })

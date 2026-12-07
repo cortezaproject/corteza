@@ -90,6 +90,16 @@ describe('AuthClient editor', () => {
     }
   })
 
+  it('keeps the browser from filling name, handle and secret as a saved login', async () => {
+    const w = mountEditor(api, toast)
+    await flushPromises()
+
+    expect(w.find('#name').attributes('autocomplete')).toBe('off')
+    expect(w.find('#handle').attributes('autocomplete')).toBe('off')
+    expect(field(w, 'auth-client-id').attributes('autocomplete')).toBe('off')
+    expect(field(w, 'auth-client-secret').attributes('autocomplete')).toBe('new-password')
+  })
+
   it('labels every button of the client ID and the secret', async () => {
     const w = mountEditor(api, toast)
     await flushPromises()

@@ -184,6 +184,7 @@
       <CFormGroup :label="$t('system.oauthApps.editor.clientId')" :required="editing.isNew">
         <InputText
           v-model="editing.clientID"
+          autocomplete="off"
           :placeholder="editing.isNew ? '' : $t('system.oauthApps.editor.keepPlaceholder')"
           class="w-full"
         />
@@ -192,6 +193,7 @@
       <CFormGroup :label="$t('system.oauthApps.editor.clientSecret')" :required="editing.isNew">
         <Password
           v-model="editing.clientSecret"
+          :input-props="{ autocomplete: 'new-password' }"
           :placeholder="editing.isNew ? '' : $t('system.oauthApps.editor.keepPlaceholder')"
           toggle-mask
           :feedback="false"

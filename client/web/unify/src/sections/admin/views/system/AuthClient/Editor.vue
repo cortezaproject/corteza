@@ -82,6 +82,7 @@
               <InputText
                 id="name"
                 name="name"
+                autocomplete="off"
                 v-model="authClient.meta.name"
                 :disabled="!canEdit"
               />
@@ -91,6 +92,7 @@
               <InputText
                 id="handle"
                 name="handle"
+                autocomplete="off"
                 v-model="authClient.handle"
                 :disabled="!canEdit"
               />
@@ -142,6 +144,7 @@
                 <InputText
                   :value="authClient.authClientID"
                   readonly
+                  autocomplete="off"
                   :class="READONLY_FIELD"
                   data-test-id="auth-client-id"
                 />
@@ -165,6 +168,7 @@
                     readonly
                     :class="READONLY_FIELD"
                     :type="secretVisible ? 'text' : 'password'"
+                    autocomplete="new-password"
                     :disabled="!canEdit"
                     data-test-id="auth-client-secret"
                   />

@@ -26,14 +26,14 @@
         :label="$t('system.settings.editor.external.oidc.clientKey')"
         :required="model.enabled"
       >
-        <InputText v-model="model.key" class="w-full" />
+        <InputText v-model="model.key" autocomplete="off" class="w-full" />
       </CFormGroup>
 
       <CFormGroup
         :label="$t('system.settings.editor.external.oidc.clientSecret')"
         :required="model.enabled"
       >
-        <InputText v-model="model.secret" class="w-full" />
+        <InputText v-model="model.secret" autocomplete="off" class="w-full" />
       </CFormGroup>
 
       <CFormGroup
