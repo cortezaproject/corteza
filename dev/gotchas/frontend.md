@@ -382,3 +382,7 @@ PrimeVue's DataTable skips its `row-click` when the click lands on a link or but
 ## A client ID before a password field autofills as a login
 
 A text input followed by a `type="password"` one reads to the browser as a sign-in form, and it fills a saved email and password into a client ID and secret. The ID takes `autocomplete="off"` and the secret `autocomplete="new-password"`, the one value Chrome's password manager does not fill (it ignores `off` on a password field). PrimeVue's `Password` puts attributes it is given on its wrapper `div`, not the `<input>`: pass them as `:input-props="{ autocomplete: 'new-password' }"` (`OAuthApps.vue`). A jsdom test sees the real `<input>` only with `PrimeVue` installed and `InputText`/`Password` registered; otherwise it renders an `<inputtext>` tag that passes any attribute through.
+
+## `userCreate` refuses a user without a group before it sends anything
+
+The generated `$SystemAPI.userCreate` throws `field userGroupID is empty` when `userGroupID` is missing, so the request never reaches the server and a unit test that mocks `userCreate` stays green. Pass `userGroupID: '0'` for "no group": the server then places the user in the default group (`placeInDefaultGroup` in `server/system/service/user.go`), the way the admin user editor and the welcome wizard's team step do. Only a browser run without a mocked client, or a drive check that lets the client run, shows the refusal.
