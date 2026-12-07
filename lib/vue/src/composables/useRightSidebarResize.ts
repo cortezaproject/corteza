@@ -21,17 +21,23 @@ function storedWidth(): number | null {
 // The one width the topbar drawers share, read once.
 let shared: Ref<number> | null = null
 
-/** A sidebar on the page's end side, as wide as the pointer is from that edge.
- *  While dragging, nothing on the page can be selected. `shared` gives the
- *  topbar drawers one width, kept in this browser as it is dragged. */
+/** A sidebar on the page's end side, resized by dragging its start edge: it
+ *  grows by as far as the pointer moves towards the page, so the edge stays
+ *  under the pointer. Started without a pointer event, it is as wide as the
+ *  pointer is from the page's end edge. While dragging, nothing on the page
+ *  can be selected. `shared` gives the topbar drawers one width, kept in this
+ *  browser as it is dragged. */
 export function useRightSidebarResize(defaultWidth = 440, opts: { shared?: boolean } = {}) {
   const direction = usePageDirection()
   if (opts.shared && !shared) shared = ref(storedWidth() ?? defaultWidth)
   const drawerWidth = opts.shared ? shared! : ref(defaultWidth)
   const isResizingDrawer = ref(false)
+  // Where the drag started: the pointer and the width it grabbed.
+  let grab: { x: number; width: number } | null = null
 
   function startDrawerResize(e?: MouseEvent) {
     e?.preventDefault()
+    grab = e ? { x: e.clientX, width: drawerWidth.value } : null
     isResizingDrawer.value = true
     document.body.style.userSelect = 'none'
     document.body.style.cursor = 'ew-resize'
@@ -42,7 +48,12 @@ export function useRightSidebarResize(defaultWidth = 440, opts: { shared?: boole
   function resizeDrawer(e: MouseEvent) {
     if (!isResizingDrawer.value) return
     e.preventDefault()
-    const newWidth = direction.value === 'rtl' ? e.clientX : window.innerWidth - e.clientX
+    const rtl = direction.value === 'rtl'
+    const newWidth = grab
+      ? grab.width + (rtl ? e.clientX - grab.x : grab.x - e.clientX)
+      : rtl
+        ? e.clientX
+        : window.innerWidth - e.clientX
     drawerWidth.value = clamp(newWidth)
   }
 

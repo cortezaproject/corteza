@@ -3,8 +3,9 @@ import { effectScope } from 'vue'
 import { applyPageDirection } from '../plugins/page-direction'
 import { DRAWER_WIDTH_KEY, useRightSidebarResize } from './useRightSidebarResize'
 
-// The sidebar sits on the page's end side, so dragging its handle sets its
-// width to the pointer's distance from that edge.
+// The sidebar sits on the page's end side. Dragging its handle grows it by as
+// far as the pointer moves towards the page; started without a pointer event,
+// its width is the pointer's distance from that edge.
 
 const drag = (clientX: number) => {
   const r = useRightSidebarResize()
@@ -31,6 +32,25 @@ describe('useRightSidebarResize', () => {
     applyPageDirection('rtl')
     expect(drag(100)).toBe(280)
     expect(drag(window.innerWidth)).toBe(800)
+  })
+
+  it('keeps the edge under the pointer, wherever it was grabbed', () => {
+    applyPageDirection('ltr')
+    const r = useRightSidebarResize(440)
+    // grabbed 12px in from where the pointer's distance would put it
+    r.startDrawerResize(new MouseEvent('mousedown', { clientX: window.innerWidth - 452 }))
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: window.innerWidth - 552 }))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    expect(r.drawerWidth.value).toBe(540)
+  })
+
+  it('keeps the edge under the pointer right to left', () => {
+    applyPageDirection('rtl')
+    const r = useRightSidebarResize(440)
+    r.startDrawerResize(new MouseEvent('mousedown', { clientX: 452 }))
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 552 }))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    expect(r.drawerWidth.value).toBe(540)
   })
 
   it('selects no text while dragging and restores selection after', () => {

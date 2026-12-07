@@ -39,11 +39,10 @@ test('the list meets the drawer, and the line between them resizes the chat', as
   await page.mouse.move(x - 100, y, { steps: 5 })
   await page.mouse.up()
 
-  // The chat is as wide as the pointer is from the window's end edge.
+  // The chat grows by exactly the drag: the line stays under the pointer.
   await expect
-    .poll(async () => Math.abs((await drawer.boundingBox())!.width - (1440 - (x - 100))))
+    .poll(async () => Math.abs((await drawer.boundingBox())!.width - (before.width + 100)))
     .toBeLessThanOrEqual(SLACK)
-  expect((await drawer.boundingBox())!.width).toBeGreaterThan(before.width + 100 - SLACK)
   await expect.poll(seam).toBeLessThanOrEqual(SLACK)
   expect((await list.boundingBox())!.width).toBeCloseTo(listWidth, 0)
 })
