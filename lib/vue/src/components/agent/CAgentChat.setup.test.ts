@@ -5,6 +5,7 @@ import { routerKey } from 'vue-router'
 import CAgentChat from './CAgentChat.vue'
 import CChatMessages from './CChatMessages.vue'
 import { makeAgentChatTranslations } from './translations'
+import { useAgentChatStore } from '../../stores/useAgentChatStore'
 
 beforeAll(() => {
   // @ts-expect-error assigning a stub over a property jsdom does not define
@@ -92,5 +93,39 @@ describe('CAgentChat setup', () => {
     const chat = w.findComponent(CChatMessages)
     expect(chat.props('disabled')).toBe(false)
     expect(chat.props('placeholder')).toBe('x.placeholder')
+  })
+})
+
+// The drawer and the Assistant page share the store's agents across the
+// session; a provider added since (the welcome wizard) clears the notice the
+// next time either opens.
+describe('CAgentChat setup in the drawer', () => {
+  async function mountDrawer(cached: Record<string, unknown>) {
+    setActivePinia(createPinia())
+    useAgentChatStore().setAvailableAgents([{ agentID: '1', meta: { short: 'A' }, ...cached }])
+    const api = {
+      agentList: vi.fn(async () => ({
+        set: [{ agentID: '1', meta: { offer: { everyone: true } } }],
+      })),
+      roleList: async () => ({ set: [] }),
+      aiConversationList: async () => ({ set: [] }),
+    }
+    const w = mount(CAgentChat, {
+      props: { translations, autoResume: false },
+      global: { provide: { $SystemAPI: api, $Auth: { user: { userID: '9' } } } },
+    })
+    await flushPromises()
+    return { w, api }
+  }
+
+  it('reads the agents again while one lacks a provider', async () => {
+    const { w, api } = await mountDrawer({ setup: { code: 'no_provider', canFix: true } })
+    expect(api.agentList).toHaveBeenCalledTimes(1)
+    expect(w.find('[data-testid="agent-setup"]').exists()).toBe(false)
+  })
+
+  it('reuses the agents when every one can run', async () => {
+    const { api } = await mountDrawer({})
+    expect(api.agentList).not.toHaveBeenCalled()
   })
 })

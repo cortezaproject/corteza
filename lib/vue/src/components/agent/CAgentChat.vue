@@ -363,10 +363,14 @@ async function fetchAvailableAgents() {
 
 onMounted(async () => {
   // Allowlist callers always fetch their own list; sidebar callers reuse the
-  // store across the session.
+  // store across the session, read again while an agent in it still lacks a
+  // provider, which may have been added since.
   if (usingAllowlist.value) {
     if (localAgents.value.length === 0) await fetchAvailableAgents()
-  } else if (agentStore.availableAgents.length === 0) {
+  } else if (
+    agentStore.availableAgents.length === 0 ||
+    agentStore.availableAgents.some((a: any) => a.setup)
+  ) {
     await fetchAvailableAgents()
   }
 
