@@ -139,4 +139,30 @@ describe('CMessagingAttachments', () => {
       }
     })
   })
+
+  // TL;DR: a PDF opened from its row offers Open in new tab too, a link to
+  // the PDF itself for the browser's own viewer in a tab of its own.
+  // Example: notes.pdf, opened, shows the link to its address beside Download.
+  it('offers an opened PDF in a tab of its own', async () => {
+    setActivePinia(createPinia())
+    vi.spyOn(useChatStore(), 'fileURL').mockResolvedValue('blob:notes')
+    const w = mount(CMessagingAttachments, {
+      props: {
+        roomID: '1',
+        attachments: [
+          { attachmentID: '9', name: 'notes.pdf', size: 2048, mimetype: 'application/pdf' },
+        ],
+      },
+      attachTo: document.body,
+    })
+    await w.find('[data-testid="messaging-attachment-open"]').trigger('click')
+    await flushPromises()
+    const link = document.body.querySelector(
+      '[data-testid="messaging-attachment-new-tab"]',
+    ) as HTMLAnchorElement
+    expect(link.getAttribute('href')).toBe('blob:notes')
+    expect(link.target).toBe('_blank')
+    expect(document.body.querySelector('[data-testid="messaging-attachment-pdf"]')).not.toBeNull()
+    w.unmount()
+  })
 })

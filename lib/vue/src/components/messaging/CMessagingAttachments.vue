@@ -141,9 +141,9 @@
         <span v-else class="text-caption">{{ t('messaging.files.unavailable') }}</span>
       </div>
       <template #footer>
-        <!-- A picture in a browser tab of its own -->
+        <!-- A picture or PDF in a browser tab of its own -->
         <Button
-          v-if="fullURL && shown && !isPDF(shown)"
+          v-if="fullURL"
           as="a"
           :href="fullURL"
           target="_blank"

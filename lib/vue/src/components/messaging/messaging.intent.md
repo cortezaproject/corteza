@@ -181,9 +181,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   up to 95% of the screen, never enlarged, a larger one clicked to 100% and
   back; every other file a row with its type as a square chip, its whole
   name, its size (a PDF's name and size are a button that opens it in the
-  same dialog, in the browser's own viewer) and a download button. Each is
-  fetched through `useChatStore.fileURL`; nothing is fetched for a message
-  still being sent.
+  same dialog, in the browser's own viewer, with Open in new tab) and a
+  download button. Each is fetched through `useChatStore.fileURL`; nothing
+  is fetched for a message still being sent.
 - `CMessagingNewDialog.vue` — a private conversation with up to 7 other
   people, or a named room, with an optional icon and colour
   (`CItemTileInput`); nothing is picked to start with. Each kind is offered

@@ -6437,12 +6437,12 @@
       "t": "2026-12-04"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.test.ts": {
-      "h": "d8cd990941e0",
+      "h": "80b2227a3be5",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-12-07"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.vue": {
-      "h": "7c6e43e7e6e6",
+      "h": "b1da44e8ac53",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-12-07"
     },
