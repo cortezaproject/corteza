@@ -408,3 +408,7 @@ A session holds one board entry. `board.sh set` run in a worktree moves it there
 ### `worktree.sh up` fails with `pnpm: command not found`
 
 The shell may have node through nvm but no `pnpm` binary, and the first `up` stops at the dependency install. `corepack pnpm` works (the root `package.json` pins `packageManager`): put a two-line `pnpm` shim (`exec corepack pnpm "$@"`) on `PATH` for that one call and re-run `up`; once `node_modules` exists, later `up`s do not need it.
+
+### `api.sh` cannot upload a file
+
+It sends every body as JSON, so a multipart upload (`-F upload=@file`) answers `error parsing http request body: invalid character '-' in numeric literal`. Call curl with the toolkit's token instead: `curl -H "Authorization: Bearer $(dev/agent/token.sh | tail -1)" -H 'Accept: application/json' -F 'upload=@<file>;type=<mimetype>' "$HUMAN_API/system/…"`; without the `Accept` header a refusal comes back as the dev-mode text page with its call stack, not JSON. `uiverify.mjs` has no upload step either: a check that needs a file picked drives playwright's `setInputFiles` itself, or shows what was sent through the API.
