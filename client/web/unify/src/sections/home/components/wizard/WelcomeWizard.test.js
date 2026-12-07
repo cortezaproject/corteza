@@ -273,7 +273,11 @@ describe('TeamStep', () => {
     expect(w.vm.action.label).toBe('home.wizard.team.inviteContinue')
     expect(await w.vm.action.run()).toBe(true)
 
-    expect(a.userCreate).toHaveBeenCalledWith({ email: 'ana@example.com', name: undefined })
+    expect(a.userCreate).toHaveBeenCalledWith({
+      email: 'ana@example.com',
+      name: undefined,
+      userGroupID: '0',
+    })
     expect(a.roleMemberAdd).toHaveBeenCalledWith({ roleID: 'DV', userID: 'U-ana@example.com' })
     expect(a.userSendInvite).toHaveBeenCalledWith({ userID: 'U-ana@example.com' })
   })

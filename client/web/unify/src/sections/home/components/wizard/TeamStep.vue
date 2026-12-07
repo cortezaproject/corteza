@@ -123,6 +123,8 @@ async function invite() {
       const user = await $SystemAPI.userCreate({
         email: person.email.trim(),
         name: person.name.trim() || undefined,
+        // no group: the server places the person in the default one
+        userGroupID: '0',
       })
       if (roleID.value) {
         await $SystemAPI.roleMemberAdd({ roleID: roleID.value, userID: user.userID })
