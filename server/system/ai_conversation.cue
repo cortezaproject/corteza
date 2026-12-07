@@ -21,6 +21,20 @@ _ai_conversationDefs: {
 		{ name: "Detail", goType: "map[string]string", json: "detail,omitempty" },
 		// The knowledge an assistant reply drew on, numbered as its [n] markers.
 		{ name: "Sources", slice: true, type: _ai_conversationDefs.AiConversationSource, json: "sources,omitempty" },
+		// The files a person sent with the message, with the text the model reads of each.
+		{ name: "Files", slice: true, type: _ai_conversationDefs.AiConversationFile, json: "files,omitempty" },
+	]}
+	// A file sent with a message: the attachment it is kept as and its text,
+	// extracted once when it was sent so every later turn replays it unchanged.
+	AiConversationFile: { name: "AiConversationFile", fields: [
+		{ name: "AttachmentID", type: "uint64", json: "attachmentID,string" },
+		{ name: "Name", type: "string", json: "name" },
+		{ name: "Mimetype", type: "string", json: "mimetype,omitempty" },
+		{ name: "Size", type: "int64", json: "size,omitempty" },
+		// The text, sections headed by where they sit ("p. 3"); cut where it
+		// was longer than the model may read of one file.
+		{ name: "Text", type: "string", json: "text" },
+		{ name: "Cut", type: "bool", json: "cut,omitempty" },
 	]}
 	// A file passage, web page passage or record given to the model. Cited:
 	// the reply marks it; a reply that cites nothing lists what was searched.

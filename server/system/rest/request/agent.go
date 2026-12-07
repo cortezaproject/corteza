@@ -260,6 +260,35 @@ type (
 		//
 		// Tools the user has approved this agent to use in this conversation; *changes approves every tool that deletes nothing
 		ApprovedTools []string
+
+		// Files POST parameter
+		//
+		// Files uploaded to this agent to send with the input, by attachment ID; at most 10
+		Files []string
+	}
+
+	AgentFileUpload struct {
+		// AgentID PATH parameter
+		//
+		// Agent ID
+		AgentID uint64 `json:",string"`
+
+		// Upload POST parameter
+		//
+		// File to upload: PDF, Word, CSV, HTML, Markdown or text, at most 25 MB
+		Upload *multipart.FileHeader
+	}
+
+	AgentFileDiscard struct {
+		// AgentID PATH parameter
+		//
+		// Agent ID
+		AgentID uint64 `json:",string"`
+
+		// AttachmentID PATH parameter
+		//
+		// Attachment ID
+		AttachmentID uint64 `json:",string"`
 	}
 
 	AgentExecStream struct {
@@ -287,6 +316,11 @@ type (
 		//
 		// Tools the user has approved this agent to use in this conversation; *changes approves every tool that deletes nothing
 		ApprovedTools []string
+
+		// Files POST parameter
+		//
+		// Files uploaded to this agent to send with the input, by attachment ID; at most 10
+		Files []string
 	}
 )
 
@@ -1231,6 +1265,7 @@ func (r AgentExec) Auditable() map[string]interface{} {
 		"conversationID": r.ConversationID,
 		"context":        r.Context,
 		"approvedTools":  r.ApprovedTools,
+		"files":          r.Files,
 	}
 }
 
@@ -1257,6 +1292,11 @@ func (r AgentExec) GetContext() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r AgentExec) GetApprovedTools() []string {
 	return r.ApprovedTools
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentExec) GetFiles() []string {
+	return r.Files
 }
 
 // Fill processes request and fills internal variables
@@ -1348,6 +1388,13 @@ func (r *AgentExec) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		//if val, ok := req.Form["files[]"]; ok && len(val) > 0  {
+		//    r.Files, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 	}
 
 	{
@@ -1356,6 +1403,129 @@ func (r *AgentExec) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "agentID")
 		r.AgentID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewAgentFileUpload request
+func NewAgentFileUpload() *AgentFileUpload {
+	return &AgentFileUpload{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentFileUpload) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"agentID": r.AgentID,
+		"upload":  r.Upload,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentFileUpload) GetAgentID() uint64 {
+	return r.AgentID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentFileUpload) GetUpload() *multipart.FileHeader {
+	return r.Upload
+}
+
+// Fill processes request and fills internal variables
+func (r *AgentFileUpload) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			// Ignoring upload as its handled in the POST params section
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if _, r.Upload, err = req.FormFile("upload"); err != nil {
+			return fmt.Errorf("error processing uploaded file: %w", err)
+		}
+
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "agentID")
+		r.AgentID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewAgentFileDiscard request
+func NewAgentFileDiscard() *AgentFileDiscard {
+	return &AgentFileDiscard{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentFileDiscard) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"agentID":      r.AgentID,
+		"attachmentID": r.AttachmentID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentFileDiscard) GetAgentID() uint64 {
+	return r.AgentID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentFileDiscard) GetAttachmentID() uint64 {
+	return r.AttachmentID
+}
+
+// Fill processes request and fills internal variables
+func (r *AgentFileDiscard) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "agentID")
+		r.AgentID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "attachmentID")
+		r.AttachmentID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}
@@ -1378,6 +1548,7 @@ func (r AgentExecStream) Auditable() map[string]interface{} {
 		"conversationID": r.ConversationID,
 		"context":        r.Context,
 		"approvedTools":  r.ApprovedTools,
+		"files":          r.Files,
 	}
 }
 
@@ -1404,6 +1575,11 @@ func (r AgentExecStream) GetContext() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r AgentExecStream) GetApprovedTools() []string {
 	return r.ApprovedTools
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentExecStream) GetFiles() []string {
+	return r.Files
 }
 
 // Fill processes request and fills internal variables
@@ -1491,6 +1667,13 @@ func (r *AgentExecStream) Fill(req *http.Request) (err error) {
 
 		//if val, ok := req.Form["approvedTools[]"]; ok && len(val) > 0  {
 		//    r.ApprovedTools, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		//if val, ok := req.Form["files[]"]; ok && len(val) > 0  {
+		//    r.Files, err = val, nil
 		//    if err != nil {
 		//        return err
 		//    }

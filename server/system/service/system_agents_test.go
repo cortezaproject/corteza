@@ -177,6 +177,33 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 	assert.True(t, a.Meta.HideToolUsage, "and their tool usage switch")
 }
 
+// The Assistant takes files from its first boot, and from the boot after an
+// upgrade for one made before files existed; an admin who turns them off
+// keeps them off.
+func TestProvisionSystemAgents_FilesAreOnUntilAnAdminSaysOtherwise(t *testing.T) {
+	ctx, s := freshStore(t)
+	withGroupedTools(t)
+	svc := &agent{store: s, ac: permissiveAgentAccess{}}
+	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
+	require.True(t, AgentTakesFiles(assistant(t, ctx, s)), "a new Assistant takes files")
+
+	before := assistant(t, ctx, s)
+	before.Meta.AcceptFiles = nil
+	require.NoError(t, store.UpdateAgent(ctx, s, before))
+	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
+	require.True(t, AgentTakesFiles(assistant(t, ctx, s)), "one made before files existed takes them after the next boot")
+
+	edit := assistant(t, ctx, s)
+	off := false
+	edit.Meta.AcceptFiles = &off
+	_, err := svc.Update(ctx, edit)
+	require.NoError(t, err)
+	require.False(t, AgentTakesFiles(assistant(t, ctx, s)), "the admin may turn files off")
+
+	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
+	require.False(t, AgentTakesFiles(assistant(t, ctx, s)), "and the next boot leaves them off")
+}
+
 // A shipped agent cannot be deleted, and nobody can make one through the API.
 func TestSystemAgents_CannotBeDeletedOrMinted(t *testing.T) {
 	ctx, s := freshStore(t)

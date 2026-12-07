@@ -564,6 +564,237 @@ func AiConversationErrTooManyLinks(mm ...*aiConversationActionProps) *errors.Err
 	return e
 }
 
+// AiConversationErrFilesOff returns "system:ai-conversation.filesOff" as *errors.Error
+//
+// This function is auto-generated.
+func AiConversationErrFilesOff(mm ...*aiConversationActionProps) *errors.Error {
+	var p = &aiConversationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this agent does not take files", nil),
+
+		errors.Meta("type", "filesOff"),
+		errors.Meta("resource", "system:ai-conversation"),
+
+		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "ai-conversation.errors.filesOff"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AiConversationErrFileNotFound returns "system:ai-conversation.fileNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func AiConversationErrFileNotFound(mm ...*aiConversationActionProps) *errors.Error {
+	var p = &aiConversationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("file not found", nil),
+
+		errors.Meta("type", "fileNotFound"),
+		errors.Meta("resource", "system:ai-conversation"),
+
+		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "ai-conversation.errors.fileNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AiConversationErrFileTooLarge returns "system:ai-conversation.fileTooLarge" as *errors.Error
+//
+// This function is auto-generated.
+func AiConversationErrFileTooLarge(mm ...*aiConversationActionProps) *errors.Error {
+	var p = &aiConversationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a file is at most 25 MB", nil),
+
+		errors.Meta("type", "fileTooLarge"),
+		errors.Meta("resource", "system:ai-conversation"),
+
+		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "ai-conversation.errors.fileTooLarge"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AiConversationErrFileEmpty returns "system:ai-conversation.fileEmpty" as *errors.Error
+//
+// This function is auto-generated.
+func AiConversationErrFileEmpty(mm ...*aiConversationActionProps) *errors.Error {
+	var p = &aiConversationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the file is empty", nil),
+
+		errors.Meta("type", "fileEmpty"),
+		errors.Meta("resource", "system:ai-conversation"),
+
+		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "ai-conversation.errors.fileEmpty"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AiConversationErrFileUnreadable returns "system:ai-conversation.fileUnreadable" as *errors.Error
+//
+// This function is auto-generated.
+func AiConversationErrFileUnreadable(mm ...*aiConversationActionProps) *errors.Error {
+	var p = &aiConversationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an agent reads PDF, Word, CSV, HTML, Markdown and text files", nil),
+
+		errors.Meta("type", "fileUnreadable"),
+		errors.Meta("resource", "system:ai-conversation"),
+
+		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "ai-conversation.errors.fileUnreadable"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AiConversationErrFileNoText returns "system:ai-conversation.fileNoText" as *errors.Error
+//
+// This function is auto-generated.
+func AiConversationErrFileNoText(mm ...*aiConversationActionProps) *errors.Error {
+	var p = &aiConversationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the file has no text to read", nil),
+
+		errors.Meta("type", "fileNoText"),
+		errors.Meta("resource", "system:ai-conversation"),
+
+		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "ai-conversation.errors.fileNoText"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AiConversationErrTooManyFiles returns "system:ai-conversation.tooManyFiles" as *errors.Error
+//
+// This function is auto-generated.
+func AiConversationErrTooManyFiles(mm ...*aiConversationActionProps) *errors.Error {
+	var p = &aiConversationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a message carries at most 10 files", nil),
+
+		errors.Meta("type", "tooManyFiles"),
+		errors.Meta("resource", "system:ai-conversation"),
+
+		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "ai-conversation.errors.tooManyFiles"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // AiConversationErrInvalidID returns "system:ai-conversation.invalidID" as *errors.Error
 //
 // This function is auto-generated.

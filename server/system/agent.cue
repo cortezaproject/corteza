@@ -23,6 +23,9 @@ _agentDefs: {
 				// The chat draws none of the agent's results as views, and the
 				// agent is not given the tools that only draw one.
 				{name: "HideViews", type: "bool", json: "hideViews,omitempty"},
+				// People can send the agent files with a message; nil is off and
+				// never set, which the shipped Assistant's provisioning turns on.
+				{name: "AcceptFiles", ptr: true, type: "bool", json: "acceptFiles,omitempty"},
 	]}
 
 	AgentOffer: {name: "AgentOffer", fields: [

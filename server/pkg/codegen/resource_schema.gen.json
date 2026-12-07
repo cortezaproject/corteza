@@ -717,7 +717,8 @@
   "color": "string",
   "hideReasoning": "bool",
   "hideToolUsage": "bool",
-  "hideViews": "bool"
+  "hideViews": "bool",
+  "acceptFiles": "bool"
 },
   "behavior": {
   "systemPrompt": "string",

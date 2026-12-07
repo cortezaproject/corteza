@@ -3993,6 +3993,29 @@ endpoints:
                 required: false,
                 title: 'Tools the user has approved this agent to use in this conversation; *changes approves every tool that deletes nothing',
               }
+            - {
+                type: '[]string',
+                name: files,
+                required: false,
+                title: 'Files uploaded to this agent to send with the input, by attachment ID; at most 10',
+              }
+      - name: fileUpload
+        method: POST
+        title: Upload a file to send to the agent with the caller's next message
+        path: '/{agentID}/files'
+        parameters:
+          path:
+            - { type: uint64, name: agentID, required: true, title: Agent ID }
+          post:
+            - { type: '*multipart.FileHeader', name: upload, required: true, title: 'File to upload: PDF, Word, CSV, HTML, Markdown or text, at most 25 MB' }
+      - name: fileDiscard
+        method: DELETE
+        title: Take back a file the caller uploaded to the agent and has not sent
+        path: '/{agentID}/files/{attachmentID}'
+        parameters:
+          path:
+            - { type: uint64, name: agentID, required: true, title: Agent ID }
+            - { type: uint64, name: attachmentID, required: true, title: Attachment ID }
       - name: execStream
         method: POST
         title: Execute agent, streaming the run as server-sent events
@@ -4026,6 +4049,12 @@ endpoints:
                 name: approvedTools,
                 required: false,
                 title: 'Tools the user has approved this agent to use in this conversation; *changes approves every tool that deletes nothing',
+              }
+            - {
+                type: '[]string',
+                name: files,
+                required: false,
+                title: 'Files uploaded to this agent to send with the input, by attachment ID; at most 10',
               }
 
   - title: LLM Providers
@@ -4462,6 +4491,14 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: aiConversationID, required: true, title: AI Conversation ID }
+      - name: fileOriginal
+        method: GET
+        title: Serve a file sent in the conversation, to the person who started it
+        path: '/{aiConversationID}/files/{attachmentID}'
+        parameters:
+          path:
+            - { type: uint64, name: aiConversationID, required: true, title: AI Conversation ID }
+            - { type: uint64, name: attachmentID, required: true, title: Attachment ID }
       - name: undelete
         method: POST
         title: Undelete AI conversation

@@ -1644,6 +1644,21 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.agentExec(args, extra)
   }
 
+  // Upload a file to send to the agent with the caller's next message
+  async agentFileUpload(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'agentID')
+    args.agentID = await this.resolveRef('agent', args.agentID, args)
+    return this.SystemAPI.agentFileUpload(args, extra)
+  }
+
+  // Take back a file the caller uploaded to the agent and has not sent
+  async agentFileDiscard(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.agentID = await this.resolveRef('agent', args.agentID, args)
+    args.attachmentID = await this.resolveRef('attachment', args.attachmentID, args)
+    return this.SystemAPI.agentFileDiscard(args, extra)
+  }
+
   // Execute agent, streaming the run as server-sent events
   async agentExecStream(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'agentID')
@@ -1880,6 +1895,14 @@ export default class GeneratedSystemHelper {
     const args = argsOf(a, 'aiConversationID')
     args.aiConversationID = await this.resolveRef('aiConversation', args.aiConversationID, args)
     return this.SystemAPI.aiConversationDelete(args, extra)
+  }
+
+  // Serve a file sent in the conversation, to the person who started it
+  async aiConversationFileOriginal(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.aiConversationID = await this.resolveRef('aiConversation', args.aiConversationID, args)
+    args.attachmentID = await this.resolveRef('attachment', args.attachmentID, args)
+    return this.SystemAPI.aiConversationFileOriginal(args, extra)
   }
 
   // Undelete AI conversation

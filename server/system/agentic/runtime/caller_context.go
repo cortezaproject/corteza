@@ -118,6 +118,12 @@ func guardedTexts(req *AgentRequest) []guardedText {
 		out = append(out, guardedText{source: "context", body: body})
 	}
 
+	for _, f := range req.Files {
+		for _, part := range guardChunks(f.Text) {
+			out = append(out, guardedText{source: "file", body: part})
+		}
+	}
+
 	return out
 }
 

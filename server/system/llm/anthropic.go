@@ -193,8 +193,8 @@ func anthropicMessages(c call) []any {
 			add(roleUser, blocks...)
 
 		default:
-			if strings.TrimSpace(m.Content) != "" {
-				add(roleUser, map[string]any{"type": "text", "text": m.Content})
+			if text := userText(m); strings.TrimSpace(text) != "" {
+				add(roleUser, map[string]any{"type": "text", "text": text})
 			}
 		}
 	}

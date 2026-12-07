@@ -29,22 +29,26 @@ type (
 		Delete(context.Context, *request.AgentDelete) (interface{}, error)
 		Undelete(context.Context, *request.AgentUndelete) (interface{}, error)
 		Exec(context.Context, *request.AgentExec) (interface{}, error)
+		FileUpload(context.Context, *request.AgentFileUpload) (interface{}, error)
+		FileDiscard(context.Context, *request.AgentFileDiscard) (interface{}, error)
 		ExecStream(http.ResponseWriter, *http.Request)
 	}
 
 	// HTTP API interface
 	Agent struct {
-		List       func(http.ResponseWriter, *http.Request)
-		Create     func(http.ResponseWriter, *http.Request)
-		Read       func(http.ResponseWriter, *http.Request)
-		Usage      func(http.ResponseWriter, *http.Request)
-		TokenUsage func(http.ResponseWriter, *http.Request)
-		Safety     func(http.ResponseWriter, *http.Request)
-		Update     func(http.ResponseWriter, *http.Request)
-		Delete     func(http.ResponseWriter, *http.Request)
-		Undelete   func(http.ResponseWriter, *http.Request)
-		Exec       func(http.ResponseWriter, *http.Request)
-		ExecStream func(http.ResponseWriter, *http.Request)
+		List        func(http.ResponseWriter, *http.Request)
+		Create      func(http.ResponseWriter, *http.Request)
+		Read        func(http.ResponseWriter, *http.Request)
+		Usage       func(http.ResponseWriter, *http.Request)
+		TokenUsage  func(http.ResponseWriter, *http.Request)
+		Safety      func(http.ResponseWriter, *http.Request)
+		Update      func(http.ResponseWriter, *http.Request)
+		Delete      func(http.ResponseWriter, *http.Request)
+		Undelete    func(http.ResponseWriter, *http.Request)
+		Exec        func(http.ResponseWriter, *http.Request)
+		FileUpload  func(http.ResponseWriter, *http.Request)
+		FileDiscard func(http.ResponseWriter, *http.Request)
+		ExecStream  func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -210,6 +214,38 @@ func NewAgent(h AgentAPI) *Agent {
 
 			api.Send(w, r, value)
 		},
+		FileUpload: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAgentFileUpload()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.FileUpload(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		FileDiscard: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAgentFileDiscard()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.FileDiscard(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		ExecStream: h.ExecStream,
 	}
 }
@@ -227,6 +263,8 @@ func (h Agent) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.
 		r.Delete("/agents/{agentID}", h.Delete)
 		r.Post("/agents/{agentID}/undelete", h.Undelete)
 		r.Post("/agents/{agentID}/exec", h.Exec)
+		r.Post("/agents/{agentID}/files", h.FileUpload)
+		r.Delete("/agents/{agentID}/files/{attachmentID}", h.FileDiscard)
 		r.Post("/agents/{agentID}/exec-stream", h.ExecStream)
 	})
 }

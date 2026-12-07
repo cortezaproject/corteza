@@ -24,6 +24,7 @@ type agentStreamRequest struct {
 	ConversationID string         `json:"conversationID"`
 	Context        map[string]any `json:"context"`
 	ApprovedTools  []string       `json:"approvedTools"`
+	Files          []string       `json:"files"`
 }
 
 // agentStreamKeepalive is how often a quiet stream sends a comment frame, so
@@ -69,6 +70,12 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	files, err := agentFiles(ctx, agentID, body.Files)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	claim := claimFiles(ctx, files)
 	if _, ok := w.(http.Flusher); !ok {
 		http.Error(w, "agent: streaming unsupported", http.StatusInternalServerError)
 		return
@@ -80,6 +87,7 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 			return service.DefaultAgenticRuntime.Run(runCtx, &runtime.AgentRequest{
 				AgentID:        agentID,
 				Input:          body.Input,
+				Files:          files,
 				ConversationID: conversationID,
 				ExecContext:    body.Context,
 				ApprovedTools:  body.ApprovedTools,
@@ -88,6 +96,7 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 				OnDelta:        func(d runtime.Delta) { live.Publish("delta", d) },
 				OnTool:         func(e runtime.ToolEvent) { live.Publish("tool", e) },
 				OnConversation: func(id uint64) {
+					claim(id)
 					runs.Bind(live, id)
 					live.Publish("conversation", map[string]string{"conversationID": strconv.FormatUint(id, 10)})
 				},

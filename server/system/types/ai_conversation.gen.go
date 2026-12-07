@@ -45,6 +45,16 @@ type (
 		Code        string                     `json:"code,omitempty"`
 		Detail      map[string]string          `json:"detail,omitempty"`
 		Sources     []AiConversationSource     `json:"sources,omitempty"`
+		Files       []AiConversationFile       `json:"files,omitempty"`
+	}
+
+	AiConversationFile struct {
+		AttachmentID uint64 `json:"attachmentID,string"`
+		Name         string `json:"name"`
+		Mimetype     string `json:"mimetype,omitempty"`
+		Size         int64  `json:"size,omitempty"`
+		Text         string `json:"text"`
+		Cut          bool   `json:"cut,omitempty"`
 	}
 
 	AiConversationSource struct {
@@ -208,6 +218,13 @@ func (r AiConversationMessage) Clone() *AiConversationMessage {
 		}
 	}
 
+	if r.Files != nil {
+		dup.Files = make([]AiConversationFile, len(r.Files))
+		for i := range r.Files {
+			dup.Files[i] = *r.Files[i].Clone()
+		}
+	}
+
 	return &dup
 }
 
@@ -265,11 +282,55 @@ func (r AiConversationMessage) Diff(cmp *AiConversationMessage) []*revisions.Cha
 		out = append(out, &revisions.Change{Key: "sources", Old: []any{cmp.Sources}, New: []any{r.Sources}})
 	}
 
+	if !reflect.DeepEqual(r.Files, cmp.Files) {
+		out = append(out, &revisions.Change{Key: "files", Old: []any{cmp.Files}, New: []any{r.Files}})
+	}
+
 	return out
 }
 
 func (r *AiConversationMessage) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r AiConversationMessage) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r AiConversationFile) Clone() *AiConversationFile {
+	dup := r
+	return &dup
+}
+
+func (r AiConversationFile) Diff(cmp *AiConversationFile) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &AiConversationFile{}
+	}
+	if r.AttachmentID != cmp.AttachmentID {
+		out = append(out, &revisions.Change{Key: "attachmentID", Old: []any{cmp.AttachmentID}, New: []any{r.AttachmentID}})
+	}
+
+	if r.Name != cmp.Name {
+		out = append(out, &revisions.Change{Key: "name", Old: []any{cmp.Name}, New: []any{r.Name}})
+	}
+
+	if r.Mimetype != cmp.Mimetype {
+		out = append(out, &revisions.Change{Key: "mimetype", Old: []any{cmp.Mimetype}, New: []any{r.Mimetype}})
+	}
+
+	if r.Size != cmp.Size {
+		out = append(out, &revisions.Change{Key: "size", Old: []any{cmp.Size}, New: []any{r.Size}})
+	}
+
+	if r.Text != cmp.Text {
+		out = append(out, &revisions.Change{Key: "text", Old: []any{cmp.Text}, New: []any{r.Text}})
+	}
+
+	if r.Cut != cmp.Cut {
+		out = append(out, &revisions.Change{Key: "cut", Old: []any{cmp.Cut}, New: []any{r.Cut}})
+	}
+
+	return out
+}
+
+func (r *AiConversationFile) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r AiConversationFile) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r AiConversationSource) Clone() *AiConversationSource {
 	dup := r

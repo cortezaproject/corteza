@@ -107,10 +107,10 @@ func responsesInput(c call) []any {
 			}
 
 		default:
-			if strings.TrimSpace(m.Content) != "" {
+			if text := userText(m); strings.TrimSpace(text) != "" {
 				items = append(items, map[string]any{
 					"role":    roleUser,
-					"content": []any{map[string]any{"type": "input_text", "text": m.Content}},
+					"content": []any{map[string]any{"type": "input_text", "text": text}},
 				})
 			}
 		}

@@ -44,7 +44,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		return nil, errRunDenied(agent.ID)
 	}
 
-	if strings.TrimSpace(req.Input) == "" && len(req.ApprovedTools) == 0 {
+	if strings.TrimSpace(req.Input) == "" && len(req.Files) == 0 && len(req.ApprovedTools) == 0 {
 		return nil, errNoInput(agent.ID)
 	}
 
@@ -102,6 +102,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// A model whose capabilities cannot be read is still asked: the turn
 	// itself then fails with the provider's own reason.
 	caps, _ := r.llm.Capabilities(ctx, config)
+	req.Files = fitFiles(req.Files, caps.ContextWindow)
 
 	// Guard check — built-in + optional provider.
 	//
@@ -140,8 +141,8 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// A resume with nothing new to say runs the calls the person was asked
 	// about, as they were put to them; only a history with none waiting falls
 	// back to telling the agent in words.
-	resume := req.Input == "" && len(req.ApprovedTools) > 0 && len(waitingCalls(conversation.Messages)) > 0
-	if req.Input == "" && len(req.ApprovedTools) > 0 && !resume {
+	resume := req.Input == "" && len(req.Files) == 0 && len(req.ApprovedTools) > 0 && len(waitingCalls(conversation.Messages)) > 0
+	if req.Input == "" && len(req.Files) == 0 && len(req.ApprovedTools) > 0 && !resume {
 		req.Input = "I approved " + strings.Join(approvalNames(req.ApprovedTools), ", ") + ". Go ahead."
 	}
 
@@ -164,18 +165,26 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		}
 		req.Input = r.pass(ctx, enforce, types.RuntimeEnforcementStageInput, req.Input, hits, tc)
 	}
+	// A file's text is input too: the same enforcements read it.
+	for i := range req.Files {
+		hits := enforce.check(ctx, types.RuntimeEnforcementStageInput, req.Files[i].Text)
+		if held := byAction(hits, types.RuntimeEnforcementBlock); len(held) > 0 {
+			return r.withholdInput(ctx, enforce, conversation, agent, req, held, hits, tc)
+		}
+		req.Files[i].Text = r.pass(ctx, enforce, types.RuntimeEnforcementStageInput, req.Files[i].Text, hits, tc)
+	}
 
 	kbs := r.agentKnowledgeBases(ctx, agent)
 	citing := citesKnowledge(agent, req)
 	cite := newCitations(citing)
 
-	if req.Input != "" {
+	if req.Input != "" || len(req.Files) > 0 {
 		// The turn's context is stored ahead of the question it qualifies, and
 		// replayed as it was on every later turn: a conversation only ever
 		// grows at the end, which is what lets a provider serve everything
 		// before the newest turn from its prompt cache.
 		conversation.Messages = append(conversation.Messages, turnContextMessage(ctx, agent, req.ExecContext, time.Now()))
-		if msg, ok := r.knowledgeContextMessage(ctx, agent, kbs, req.Input, cite); ok {
+		if msg, ok := r.knowledgeFor(ctx, agent, kbs, req.Input, cite); ok {
 			// Passages are what a tool would have returned, and pass the same
 			// enforcements a tool result does.
 			hits := enforce.check(ctx, types.RuntimeEnforcementStageToolResult, msg.Content)
@@ -187,6 +196,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		conversation.Messages = append(conversation.Messages, types.AiConversationMessage{
 			Role:    "user",
 			Content: req.Input,
+			Files:   req.Files,
 		})
 		stampNew(conversation.Messages, fresh, time.Now())
 		saved, err := r.conversationStore.Update(ctx, conversation)

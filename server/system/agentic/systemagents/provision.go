@@ -27,7 +27,7 @@ type Granter interface {
 // admin's choices are theirs, a revoked grant stays revoked.
 //
 // An existing one gets the release's name, prompt and tools; its status, offer,
-// provider and model stay as an admin left them. An agent of someone else's
+// provider, model and whether it takes files stay as an admin left them. An agent of someone else's
 // that happens to carry the handle is left alone, and the error says so.
 func Provision(ctx context.Context, s store.Agents, g Granter, readers []uint64) error {
 	var needed []access
@@ -117,8 +117,13 @@ func upsert(ctx context.Context, s store.Agents, def Definition) (a *types.Agent
 }
 
 // apply writes what the release owns onto an agent, leaving its status,
-// offer, provider and model alone.
+// offer, provider and model alone. It takes files until an admin says
+// otherwise, and their answer stands.
 func apply(a *types.Agent, def Definition) {
+	if a.Meta.AcceptFiles == nil {
+		on := true
+		a.Meta.AcceptFiles = &on
+	}
 	a.Meta.Short = def.Name
 	a.Meta.Description = def.Description
 	a.Meta.System = def.Handle

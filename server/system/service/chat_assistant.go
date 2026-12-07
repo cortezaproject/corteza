@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"io"
 	"regexp"
 	"slices"
 	"strconv"
@@ -342,7 +343,7 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 		ctx, cancel := context.WithTimeout(ctx, chatAssistantTimeout)
 		defer cancel()
 
-		input, screened, err := svc.assistantInput(ctx, r, ask)
+		input, screened, files, err := svc.assistantInput(ctx, r, agent, ask)
 		if err != nil {
 			svc.logAssistant(card, err)
 			reason = ChatAssistantReasonFailed
@@ -353,6 +354,7 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 			AgentID:        agent.ID,
 			Input:          input,
 			Screened:       screened,
+			Files:          files,
 			Unattended:     true,
 			Private:        true,
 			ChatRoomID:     r.ID,
@@ -528,7 +530,7 @@ func (svc *chat) roomUserIDs(ctx context.Context, roomID uint64) []uint64 {
 // assistantInput is what the agent is asked: where it was called on and by
 // whom, the room's earlier messages as far as the room hands them over, and
 // the message that calls on it. People are named; files are not sent.
-func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *types.ChatMessage) (input, screened string, err error) {
+func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, agent *types.Agent, ask *types.ChatMessage) (input, screened string, files []types.AiConversationFile, err error) {
 	var earlier types.ChatMessageSet
 	if n := svc.roomContext(r); n > 0 && ask.Seq > 1 {
 		f := types.ChatMessageFilter{RoomID: r.ID}
@@ -536,11 +538,11 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 		f.Limit = uint(n + 20)
 		var err error
 		if f.Sorting, err = filter.NewSorting("seq DESC"); err != nil {
-			return "", "", err
+			return "", "", nil, err
 		}
 		set, _, err := store.SearchChatMessages(ctx, svc.store, f)
 		if err != nil {
-			return "", "", err
+			return "", "", nil, err
 		}
 		for _, m := range set {
 			if m.Seq < ask.Seq && m.ID != ask.ID && len(earlier) < n && chatAssistantLine(m) != "" {
@@ -555,7 +557,7 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 	if id, _ := strconv.ParseUint(ask.Meta.ReplyTo, 10, 64); id != 0 {
 		set, _, err := store.SearchChatMessages(ctx, svc.store, types.ChatMessageFilter{RoomID: r.ID, ChatMessageID: []uint64{id}, Deleted: filter.StateInclusive})
 		if err != nil {
-			return "", "", err
+			return "", "", nil, err
 		}
 		if len(set) > 0 {
 			answers = set[0]
@@ -573,7 +575,7 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 	}
 	names, err := monitoringActorNames(ctx, svc.store, who)
 	if err != nil {
-		return "", "", err
+		return "", "", nil, err
 	}
 	nameOf := func(m *types.ChatMessage) string {
 		if m.Meta.Assistant != nil {
@@ -621,7 +623,15 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, ask *typ
 	if line := chatRepliesTo(answers, nameOf); line != "" {
 		write(line+"\n", answers.Meta.Assistant != nil && answers.DeletedAt == nil)
 	}
-	return b.String(), sc.String(), nil
+	files, unread := svc.assistantFiles(ctx, r, agent, ask, answers)
+	if len(unread) > 0 {
+		why := "this agent does not take files"
+		if AgentTakesFiles(agent) {
+			why = "an agent reads PDF, Word, CSV, HTML, Markdown and text files with text in them, at most 10 at a time"
+		}
+		write(fmt.Sprintf("\nYou cannot read these files the messages carry (%s): %s. Say so if the question needs them.\n", why, strings.Join(unread, ", ")), false)
+	}
+	return b.String(), sc.String(), files, nil
 }
 
 // chatRepliesTo is what the assistant reads of the message a question
@@ -885,4 +895,57 @@ func (svc *chat) logAssistant(m *types.ChatMessage, err error) {
 		DefaultLogger.Named("chat").Warn("could not answer @Human",
 			zap.Uint64("roomID", m.RoomID), zap.Uint64("messageID", m.ID), zap.Error(err))
 	}
+}
+
+// assistantFiles is what the assistant reads of the files on the message
+// that called it and the one that message replies to: their text when the
+// agent takes files, and the names of those it cannot read.
+func (svc *chat) assistantFiles(ctx context.Context, r *types.ChatRoom, agent *types.Agent, mm ...*types.ChatMessage) (files []types.AiConversationFile, unread []string) {
+	takes := AgentTakesFiles(agent)
+	for _, m := range mm {
+		if m == nil || m.DeletedAt != nil {
+			continue
+		}
+		for _, sent := range m.Meta.Attachments {
+			if sent.Removed {
+				continue
+			}
+			if !takes || len(files) >= AiConversationFilesMax {
+				unread = append(unread, strconv.Quote(sent.Name))
+				continue
+			}
+			f, err := svc.assistantFile(ctx, r, sent)
+			if err != nil {
+				unread = append(unread, strconv.Quote(sent.Name))
+				continue
+			}
+			files = append(files, f)
+		}
+	}
+	return files, unread
+}
+
+func (svc *chat) assistantFile(ctx context.Context, r *types.ChatRoom, sent types.ChatAttachment) (types.AiConversationFile, error) {
+	id, _ := strconv.ParseUint(sent.AttachmentID, 10, 64)
+	att, err := svc.roomFile(ctx, svc.store, r.ID, id)
+	if err != nil {
+		return types.AiConversationFile{}, err
+	}
+	f := types.AiConversationFile{
+		AttachmentID: att.ID,
+		Name:         att.Name,
+		Mimetype:     att.Meta.Original.Mimetype,
+		Size:         att.Meta.Original.Size,
+	}
+	fh, err := svc.files.OpenOriginal(att)
+	if err != nil {
+		return f, err
+	}
+	defer fh.Close()
+	data, err := io.ReadAll(io.LimitReader(fh, AiConversationFileMaxBytes+1))
+	if err != nil {
+		return f, err
+	}
+	f.Text, err = fileText(att.Name, f.Mimetype, data)
+	return f, err
 }

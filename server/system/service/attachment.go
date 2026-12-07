@@ -320,6 +320,35 @@ func (svc attachment) CreateKnowledgeAttachment(ctx context.Context, knowledgeBa
 	return att, svc.recordAction(ctx, aaProps, AttachmentActionCreate, err)
 }
 
+// CreateAiConversationAttachment stores a file the caller sends an agent,
+// owned by the caller. That the caller may run the agent and that it takes
+// files is checked by the caller of this method, before the file is stored.
+func (svc attachment) CreateAiConversationAttachment(ctx context.Context, tenantID uint64, labels map[string]string, name string, size int64, fh io.ReadSeeker) (att *types.Attachment, err error) {
+	var (
+		aaProps       = &attachmentActionProps{}
+		currentUserID = intAuth.GetIdentityFromContext(ctx).Identity()
+	)
+
+	err = func() (err error) {
+		if currentUserID == 0 {
+			return AttachmentErrNotAllowedToCreate()
+		}
+
+		att = &types.Attachment{
+			TenantID: tenantID,
+			OwnerID:  currentUserID,
+			Name:     strings.TrimSpace(name),
+			Kind:     types.AttachmentKindAiConversation,
+		}
+		att.Meta.Labels = labels
+
+		aaProps.setAttachment(att)
+		return svc.create(ctx, name, size, fh, att)
+	}()
+
+	return att, svc.recordAction(ctx, aaProps, AttachmentActionCreate, err)
+}
+
 func (svc attachment) CreateAuthAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker, labels map[string]string) (att *types.Attachment, err error) {
 	var (
 		aaProps       = &attachmentActionProps{}

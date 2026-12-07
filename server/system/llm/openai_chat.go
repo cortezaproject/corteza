@@ -112,8 +112,8 @@ func chatMessages(c call) []any {
 			}
 
 		default:
-			if strings.TrimSpace(m.Content) != "" {
-				pendingUser = append(pendingUser, m.Content)
+			if text := userText(m); strings.TrimSpace(text) != "" {
+				pendingUser = append(pendingUser, text)
 			}
 		}
 	}

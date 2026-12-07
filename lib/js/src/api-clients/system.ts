@@ -9458,7 +9458,7 @@ export default class System {
 
   // Execute agent
   async agentExec(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { agentID, input, conversationID, context, approvedTools } = (a as KV) || {}
+    const { agentID, input, conversationID, context, approvedTools, files } = (a as KV) || {}
     if (!agentID) {
       throw Error('field agentID is empty')
     }
@@ -9474,6 +9474,7 @@ export default class System {
       conversationID,
       context,
       approvedTools,
+      files,
     }
     return this.api()
       .request(cfg)
@@ -9500,9 +9501,96 @@ export default class System {
     return `/agents/${agentID}/exec`
   }
 
+  // Upload a file to send to the agent with the caller&#x27;s next message
+  async agentFileUpload(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { agentID, upload } = (a as KV) || {}
+    if (!agentID) {
+      throw Error('field agentID is empty')
+    }
+    if (!upload) {
+      throw Error('field upload is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.agentFileUploadEndpoint({
+        agentID,
+      }),
+    }
+    cfg.data = {
+      upload,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  agentFileUploadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.agentFileUpload(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  agentFileUploadEndpoint(a: KV): string {
+    const { agentID } = a || {}
+    return `/agents/${agentID}/files`
+  }
+
+  // Take back a file the caller uploaded to the agent and has not sent
+  async agentFileDiscard(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { agentID, attachmentID } = (a as KV) || {}
+    if (!agentID) {
+      throw Error('field agentID is empty')
+    }
+    if (!attachmentID) {
+      throw Error('field attachmentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.agentFileDiscardEndpoint({
+        agentID,
+        attachmentID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  agentFileDiscardCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.agentFileDiscard(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  agentFileDiscardEndpoint(a: KV): string {
+    const { agentID, attachmentID } = a || {}
+    return `/agents/${agentID}/files/${attachmentID}`
+  }
+
   // Execute agent, streaming the run as server-sent events
   async agentExecStream(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { agentID, input, conversationID, context, approvedTools } = (a as KV) || {}
+    const { agentID, input, conversationID, context, approvedTools, files } = (a as KV) || {}
     if (!agentID) {
       throw Error('field agentID is empty')
     }
@@ -9518,6 +9606,7 @@ export default class System {
       conversationID,
       context,
       approvedTools,
+      files,
     }
     return this.api()
       .request(cfg)
@@ -10868,6 +10957,49 @@ export default class System {
   aiConversationDeleteEndpoint(a: KV): string {
     const { aiConversationID } = a || {}
     return `/ai-conversations/${aiConversationID}`
+  }
+
+  // Serve a file sent in the conversation, to the person who started it
+  async aiConversationFileOriginal(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { aiConversationID, attachmentID } = (a as KV) || {}
+    if (!aiConversationID) {
+      throw Error('field aiConversationID is empty')
+    }
+    if (!attachmentID) {
+      throw Error('field attachmentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.aiConversationFileOriginalEndpoint({
+        aiConversationID,
+        attachmentID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  aiConversationFileOriginalCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.aiConversationFileOriginal(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  aiConversationFileOriginalEndpoint(a: KV): string {
+    const { aiConversationID, attachmentID } = a || {}
+    return `/ai-conversations/${aiConversationID}/files/${attachmentID}`
   }
 
   // Undelete AI conversation

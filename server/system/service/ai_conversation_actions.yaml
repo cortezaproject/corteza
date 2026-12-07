@@ -63,6 +63,34 @@ errors:
     message: "at most 50 links are named at once"
     severity: warning
 
+  - error: filesOff
+    message: "this agent does not take files"
+    severity: warning
+
+  - error: fileNotFound
+    message: "file not found"
+    severity: warning
+
+  - error: fileTooLarge
+    message: "a file is at most 25 MB"
+    severity: warning
+
+  - error: fileEmpty
+    message: "the file is empty"
+    severity: warning
+
+  - error: fileUnreadable
+    message: "an agent reads PDF, Word, CSV, HTML, Markdown and text files"
+    severity: warning
+
+  - error: fileNoText
+    message: "the file has no text to read"
+    severity: warning
+
+  - error: tooManyFiles
+    message: "a message carries at most 10 files"
+    severity: warning
+
   - error: invalidID
     message: "invalid ID"
     severity: warning

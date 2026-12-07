@@ -172,14 +172,21 @@ func (ctrl *Agent) Exec(ctx context.Context, r *request.AgentExec) (interface{},
 		}
 	}
 
+	files, err := agentFiles(ctx, r.AgentID, r.Files)
+	if err != nil {
+		return nil, err
+	}
+
 	return service.DefaultAgenticRuntime.Run(ctx, &runtime.AgentRequest{
 		AgentID:        r.AgentID,
 		Input:          r.Input,
+		Files:          files,
 		ConversationID: r.ConversationID,
 		ExecContext:    r.Context,
 		ApprovedTools:  r.ApprovedTools,
 		Webapp:         true,
 		Titled:         true,
+		OnConversation: claimFiles(ctx, files),
 	})
 }
 

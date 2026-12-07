@@ -88,3 +88,40 @@ func TestAttachment_ChatFilesAreNotServedHere(t *testing.T) {
 		})
 	}
 }
+
+// TL;DR: a file sent to an agent is served only through its conversation;
+// the general attachment address gives its own uploader nothing either.
+// Example: Ana, who sent the file, asks /attachment/ai-conversation/<id>
+// for its details, the file and its deletion.
+func TestAttachment_ConversationFilesAreNotServedHere(t *testing.T) {
+	prev := auth.DefaultSigner
+	auth.DefaultSigner = auth.HmacSigner("test")
+	t.Cleanup(func() { auth.DefaultSigner = prev })
+
+	const ana = uint64(1)
+	att := &types.Attachment{ID: 7, OwnerID: ana, Kind: types.AttachmentKindAiConversation, Name: "offer.pdf"}
+	ctrl := Attachment{attachment: chatFileStub{att: att}}
+	ctx := auth.SetIdentityToContext(context.Background(), auth.Authenticated(ana))
+	sign := auth.DefaultSigner.Sign(ana, att.ID)
+
+	for _, kind := range []string{types.AttachmentKindAiConversation, types.AttachmentKindSettings} {
+		t.Run("asked as "+kind, func(t *testing.T) {
+			p, err := ctrl.Read(ctx, &request.AttachmentRead{Kind: kind, AttachmentID: att.ID})
+			require.Error(t, err)
+			require.Nil(t, p)
+
+			h, err := ctrl.Original(ctx, &request.AttachmentOriginal{Kind: kind, AttachmentID: att.ID, Name: att.Name, UserID: ana, Sign: sign})
+			if err == nil {
+				fn, ok := h.(func(http.ResponseWriter, *http.Request))
+				require.True(t, ok)
+				rec := httptest.NewRecorder()
+				fn(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+				require.NotContains(t, rec.Body.String(), "90k")
+				require.Equal(t, http.StatusNotFound, rec.Code)
+			}
+
+			_, err = ctrl.Delete(ctx, &request.AttachmentDelete{Kind: kind, AttachmentID: att.ID})
+			require.Error(t, err)
+		})
+	}
+}

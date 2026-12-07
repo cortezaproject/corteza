@@ -501,7 +501,10 @@
       "chatAdmin fileList": "chatAdminFileList",
       "chatAdmin fileDelete": "chatAdminFileDelete",
       "chatAdmin roomHistory": "chatAdminRoomHistory",
-      "aiConversation links": "aiConversationLinks"
+      "aiConversation links": "aiConversationLinks",
+      "agent fileUpload": "agentFileUpload",
+      "agent fileDiscard": "agentFileDiscard",
+      "aiConversation fileOriginal": "aiConversationFileOriginal"
     },
     "compose": {
       "namespace list": "findNamespaces",

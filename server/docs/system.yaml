@@ -547,6 +547,11 @@ paths:
                                     type: string
                                     format: uint64
                                     description: Conversation ID for multi-turn
+                                files:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Files uploaded to this agent to send with the input, by attachment ID; at most 10
                                 input:
                                     type: string
                                     description: User input message. Omit it when resuming a run with approvedTools.
@@ -591,9 +596,79 @@ paths:
                                     type: string
                                     format: uint64
                                     description: Conversation ID for multi-turn
+                                files:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Files uploaded to this agent to send with the input, by attachment ID; at most 10
                                 input:
                                     type: string
                                     description: User input message. Omit it when resuming a run with approvedTools.
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/agents/{agentID}/files:
+        post:
+            operationId: agent.fileUpload
+            summary: Upload a file to send to the agent with the caller's next message
+            tags:
+                - Agents
+            parameters:
+                - name: agentID
+                  in: path
+                  required: true
+                  description: Agent ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            properties:
+                                upload:
+                                    type: string
+                                    format: binary
+                                    description: 'File to upload: PDF, Word, CSV, HTML, Markdown or text, at most 25 MB'
+                            required:
+                                - upload
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/agents/{agentID}/files/{attachmentID}:
+        delete:
+            operationId: agent.fileDiscard
+            summary: Take back a file the caller uploaded to the agent and has not sent
+            tags:
+                - Agents
+            parameters:
+                - name: agentID
+                  in: path
+                  required: true
+                  description: Agent ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: attachmentID
+                  in: path
+                  required: true
+                  description: Attachment ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -856,6 +931,36 @@ paths:
                                     description: User input message
                             required:
                                 - input
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/ai-conversations/{aiConversationID}/files/{attachmentID}:
+        get:
+            operationId: aiConversation.fileOriginal
+            summary: Serve a file sent in the conversation, to the person who started it
+            tags:
+                - AI Conversations
+            parameters:
+                - name: aiConversationID
+                  in: path
+                  required: true
+                  description: AI Conversation ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: attachmentID
+                  in: path
+                  required: true
+                  description: Attachment ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

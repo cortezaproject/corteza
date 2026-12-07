@@ -64,7 +64,8 @@ type (
 		Input          string         `json:"input"`
 		ConversationID uint64         `json:"conversationID,string"`
 		ExecContext    map[string]any `json:"execContext"` // User/system context
-		Attachments    []Attachment   `json:"attachments"`
+		// Files are what the person sent with Input, each with its text.
+		Files []types.AiConversationFile `json:"files,omitempty"`
 
 		// Screened is what the input guard reads in place of Input, when set:
 		// the input without the text an agent wrote itself.
@@ -138,13 +139,6 @@ type (
 		// read it.
 		View   *types.AiConversationToolView `json:"view,omitempty"`
 		Result string                        `json:"result,omitempty"`
-	}
-
-	// Attachment represents a file or image attached to the request.
-	Attachment struct {
-		Name      string `json:"name"`
-		MediaType string `json:"mediaType"`
-		Content   []byte `json:"content"` // Or a stream/reader if needed
 	}
 
 	// AgentResponse represents the output of an agent execution.

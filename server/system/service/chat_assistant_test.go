@@ -31,6 +31,7 @@ type chatRun struct {
 	private  bool
 	room     uint64
 	titled   bool
+	files    []types.AiConversationFile
 }
 
 // chatRunner stands in for the agent runtime: it keeps what it was asked,
@@ -61,7 +62,7 @@ func (f *chatRunner) Run(ctx context.Context, req *runtime.AgentRequest) (*runti
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	defer func() { f.active-- }()
-	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, screened: req.Screened, private: req.Private, room: req.ChatRoomID, titled: req.Titled})
+	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, screened: req.Screened, private: req.Private, room: req.ChatRoomID, titled: req.Titled, files: req.Files})
 	if !req.Unattended {
 		return nil, fmt.Errorf("a run in a conversation has nobody to ask")
 	}

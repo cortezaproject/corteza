@@ -197,8 +197,8 @@ func validateAgent(res *types.Agent) error {
 
 // agentAccessErr is an access-reference failure as invalid agent data.
 // lockedUpdate is what an update may change on a shipped agent: whether it is
-// on, who it is offered to, whether its chat shows thinking and tool usage, and
-// which provider and model it runs on — an instance with several providers has
+// on, who it is offered to, whether its chat shows thinking and tool usage,
+// whether it takes files, and which provider and model it runs on — an instance with several providers has
 // to name one.
 // Everything else is the release's, and is put back as it was.
 func lockedUpdate(res, upd *types.Agent) types.Agent {
@@ -207,6 +207,7 @@ func lockedUpdate(res, upd *types.Agent) types.Agent {
 	out.Meta.HideReasoning = upd.Meta.HideReasoning
 	out.Meta.HideToolUsage = upd.Meta.HideToolUsage
 	out.Meta.HideViews = upd.Meta.HideViews
+	out.Meta.AcceptFiles = upd.Meta.AcceptFiles
 	out.Status = upd.Status
 	out.Execution.Model = upd.Execution.Model
 	return out

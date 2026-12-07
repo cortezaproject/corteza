@@ -36,7 +36,16 @@ const (
 	AttachmentKindKnowledge string = "knowledge"
 	// A file sent in a chat room; served only through the room, to its people.
 	AttachmentKindChat string = "chat"
+	// A file sent to an agent in a conversation; served only through the
+	// conversation, to the person who started it.
+	AttachmentKindAiConversation string = "ai-conversation"
 )
+
+// AttachmentServedByItsOwner says a kind of file is served only through the
+// room or conversation it was sent in, never by the generic attachment routes.
+func AttachmentServedByItsOwner(kind string) bool {
+	return kind == AttachmentKindChat || kind == AttachmentKindAiConversation
+}
 
 func (a *Attachment) SetOriginalImageMeta(width, height int, animated bool) *AttachmentFileMeta {
 	a.imageMeta(&a.Meta.Original, width, height, animated)
