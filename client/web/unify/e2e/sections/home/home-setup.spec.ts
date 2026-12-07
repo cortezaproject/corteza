@@ -64,15 +64,22 @@ test('the setup guide opens for an administrator with essential steps open', asy
   for (const key of ['aiProvider', 'email', 'signup', 'team', 'project'])
     await expect(byTestId(page, `home-wizard-nav-${key}`)).toBeVisible()
 
-  // Welcome, then the first open step, which offers Skip.
+  // Welcome, then the first open step: its action is the footer's one primary
+  // button, waiting for the key, with Skip beside it.
   await byTestId(page, 'home-wizard-next').click()
   await expect(byTestId(page, 'home-wizard-step-aiProvider')).toBeVisible()
-  await expect(byTestId(page, 'home-wizard-next')).toHaveText(/Skip/)
+  await expect(byTestId(page, 'home-wizard-action')).toHaveText('Connect and continue')
+  await expect(byTestId(page, 'home-wizard-action')).toBeDisabled()
+  await expect(byTestId(page, 'home-wizard-skip')).toHaveText('Skip for now')
+  await expect(byTestId(page, 'home-wizard-step-aiProvider').getByRole('button')).toHaveCount(0)
 
-  // The email step carries the same fields as Administration › Email.
-  await byTestId(page, 'home-wizard-nav-email').click()
+  // Skip moves on; the email step carries the same fields as Administration ›
+  // Email, and its Save is the footer's, in view however long the form.
+  await byTestId(page, 'home-wizard-skip').click()
   await expect(byTestId(page, 'home-wizard-step-email')).toBeVisible()
-  await expect(byTestId(page, 'home-wizard-email-save')).toBeDisabled()
+  await expect(byTestId(page, 'home-wizard-action')).toHaveText('Save and continue')
+  await expect(byTestId(page, 'home-wizard-action')).toBeDisabled()
+  await expect(byTestId(page, 'home-wizard-action')).toBeInViewport()
 
   // Finishing later records the guide as closed and leaves the checklist.
   await byTestId(page, 'home-wizard-later').click()

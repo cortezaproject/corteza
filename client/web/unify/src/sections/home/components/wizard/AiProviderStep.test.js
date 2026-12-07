@@ -46,10 +46,13 @@ function mountStep(api, props = {}) {
   })
 }
 
+// Types the key and runs the action the wizard's footer offers.
 async function connect(w, key) {
   await w.find('input').setValue(key)
-  await w.find('[data-test-id="home-wizard-ai-connect"]').trigger('click')
+  expect(w.vm.action.ready).toBe(true)
+  const ok = await w.vm.action.run()
   await flushPromises()
+  return ok
 }
 
 describe('AiProviderStep', () => {
@@ -62,19 +65,18 @@ describe('AiProviderStep', () => {
     const w = mountStep(api)
     await flushPromises()
 
-    await connect(w, 'wrong')
+    expect(await connect(w, 'wrong')).toBe(false)
     expect(api.llmProviderCreate).toHaveBeenCalledTimes(1)
     expect(w.text()).toContain('home.wizard.aiProvider.notActive')
     expect(w.text()).toContain('provider returned status 401')
     expect(w.find('input').exists()).toBe(true)
 
-    await connect(w, 'right')
+    expect(await connect(w, 'right')).toBe(true)
     expect(api.llmProviderCreate).toHaveBeenCalledTimes(1)
     expect(api.llmProviderUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ llmProviderID: '11', apiKey: 'right' }),
     )
     expect(w.text()).not.toContain('home.wizard.aiProvider.notActive')
-    expect(w.emitted('saved')).toHaveLength(2)
   })
 
   it('picks up the inactive default an earlier try left instead of adding another', async () => {
@@ -91,6 +93,17 @@ describe('AiProviderStep', () => {
     expect(api.llmProviderUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ llmProviderID: '22', provider: 'mistral' }),
     )
+  })
+
+  it('offers its action only while the step is open', () => {
+    const list = { llmProviderList: vi.fn().mockResolvedValue({ set: [] }) }
+    expect(mountStep(list).vm.action).toMatchObject({
+      offered: true,
+      ready: false,
+      label: 'home.wizard.aiProvider.continue',
+      lastLabel: 'home.wizard.aiProvider.finish',
+    })
+    expect(mountStep(list, { done: true }).vm.action.offered).toBe(false)
   })
 
   it('offers the browser no saved password for the key', () => {

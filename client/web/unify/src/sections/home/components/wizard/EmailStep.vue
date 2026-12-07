@@ -23,13 +23,6 @@
           :disabled="!server.host"
           @click="check"
         />
-        <Button
-          :label="$t('home.wizard.email.save')"
-          :loading="saving"
-          :disabled="!server.host || !server.from"
-          data-test-id="home-wizard-email-save"
-          @click="save"
-        />
       </div>
     </template>
   </div>
@@ -37,7 +30,8 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import SmtpServerFields from '../../../admin/views/system/Email/SmtpServerFields.vue'
 import { checkSmtpServer } from '../../../admin/views/system/Email/smtp'
 import { serverToSetting, trimServer } from '../../../admin/views/system/Email/trimServer'
@@ -45,9 +39,11 @@ import { serverToSetting, trimServer } from '../../../admin/views/system/Email/t
 const { CNotice } = components
 
 // The outgoing mail server, with the same fields and check as
-// Administration › Email; saving stores it as the instance's only server.
-defineProps({ done: { type: Boolean, default: false } })
-const emit = defineEmits(['saved'])
+// Administration › Email; saving, the action the wizard's footer runs, stores
+// it as the instance's only server.
+const props = defineProps({ done: { type: Boolean, default: false } })
+
+const { t } = useI18n()
 
 const $SystemAPI = inject('$SystemAPI')
 
@@ -79,6 +75,7 @@ async function check() {
   }
 }
 
+// true once the server is stored
 async function save() {
   saving.value = true
   try {
@@ -87,11 +84,23 @@ async function save() {
     await $SystemAPI.settingsUpdate({
       values: [{ name: 'smtp.servers', value: [serverToSetting(trimmed)] }],
     })
-    emit('saved')
+    return true
   } catch (e) {
     problems.value = [e?.message || String(e)]
+    return false
   } finally {
     saving.value = false
   }
 }
+
+defineExpose({
+  action: computed(() => ({
+    offered: !props.done,
+    ready: !!server.value.host && !!server.value.from,
+    busy: saving.value,
+    label: t('home.wizard.email.continue'),
+    lastLabel: t('home.wizard.email.finish'),
+    run: save,
+  })),
+})
 </script>

@@ -63,22 +63,23 @@
 
         <AiProviderStep
           v-else-if="current.key === 'aiProvider'"
+          ref="stepRef"
           :done="current.done"
-          @saved="saved"
         />
-        <EmailStep v-else-if="current.key === 'email'" :done="current.done" @saved="saved" />
+        <EmailStep v-else-if="current.key === 'email'" ref="stepRef" :done="current.done" />
         <SignupStep
           v-else-if="current.key === 'signup'"
+          ref="stepRef"
           :done="current.done"
           :open="instance.signupOpen"
-          @saved="saved"
         />
         <TeamStep
           v-else-if="current.key === 'team'"
+          ref="stepRef"
+          :done="current.done"
           :email-ready="!!instance.smtp"
-          @saved="saved"
         />
-        <ProjectStep v-else-if="current.key === 'project'" :done="current.done" @saved="saved" />
+        <ProjectStep v-else-if="current.key === 'project'" ref="stepRef" :done="current.done" />
       </section>
     </div>
 
@@ -117,9 +118,28 @@
           outlined
           @click="index--"
         />
+        <template v-if="action">
+          <Button
+            :label="$t('home.wizard.skip')"
+            severity="secondary"
+            variant="text"
+            size="small"
+            :disabled="action.busy"
+            data-test-id="home-wizard-skip"
+            @click="advance"
+          />
+          <Button
+            :label="last ? action.lastLabel : action.label"
+            size="small"
+            :loading="action.busy"
+            :disabled="!action.ready"
+            data-test-id="home-wizard-action"
+            @click="runAction"
+          />
+        </template>
         <Button
-          v-if="index < pages.length - 1"
-          :label="nextLabel"
+          v-else-if="!last"
+          :label="current.key === 'welcome' ? $t('home.wizard.start') : $t('home.wizard.next')"
           size="small"
           data-test-id="home-wizard-next"
           @click="index++"
@@ -151,8 +171,10 @@ const { CDialog, CStepNumber } = components
 
 // The first-run walk through the setup steps the person may do (band.js), each
 // with its form in place; any step can be skipped, and whatever is left stays
-// on the home page as the checklist. With every step done it ends on a page of
-// places to go (the welcome's starters).
+// on the home page as the checklist. A step's own action (Connect, Save,
+// Create) is the footer's one primary button, moving on once it succeeds; a
+// step with nothing left to do offers Next. With every step done it ends on a
+// page of places to go (the welcome's starters).
 const props = defineProps({
   visible: { type: Boolean, default: false },
   steps: { type: Array, required: true },
@@ -162,9 +184,11 @@ const props = defineProps({
   starters: { type: Array, default: () => [] },
   // (app) => the line describing an application
   describe: { type: Function, default: () => '' },
+  // () => Promise: reads the instance facts again
+  reload: { type: Function, default: async () => {} },
 })
 
-const emit = defineEmits(['close', 'refresh', 'start'])
+const emit = defineEmits(['close', 'start'])
 
 const { t } = useI18n()
 const pages = computed(() => [{ key: 'welcome', done: false }, ...props.steps])
@@ -183,6 +207,27 @@ const finished = ref(false)
 watch(allDone, (now, was) => now && !was && (finished.value = true))
 
 const shown = i => !finished.value && i === index.value
+const last = computed(() => index.value >= pages.value.length - 1)
+
+// The shown step's action, while it has one to offer.
+const stepRef = ref(null)
+const action = computed(() => {
+  const a = !finished.value && stepRef.value?.action
+  return a?.offered ? a : null
+})
+
+function advance() {
+  if (last.value) finish()
+  else index.value++
+}
+
+// A run changes the instance: its facts are read again before moving on, so the
+// step's tick and the checklist behind the dialog follow.
+async function runAction() {
+  const ok = await action.value.run()
+  await props.reload()
+  if (ok) advance()
+}
 function go(i) {
   finished.value = false
   index.value = i
@@ -200,19 +245,5 @@ const markerState = (page, i) => {
   if (page.done) return 'done'
   if (i === index.value) return 'current'
   return 'todo'
-}
-
-const nextLabel = computed(() =>
-  current.value.key === 'welcome'
-    ? t('home.wizard.start')
-    : current.value.done
-      ? t('home.wizard.next')
-      : t('home.wizard.skip'),
-)
-
-// A step that saved has changed the instance: read it again, so its tick and
-// the checklist behind the dialog follow.
-function saved() {
-  emit('refresh')
 }
 </script>

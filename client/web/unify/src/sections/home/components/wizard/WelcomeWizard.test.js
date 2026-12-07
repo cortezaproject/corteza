@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { computed } from 'vue'
 
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
@@ -42,13 +43,33 @@ const InputText = {
     '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 }
 
+// The AI step as the footer sees it: an action offered while the step is open.
+const aiRun = vi.fn(async () => true)
+const AiProviderStep = {
+  name: 'AiProviderStep',
+  props: ['done'],
+  setup(props, { expose }) {
+    expose({
+      action: computed(() => ({
+        offered: !props.done,
+        ready: true,
+        busy: false,
+        label: 'ai.continue',
+        lastLabel: 'ai.finish',
+        run: aiRun,
+      })),
+    })
+  },
+  template: '<div class="ai" />',
+}
+
 const global = (provide = {}) => ({
   provide: { $SystemAPI: {}, ...provide },
   stubs: {
     Button,
     InputText,
     CFormGroup: { template: '<div><slot /></div>' },
-    AiProviderStep: { name: 'AiProviderStep', emits: ['saved'], template: '<div class="ai" />' },
+    AiProviderStep,
     EmailStep: { name: 'EmailStep', template: '<div />' },
     ProjectStep: { name: 'ProjectStep', template: '<div />' },
   },
@@ -64,7 +85,7 @@ describe('WelcomeWizard', () => {
     { key: 'team', essential: false, done: false },
   ]
 
-  it('walks Welcome then each permitted step, offering Skip on an open step and Next on a done one', async () => {
+  it("walks Welcome then each permitted step, offering an open step's action and Skip, and Next on a done one", async () => {
     const w = mount(WelcomeWizard, {
       props: { visible: true, steps, instance: {} },
       global: { ...global(), stubs: { ...global().stubs, TeamStep: true, SignupStep: true } },
@@ -82,10 +103,13 @@ describe('WelcomeWizard', () => {
     expect(byTest(w, 'home-wizard-next').text()).toBe('home.wizard.start')
     await byTest(w, 'home-wizard-next').trigger('click')
     expect(byTest(w, 'home-wizard-step-aiProvider').exists()).toBe(true)
-    expect(byTest(w, 'home-wizard-next').text()).toBe('home.wizard.skip')
+    expect(byTest(w, 'home-wizard-action').text()).toBe('ai.continue')
+    expect(byTest(w, 'home-wizard-skip').text()).toBe('home.wizard.skip')
+    expect(byTest(w, 'home-wizard-next').exists()).toBe(false)
 
-    await byTest(w, 'home-wizard-next').trigger('click')
+    await byTest(w, 'home-wizard-skip').trigger('click')
     expect(byTest(w, 'home-wizard-step-project').exists()).toBe(true)
+    expect(byTest(w, 'home-wizard-action').exists()).toBe(false)
     expect(byTest(w, 'home-wizard-next').text()).toBe('home.wizard.next')
 
     await byTest(w, 'home-wizard-next').trigger('click')
@@ -95,14 +119,43 @@ describe('WelcomeWizard', () => {
     expect(w.emitted('close')).toHaveLength(1)
   })
 
-  it('asks Home to read the instance again when a step saves, and closes on Finish later', async () => {
+  it("runs the step's action, reads the instance again, and moves on only when it succeeded", async () => {
+    const reload = vi.fn(async () => {})
+    const w = mount(WelcomeWizard, {
+      props: { visible: true, steps, instance: {}, reload },
+      global: { ...global(), stubs: { ...global().stubs, TeamStep: true, SignupStep: true } },
+    })
+    await byTest(w, 'home-wizard-nav-aiProvider').trigger('click')
+
+    aiRun.mockResolvedValueOnce(false)
+    await byTest(w, 'home-wizard-action').trigger('click')
+    await flushPromises()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(byTest(w, 'home-wizard-step-aiProvider').exists()).toBe(true)
+
+    aiRun.mockResolvedValueOnce(true)
+    await byTest(w, 'home-wizard-action').trigger('click')
+    await flushPromises()
+    expect(reload).toHaveBeenCalledTimes(2)
+    expect(byTest(w, 'home-wizard-step-project').exists()).toBe(true)
+  })
+
+  it('names the action for finishing on the last step', async () => {
+    const w = mount(WelcomeWizard, {
+      props: { visible: true, steps: [{ key: 'aiProvider', done: false }], instance: {} },
+      global: global(),
+    })
+    await byTest(w, 'home-wizard-nav-aiProvider').trigger('click')
+    expect(byTest(w, 'home-wizard-action').text()).toBe('ai.finish')
+    expect(byTest(w, 'home-wizard-later').exists()).toBe(false)
+  })
+
+  it('closes on Finish later', async () => {
     const w = mount(WelcomeWizard, {
       props: { visible: true, steps, instance: {} },
       global: { ...global(), stubs: { ...global().stubs, TeamStep: true, SignupStep: true } },
     })
     await byTest(w, 'home-wizard-nav-aiProvider').trigger('click')
-    w.findComponent({ name: 'AiProviderStep' }).vm.$emit('saved')
-    expect(w.emitted('refresh')).toHaveLength(1)
 
     await byTest(w, 'home-wizard-later').trigger('click')
     expect(w.emitted('close')).toHaveLength(1)
@@ -217,13 +270,12 @@ describe('TeamStep', () => {
     await flushPromises()
     await w.findAll('input')[1].setValue('ana@example.com')
     w.vm.$.setupState.roleID = 'DV'
-    await byTest(w, 'home-wizard-team-invite').trigger('click')
-    await flushPromises()
+    expect(w.vm.action.label).toBe('home.wizard.team.inviteContinue')
+    expect(await w.vm.action.run()).toBe(true)
 
     expect(a.userCreate).toHaveBeenCalledWith({ email: 'ana@example.com', name: undefined })
     expect(a.roleMemberAdd).toHaveBeenCalledWith({ roleID: 'DV', userID: 'U-ana@example.com' })
     expect(a.userSendInvite).toHaveBeenCalledWith({ userID: 'U-ana@example.com' })
-    expect(w.emitted('saved')).toHaveLength(1)
   })
 
   it('creates the account without an invitation while email is not set up', async () => {
@@ -231,13 +283,22 @@ describe('TeamStep', () => {
     const w = mountTeam({ emailReady: false }, a)
     await flushPromises()
     await w.findAll('input')[1].setValue('bo@example.com')
-    await byTest(w, 'home-wizard-team-invite').trigger('click')
+    expect(w.vm.action.label).toBe('home.wizard.team.createContinue')
+    await w.vm.action.run()
     await flushPromises()
 
     expect(a.userCreate).toHaveBeenCalledTimes(1)
     expect(a.roleMemberAdd).not.toHaveBeenCalled()
     expect(a.userSendInvite).not.toHaveBeenCalled()
     expect(w.text()).toContain('home.wizard.team.created')
+  })
+
+  it('offers no action on a done step with nobody listed', async () => {
+    const w = mountTeam({ emailReady: true, done: true }, api())
+    await flushPromises()
+    expect(w.vm.action.offered).toBe(false)
+    await w.findAll('input')[1].setValue('cy@example.com')
+    expect(w.vm.action.offered).toBe(true)
   })
 })
 
@@ -249,13 +310,11 @@ describe('SignupStep', () => {
       global: global({ $SystemAPI: { settingsUpdate } }),
     })
     await byTest(w, 'home-wizard-signup-inviteOnly').trigger('click')
-    await byTest(w, 'home-wizard-signup-save').trigger('click')
-    await flushPromises()
+    expect(await w.vm.action.run()).toBe(true)
 
     expect(settingsUpdate).toHaveBeenCalledWith({
       values: [{ name: 'auth.internal.signup.enabled', value: false }],
     })
-    expect(w.emitted('saved')).toHaveLength(1)
   })
 
   it('records keeping sign-up open for the instance', async () => {
@@ -264,12 +323,20 @@ describe('SignupStep', () => {
       props: { open: true },
       global: global({ $SystemAPI: { settingsUpdate } }),
     })
-    await byTest(w, 'home-wizard-signup-save').trigger('click')
-    await flushPromises()
+    expect(await w.vm.action.run()).toBe(true)
 
     expect(settingsUpdate).toHaveBeenCalledWith({
       values: [{ name: 'auth.internal.signup.decided', value: true }],
     })
-    expect(w.emitted('saved')).toHaveLength(1)
+  })
+
+  it('offers saving on a done step only once the choice changes', async () => {
+    const w = mount(SignupStep, {
+      props: { open: false, done: true },
+      global: global({ $SystemAPI: { settingsUpdate: vi.fn() } }),
+    })
+    expect(w.vm.action.offered).toBe(false)
+    await byTest(w, 'home-wizard-signup-anyone').trigger('click')
+    expect(w.vm.action.offered).toBe(true)
   })
 })

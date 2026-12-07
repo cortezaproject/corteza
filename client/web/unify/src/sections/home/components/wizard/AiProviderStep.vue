@@ -44,16 +44,6 @@
       <CNotice v-if="problem" tone="attention" class="whitespace-normal break-words">
         {{ problem }}
       </CNotice>
-
-      <div>
-        <Button
-          :label="$t('home.wizard.aiProvider.connect')"
-          :loading="saving"
-          :disabled="!ready"
-          data-test-id="home-wizard-ai-connect"
-          @click="connect"
-        />
-      </div>
     </template>
   </div>
 </template>
@@ -73,9 +63,9 @@ const { CInputSelect, CNotice } = components
 // Connects the instance's first AI provider, made the default one, with the
 // same kinds and URLs as Administration › LLM providers. A provider whose key
 // the vendor rejected is saved inactive; connecting again updates that one,
-// and the step stays open, with the reason, until one is active.
-defineProps({ done: { type: Boolean, default: false } })
-const emit = defineEmits(['saved'])
+// and the step stays open, with the reason, until one is active. Its action
+// runs from the wizard's footer.
+const props = defineProps({ done: { type: Boolean, default: false } })
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
@@ -110,6 +100,7 @@ const ready = computed(
     (keyOptional.value || apiKey.value.trim().length > 0),
 )
 
+// true once the provider is active
 async function connect() {
   saving.value = true
   problem.value = ''
@@ -131,12 +122,25 @@ async function connect() {
       problem.value = t('home.wizard.aiProvider.notActive', {
         reason: saved.statusReason || saved.status,
       })
+      return false
     }
-    emit('saved')
+    return true
   } catch (e) {
     problem.value = e?.message || String(e)
+    return false
   } finally {
     saving.value = false
   }
 }
+
+defineExpose({
+  action: computed(() => ({
+    offered: !props.done,
+    ready: ready.value,
+    busy: saving.value,
+    label: t('home.wizard.aiProvider.continue'),
+    lastLabel: t('home.wizard.aiProvider.finish'),
+    run: connect,
+  })),
+})
 </script>

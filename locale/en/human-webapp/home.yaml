@@ -113,8 +113,9 @@ welcome:
   title: Welcome to {'@'}Human
 wizard:
   aiProvider:
-    connect: Connect the provider
+    continue: Connect and continue
     done: An AI provider is connected. The assistant, agents and chatbots can answer now.
+    finish: Connect and finish
     lead: Pick the AI service this instance uses and paste its API key. It becomes the default provider; you can add more under Administration › LLM providers.
     notActive: 'The provider was saved but is not active yet: {reason}. Correct the key or the provider and connect again.'
   back: Back
@@ -125,17 +126,19 @@ wizard:
   email:
     check: Check the connection
     checked: The mail server answered. Save it to start sending email.
+    continue: Save and continue
     done: Outgoing email is set up. You can change it under Administration › Email.
+    finish: Save and finish
     lead: "{'@'}Human sends invitations, password resets and email confirmations through your mail server. Enter its SMTP details."
-    save: Save the mail server
   finish: Finish
   finishLater: Finish later
   next: Next
   project:
-    create: Create the project
+    continue: Create the project and continue
     created: '{name} is created as a draft.'
     description: Description
     done: You already have a project. You can create more from Projects.
+    finish: Create the project and finish
     lead: A project holds one application with its data, policies and risks. Give it a name; everything else can be filled in later.
     name: Project name
     open: Open the project
@@ -148,19 +151,22 @@ wizard:
       hint: Only people an administrator adds or invites can sign in. The sign-up form is turned off.
       label: Only people I invite
       saved: Only people you invite can sign in.
+    continue: Save and continue
+    finish: Save and finish
     lead: Decide whether people can create their own accounts, or only the people you add. You can change this under Administration › Settings.
-    save: Save this choice
-  skip: Skip this step
+  skip: Skip for now
   start: Get started
   stepOf: Step {step} of {total}
   stepsLabel: Setup steps
   team:
     add: Add another person
-    create: Create the accounts
+    createContinue: Create the accounts and continue
     created: An account for {email} is created. Send the invitation from Administration › Users once email is set up.
+    createFinish: Create the accounts and finish
     email: Email address
     failed: 'The account for {email} could not be created: {reason}'
-    invite: Create the accounts and send invitations
+    inviteContinue: Invite and continue
+    inviteFinish: Invite and finish
     invited: '{email} is invited by email.'
     lead: Add the people who will build and use your applications. Each gets an account and, when email works, an invitation to set a password.
     name: Name (optional)

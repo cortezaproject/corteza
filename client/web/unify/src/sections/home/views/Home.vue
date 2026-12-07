@@ -70,7 +70,7 @@
             :describe="describe"
             @close="closeGuide"
             @start="startFromGuide"
-            @refresh="loadSetup"
+            :reload="loadSetup"
           />
           <SetupReminder
             v-else-if="band === 'needsSetup'"

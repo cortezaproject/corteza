@@ -66,16 +66,6 @@
         show-clear
       />
     </CFormGroup>
-
-    <div>
-      <Button
-        :label="emailReady ? $t('home.wizard.team.invite') : $t('home.wizard.team.create')"
-        :loading="saving"
-        :disabled="!pending.length"
-        data-test-id="home-wizard-team-invite"
-        @click="invite"
-      />
-    </div>
   </div>
 </template>
 
@@ -87,9 +77,12 @@ import { useI18n } from 'vue-i18n'
 const { CInputSelect, CNotice } = components
 
 // Creates an account for each person, gives them the chosen role, and emails
-// them an invitation when outgoing email works.
-const props = defineProps({ emailReady: { type: Boolean, default: false } })
-const emit = defineEmits(['saved'])
+// them an invitation when outgoing email works; that is the action the
+// wizard's footer runs, offered while the step is open or someone is listed.
+const props = defineProps({
+  emailReady: { type: Boolean, default: false },
+  done: { type: Boolean, default: false },
+})
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
@@ -121,16 +114,16 @@ onMounted(async () => {
   }
 })
 
+// true when every listed person got an account
 async function invite() {
   saving.value = true
-  let created = 0
+  let failed = 0
   for (const person of pending.value) {
     try {
       const user = await $SystemAPI.userCreate({
         email: person.email.trim(),
         name: person.name.trim() || undefined,
       })
-      created++
       if (roleID.value) {
         await $SystemAPI.roleMemberAdd({ roleID: roleID.value, userID: user.userID })
       }
@@ -141,6 +134,7 @@ async function invite() {
         person.result = { text: t('home.wizard.team.created', { email: user.email }) }
       }
     } catch (e) {
+      failed++
       person.result = {
         error: true,
         text: t('home.wizard.team.failed', { email: person.email, reason: e?.message || e }),
@@ -148,6 +142,18 @@ async function invite() {
     }
   }
   saving.value = false
-  if (created) emit('saved')
+  return failed === 0
 }
+
+const mode = computed(() => (props.emailReady ? 'invite' : 'create'))
+defineExpose({
+  action: computed(() => ({
+    offered: !props.done || pending.value.length > 0,
+    ready: pending.value.length > 0,
+    busy: saving.value,
+    label: t(`home.wizard.team.${mode.value}Continue`),
+    lastLabel: t(`home.wizard.team.${mode.value}Finish`),
+    run: invite,
+  })),
+})
 </script>
