@@ -275,7 +275,7 @@
                 :label="$t('agent.editor.platformRules.label')"
                 :description="$t('agent.editor.platformRules.help')"
               >
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <CInputToggleCard
                     v-for="rule in platformRules"
                     :key="rule.key"
@@ -283,6 +283,7 @@
                     :label="$t(`agent.editor.platformRules.${rule.key}.label`)"
                     :description="$t(`agent.editor.platformRules.${rule.key}.help`)"
                     :disabled="!canEditDefinition"
+                    class="!max-w-none"
                     :data-testid="`platform-rule-${rule.key}`"
                     @update:model-value="on => setPlatformRule(rule.key, on)"
                   />
