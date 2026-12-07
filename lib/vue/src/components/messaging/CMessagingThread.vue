@@ -697,7 +697,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
 import { sanitizeHtml } from '@planetcrust/human-js'
@@ -757,6 +757,7 @@ import {
   textToHTML,
 } from './rooms'
 import { useMessagingStarts } from './starts'
+import { usePickedFiles } from '../../composables/usePickedFiles'
 
 // One conversation: its header, its messages oldest first as flat rows, and
 // the box to write in. It opens at the newest message, fetches older ones as
@@ -1394,9 +1395,7 @@ function post(body: string, attachments: any[] = [], replyTo = '') {
 }
 
 function send(text: string, mentions: MentionPick[] = []) {
-  const files = uploads.value.map(u => ({ ...u.attachment, localURL: u.previewURL }))
-  uploads.value = []
-  uploadsNotice.value = ''
+  const files = takeUploads()
   const replyTo = replying.value?.messageID || ''
   replying.value = null
   post(text.trim() ? textToHTML(text, mentions) : '', files, replyTo)
@@ -1464,79 +1463,24 @@ async function jumpTo(messageID: string, behavior: 'auto' | 'instant' | 'smooth'
 
 // --- Files for the next message ---
 
-interface PickedFile {
-  key: string
-  name: string
-  progress: number
-  failed?: boolean
-  error?: string
-  previewURL?: string
-  attachment?: any
-}
-
-const MAX_FILES = 10
-const MAX_BYTES = 25 * 1024 * 1024
-
-const uploads = ref<PickedFile[]>([])
-const uploadsReady = computed(() => uploads.value.every(u => u.attachment))
-let pickedSeq = 0
-
-function attach(files: File[]) {
-  const roomID = props.roomID
-  const room = MAX_FILES - uploads.value.length
-  for (const file of files.slice(0, Math.max(0, room))) {
-    const picked = reactive<PickedFile>({
-      key: `file-${++pickedSeq}`,
-      name: file.name,
-      progress: 0,
-      previewURL: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
-    })
-    uploads.value.push(picked)
-    if (file.size > MAX_BYTES) {
-      picked.failed = true
-      picked.error = t('messaging.files.tooLarge')
-      continue
-    }
-    chat
-      .upload(roomID, file, share => (picked.progress = share))
-      .then(att => {
-        picked.progress = 1
-        if (roomID !== props.roomID || !uploads.value.includes(picked)) {
-          chat.discardUpload(roomID, att.attachmentID).catch(() => {})
-          return
-        }
-        picked.attachment = att
-      })
-      .catch(() => {
-        picked.failed = true
-        picked.error = t('messaging.files.uploadFailed')
-      })
-  }
-  if (files.length > room) {
-    uploadsNotice.value = t('messaging.files.tooMany', { max: MAX_FILES })
-  }
-}
-
-const uploadsNotice = ref('')
-
-function removeUpload(key: string) {
-  const i = uploads.value.findIndex(u => u.key === key)
-  if (i < 0) return
-  const [u] = uploads.value.splice(i, 1)
-  if (u.previewURL) URL.revokeObjectURL(u.previewURL)
-  if (u.attachment) chat.discardUpload(props.roomID, u.attachment.attachmentID).catch(() => {})
-  uploadsNotice.value = ''
-}
-
-// Files picked and not sent are taken back when the conversation changes.
-function dropUploads(roomID: string) {
-  for (const u of uploads.value) {
-    if (u.previewURL) URL.revokeObjectURL(u.previewURL)
-    if (u.attachment) chat.discardUpload(roomID, u.attachment.attachmentID).catch(() => {})
-  }
-  uploads.value = []
-  uploadsNotice.value = ''
-}
+const {
+  files: uploads,
+  ready: uploadsReady,
+  notice: uploadsNotice,
+  attach,
+  remove: removeUpload,
+  drop: dropUploads,
+  take: takeUploads,
+} = usePickedFiles({
+  scope: () => props.roomID,
+  max: 10,
+  maxBytes: 25 * 1024 * 1024,
+  upload: (roomID, file, progress) => chat.upload(roomID, file, progress),
+  discard: (roomID, att) => chat.discardUpload(roomID, att.attachmentID),
+  tooLarge: () => t('messaging.files.tooLarge'),
+  failed: () => t('messaging.files.uploadFailed'),
+  tooMany: max => t('messaging.files.tooMany', { max }),
+})
 
 // Files dragged over the conversation are dropped into the message box.
 const dragging = ref(false)
