@@ -173,7 +173,7 @@ wizard:
     noEmail: Outgoing email is not set up yet, so accounts are created without an invitation. Set up email first to invite people by email.
     noRole: No role
     remove: Remove this person
-    role: Give them a role
+    role: Role
   title: Set up {'@'}Human
   welcome:
     later: Every step can be skipped. Whatever you skip stays on your home page as a checklist.

@@ -7,7 +7,12 @@
       <div
         v-for="(person, i) in people"
         :key="person.id"
-        class="grid items-start gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto]"
+        class="grid items-start gap-2"
+        :class="
+          roles.length
+            ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)_2.5rem]'
+            : 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_2.5rem]'
+        "
         data-test-id="home-wizard-team-row"
       >
         <InputText
@@ -23,6 +28,19 @@
           :aria-label="$t('home.wizard.team.email')"
           :disabled="!!person.result"
         />
+        <CInputSelect
+          v-if="roles.length"
+          v-model="person.roleID"
+          :input-id="`wizard-team-role-${person.id}`"
+          :aria-label="$t('home.wizard.team.role')"
+          :options="roles"
+          option-label="label"
+          option-value="value"
+          :placeholder="$t('home.wizard.team.noRole')"
+          :disabled="!!person.result"
+          show-clear
+          data-test-id="home-wizard-team-role"
+        />
         <Button
           v-if="!person.result && people.length > 1"
           icon="pi pi-times"
@@ -33,7 +51,7 @@
         />
         <span
           v-if="person.result"
-          class="md:col-span-3 text-description whitespace-normal break-words"
+          class="col-span-full text-description whitespace-normal break-words"
           :class="{ 'text-red-600': person.result.error }"
         >
           {{ person.result.text }}
@@ -50,22 +68,6 @@
         />
       </div>
     </div>
-
-    <CFormGroup
-      v-if="roles.length"
-      :label="$t('home.wizard.team.role')"
-      input-id="wizard-team-role"
-    >
-      <CInputSelect
-        v-model="roleID"
-        input-id="wizard-team-role"
-        :options="roles"
-        option-label="label"
-        option-value="value"
-        :placeholder="$t('home.wizard.team.noRole')"
-        show-clear
-      />
-    </CFormGroup>
   </div>
 </template>
 
@@ -76,7 +78,7 @@ import { useI18n } from 'vue-i18n'
 
 const { CInputSelect, CNotice } = components
 
-// Creates an account for each person, gives them the chosen role, and emails
+// Creates an account for each person, gives them the role in their row, and emails
 // them an invitation when outgoing email works; that is the action the
 // wizard's footer runs, offered while the step is open or someone is listed.
 const props = defineProps({
@@ -88,12 +90,12 @@ const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 
 let nextID = 1
-const row = () => ({ id: nextID++, name: '', email: '', result: null })
+const row = (roleID = null) => ({ id: nextID++, name: '', email: '', roleID, result: null })
 const people = ref([row()])
-const addRow = () => people.value.push(row())
+// A new row starts with the role of the row above.
+const addRow = () => people.value.push(row(people.value.at(-1)?.roleID ?? null))
 
 const roles = ref([])
-const roleID = ref(null)
 const saving = ref(false)
 
 const looksLikeEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
@@ -126,8 +128,8 @@ async function invite() {
         // no group: the server places the person in the default one
         userGroupID: '0',
       })
-      if (roleID.value) {
-        await $SystemAPI.roleMemberAdd({ roleID: roleID.value, userID: user.userID })
+      if (person.roleID) {
+        await $SystemAPI.roleMemberAdd({ roleID: person.roleID, userID: user.userID })
       }
       if (props.emailReady) {
         await $SystemAPI.userSendInvite({ userID: user.userID })

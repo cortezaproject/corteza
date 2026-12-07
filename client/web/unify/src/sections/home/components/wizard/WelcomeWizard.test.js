@@ -269,7 +269,7 @@ describe('TeamStep', () => {
     const w = mountTeam({ emailReady: true }, a)
     await flushPromises()
     await w.findAll('input')[1].setValue('ana@example.com')
-    w.vm.$.setupState.roleID = 'DV'
+    w.vm.$.setupState.people[0].roleID = 'DV'
     expect(w.vm.action.label).toBe('home.wizard.team.inviteContinue')
     expect(await w.vm.action.run()).toBe(true)
 
@@ -280,6 +280,29 @@ describe('TeamStep', () => {
     })
     expect(a.roleMemberAdd).toHaveBeenCalledWith({ roleID: 'DV', userID: 'U-ana@example.com' })
     expect(a.userSendInvite).toHaveBeenCalledWith({ userID: 'U-ana@example.com' })
+  })
+
+  it('gives each person the role in their row, and a new row starts with the role above', async () => {
+    const a = api()
+    const w = mountTeam({ emailReady: false }, a)
+    await flushPromises()
+    const people = w.vm.$.setupState.people
+    people[0].roleID = 'DV'
+    await w.findAll('input')[1].setValue('ana@example.com')
+    await w
+      .findAll('button')
+      .find(b => b.text() === 'home.wizard.team.add')
+      .trigger('click')
+    expect(people.at(-1).roleID).toBe('DV')
+    people.at(-1).roleID = 'QA'
+    people.at(-1).email = 'bo@example.com'
+    expect(w.findAllComponents({ name: 'CInputSelect' }).length).toBe(people.length)
+
+    expect(await w.vm.action.run()).toBe(true)
+    expect(a.roleMemberAdd.mock.calls).toEqual([
+      [{ roleID: 'DV', userID: 'U-ana@example.com' }],
+      [{ roleID: 'QA', userID: 'U-bo@example.com' }],
+    ])
   })
 
   it('creates the account without an invitation while email is not set up', async () => {
