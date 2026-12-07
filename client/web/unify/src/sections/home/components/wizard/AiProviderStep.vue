@@ -36,7 +36,7 @@
           id="wizard-api-key"
           v-model="apiKey"
           type="password"
-          autocomplete="off"
+          autocomplete="new-password"
           class="w-full"
         />
       </CFormGroup>
@@ -60,7 +60,7 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   PROVIDER_URLS,
@@ -71,7 +71,9 @@ import {
 const { CInputSelect, CNotice } = components
 
 // Connects the instance's first AI provider, made the default one, with the
-// same kinds and URLs as Administration › LLM providers.
+// same kinds and URLs as Administration › LLM providers. A provider whose key
+// the vendor rejected is saved inactive; connecting again updates that one,
+// and the step stays open, with the reason, until one is active.
 defineProps({ done: { type: Boolean, default: false } })
 const emit = defineEmits(['saved'])
 
@@ -86,6 +88,20 @@ const { keyOptional } = useProviderKind(draft)
 const apiKey = ref('')
 const saving = ref(false)
 const problem = ref('')
+// The inactive default an earlier try left, which connecting again updates.
+const pendingID = ref('')
+
+onMounted(async () => {
+  try {
+    const { set = [] } = (await $SystemAPI.llmProviderList({})) || {}
+    const p = set.find(p => p.config?.default && p.status !== 'active')
+    if (!p) return
+    pendingID.value = p.llmProviderID
+    draft.value = { provider: p.provider, config: { promptURL: p.config.promptURL || '' } }
+  } catch {
+    // nothing to pick up again; Connect creates a new provider
+  }
+})
 
 const ready = computed(
   () =>
@@ -99,17 +115,21 @@ async function connect() {
   problem.value = ''
   try {
     const label = options.value.find(o => o.value === draft.value.provider)?.label || ''
-    const created = await $SystemAPI.llmProviderCreate({
+    const payload = {
       provider: draft.value.provider,
       status: 'active',
       meta: { short: label },
       config: { ...draft.value.config, default: true },
       apiKey: apiKey.value.trim(),
-    })
+    }
+    const saved = pendingID.value
+      ? await $SystemAPI.llmProviderUpdate({ ...payload, llmProviderID: pendingID.value })
+      : await $SystemAPI.llmProviderCreate(payload)
     apiKey.value = ''
-    if (created?.status && created.status !== 'active') {
+    if (saved?.status && saved.status !== 'active') {
+      pendingID.value = saved.llmProviderID
       problem.value = t('home.wizard.aiProvider.notActive', {
-        reason: created.statusReason || created.status,
+        reason: saved.statusReason || saved.status,
       })
     }
     emit('saved')

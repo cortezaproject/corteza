@@ -116,7 +116,7 @@ wizard:
     connect: Connect the provider
     done: An AI provider is connected. The assistant, agents and chatbots can answer now.
     lead: Pick the AI service this instance uses and paste its API key. It becomes the default provider; you can add more under Administration › LLM providers.
-    notActive: 'The provider was saved but is not active yet: {reason}. Check the key under Administration › LLM providers.'
+    notActive: 'The provider was saved but is not active yet: {reason}. Correct the key or the provider and connect again.'
   back: Back
   close: Close
   done:

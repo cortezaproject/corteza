@@ -13,7 +13,7 @@ export function useInstanceSetup({ $SystemAPI, can }) {
 
     if (can('llm-provider.create')) {
       tasks.push(
-        $SystemAPI.llmProviderList({ limit: 1 }).then(r => {
+        $SystemAPI.llmProviderList({ status: 'active', limit: 1 }).then(r => {
           instance.aiProviders = count(r)
         }),
       )
