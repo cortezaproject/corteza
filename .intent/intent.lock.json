@@ -6437,14 +6437,14 @@
       "t": "2026-12-04"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.test.ts": {
-      "h": "4e492d3b89d3",
+      "h": "d8cd990941e0",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-12-02"
+      "t": "2026-12-07"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.vue": {
-      "h": "bd05a4a12f1d",
+      "h": "7c6e43e7e6e6",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-12-02"
+      "t": "2026-12-07"
     },
     "lib/vue/src/components/messaging/CMessagingNewDialog.gallery.ts": {
       "h": "2828c81b0646",

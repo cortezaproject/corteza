@@ -141,15 +141,18 @@
         <span v-else class="text-caption">{{ t('messaging.files.unavailable') }}</span>
       </div>
       <template #footer>
-        <!-- A picture larger than the screen switches between fitted and 100% -->
+        <!-- A picture in a browser tab of its own -->
         <Button
-          v-if="fullURL && larger"
-          :label="actual ? t('messaging.files.fitToScreen') : t('messaging.files.actualSize')"
-          :icon="actual ? 'pi pi-search-minus' : 'pi pi-search-plus'"
+          v-if="fullURL && shown && !isPDF(shown)"
+          as="a"
+          :href="fullURL"
+          target="_blank"
+          rel="noopener"
+          :label="t('messaging.files.openInNewTab')"
+          icon="pi pi-external-link"
           severity="secondary"
           size="small"
-          data-testid="messaging-attachment-zoom"
-          @click="toggleActual()"
+          data-testid="messaging-attachment-new-tab"
         />
         <Button
           :label="t('messaging.files.save')"
@@ -358,17 +361,16 @@ function dragEnd() {
   dragging.value = false
 }
 
-// Switching to 100% keeps the clicked point under the pointer, or the middle
-// of the picture from the footer button.
-function toggleActual(at?: { x: number; y: number }) {
+// Switching to 100% keeps the clicked point under the pointer.
+function toggleActual(at: { x: number; y: number }) {
   const el = viewport.value
   if (actual.value || !el) {
     actual.value = false
     return
   }
   const box = el.getBoundingClientRect()
-  const x = at ? at.x - box.left : box.width / 2
-  const y = at ? at.y - box.top : box.height / 2
+  const x = at.x - box.left
+  const y = at.y - box.top
   actual.value = true
   nextTick(() => {
     el.scrollLeft = x / scale.value - x

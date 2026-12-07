@@ -86,27 +86,25 @@ describe('CMessagingAttachments', () => {
       expect(view.style.width).toBe('1228px')
       expect(view.style.height).toBe('853px')
       expect(view.dataset.actual).toBe('false')
-      expect(q('[data-testid="messaging-attachment-zoom"]')).not.toBeNull()
     })
 
     // TL;DR: a picture that fits is shown at its own size, never enlarged,
-    // and offers no switch to 100%.
+    // and a click on it does not switch to 100%.
     // Example: a 400 × 300 picture opens at 400 × 300; clicking it does nothing.
     it('shows a smaller picture at its own size with no switch', async () => {
       const { q } = await openPicture(400, 300)
       const view = q('[data-testid="messaging-attachment-view"]')!
       expect(view.style.width).toBe('400px')
       expect(view.style.height).toBe('300px')
-      expect(q('[data-testid="messaging-attachment-zoom"]')).toBeNull()
       view.click()
       await flushPromises()
       expect(view.dataset.actual).toBe('false')
     })
 
-    // TL;DR: a larger picture switches to 100% inside the same box, by a
-    // click on it or the footer button, and back to fitted.
+    // TL;DR: a larger picture switches to 100% inside the same box by a
+    // click on it, and back to fitted by another.
     // Example: the 1440 × 1000 screenshot, clicked, is drawn 1440 px wide in
-    // its 1228 × 853 box; Fit to screen puts it back.
+    // its 1228 × 853 box; a second click puts it back.
     it('switches a larger picture to 100% and back', async () => {
       const { q } = await openPicture(1440, 1000)
       const view = q('[data-testid="messaging-attachment-view"]')!
@@ -115,12 +113,30 @@ describe('CMessagingAttachments', () => {
       expect(view.dataset.actual).toBe('true')
       expect(view.style.width).toBe('1228px')
       expect(view.querySelector('img')!.style.width).toBe('1440px')
-      const zoom = q('[data-testid="messaging-attachment-zoom"]')!
-      expect(zoom.textContent).toContain('messaging.files.fitToScreen')
-      zoom.click()
+      view.click()
       await flushPromises()
       expect(view.dataset.actual).toBe('false')
       expect(view.querySelector('img')!.style.width).toBe('100%')
+    })
+
+    // TL;DR: every opened picture, larger than the screen or not, offers
+    // Open in new tab: a link to the picture itself in a tab of its own.
+    // Example: a 400 × 300 picture and a 1440 × 1000 screenshot both show the
+    // link, pointing at the picture's own address, opening in a new tab.
+    it('offers every picture in a tab of its own', async () => {
+      for (const [w, h] of [
+        [400, 300],
+        [1440, 1000],
+      ]) {
+        const { w: wrapper, q } = await openPicture(w, h)
+        const link = q('[data-testid="messaging-attachment-new-tab"]') as HTMLAnchorElement
+        expect(link.tagName).toBe('A')
+        expect(link.getAttribute('href')).toBe('blob:shot')
+        expect(link.target).toBe('_blank')
+        expect(link.rel).toBe('noopener')
+        expect(link.textContent).toContain('messaging.files.openInNewTab')
+        wrapper.unmount()
+      }
     })
   })
 })
