@@ -386,3 +386,7 @@ A text input followed by a `type="password"` one reads to the browser as a sign-
 ## `userCreate` refuses a user without a group before it sends anything
 
 The generated `$SystemAPI.userCreate` throws `field userGroupID is empty` when `userGroupID` is missing, so the request never reaches the server and a unit test that mocks `userCreate` stays green. Pass `userGroupID: '0'` for "no group": the server then places the user in the default group (`placeInDefaultGroup` in `server/system/service/user.go`), the way the admin user editor and the welcome wizard's team step do. Only a browser run without a mocked client, or a drive check that lets the client run, shows the refusal.
+
+## A screen's bottom bar carries `data-bottom-toolbar`
+
+The right sidebars (`.right-sidebar`, `useTheme.ts`) run to 0.75rem above the window's bottom edge, and stop the same gap above a bottom bar only while the page holds an element with `data-bottom-toolbar` (`:root:has(...)`, which reserves 64px for it). `CToolbar`, `CEditorActions` and the compose record toolbars carry it; a hand-built bar at the foot of a screen needs it too, or the sidebars cover it. Under 640px a sidebar is the whole screen whatever the page holds. The TAQ builder's reference panel sets `zIndex: 51` inline, so on a phone it opens over the config panel instead of under it.
