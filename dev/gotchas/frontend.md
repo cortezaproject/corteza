@@ -378,3 +378,7 @@ PrimeVue's DataTable skips its `row-click` when the click lands on a link or but
 ## A struck-through cell does not strike its chip
 
 `text-decoration` set on a parent stops at an atomic inline box, so a `line-through` or a text colour on a table cell skips a `CLinkChip` (`inline-flex`, its own `color`) inside it. Style the chip's `.link-chip-label` through `:deep()` instead, as the change preview's Now and After columns do (`CRecordChangeView.vue`); a wrapper's `font-normal` (`CRecordValue`) also beats an inherited weight, so set it on the label too.
+
+## A client ID before a password field autofills as a login
+
+A text input followed by a `type="password"` one reads to the browser as a sign-in form, and it fills a saved email and password into a client ID and secret. The ID takes `autocomplete="off"` and the secret `autocomplete="new-password"`, the one value Chrome's password manager does not fill (it ignores `off` on a password field). PrimeVue's `Password` puts attributes it is given on its wrapper `div`, not the `<input>`: pass them as `:input-props="{ autocomplete: 'new-password' }"` (`OAuthApps.vue`). A jsdom test sees the real `<input>` only with `PrimeVue` installed and `InputText`/`Password` registered; otherwise it renders an `<inputtext>` tag that passes any attribute through.
