@@ -189,3 +189,7 @@ When a run stops to ask, the runtime calls `Preview` on the registry (`pkg/mcpki
 ## A chat view on a tool whose result a public page cannot draw needs its own URI
 
 A UI resource is public or private by URI, and `/api/mcp` offers a public one's page to claude.ai for every tool that links it. So drawing a second tool's result with an existing public view (`compose_chart_lookup` through the record report) means a new private, Chat-only URI (`ui://human/compose/chart`), mapped to the same component in `chatViews.ts`/`CChatView.vue`; its `HTML` can be the other page's bundle until the MCP Apps rework gives it its own, since no client is offered it. The chart's figures are labelled rows (`chartReportsRows`), which the report view draws unchanged: `groupLabel` falls back to the value when no option matches.
+
+## The assistant's "needs an AI provider" notice comes from a cached agent list
+
+Each agent `agentList` returns carries `setup` (`no_provider` / `provider_not_chosen`), computed per request (`server/system/rest/agent.go` `payloadOf`). The drawer, its topbar button and Home keep that list in `useAgentChatStore` for the session; `CAgentChat` reads it again on mount only while an agent in it still has a `setup`, so a drawer already open when a provider is added keeps the notice until it is reopened. Creating a provider gives it to agents naming none; deleting it leaves them naming the deleted ID, with no `setup` at all. To reproduce `no_provider` in a worktree, delete the providers and set the agent's `execution.model.llmProviderID` to `"0"`.

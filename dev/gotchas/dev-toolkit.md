@@ -404,3 +404,7 @@ Its steps are click, fill and wait, so Ctrl+K never reaches the page: open the s
 ### `board.sh` keys on the session, not the directory
 
 A session holds one board entry. `board.sh set` run in a worktree moves it there, and `board.sh done` takes it off wherever it now is, whichever checkout the command runs in. So `done` run in the primary to clear the primary's old task clears the worktree's live one. To move a task to a worktree, `set` it there and nothing else.
+
+### `worktree.sh up` fails with `pnpm: command not found`
+
+The shell may have node through nvm but no `pnpm` binary, and the first `up` stops at the dependency install. `corepack pnpm` works (the root `package.json` pins `packageManager`): put a two-line `pnpm` shim (`exec corepack pnpm "$@"`) on `PATH` for that one call and re-run `up`; once `node_modules` exists, later `up`s do not need it.
