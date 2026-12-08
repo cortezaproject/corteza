@@ -1065,6 +1065,7 @@ Read the Messaging rooms and private conversations the caller is in, the one wri
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `limit` | number |  | Rooms to return when listing. Default 50, at most 200; 'truncated' is true when the caller is in more. |
+| `query` | string |  | Only the rooms whose name contains this text, case ignored, when listing. Private conversations have no name and are left out. |
 | `room` | string |  | Room ID, to read one room. Omit to list the caller's rooms. |
 
 ### `system_chat_room_member_add` {#system_chat_room_member_add}

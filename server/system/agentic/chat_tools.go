@@ -33,6 +33,7 @@ func (h *chatHandler) register() {
 					"system_chat_message_lookup.",
 			),
 			mcp.WithString("room", mcp.Description("Room ID, to read one room. Omit to list the caller's rooms.")),
+			mcp.WithString("query", mcp.Description("Only the rooms whose name contains this text, case ignored, when listing. Private conversations have no name and are left out.")),
 			mcp.WithNumber("limit", mcp.Description("Rooms to return when listing. Default 50, at most 200; 'truncated' is true when the caller is in more.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			hmcp.WithRisk(hmcp.RiskRead),

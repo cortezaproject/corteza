@@ -65,6 +65,23 @@ func TestChatRoomLookup_ListsTheCallersRooms(t *testing.T) {
 	assert.Equal(t, false, out["truncated"])
 }
 
+// TL;DR: listing rooms with a query keeps those whose name holds it, case
+// ignored.
+// Example: "launch" finds Launch plan; "budget" finds nothing.
+func TestChatRoomLookup_FindsARoomByName(t *testing.T) {
+	reg, _ := chatTools(t)
+
+	out, err := reg.call(t, "system_chat_room_lookup", map[string]any{"query": "launch"})
+	require.NoError(t, err)
+	rooms := out["rooms"].([]any)
+	require.Len(t, rooms, 1)
+	assert.Equal(t, "Launch plan", rooms[0].(map[string]any)["name"])
+
+	out, err = reg.call(t, "system_chat_room_lookup", map[string]any{"query": "budget"})
+	require.NoError(t, err)
+	assert.Empty(t, out["rooms"])
+}
+
 func TestChatMessageLookup_ShowsWhatTheAssistantDid(t *testing.T) {
 	reg, asked := chatTools(t)
 

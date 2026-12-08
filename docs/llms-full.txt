@@ -1770,7 +1770,13 @@ account. An agent cannot start another agent directly; to chain agents, use
 In Messaging, typing `@` in a room or a private conversation offers **@Human**.
 A message that tags it is answered in the conversation: a tinted card appears
 at once, lists each step the agent takes, and then holds the answer, with the
-steps folded behind how long it took. Everyone in the conversation sees it.
+steps folded behind how long it took. Records, reports and figures the agent
+looked up are drawn in the card as tables, charts, maps and record cards, with
+a sentence under them, as in the Assistant; an agent with **Show views in chat** off
+answers in text alone. Everyone in the conversation sees it.
+When the answer arrives it counts as a new message: anyone who had already
+read past the card sees the conversation as unread again, and members who
+hear every message of the conversation get a bell.
 
 **Admin › Interfaces › Messaging** sets what answers:
 
@@ -6220,6 +6226,7 @@ Read the Messaging rooms and private conversations the caller is in, the one wri
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `limit` | number |  | Rooms to return when listing. Default 50, at most 200; 'truncated' is true when the caller is in more. |
+| `query` | string |  | Only the rooms whose name contains this text, case ignored, when listing. Private conversations have no name and are left out. |
 | `room` | string |  | Room ID, to read one room. Omit to list the caller's rooms. |
 
 ### `system_chat_room_member_add` {#system\_chat\_room\_member\_add}
@@ -6407,7 +6414,7 @@ Install an app-store connector on this instance, so connections can be made of i
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Look up connectors: the third-party services this instance can connect to, installed or offered by the app store. A connector is the definition of one third-party service (Google Sheets, Gmail): how it signs in, the operations automations can call and the events they can start on. A connection is one configured use of a connector, with its own sign-in (system\_configured\_connection\_create). Provide 'connection' to fetch one with its guide; omit it to list them as {connectionID, handle, name, description, installed, source, configured, signIn, updateAvailable}. An app-store connector nobody installed yet is listed with installed false and is installed with system\_connection\_install. 'guide' is how this connector is brought to work, read off its definition: 'signIn' (each sign-in method, and whether it is a browser sign-in or secret values a person enters), 'settings' (the values a create takes in 'params'), 'steps' (each operation as an automation step, with its ref and arguments), 'triggers' (the events an automation can start on), 'providerSetup' (what a person does at the provider first, in the app store's words) and 'howTo', the order to do it in. Follow howTo.
+Look up connectors: the third-party services this instance can connect to, installed or offered by the app store. A connector is the definition of one third-party service (Google Sheets, Gmail): how it signs in, the operations automations can call and the events they can start on. A connection is one configured use of a connector, with its own sign-in (system\_configured\_connection\_create). Provide 'connection' to fetch one with its guide; omit it to list them as {connectionID, handle, name, description, installed, source, configured, signIn, updateAvailable, updateChanges}; updateChanges lists what the newer definition adds, changes or removes ({change, part, names}). An app-store connector nobody installed yet is listed with installed false and is installed with system\_connection\_install. 'guide' is how this connector is brought to work, read off its definition: 'signIn' (each sign-in method, and whether it is a browser sign-in or secret values a person enters), 'settings' (the values a create takes in 'params'), 'steps' (each operation as an automation step, with its ref and arguments), 'triggers' (the events an automation can start on), 'providerSetup' (what a person does at the provider first, in the app store's words) and 'howTo', the order to do it in. Follow howTo.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -8358,7 +8365,7 @@ Change a label's name, colour, icon or description. Scoped to a project: links w
 
 &#x20;Listed under `/api/mcp/project` and `/api/mcp/site-promotion`.
 
-Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its status, revision, approval status, icon, colour and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one; set 'chain' with a project to list its versions. Only a draft may be changed through these tools. A project is not a Manage request — an incident, feature request, task and the like are system\_project\_request\_\*.
+Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its revision status, revision, icon, colour and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one; set 'chain' with a project to list its versions. Only a draft may be changed through these tools. 'status' here is only which version this is: asked for a project's status or progress, find it here, then call system\_project\_status for its stages, what is missing and its approval gates. A project is not a Manage request — an incident, feature request, task and the like are system\_project\_request\_\*.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -9751,7 +9758,7 @@ Change an entry of a draft project's sensitive data register. Only the arguments
 
 &#x20;Listed under `/api/mcp/project`.
 
-Show how far a project has got: one entry per stage, in the console's order — setup, context (Policies and Risk), build, govern, manage, comply — each with its console 'url', counts of what exists ('items'), what is still 'missing' in plain words, and the 'next' step. Setup counts the members; build counts the modules, pages and charts in the project's namespace, the automations, workflows, knowledge bases, agents, chatbots, custom apps and end-user roles linked to this revision and the end-users holding those roles; manage counts open items across every revision. A stage the product stores nothing for yet reports 'available': false rather than zeros. The top-level 'next' is the single step to take now. A stage's 'gate' is the state of its approval gate and 'sectionGates' those of gates on one of its sections (not-requested, awaiting, signed, sent-back, lapsed); 'gates' tallies them and says whether the version is 'ready' to publish. Gates you may not read are left out. Call it when resuming work on a project or before telling the user it is ready. Counts only — use the lookup tools for the records themselves.
+A project's status: how far it has got, the answer whenever someone asks for the status or progress of a project. One entry per stage, in the console's order — setup, context (Policies and Risk), build, govern, manage, comply — each with its console 'url', counts of what exists ('items'), what is still 'missing' in plain words, and the 'next' step. Setup counts the members; build counts the modules, pages and charts in the project's namespace, the automations, workflows, knowledge bases, agents, chatbots, custom apps and end-user roles linked to this revision and the end-users holding those roles; manage counts open items across every revision. A stage the product stores nothing for yet reports 'available': false rather than zeros. The top-level 'next' is the single step to take now. A stage's 'gate' is the state of its approval gate and 'sectionGates' those of gates on one of its sections (not-requested, awaiting, signed, sent-back, lapsed); 'gates' tallies them and says whether the version is 'ready' to publish. Gates you may not read are left out. Call it when resuming work on a project or before telling the user it is ready. Counts only — use the lookup tools for the records themselves.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

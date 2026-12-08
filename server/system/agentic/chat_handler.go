@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/filter"
@@ -102,6 +103,11 @@ func (h *chatHandler) rooms(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	set, err := chatRooms(ctx)
 	if err != nil {
 		return nil, toolkit.Errf("room search", err)
+	}
+	if q := strings.ToLower(strings.TrimSpace(toolkit.Str(args, "query"))); q != "" {
+		set = slices.DeleteFunc(set, func(v *sysTypes.ChatRoomView) bool {
+			return v.ChatRoom == nil || !strings.Contains(strings.ToLower(v.Name), q)
+		})
 	}
 	limit := int(toolkit.Page(args).Limit)
 	truncated := len(set) > limit
