@@ -1,6 +1,7 @@
 <template>
   <div class="px-3 pb-3 pt-1 shrink-0">
-    <!-- The files picked for the message, each with its progress and ✕ -->
+    <!-- The files picked for the message, each with its progress, what is
+         happening to it, and ✕ -->
     <ul
       v-if="attachable && files.length"
       class="mb-1.5 flex list-none flex-wrap gap-1.5 p-0"
@@ -14,7 +15,7 @@
         data-testid="chat-composer-file"
       >
         <img
-          v-if="f.previewURL"
+          v-if="f.previewURL && !f.busy"
           :src="f.previewURL"
           alt=""
           class="h-8 w-8 shrink-0 rounded-border object-cover"
@@ -24,7 +25,7 @@
           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-border bg-emphasis text-muted-color"
           aria-hidden="true"
         >
-          <i class="pi pi-file" />
+          <i class="pi" :class="f.busy ? 'pi-spin pi-spinner' : 'pi-file'" />
         </span>
         <span class="flex min-w-0 flex-col">
           <span class="whitespace-normal break-words [overflow-wrap:anywhere]">{{ f.name }}</span>
@@ -41,6 +42,14 @@
               class="block h-full bg-primary"
               :style="{ width: `${Math.round(f.progress * 100)}%` }"
             />
+          </span>
+          <span
+            v-else-if="f.note"
+            class="text-muted-color"
+            :role="f.busy ? 'status' : undefined"
+            data-testid="chat-composer-file-note"
+          >
+            {{ f.note }}
           </span>
         </span>
         <Button
@@ -210,8 +219,9 @@ import { type MentionPick } from '../../utils/mentions'
 import { insertEmoji, loadEmojiData, type EmojiEntry } from '../../utils/emoji'
 import { readDraft, writeDraft } from '../../utils/chatDrafts'
 
-// A file picked for the message: its upload's progress (0 to 1) and, for a
-// picture, a preview from the device.
+// A file picked for the message: its upload's progress (0 to 1), for a
+// picture a preview from the device, and once uploaded a line on what is
+// happening to it (busy while the server still works on it).
 export interface ComposerFile {
   key: string
   name: string
@@ -219,6 +229,8 @@ export interface ComposerFile {
   failed?: boolean
   error?: string
   previewURL?: string
+  busy?: boolean
+  note?: string
 }
 
 // Shared chat composer, drawn as Home's Ask box. Auto-growing textarea: grows with typed lines up to

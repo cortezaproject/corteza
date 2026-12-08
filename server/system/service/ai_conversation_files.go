@@ -40,6 +40,7 @@ type (
 			OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, error)
 			DeleteByID(ctx context.Context, ID uint64) error
 		}
+		scans scanReader
 	}
 
 	// AiConversationUpload is a file uploaded to an agent and not sent yet.
@@ -48,6 +49,10 @@ type (
 		Name         string `json:"name"`
 		Size         int64  `json:"size"`
 		Mimetype     string `json:"mimetype"`
+		// Pages and PagesRead are a transcribed file's pages and how many of
+		// them its text covers; 0 for a file read as it is.
+		Pages     int `json:"pages,omitempty"`
+		PagesRead int `json:"pagesRead,omitempty"`
 	}
 )
 
@@ -67,6 +72,8 @@ func AgentTakesFiles(agent *types.Agent) bool {
 // Upload stores a file the caller will send the agent with their next
 // message. It is refused unless the agent takes files and its text can be
 // read, so a file that would reach the agent as nothing never gets that far.
+// A scan or picture the agent's provider transcribes is transcribed here,
+// once, and the file keeps the transcript.
 func (svc *aiConversationFiles) Upload(ctx context.Context, agentID uint64, name string, size int64, fh io.ReadSeeker) (*AiConversationUpload, error) {
 	agent, err := svc.runnable(ctx, agentID)
 	if err != nil {
@@ -82,7 +89,8 @@ func (svc *aiConversationFiles) Upload(ctx context.Context, agentID uint64, name
 	if err != nil {
 		return nil, err
 	}
-	if _, err = fileText(name, "", data); err != nil {
+	read, err := svc.scans.read(ctx, agent, 0, name, "", data)
+	if err != nil {
 		return nil, err
 	}
 
@@ -92,11 +100,18 @@ func (svc *aiConversationFiles) Upload(ctx context.Context, agentID uint64, name
 	if err != nil {
 		return nil, err
 	}
+	if read.transcribed() {
+		if err = keepTranscript(ctx, svc.store, att, read); err != nil {
+			return nil, err
+		}
+	}
 	return &AiConversationUpload{
 		AttachmentID: att.ID,
 		Name:         att.Name,
 		Size:         att.Meta.Original.Size,
 		Mimetype:     att.Meta.Original.Mimetype,
+		Pages:        read.pages,
+		PagesRead:    read.pagesRead,
 	}, nil
 }
 
@@ -114,7 +129,7 @@ func (svc *aiConversationFiles) Discard(ctx context.Context, agentID, attachment
 
 // Read turns the caller's uploads to the agent into the files a message
 // carries, each with its text. A file sent before (a retried message) is read
-// again as it is.
+// again as it is; a transcribed one gives the transcript it keeps.
 func (svc *aiConversationFiles) Read(ctx context.Context, agentID uint64, ids []uint64) ([]types.AiConversationFile, error) {
 	if len(ids) == 0 {
 		return nil, nil
@@ -234,6 +249,10 @@ func (svc *aiConversationFiles) read(att *types.Attachment) (types.AiConversatio
 		Name:         att.Name,
 		Mimetype:     att.Meta.Original.Mimetype,
 		Size:         att.Meta.Original.Size,
+	}
+	if t, ok := keptTranscript(att); ok {
+		f.Text, f.Cut = t.text, t.cut()
+		return f, nil
 	}
 	fh, err := svc.files.OpenOriginal(att)
 	if err != nil {

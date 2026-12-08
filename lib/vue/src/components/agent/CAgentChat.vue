@@ -122,7 +122,7 @@
       :fix-links="fixLinks"
       :retryable="ownConversation"
       :attachable="takesFiles"
-      :files="picked.files.value"
+      :files="composerFiles"
       :files-ready="picked.ready.value"
       :file-labels="translations.files"
       stoppable
@@ -686,6 +686,32 @@ const picked = usePickedFiles({
 watch(conversationKey, (_, before) => {
   if (before) picked.drop(before)
 })
+
+// The picked files as the composer shows them. For an agent whose provider
+// reads scans, a PDF or picture sent up but not answered yet is being read,
+// and one read only in part says how far.
+const readsScans = computed(() => takesFiles.value && !!activeAgentMeta.value?.readScans)
+const composerFiles = computed(() =>
+  picked.files.value.map(f => {
+    const att = f.attachment
+    if (f.failed) return f
+    if (!att && f.progress >= 1 && readsScans.value) {
+      if (isPicture(f.name))
+        return { ...f, busy: true, note: props.translations.files.readingPicture }
+      if (/\.pdf$/i.test(f.name))
+        return { ...f, busy: true, note: props.translations.files.readingScan }
+    }
+    if (att?.pages > att?.pagesRead) {
+      return { ...f, note: props.translations.files.readPages(att.pagesRead, att.pages) }
+    }
+    return f
+  }),
+)
+
+// isPicture is a PNG, JPEG, WebP or GIF, the pictures an agent's provider reads.
+function isPicture(name: string) {
+  return /\.(png|jpe?g|webp|gif)$/i.test(name)
+}
 
 // uploadFile uploads a file for the agent's next question; a refusal carries
 // the server's reason as said.

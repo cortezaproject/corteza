@@ -45,7 +45,11 @@ function streamOf(events: [string, unknown][]) {
 
 // A chat with one agent, which takes files when acceptFiles is set; post is
 // what an upload gets back.
-function mountChat(acceptFiles: boolean | undefined, post = vi.fn()) {
+function mountChat(
+  acceptFiles: boolean | undefined,
+  post = vi.fn(),
+  meta: Record<string, unknown> = {},
+) {
   setActivePinia(createPinia())
   const api = {
     agentExec: vi.fn(),
@@ -58,7 +62,7 @@ function mountChat(acceptFiles: boolean | undefined, post = vi.fn()) {
     }),
     agentRead: async ({ agentID }: { agentID: string }) => ({
       agentID,
-      meta: { short: 'A', ...(acceptFiles === undefined ? {} : { acceptFiles }) },
+      meta: { short: 'A', ...(acceptFiles === undefined ? {} : { acceptFiles }), ...meta },
     }),
     aiConversationList: async () => ({ set: [] }),
   }
@@ -111,6 +115,53 @@ describe('CAgentChat files', () => {
     expect(chip.text()).toContain('budget.xlsx')
     expect(chip.text()).toContain('An agent reads PDF')
     expect(post).toHaveBeenCalledWith('/agents/1/files', expect.any(FormData), expect.anything())
+  })
+
+  // For an agent that reads scans, a PDF sent up shows it is being read
+  // until the server answers, then how far a long one was read; for one that
+  // does not, it shows nothing while it waits.
+  it('shows a scan being read, then how far', async () => {
+    for (const readScans of [true, false]) {
+      let answer: (_v: unknown) => void = () => {}
+      const post = vi.fn((_url: string, _body: unknown, opts: any) => {
+        opts.onUploadProgress({ loaded: 10, total: 10 })
+        return new Promise(resolve => (answer = resolve))
+      })
+      const { w } = mountChat(true, post, { readScans })
+      await flushPromises()
+
+      await pick(w, new File(['%PDF'], 'minutes.pdf'))
+      await flushPromises()
+      const note = () => w.find('[data-testid="chat-composer-file-note"]')
+      expect(note().exists(), String(readScans)).toBe(readScans)
+      if (readScans) {
+        expect(note().text()).toBe('x.files.readingScan')
+        expect(note().attributes('role')).toBe('status')
+        expect(w.find('[data-testid="chat-composer-file"] .pi-spinner').exists()).toBe(true)
+      }
+
+      answer({
+        data: { response: { attachmentID: '77', name: 'minutes.pdf', pages: 34, pagesRead: 20 } },
+      })
+      await flushPromises()
+      expect(note().exists()).toBe(true)
+      expect(note().text()).toBe('x.files.readPages')
+      expect(w.find('[data-testid="chat-composer-file"] .pi-spinner').exists()).toBe(false)
+      w.unmount()
+    }
+  })
+
+  // A picture is read as a picture.
+  it('says a picture is being read', async () => {
+    const post = vi.fn((_url: string, _body: unknown, opts: any) => {
+      opts.onUploadProgress({ loaded: 1, total: 1 })
+      return new Promise(() => {})
+    })
+    const { w } = mountChat(true, post, { readScans: true })
+    await flushPromises()
+    await pick(w, new File(['x'], 'whiteboard.JPG', { type: 'image/jpeg' }))
+    await flushPromises()
+    expect(w.find('[data-testid="chat-composer-file-note"]').text()).toBe('x.files.readingPicture')
   })
 
   // An uploaded file goes with the question as its ID, shows on the

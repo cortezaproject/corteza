@@ -14,6 +14,8 @@ const (
 	LlmUsageKindTitle      = "title"
 	// The Service Desk's triage advisor recommending how to work a request.
 	LlmUsageKindTriage = "triage"
+	// An agent's provider transcribing a scanned page or a picture sent to it.
+	LlmUsageKindTranscription = "transcription"
 )
 
 // The columns token sums can be grouped by.

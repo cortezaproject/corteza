@@ -202,6 +202,11 @@ editor:
       ask: Ask an administrator to add one.
       title: No AI provider is available yet.
     required: LLM provider is required
+  readScans:
+    help: Scanned pages and pictures go to the agent's provider as images, before the input checks run.
+    hint: The provider turns each page into text once, at upload. The input checks and the guard then read that text, so what a page shows reaches the provider before any check sees it.
+    label: Read scans and pictures
+    needsFiles: Needs People can attach files.
   rules:
     empty: No rules yet. Add one to get started.
     help: Rules — lines added to the prompt that the agent is told to follow. They are instructions, not enforcement.
@@ -481,6 +486,9 @@ sidebar:
   files:
     attach: Attach files
     open: Download {name}
+    readPages: Read the first {read} of {pages} pages.
+    readingPicture: Reading the picture…
+    readingScan: Reading the scanned pages…
     remove: Remove
     tooLarge: This file is over 25 MB, the most an agent takes.
     tooMany: A message can carry at most {max} files.

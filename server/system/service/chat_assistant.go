@@ -914,7 +914,7 @@ func (svc *chat) assistantFiles(ctx context.Context, r *types.ChatRoom, agent *t
 				unread = append(unread, strconv.Quote(sent.Name))
 				continue
 			}
-			f, err := svc.assistantFile(ctx, r, sent)
+			f, err := svc.assistantFile(ctx, r, agent, sent)
 			if err != nil {
 				unread = append(unread, strconv.Quote(sent.Name))
 				continue
@@ -925,7 +925,10 @@ func (svc *chat) assistantFiles(ctx context.Context, r *types.ChatRoom, agent *t
 	return files, unread
 }
 
-func (svc *chat) assistantFile(ctx context.Context, r *types.ChatRoom, sent types.ChatAttachment) (types.AiConversationFile, error) {
+// assistantFile is a room file as the assistant reads it. A scan or picture
+// the agent's provider transcribes is transcribed the first time it is asked
+// about, and the file keeps the transcript for every ask after.
+func (svc *chat) assistantFile(ctx context.Context, r *types.ChatRoom, agent *types.Agent, sent types.ChatAttachment) (types.AiConversationFile, error) {
 	id, _ := strconv.ParseUint(sent.AttachmentID, 10, 64)
 	att, err := svc.roomFile(ctx, svc.store, r.ID, id)
 	if err != nil {
@@ -937,6 +940,10 @@ func (svc *chat) assistantFile(ctx context.Context, r *types.ChatRoom, sent type
 		Mimetype:     att.Meta.Original.Mimetype,
 		Size:         att.Meta.Original.Size,
 	}
+	if t, ok := keptTranscript(att); ok {
+		f.Text, f.Cut = t.text, t.cut()
+		return f, nil
+	}
 	fh, err := svc.files.OpenOriginal(att)
 	if err != nil {
 		return f, err
@@ -946,6 +953,15 @@ func (svc *chat) assistantFile(ctx context.Context, r *types.ChatRoom, sent type
 	if err != nil {
 		return f, err
 	}
-	f.Text, err = fileText(att.Name, f.Mimetype, data)
-	return f, err
+	read, err := svc.scans.read(ctx, agent, r.ID, att.Name, f.Mimetype, data)
+	if err != nil {
+		return f, err
+	}
+	if read.transcribed() {
+		if err = keepTranscript(ctx, svc.store, att, read); err != nil {
+			return f, err
+		}
+	}
+	f.Text, f.Cut = read.text, read.cut()
+	return f, nil
 }

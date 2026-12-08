@@ -26,6 +26,9 @@ _agentDefs: {
 				// People can send the agent files with a message; nil is off and
 				// never set, which the shipped Assistant's provisioning turns on.
 				{name: "AcceptFiles", ptr: true, type: "bool", json: "acceptFiles,omitempty"},
+				// The agent's provider transcribes scanned pages and pictures sent
+				// with a message; it takes effect only while AcceptFiles is on.
+				{name: "ReadScans", ptr: true, type: "bool", json: "readScans,omitempty"},
 	]}
 
 	AgentOffer: {name: "AgentOffer", fields: [

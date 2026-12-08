@@ -32,9 +32,16 @@ type (
 	}
 
 	AttachmentMeta struct {
-		Original AttachmentFileMeta  `json:"original"`
-		Preview  *AttachmentFileMeta `json:"preview,omitempty"`
-		Labels   map[string]string   `json:"labels,omitempty"`
+		Original   AttachmentFileMeta    `json:"original"`
+		Preview    *AttachmentFileMeta   `json:"preview,omitempty"`
+		Labels     map[string]string     `json:"labels,omitempty"`
+		Transcript *AttachmentTranscript `json:"-"`
+	}
+
+	AttachmentTranscript struct {
+		Text      string `json:"text"`
+		PagesRead int    `json:"pagesRead"`
+		Pages     int    `json:"pages"`
 	}
 
 	AttachmentFileMeta struct {
@@ -139,6 +146,10 @@ func (r AttachmentMeta) Clone() *AttachmentMeta {
 		}
 	}
 
+	if r.Transcript != nil {
+		dup.Transcript = r.Transcript.Clone()
+	}
+
 	return &dup
 }
 
@@ -167,6 +178,34 @@ func (r AttachmentMeta) Diff(cmp *AttachmentMeta) []*revisions.Change {
 
 	return out
 }
+
+func (r AttachmentTranscript) Clone() *AttachmentTranscript {
+	dup := r
+	return &dup
+}
+
+func (r AttachmentTranscript) Diff(cmp *AttachmentTranscript) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &AttachmentTranscript{}
+	}
+	if r.Text != cmp.Text {
+		out = append(out, &revisions.Change{Key: "text", Old: []any{cmp.Text}, New: []any{r.Text}})
+	}
+
+	if r.PagesRead != cmp.PagesRead {
+		out = append(out, &revisions.Change{Key: "pagesRead", Old: []any{cmp.PagesRead}, New: []any{r.PagesRead}})
+	}
+
+	if r.Pages != cmp.Pages {
+		out = append(out, &revisions.Change{Key: "pages", Old: []any{cmp.Pages}, New: []any{r.Pages}})
+	}
+
+	return out
+}
+
+func (r *AttachmentTranscript) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r AttachmentTranscript) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r AttachmentFileMeta) Clone() *AttachmentFileMeta {
 	dup := r

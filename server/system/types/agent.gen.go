@@ -49,6 +49,7 @@ type (
 		HideToolUsage bool       `json:"hideToolUsage,omitempty"`
 		HideViews     bool       `json:"hideViews,omitempty"`
 		AcceptFiles   *bool      `json:"acceptFiles,omitempty"`
+		ReadScans     *bool      `json:"readScans,omitempty"`
 	}
 
 	AgentOffer struct {
@@ -237,6 +238,11 @@ func (r AgentMeta) Clone() *AgentMeta {
 		dup.AcceptFiles = &v
 	}
 
+	if r.ReadScans != nil {
+		v := *r.ReadScans
+		dup.ReadScans = &v
+	}
+
 	return &dup
 }
 
@@ -284,6 +290,10 @@ func (r AgentMeta) Diff(cmp *AgentMeta) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.AcceptFiles, cmp.AcceptFiles) {
 		out = append(out, &revisions.Change{Key: "acceptFiles", Old: []any{cmp.AcceptFiles}, New: []any{r.AcceptFiles}})
+	}
+
+	if !reflect.DeepEqual(r.ReadScans, cmp.ReadScans) {
+		out = append(out, &revisions.Change{Key: "readScans", Old: []any{cmp.ReadScans}, New: []any{r.ReadScans}})
 	}
 
 	return out

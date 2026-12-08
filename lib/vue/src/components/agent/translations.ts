@@ -46,6 +46,9 @@ export interface AgentChatTranslations {
     tooLarge: string
     tooMany: (max: number) => string
     uploadFailed: string
+    readingScan: string
+    readingPicture: string
+    readPages: (read: number, pages: number) => string
   }
   history: {
     button: string
@@ -138,6 +141,9 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       tooLarge: k('files.tooLarge'),
       tooMany: (max: number) => k('files.tooMany', { max }),
       uploadFailed: k('files.uploadFailed'),
+      readingScan: k('files.readingScan'),
+      readingPicture: k('files.readingPicture'),
+      readPages: (read: number, pages: number) => k('files.readPages', { read, pages }),
     },
     history: {
       button: k('history.button'),

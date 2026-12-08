@@ -768,6 +768,31 @@
                 data-testid="agent-accept-files"
                 @update:model-value="on => (agent.meta = { ...agent.meta, acceptFiles: on })"
               />
+
+              <!-- Locked while files are off; its stored value is kept -->
+              <CInputToggleCard
+                :model-value="!!agent.meta.acceptFiles && !!agent.meta.readScans"
+                :label="$t('agent.editor.readScans.label')"
+                :description="$t('agent.editor.readScans.help')"
+                :hint="$t('agent.editor.readScans.hint')"
+                :disabled="!canEdit || !agent.meta.acceptFiles"
+                :dim="!agent.meta.acceptFiles"
+                class="!max-w-none"
+                data-testid="agent-read-scans"
+                @update:model-value="on => (agent.meta = { ...agent.meta, readScans: on })"
+              >
+                <template #description>
+                  {{ $t('agent.editor.readScans.help') }}
+                  <span
+                    v-if="!agent.meta.acceptFiles"
+                    class="mt-1 flex items-baseline gap-1"
+                    data-testid="agent-read-scans-needs-files"
+                  >
+                    <i class="pi pi-lock text-[10px]" aria-hidden="true" />
+                    {{ $t('agent.editor.readScans.needsFiles') }}
+                  </span>
+                </template>
+              </CInputToggleCard>
             </CFormSection>
           </CEditorSection>
 

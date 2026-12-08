@@ -35,7 +35,12 @@
   "background-color": "string"
 }
 },
-  "labels": "map[string]string"
+  "labels": "map[string]string",
+  "-": {
+  "text": "string",
+  "pagesRead": "int",
+  "pages": "int"
+}
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",
@@ -718,7 +723,8 @@
   "hideReasoning": "bool",
   "hideToolUsage": "bool",
   "hideViews": "bool",
-  "acceptFiles": "bool"
+  "acceptFiles": "bool",
+  "readScans": "bool"
 },
   "behavior": {
   "systemPrompt": "string",

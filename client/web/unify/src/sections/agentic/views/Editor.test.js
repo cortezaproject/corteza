@@ -571,6 +571,43 @@ describe('What the chat shows', () => {
     expect(guard.draft.value.meta.acceptFiles).toBe(false)
   })
 
+  // TL;DR: reading scans is off until switched on, and needs files: with
+  // files off it is locked and dimmed, says so, and keeps what it stores.
+  // Example: an agent that reads scans has files switched off; the card shows
+  // off and locked, and switching files back on shows it on again.
+  it('stores the scans switch as readScans, locked while files are off', async () => {
+    const agent = agentRecord()
+    agent.meta.acceptFiles = true
+    const w = await mountEditor({ agent })
+    const card = () =>
+      w.find('[data-testid="agent-read-scans"]').findComponent({ name: 'CInputToggleCard' })
+    const files = () =>
+      w.find('[data-testid="agent-accept-files"]').findComponent({ name: 'CInputToggleCard' })
+    expect(card().props('modelValue')).toBe(false)
+    expect(card().props('disabled')).toBe(false)
+    expect('readScans' in guard.draft.value.meta).toBe(false)
+    expect(guard.isDirty()).toBe(false)
+
+    card().vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(guard.draft.value.meta.readScans).toBe(true)
+
+    files().vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(card().props('modelValue')).toBe(false)
+    expect(card().props('disabled')).toBe(true)
+    expect(card().props('dim')).toBe(true)
+    expect(w.find('[data-testid="agent-read-scans-needs-files"]').text()).toBe(
+      'agent.editor.readScans.needsFiles',
+    )
+    expect(guard.draft.value.meta.readScans).toBe(true)
+
+    files().vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(card().props('modelValue')).toBe(true)
+    expect(w.find('[data-testid="agent-read-scans-needs-files"]').exists()).toBe(false)
+  })
+
   it('shows a switch the agent stores as hidden as off', async () => {
     const agent = agentRecord()
     agent.meta.hideToolUsage = true

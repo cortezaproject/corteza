@@ -418,23 +418,27 @@ func pdfDocument(data []byte) (Document, error) {
 		return Document{}, fmt.Errorf("knowledge: starting the PDF reader: %w", err)
 	}
 
-	type result struct {
-		doc Document
-		err error
-	}
-	done := make(chan result, 1)
-	go func() {
-		doc, err := pdfPages(inst, data)
-		done <- result{doc, err}
-	}()
+	var doc Document
+	err = withinPDFTimeout(inst, func() (err error) {
+		doc, err = pdfPages(inst, data)
+		return err
+	})
+	return doc, err
+}
+
+// withinPDFTimeout runs work on inst, killing the instance when it takes
+// longer than pdfTimeout and handing it back to the pool otherwise.
+func withinPDFTimeout(inst pdfium.Pdfium, work func() error) error {
+	done := make(chan error, 1)
+	go func() { done <- work() }()
 
 	select {
-	case r := <-done:
+	case err := <-done:
 		inst.Close()
-		return r.doc, r.err
+		return err
 	case <-time.After(pdfTimeout):
 		inst.Kill()
-		return Document{}, fmt.Errorf("knowledge: reading PDF: took longer than %s", pdfTimeout)
+		return fmt.Errorf("knowledge: reading PDF: took longer than %s", pdfTimeout)
 	}
 }
 
@@ -459,10 +463,11 @@ func pdfPages(inst pdfium.Pdfium, data []byte) (doc Document, err error) {
 		text, err := inst.GetPageText(&requests.GetPageText{Page: requests.Page{
 			ByIndex: &requests.PageByIndex{Document: opened.Document, Index: i},
 		}})
-		if err != nil {
-			continue
+		page := Section{Ref: "p. " + strconv.Itoa(i+1)}
+		if err == nil {
+			page.Text = validUTF8(text.Text)
 		}
-		doc.Sections = append(doc.Sections, Section{Ref: "p. " + strconv.Itoa(i+1), Text: validUTF8(text.Text)})
+		doc.Sections = append(doc.Sections, page)
 	}
 	return doc, nil
 }

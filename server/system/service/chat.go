@@ -58,6 +58,8 @@ type chat struct {
 	// answers a mention of @Human; nothing does while runtime is unset
 	runtime chatAssistantRunner
 	assist  *chatAssist
+	// reads scans and pictures for an assistant whose agent reads them
+	scans scanReader
 }
 
 // chatAccessController answers what the caller may do in Messaging, whether

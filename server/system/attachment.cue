@@ -9,6 +9,16 @@ _attachmentDefs: {
 				{ name: "Original", type: _attachmentDefs.AttachmentFileMeta, json: "original" },
 				{ name: "Preview", ptr: true, type: _attachmentDefs.AttachmentFileMeta, json: "preview,omitempty" },
 				{ name: "Labels", goType: "map[string]string", json: "labels,omitempty" },
+				// The text an agent's provider transcribed of a scan or picture.
+				// Stored with the file but never sent as JSON: not to a client,
+				// not to the action log.
+				{ name: "Transcript", ptr: true, type: _attachmentDefs.AttachmentTranscript, json: "-" },
+			]}
+			AttachmentTranscript: { name: "AttachmentTranscript", fields: [
+				{ name: "Text", type: "string", json: "text" },
+				// How many of the file's pages the text covers, of how many.
+				{ name: "PagesRead", type: "int", json: "pagesRead" },
+				{ name: "Pages", type: "int", json: "pages" },
 			]}
 			AttachmentFileMeta: { name: "AttachmentFileMeta", fields: [
 				{ name: "Size", type: "int64", json: "size" },

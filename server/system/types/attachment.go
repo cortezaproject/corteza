@@ -73,8 +73,23 @@ func (a *Attachment) imageMeta(in *AttachmentFileMeta, width, height int, animat
 	}
 }
 
-func (meta *AttachmentMeta) Scan(src any) error { return sql.ParseJSON(src, meta) }
-func (meta AttachmentMeta) Value() (driver.Value, error) {
+// storedAttachmentMeta is meta as the database holds it: with the
+// transcript, which meta's own JSON leaves out.
+type storedAttachmentMeta struct {
+	AttachmentMeta
+	Transcript *AttachmentTranscript `json:"transcript,omitempty"`
+}
 
-	return json.Marshal(meta)
+func (meta *AttachmentMeta) Scan(src any) error {
+	var stored storedAttachmentMeta
+	if err := sql.ParseJSON(src, &stored); err != nil {
+		return err
+	}
+	*meta = stored.AttachmentMeta
+	meta.Transcript = stored.Transcript
+	return nil
+}
+
+func (meta AttachmentMeta) Value() (driver.Value, error) {
+	return json.Marshal(storedAttachmentMeta{AttachmentMeta: meta, Transcript: meta.Transcript})
 }
