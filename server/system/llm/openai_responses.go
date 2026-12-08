@@ -68,7 +68,8 @@ func responsesRequest(c call) map[string]any {
 // reasoning included; any other is rebuilt from its text and tool calls.
 func responsesInput(c call) []any {
 	var items []any
-	for _, m := range withoutNotices(c.history) {
+	history := withoutNotices(c.history)
+	for i, m := range history {
 		switch m.Role {
 		case roleAssistant:
 			if m.Native != nil && m.Native.API == APIOpenAIResponses && m.Native.Model == c.model {
@@ -107,11 +108,15 @@ func responsesInput(c call) []any {
 			}
 
 		default:
+			var content []any
+			for _, img := range c.imagesAt(history, i) {
+				content = append(content, map[string]any{"type": "input_image", "image_url": img.dataURL()})
+			}
 			if text := userText(m); strings.TrimSpace(text) != "" {
-				items = append(items, map[string]any{
-					"role":    roleUser,
-					"content": []any{map[string]any{"type": "input_text", "text": text}},
-				})
+				content = append(content, map[string]any{"type": "input_text", "text": text})
+			}
+			if len(content) > 0 {
+				items = append(items, map[string]any{"role": roleUser, "content": content})
 			}
 		}
 	}

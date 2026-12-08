@@ -68,7 +68,8 @@ func chatMessages(c call) []any {
 		}
 	}
 
-	for _, m := range withoutNotices(c.history) {
+	history := withoutNotices(c.history)
+	for i, m := range history {
 		switch m.Role {
 		case roleAssistant:
 			if strings.TrimSpace(m.Content) == "" && len(m.ToolCalls) == 0 {
@@ -114,6 +115,18 @@ func chatMessages(c call) []any {
 		default:
 			if text := userText(m); strings.TrimSpace(text) != "" {
 				pendingUser = append(pendingUser, text)
+			}
+			// Images need the content as parts, with the text after them.
+			if images := c.imagesAt(history, i); len(images) > 0 {
+				var parts []any
+				for _, img := range images {
+					parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]any{"url": img.dataURL()}})
+				}
+				if len(pendingUser) > 0 {
+					parts = append(parts, map[string]any{"type": "text", "text": strings.Join(pendingUser, "\n\n")})
+					pendingUser = nil
+				}
+				out = append(out, map[string]any{"role": roleUser, "content": parts})
 			}
 		}
 	}

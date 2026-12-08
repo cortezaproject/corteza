@@ -2,6 +2,7 @@ package llm
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -32,6 +33,27 @@ type call struct {
 	maxTokens   int
 	cacheKey    string
 	onDelta     func(rt.Delta)
+	// images go with the last message in history, which is the person's.
+	images []Image
+}
+
+// Image is a picture a model is shown: its encoded bytes and their MIME type.
+type Image struct {
+	MediaType string
+	Data      []byte
+}
+
+// dataURL is the image inline, as the OpenAI APIs take it.
+func (i Image) dataURL() string {
+	return "data:" + i.MediaType + ";base64," + base64.StdEncoding.EncodeToString(i.Data)
+}
+
+// imagesAt is the images sent with history[i]: the call's, on its last message.
+func (c call) imagesAt(history []sysTypes.AiConversationMessage, i int) []Image {
+	if i == len(history)-1 {
+		return c.images
+	}
+	return nil
 }
 
 // turn is what a model answered, in neutral form plus the provider's own

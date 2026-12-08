@@ -2,6 +2,7 @@ package llm
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -151,7 +152,8 @@ func anthropicMessages(c call) []any {
 		}
 	}
 
-	for _, m := range withoutNotices(c.history) {
+	history := withoutNotices(c.history)
+	for i, m := range history {
 		switch m.Role {
 		case roleAssistant:
 			if m.Native != nil && m.Native.API == APIAnthropicMessages {
@@ -193,9 +195,21 @@ func anthropicMessages(c call) []any {
 			add(roleUser, blocks...)
 
 		default:
-			if text := userText(m); strings.TrimSpace(text) != "" {
-				add(roleUser, map[string]any{"type": "text", "text": text})
+			var blocks []any
+			for _, img := range c.imagesAt(history, i) {
+				blocks = append(blocks, map[string]any{
+					"type": "image",
+					"source": map[string]any{
+						"type":       "base64",
+						"media_type": img.MediaType,
+						"data":       base64.StdEncoding.EncodeToString(img.Data),
+					},
+				})
 			}
+			if text := userText(m); strings.TrimSpace(text) != "" {
+				blocks = append(blocks, map[string]any{"type": "text", "text": text})
+			}
+			add(roleUser, blocks...)
 		}
 	}
 
