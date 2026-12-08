@@ -22,7 +22,7 @@ TAQ (Trigger Action Query) runs and workflow sessions, in one list.
 ## UX capabilities
 
 - One list of the runs of both engines (`runList`), newest first, paged 50 at a time on the server's cursor; the footer counts runs.
-- Columns: automation (its name, linked to its TAQ or workflow editor), type (a TAQ or Workflow chip), status, duration, trigger (event and resource type), started by, started at.
+- Columns: automation (its name, linked to its TAQ or workflow editor in a new tab), type (a TAQ or Workflow chip), status, duration, trigger (event and resource type), started by, started at.
 - One status vocabulary for both engines — running, waiting, completed, failed, cancelled — as status pills.
 - Filters: type is one pick from a radio list led by Any type; status is checkboxes, any number ticked, none meaning all (no "All" option); automation is one pick (TAQs and workflows, disabled ones included). Each is mirrored into the URL. No text search.
 - A type or status reads the same wherever it shows — row, filter menu, active-filter chip: the type chip (`RunKindChip`) and the status pill (`RunStatusPill`); an automation carries its engine's icon in the picker and its chip.

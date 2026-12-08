@@ -33,7 +33,9 @@
         size="small"
         class="self-start"
         data-test-id="comply-source-open"
-        @click="go"
+        as="router-link"
+        :to="goTo"
+        @click="closeOnPlainClick"
       />
     </div>
   </Drawer>
@@ -44,7 +46,6 @@ import { usePageDirection } from '@planetcrust/human-vue'
 import { useComplyWords } from '../../composables/useComplyWords'
 import Drawer from 'primevue/drawer'
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { areaRoute, LEGAL_REF } from '../../config/comply'
 
 // Where one sourced row of a report was read from: the value, the project
@@ -60,7 +61,6 @@ const emit = defineEmits(['close'])
 const { w } = useComplyWords()
 const direction = usePageDirection()
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
-const router = useRouter()
 
 const target = computed(() => areaRoute(props.source?.area))
 
@@ -71,12 +71,14 @@ const whereName = computed(() => {
 })
 
 // The version the report was read from, where the row's record lives.
-const go = () => {
-  const { stage, section } = target.value
-  emit('close')
-  router.push({
-    name: 'project.stage',
-    params: { projectId: props.projectId, stage, section },
-  })
+const goTo = computed(() => ({
+  name: 'project.stage',
+  params: { projectId: props.projectId, stage: target.value.stage, section: target.value.section },
+}))
+
+// A plain click goes there in this tab; a modified one opens a tab and
+// leaves the drawer open.
+const closeOnPlainClick = e => {
+  if (!(e.ctrlKey || e.metaKey || e.shiftKey)) emit('close')
 }
 </script>

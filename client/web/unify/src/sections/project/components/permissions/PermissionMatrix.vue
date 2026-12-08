@@ -32,7 +32,8 @@
           size="small"
           severity="secondary"
           data-test-id="perm-go-roles"
-          @click="goRoles"
+          as="router-link"
+          :to="rolesRoute"
         />
       </div>
     </CEmptyState>
@@ -243,7 +244,6 @@
 import { components, hue, resourceKind, tile, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import {
   ENTRY_APP_URL,
   RECORD_VERBS,
@@ -302,7 +302,6 @@ const STATE_TONE = {
 
 const { CEmptyState, CEntityLabel, CPill, CTypeChip, CLoadingState, CSegmented } = components
 const { t } = useI18n()
-const router = useRouter()
 const $toast = inject('$toast', null)
 const $SystemAPI = inject('$SystemAPI')
 const $ComposeAPI = inject('$ComposeAPI')
@@ -601,9 +600,8 @@ const load = async () => {
 
 onMounted(load)
 
-const goRoles = () =>
-  router.push({
-    name: 'project.stage',
-    params: { projectId: String(props.project.projectID), stage: 'build', section: 'roles' },
-  })
+const rolesRoute = computed(() => ({
+  name: 'project.stage',
+  params: { projectId: String(props.project.projectID), stage: 'build', section: 'roles' },
+}))
 </script>

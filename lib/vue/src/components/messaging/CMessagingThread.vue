@@ -216,7 +216,6 @@
                     :askedBy="row.askedBy"
                     :createdAt="row.createdAt"
                     :time="row.time"
-                    @link="openLink"
                   />
                   <div
                     v-if="!row.grouped && !row.assistant"
@@ -344,7 +343,6 @@
                       }"
                       :style="row.seenRoom ? { '--seen-room': `${row.seenRoom}px` } : undefined"
                       v-html="row.html"
-                      @click="openLink"
                     />
                     <span
                       v-if="row.edited"
@@ -699,7 +697,6 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { routerKey } from 'vue-router'
 import { sanitizeHtml } from '@planetcrust/human-js'
 import { quoteOf, useChatStore } from '../../stores/useChatStore'
 import { useUserStore } from '../../stores/useUserStore'
@@ -712,7 +709,6 @@ import {
 import CAvatarStack from '../avatar/CAvatarStack.vue'
 import { RESOURCE_KINDS, openTint } from '../../utils/resourceKinds'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
-import { handleInternalAnchorClick } from '../../utils/internalNav'
 import { isEmojiOnly, loadEmojiData, type EmojiEntry } from '../../utils/emoji'
 import { finePointer } from '../../utils/chatDrafts'
 import {
@@ -1094,8 +1090,6 @@ const mentionable = computed<Mentionable[]>(() => {
 // --- Links ---
 // The webapp's own origin: a link on it is one into @Human.
 const origin = typeof window === 'undefined' ? '' : window.location.origin
-// absent in the gallery, where a link is left to the browser
-const router = inject(routerKey, null)
 
 // What a link to something of kind is called when it is all the reader may
 // know of it.
@@ -1107,14 +1101,6 @@ function kindWord(kind: string): string {
 // Each link into @Human as the chip the server named it, for this reader.
 function withLinks(html: string): string {
   return decorateLinks(html, origin, href => chat.linkPreview(href), kindWord)
-}
-
-// A link into @Human opens in this tab, through the router; a modified
-// click, or a path the router does not host, is left to the browser.
-function openLink(e: MouseEvent) {
-  const a = (e.target as HTMLElement | null)?.closest?.('a[href]')
-  const href = a?.getAttribute('href')
-  if (href && !e.defaultPrevented) handleInternalAnchorClick(router || undefined, e, href)
 }
 
 // The links into @Human the loaded messages hold, named in one batch.

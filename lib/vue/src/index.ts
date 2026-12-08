@@ -1,5 +1,6 @@
 // Global rich text content styles — apply .rt-content class to any container showing Tiptap HTML
 import './assets/css/rt-content.css'
+import './assets/css/new-tab.css'
 
 // Export Vue plugins
 export { default as AuthPlugin } from './plugins/auth'

@@ -115,7 +115,9 @@
                   class="m-0 text-base text-color whitespace-normal break-words"
                   :class="{ 'font-mono': f.mono }"
                 >
-                  <router-link
+                  <!-- Admin's trace opens in a new tab; a project's stays in the project. -->
+                  <component
+                    :is="org ? CNewTabLink : RouterLink"
                     v-if="f.to"
                     :to="f.to"
                     class="text-primary hover:underline"
@@ -126,7 +128,7 @@
                       {{ f.value }}
                       <i class="pi pi-arrow-up-right text-xs" aria-hidden="true" />
                     </span>
-                  </router-link>
+                  </component>
                   <template v-else>{{ f.value }}</template>
                   <span v-if="f.hint" class="block text-caption font-sans">{{ f.hint }}</span>
                 </dd>
@@ -178,6 +180,7 @@
 </template>
 
 <script setup>
+import { RouterLink } from 'vue-router'
 import { components, plainKeys, resourceKind } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -212,7 +215,7 @@ const LABEL = 'text-sm font-semibold uppercase tracking-wide text-muted-color'
 const FACTS = 'grid grid-cols-[10.5rem_minmax(0,1fr)] gap-x-4 gap-y-2.5 items-baseline m-0'
 const FACT = 'grid grid-cols-subgrid col-span-2 items-baseline'
 
-const { CCardGrid, CEmptyState, CPanel, CPill, CTypeChip } = components
+const { CCardGrid, CEmptyState, CNewTabLink, CPanel, CPill, CTypeChip } = components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
 const { roleName } = useRoleText()

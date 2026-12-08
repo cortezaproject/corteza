@@ -40,6 +40,10 @@ const mountHit = api =>
         mocks: { $router: { push, go: vi.fn() } },
         stubs: {
           CViewContainer: { template: '<div><slot /></div>' },
+          Button: {
+            props: ['to'],
+            template: '<button :data-to="to && JSON.stringify(to)"><slot /></button>',
+          },
           CCodeEditor: {
             props: ['modelValue', 'language'],
             template: '<pre data-code :data-lang="language">{{ modelValue }}</pre>',
@@ -79,8 +83,10 @@ describe('Profiler hit', () => {
     const w = mountHit(api)
     await flushPromises()
 
-    await w.find('[data-testid="profiler-hit-route"]').trigger('click')
-    expect(push).toHaveBeenCalledWith({
+    const link = w.find('[data-testid="profiler-hit-route"]')
+    expect(link.attributes('as')).toBe('router-link')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(JSON.parse(link.attributes('data-to'))).toEqual({
       name: 'system.apiGateway.edit',
       params: { routeID: '42' },
     })

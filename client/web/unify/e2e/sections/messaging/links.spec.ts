@@ -125,9 +125,10 @@ test.describe.serial('messaging link chips', () => {
     await expect(message(boPage)).not.toContainText('Thing')
     await boContext.close()
 
-    // The chip opens the record in the same tab.
-    await chip(page).click()
-    await expect(page).toHaveURL(new RegExp(`/compose/namespace/${SLUG}/pages/\\d+/records/\\d+$`))
+    // The chip opens the record in a new tab; the conversation stays.
+    const [tab] = await Promise.all([page.context().waitForEvent('page'), chip(page).click()])
+    await expect(tab).toHaveURL(new RegExp(`/compose/namespace/${SLUG}/pages/\\d+/records/\\d+$`))
+    await expect(page).toHaveURL(new RegExp(`/messaging/${roomID}$`))
   })
 
   test('a TAQ link names the TAQ', async ({ page }) => {

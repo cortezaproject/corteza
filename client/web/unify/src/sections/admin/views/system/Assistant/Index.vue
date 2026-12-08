@@ -54,7 +54,7 @@
           />
           <p class="m-0 text-sm text-muted-color" data-testid="admin-assistant-access">
             {{ $t('system.assistant.editor.assistant.access') }}
-            <router-link
+            <CNewTabLink
               v-if="assistantApp"
               :to="{
                 name: 'system.applications.edit',
@@ -64,7 +64,7 @@
               data-testid="admin-assistant-access-link"
             >
               {{ $t('system.assistant.editor.assistant.accessLink') }}
-            </router-link>
+            </CNewTabLink>
           </p>
         </div>
       </CEditorSection>
@@ -124,12 +124,13 @@ import { ASSISTANT_APP_URL } from '@/sections/assistant/access'
 const {
   CEditorSection,
   CEditorSections,
-  CPageHeader,
   CErrorState,
   CInputSelect,
   CLoadingState,
-  CViewContainer,
+  CNewTabLink,
+  CPageHeader,
   CSavedAt,
+  CViewContainer,
 } = components
 
 // When this page last saved, for its header.

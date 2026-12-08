@@ -11,10 +11,14 @@
           />
           <Button
             v-if="chartID"
+            as="router-link"
+            :to="{ name: 'admin.charts.edit', params: { chartID } }"
+            target="_blank"
+            rel="noopener"
             icon="pi pi-external-link"
             severity="secondary"
             :title="$t('block.chart.openInBuilder')"
-            @click="goToChart"
+            :aria-label="$t('block.chart.openInBuilder')"
           />
         </div>
       </CFormGroup>
@@ -75,7 +79,6 @@
 
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import CInputChart from '@planetcrust/human-vue/src/components/input/CInputChart.vue'
 import { components, useModuleStore } from '@planetcrust/human-vue'
@@ -84,7 +87,6 @@ import { NoID } from '@planetcrust/human-js'
 
 const { CInputSelect } = components
 
-const router = useRouter()
 const { t } = useI18n()
 
 const props = defineProps({
@@ -218,12 +220,4 @@ const allModuleFields = computed(() => {
   }))
   return [...regular, ...system]
 })
-
-function goToChart() {
-  if (!chartID.value) return
-  router.push({
-    name: 'admin.charts.edit',
-    params: { chartID: chartID.value },
-  })
-}
 </script>

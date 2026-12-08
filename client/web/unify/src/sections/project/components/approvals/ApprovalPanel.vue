@@ -30,7 +30,8 @@
           severity="secondary"
           variant="text"
           data-test-id="approval-open-gate"
-          @click="$router.push(gateRoute)"
+          as="router-link"
+          :to="gateRoute"
         />
       </template>
     </PanelHeader>

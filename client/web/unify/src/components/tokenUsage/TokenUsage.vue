@@ -134,13 +134,13 @@
               <tr v-for="r in rows" :key="r.key" class="border-t border-surface">
                 <td class="px-3 py-2 whitespace-normal break-words">
                   <template v-if="r.messaging">
-                    <RouterLink
+                    <CNewTabLink
                       v-if="r.to"
                       :to="r.to"
                       class="text-primary hover:underline whitespace-normal break-words"
                     >
                       {{ r.name }}
-                    </RouterLink>
+                    </CNewTabLink>
                     <span v-else class="text-muted-color whitespace-normal break-words">
                       {{ r.name }}
                     </span>
@@ -153,13 +153,13 @@
                   >
                     {{ r.name || $t('agent.tokenUsage.untitledConversation') }}
                   </button>
-                  <RouterLink
+                  <CNewTabLink
                     v-else-if="r.to"
                     :to="r.to"
                     class="text-primary hover:underline whitespace-normal break-words"
                   >
                     {{ r.name || r.key }}
-                  </RouterLink>
+                  </CNewTabLink>
                   <span v-else>{{ r.name || r.key }}</span>
                   <span v-if="r.started" class="block text-caption">
                     {{ r.started }}
@@ -228,7 +228,7 @@ import {
 } from '@/sections/admin/components/Dashboard/useSystemStats'
 import { TOKEN_KINDS, tokenColor } from './tokenKinds'
 
-const { CLoadingState, CNotice, CTypeChip } = components
+const { CLoadingState, CNewTabLink, CNotice, CTypeChip } = components
 
 const CHAT_ROOM_HUE = RESOURCE_KINDS['system:chat-room'].hue
 

@@ -42,13 +42,13 @@
           @page-change="handlePageChange"
         >
           <template #body-automation="{ data }">
-            <router-link
+            <CNewTabLink
               :to="automationRoute(data)"
               class="text-primary hover:underline whitespace-normal break-words"
               @click.stop
             >
               {{ automationLabel(data) }}
-            </router-link>
+            </CNewTabLink>
           </template>
 
           <template #body-kind="{ data }">
@@ -188,7 +188,7 @@ import RunKindChip from './RunKindChip.vue'
 import RunStatusPill from './RunStatusPill.vue'
 import { listAll } from '@/utils/listAll'
 
-const { CInputSelect, CUserAvatar, CResourceList, CViewContainer } = components
+const { CInputSelect, CNewTabLink, CResourceList, CUserAvatar, CViewContainer } = components
 const { locDateTime } = filters
 
 const { t } = useI18n()

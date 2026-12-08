@@ -66,12 +66,12 @@
             :data-testid="`agent-safety-enforcement-${e.runtimeEnforcementID}`"
           >
             <div class="flex flex-wrap items-start gap-2">
-              <router-link
+              <CNewTabLink
                 :to="registerLink(e)"
                 class="flex-1 min-w-0 text-item-title hover:underline whitespace-normal break-words"
               >
                 {{ e.title || $t(`${RE}.untitled`) }}
-              </router-link>
+              </CNewTabLink>
               <CPill :tone="STATUS_TONE[e.status] || 'neutral'">
                 {{ $t(`${RE}.statuses.${e.status}`) }}
               </CPill>
@@ -100,7 +100,7 @@ const props = defineProps({
   projectId: { type: String, default: '' },
 })
 
-const { CLoadingState, CNotice, CPill, CTypeChip } = components
+const { CLoadingState, CNewTabLink, CNotice, CPill, CTypeChip } = components
 
 const T = 'agent.editor.safety'
 const RE = 'project.console.runtimeEnforcement'

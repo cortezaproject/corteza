@@ -51,12 +51,12 @@
             <ul v-else class="flex flex-col gap-3" data-testid="admin-messaging-busiest">
               <li v-for="b in data.busiest" :key="b.roomID" class="flex flex-col gap-1">
                 <div class="flex items-baseline justify-between gap-3">
-                  <router-link
+                  <CNewTabLink
                     :to="{ name: 'system.messaging.rooms', query: { panel: b.roomID } }"
                     class="min-w-0 whitespace-normal break-words hover:underline"
                   >
                     {{ conversationName(b) }}
-                  </router-link>
+                  </CNewTabLink>
                   <span class="text-caption tabular-nums shrink-0">
                     {{
                       $t('system.messaging.overview.messages', { count: b.messages }, b.messages)
@@ -113,7 +113,8 @@ import MessagingHeader from './MessagingHeader.vue'
 // Messaging on the instance in figures: its conversations, the people who
 // post, the last 30 days of messages, the busiest conversations this week and
 // whose files take most room. Nothing a conversation says.
-const { CCard, CErrorState, CLoadingState, CPanel, CUserAvatar, CViewContainer } = components
+const { CCard, CErrorState, CLoadingState, CNewTabLink, CPanel, CUserAvatar, CViewContainer } =
+  components
 
 const { t, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')

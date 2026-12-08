@@ -134,7 +134,7 @@ describe('decorateLinks', () => {
     )
   })
 
-  it('keeps a link not yet named plain, and opens other sites in a new tab', () => {
+  it('keeps a link not yet named plain, and opens every link in a new tab', () => {
     const out = decorateLinks(
       `<p>${REC} https://other.example/a</p>`,
       ORIGIN,
@@ -145,7 +145,8 @@ describe('decorateLinks', () => {
       .parseFromString(out, 'text/html')
       .querySelectorAll('a')
     expect(inside.className).toBe('')
-    expect(inside.hasAttribute('target')).toBe(false)
+    expect(inside.getAttribute('target')).toBe('_blank')
+    expect(inside.getAttribute('rel')).toBe('noopener')
     expect(outside.getAttribute('target')).toBe('_blank')
     expect(outside.getAttribute('rel')).toContain('noopener')
   })

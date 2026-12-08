@@ -21,17 +21,19 @@
             </template>
             <Button
               v-if="session.workflowID"
+              as="router-link"
+              :to="{
+                name: 'automation.workflows.edit',
+                params: { workflowID: session.workflowID },
+              }"
+              target="_blank"
+              rel="noopener"
+              class="c-new-tab"
               :label="$t('automation.sessions.editor.info.openWorkflow')"
               icon="pi pi-arrow-right"
               severity="secondary"
               size="small"
               outlined
-              @click="
-                $router.push({
-                  name: 'automation.workflows.edit',
-                  params: { workflowID: session.workflowID },
-                })
-              "
             />
             <Button
               v-if="isActive"

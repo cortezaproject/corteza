@@ -53,7 +53,7 @@
             >
               <template #title>
                 <component
-                  :is="linkTo(it) ? 'router-link' : 'span'"
+                  :is="linkTo(it) ? CNewTabLink : 'span'"
                   :to="linkTo(it)"
                   :class="linkTo(it) ? 'hover:underline' : ''"
                 >
@@ -100,7 +100,7 @@ import { statusTone } from './eventRow'
 import { RESOURCES, orderedStatuses, tileHue } from './resources'
 import { bucketLabelsFor, rangeParams } from './useSystemStats'
 
-const { CLoadingState, CPill } = components
+const { CLoadingState, CNewTabLink, CPill } = components
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

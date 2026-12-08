@@ -888,13 +888,13 @@
                       class="shrink-0 w-28"
                     />
                     <div class="min-w-0 flex-1">
-                      <RouterLink
+                      <CNewTabLink
                         v-if="row.to"
                         :to="row.to"
                         class="text-primary hover:underline whitespace-normal break-words"
                       >
                         {{ row.name }}
-                      </RouterLink>
+                      </CNewTabLink>
                       <span v-else class="text-color whitespace-normal break-words">
                         {{ row.name }}
                       </span>
@@ -1157,30 +1157,31 @@ import {
 } from '../toolAccess'
 
 const {
-  CEditorSection,
+  CAgentFace,
   CEditorAside,
+  CEditorSection,
   CEditorSections,
   CEditorToolbar,
+  CInputChoices,
   CInputDuration,
   CInputKnowledgeBase,
   CInputLLM,
-  CAgentFace,
   CInputLabel,
   CInputModel,
   CInputNamespace,
-  CInputChoices,
   CInputRole,
   CInputSelect,
-  CInputUser,
   CInputToggleCard,
+  CInputUser,
   CLoadingState,
+  CNewTabLink,
   CNotice,
   CPanel,
   CResourceList,
   CSaveConflictDialog,
   CSegmented,
-  CUserAvatar,
   CTypeChip,
+  CUserAvatar,
   CViewContainer,
 } = components
 

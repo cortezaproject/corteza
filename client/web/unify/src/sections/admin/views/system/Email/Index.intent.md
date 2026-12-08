@@ -32,7 +32,7 @@ notifications.
   rendered with — any non-partial HTML template. An empty pick means the
   provisioned `notification_mention_content`, which the picker shows as chosen
   without writing it, and picking it again saves an empty value. A link beside
-  the picker opens the template shown in the template editor.
+  the picker opens the template shown in the template editor, in a new tab.
 - Test button runs the SMTP configuration checker against the values
   currently in the form (not the saved ones) and reports success or
   per-field warnings. The server's fields are `SmtpServerFields.vue` and the

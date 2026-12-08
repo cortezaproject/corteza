@@ -83,9 +83,13 @@ test.describe.serial('Setup › Authentication and Passwords', () => {
     })
   })
 
-  test('the administrator is linked to Admin › Security', async ({ page }) => {
+  test('the administrator is linked to Admin › Security in a new tab', async ({ page }) => {
     await open(page)
-    await byTestId(page, 'auth-admin-link').click()
-    await expect(page).toHaveURL(/\/system\/settings/)
+    const [tab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      byTestId(page, 'auth-admin-link').click(),
+    ])
+    await expect(tab).toHaveURL(/\/system\/settings/)
+    await expect(page).toHaveURL(/\/setup\/auth/)
   })
 })

@@ -126,7 +126,9 @@
           severity="secondary"
           outlined
           size="small"
-          class="shrink-0"
+          target="_blank"
+          rel="noopener"
+          class="shrink-0 c-new-tab"
           data-test-id="auth-admin-link"
         />
       </div>

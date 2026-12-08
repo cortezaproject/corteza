@@ -8,7 +8,8 @@
         severity="secondary"
         outlined
         data-test-id="publish-changelog"
-        @click="$router.push(changelogRoute)"
+        as="router-link"
+        :to="changelogRoute"
       />
     </SectionLead>
 
@@ -37,7 +38,8 @@
           icon-pos="right"
           size="small"
           data-test-id="publish-open-live"
-          @click="$router.push(liveRoute)"
+          as="router-link"
+          :to="liveRoute"
         />
       </div>
     </CPanel>
@@ -126,7 +128,8 @@
                   size="small"
                   severity="secondary"
                   variant="text"
-                  @click="$router.push(changelogRoute)"
+                  as="router-link"
+                  :to="changelogRoute"
                 />
               </p>
             </template>
@@ -224,7 +227,8 @@
                   size="small"
                   severity="secondary"
                   variant="text"
-                  @click="$router.push(inboxRoute)"
+                  as="router-link"
+                  :to="inboxRoute"
                 />
               </div>
             </template>

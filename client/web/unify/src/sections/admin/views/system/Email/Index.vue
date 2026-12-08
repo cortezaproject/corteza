@@ -108,6 +108,8 @@
                     severity="secondary"
                     outlined
                     data-testid="open-mention-template"
+                    target="_blank"
+                    rel="noopener"
                   />
                 </div>
               </CFormGroup>

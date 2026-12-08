@@ -54,6 +54,7 @@ so branding/visibility changes need no code.
   whatever the search hides.
 - `CToolbar.vue` — slot-only bottom bar (`start`/`center`/`end`).
 - `CRouterLinkButton.vue` — Button-styled router-link.
+- `CNewTabLink.vue` — a router-link to another view that opens in a new tab (`target="_blank"`, `rel="noopener"`) and ends with the small arrow out of `c-new-tab` (`assets/css/new-tab.css`, which a button that opens a new tab takes too, read aloud as "opens in a new tab"). Records, rows and links within a project open in place and never use it.
 
 ## Contracts consumers rely on
 

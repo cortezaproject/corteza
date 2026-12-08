@@ -218,6 +218,8 @@ describe('TokenUsage', () => {
       name: 'messaging',
       params: { roomID: '500' },
     })
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.classes()).toContain('c-new-tab')
     expect(rows[0].text()).toContain(new Date('2026-11-04T09:00:00Z').toLocaleString())
 
     expect(direct.find('a').text()).toBe('agent.tokenUsage.messagingPrivate')
@@ -227,7 +229,7 @@ describe('TokenUsage', () => {
     expect(notIn.text()).toContain('agent.tokenUsage.messagingNotIn')
   })
 
-  it('lists agents for a provider, each linking to its editor', async () => {
+  it('lists agents for a provider, each linking to its editor in a new tab', async () => {
     const w = mountUsage({
       scope: 'agent',
       agentRoute: a => ({ name: 'agentic.edit', params: { agentID: a.agentID } }),
@@ -242,6 +244,8 @@ describe('TokenUsage', () => {
     const link = agents.find('a')
     expect(link.text()).toBe('App Builder')
     expect(JSON.parse(link.attributes('data-to')).params.agentID).toBe('9')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.classes()).toContain('c-new-tab')
   })
 
   it('says so when the range has no calls, and when loading fails', async () => {

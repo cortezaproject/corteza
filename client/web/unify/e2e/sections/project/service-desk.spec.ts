@@ -237,8 +237,14 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, 'desk-open-project')).toHaveCount(0)
     await byTestId(page, 'desk-project').click()
     await page.getByRole('option', { name: `e2e Desk Alpha ${STAMP}` }).click()
-    await byTestId(page, 'desk-open-project').click()
-    await expect(page).toHaveURL(new RegExp(`/projects/${projects[0]}/setup`))
+    const deskURL = page.url()
+    const [tab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      byTestId(page, 'desk-open-project').click(),
+    ])
+    await expect(tab).toHaveURL(new RegExp(`/projects/${projects[0]}/setup`))
+    expect(page.url()).toBe(deskURL)
+    await tab.close()
 
     await page.goto(`/desk/incidents?project=${projects[0]}&version=all`)
     await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()

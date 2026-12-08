@@ -29,7 +29,8 @@ whether it succeeded — the terminal drill-down of the profiler.
 
 - `system.apiGateway.profiler.hit` →
   `/system/api-gateway/profiler/:routeID/hit/:hitID`.
-- Reached from `system.apiGateway.profiler.route`; links nowhere further.
+- Reached from `system.apiGateway.profiler.route`; Open route opens the
+  hit's route in `system.apiGateway.edit` in a new tab.
 
 ## When changing this
 

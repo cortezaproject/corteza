@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { byTestId, expect, signIn, SIGNED_OUT, test } from '../../fixtures'
+import { appReady, byTestId, expect, signIn, SIGNED_OUT, test } from '../../fixtures'
 import { addOwnerAndBuilder, removeProject } from './_members'
 
 // Setup › Encryption (components/encryption/EncryptionReport): how a project's
@@ -79,10 +79,15 @@ test.describe.serial('Setup › Encryption', () => {
     })
   })
 
-  test('the administrator declares it in Admin › Projects', async ({ page }) => {
+  test('the administrator declares it in Admin › Projects, in a new tab', async ({ page }) => {
     await open(page)
-    await byTestId(page, 'enc-admin-link').click()
-    await expect(page).toHaveURL(/\/compose\/projects#transit$/)
-    await expect(byTestId(page, 'projects-encryption-backups')).toHaveValue(BACKUPS)
+    const [tab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      byTestId(page, 'enc-admin-link').click(),
+    ])
+    await expect(tab).toHaveURL(/\/compose\/projects#transit$/)
+    await expect(page).toHaveURL(/\/setup\/encryption/)
+    await appReady(tab)
+    await expect(byTestId(tab, 'projects-encryption-backups')).toHaveValue(BACKUPS)
   })
 })

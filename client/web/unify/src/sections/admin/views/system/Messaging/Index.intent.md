@@ -39,7 +39,7 @@ answers @Human, and what rooms may change about themselves.
   shows the server default of 10, written only by Save) and the template
   the email body is rendered with (`messaging.mention-email-template-id`;
   unset is the built-in one, shown picked, with a link to open the picked
-  template), independent of Admin › Email's for comments.
+  template in a new tab), independent of Admin › Email's for comments.
 - Every switch's description says what holds while it is on, in at most
   100 characters.
 - A Read receipts section: a switch (`messaging.read-receipts-hidden`, shown

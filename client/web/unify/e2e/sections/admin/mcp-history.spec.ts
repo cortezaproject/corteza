@@ -61,7 +61,9 @@ test.describe.serial('Admin › AI › MCP History', () => {
     await expect(row).toContainText('system_project_lookup → system_project_label_create')
   })
 
-  test('opens the session, then its trace in the event log, and back', async ({ page }) => {
+  test('opens the session, then its trace in the event log in a new tab, and back', async ({
+    page,
+  }) => {
     await page.goto('/admin/system/mcp-history')
     await page.locator('tr', { hasText: CLIENT }).click()
 
@@ -71,14 +73,20 @@ test.describe.serial('Admin › AI › MCP History', () => {
     await expect(where.nth(0)).toHaveText('in Organisation')
     await expect(byTestId(page, 'mcp-call-write')).toContainText(LABEL)
 
-    await byTestId(page, 'mcp-fact-article12-link').click()
-    await expect(page).toHaveURL(/\/admin\/system\/event-log\?trace=\d+/)
-    await expect(byTestId(page, 'active-filters')).toContainText('MCP session')
+    const [log] = await Promise.all([
+      page.context().waitForEvent('page'),
+      byTestId(page, 'mcp-fact-article12-link').click(),
+    ])
+    await expect(log).toHaveURL(/\/admin\/system\/event-log\?trace=\d+/)
+    expect(page.url()).toBe(sessionURL)
+    await appReady(log)
+    await expect(byTestId(log, 'active-filters')).toContainText('MCP session')
 
-    const back = byTestId(page, 'actor-mcp-session').first()
+    const back = byTestId(log, 'actor-mcp-session').first()
     await expect(back).toBeVisible({ timeout: 20000 })
-    await back.click()
-    await expect(page).toHaveURL(sessionURL)
+    const [session] = await Promise.all([log.context().waitForEvent('page'), back.click()])
+    await expect(session).toHaveURL(sessionURL)
+    expect(log.url()).toMatch(/\/admin\/system\/event-log\?trace=\d+/)
   })
 
   test.describe('as a user who cannot read the event log', () => {

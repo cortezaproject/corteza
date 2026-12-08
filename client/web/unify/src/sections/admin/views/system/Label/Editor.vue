@@ -179,14 +179,14 @@
               <span class="tabular-nums">{{ data.count }}</span>
             </template>
             <template #body-open="{ data }">
-              <router-link
+              <CNewTabLink
                 v-if="data.list"
                 :to="data.list(labelName)"
                 class="text-primary text-sm"
                 data-test-id="label-usage-open"
               >
                 {{ $t('system.labels.editor.usage.open') }}
-              </router-link>
+              </CNewTabLink>
             </template>
           </CResourceTable>
         </CEditorSection>
@@ -351,6 +351,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CLabelForm,
+  CNewTabLink,
   CPill,
   CResourceTable,
   CTypeChip,

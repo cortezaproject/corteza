@@ -13,7 +13,6 @@ depends-on:
   - lib/vue/src/stores/useNotificationsStore.ts
   - lib/vue/src/utils/mentions.ts
   - lib/vue/src/utils/links.ts
-  - lib/vue/src/utils/internalNav.ts
   - lib/vue/src/composables/useRBAC.ts
   - lib/vue/src/components/agent/CChatTrail.vue
   - lib/vue/src/components/agent/chatRun.ts
@@ -137,9 +136,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   the server for the reader (`useChatStore.nameLinks`): the kind's tile, the
   thing's name and where it lives (a record's module, a page's namespace),
   or, for something the reader may not read or that is not there, only its
-  kind, muted and dashed. It opens in the same tab through the router; a
-  modified click, or a path the router does not host, is the browser's. A
-  link to another site opens in a new tab. `headerTo` draws the
+  kind, muted and dashed. Every link in a message opens in a new tab, one
+  into @Human as well as one to another site. `headerTo` draws the
   header elsewhere (the topbar's title). ⓘ follows the conversation's name
   in the header, one small square icon button named Room details or Conversation
   details, pressed and tinted like an open drawer's topbar button while the

@@ -30,7 +30,7 @@ on the agent.
   setting is not true). Off, Home has no Ask, the top bar no assistant
   button or drawer, and `/assistant` sends the person Home; conversations are
   kept. Under it, a line saying who may use the assistant is the Assistant
-  application's access, with a link to that application.
+  application's access, with a link to that application in a new tab.
 - A Home's Ask section and an Assistant and its drawer section, each one
   object setting (`assistant.home`, `assistant.chat`): Default agent, the
   instance's active agents offered to someone and offered in that place, the

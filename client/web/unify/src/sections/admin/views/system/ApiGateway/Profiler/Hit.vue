@@ -44,9 +44,10 @@
               size="small"
               outlined
               data-testid="profiler-hit-route"
-              @click="
-                $router.push({ name: 'system.apiGateway.edit', params: { routeID: hit.routeID } })
-              "
+              as="router-link"
+              :to="{ name: 'system.apiGateway.edit', params: { routeID: hit.routeID } }"
+              target="_blank"
+              rel="noopener"
             />
           </CEditorToolbar>
         </template>

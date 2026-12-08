@@ -1,0 +1,15 @@
+/* A link or button that opens a new tab ends with a small arrow out, which a
+   screen reader reads as "opens in a new tab". */
+.c-new-tab::after {
+  content: '\e93c';
+  content: '\e93c' / 'opens in a new tab';
+  display: inline-block;
+  margin-inline-start: 0.25rem;
+  font-family: 'primeicons';
+  font-size: 10px;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1;
+  vertical-align: 1px;
+  text-decoration: none;
+}

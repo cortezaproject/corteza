@@ -91,7 +91,14 @@ test.describe('profiler hit detail', () => {
     expect(curl).toContain(`-H 'X-E2e-Source: webshop'`)
     expect(curl).toContain(`"orderID":"E2E-${STAMP}"`)
 
-    await page.locator('[data-testid="profiler-hit-route"]').click()
-    await expect(page).toHaveURL(new RegExp(`/admin/system/api-gateway/${routeID}`))
+    // The route opens in a new tab; the hit stays where it is.
+    const hitURL = page.url()
+    const [tab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      page.locator('[data-testid="profiler-hit-route"]').click(),
+    ])
+    await expect(tab).toHaveURL(new RegExp(`/admin/system/api-gateway/${routeID}`))
+    expect(page.url()).toBe(hitURL)
+    await tab.close()
   })
 })

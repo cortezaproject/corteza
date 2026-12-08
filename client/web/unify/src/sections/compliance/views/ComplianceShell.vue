@@ -47,6 +47,8 @@
               severity="secondary"
               outlined
               size="small"
+              target="_blank"
+              rel="noopener"
               data-test-id="compliance-open-comply"
             />
           </template>

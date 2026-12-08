@@ -59,12 +59,12 @@
               <span class="text-xs text-muted-color">
                 {{ $t('automation.sessions.taqRun.info.automation') }}
               </span>
-              <router-link
+              <CNewTabLink
                 :to="automationRoute(run)"
                 class="text-primary hover:underline whitespace-normal break-words"
               >
                 {{ automationLabel(run) }}
-              </router-link>
+              </CNewTabLink>
             </div>
 
             <div class="flex flex-col gap-1">
@@ -188,12 +188,13 @@ import { automationLabel, automationRoute, runDuration, runRoute } from './runs'
 import RunStatusPill from './RunStatusPill.vue'
 
 const {
-  CLoadingState,
-  CUserAvatar,
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
+  CLoadingState,
+  CNewTabLink,
   CTypeChip,
+  CUserAvatar,
   CViewContainer,
 } = components
 const { locFullDateTime } = filters

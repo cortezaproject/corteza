@@ -115,7 +115,9 @@
         icon="pi pi-arrow-right"
         icon-pos="right"
         data-test-id="dl-sensitivity-open"
-        @click="openRegister"
+        as="router-link"
+        :to="registerRoute"
+        @click="closeOnPlainClick"
       />
     </template>
   </CDialog>
@@ -125,7 +127,7 @@
 import { components, resourceKind, tile } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { formatDay } from '../../utils/time'
 import { listedName } from '../../config/people'
 import { isFieldLocation, LEVEL_TONE } from '../../config/sensitiveData'
@@ -148,7 +150,6 @@ const emit = defineEmits(['close'])
 const { CPill } = components
 const { t, te, locale } = useI18n()
 const route = useRoute()
-const router = useRouter()
 
 const moduleName = computed(() => props.module.name || props.module.handle)
 const internal = computed(() => t('project.console.sensitiveData.levels.internal'))
@@ -185,13 +186,18 @@ const facts = computed(() => {
   ]
 })
 
-const openRegister = () => {
+const registerRoute = computed(() => {
   const panel = props.entry?.id
-  emit('close')
-  router.push({
+  return {
     name: 'project.stage',
     params: { ...route.params, stage: 'context', section: 'sensitiveData' },
     query: panel ? { panel } : {},
-  })
+  }
+})
+
+// A plain click goes there in this tab; a modified one opens a tab and
+// leaves the dialog open.
+const closeOnPlainClick = e => {
+  if (!(e.ctrlKey || e.metaKey || e.shiftKey)) emit('close')
 }
 </script>

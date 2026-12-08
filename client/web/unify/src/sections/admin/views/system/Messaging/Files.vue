@@ -67,13 +67,13 @@
           <span v-if="!data.messageID" class="text-muted-color whitespace-normal break-words">
             {{ $t('system.messaging.files.unsentIn', { room: placeOf(data) }) }}
           </span>
-          <router-link
+          <CNewTabLink
             v-else
             :to="{ name: 'system.messaging.rooms', query: { panel: data.roomID } }"
             class="whitespace-normal break-words hover:underline"
           >
             {{ placeOf(data) }}
-          </router-link>
+          </CNewTabLink>
         </template>
 
         <template #body-ownerID="{ data }">
@@ -136,8 +136,15 @@ import { fileKind } from './rooms'
 // Every file sent or uploaded in Messaging: its name and type, where and by
 // whom it was sent, its size and date. A file can be deleted; its message
 // then says it was removed. Never a file's contents.
-const { CInputSelect, CInputToggleCard, CResourceList, CTypeChip, CUserAvatar, CViewContainer } =
-  components
+const {
+  CInputSelect,
+  CInputToggleCard,
+  CNewTabLink,
+  CResourceList,
+  CTypeChip,
+  CUserAvatar,
+  CViewContainer,
+} = components
 
 const FILE_KIND = resourceKind('system:attachment')
 const FILTER_DEFAULTS = Object.freeze({ query: '', minSize: '', unsent: false })

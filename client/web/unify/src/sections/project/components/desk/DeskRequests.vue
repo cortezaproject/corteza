@@ -98,6 +98,9 @@
           :label="$t(`${T}.openDeskAt`, { place: deskPlace })"
           icon="pi pi-inbox"
           size="small"
+          target="_blank"
+          rel="noopener"
+          class="c-new-tab"
           data-test-id="requests-open-desk"
         />
       </template>

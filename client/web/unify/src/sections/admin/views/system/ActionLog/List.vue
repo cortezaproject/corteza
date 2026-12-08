@@ -172,7 +172,7 @@
             <template v-if="mcpOf(data)">
               <span v-if="hasVia(data)" class="mx-1">·</span>
               {{ mcpOf(data).clientName }} ·
-              <router-link
+              <CNewTabLink
                 :to="{
                   name: 'system.mcpHistory.session',
                   params: { sessionID: mcpOf(data).sessionID },
@@ -183,7 +183,7 @@
               >
                 {{ $t('system.actionlog.list.mcpSession') }}
                 <i class="pi pi-arrow-up-right text-[10px]" aria-hidden="true" />
-              </router-link>
+              </CNewTabLink>
             </template>
           </span>
         </div>
@@ -329,6 +329,7 @@ const {
   CInputDateTime,
   CInputSelect,
   CInputUser,
+  CNewTabLink,
   CPanel,
   CResourceList,
   CSegmented,

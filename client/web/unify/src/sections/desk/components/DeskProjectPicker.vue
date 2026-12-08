@@ -52,6 +52,8 @@
       severity="secondary"
       variant="outlined"
       :aria-label="openTarget.title"
+      target="_blank"
+      rel="noopener"
       data-test-id="desk-open-project"
     >
       <i class="pi pi-external-link text-xs" />

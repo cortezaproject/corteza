@@ -136,8 +136,8 @@ export function chipStatus(
   return { text: p.status, background: style.backgroundColor || '', color: style.textColor || '' }
 }
 
-// A message's text with every web address a link, links to other sites
-// opening in a new tab, and each link into @Human the reader's preview names
+// A message's text with every web address a link, each opening in a new
+// tab, and each link into @Human the reader's preview names
 // drawn as a chip: the kind's tile, the name, where it lives and its status. A link not yet
 // named stays a plain link. Text goes in through the DOM, which escapes it,
 // and classes come from the kind table, never from the preview.
@@ -156,12 +156,12 @@ export function decorateLinks(
   for (const a of doc.querySelectorAll('a[href]')) {
     const href = a.getAttribute('href') || ''
     const path = internalPath(href, origin)
+    a.setAttribute('target', '_blank')
     if (!path) {
-      a.setAttribute('target', '_blank')
       a.setAttribute('rel', 'noopener noreferrer nofollow')
       continue
     }
-    a.removeAttribute('target')
+    a.setAttribute('rel', 'noopener')
     const p = previewOf(href)
     if (!p?.kind) continue
 
