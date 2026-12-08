@@ -197,3 +197,7 @@ Each agent `agentList` returns carries `setup` (`no_provider` / `provider_not_ch
 ## A stub model reads the runtime's notes as the person's messages
 
 Context messages (`roleContext`: the turn's date and screen, the note after each round of tool results from `withReplyNotes`, the wind-down and summarise requests) go to every provider with the `user` role (`llm/adapter.go`). A stub model in an e2e that branches on "the last user message" therefore sees `replyNote` or `plainReplyNote` on every call after a tool ran, not the person's question; find the person's message by its text instead (`e2e/sections/messaging/assistant.spec.ts`).
+
+## A Messaging answer leaves no conversation, and a local exec is cut at 30 seconds
+
+A room ask deletes its `AiConversation` once the answer lands (`chat_assistant.go`, "the answer is the record"), so what the model sent is gone; the card keeps only each step's tool and status. Replay the room's input through `/system/agents/{id}/exec` to keep a conversation, but the plain exec reply is cut at about 30 s locally and the run dies with it: use `exec-stream` (`curl -N`) for anything longer. Mistral large models read "your answer is posted there" as a task to find the room and post, so a room run withholds the message tools, refuses a call to them by name (`toolSet.withholds`) and says why, and `load_tools` stops after `loadsLimit` calls a run.
