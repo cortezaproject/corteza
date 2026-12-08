@@ -1,6 +1,6 @@
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <div class="flex flex-col gap-2 border-b border-surface px-4 py-2.5">
+    <div class="flex flex-col gap-2 border-b border-surface px-3 py-2.5">
       <div class="flex flex-wrap items-center gap-2">
         <CSegmented
           v-model="show"

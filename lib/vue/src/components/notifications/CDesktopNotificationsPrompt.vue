@@ -2,7 +2,7 @@
   <div
     v-if="visible"
     data-testid="desktop-notifications-prompt"
-    class="mx-2 mt-2 flex items-start gap-2 rounded-md border border-surface-200 bg-surface-50 p-2 text-sm dark:border-surface-700 dark:bg-surface-800"
+    class="mt-2 flex items-start gap-2 rounded-md border border-surface-200 bg-surface-50 p-2 text-sm dark:border-surface-700 dark:bg-surface-800"
   >
     <i class="pi pi-desktop mt-0.5 text-muted-color" />
 
