@@ -8,6 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/crusttech/human/server/pkg/label"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
@@ -175,6 +177,68 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 	assert.Equal(t, uint64(61), a.Execution.Model.LLMProviderID, "and so does their provider")
 	assert.True(t, a.Meta.HideReasoning, "and their thinking switch")
 	assert.True(t, a.Meta.HideToolUsage, "and their tool usage switch")
+}
+
+// An admin's rules, knowledge bases, labels and limits on the Assistant are
+// theirs: an update takes them and a newer release keeps them, while its
+// prompt, platform rules and tools stay the release's.
+func TestProvisionSystemAgents_KeepsWhatTheAdminAdds(t *testing.T) {
+	ctx, s := freshStore(t)
+	withGroupedTools(t)
+	svc := &agent{store: s, ac: permissiveAgentAccess{}}
+	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
+
+	kb := &types.KnowledgeBase{ID: nextID(), Handle: "handbook", Title: "Company handbook"}
+	require.NoError(t, store.CreateKnowledgeBase(ctx, s, kb))
+
+	off := false
+	edit := assistant(t, ctx, s)
+	edit.Behavior.Rules = []string{"Answer in Slovenian."}
+	edit.Behavior.KnowledgeBases = types.KnowledgeBaseIDList{kb.ID}
+	edit.Behavior.PlatformRules.ConfirmDeletes = &off
+	edit.Labels = map[string]labelTypes.LabelValue{"team": {Val: "support"}}
+	edit.Execution.Limits = types.AgentExecutionLimits{Budget: 400000, OutputTokens: 8000, MaxIterations: 20, Timeout: "5m"}
+	_, err := svc.Update(ctx, edit)
+	require.NoError(t, err)
+
+	check := func(when string) {
+		t.Helper()
+		a := assistant(t, ctx, s)
+		require.NoError(t, label.Load(ctx, s, a))
+		assert.Equal(t, []string{"Answer in Slovenian."}, a.Behavior.Rules, "%s: the rules are the admin's", when)
+		assert.Equal(t, types.KnowledgeBaseIDList{kb.ID}, a.Behavior.KnowledgeBases, "%s: and the knowledge bases", when)
+		assert.Equal(t, "support", a.Labels["team"].Val, "%s: and the labels", when)
+		assert.Equal(t, types.AgentExecutionLimits{Budget: 400000, OutputTokens: 8000, MaxIterations: 20, Timeout: "5m"}, a.Execution.Limits, "%s: and the limits", when)
+		assert.Nil(t, a.Behavior.PlatformRules.ConfirmDeletes, "%s: the platform rules are the release's", when)
+	}
+	check("after the update")
+
+	prev := systemagents.Catalogue[0].Prompt
+	systemagents.Catalogue[0].Prompt = "A newer release's prompt."
+	t.Cleanup(func() { systemagents.Catalogue[0].Prompt = prev })
+	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
+
+	check("after a newer release")
+	assert.Equal(t, "A newer release's prompt.", assistant(t, ctx, s).Behavior.SystemPrompt)
+}
+
+// The Assistant's admin-level tools are denied by name, and a denied tool is
+// refused whatever the person's rights.
+func TestSystemAgents_AssistantDeniesAdminTools(t *testing.T) {
+	ctx, s := freshStore(t)
+	withGroupedTools(t)
+	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
+
+	denied := map[string]bool{}
+	for _, tool := range assistant(t, ctx, s).Access.Tools {
+		if tool.Permission == "deny" {
+			denied[tool.Name] = true
+		}
+	}
+	for _, name := range []string{"system_permission_grant", "system_user_suspend", "system_llm_provider_update", "system_script_exec"} {
+		assert.Truef(t, denied[name], "%s is denied", name)
+	}
+	assert.Len(t, denied, len(systemagents.AssistantDenied))
 }
 
 // The Assistant takes files from its first boot, and from the boot after an

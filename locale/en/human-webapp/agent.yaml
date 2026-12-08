@@ -2,7 +2,7 @@ editor:
   acceptFiles:
     help: Up to 10 PDF, Word, CSV, HTML, Markdown or text files of 25 MB each, screened like the message.
     label: People can attach files
-  builtIn: This agent ships with {'@'}Human and is updated with each release. You can switch it off with the status switch beside its name, choose where and to whom it is offered under Deployment, and pick the provider, model and effort it runs with under Model & limits. To change what it does, create your own agent.
+  builtIn: This agent ships with {'@'}Human and is updated with each release, which sets its name, prompt, platform rules and tools. Its rules, topics, labels and limits are yours, along with Deployment, In chat and the model it runs on, and an update keeps them. To change what it does beyond that, create your own agent.
   budget:
     help: How many tokens the whole conversation may spend, added up across every turn. Tokens the provider serves from its prompt cache count at a tenth, because they cost about a tenth. Once the budget is spent the agent stops. Unlimited sets no budget
     label: Conversation budget

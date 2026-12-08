@@ -26,8 +26,9 @@ type Granter interface {
 // starting a conversation — where no rule says otherwise. That happens once: after it an
 // admin's choices are theirs, a revoked grant stays revoked.
 //
-// An existing one gets the release's name, prompt and tools; its status, offer,
-// provider, model and whether it takes files stay as an admin left them. An agent of someone else's
+// An existing one gets the release's name, prompt, platform rules and tools;
+// its status, offer, labels, rules, knowledge bases, provider, model, limits
+// and whether it takes files stay as an admin left them. An agent of someone else's
 // that happens to carry the handle is left alone, and the error says so.
 func Provision(ctx context.Context, s store.Agents, g Granter, readers []uint64) error {
 	var needed []access
@@ -116,9 +117,11 @@ func upsert(ctx context.Context, s store.Agents, def Definition) (a *types.Agent
 	return existing, false, store.UpdateAgent(ctx, s, existing)
 }
 
-// apply writes what the release owns onto an agent, leaving its status,
-// offer, provider and model alone. It takes files until an admin says
-// otherwise, and their answer stands.
+// apply writes what the release owns onto an agent: its name, description,
+// prompt, platform rules and tools. The rules added to its prompt and its
+// knowledge bases are the admin's and stay, as do its status, offer and
+// execution. It takes files until an admin says otherwise, and their answer
+// stands.
 func apply(a *types.Agent, def Definition) {
 	if a.Meta.AcceptFiles == nil {
 		on := true
@@ -127,7 +130,11 @@ func apply(a *types.Agent, def Definition) {
 	a.Meta.Short = def.Name
 	a.Meta.Description = def.Description
 	a.Meta.System = def.Handle
-	a.Behavior = types.AgentBehavior{SystemPrompt: def.Prompt}
+	a.Behavior = types.AgentBehavior{
+		SystemPrompt:   def.Prompt,
+		Rules:          a.Behavior.Rules,
+		KnowledgeBases: a.Behavior.KnowledgeBases,
+	}
 	a.Access = types.AgentAccess{Tools: append([]types.AgentAccessTool(nil), def.Tools...)}
 }
 

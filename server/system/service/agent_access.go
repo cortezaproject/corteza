@@ -267,6 +267,11 @@ func ValidateAgentTools(reg any, a *types.Agent) error {
 		if cat.HasTool(t.Name) {
 			continue
 		}
+		// A denied tool is never offered, so a name the registry does not
+		// know denies nothing and breaks nothing.
+		if t.Permission == "deny" {
+			continue
+		}
 		if m, minted := types.ParseAgentMintedTool(t.Name); minted && m.ID != 0 {
 			continue
 		}

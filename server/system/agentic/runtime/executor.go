@@ -357,6 +357,11 @@ func (r *runtime) getAvailableTools(ctx context.Context, agent *types.Agent) ([]
 		catalog = make([]string, 0, len(agent.Access.Tools))
 	)
 	for _, t := range agent.Access.Tools {
+		// A denied tool is not offered: the model never sees it, and a name
+		// the registry no longer knows cannot stop the run.
+		if t.Permission == policy.PermissionDeny {
+			continue
+		}
 		if _, minted := types.ParseAgentMintedTool(t.Name); !minted {
 			catalog = append(catalog, t.Name)
 		}

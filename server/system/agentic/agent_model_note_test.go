@@ -55,5 +55,5 @@ func TestAgentModelNote(t *testing.T) {
 // An update to a shipped agent says what it could and could not change.
 func TestSystemAgentNote(t *testing.T) {
 	require.Empty(t, systemAgentNote(&sysTypes.Agent{}))
-	require.Contains(t, systemAgentNote(&sysTypes.Agent{Meta: sysTypes.AgentMeta{System: "human_assistant"}}), "only its status, meta.offer and execution.model can change")
+	require.Contains(t, systemAgentNote(&sysTypes.Agent{Meta: sysTypes.AgentMeta{System: "human_assistant"}}), "behavior.rules, behavior.knowledgeBases and execution (model and limits) can change")
 }

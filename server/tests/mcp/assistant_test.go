@@ -30,8 +30,16 @@ func TestShippedAgentsReachWhatTheirPromptsName(t *testing.T) {
 	for _, def := range systemagents.Catalogue {
 		granted := map[string]bool{}
 		for _, g := range def.Tools {
+			if g.Group == "" {
+				continue
+			}
 			for _, name := range reg.ToolNamesIn(hmcp.Group(g.Group), hmcp.Risk(g.MaxRisk)) {
 				granted[name] = true
+			}
+		}
+		for _, g := range def.Tools {
+			if g.Permission == "deny" {
+				delete(granted, g.Name)
 			}
 		}
 
@@ -41,5 +49,20 @@ func TestShippedAgentsReachWhatTheirPromptsName(t *testing.T) {
 		for _, m := range promptSkillName.FindAllStringSubmatch(def.Prompt, -1) {
 			require.Truef(t, skillNames[m[1]], "%s's prompt names skill %q, which the library does not hold", def.Handle, m[1])
 		}
+	}
+}
+
+// TestAssistantDeniesToolsThatExist holds the Assistant's deny list to the
+// registry: a renamed tool would otherwise slip back in through its group.
+func TestAssistantDeniesToolsThatExist(t *testing.T) {
+	reg := buildRegistry(t)
+	inGroups := map[string]bool{}
+	for _, g := range []hmcp.Group{hmcp.GroupUsage, hmcp.GroupConfiguring, hmcp.GroupProject} {
+		for _, name := range reg.ToolNamesIn(g, hmcp.RiskDestructive) {
+			inGroups[name] = true
+		}
+	}
+	for _, name := range systemagents.AssistantDenied {
+		require.Truef(t, inGroups[name], "the Assistant denies %s, which no group it is granted holds", name)
 	}
 }

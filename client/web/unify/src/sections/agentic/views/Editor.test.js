@@ -416,6 +416,27 @@ describe('Agent editor rail', () => {
     expect(marked.sort()).toEqual(['access', 'execution'])
   })
 
+  it("lets an admin set a built-in agent's rules and limits, not its name, prompt or platform rules", async () => {
+    const w = await mountEditor({
+      agent: agentRecord({ meta: { short: 'Helper', system: true } }),
+    })
+    const disabled = sel => {
+      const el = w.find(sel).element
+      return (el.matches('input, textarea, button') ? el : el.querySelector('input')).disabled
+    }
+    expect(disabled('input#name')).toBe(true)
+    expect(disabled('textarea#systemPrompt')).toBe(true)
+    expect(w.find('[data-testid="platform-rule-confirmDeletes"]').classes()).toContain(
+      'cursor-not-allowed',
+    )
+    expect(disabled('#maxIterations')).toBe(false)
+    expect(w.find('#budget [role="combobox"]').attributes('aria-disabled')).not.toBe('true')
+    const addRule = w
+      .findAll('[data-editor-section="instructions"] button')
+      .find(b => b.text().includes('general.label.add'))
+    expect(addRule.element.disabled).toBe(false)
+  })
+
   it("puts the brand chip beside a built-in agent's name in the topbar, and only there", async () => {
     const builtIn = await mountEditor({
       agent: agentRecord({ meta: { short: 'Helper', system: true } }),

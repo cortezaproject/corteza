@@ -208,7 +208,7 @@
                   <CInputLabel
                     v-model="agent.labels"
                     :projectID="agent.projectID"
-                    :disabled="!canEditDefinition"
+                    :disabled="!canEdit"
                   />
                 </CFormGroup>
               </CFormSection>
@@ -248,14 +248,14 @@
                     icon="pi pi-plus"
                     severity="secondary"
                     size="small"
-                    :disabled="!canEditDefinition"
+                    :disabled="!canEdit"
                     @click="addRule"
                   />
                 </template>
                 <CFormList
                   v-model="agent.behavior.rules"
                   :empty-message="$t('agent.editor.rules.empty')"
-                  :disabled="!canEditDefinition"
+                  :disabled="!canEdit"
                 >
                   <template #row="{ index }">
                     <InputText
@@ -263,7 +263,7 @@
                       size="small"
                       class="w-full"
                       :placeholder="$t('agent.editor.rules.placeholder')"
-                      :disabled="!canEditDefinition"
+                      :disabled="!canEdit"
                     />
                   </template>
                 </CFormList>
@@ -319,7 +319,7 @@
                   :compose-context-empty="$t('agent.editor.knowledgeBases.composeContextEmpty')"
                   :save-label="$t('general.label.save')"
                   :cancel-label="$t('general.label.cancel')"
-                  :disabled="!canEditDefinition"
+                  :disabled="!canEdit"
                 />
               </CFormGroup>
             </div>
@@ -652,7 +652,7 @@
                       v-model="agent.execution.limits.budget"
                       input-id="budget"
                       :presets="BUDGET_PRESETS"
-                      :disabled="!canEditDefinition"
+                      :disabled="!canEdit"
                     />
                   </CFormGroup>
                   <CFormGroup
@@ -664,7 +664,7 @@
                       v-model="agent.execution.limits.outputTokens"
                       input-id="outputTokens"
                       :presets="OUTPUT_TOKEN_PRESETS"
-                      :disabled="!canEditDefinition"
+                      :disabled="!canEdit"
                     />
                   </CFormGroup>
                   <CFormGroup
@@ -679,7 +679,7 @@
                       :useGrouping="false"
                       :min="1"
                       :max="50"
-                      :disabled="!canEditDefinition"
+                      :disabled="!canEdit"
                       fluid
                     />
                   </CFormGroup>
@@ -693,7 +693,7 @@
                       input-id="timeout"
                       :presets="['30s', '1m', '2m', '5m', '10m', '30m']"
                       :empty-label="$t('agent.editor.timeout.none')"
-                      :disabled="!canEditDefinition"
+                      :disabled="!canEdit"
                       test-id="timeout"
                     />
                   </CFormGroup>
