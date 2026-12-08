@@ -35,7 +35,11 @@
             :filter="functionFilter"
             :placeholder="$t('steps:function.configurator.select-function')"
             @input="functionChanged"
-          />
+          >
+            <template #no-options>
+              {{ $t('general:no-matching-options', { defaultValue: 'No matching options' }) }}
+            </template>
+          </c-input-select>
         </b-form-group>
 
         <p
@@ -80,7 +84,7 @@
           @row-clicked="item=>$set(item, '_showDetails', !item._showDetails)"
         >
           <template #cell(target)="{ item: a }">
-            <strong>{{ a.label || a.target }}<span
+            <strong :title="a.target">{{ a.label || a.target }}<span
               v-if="a.required"
               class="text-danger"
             >*</span></strong>
@@ -150,7 +154,7 @@
                   <c-input-select
                     v-else-if="a.input.type === 'select'"
                     v-model="a.value"
-                    :options="a.input.properties.options"
+                    :options="choiceOptions(a.input.properties.options)"
                     :get-option-key="getOptionTypeKey"
                     label="text"
                     :filter="varFilter"
@@ -179,7 +183,7 @@
                     unchecked-value="false"
                     @input="$root.$emit('change-detected')"
                   >
-                    {{ a.target }}
+                    {{ a.label || a.target }}
                   </b-form-checkbox>
 
                   <expression-editor
@@ -350,6 +354,7 @@ import ExpressionTable from '../ExpressionTable.vue'
 import ExpressionEditor from '../ExpressionEditor.vue'
 import { objectSearchMaker, stringSearchMaker } from '../../lib/filter'
 import { getDocumentationURL } from '../../lib/version'
+import catalogLabels from '../../lib/catalogLabels'
 import { components } from '@cortezaproject/corteza-vue'
 const { CRichTextInput } = components
 
@@ -361,6 +366,7 @@ export default {
   },
 
   extends: base,
+  mixins: [catalogLabels],
 
   data () {
     return {
@@ -405,7 +411,12 @@ export default {
     },
 
     functionTypes () {
-      return this.functions.map(({ ref, meta, disabled = false }) => ({ value: ref, text: meta.short, disabled }))
+      return this.functions.map(fn => ({
+        value: fn.ref,
+        text: this.getFunctionLabel(fn),
+        originalLabel: fn.meta.short,
+        disabled: !!fn.disabled,
+      }))
     },
 
     argumentFields () {
@@ -418,6 +429,7 @@ export default {
         },
         {
           key: 'value',
+          label: this.$t('catalog:parameters.Value', { defaultValue: 'Value' }),
           thClass: 'pr-3 py-2',
           tdClass: 'text-truncate pointer',
         },
@@ -467,7 +479,9 @@ export default {
     },
 
     functionDescription () {
-      return (this.functions.find(({ ref }) => ref === this.functionRef) || { meta: {} }).meta.description
+      const fn = this.functions.find(({ ref }) => ref === this.functionRef)
+      if (!fn || !fn.meta.description) return ''
+      return this.$t(`catalog:descriptions.${fn.ref}`, { defaultValue: fn.meta.description })
     },
 
     isWhileIterator () {
@@ -528,9 +542,22 @@ export default {
   },
 
   methods: {
-    functionFilter: objectSearchMaker('text'),
+    functionFilter: objectSearchMaker('text', 'originalLabel', 'value'),
     argTypeFilter: stringSearchMaker(),
-    varFilter: objectSearchMaker('text'),
+    varFilter: objectSearchMaker('text', 'value'),
+
+    choiceOptions (options) {
+      return options.map(option => ({
+        ...option,
+        text: this.$t(`catalog:choices.${option.value}`, { defaultValue: option.text }),
+      }))
+    },
+
+    getParameterLabel (ref, param) {
+      const label = (param.meta || {}).label
+      const defaultValue = label ? this.$t(`catalog:parameters.${label}`, { defaultValue: label }) : param.name
+      return this.$t(`catalog:parameterOverrides.${ref}.${param.name}`, { defaultValue })
+    },
 
     setParams (fName, immediate = false) {
       this.args = []
@@ -557,7 +584,7 @@ export default {
           return {
             name: param.name,
             target: param.name,
-            label: (param.meta || {}).label,
+            label: this.getParameterLabel(func.ref, param),
             type: arg.type || this.paramTypes[func.ref][param.name][0],
             valueType: arg.expr !== undefined ? 'expr' : 'value',
             value: arg.value || input.default || null,

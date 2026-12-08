@@ -425,7 +425,7 @@ export default {
 
     metricFields () {
       return [
-        { name: 'count', label: 'Count' },
+        { name: 'count', label: this.$t('block:progress.count') },
         ...this.fields.filter(f => f.kind === 'Number')
           .sort((a, b) => a.label.localeCompare(b.label)),
       ]

@@ -234,6 +234,7 @@ export default {
         {
           key: 'status',
           sortable: true,
+          formatter: value => this.$t(`federation.nodes:statuses.${value}`, { defaultValue: value }),
         },
         {
           key: 'createdAt',

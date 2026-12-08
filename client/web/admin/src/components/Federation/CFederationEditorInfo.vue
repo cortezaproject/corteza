@@ -71,7 +71,7 @@
             :label="$t('status')"
             label-class="text-primary"
           >
-            {{ node.status }}
+            {{ $t(`federation.nodes:statuses.${node.status}`, { defaultValue: node.status }) }}
           </b-form-group>
         </b-col>
       </b-row>

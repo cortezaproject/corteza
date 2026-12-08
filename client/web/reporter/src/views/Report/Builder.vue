@@ -150,6 +150,7 @@
     <b-modal
       :title="$t('builder:block.configuration')"
       :ok-title="$t('builder:save-button')"
+      :cancel-title="$t('general:label.cancel')"
       :visible="showEditor"
       ok-variant="primary"
       cancel-variant="light"
@@ -235,6 +236,7 @@
     <b-modal
       v-model="datasources.showConfigurator"
       :title="$t('builder:datasources.label')"
+      :cancel-title="$t('general:label.cancel')"
       cancel-variant="light"
       :cancel-disabled="datasources.processing"
       scrollable
@@ -314,6 +316,7 @@
       size="xl"
       scrollable
       :ok-title="$t('builder:scenarios.save')"
+      :cancel-title="$t('general:label.cancel')"
       ok-variant="primary"
       cancel-variant="light"
       :title="$t('builder:scenarios.label')"
@@ -990,7 +993,7 @@ export default {
       }
 
       this.reportScenarios.push({
-        label: 'Scenario Name',
+        label: this.$t('scenarios:new-scenario', { defaultValue: 'New scenario' }),
         filters: {},
       })
 

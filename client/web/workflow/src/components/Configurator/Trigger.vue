@@ -30,7 +30,11 @@
             :placeholder="$t('steps:trigger.configurator.select-resource-type')"
             :clearable="false"
             @input="resourceChanged"
-          />
+          >
+            <template #no-options>
+              {{ $t('general:no-matching-options', { defaultValue: 'No matching options' }) }}
+            </template>
+          </c-input-select>
         </b-form-group>
 
         <b-form-group
@@ -42,13 +46,17 @@
             v-model="item.triggers.eventType"
             :options="eventTypeOptions"
             :get-option-key="getOptionEventTypeKey"
-            :get-option-label="getEventTypeLabel"
+            label="text"
             :reduce="e => e.eventType"
             :filter="evtTypeFilter"
             :placeholder="$t('steps:trigger.configurator.select-event-type')"
             :clearable="false"
             @input="eventChanged"
-          />
+          >
+            <template #no-options>
+              {{ $t('general:no-matching-options', { defaultValue: 'No matching options' }) }}
+            </template>
+          </c-input-select>
         </b-form-group>
 
         <b-form-group
@@ -126,7 +134,7 @@
           </template>
 
           <template #cell(values)="{ item: c, index }">
-            {{ c.values.join(' or ') }}
+            {{ c.values.join(' ' + $t('general:label.or') + ' ') }}
 
             <c-input-confirm
               show-icon
@@ -153,7 +161,11 @@
                   :placeholder="$t('steps:trigger.configurator.select-constraint-type')"
                   :clearable="false"
                   @input="$root.$emit('change-detected')"
-                />
+                >
+                  <template #no-options>
+                    {{ $t('general:no-matching-options', { defaultValue: 'No matching options' }) }}
+                  </template>
+                </c-input-select>
               </b-form-group>
 
               <b-form-group
@@ -173,7 +185,7 @@
               </b-form-group>
 
               <b-form-group
-                label="Values"
+                :label="$t('steps:trigger.configurator.condition-value', { defaultValue: 'Values' })"
                 label-class="text-primary"
               >
                 <div
@@ -221,7 +233,9 @@
           class="mt-0 mb-4 mx-4"
         >
           <template #label>
-            {{ item.triggers.eventType.replace('on', '') }}
+            {{ item.triggers.eventType === 'onInterval'
+              ? $t('steps:trigger.configurator.interval-rule', { defaultValue: 'Interval' })
+              : $t('steps:trigger.configurator.scheduled-time', { defaultValue: 'Timestamp' }) }}
             <a
               :href="intervalDocumentationURL"
               target="_blank"
@@ -294,9 +308,8 @@
 import base from './base'
 import { components } from '@cortezaproject/corteza-vue'
 import { objectSearchMaker } from '../../lib/filter'
-import { getConstraintNameLabel } from '../../lib/constraint'
+import catalogLabels from '../../lib/catalogLabels'
 import { getDocumentationURL } from '../../lib/version'
-import { camelToTitle } from '../../lib/string'
 const { CInputDateTime } = components
 
 export default {
@@ -305,23 +318,26 @@ export default {
   },
 
   extends: base,
+  mixins: [catalogLabels],
 
   data () {
     return {
       modules: [],
 
       eventTypes: [],
-      resourceTypes: [],
     }
   },
 
   computed: {
     resourceTypeOptions () {
-      return this.resourceTypes
+      const types = new Set(this.eventTypes.map(({ resourceType }) => resourceType))
+      return Array.from(types, value => ({ value, text: this.getResourceTypeLabel(value) }))
     },
 
     eventTypeOptions () {
-      return this.eventTypes.filter(({ resourceType }) => resourceType === this.item.triggers.resourceType)
+      return this.eventTypes
+        .filter(({ resourceType }) => resourceType === this.item.triggers.resourceType)
+        .map(event => ({ ...event, text: this.getEventTypeLabel(event) }))
     },
 
     eventType () {
@@ -339,6 +355,7 @@ export default {
       return [
         {
           key: 'name',
+          label: this.$t('general:name'),
           tdClass: 'pointer',
         },
         {
@@ -349,6 +366,7 @@ export default {
         },
         {
           key: 'values',
+          label: this.$t('steps:trigger.configurator.condition-value', { defaultValue: 'Values' }),
           tdClass: 'd-flex align-items-start gap-2 pointer pr-2',
         },
       ]
@@ -358,11 +376,13 @@ export default {
       return [
         {
           key: 'name',
+          label: this.$t('general:name'),
           thClass: 'pl-3 py-2',
           tdClass: 'text-truncate',
         },
         {
           key: 'type',
+          label: this.$t('steps:function.configurator.type'),
           thClass: 'pr-3 py-2',
           tdClass: 'text-truncate',
         },
@@ -412,22 +432,14 @@ export default {
   },
 
   methods: {
-    resTypeFilter: objectSearchMaker('text'),
-    evtTypeFilter: objectSearchMaker('eventType'),
-    constrFilter: objectSearchMaker('text'),
-    getConstraintNameLabel,
+    resTypeFilter: objectSearchMaker('text', 'value'),
+    evtTypeFilter: objectSearchMaker('text', 'eventType'),
+    constrFilter: objectSearchMaker('text', 'value'),
 
     async getEventTypes () {
       return this.$AutomationAPI.eventTypesList()
         .then(({ set }) => {
           this.eventTypes = set
-          const resourceTypes = new Set(set.map(({ resourceType }) => resourceType))
-          this.resourceTypes = [...resourceTypes].map(resourceType => {
-            return {
-              value: resourceType,
-              text: this.getResourceTypeLabel(resourceType),
-            }
-          })
         })
         .catch(this.toastErrorHandler(this.$t('steps:trigger.configurator.failed-fetch-event-types')))
     },
@@ -494,25 +506,6 @@ export default {
 
     getOptionEventTypeKey ({ eventType }) {
       return eventType
-    },
-
-    getResourceTypeLabel (resourceType) {
-      if (!resourceType) return ''
-
-      return resourceType
-        .split(':')
-        .map(part => part
-          .split('-')
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-          .join(' '),
-        )
-        .join(' - ')
-    },
-
-    getEventTypeLabel ({ eventType = '' } = {}) {
-      if (!eventType) return ''
-
-      return camelToTitle(eventType.replace('on', ''))
     },
 
     getConstraintOperatorLabel (op) {

@@ -35,7 +35,11 @@
         :reduce="wf => wf.workflowID"
         :placeholder="$t('filters.placeholders.workflow')"
         :loading="loadingWorkflows"
-      />
+      >
+        <template #no-options>
+          {{ $t('filters.placeholders.noWorkflow', { defaultValue: 'No matching workflows' }) }}
+        </template>
+      </c-input-select>
 
       <b-form-select
         v-else-if="param.label === 'status'"
@@ -154,22 +158,17 @@ export default {
         { value: 307, text: this.$t('filters.httpStatus.307') },
         { value: 308, text: this.$t('filters.httpStatus.308') },
       ],
-
-      inputTypeOptions: [
-        'String',
-        'Any',
-        'Array',
-        'KV',
-        'DateTime',
-        'Float',
-        'Integer',
-        'Reader',
-        'Vars',
-      ],
     }
   },
 
   computed: {
+    inputTypeOptions () {
+      return ['String', 'Any', 'Array', 'KV', 'DateTime', 'Float', 'Integer', 'Reader', 'Vars'].map(value => ({
+        value,
+        text: this.$t(`filters.inputTypes.${value}`, { defaultValue: value }),
+      }))
+    },
+
     documentationURL () {
       // eslint-disable-next-line no-undef
       const [year, month] = VERSION.split('.')

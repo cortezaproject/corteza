@@ -45,7 +45,7 @@ export default (options = {}) => {
         if (user.meta.preferredLanguage) {
           // After user is authenticated, get his preferred language
           // and instruct i18next to change it
-          this.$i18n.i18next.changeLanguage(user.meta.preferredLanguage)
+          await this.$i18n.i18next.changeLanguage(user.meta.preferredLanguage)
         }
 
         // switch the webapp theme based on user preference
@@ -121,6 +121,7 @@ export default (options = {}) => {
     store,
     i18n: i18n(Vue,
       { app: 'corteza-webapp-workflow' },
+      'catalog',
       'configurator',
       'editor',
       'help',
