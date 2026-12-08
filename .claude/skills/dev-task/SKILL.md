@@ -233,8 +233,11 @@ Anything that fails goes back to step 8 or further.
   next session finds it — and correct an entry that turned out wrong.
 
 **In a worktree, landing is the agent's call.** Once the work is verified and
-committed → `worktree.sh land <name>` and say so in `🔧 CHANGED`. `land`
-refuses → report its reason verbatim and stop.
+committed, `dev/agent/ci.sh <worktree path>` runs what GitHub's checks run;
+the branch is landed, or offered for landing, only once that is green, and a
+red step is fixed first. Then `worktree.sh land <name>`, which runs the checks
+again on the rebased branch, and say so in `🔧 CHANGED`. `land` refuses →
+report its reason verbatim and stop.
 
 **Once the work has landed, its claude.ai pages are asked about**: on
 `worktree.sh land`, or the last commit of a task on the primary. List the

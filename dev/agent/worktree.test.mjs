@@ -275,3 +275,108 @@ test('rm from inside the worktree still resolves the database credentials', asyn
   assert.match(args, /^fixture_wt7$/m)
   assert.ok(!existsSync(wt), 'the checkout survived')
 })
+
+// `land` runs the checkout's checks.yml on the rebased branch before main
+// moves. A primary and a worktree as real git checkouts; the workflow's one
+// step fails when the branch has added a file named `broken`.
+function landFixture(t, file) {
+  const root = mkdtempSync(join(tmpdir(), 'wt-land-'))
+  const primary = join(root, 'primary')
+  const wt = join(root, 'wt')
+  const api = freePort()
+  const vite = freePort(new Set([api]))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+
+  const git = (dir, ...args) =>
+    execFileSync('git', ['-C', dir, '-c', 'user.email=t@t', '-c', 'user.name=t', ...args], {
+      encoding: 'utf8',
+    }).trim()
+
+  mkdirSync(join(primary, 'dev', 'agent'), { recursive: true })
+  mkdirSync(join(primary, 'server'), { recursive: true })
+  mkdirSync(join(primary, 'client', 'web', 'unify'), { recursive: true })
+  mkdirSync(join(primary, '.github', 'workflows'), { recursive: true })
+  for (const f of ['worktree.sh', 'common.sh', 'stack.sh', 'tty.sh', 'ci.sh'])
+    copyFileSync(join(HERE, f), join(primary, 'dev', 'agent', f))
+  writeFileSync(join(primary, 'dev', 'agent', '.gitignore'), '.state\n')
+  writeFileSync(join(primary, 'server', '.env'), `HTTP_ADDR=:${api}\n`)
+  writeFileSync(
+    join(primary, 'client', 'web', 'unify', '.env.e2e'),
+    `E2E_BASE_URL=http://localhost:${vite}\n`,
+  )
+  writeFileSync(
+    join(primary, '.github', 'workflows', 'checks.yml'),
+    [
+      'jobs:',
+      '  libs:',
+      "    name: 'Libraries'",
+      '    steps:',
+      '      - uses: actions/checkout@v6',
+      "      - name: 'Install dependencies'",
+      '        run: pnpm install --ignore-scripts',
+      "      - name: 'Nothing broken'",
+      '        run: test ! -e broken',
+      '',
+    ].join('\n'),
+  )
+  execFileSync('git', ['init', '-q', '-b', 'main', primary])
+  git(primary, 'add', '-A')
+  git(primary, 'commit', '-qm', 'fixture')
+  git(primary, 'worktree', 'add', '-q', '-b', 'feat', wt)
+
+  mkdirSync(join(primary, 'dev', 'agent', '.state', 'worktrees'), { recursive: true })
+  execFileSync('ln', [
+    '-s',
+    join(primary, 'dev', 'agent', '.state'),
+    join(wt, 'dev', 'agent', '.state'),
+  ])
+  writeFileSync(
+    join(primary, 'dev', 'agent', '.state', 'worktrees', 'feat.json'),
+    JSON.stringify({ name: 'feat', path: wt, slot: 7, branch: 'feat', api, vite, db: 'x_wt7' }),
+  )
+
+  writeFileSync(join(wt, file), 'x\n')
+  git(wt, 'add', file)
+  git(wt, 'commit', '-qm', `add ${file}`)
+
+  const land = () => {
+    try {
+      const out = execFileSync(
+        'bash',
+        [join(primary, 'dev', 'agent', 'worktree.sh'), 'land', 'feat', '--keep'],
+        {
+          cwd: primary,
+          encoding: 'utf8',
+          stdio: 'pipe',
+          timeout: 60000,
+        },
+      )
+      return { code: 0, out }
+    } catch (e) {
+      return { code: e.status, out: `${e.stdout}${e.stderr}` }
+    }
+  }
+  return {
+    land,
+    main: () => git(primary, 'rev-parse', 'main'),
+    branch: () => git(primary, 'rev-parse', 'feat'),
+  }
+}
+
+test('land refuses a branch that fails checks.yml and leaves main where it was', t => {
+  const fx = landFixture(t, 'broken')
+  const before = fx.main()
+  const { code, out } = fx.land()
+  assert.notEqual(code, 0, out)
+  assert.match(out, /Libraries — Nothing broken/)
+  assert.match(out, /fails the checks main must pass/)
+  assert.equal(fx.main(), before, 'main moved for a failing branch')
+})
+
+test('land merges a branch that passes checks.yml', t => {
+  const fx = landFixture(t, 'fine')
+  const { code, out } = fx.land()
+  assert.equal(code, 0, out)
+  assert.match(out, /checked/)
+  assert.equal(fx.main(), fx.branch(), 'main did not reach the branch')
+})

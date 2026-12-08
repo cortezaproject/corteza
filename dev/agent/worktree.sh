@@ -14,7 +14,7 @@
 #   worktree.sh down [NAME]              stop them
 #   worktree.sh list                     every slot, with what is running
 #   worktree.sh info [NAME]              ports, DB and paths for one worktree
-#   worktree.sh land NAME [--keep]       rebase onto main, merge, remove
+#   worktree.sh land NAME [--keep]       rebase onto main, run ci.sh, merge, remove
 #   worktree.sh gc   [--reap]            find abandoned worktrees and databases
 #   worktree.sh rm   NAME [--keep-branch]  stop, drop DB, remove checkout
 #
@@ -647,6 +647,12 @@ cmd_land() {
     die "'$name' does not rebase cleanly onto main — resolve it in $path"
   }
   step rebased "onto main"
+
+  # main gets only what passes the checks GitHub runs on it, run on the
+  # rebased branch: that tree is the one main is about to become.
+  bash "$AGENT_DIR/ci.sh" "$path" ||
+    die "'$name' fails the checks main must pass — fix it in $path, then re-run land"
+  step checked "checks.yml"
 
   git -C "$primary" merge --ff-only "$name" >/dev/null ||
     die "fast-forward refused — main moved again; re-run land"
