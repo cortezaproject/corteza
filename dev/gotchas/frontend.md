@@ -391,3 +391,7 @@ The generated `$SystemAPI.userCreate` throws `field userGroupID is empty` when `
 ## A screen's bottom bar carries `data-bottom-toolbar`
 
 The right sidebars (`.right-sidebar`, `useTheme.ts`) run to 0.75rem above the window's bottom edge, and stop the same gap above a bottom bar only while the page holds an element with `data-bottom-toolbar` (`:root:has(...)`, which reserves 64px for it). `CToolbar`, `CEditorActions` and the compose record toolbars carry it; a hand-built bar at the foot of a screen needs it too, or the sidebars cover it. Under 640px a sidebar is the whole screen whatever the page holds. The TAQ builder's reference panel sets `zIndex: 51` inline, so on a phone it opens over the config panel instead of under it.
+
+## A link to another view is `CNewTabLink`; a button takes `target` and `c-new-tab`
+
+`target="_blank"` on a router link (or a PrimeVue `Button as="router-link"`) is enough: the router leaves that click to the browser. `CNewTabLink` adds the `c-new-tab` class, whose `::after` draws the ↗; a labelled button takes the class itself, and one whose icon is already `pi-external-link` does not. A unit test without PrimeVue registered renders `<Button>` as a native `<button>` with every prop stringified (`to="[object Object]"`): stub `Button` with a `to` prop to assert the route. One link can lead in two directions: MCP History's Article 12 trace goes to Admin's event log from Admin (new tab) and to the project's own log from a project (same tab).
