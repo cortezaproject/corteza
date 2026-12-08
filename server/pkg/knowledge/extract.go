@@ -14,9 +14,16 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 	"unicode/utf8"
 
-	"github.com/ledongthuc/pdf"
+	"github.com/klippa-app/go-pdfium"
+	"github.com/klippa-app/go-pdfium/requests"
+	"github.com/klippa-app/go-pdfium/webassembly"
+	"github.com/tetratelabs/wazero"
+	"github.com/tetratelabs/wazero/api"
+	"github.com/tetratelabs/wazero/experimental"
 	"golang.org/x/net/html"
 )
 
@@ -403,63 +410,102 @@ func docxDocument(data []byte) (Document, error) {
 	return doc, nil
 }
 
-// pdfDocument gives each page its own section. A panic inside the reader is
-// an error, never a crash.
-func pdfDocument(data []byte) (doc Document, err error) {
+// pdfDocument gives each page its own section, read by pdfium, the engine
+// Chrome uses to show PDFs.
+func pdfDocument(data []byte) (Document, error) {
+	inst, err := pdfiumInstance()
+	if err != nil {
+		return Document{}, fmt.Errorf("knowledge: starting the PDF reader: %w", err)
+	}
+
+	type result struct {
+		doc Document
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		doc, err := pdfPages(inst, data)
+		done <- result{doc, err}
+	}()
+
+	select {
+	case r := <-done:
+		inst.Close()
+		return r.doc, r.err
+	case <-time.After(pdfTimeout):
+		inst.Kill()
+		return Document{}, fmt.Errorf("knowledge: reading PDF: took longer than %s", pdfTimeout)
+	}
+}
+
+func pdfPages(inst pdfium.Pdfium, data []byte) (doc Document, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			doc, err = Document{}, fmt.Errorf("knowledge: reading PDF: %v", r)
 		}
 	}()
 
-	r, err := pdf.NewReader(bytes.NewReader(data), int64(len(data)))
+	opened, err := inst.OpenDocument(&requests.OpenDocument{File: &data})
 	if err != nil {
 		return Document{}, fmt.Errorf("knowledge: reading PDF: %w", err)
 	}
+	defer inst.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: opened.Document})
 
-	for i, v := range pdfPages(r.Trailer().Key("Root").Key("Pages")) {
-		text, err := pdf.Page{V: v}.GetPlainText(nil)
+	count, err := inst.FPDF_GetPageCount(&requests.FPDF_GetPageCount{Document: opened.Document})
+	if err != nil {
+		return Document{}, fmt.Errorf("knowledge: reading PDF: %w", err)
+	}
+	for i := range min(count.PageCount, pdfMaxPages) {
+		text, err := inst.GetPageText(&requests.GetPageText{Page: requests.Page{
+			ByIndex: &requests.PageByIndex{Document: opened.Document, Index: i},
+		}})
 		if err != nil {
 			continue
 		}
-		doc.Sections = append(doc.Sections, Section{Ref: "p. " + strconv.Itoa(i+1), Text: validUTF8(text)})
+		doc.Sections = append(doc.Sections, Section{Ref: "p. " + strconv.Itoa(i+1), Text: validUTF8(text.Text)})
 	}
 	return doc, nil
 }
 
-// Limits on a PDF's page tree. The library's own page lookup follows a tree
-// whose Kids point back at an ancestor forever; this walk stops instead.
 const (
+	// pdfMaxPages is the most pages read from one PDF.
 	pdfMaxPages = 5000
-	pdfMaxNodes = 20000
-	pdfMaxDepth = 64
+	// pdfTimeout is the longest one PDF is read for.
+	pdfTimeout = 60 * time.Second
+	// pdfMemoryPages caps the reader's memory, in 64 KiB WebAssembly pages
+	// (512 MiB).
+	pdfMemoryPages = 8192
 )
 
-// pdfPages lists a PDF's pages in order, walking its page tree with limits on
-// depth, nodes visited and pages kept.
-func pdfPages(root pdf.Value) []pdf.Value {
-	var (
-		pages []pdf.Value
-		nodes int
-		walk  func(v pdf.Value, depth int)
-	)
-	walk = func(v pdf.Value, depth int) {
-		if depth > pdfMaxDepth || nodes >= pdfMaxNodes || len(pages) >= pdfMaxPages {
-			return
-		}
-		nodes++
-		switch v.Key("Type").Name() {
-		case "Page":
-			pages = append(pages, v)
-		case "Pages":
-			kids := v.Key("Kids")
-			for i := 0; i < kids.Len(); i++ {
-				walk(kids.Index(i), depth+1)
-			}
-		}
+var (
+	pdfiumOnce sync.Once
+	pdfiumPool pdfium.Pool
+	pdfiumErr  error
+)
+
+// pdfiumInstance is a pdfium instance from the shared pool, started on the
+// first PDF read: starting it takes seconds, reading a page milliseconds.
+// pdfium runs as WebAssembly with no filesystem and a memory cap, so a
+// hostile PDF reaches neither the host's files nor its memory.
+func pdfiumInstance() (pdfium.Pdfium, error) {
+	pdfiumOnce.Do(func() {
+		pdfiumPool, pdfiumErr = webassembly.Init(webassembly.Config{
+			MinIdle:  1,
+			MaxIdle:  1,
+			MaxTotal: 4,
+			FSConfig: wazero.NewFSConfig(),
+			RuntimeConfig: wazero.NewRuntimeConfig().
+				WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExceptionHandling).
+				WithCloseOnContextDone(true).
+				WithMemoryLimitPages(pdfMemoryPages),
+			Stdout: io.Discard,
+			Stderr: io.Discard,
+		})
+	})
+	if pdfiumErr != nil {
+		return nil, pdfiumErr
 	}
-	walk(root, 0)
-	return pages
+	return pdfiumPool.GetInstance(pdfTimeout)
 }
 
 // nonEmpty drops sections without text and tidies their whitespace.

@@ -12,36 +12,122 @@ import (
 
 // testPDF builds a PDF with one page per text, written in Helvetica.
 func testPDF(pages ...string) []byte {
-	var (
-		buf     bytes.Buffer
-		offsets []int
-		obj     = func(body string) {
-			offsets = append(offsets, buf.Len())
-			fmt.Fprintf(&buf, "%d 0 obj\n%s\nendobj\n", len(offsets), body)
+	return buildPDF(func(add func(string) int) string {
+		return fmt.Sprintf("<< /Font << /F1 %d 0 R >> >>", add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"))
+	}, func(text string) string {
+		return fmt.Sprintf("BT /F1 12 Tf 72 720 Td (%s) Tj ET", text)
+	}, pages...)
+}
+
+// testCIDPDF builds a PDF with one page per text, written the way Word and
+// browsers write it: a Type0 font with Identity-H encoding, its glyphs named
+// by two-byte codes that only the font's ToUnicode map turns back into text.
+func testCIDPDF(pages ...string) []byte {
+	codes := map[rune]int{}
+	var order []rune
+	for _, p := range pages {
+		for _, r := range p {
+			if _, ok := codes[r]; !ok {
+				order = append(order, r)
+				codes[r] = len(order)
+			}
 		}
-	)
-	buf.WriteString("%PDF-1.4\n")
-
-	n := len(pages)
-	kids := make([]string, n)
-	for i := range pages {
-		kids[i] = fmt.Sprintf("%d 0 R", 4+2*i)
 	}
-	obj("<< /Type /Catalog /Pages 2 0 R >>")
-	obj(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), n))
-	obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+	return buildPDF(func(add func(string) int) string {
+		var cmap strings.Builder
+		cmap.WriteString("/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n" +
+			"/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n" +
+			"/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n" +
+			"1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n")
+		fmt.Fprintf(&cmap, "%d beginbfchar\n", len(order))
+		for _, r := range order {
+			fmt.Fprintf(&cmap, "<%04X> <%04X>\n", codes[r], r)
+		}
+		cmap.WriteString("endbfchar\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend")
+
+		toUnicode := add(fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", cmap.Len(), cmap.String()))
+		descriptor := add("<< /Type /FontDescriptor /FontName /ArialMT /Flags 32 /FontBBox [0 -200 1000 900] /ItalicAngle 0 /Ascent 900 /Descent -200 /CapHeight 700 /StemV 80 >>")
+		cid := add(fmt.Sprintf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ArialMT /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor %d 0 R /DW 500 /CIDToGIDMap /Identity >>", descriptor))
+		font := add(fmt.Sprintf("<< /Type /Font /Subtype /Type0 /BaseFont /ArialMT /Encoding /Identity-H /DescendantFonts [%d 0 R] /ToUnicode %d 0 R >>", cid, toUnicode))
+		return fmt.Sprintf("<< /Font << /F1 %d 0 R >> >>", font)
+	}, func(text string) string {
+		var hex strings.Builder
+		for _, r := range text {
+			fmt.Fprintf(&hex, "%04X", codes[r])
+		}
+		return fmt.Sprintf("BT /F1 12 Tf 72 720 Td <%s> Tj ET", hex.String())
+	}, pages...)
+}
+
+// testScanPDF builds a PDF of pages that only draw a picture, the way a
+// scanner writes one.
+func testScanPDF(pages int) []byte {
+	texts := make([]string, pages)
+	return buildPDF(func(add func(string) int) string {
+		pixel := "\x80"
+		return fmt.Sprintf("<< /XObject << /Im1 %d 0 R >> >>", add(fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n%s\nendstream", pixel)))
+	}, func(string) string {
+		return "q 612 0 0 792 0 0 cm /Im1 Do Q"
+	}, texts...)
+}
+
+// testFormPDF builds a PDF with one page per text, the text drawn inside a
+// form XObject the page places, the way templating and stamping tools write
+// invoices and tickets.
+func testFormPDF(pages ...string) []byte {
+	forms := map[string]int{}
+	return buildPDF(func(add func(string) int) string {
+		font := add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+		var names []string
+		for i, text := range pages {
+			stream := fmt.Sprintf("BT /F1 12 Tf 72 720 Td (%s) Tj ET", text)
+			n := add(fmt.Sprintf("<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 %d 0 R >> >> /Length %d >>\nstream\n%s\nendstream", font, len(stream), stream))
+			forms[text] = i + 1
+			names = append(names, fmt.Sprintf("/Xf%d %d 0 R", i+1, n))
+		}
+		return fmt.Sprintf("<< /XObject << %s >> >>", strings.Join(names, " "))
+	}, func(text string) string {
+		return fmt.Sprintf("q 1 0 0 1 0 0 cm /Xf%d Do Q", forms[text])
+	}, pages...)
+}
+
+// buildPDF writes a PDF of one page per text: resources adds the objects the
+// pages share and returns their resource dictionary, content writes a page's
+// content stream. The objects are numbered in the order they are added: the
+// catalog, the page tree, the shared objects, then each page and its content.
+func buildPDF(resources func(add func(string) int) string, content func(string) string, pages ...string) []byte {
+	var objs []string
+	add := func(body string) int {
+		objs = append(objs, body)
+		return len(objs)
+	}
+
+	catalog, tree := add(""), add("")
+	res := resources(add)
+	kids := make([]string, len(pages))
 	for i, text := range pages {
-		stream := fmt.Sprintf("BT /F1 12 Tf 72 720 Td (%s) Tj ET", text)
-		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>", 5+2*i))
-		obj(fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(stream), stream))
+		page := add("")
+		stream := content(text)
+		body := add(fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(stream), stream))
+		objs[page-1] = fmt.Sprintf("<< /Type /Page /Parent %d 0 R /MediaBox [0 0 612 792] /Resources %s /Contents %d 0 R >>", tree, res, body)
+		kids[i] = fmt.Sprintf("%d 0 R", page)
 	}
+	objs[catalog-1] = fmt.Sprintf("<< /Type /Catalog /Pages %d 0 R >>", tree)
+	objs[tree-1] = fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), len(pages))
 
+	var buf bytes.Buffer
+	buf.WriteString("%PDF-1.4\n")
+	offsets := make([]int, len(objs))
+	for i, body := range objs {
+		offsets[i] = buf.Len()
+		fmt.Fprintf(&buf, "%d 0 obj\n%s\nendobj\n", i+1, body)
+	}
 	xref := buf.Len()
-	fmt.Fprintf(&buf, "xref\n0 %d\n0000000000 65535 f \n", len(offsets)+1)
+	fmt.Fprintf(&buf, "xref\n0 %d\n0000000000 65535 f \n", len(objs)+1)
 	for _, o := range offsets {
 		fmt.Fprintf(&buf, "%010d 00000 n \n", o)
 	}
-	fmt.Fprintf(&buf, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, xref)
+	fmt.Fprintf(&buf, "trailer\n<< /Size %d /Root %d 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(objs)+1, catalog, xref)
 	return buf.Bytes()
 }
 
@@ -111,6 +197,51 @@ func TestExtract(t *testing.T) {
 	t.Run("a PDF without text is ErrNoText", func(t *testing.T) {
 		if _, err := Extract(FormatPDF, testPDF("")); !errors.Is(err, ErrNoText) {
 			t.Errorf("err = %v, want ErrNoText", err)
+		}
+	})
+
+	t.Run("a PDF in an Identity-H font is read through its ToUnicode map", func(t *testing.T) {
+		doc, err := Extract(FormatPDF, testCIDPDF("Refunds are paid within 14 days.", "Žiga's invoice is credited."))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(doc.Sections) != 2 {
+			t.Fatalf("sections = %d, want 2: %+v", len(doc.Sections), doc.Sections)
+		}
+		if !strings.Contains(doc.Sections[0].Text, "within 14 days") {
+			t.Errorf("page 1 = %q", doc.Sections[0].Text)
+		}
+		if doc.Sections[1].Ref != "p. 2" || !strings.Contains(doc.Sections[1].Text, "Žiga's invoice") {
+			t.Errorf("page 2 = %+v", doc.Sections[1])
+		}
+	})
+
+	t.Run("text drawn inside a form XObject is read", func(t *testing.T) {
+		doc, err := Extract(FormatPDF, testFormPDF("Ticket 4471, row F, seat 12.", "Doors open at 19:00."))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(doc.Sections) != 2 {
+			t.Fatalf("sections = %d, want 2: %+v", len(doc.Sections), doc.Sections)
+		}
+		if !strings.Contains(doc.Sections[0].Text, "row F, seat 12") {
+			t.Errorf("page 1 = %q", doc.Sections[0].Text)
+		}
+		if doc.Sections[1].Ref != "p. 2" || !strings.Contains(doc.Sections[1].Text, "Doors open") {
+			t.Errorf("page 2 = %+v", doc.Sections[1])
+		}
+	})
+
+	t.Run("a scan, pages that only draw a picture, is ErrNoText", func(t *testing.T) {
+		if _, err := Extract(FormatPDF, testScanPDF(3)); !errors.Is(err, ErrNoText) {
+			t.Errorf("err = %v, want ErrNoText", err)
+		}
+	})
+
+	t.Run("a file that is not a PDF is an error, not ErrNoText", func(t *testing.T) {
+		_, err := Extract(FormatPDF, []byte("%PDF-1.4 this is not a PDF"))
+		if err == nil || errors.Is(err, ErrNoText) {
+			t.Errorf("err = %v, want a read error", err)
 		}
 	})
 
