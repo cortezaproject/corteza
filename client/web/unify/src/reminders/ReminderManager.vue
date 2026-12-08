@@ -10,7 +10,7 @@
     />
 
     <template v-else>
-      <div class="flex shrink-0 items-center gap-2 border-b border-surface px-3 py-2">
+      <div class="flex shrink-0 items-center gap-2 border-b border-surface px-3 h-[48px]">
         <CIconTile v-bind="resourceKind('system:reminder')" tile="soft" size="sm" />
         <span class="flex-1 text-base font-semibold text-color">
           {{ $t('reminder.listLabel') }}

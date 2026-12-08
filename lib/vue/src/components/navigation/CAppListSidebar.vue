@@ -15,7 +15,7 @@
       <CResizeHandle @mousedown="startDrawerResize" />
       <div class="flex-1 flex flex-col min-w-0">
         <!-- Header -->
-        <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
+        <div class="flex items-center gap-2 px-3 h-[48px] border-b border-surface shrink-0">
           <CIconTile
             :icon="RESOURCE_KINDS['system:application'].icon"
             :hue="RESOURCE_KINDS['system:application'].hue"

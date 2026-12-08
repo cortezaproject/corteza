@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col min-h-0 flex-1">
-    <div class="flex items-center gap-2 px-4 py-3 border-b border-surface shrink-0">
+    <div class="flex items-center gap-2 px-4 h-[48px] border-b border-surface shrink-0">
       <CIconTile v-bind="RESOURCE_KINDS['system:notification']" tile="soft" size="sm" />
       <span class="font-semibold text-base text-color flex-1">
         {{ $t(notifications.muted ? 'notifications.titleMuted' : 'notifications.title') }}

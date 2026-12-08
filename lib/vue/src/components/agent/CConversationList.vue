@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col min-h-0 h-full" data-testid="agent-conversation-list">
-    <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
+    <div class="flex items-center gap-2 px-3 h-[48px] border-b border-surface shrink-0">
       <Button
         :label="labels.newChat"
         icon="pi pi-plus"

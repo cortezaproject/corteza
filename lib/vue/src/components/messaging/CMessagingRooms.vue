@@ -1,6 +1,6 @@
 <template>
   <div class="flex h-full min-h-0 flex-col" data-testid="messaging-rooms">
-    <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
+    <div class="flex items-center gap-2 px-3 h-[48px] border-b border-surface shrink-0">
       <Button
         :label="t('messaging.new.action')"
         icon="pi pi-plus"

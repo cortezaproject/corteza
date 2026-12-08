@@ -26,7 +26,7 @@
         :class="
           headerTo
             ? 'flex items-center gap-3 min-w-0'
-            : 'flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0'
+            : 'flex items-center gap-2 px-3 h-[48px] border-b border-surface shrink-0'
         "
       >
         <!-- Brings the folded list back -->
