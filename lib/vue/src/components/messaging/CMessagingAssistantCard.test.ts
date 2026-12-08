@@ -2,6 +2,17 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import CMessagingAssistantCard from './CMessagingAssistantCard.vue'
 import { htmlToText, textToHTML } from './rooms'
+
+// An answer as the server stores it: its text escaped, in paragraphs.
+const stored = (text: string) =>
+  text
+    .trim()
+    .split(/\n{2,}/)
+    .map(
+      p =>
+        `<p>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</p>`,
+    )
+    .join('')
 import { ASSISTANT, ASSISTANT_PICK, mentionChip, mentionIDs } from '../../utils/mentions'
 import { VIEW_SHOW } from '../chat-views/chatViews'
 
@@ -114,7 +125,7 @@ describe('CMessagingAssistantCard', () => {
   it('renders the answer as Markdown and nothing that runs', () => {
     const markdown =
       'Two are **open**:\n\n- Broken export\n- Pricing copy\n\n<script>alert(1)</script>'
-    const w = render({ status: 'done', durationMs: 1200 }, textToHTML(markdown))
+    const w = render({ status: 'done', durationMs: 1200 }, stored(markdown))
     const answer = w.find('[data-testid="messaging-assistant-answer"]')
     expect(answer.find('strong').text()).toBe('open')
     expect(answer.findAll('li')).toHaveLength(2)
@@ -157,7 +168,7 @@ describe('CMessagingAssistantCard', () => {
 
   it('keeps Markdown whole through the stored message', () => {
     const markdown = 'One:\n\n- a\n- b\n\n```\nx = 1\n\ny = 2\n```'
-    expect(htmlToText(textToHTML(markdown))).toBe(markdown)
+    expect(htmlToText(stored(markdown))).toBe(markdown)
   })
 
   // TL;DR: an ask refused because too many wait, or the person asked too

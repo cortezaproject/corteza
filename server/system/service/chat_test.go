@@ -99,10 +99,10 @@ func TestChat_MessageMarkupIsMadeSafe(t *testing.T) {
 	require.Error(t, err)
 
 	// only a message's own markup stays: no pictures, headings, tables,
-	// lists, classes or styles, and a link opens in place, never followed
+	// classes or styles, and a link opens in place, never followed
 	msg, err := svc.Post(as(ana), room.ID, `<h1>Plan</h1><p class="x" style="color:red">see <img src="https://x.test/p.png"><a href="https://x.test" target="_blank">this</a></p><table><tr><td>cell</td></tr></table><ul><li>item</li></ul>`)
 	require.NoError(t, err)
-	require.Equal(t, `Plan<p>see <a href="https://x.test" rel="nofollow noopener">this</a></p>cellitem`, msg.Body)
+	require.Equal(t, `Plan<p>see <a href="https://x.test" rel="nofollow noopener">this</a></p>cell<ul><li>item</li></ul>`, msg.Body)
 	edited, err := svc.Edit(as(ana), room.ID, msg.ID, `<p><img src="x"><a href="javascript:alert(1)" target="_top">no</a></p>`)
 	require.NoError(t, err)
 	require.Equal(t, `<p>no</p>`, edited.Body)

@@ -1,3 +1,4 @@
+import { renderChatMarkdown } from '@planetcrust/human-js'
 import { EVERYONE, linkMentions, mentionIDs, type MentionPick } from '../../utils/mentions'
 import { userDisplayName } from '../../utils/avatars'
 import { linkifyEscaped } from '../../utils/links'
@@ -93,7 +94,7 @@ export function fileSize(bytes: number, locale = 'en'): string {
 
 function messageText(message: any): string {
   const spaced = String(message?.body || '').replace(
-    /<\/(p|div|li|h\d|blockquote)>|<br\s*\/?>/gi,
+    /<\/(p|div|li|h\d|blockquote|pre)>|<br\s*\/?>/gi,
     ' ',
   )
   const text =
@@ -106,17 +107,207 @@ function messageText(message: any): string {
 const escapeHTML = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-// What was typed in the box as the rich text a message is stored as: a
-// paragraph per blank-line break, a line break per line, each web address a
-// link, and each picked "@Name" still in the text a mention.
+// What was typed in the box as the rich text a message is stored as: the
+// chat set of Markdown (renderChatMarkdown), each web address a link and each
+// picked "@Name" still in the text a mention, both outside code only.
 export function textToHTML(text: string, mentions: MentionPick[] = []): string {
-  return text
+  const source = text.trim()
+  if (!source) return ''
+  // a picked name stands in as a private-use token, so Markdown cannot split it
+  const picks = mentions.filter(m => m.label && source.includes(`@${m.label}`))
+  const token = (i: number) => `\uE000${i}\uE001`
+  let marked = source
+  picks.forEach((p, i) => (marked = marked.split(`@${p.label}`).join(token(i))))
+  const unmark = (s: string) =>
+    s.replace(/\uE000(\d+)\uE001/g, (_, i) => `@${picks[Number(i)].label}`)
+
+  const doc = new DOMParser().parseFromString(renderChatMarkdown(marked), 'text/html')
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
+  const texts: Text[] = []
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n as Text)
+  for (const node of texts) {
+    const parent = node.parentElement
+    const value = node.nodeValue || ''
+    // the line breaks the renderer writes between tags
+    if (!value.trim() && parent && !parent.closest('pre, p, li')) {
+      node.remove()
+      continue
+    }
+    if (node.previousSibling?.nodeName === 'BR' && value.startsWith('\n')) {
+      node.nodeValue = value.slice(1)
+    }
+    if (parent?.closest('code, a')) {
+      node.nodeValue = unmark(node.nodeValue || '')
+      continue
+    }
+    const plain = unmark(node.nodeValue || '')
+    const escaped = escapeHTML(plain)
+    const html = linkMentions(linkifyEscaped(escaped), picks)
+    if (html === escaped) {
+      node.nodeValue = plain
+      continue
+    }
+    const tpl = doc.createElement('template')
+    tpl.innerHTML = html
+    node.replaceWith(tpl.content)
+  }
+  return doc.body.innerHTML
+}
+
+// A message's rich text back as the Markdown typed for it, for the edit box:
+// renders to the same rich text through textToHTML. Text that Markdown would
+// read as markup is escaped where it would; mention chips are their "@Name".
+export function htmlToMarkdown(html: string): string {
+  if (!html) return ''
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  return blocks(doc.body)
+    .join('\n\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim()
-    .split(/\n{2,}/)
-    .map(
-      p => `<p>${linkMentions(linkifyEscaped(escapeHTML(p)), mentions).replace(/\n/g, '<br>')}</p>`,
+}
+
+const BLOCK = new Set(['P', 'PRE', 'BLOCKQUOTE', 'UL', 'OL', 'DIV'])
+
+// The Markdown blocks a node's children make, inline runs gathered into one.
+function blocks(node: Node): string[] {
+  const out: string[] = []
+  let run: Node[] = []
+  const flush = () => {
+    const text = inline(run).trim()
+    if (text) out.push(text)
+    run = []
+  }
+  for (const child of node.childNodes) {
+    if (child.nodeType === 1 && BLOCK.has(child.nodeName)) {
+      flush()
+      const b = block(child as Element)
+      if (b) out.push(b)
+    } else {
+      run.push(child)
+    }
+  }
+  flush()
+  return out
+}
+
+function block(el: Element): string {
+  switch (el.nodeName) {
+    case 'PRE': {
+      const code = el.querySelector('code')
+      const lang = /language-([\w+#-]+)/.exec(code?.className || '')?.[1] || ''
+      const text = (code || el).textContent || ''
+      const body = text.replace(/\n$/, '')
+      const ticks = '`'.repeat(Math.max(3, longestRun(body, '`') + 1))
+      return `${ticks}${lang}\n${body}\n${ticks}`
+    }
+    case 'BLOCKQUOTE':
+      return blocks(el)
+        .join('\n\n')
+        .split('\n')
+        .map(l => (l ? `> ${l}` : '>'))
+        .join('\n')
+    case 'UL':
+    case 'OL': {
+      const ordered = el.nodeName === 'OL'
+      let n = Number(el.getAttribute('start') || 1)
+      const items = [...el.children].filter(c => c.nodeName === 'LI')
+      return items
+        .map(li => {
+          const marker = ordered ? `${n++}. ` : '- '
+          const pad = ' '.repeat(marker.length)
+          const body = blocks(li).join('\n')
+          return body
+            .split('\n')
+            .map((l, i) => (i ? (l ? pad + l : '') : marker + l))
+            .join('\n')
+        })
+        .join('\n')
+    }
+    default:
+      return inline([...el.childNodes])
+  }
+}
+
+function inline(nodes: Node[]): string {
+  let out = ''
+  for (const node of nodes) {
+    if (node.nodeType === 3) {
+      out += escapeMarkdown(node.nodeValue || '')
+      continue
+    }
+    if (node.nodeType !== 1) continue
+    const el = node as Element
+    const inner = () => inline([...el.childNodes])
+    switch (el.nodeName) {
+      case 'BR':
+        out += '\n'
+        break
+      case 'STRONG':
+      case 'B':
+        out += `**${inner()}**`
+        break
+      case 'EM':
+      case 'I':
+        out += `_${inner()}_`
+        break
+      case 'S':
+      case 'DEL':
+        out += `~~${inner()}~~`
+        break
+      case 'CODE': {
+        const text = el.textContent || ''
+        const ticks = '`'.repeat(longestRun(text, '`') + 1)
+        const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : ''
+        out += `${ticks}${pad}${text}${pad}${ticks}`
+        break
+      }
+      case 'A': {
+        const href = el.getAttribute('href') || ''
+        const text = el.textContent || ''
+        out += !href || text === href ? text : `[${inner()}](${href})`
+        break
+      }
+      case 'SPAN':
+        out += el.matches('[data-type="mention"]')
+          ? `@${el.getAttribute('data-label') || (el.textContent || '').replace(/^@/, '')}`
+          : inner()
+        break
+      default:
+        out += inner()
+    }
+  }
+  return out
+}
+
+function longestRun(text: string, ch: string): number {
+  let best = 0
+  let run = 0
+  for (const c of text) {
+    run = c === ch ? run + 1 : 0
+    best = Math.max(best, run)
+  }
+  return best
+}
+
+// Plain text as Markdown that renders back to it: a backslash before what
+// would otherwise start emphasis, code, a link, strikethrough or, at a line's
+// start, a quote or list.
+function escapeMarkdown(text: string): string {
+  return text
+    .replace(/\\(?=[!-/:-@[-`{-~])/g, '\\\\')
+    .replace(/`/g, '\\`')
+    .replace(/~~/g, '\\~\\~')
+    .replace(/\*/g, (m, i: number, s: string) =>
+      /\s/.test(s[i - 1] || ' ') && /\s/.test(s[i + 1] || ' ') ? m : '\\*',
     )
-    .join('')
+    .replace(/_/g, (m, i: number, s: string) =>
+      /[\p{L}\p{N}]/u.test(s[i - 1] || '') && /[\p{L}\p{N}]/u.test(s[i + 1] || '') ? m : '\\_',
+    )
+    .replace(/\[(?=[^\]]*\]\()/g, '\\[')
+    .replace(/<(?=[a-z][\w+.-]*:)/gi, '\\<')
+    .replace(/&(?=#?\w+;)/g, '\\&')
+    .replace(/^(\s*)([>+*-])(?=\s|$)/gm, '$1\\$2')
+    .replace(/^(\s*)(\d+)([.)])(?=\s|$)/gm, '$1$2\\$3')
 }
 
 // Whether a message calls on the reader: it names them, or everyone, or

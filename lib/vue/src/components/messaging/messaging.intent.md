@@ -229,9 +229,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   person's unread messages (99+ above 99); its name says the count, and the
   badge is hidden from a screen reader.
 - `rooms.ts` — naming a conversation, a message as plain text (a files-only
-  one as "📎 name" or "📎 n files"), typed text as the rich text a message is
-  stored as (its web addresses as links, its picked mentions as chips) and
-  back (for editing), whether a
+  one as "📎 name" or "📎 n files"), typed Markdown as the rich text a message is
+  stored as (links and picked mentions outside code) and back (for editing), whether a
   message calls on the reader (it names them or everyone, or replies to
   their message that is not an assistant's answer), a reply's quote as text
   (`quoteExcerpt`: the original's text, an assistant's Markdown as plain
@@ -248,10 +247,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 
 ## Invariants
 
-- A message's body is rich text (HTML). What is typed in the composer is
-  escaped into paragraphs and line breaks before it is posted, so typed
-  markup arrives as text; what is shown goes through `sanitizeHtml` on top of
-  the server's own sanitising.
+- A message's body is rich text (HTML): what is typed is rendered as the chat
+  set of Markdown (`renderChatMarkdown`), typed HTML as text, the server
+  keeps that set (`xss.ChatText`) and `sanitizeHtml` runs on top of it.
 - A thread opens at its newest message, or at one given (`openAt`: read back
   to, centred, lit up, `opened-at`), holds a page of 50, loads older near the
   top keeping the reader's place, and sits by the message box when short. A
@@ -273,8 +271,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   on one pending, failed or deleted; the server refuses the rest anyway.
   React is offered on every sent message, the person's own included, while they may send, and on none pending, failed or deleted; a deleted message shows no emoji. Picking
   an emoji the person already put there changes nothing.
-  Editing is plain text, as the composer is, so formatting the message held
-  is not kept by an edit. A failed edit or delete stays open with its error.
+  An edit starts from the message's Markdown (`htmlToMarkdown`), keeping its
+  formatting. A failed edit or delete stays open with its error.
 - What the person may do comes from the room as the server sent it
   (`canSend`, `canEdit`, `canDelete`, `canUpdate`, `canManageMembers`, `canSetRoles`,
   `canSetAssistant`, `canLeave`), which holds their Messaging permissions, their role in the room (owner, moderator or

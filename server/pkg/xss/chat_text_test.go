@@ -15,7 +15,13 @@ func TestChatText(t *testing.T) {
 	chip := `<span data-type="mention" class="mention" data-id="42" data-label="Ana" data-mention-suggestion-char="@">@Ana</span>`
 
 	r.Equal(`<p>`+chip+` <strong>b</strong> <em>i</em> <code>c</code><br></p>`, ChatText(`<p>`+chip+` <strong>b</strong> <em>i</em> <code>c</code><br></p>`))
-	r.Equal(`<p>Head</p>cellitem`, ChatText(`<p><h1>Head</h1><img src="x" onerror="alert(1)"></p><table><tr><td>cell</td></tr></table><ul><li>item</li></ul>`))
+	r.Equal(`<p>Head</p>cell`, ChatText(`<p><h1>Head</h1><img src="x" onerror="alert(1)"></p><table><tr><td>cell</td></tr></table>`))
+
+	// the chat set of Markdown: code blocks, quotes, lists, strikethrough
+	block := `<pre><code class="language-go">a &lt; b</code></pre><blockquote><p>q</p></blockquote><ul><li>x</li></ul><ol start="3"><li>y</li></ol><p><s>s</s> <del>d</del></p>`
+	r.Equal(block, ChatText(block))
+	r.Equal(`<pre><code>c</code></pre><ol><li>y</li></ol>`, ChatText(`<pre style="x"><code class="evil" onclick="x">c</code></pre><ol start="-1" reversed><li>y</li></ol>`))
+	r.Equal(`<pre><code>x</code></pre>`, ChatText(`<pre><code>x<script>alert(1)</script></code></pre>`))
 	r.Equal(`<p>plain</p>`, ChatText(`<p class="big" style="color:red">plain</p>`))
 	r.Equal(`<span>e</span>`, ChatText(`<span data-type="emoji" data-name="x" style="color:red">e</span>`))
 

@@ -316,6 +316,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-12-08"
     },
+    "client/web/unify/e2e/sections/messaging/markdown.spec.ts": {
+      "h": "862c6c4a9c2b",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-12-08"
+    },
     "client/web/unify/e2e/sections/messaging/mentions.spec.ts": {
       "h": "a695bffd60fa",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -4617,19 +4622,19 @@
       "t": "2026-10-26"
     },
     "lib/js/src/index.ts": {
-      "h": "1e382269abaf",
+      "h": "44e66ace89df",
       "doc": "lib/js/js.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-12-08"
     },
     "lib/js/src/markdown.test.ts": {
-      "h": "1faaa485bba4",
+      "h": "8b583dbe4d84",
       "doc": "lib/js/js.intent.md",
-      "t": "2026-10-22"
+      "t": "2026-12-08"
     },
     "lib/js/src/markdown.ts": {
-      "h": "4a3588f29f81",
+      "h": "d0e186cca4c6",
       "doc": "lib/js/js.intent.md",
-      "t": "2026-10-22"
+      "t": "2026-12-08"
     },
     "lib/js/src/shared/index.ts": {
       "h": "9bc5dd27c070",
@@ -6447,9 +6452,9 @@
       "t": "2026-11-10"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.test.ts": {
-      "h": "fc04d149e68a",
+      "h": "4b8ee4aaa3b4",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-12-04"
+      "t": "2026-12-08"
     },
     "lib/vue/src/components/messaging/CMessagingAssistantCard.vue": {
       "h": "4699a93418b3",
@@ -6552,7 +6557,7 @@
       "t": "2026-11-24"
     },
     "lib/vue/src/components/messaging/CMessagingThread.vue": {
-      "h": "5def42c6996b",
+      "h": "0fe3bd3f9aec",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
       "t": "2026-12-08"
     },
@@ -6572,14 +6577,14 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/rooms.test.ts": {
-      "h": "a4ce829a3e24",
+      "h": "c935522f3ef6",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-21"
+      "t": "2026-12-08"
     },
     "lib/vue/src/components/messaging/rooms.ts": {
-      "h": "96f75bc93980",
+      "h": "9bbdae6c132d",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-21"
+      "t": "2026-12-08"
     },
     "lib/vue/src/components/messaging/starts.test.ts": {
       "h": "ae75ba22091c",

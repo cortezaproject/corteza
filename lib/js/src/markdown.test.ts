@@ -1,6 +1,12 @@
 import { expect } from 'chai'
 import { JSDOM } from 'jsdom'
-import { markdownLine, renderMarkdown, renderMarkdownInline, sanitizeHtml } from './markdown'
+import {
+  markdownLine,
+  renderChatMarkdown,
+  renderMarkdown,
+  renderMarkdownInline,
+  sanitizeHtml,
+} from './markdown'
 
 const g = globalThis as { window?: unknown }
 
@@ -16,6 +22,43 @@ describe('markdown sanitising', () => {
 
   after(() => {
     delete g.window
+  })
+
+  describe('renderChatMarkdown', () => {
+    it('renders the chat set', () => {
+      const doc = dom(
+        renderChatMarkdown(
+          '**b** _i_ ~~s~~ `c`\n\n```js\na < b\n```\n\n> q\n\n- x\n\n3. y\n\n[l](https://x.test)',
+        ),
+      )
+      expect(doc.querySelector('strong')?.textContent).to.equal('b')
+      expect(doc.querySelector('em')?.textContent).to.equal('i')
+      expect(doc.querySelector('s')?.textContent).to.equal('s')
+      expect(doc.querySelector('p > code')?.textContent).to.equal('c')
+      expect(doc.querySelector('pre > code.language-js')?.textContent).to.equal('a < b\n')
+      expect(doc.querySelector('blockquote p')?.textContent).to.equal('q')
+      expect(doc.querySelector('ul li')?.textContent).to.equal('x')
+      expect(doc.querySelector('ol')?.getAttribute('start')).to.equal('3')
+      expect(doc.querySelector('a')?.getAttribute('href')).to.equal('https://x.test')
+    })
+
+    it('keeps headings, tables, rules, pictures and raw HTML as typed', () => {
+      const out = renderChatMarkdown(
+        '# Head\n\n| a |\n|---|\n| b |\n\n---\n\n![p](https://x.test/p.png)\n\n<b>raw</b>\n\n    indented',
+      )
+      const doc = dom(out)
+      for (const tag of ['h1', 'table', 'hr', 'img', 'b', 'pre']) {
+        expect(doc.querySelector(tag)?.outerHTML ?? null, tag).to.equal(null)
+      }
+      expect(doc.body.textContent).to.contain('# Head')
+      expect(doc.body.textContent).to.contain('<b>raw</b>')
+    })
+
+    it('leaves bare web addresses as text and keeps line breaks', () => {
+      const doc = dom(renderChatMarkdown('see https://x.test\nnext line'))
+      expect(doc.querySelector('a')).to.equal(null)
+      expect(doc.querySelector('p br')).to.not.equal(null)
+    })
   })
 
   describe('renderMarkdown', () => {

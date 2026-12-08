@@ -124,6 +124,22 @@ export function renderMarkdown(source: string, { html = true }: MarkdownOptions 
   return purify((html ? md : mdText).render(source))
 }
 
+// The chat set of Markdown, for a message: bold, italic, strikethrough,
+// inline code, fenced code, quotes, lists and links. Headings, tables, rules,
+// pictures and indented code stay the text that was typed, raw HTML shows as
+// written, and bare web addresses are left for the caller to link.
+const mdChat = new MarkdownIt({
+  html: false,
+  breaks: true,
+  linkify: false,
+  typographer: false,
+}).disable(['heading', 'lheading', 'table', 'hr', 'image', 'reference', 'code'])
+
+export function renderChatMarkdown(source: string): string {
+  if (!source) return ''
+  return purify(mdChat.render(source))
+}
+
 type Token = ReturnType<MarkdownIt['parse']>[number]
 
 const asText = (token: Token, content: string) => ({ ...token, type: 'text', content }) as Token

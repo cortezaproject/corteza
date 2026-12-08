@@ -740,6 +740,7 @@ import CMessagingRoomTile from './CMessagingRoomTile.vue'
 import {
   dayKey,
   dayOf,
+  htmlToMarkdown,
   htmlToText,
   isDirect,
   listNames,
@@ -1538,7 +1539,7 @@ function onEditCaret(e: KeyboardEvent) {
 
 function startEdit(row: { key: string; body: string }) {
   editingID.value = row.key
-  editText.value = htmlToText(row.body)
+  editText.value = htmlToMarkdown(row.body)
   editMentions.reset(mentionPicks(row.body))
   editFailed.value = false
   nextTick(() => {
@@ -1561,7 +1562,7 @@ async function saveEdit() {
   const row = rows.value.find(r => r.key === editingID.value)
   const text = editText.value.trim()
   if (!row || editSaving.value) return
-  if ((!text && !row.attachments.length) || text === htmlToText(row.body)) {
+  if ((!text && !row.attachments.length) || text === htmlToMarkdown(row.body)) {
     cancelEdit()
     return
   }
@@ -1782,7 +1783,9 @@ watch(
 }
 /* Room at the end of a message's last line for its read receipts, so the
    text wraps under them only when that line is full. */
-.message-body.has-seen :deep(> :last-child::after) {
+.message-body.has-seen :deep(> :is(p, pre):last-child::after),
+.message-body.has-seen :deep(> :is(ul, ol):last-child > li:last-child::after),
+.message-body.has-seen :deep(> blockquote:last-child > :last-child::after) {
   content: '';
   display: inline-block;
   width: var(--seen-room);
@@ -1813,6 +1816,22 @@ watch(
 }
 .message-body :deep(p + p) {
   margin-top: 0.25rem;
+}
+.message-body :deep(pre),
+.message-body :deep(blockquote),
+.message-body :deep(ul),
+.message-body :deep(ol) {
+  margin: 0.25rem 0 0 !important;
+}
+.message-body :deep(pre) {
+  max-width: 44rem;
+}
+.message-body :deep(ul),
+.message-body :deep(ol) {
+  padding-inline-start: 1.25rem;
+}
+.message-body :deep(li) {
+  margin: 0.0625rem 0;
 }
 /* Hover effects ease in and out at one pace, and hold still for reduced motion. */
 .message-row,
@@ -1934,7 +1953,7 @@ watch(
 }
 /* An edited message's mark follows its last line. */
 .message-body.is-edited,
-.message-body.is-edited :deep(> :last-child) {
+.message-body.is-edited :deep(> p:last-child) {
   display: inline;
 }
 </style>

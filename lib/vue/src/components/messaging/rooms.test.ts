@@ -3,6 +3,7 @@ import {
   dayOf,
   fileSize,
   fileType,
+  htmlToMarkdown,
   htmlToText,
   listNames,
   messagePreview,
@@ -88,12 +89,66 @@ describe('textToHTML', () => {
     expect(textToHTML(' one\ntwo\n\nthree ')).toBe('<p>one<br>two</p><p>three</p>')
     expect(textToHTML('<b>a</b> & b')).toBe('<p>&lt;b&gt;a&lt;/b&gt; &amp; b</p>')
   })
+
+  it('writes the chat set of Markdown, and headings and tables as typed', () => {
+    expect(textToHTML('**b** _i_ ~~s~~ `c`')).toBe(
+      '<p><strong>b</strong> <em>i</em> <s>s</s> <code>c</code></p>',
+    )
+    expect(textToHTML('```\na < b\n```')).toBe('<pre><code>a &lt; b\n</code></pre>')
+    expect(textToHTML('> q\n\n- x\n- y')).toBe(
+      '<blockquote><p>q</p></blockquote><ul><li>x</li><li>y</li></ul>',
+    )
+    expect(textToHTML('# Head')).toBe('<p># Head</p>')
+  })
+
+  it('links addresses and picked names outside code only', () => {
+    const ana = { userID: '42', label: 'Ana Bo' }
+    const html = textToHTML('@Ana Bo see https://x.test/a_b_\n\n`@Ana Bo https://x.test`', [ana])
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    expect(doc.querySelectorAll('span[data-type="mention"]')).toHaveLength(1)
+    expect(doc.querySelector('p span[data-id="42"]')?.textContent).toBe('@Ana Bo')
+    expect(doc.querySelectorAll('a')).toHaveLength(1)
+    expect(doc.querySelector('a')?.getAttribute('href')).toBe('https://x.test/a_b_')
+    expect(doc.querySelector('code')?.textContent).toBe('@Ana Bo https://x.test')
+  })
+})
+
+describe('htmlToMarkdown', () => {
+  // TL;DR: editing starts from the Markdown that was typed, so saving it
+  // unchanged stores the same message.
+  it('reads a message back as Markdown that renders to it again', () => {
+    const ana = { userID: '42', label: 'Ana' }
+    const typed = [
+      'one\ntwo\n\nthree <b>&</b>',
+      'The error:\n\n```js\nconst a = `x` * 2\n\nreturn a\n```',
+      '> Can we move it?\n> Thursday?\n\nYes, **Thursday**. Before then:\n\n- finish the `migrate` step\n- ~~re-run~~ done\n- update the _changelog_',
+      '3. third\n4. fourth',
+      'a [link](https://x.test/a) and https://x.test/b and @Ana',
+      'literal *stars* and snake_case and _under_ and 2*3 and [x](y) and \\ and ~~no~~',
+      '- one\n  - nested',
+    ]
+    for (const text of typed) {
+      const html = textToHTML(text, [ana])
+      expect(textToHTML(htmlToMarkdown(html), [ana]), text).toBe(html)
+    }
+    expect(htmlToMarkdown(textToHTML('plain words, nothing else'))).toBe(
+      'plain words, nothing else',
+    )
+    expect(htmlToMarkdown(textToHTML('@Ana hi', [ana]))).toBe('@Ana hi')
+    expect(htmlToMarkdown('')).toBe('')
+  })
+
+  it('keeps text that reads as Markdown literal in a message written before it', () => {
+    const old = '<p>* not a list<br>1. not one either<br>a *b* c</p>'
+    const doc = new DOMParser().parseFromString(textToHTML(htmlToMarkdown(old)), 'text/html')
+    expect(doc.querySelector('ul, ol, em')).toBe(null)
+    expect(doc.body.textContent).toBe('* not a list1. not one eithera *b* c')
+  })
 })
 
 describe('htmlToText', () => {
-  it('gives back what was typed for a message, so editing starts from it', () => {
-    const typed = 'one\ntwo\n\nthree <b>&</b>'
-    expect(htmlToText(textToHTML(typed))).toBe(typed)
+  it('gives back the text of a message', () => {
+    expect(htmlToText('<p>one<br>two</p><p>three &lt;b&gt;</p>')).toBe('one\ntwo\n\nthree <b>')
     expect(htmlToText('<p><strong>bold</strong> word</p><ul><li>a</li><li>b</li></ul>')).toBe(
       'bold word\n\na\n\nb',
     )

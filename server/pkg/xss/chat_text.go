@@ -8,11 +8,14 @@ import (
 	nethtml "golang.org/x/net/html"
 )
 
-// chat is the markup a Messaging message may carry: paragraphs, line breaks,
-// bold, italic, inline code, web and mail links, and mention chips.
+// chat is the markup a Messaging message may carry: the chat set of Markdown
+// (paragraphs, line breaks, bold, italic, strikethrough, inline code, code
+// blocks, quotes, lists), web and mail links, and mention chips.
 var chat = func() *bluemonday.Policy {
 	c := bluemonday.NewPolicy()
-	c.AllowElements("p", "br", "strong", "b", "em", "i", "code")
+	c.AllowElements("p", "br", "strong", "b", "em", "i", "s", "del", "code", "pre", "blockquote", "ul", "ol", "li")
+	c.AllowAttrs("start").Matching(regexp.MustCompile(`^\d{1,9}$`)).OnElements("ol")
+	c.AllowAttrs("class").Matching(regexp.MustCompile(`^language-[\w+#-]{1,32}$`)).OnElements("code")
 
 	c.AllowAttrs("href").OnElements("a")
 	c.RequireParseableURLs(true)
