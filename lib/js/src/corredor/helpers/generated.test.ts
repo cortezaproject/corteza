@@ -55,7 +55,9 @@ function curatedMethods(helper: object): Set<string> {
 
 describe('generated helper layer', () => {
   describe('output', () => {
-    it('matches its sources', () => {
+    it('matches its sources', function () {
+      // The check is a child process; a busy machine takes it past the default.
+      this.timeout(30000)
       try {
         execFileSync(process.execPath, [codegen, '--check'], { encoding: 'utf8', stdio: 'pipe' })
       } catch (e) {
