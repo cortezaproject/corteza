@@ -193,3 +193,7 @@ A UI resource is public or private by URI, and `/api/mcp` offers a public one's 
 ## The assistant's "needs an AI provider" notice comes from a cached agent list
 
 Each agent `agentList` returns carries `setup` (`no_provider` / `provider_not_chosen`), computed per request (`server/system/rest/agent.go` `payloadOf`). The drawer, its topbar button and Home keep that list in `useAgentChatStore` for the session; `CAgentChat` reads it again on mount only while an agent in it still has a `setup`, so a drawer already open when a provider is added keeps the notice until it is reopened. Creating a provider gives it to agents naming none; deleting it leaves them naming the deleted ID, with no `setup` at all. To reproduce `no_provider` in a worktree, delete the providers and set the agent's `execution.model.llmProviderID` to `"0"`.
+
+## A stub model reads the runtime's notes as the person's messages
+
+Context messages (`roleContext`: the turn's date and screen, the note after each round of tool results from `withReplyNotes`, the wind-down and summarise requests) go to every provider with the `user` role (`llm/adapter.go`). A stub model in an e2e that branches on "the last user message" therefore sees `replyNote` or `plainReplyNote` on every call after a tool ran, not the person's question; find the person's message by its text instead (`e2e/sections/messaging/assistant.spec.ts`).
