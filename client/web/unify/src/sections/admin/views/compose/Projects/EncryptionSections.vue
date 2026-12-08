@@ -29,11 +29,12 @@
         <template v-if="DECLARED.includes(r.key)">
           <InputText
             :id="`projects-enc-${r.key}`"
-            v-model="declared[r.key]"
+            :model-value="declared[r.key]"
             size="small"
             class="w-full"
             :placeholder="$t(`compose.settings.projects.encryption.placeholders.${r.key}`)"
             :data-test-id="`projects-encryption-${r.key}`"
+            @update:model-value="emit('update', r.key, $event)"
           />
         </template>
         <template v-else>
@@ -64,12 +65,13 @@ import { encryptionText } from '@/sections/project/components/encryption/encrypt
 
 // A project's Setup › Encryption, laid out the same, for the organisation to
 // declare in: the rows the server reports read-only, the DECLARED rows as
-// inputs bound to `declared` (by row key).
+// inputs showing `declared` (by row key) and emitting `update` (key, value).
 const props = defineProps({
   declared: { type: Object, required: true },
   // The server's encryption report; null while it could not be read
   report: { type: Object, default: null },
 })
+const emit = defineEmits(['update'])
 
 const { CEditorSection, CPill } = components
 const { t, te } = useI18n()

@@ -45,7 +45,11 @@
         />
       </CEditorSection>
 
-      <EncryptionSections :declared="declared" :report="report" />
+      <EncryptionSections
+        :declared="declared"
+        :report="report"
+        @update="(key, value) => (declared[key] = value)"
+      />
 
       <CEditorSection
         id="import"
