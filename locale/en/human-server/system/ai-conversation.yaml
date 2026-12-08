@@ -8,7 +8,7 @@ errors:
   fileTooLarge: A file can be at most 25 MB.
   fileEmpty: This file is empty.
   fileUnreadable: An agent reads PDF, Word, CSV, HTML, Markdown and text files.
-  fileNoText: This file has no text to read, such as a scanned PDF.
+  fileNoText: This file could not be scanned.
   tooManyFiles: A message can carry at most 10 files.
   notAllowedToDelete: You don't have permission to delete this AI conversation.
   notAllowedToRead: You don't have permission to view this AI conversation.

@@ -741,7 +741,7 @@ func AiConversationErrFileNoText(mm ...*aiConversationActionProps) *errors.Error
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("the file has no text to read", nil),
+		p.Format("the file could not be scanned", nil),
 
 		errors.Meta("type", "fileNoText"),
 		errors.Meta("resource", "system:ai-conversation"),

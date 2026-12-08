@@ -84,7 +84,7 @@ errors:
     severity: warning
 
   - error: fileNoText
-    message: "the file has no text to read"
+    message: "the file could not be scanned"
     severity: warning
 
   - error: tooManyFiles
