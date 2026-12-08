@@ -97,110 +97,66 @@
 
   <CDialog
     v-model:visible="modal"
+    size="xl"
     :title="
       editing.isNew
         ? $t('system.oauthApps.editor.createTitle')
         : $t('system.oauthApps.editor.editTitle')
     "
   >
-    <div class="flex flex-col gap-4">
-      <div
-        class="flex flex-col gap-3 rounded-md border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-800 p-3"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="font-medium text-sm">{{ $t('system.oauthApps.editor.setupTitle') }}</span>
-          <a
-            v-if="selectedProvider?.docsURL"
-            :href="selectedProvider.docsURL"
-            target="_blank"
-            rel="noopener"
-            class="text-xs text-primary hover:underline whitespace-nowrap"
-          >
-            {{ $t('system.oauthApps.editor.docsLink') }}
-            <i class="pi pi-external-link text-[10px]" />
-          </a>
-        </div>
-
-        <Button
-          v-if="selectedProvider?.consoleURL"
-          :label="
-            $t('system.oauthApps.editor.openConsole', { provider: providerLabel(editing.handle) })
-          "
-          icon="pi pi-external-link"
-          severity="secondary"
-          outlined
-          size="small"
-          class="self-start"
-          @click="openURL(selectedProvider.consoleURL)"
+    <div
+      class="grid grid-cols-1 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] gap-4 md:gap-6 md:h-[min(36rem,65vh)]"
+    >
+      <div class="md:overflow-y-auto md:min-h-0">
+        <OAuthSetupGuide
+          :blueprint="selectedProvider"
+          :provider-name="providerLabel(editing.handle)"
         />
-
-        <ol
-          v-if="selectedProvider?.setupSteps?.length"
-          class="list-decimal ms-4 flex flex-col gap-1.5 text-sm text-muted-color"
-        >
-          <li v-for="(step, i) in selectedProvider.setupSteps" :key="i">{{ step }}</li>
-        </ol>
-        <p v-else class="text-sm text-muted-color">
-          {{ $t('system.oauthApps.editor.genericStep') }}
-        </p>
-
-        <div class="flex flex-col gap-1">
-          <label class="block text-xs font-medium">
-            {{ $t('system.oauthApps.editor.redirectLabel') }}
-          </label>
-          <div class="flex items-center gap-2">
-            <InputText :model-value="redirectURL" readonly class="w-full font-mono text-xs" />
-            <Button
-              icon="pi pi-copy"
-              severity="secondary"
-              outlined
-              size="small"
-              v-tooltip.bottom="$t('general.label.copy')"
-              @click="copyRedirectURL"
-            />
-          </div>
-        </div>
       </div>
 
-      <CFormGroup :label="$t('system.oauthApps.editor.handle')" required>
-        <CInputSelect
-          v-if="editing.isNew && availableProviders.length"
-          v-model="editing.handle"
-          :options="availableProviders"
-          :option-label="p => providerLabel(p.handle)"
-          option-value="handle"
-          :placeholder="$t('system.oauthApps.editor.selectProvider')"
-          class="w-full"
-        />
-        <InputText
-          v-else-if="editing.isNew"
-          v-model="editing.handle"
-          placeholder="google"
-          class="w-full"
-        />
-        <InputText v-else :model-value="providerLabel(editing.handle)" disabled class="w-full" />
-      </CFormGroup>
+      <div class="flex flex-col gap-4 md:overflow-y-auto md:min-h-0" data-test-id="oauth-app-form">
+        <CFormGroup :label="$t('system.oauthApps.editor.handle')" required>
+          <CInputSelect
+            v-if="editing.isNew && availableProviders.length"
+            v-model="editing.handle"
+            :options="availableProviders"
+            :option-label="p => providerLabel(p.handle)"
+            option-value="handle"
+            :placeholder="$t('system.oauthApps.editor.selectProvider')"
+            class="w-full"
+          />
+          <InputText
+            v-else-if="editing.isNew"
+            v-model="editing.handle"
+            placeholder="google"
+            class="w-full"
+          />
+          <InputText v-else :model-value="providerLabel(editing.handle)" disabled class="w-full" />
+        </CFormGroup>
 
-      <CFormGroup :label="$t('system.oauthApps.editor.clientId')" :required="editing.isNew">
-        <InputText
-          v-model="editing.clientID"
-          autocomplete="off"
-          :placeholder="editing.isNew ? '' : $t('system.oauthApps.editor.keepPlaceholder')"
-          class="w-full"
-        />
-      </CFormGroup>
+        <OAuthRedirectField :url="redirectURL" />
 
-      <CFormGroup :label="$t('system.oauthApps.editor.clientSecret')" :required="editing.isNew">
-        <Password
-          v-model="editing.clientSecret"
-          :input-props="{ autocomplete: 'new-password' }"
-          :placeholder="editing.isNew ? '' : $t('system.oauthApps.editor.keepPlaceholder')"
-          toggle-mask
-          :feedback="false"
-          input-class="w-full"
-          class="w-full"
-        />
-      </CFormGroup>
+        <CFormGroup :label="$t('system.oauthApps.editor.clientId')" :required="editing.isNew">
+          <InputText
+            v-model="editing.clientID"
+            autocomplete="off"
+            :placeholder="editing.isNew ? '' : $t('system.oauthApps.editor.keepPlaceholder')"
+            class="w-full"
+          />
+        </CFormGroup>
+
+        <CFormGroup :label="$t('system.oauthApps.editor.clientSecret')" :required="editing.isNew">
+          <Password
+            v-model="editing.clientSecret"
+            :input-props="{ autocomplete: 'new-password' }"
+            :placeholder="editing.isNew ? '' : $t('system.oauthApps.editor.keepPlaceholder')"
+            toggle-mask
+            :feedback="false"
+            input-class="w-full"
+            class="w-full"
+          />
+        </CFormGroup>
+      </div>
     </div>
 
     <template #footer>
@@ -238,6 +194,8 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { connectorTagLabel } from './tags'
+import OAuthRedirectField from './OAuthRedirectField.vue'
+import OAuthSetupGuide from './OAuthSetupGuide.vue'
 
 const { CEmptyState, CInputDelete, CInputSelect, CLoadingState, CViewContainer } = components
 
@@ -283,10 +241,6 @@ const availableProviders = computed(() => catalogProviders.value.filter(p => p.h
 const selectedProvider = computed(() =>
   catalogProviders.value.find(p => p.handle === editing.handle),
 )
-
-function openURL(url) {
-  if (url) window.open(url, '_blank', 'noopener')
-}
 
 function appPrefix(handle) {
   return `connection.oauth.apps.${handle}.`

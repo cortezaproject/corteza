@@ -1,6 +1,7 @@
 <template>
   <CDialog
     :visible="visible"
+    size="xl"
     :title="$t('system.connections.authSetup.title', { provider: providerName })"
     @update:visible="emit('update:visible', $event)"
   >
@@ -10,92 +11,54 @@
       </p>
 
       <div
-        v-if="alreadyConfigured"
-        class="flex items-center gap-2 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950 p-3 text-sm text-green-700 dark:text-green-400"
+        class="grid grid-cols-1 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] gap-4 md:gap-6 md:h-[min(32rem,60vh)]"
       >
-        <i class="pi pi-check-circle" />
-        <span>{{ $t('system.connections.authSetup.alreadySet') }}</span>
-      </div>
-
-      <div
-        class="flex flex-col gap-3 rounded-md border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-800 p-3"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="font-medium text-sm">{{ $t('system.oauthApps.editor.setupTitle') }}</span>
-          <a
-            v-if="blueprint?.docsURL"
-            :href="blueprint.docsURL"
-            target="_blank"
-            rel="noopener"
-            class="text-xs text-primary hover:underline whitespace-nowrap"
-          >
-            {{ $t('system.oauthApps.editor.docsLink') }}
-            <i class="pi pi-external-link text-[10px]" />
-          </a>
+        <div class="md:overflow-y-auto md:min-h-0">
+          <OAuthSetupGuide :blueprint="blueprint" :provider-name="providerName" />
         </div>
 
-        <Button
-          v-if="blueprint?.consoleURL"
-          :label="$t('system.oauthApps.editor.openConsole', { provider: providerName })"
-          icon="pi pi-external-link"
-          severity="secondary"
-          outlined
-          size="small"
-          class="self-start"
-          @click="openURL(blueprint.consoleURL)"
-        />
-
-        <ol
-          v-if="blueprint?.setupSteps?.length"
-          class="list-decimal ms-4 flex flex-col gap-1.5 text-sm text-muted-color"
+        <div
+          class="flex flex-col gap-4 md:overflow-y-auto md:min-h-0"
+          data-test-id="oauth-app-form"
         >
-          <li v-for="(step, i) in blueprint.setupSteps" :key="i">{{ step }}</li>
-        </ol>
-        <p v-else class="text-sm text-muted-color">
-          {{ $t('system.oauthApps.editor.genericStep') }}
-        </p>
-
-        <div class="flex flex-col gap-1">
-          <label class="block text-xs font-medium">
-            {{ $t('system.oauthApps.editor.redirectLabel') }}
-          </label>
-          <div class="flex items-center gap-2">
-            <InputText :model-value="redirectURL" readonly class="w-full font-mono text-xs" />
-            <Button
-              icon="pi pi-copy"
-              severity="secondary"
-              outlined
-              size="small"
-              v-tooltip.bottom="$t('general.label.copy')"
-              @click="copyRedirectURL"
-            />
+          <div
+            v-if="alreadyConfigured"
+            class="flex items-center gap-2 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950 p-3 text-sm text-green-700 dark:text-green-400"
+          >
+            <i class="pi pi-check-circle" />
+            <span>{{ $t('system.connections.authSetup.alreadySet') }}</span>
           </div>
+
+          <OAuthRedirectField :url="redirectURL" />
+
+          <CFormGroup
+            :label="$t('system.oauthApps.editor.clientId')"
+            :required="!alreadyConfigured"
+          >
+            <InputText
+              v-model="clientID"
+              autocomplete="off"
+              :placeholder="alreadyConfigured ? $t('system.oauthApps.editor.keepPlaceholder') : ''"
+              class="w-full"
+            />
+          </CFormGroup>
+
+          <CFormGroup
+            :label="$t('system.oauthApps.editor.clientSecret')"
+            :required="!alreadyConfigured"
+          >
+            <Password
+              v-model="clientSecret"
+              :input-props="{ autocomplete: 'new-password' }"
+              :placeholder="alreadyConfigured ? $t('system.oauthApps.editor.keepPlaceholder') : ''"
+              toggle-mask
+              :feedback="false"
+              input-class="w-full"
+              class="w-full"
+            />
+          </CFormGroup>
         </div>
       </div>
-
-      <CFormGroup :label="$t('system.oauthApps.editor.clientId')" :required="!alreadyConfigured">
-        <InputText
-          v-model="clientID"
-          autocomplete="off"
-          :placeholder="alreadyConfigured ? $t('system.oauthApps.editor.keepPlaceholder') : ''"
-          class="w-full"
-        />
-      </CFormGroup>
-
-      <CFormGroup
-        :label="$t('system.oauthApps.editor.clientSecret')"
-        :required="!alreadyConfigured"
-      >
-        <Password
-          v-model="clientSecret"
-          :input-props="{ autocomplete: 'new-password' }"
-          :placeholder="alreadyConfigured ? $t('system.oauthApps.editor.keepPlaceholder') : ''"
-          toggle-mask
-          :feedback="false"
-          input-class="w-full"
-          class="w-full"
-        />
-      </CFormGroup>
     </div>
 
     <template #footer>
@@ -123,6 +86,8 @@
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { connectorTagLabel } from './tags'
+import OAuthRedirectField from './OAuthRedirectField.vue'
+import OAuthSetupGuide from './OAuthSetupGuide.vue'
 
 const props = defineProps({
   provider: { type: String, required: true },
@@ -147,10 +112,6 @@ const clientSecret = ref('')
 const saving = ref(false)
 const redirectURL = ref('')
 const blueprint = ref(null)
-
-function openURL(url) {
-  if (url) window.open(url, '_blank', 'noopener')
-}
 
 // Catalog blueprint for this provider — drives the setup guidance.
 async function loadBlueprint() {
@@ -204,15 +165,6 @@ async function handleSave() {
     $toast.toastErrorHandler(t('system.oauthApps.saveError'))(e)
   } finally {
     saving.value = false
-  }
-}
-
-async function copyRedirectURL() {
-  try {
-    await navigator.clipboard.writeText(redirectURL.value)
-    $toast.toastSuccess(t('general.label.copied'))
-  } catch {
-    // Clipboard may be blocked; the field is selectable as a fallback.
   }
 }
 
