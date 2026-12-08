@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope } from 'vue'
+import { effectScope, ref } from 'vue'
 import { applyPageDirection } from '../plugins/page-direction'
-import { DRAWER_WIDTH_KEY, useRightSidebarResize } from './useRightSidebarResize'
+import { DRAWER_WIDTH_KEY, dockedNavWidth, useRightSidebarResize } from './useRightSidebarResize'
 
 // The sidebar sits on the page's end side. Dragging its handle grows it by as
 // far as the pointer moves towards the page; started without a pointer event,
@@ -28,10 +28,85 @@ describe('useRightSidebarResize', () => {
     expect(drag(500)).toBe(500)
   })
 
-  it('keeps the width between 280 and 800', () => {
+  it('keeps the width between 280 and the window less its margins', () => {
     applyPageDirection('rtl')
     expect(drag(100)).toBe(280)
-    expect(drag(window.innerWidth)).toBe(800)
+    expect(drag(window.innerWidth)).toBe(window.innerWidth - 24)
+    applyPageDirection('ltr')
+    expect(drag(0)).toBe(window.innerWidth - 24)
+  })
+
+  it('gives up the room a panel beside it takes, and has it back once it closes', () => {
+    applyPageDirection('ltr')
+    const open = ref(false)
+    const r = useRightSidebarResize(440, { beside: () => (open.value ? 280 : 0) })
+    r.startDrawerResize()
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 0 }))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    expect(r.drawerWidth.value).toBe(window.innerWidth - 24)
+    open.value = true
+    expect(r.drawerWidth.value).toBe(window.innerWidth - 24 - 280)
+    open.value = false
+    expect(r.drawerWidth.value).toBe(window.innerWidth - 24)
+  })
+
+  it('keeps a width short of the edge as it was dragged when more room opens', () => {
+    applyPageDirection('ltr')
+    const open = ref(true)
+    const r = useRightSidebarResize(440, { beside: () => (open.value ? 280 : 0) })
+    r.startDrawerResize()
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 400 }))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    expect(r.drawerWidth.value).toBe(window.innerWidth - 400)
+    open.value = false
+    expect(r.drawerWidth.value).toBe(window.innerWidth - 400)
+  })
+
+  it('stops a drag where a panel beside it still fits', () => {
+    applyPageDirection('ltr')
+    const r = useRightSidebarResize(440, { beside: () => 280 })
+    r.startDrawerResize()
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 0 }))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    expect(r.drawerWidth.value).toBe(window.innerWidth - 24 - 280)
+  })
+
+  it('stops at the docked navigation, and dragged all the way takes its room once it closes', () => {
+    applyPageDirection('ltr')
+    const r = useRightSidebarResize(440)
+    try {
+      dockedNavWidth.value = 320
+      r.startDrawerResize()
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: 0 }))
+      document.dispatchEvent(new MouseEvent('mouseup'))
+      dockedNavWidth.value = 0
+      expect(r.drawerWidth.value).toBe(window.innerWidth - 24)
+      dockedNavWidth.value = 320
+      expect(r.drawerWidth.value).toBe(window.innerWidth - 24 - 320)
+      dockedNavWidth.value = 0
+      expect(r.drawerWidth.value).toBe(window.innerWidth - 24)
+    } finally {
+      dockedNavWidth.value = 0
+    }
+  })
+
+  it('narrows with the window and widens again with it', () => {
+    applyPageDirection('ltr')
+    const before = window.innerWidth
+    const r = useRightSidebarResize(440)
+    r.startDrawerResize()
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 0 }))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+    try {
+      window.innerWidth = 700
+      window.dispatchEvent(new Event('resize'))
+      expect(r.drawerWidth.value).toBe(676)
+      window.innerWidth = before
+      window.dispatchEvent(new Event('resize'))
+      expect(r.drawerWidth.value).toBe(before - 24)
+    } finally {
+      window.innerWidth = before
+    }
   })
 
   it('keeps the edge under the pointer, wherever it was grabbed', () => {
@@ -105,6 +180,13 @@ describe('the topbar drawers’ shared width', () => {
     expect(again(440, { shared: true }).drawerWidth.value).toBe(600)
   })
 
+  it('keeps a drawer dragged as far as it goes filling the window on the next load', async () => {
+    const use = await fresh()
+    dragTo(use(440, { shared: true }), 0)
+    const again = await fresh()
+    expect(again(440, { shared: true }).drawerWidth.value).toBe(window.innerWidth - 24)
+  })
+
   it('leaves a panel of its own out of it', async () => {
     const use = await fresh()
     const drawer = use(440, { shared: true })
@@ -114,9 +196,12 @@ describe('the topbar drawers’ shared width', () => {
     expect(localStorage.getItem(DRAWER_WIDTH_KEY)).toBeNull()
   })
 
-  it('keeps a stored width between 280 and 800', async () => {
+  it('draws a stored width within the window, and no narrower than 280', async () => {
     localStorage.setItem(DRAWER_WIDTH_KEY, '5000')
     const use = await fresh()
-    expect(use(440, { shared: true }).drawerWidth.value).toBe(800)
+    expect(use(440, { shared: true }).drawerWidth.value).toBe(window.innerWidth - 24)
+    localStorage.setItem(DRAWER_WIDTH_KEY, '100')
+    const again = await fresh()
+    expect(again(440, { shared: true }).drawerWidth.value).toBe(280)
   })
 })

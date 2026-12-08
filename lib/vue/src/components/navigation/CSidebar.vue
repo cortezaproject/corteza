@@ -41,8 +41,9 @@
 <script setup>
 import { throttle } from 'lodash-es'
 import Drawer from 'primevue/drawer'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import { useBrandLogo } from '../../composables/useBrandLogo'
+import { dockedNavWidth } from '../../composables/useRightSidebarResize'
 import { usePageDirection } from '../../plugins/page-direction'
 
 const expanded = defineModel()
@@ -63,8 +64,25 @@ onMounted(() => {
   window.addEventListener('resize', checkIfMobile)
 })
 
+// Docked open beside the page, the right sidebars stop at its edge.
+function navWidth() {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--sidebar-width)'
+  document.body.appendChild(probe)
+  const width = probe.offsetWidth
+  probe.remove()
+  return width
+}
+
+onMounted(() => {
+  watchEffect(() => {
+    dockedNavWidth.value = expanded.value && !isMobile.value ? navWidth() : 0
+  })
+})
+
 onBeforeUnmount(() => {
   window.removeEventListener('resize', checkIfMobile)
+  dockedNavWidth.value = 0
 })
 </script>
 

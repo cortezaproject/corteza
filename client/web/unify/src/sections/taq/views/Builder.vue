@@ -784,7 +784,10 @@ onNodesInitialized(() => {
   }
 })
 
-const { drawerWidth, startDrawerResize } = useRightSidebarResize()
+// The reference panel, 300px and a 1rem gap, sits against the config sidebar.
+const { drawerWidth, startDrawerResize } = useRightSidebarResize(440, {
+  beside: () => (selectedNode.value && showReferencePanel.value ? 316 : 0),
+})
 
 // Node picker state
 const showAllPreviews = ref(false)

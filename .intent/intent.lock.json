@@ -7216,10 +7216,15 @@
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-09-25"
     },
-    "lib/vue/src/composables/useRightSidebarResize.ts": {
-      "h": "63723d7c7068",
+    "lib/vue/src/composables/useRightSidebarResize.test.ts": {
+      "h": "5a58e6654d44",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-11-11"
+      "t": "2026-12-08"
+    },
+    "lib/vue/src/composables/useRightSidebarResize.ts": {
+      "h": "9943c54020d8",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-12-08"
     },
     "lib/vue/src/composables/useSaveConflict.test.ts": {
       "h": "4e30789472e2",

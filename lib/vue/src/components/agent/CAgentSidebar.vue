@@ -79,7 +79,12 @@ const translations = computed(() => makeAgentChatTranslations(t, 'agent.sidebar.
 
 const agentStore = useAgentChatStore()
 const rightSidebarStore = useRightSidebarStore()
-const { drawerWidth, startDrawerResize } = useRightSidebarResize(440, { shared: true })
+// The conversation list's width, given up by the drawer while it is open.
+const LIST_WIDTH = 280
+const { drawerWidth, startDrawerResize } = useRightSidebarResize(440, {
+  shared: true,
+  beside: () => (listJoined.value ? LIST_WIDTH : 0),
+})
 // The conversation list is open against the drawer's start edge.
 const listJoined = ref(false)
 

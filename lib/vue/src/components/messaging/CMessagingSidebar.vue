@@ -97,7 +97,10 @@ defineOptions({ name: 'CMessagingSidebar' })
 const { t } = useI18n()
 const chat = useChatStore()
 const rightSidebarStore = useRightSidebarStore()
-const { drawerWidth, startDrawerResize } = useRightSidebarResize(440, { shared: true })
+const { drawerWidth, startDrawerResize } = useRightSidebarResize(440, {
+  shared: true,
+  beside: () => (listShown.value ? LIST_WIDTH : 0),
+})
 
 const router = inject(routerKey, null)
 

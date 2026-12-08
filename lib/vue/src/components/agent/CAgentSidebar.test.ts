@@ -39,6 +39,26 @@ describe('CAgentSidebar', () => {
     expect(useRightSidebarStore().isOpen('agent')).toBe(false)
   })
 
+  it('gives the conversation list its room while it is open beside the drawer', async () => {
+    const before = window.innerWidth
+    window.innerWidth = 600
+    try {
+      const { w } = mountDrawer()
+      await flushPromises()
+      const width = () => w.find('.right-sidebar').attributes('style')
+      expect(width()).toContain('width: 440px')
+      w.findComponent({ name: 'CAgentChat' }).vm.$emit('besideList', true)
+      await flushPromises()
+      // 600 less the two 12px margins and the list's 280
+      expect(width()).toContain('width: 296px')
+      w.findComponent({ name: 'CAgentChat' }).vm.$emit('besideList', false)
+      await flushPromises()
+      expect(width()).toContain('width: 440px')
+    } finally {
+      window.innerWidth = before
+    }
+  })
+
   it('offers no page to open without a router', async () => {
     const { w } = mountDrawer(null)
     await flushPromises()
