@@ -42,7 +42,17 @@ function stubModel(): Promise<{ server: Server; url: string; asked: string[] }> 
       const messages: any[] = body.messages || []
       const called = messages.some(m => m.role === 'tool')
       const names = (body.tools || []).map((t: any) => t.function?.name)
-      const lastAsk = String([...messages].reverse().find(m => m.role === 'user')?.content || '')
+      // the person's latest question: the runtime's own notes reach the model
+      // as user messages too
+      const lastAsk = String(
+        [...messages]
+          .reverse()
+          .find(
+            m =>
+              m.role === 'user' &&
+              [ASK, FOLLOW_UP, VIEW_ASK].some(q => String(m.content || '').includes(q)),
+          )?.content || '',
+      )
       // asked for a table, it draws one with the view tool
       const table = lastAsk.includes(VIEW_ASK) && names.includes('system_view_show')
       const tool = table
@@ -324,6 +334,7 @@ test.describe.serial('messaging @Human', () => {
     const asked = stub.asked.find(a => a.includes(VIEW_ASK) && a.includes('"role":"tool"'))
     expect(asked).toContain('Results the person sees')
     expect(asked).toContain('never leave the reply empty')
+    expect(asked).toContain('From the chat, not the person')
 
     await boContext.close()
   })
