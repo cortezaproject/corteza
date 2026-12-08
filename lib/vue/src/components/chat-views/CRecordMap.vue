@@ -3,7 +3,7 @@
     <div
       class="border-t border-surface"
       :class="strip ? 'h-36' : 'h-64'"
-      @pointerdown="moved = true"
+      @pointerdown="onPointerDown"
     >
       <CMap
         class="w-full h-full"
@@ -89,6 +89,11 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => resizeObserver?.disconnect())
+
+// A map the person has moved keeps its view through resizes
+function onPointerDown() {
+  moved = true
+}
 
 function onPin({ marker }: { marker: Pin }) {
   if (marker?.recordID) emit('open', marker.recordID)
