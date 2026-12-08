@@ -275,7 +275,7 @@
                 :label="$t('agent.editor.platformRules.label')"
                 :description="$t('agent.editor.platformRules.help')"
               >
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <CFormSection :columns="2">
                   <CInputToggleCard
                     v-for="rule in platformRules"
                     :key="rule.key"
@@ -287,7 +287,7 @@
                     :data-testid="`platform-rule-${rule.key}`"
                     @update:model-value="on => setPlatformRule(rule.key, on)"
                   />
-                </div>
+                </CFormSection>
               </CFormGroup>
             </div>
           </CEditorSection>
