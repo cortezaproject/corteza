@@ -29,14 +29,14 @@
             : 'flex items-center gap-2 px-3 h-[48px] border-b border-surface shrink-0'
         "
       >
-        <!-- Brings the folded list back -->
+        <!-- Brings the folded list back; its icon, not its button, on the header's edge -->
         <Button
           v-if="showListToggle"
           icon="pi pi-bars"
           severity="secondary"
           variant="text"
           size="small"
-          class="!w-8 !h-8 shrink-0"
+          class="!w-8 !h-8 shrink-0 -ms-2"
           :aria-label="t('messaging.list.show')"
           :aria-expanded="false"
           v-tooltip.bottom="{ value: t('messaging.list.show'), showDelay: 500 }"
