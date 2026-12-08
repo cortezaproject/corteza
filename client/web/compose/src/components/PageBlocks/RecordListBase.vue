@@ -2146,7 +2146,7 @@ export default {
         title,
         link: {
           name: 'page.record',
-          label: 'Record page',
+          label: this.$t('block:recordList.reminderLink', { defaultValue: 'Record page' }),
           params: {
             slug: this.namespace.slug || this.namespace.namespaceID,
             pageID: this.recordPageID,

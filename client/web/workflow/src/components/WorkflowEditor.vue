@@ -427,8 +427,7 @@ import { encodeGraph } from '../lib/codec'
 import { getStyleFromKind, getKindFromStyle } from '../lib/style'
 import { encodeInput } from '../lib/dry-run'
 import toolbarConfig from '../lib/toolbar'
-import { getConstraintNameLabel } from '../lib/constraint'
-import { camelToTitle } from '../lib/string'
+import catalogLabels from '../lib/catalogLabels'
 import Configurator from '../components/Configurator'
 import Tooltip from '../components/Tooltip.vue'
 import WorkflowConfigurator from '../components/Configurator/Workflow'
@@ -482,6 +481,8 @@ export default {
     Help,
     VueJsonEditor,
   },
+
+  mixins: [catalogLabels],
 
   props: {
     workflowObject: {
@@ -1000,12 +1001,12 @@ export default {
                 ref = kind
               }
 
-              const { meta = {}, results: functionResults = [], parameters = [] } = this.functionTypes.find(f => f.ref === ref) || {}
-
-              const functionLabel = meta.short
+              const definition = this.functionTypes.find(f => f.ref === ref) || {}
+              const { results: functionResults = [], parameters = [] } = definition
+              const functionLabel = this.getFunctionLabel(definition)
 
               if (functionLabel) {
-                values.push(`<tr><td><b class="text-primary">${functionLabel}</b></td><td/></tr>`)
+                values.push(`<tr><td><b class="text-primary">${encodeHTML(functionLabel)}</b></td><td/></tr>`)
               }
 
               if (kind === 'expressions') {
@@ -1014,20 +1015,20 @@ export default {
                 })
               } else {
                 if (args.length) {
-                  values.push('<tr class="title"><td><b>Arguments</b></td><td/><td/></tr>')
+                  values.push(`<tr class="title"><td><b>${this.$t('steps:function.configurator.arguments')}</b></td><td/><td/></tr>`)
                 }
 
                 args = parameters.map(({ name, types = [] }) => {
                   const { type, expr, value } = args.find(({ target }) => target === name) || {}
                   const exprType = type || `${types[0]}`
-                  const exprBadge = expr ? '<span title="Expression" class="circle-badge badge-small ml-1">e</span>' : ''
+                  const exprBadge = expr ? `<span title="${this.$t('steps:function.configurator.expression')}" class="circle-badge badge-small ml-1">e</span>` : ''
 
                   return `<tr><td><var>${encodeHTML(name)}</var> <samp>(${exprType})</samp></td><td><code>${encodeHTML(expr || value)}</code></td><td>${exprBadge}</td></tr>`
                 })
               }
 
               if (results.length) {
-                args.push('<tr class="title border-top"><td><b>Results</b></td><td/><td/></tr>')
+                args.push(`<tr class="title border-top"><td><b>${this.$t('steps:function.configurator.results')}</b></td><td/><td/></tr>`)
               }
 
               results = results.map(({ target = '', expr = '', value = '' }) => {
@@ -1041,29 +1042,18 @@ export default {
               let { resourceType = '', eventType = '', constraints = [] } = vertex.triggers || {}
               let { properties = [] } = this.eventTypes.find(et => resourceType === et.resourceType && eventType === et.eventType) || {}
 
-              if (resourceType) {
-                resourceType = resourceType.split(':')
-                  .map(part => part
-                    .split('-')
-                    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-                    .join(' '),
-                  )
-                  .join(' - ')
-              }
-
-              if (eventType) {
-                eventType = camelToTitle(eventType.replace('on', ''))
-              }
-
-              values.push('<tr class="title"><td><b>Configuration</b></td><td/><td/></tr>')
-              values.push(`<tr><td><var>Resource</var></td><td/><td><code>${resourceType || ''}</code></td></tr>`)
-              values.push(`<tr><td><var>Event</var></td><td/><td><code>${eventType || ''}</code></td></tr>`)
+              const resourceLabel = this.getResourceTypeLabel(resourceType)
+              const eventLabel = this.getEventTypeLabel({ eventType })
+              values.push(`<tr class="title"><td><b>${this.$t('configurator:configuration')}</b></td><td/><td/></tr>`)
+              values.push(`<tr><td><var>${this.$t('steps:trigger.configurator.resource')}</var></td><td/><td><code>${encodeHTML(resourceLabel)}</code></td></tr>`)
+              values.push(`<tr><td><var>${this.$t('steps:trigger.configurator.event', { defaultValue: 'Event' })}</var></td><td/><td><code>${encodeHTML(eventLabel)}</code></td></tr>`)
 
               if (constraints.length && eventType && eventType !== 'onManual') {
                 constraints = [
-                  '<tr class="title"><td><b>Constraints</b></td><td/><td/></tr>',
+                  `<tr class="title"><td><b>${this.$t('steps:trigger.configurator.constraints')}</b></td><td/><td/></tr>`,
                   ...constraints.map(({ name = '', op = '', values = '' }) => {
-                    return `<tr><td><samp>${getConstraintNameLabel(name) || eventType}</var></td><td><samp>${op}</samp></td><td><code>${encodeHTML(values.join(' or '))}</code></td></tr>`
+                    const alternatives = values.join(' ' + this.$t('general:label.or') + ' ')
+                    return `<tr><td><samp>${encodeHTML(this.getConstraintNameLabel(name) || eventLabel)}</samp></td><td><samp>${encodeHTML(op)}</samp></td><td><code>${encodeHTML(alternatives)}</code></td></tr>`
                   }),
                 ]
               } else {
@@ -1072,7 +1062,7 @@ export default {
 
               if (properties.length) {
                 properties = [
-                  '<tr class="title"><td><b>Initial scope</b></td><td/><td/></tr>',
+                  `<tr class="title"><td><b>${this.$t('steps:trigger.configurator.initial-scope')}</b></td><td/><td/></tr>`,
                   ...properties.map(({ name = '', type = '' }) => {
                     return `<tr><td><var>${name}</var></td><td/><td><samp>${type || 'Any'}</samp></td></tr>`
                   }),
@@ -1110,9 +1100,9 @@ export default {
                 test = `<img id="testWorkflow" title="${this.$t('configurator:tooltip.run-workflow')}" src="${playIcon}" class="hide pointer" style="width: 20px;"/>`
               } else if (this.dryRun.cellID === cell.id) {
                 // If this is the trigger that is currently running
-                test = `<span class="spinner-border text-secondary" data-toggle="tooltip" data-placement="top" style="width: 20px; height: 20px; cursor: default;" title="Testing in progress. If your workflow includes Prompt or Delay steps, it may be waiting for them to complete">
+                test = `<span class="spinner-border text-secondary" data-toggle="tooltip" data-placement="top" style="width: 20px; height: 20px; cursor: default;" title="${this.$t('editor:test-in-progress')}">
                           <span class="sr-only">
-                            Spinning
+                            ${this.$t('notification:test-in-progress')}
                           </span>
                         </span>
                       `
@@ -1191,14 +1181,12 @@ export default {
         const { label, tooltip } = this.translateCell(style)
         let value = tooltip
 
-        if (['break', 'continue'].includes(style)) {
-          value = style === 'break' ? 'Stop iterator execution' : 'Skip current iteration'
-        } else if (style.includes('gateway')) {
-          value = style.split('gateway')[1]
+        if (['break', 'continue'].includes(style) || style.includes('gateway')) {
+          value = label
         } else if (style === 'expressions') {
-          value = 'Define and mutate scope variables'
+          value = this.$t('steps:expressions.default-name', { defaultValue: 'Define and mutate scope variables' })
         } else if (style === 'content') {
-          value = 'Text here'
+          value = this.$t('steps:content.placeholder', { defaultValue: 'Text here' })
         }
 
         const cell = new mxCell(
@@ -1640,16 +1628,23 @@ export default {
           }
 
           if (source.config.ref === 'excl') {
-            this.edges[node.id].node.value = `#${outPaths.length} - ${outPaths.length === 1 ? 'If' : 'Else (if)'}`
+            const condition = outPaths.length === 1
+              ? this.$t('steps:path.condition', { defaultValue: 'If' })
+              : this.$t('steps:path.next-condition', { defaultValue: 'Else (if)' })
+            this.edges[node.id].node.value = `#${outPaths.length} - ${condition}`
           } else if (source.config.ref === 'incl') {
-            this.edges[node.id].node.value = 'If'
+            this.edges[node.id].node.value = this.$t('steps:path.condition', { defaultValue: 'If' })
           }
 
           this.sidebar.outEdges = (source.node.edges || []).length
         } else if (source.config.kind === 'error-handler') {
-          this.edges[node.id].node.value = `${outPaths.length === 1 ? 'Try' : 'Catch'}`
+          this.edges[node.id].node.value = outPaths.length === 1
+            ? this.$t('steps:path.try', { defaultValue: 'Try' })
+            : this.$t('steps:path.catch', { defaultValue: 'Catch' })
         } else if (source.config.kind === 'iterator') {
-          this.edges[node.id].node.value = `${outPaths.length === 1 ? 'Body' : 'End'}`
+          this.edges[node.id].node.value = outPaths.length === 1
+            ? this.$t('steps:path.loop-body', { defaultValue: 'Body' })
+            : this.$t('steps:path.loop-end', { defaultValue: 'End' })
         }
       })
 

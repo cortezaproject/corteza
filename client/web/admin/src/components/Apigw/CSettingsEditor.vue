@@ -18,11 +18,15 @@
         lg="6"
       >
         <b-form-group
+          v-slot="{ ariaDescribedby }"
           :label="$t('profiler.label')"
+          :description="profilerHint"
           label-class="text-primary"
         >
           <b-form-radio-group
             v-model="profilerSetting"
+            :aria-label="$t('profiler.label')"
+            :aria-describedby="ariaDescribedby"
             :options="profilerOptions"
             button-variant="outline-primary"
             size="sm"
@@ -87,17 +91,23 @@ export default {
     },
   },
 
-  data () {
-    return {
-      profilerOptions: [
-        { value: 'disabled', text: 'Disabled' },
-        { value: 'filter', text: 'Enabled as filter' },
-        { value: 'global', text: 'Enabled for all routes' },
-      ],
-    }
-  },
-
   computed: {
+    profilerOptions () {
+      return [
+        { value: 'disabled', text: this.$t('profiler.scope.disabled', { defaultValue: 'Disabled' }) },
+        { value: 'filter', text: this.$t('profiler.scope.filter', { defaultValue: 'Enabled as filter' }) },
+        { value: 'global', text: this.$t('profiler.scope.global', { defaultValue: 'Enabled for all routes' }) },
+      ]
+    },
+
+    profilerHint () {
+      if (this.profilerSetting !== 'filter') return ''
+
+      return this.$t('profiler.filterHint', {
+        defaultValue: 'Add and enable the Profiler prefilter on each route you want to track.',
+      })
+    },
+
     profilerSetting: {
       get () {
         if (this.settings['apigw.profiler.enabled']) {
@@ -108,8 +118,8 @@ export default {
       },
 
       set (setting) {
-        this.settings['apigw.profiler.enabled'] = ['filter', 'global'].includes(setting)
-        this.settings['apigw.profiler.global'] = setting === 'global'
+        this.$set(this.settings, 'apigw.profiler.enabled', ['filter', 'global'].includes(setting))
+        this.$set(this.settings, 'apigw.profiler.global', setting === 'global')
       },
     },
   },

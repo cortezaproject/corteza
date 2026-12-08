@@ -136,6 +136,7 @@ export default {
         {
           key: 'consumer',
           sortable: false,
+          formatter: value => this.$t(`system.queues:consumers.${value}`, { defaultValue: value }),
         },
         {
           key: 'createdAt',

@@ -709,7 +709,7 @@ export default {
     AxisTypes () {
       return [
         { value: 'time', text: this.$t('chart.configurator.time.label') },
-        { value: 'category', text: 'Category' },
+        { value: 'category', text: this.$t('chart.configurator.category-axis', { defaultValue: 'Category' }) },
       ]
     },
 

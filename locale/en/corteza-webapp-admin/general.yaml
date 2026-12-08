@@ -1,3 +1,7 @@
+sorting:
+  ascending: Click to sort ascending
+  descending: Click to sort descending
+  clear: Click to clear sorting
 label:
   add: Add
   general:

@@ -202,8 +202,8 @@ export default {
   data () {
     return {
       referenceList: [
-        { label: 'Record ID (recordID)', value: 'recordID' },
-        { label: 'Page ID (pageID)', value: 'pageID' },
+        { label: this.$t('block:comment.recordReference', { defaultValue: 'Record ID (recordID)' }), value: 'recordID' },
+        { label: this.$t('block:comment.pageReference', { defaultValue: 'Page ID (pageID)' }), value: 'pageID' },
       ],
 
       sortDirections: [

@@ -1,3 +1,8 @@
+consumers:
+  store: Store messages
+  eventbus: Dispatch to the event bus
+  corteza: Corteza
+  redis: Redis
 editor:
   info:
     consumer: Consumer

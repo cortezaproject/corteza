@@ -36,7 +36,7 @@
             />
           </td>
           <b-td class="align-middle">
-            {{ filter.label }}
+            {{ $t(`filters.names.${filter.ref}`, { defaultValue: filter.label }) }}
           </b-td>
           <b-td class="align-middle">
             {{ $t(`filters.${filter.enabled ? 'enabled' : 'disabled'}`) }}

@@ -70,8 +70,6 @@ export default {
       queue: undefined,
       initialQueueState: undefined,
 
-      consumers: [],
-
       info: {
         processing: false,
         success: false,
@@ -88,6 +86,15 @@ export default {
       return this.can('system/', 'queue.create')
     },
 
+    consumers () {
+      return [
+        { value: 'store', text: this.$t('system.queues:consumers.store', { defaultValue: 'Store' }) },
+        { value: 'eventbus', text: this.$t('system.queues:consumers.eventbus', { defaultValue: 'Eventbus' }) },
+        { value: 'corteza', text: 'Corteza' },
+        { value: 'redis', text: 'Redis' },
+      ]
+    },
+
     title () {
       return this.queue.queueID ? this.$t('title.edit') : this.$t('title.new')
     },
@@ -97,8 +104,6 @@ export default {
     queueID: {
       immediate: true,
       handler () {
-        this.fetchQueueConsumers()
-
         if (this.queueID) {
           this.fetchQueue()
         } else {
@@ -137,19 +142,6 @@ export default {
         .finally(() => {
           this.decLoader()
         })
-    },
-
-    fetchQueueConsumers () {
-      this.incLoader()
-
-      this.consumers = [
-        { value: 'store', text: 'Store' },
-        { value: 'eventbus', text: 'Eventbus' },
-        { value: 'corteza', text: 'Corteza' },
-        { value: 'redis', text: 'Redis' },
-      ]
-
-      this.decLoader()
     },
 
     onSubmit (queue) {

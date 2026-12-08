@@ -9,7 +9,7 @@
       class="d-flex flex-column h-100"
     >
       <c-settings-editor
-        :settings="apigwSettings"
+        :settings="settings.values"
         :processing="settings.processing"
         :success="settings.success"
         class="mb-3"
@@ -48,27 +48,9 @@ export default {
         processing: false,
         success: false,
 
-        items: [],
+        values: {},
       },
     }
-  },
-
-  computed: {
-    apigwSettings () {
-      if (this.settings.items.length > 0) {
-        return this.settings.items.reduce((map, obj) => {
-          const { name, value } = obj
-          const split = name.split('.')
-
-          if (split[0] === 'apigw') {
-            map[name] = value
-          }
-
-          return map
-        }, {})
-      }
-      return {}
-    },
   },
 
   created () {
@@ -100,7 +82,11 @@ export default {
 
       this.$SystemAPI.settingsList()
         .then((settings = []) => {
-          this.settings.items = settings
+          this.settings.values = Object.fromEntries(
+            settings
+              .filter(({ name }) => name.startsWith('apigw.'))
+              .map(({ name, value }) => [name, value]),
+          )
         })
         .catch(this.toastErrorHandler(this.$t('notification:settings.system.fetch.error')))
         .finally(() => {

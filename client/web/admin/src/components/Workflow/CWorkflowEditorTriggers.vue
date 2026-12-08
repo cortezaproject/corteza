@@ -20,7 +20,8 @@
           <template
             v-if="c.name"
           >
-            {{ c.name[0].toUpperCase() + c.name.slice(1).toLowerCase() }} {{ c.op }} "{{ c.values.join(' or ') }}"
+            {{ $t(`automation.workflows:eventLabels.constraints.${c.name.replace(/\./g, '-')}`, { defaultValue: c.name }) }}
+            {{ c.op }} "{{ c.values.join(' ' + $t('or', { defaultValue: 'or' }) + ' ') }}"
           </template>
           <code
             v-if="index < trigger.item.constraints.length - 1"
@@ -70,17 +71,17 @@ export default {
       return [
         {
           key: 'resourceType',
-          formatter: (rt) => {
-            return rt.split(':').map(s => {
-              return s[0].toUpperCase() + s.slice(1).toLowerCase()
-            }).join(' ')
-          },
+          label: this.$t('columns.resourceType'),
+          formatter: value => this.$t(`automation.workflows:eventLabels.resources.${value.replace(/:/g, '-')}`, { defaultValue: value }),
         },
         {
           key: 'eventType',
+          label: this.$t('columns.eventType'),
+          formatter: value => this.$t(`automation.workflows:eventLabels.events.${value}`, { defaultValue: value }),
         },
         {
           key: 'constraints',
+          label: this.$t('columns.constraints'),
         },
       ]
     },

@@ -1,0 +1,294 @@
+functions:
+  apigwBodyRead: Read request body from integration gateway
+  apigwBodyReadFile: Read a file from a gateway request
+  attachmentCreate: Create file and attach it to a resource
+  attachmentDelete: Delete attachment
+  attachmentLookup: Attachment lookup
+  attachmentOpenOriginal: Open original attachment
+  attachmentOpenPreview: Open attachment preview
+  composeModulesLookup: Compose module lookup
+  composeNamespacesLookup: Compose namespace lookup
+  composeRecordsClone: Compose record cloner
+  composeRecordsCreate: Create and save a record
+  composeRecordsDelete: Compose record delete
+  composeRecordsEach: Compose records
+  composeRecordsFirst: Compose record lookup (oldest)
+  composeRecordsLast: Compose record lookup (newest)
+  composeRecordsLookup: Compose record lookup
+  composeRecordsNew: Initialize a record
+  composeRecordsReport: Report
+  composeRecordsSearch: Compose records search
+  composeRecordsUpdate: Compose record update
+  composeRecordsValidate: Compose record validator
+  corredorExec: Corredor automation script executor
+  emailAddAddress: Email add address
+  emailAttach: Email attachment
+  emailEmbed: Email embedded attachment
+  emailMessage: Email builder
+  emailSend: Email
+  emailSendMessage: Email sender
+  emailSetAddress: Email set address
+  emailSetHeader: Email header
+  emailSetHeaders: Email headers
+  emailSetSubject: Email subject
+  httpRequestSend: HTTP request
+  jsenvExecute: Process arbitrary data in jsenv
+  jwtGenerate: Generate JWT
+  logDebug: Log debug message
+  logError: Log error message
+  logInfo: Log info message
+  logWarn: Log warning message
+  loopDo: Condition
+  loopEach: Items
+  loopLines: Stream lines
+  loopSequence: Iterates over sequence of numbers
+  notificationSend: Send simple notification
+  notificationSendRecord: Send record notification
+  oauth2Authenticate: 'Authentication: OAUTH2'
+  queueWrite: Queue message send
+  rbacAllow: 'RBAC: Allow operation on resource to a role'
+  rbacCheck: 'RBAC: Can user perform an operation on a resource'
+  rbacDeny: 'RBAC: Deny operation on resource to a role'
+  rbacInherit: 'RBAC: Remove allow/deny operation of a role from resource'
+  remindersCreate: Reminder create
+  remindersDelete: Reminder delete
+  remindersDismiss: Dismiss reminder
+  remindersEach: Iterate reminders
+  remindersLookup: Reminder lookup
+  remindersSearch: Reminders search
+  remindersSnooze: Snooze reminder
+  remindersUpdate: Reminder update
+  rolesAddMember: Role membership add
+  rolesArchive: Role archive
+  rolesCreate: Role creator
+  rolesDelete: Role delete
+  rolesEach: Roles
+  rolesEachMember: Iterate over role members
+  rolesLookup: Role lookup
+  rolesRecover: Role recover
+  rolesRemoveMember: Role membership remove
+  rolesSearch: Roles search
+  rolesSearchMembers: Role members search
+  rolesUnarchive: Role unarchive
+  rolesUpdate: Role update
+  templatesCreate: Template create
+  templatesDelete: Template delete
+  templatesEach: Templates
+  templatesLookup: Template lookup
+  templatesRecover: Template recover
+  templatesRender: Template render
+  templatesSearch: Templates search
+  templatesUpdate: Template update
+  usersCheckMembership: User membership check
+  usersCreate: User create
+  usersDelete: User delete
+  usersEach: Users
+  usersLookup: User lookup
+  usersRecover: User recover
+  usersSearch: User search
+  usersSearchMembership: User role search
+  usersSuspend: User suspend
+  usersUnsuspend: User unsuspend
+  usersUpdate: User update
+  valuestoreEnv: Get ENV variable
+  redirect: Redirect user to an outside URL
+  reroute: Redirect user to an internal application route
+  recordPage: Redirect user to the record page
+  refetchRecords: Refresh all record values on the page
+  notification: Show non-blocking message to user
+  alert: Prompt user with an alert
+  choice: Prompt user with choice
+  composeRecordPicker: Prompt user to select a Compose Record
+  input: Prompt user with a single input
+  options: Prompt user with options
+  exec-workflow: Run a subworkflow
+  error-handler: Handle an error
+descriptions:
+  attachmentLookup: Find specific attachment by ID
+  composeModulesLookup: Find specific module by ID or handle
+  composeNamespacesLookup: Find specific namespace by ID or handle
+  composeRecordsClone: Creates a copy of an existing record
+  composeRecordsLookup: Find specific record by ID
+  composeRecordsNew: Creates new compose record instance without saving it
+  composeRecordsReport: Compose records report
+  corredorExec: Executes script in Corredor Automation server
+  emailAddAddress: Adds new recipient, sender or reply-to address
+  emailAttach: Attach content to an email message
+  emailEmbed: Embed file (image) to an email message
+  emailMessage: Constructs new email message from basic parameters without sending it
+  emailSend: Sends email directly
+  emailSendMessage: Sends email message
+  emailSetAddress: Sets the recipient, sender or reply-to addresses
+  emailSetHeader: Sets or removes specific header without changing the rest
+  emailSetHeaders: Sets message headers (overrides any existing headers, subject, recipients)
+  emailSetSubject: Sets subject on the email message
+  httpRequestSend: Sends HTTP requests
+  loopDo: Iterates while condition is true
+  loopEach: Iterates over set of items
+  loopLines: Iterates over lines from stream
+  notificationSend: Sends a simple notification with title and description to a user
+  notificationSendRecord: Sends a notification that links to a specific record
+  remindersLookup: Find specific reminder by ID
+  remindersSearch: Search reminders
+  rolesLookup: Find specific role by ID or handle
+  rolesSearchMembers: Find members for a specific role by ID or handle
+  templatesLookup: Find specific template by ID or handle
+  usersCheckMembership: Find user role membership by ID, handle or string
+  usersLookup: Find specific user by ID, handle or string
+  usersSearchMembership: Search user role membership by ID, handle or string
+  valuestoreEnv: Get ENV variable for the specified key. If the key doesn't correspond to any value, nil
+    is returned
+parameters:
+  Address: Address
+  Archived: Archived
+  Arguments: Arguments
+  Assigned by: Assigned by
+  Assigned to: Assigned to
+  Attachment: Attachment
+  Basic auth password: Basic auth password
+  Basic auth username: Basic auth username
+  Bearer token: Bearer token
+  Blocking: Blocking
+  Body: Body
+  Body template: Body template
+  Button label: Button label
+  Button variant: Button variant
+  CC: CC
+  Client: Client
+  Confirm button label: Confirm button label
+  Confirm button value: Confirm button value
+  Confirm button variant: Confirm button variant
+  Content: Content
+  Content type: Content type
+  Delay: Delay
+  Deleted: Deleted
+  Description: Description
+  Dimensons for records report: Report dimensions
+  Document name: Document name
+  Document type: Document type
+  Edit: Edit
+  Email: Email
+  Exclude dismissed: Exclude dismissed
+  Field name: Field name
+  Fields: Fields
+  Filter for records report: Filter for records report
+  First: First
+  Footer template: Footer template
+  Form: Form
+  HTML message body: HTML message body
+  Handle: Handle
+  Header: Header
+  Header template: Header template
+  Headers: Headers
+  Include page navigation: Include page navigation
+  Include total: Include total
+  Input value: Input value
+  Items: Items
+  Key: Key
+  Label: Label
+  Label field: Label field
+  Labels: Labels
+  Last: Last
+  Limit: Limit
+  Lookup: Lookup
+  Member ID: Member ID
+  Message: Message
+  Message to be sent: Message to be sent
+  Meta: Meta
+  Method: Method
+  Metrics for records report: Metrics for records report
+  Module: Module
+  Multiselect: Multiselect
+  Name: Name
+  Namespace: Namespace
+  Open mode: Open mode
+  Operation: Operation
+  Options: Options
+  Owner: Owner
+  Owner ID: Owner ID
+  Page cursor: Page cursor
+  Parameters: Parameters
+  Partial: Partial
+  Payload: Payload
+  Placeholder: Placeholder
+  Plain text message body: Plain text message body
+  Prefilter: Prefilter
+  Query: Query
+  Query fields: Query fields
+  Queue: Queue
+  Recipient: Recipient
+  Recipients: Recipients
+  Record: Record
+  Reject button label: Reject button label
+  Reject button value: Reject button value
+  Reject button variant: Reject button variant
+  Remind at: Remind at
+  Reply to: Reply to
+  Request: Request
+  Resource: Resource
+  Role: Role
+  Scheduled only: Scheduled only
+  Scope: Scope
+  Script: Script
+  Secret: Secret
+  Sender: Sender
+  Sort: Sort
+  Source: Source
+  Step: Step
+  Stream: Stream
+  Subject: Subject
+  Suspended: Suspended
+  Template: Template
+  Timeout: Timeout
+  Title: Title
+  Token URL: Token URL
+  Type: Type
+  URL: URL
+  User: User
+  User agent: User agent
+  Value: Value
+  Values: Values
+  Variables: Variables
+  Variant: Variant
+  While expression: While expression
+parameterOverrides:
+  apigwBodyReadFile:
+    name: File form field name
+  httpRequestSend:
+    headers: Request headers
+  emailSetHeader:
+    name: Email header name
+  emailSetHeaders:
+    headers: Email headers
+  oauth2Authenticate:
+    client: Client ID
+    secret: Client secret
+    scope: Authorization scope
+  jwtGenerate:
+    header: JWT header
+    payload: Token payload
+  exec-workflow:
+    workflow: Workflow to run
+    scope: Input variables
+choices:
+  sameTab: Open in the current tab
+  newTab: Open in a new tab
+  modal: Open in a modal
+  primary: Primary
+  secondary: Secondary
+  success: Success
+  warning: Warning
+  danger: Danger
+  info: Info
+  light: Light
+  dark: Dark
+  text: Text
+  number: Number
+  email: Email
+  password: Password
+  search: Search
+  datetime: Date and time
+  date: Date
+  time: Time
+  select: Dropdown
+  radio: Radio buttons

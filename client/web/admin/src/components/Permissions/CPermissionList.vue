@@ -313,11 +313,6 @@ export default {
         userID: undefined,
       },
 
-      modeOptions: [
-        { text: 'Edit', value: 'edit' },
-        { text: 'Evaluate', value: 'eval' },
-      ],
-
       userOptions: [],
 
       evaluatedPermissions: undefined,
@@ -330,6 +325,13 @@ export default {
   },
 
   computed: {
+    modeOptions () {
+      return [
+        { text: this.$t('ui.edit.title'), value: 'edit' },
+        { text: this.$t('ui.evaluate.title'), value: 'eval' },
+      ]
+    },
+
     sortedPermissions () {
       return Object.keys(this.permissions).sort()
     },

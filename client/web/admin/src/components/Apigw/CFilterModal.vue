@@ -3,8 +3,9 @@
     <b-modal
       :visible="visible"
       size="lg"
-      :title="(filter || {}).label"
+      :title="filter && $t(`filters.names.${filter.ref}`, { defaultValue: filter.label })"
       :ok-title="$t('filters.modal.ok')"
+      :cancel-title="$t('general:label.cancel')"
       body-class="p-0"
       cancel-variant="light"
       @ok="onSave"
@@ -63,11 +64,11 @@ export default {
           this.internalFilter = {
             ...this.filter,
             params: this.filter.params.map(p => {
-              let value = p.value || {}
+              let value = p.value
 
               if (this.filter.ref === 'response') {
                 if (p.type === 'header') {
-                  value = Object.entries(value).map(([name, v = []]) => ({ name, expr: v.join('') }))
+                  value = Object.entries(value || {}).map(([name, v = []]) => ({ name, expr: v.join('') }))
                 } else if (p.type === 'input') {
                   value = { type: 'Any', expr: '', ...value }
                 }

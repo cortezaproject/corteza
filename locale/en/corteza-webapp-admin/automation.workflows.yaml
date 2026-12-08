@@ -1,3 +1,97 @@
+eventLabels:
+  resources:
+    compose: Compose
+    compose-module: Compose module
+    compose-namespace: Compose namespace
+    compose-page: Compose page
+    compose-page-layout: Page layout
+    compose-record: Compose record
+    system: System
+    system-application: System application
+    system-auth: Authentication
+    system-auth-client: Auth client
+    system-data-privacy-request: Data privacy request
+    system-mail: Mail
+    system-queue: Message queue
+    system-reminder: Reminder
+    system-role: Role
+    system-role-member: Role member
+    system-sink: Sink endpoint
+    system-user: User
+    system-user-group: User group
+  events:
+    onManual: Manual trigger
+    onInterval: On a schedule
+    onTimestamp: At a specific time
+    onIteration: For each record
+    onMessage: When a message arrives
+    onReceive: When mail arrives
+    onSend: When mail is sent
+    onRequest: When a request arrives
+    beforeCreate: Before creation
+    afterCreate: After creation
+    beforeUpdate: Before an update
+    afterUpdate: After an update
+    beforeDelete: Before deletion
+    afterDelete: After deletion
+    beforeUndelete: Before restoring a deleted item
+    afterUndelete: After restoring a deleted item
+    beforeOrganize: Before reordering or regrouping records
+    afterOrganize: After reordering or regrouping records
+    beforeLogin: Before login
+    afterLogin: After login
+    beforeSignup: Before signup
+    afterSignup: After signup
+    beforeAdd: Before adding a member
+    afterAdd: After adding a member
+    beforeRemove: Before removing a member
+    afterRemove: After removing a member
+    beforeMemberAdd: Before adding a member
+    afterMemberAdd: After adding a member
+    beforeMemberRemove: Before removing a member
+    afterMemberRemove: After removing a member
+    beforeDismiss: Before dismissing a reminder
+    afterDismiss: After dismissing a reminder
+    beforeSnooze: Before snoozing a reminder
+    afterSnooze: After snoozing a reminder
+    beforeSuspend: Before suspending a user
+    afterSuspend: After suspending a user
+  constraints:
+    application-name: Application name
+    auth-client-handle: Auth client handle
+    message-header-bcc: BCC address
+    message-header-cc: CC address
+    message-header-from: Sender address
+    message-header-reply-to: Reply-to address
+    message-header-subject: Email subject
+    message-header-to: Recipient address
+    module-handle: Module handle
+    module-name: Module name
+    namespace-handle: Namespace handle
+    namespace-name: Namespace name
+    page-handle: Page handle
+    page-name: Page name
+    pageLayout-handle: Page layout handle
+    pageLayout-name: Page layout name
+    payload-queue: Queue name
+    record-created-at: Record creation time
+    record-updated-at: Record update time
+    record-deleted-at: Record deletion time
+    reminder-assigned-to: Reminder assigned to
+    reminder-resource: Reminder resource
+    request-content-type: Request content type
+    request-host: Request host
+    request-method: Request method
+    request-password: Request password
+    request-path: Request path
+    request-remote-address: Remote address
+    request-username: Request username
+    role-handle: Role handle
+    role-name: Role name
+    user-email: User email
+    user-handle: User handle
+    userGroup-handle: User group handle
+    userGroup-name: User group name
 editor:
   info:
     delete: Delete
@@ -15,6 +109,7 @@ editor:
     create: Create workflow
     edit: Edit workflow
   triggers:
+    or: or
     and: and
     columns:
       constraints: Constraints

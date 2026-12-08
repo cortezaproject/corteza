@@ -12,7 +12,7 @@
         :disabled="filter.disabled"
         @click="onAddFilter(filter)"
       >
-        {{ filter.label }}
+        {{ $t(`filters.names.${filter.ref}`, { defaultValue: filter.label }) }}
       </b-dropdown-item-button>
     </template>
 

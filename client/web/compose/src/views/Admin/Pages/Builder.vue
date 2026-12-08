@@ -1004,7 +1004,7 @@ export default {
         weight: this.layouts.length + 1,
       }
 
-      layout.meta.title = `${this.$t('copyOf')}${layout.meta.title}`
+      layout.meta.title = this.$t('copyOf', { title: layout.meta.title, interpolation: { escapeValue: false } })
 
       // If we are cloning a layout with references, we need to clone the blocks
       if (!ref) {

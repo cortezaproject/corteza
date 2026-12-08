@@ -336,6 +336,7 @@ record:
   recordSelectorCanAddRecord: Can add records via record selector
   recordSelectorAddRecordDisplayOption: When adding a record via record selector
 recordList:
+  reminderLink: View record
   noModule: No module selected
   addRecord: Add
   cancelSelection: Cancel
@@ -781,6 +782,8 @@ field:
     available: Available fields
     systemField: (system field)
 comment:
+  recordReference: Record ID (recordID)
+  pageReference: Page ID (pageID)
   label: Comments
   module:
     placeholder: Select a module

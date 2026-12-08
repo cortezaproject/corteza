@@ -38,7 +38,12 @@ list:
 settings:
   title: Settings
   profiler:
-    label: Profiler
+    scope:
+      disabled: Do not record requests
+      filter: Record selected routes
+      global: Record all routes
+    filterHint: Add and enable the Profiler prefilter on each route you want to trace.
+    label: Request tracing scope
     enabled: Enabled
     global: Enabled globally
   proxy:
@@ -71,6 +76,26 @@ editor:
       invalidCharacters: Endpoint contains invalid characters
 
   filters:
+    names:
+      profiler: Request tracing (Profiler)
+      header: Validate request headers
+      queryParam: Validate query parameters
+      workflow: Run a workflow
+      payload: Process the request with JavaScript
+      proxy: Forward to another endpoint
+      redirection: Redirect to a URL
+      response: Customize the response
+      defaultJsonResponse: Return the default JSON response
+    inputTypes:
+      String: Text
+      Any: Any type
+      Array: Array
+      KV: Key-value pairs
+      DateTime: Date and time
+      Float: Floating-point number
+      Integer: Integer
+      Reader: Data stream
+      Vars: Variables
     title: Filter list
     enabled: Enabled
     disabled: Disabled
@@ -119,6 +144,7 @@ editor:
       '308': 308 - Permanent Redirect
 
     placeholders:
+      noWorkflow: No matching workflows
       workflow: Select a workflow
 
     help:
