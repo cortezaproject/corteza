@@ -254,6 +254,86 @@ func TestRun_LoadToolsRefusedAfterIdleLoads(t *testing.T) {
 	assert.Equal(t, toolNames(llm.capturedTools[1]), toolNames(llm.capturedTools[4]), "the tool list stays as it was")
 }
 
+// TL;DR: a run answers ten load_tools calls, whatever they load, and refuses
+// the next.
+// Example: a model loading demo_tool_00 to demo_tool_10 one call at a time
+// gets the first ten and is refused the eleventh, which loads nothing.
+func TestRun_LoadToolsRefusedPastTheCap(t *testing.T) {
+	agent, tools := manyTools(30)
+	var responses []LLMResponse
+	for i := 0; i <= loadsLimit; i++ {
+		responses = append(responses, LLMResponse{ToolCalls: []ToolCall{{
+			ID: fmt.Sprint(i), Name: loadToolsName, Args: map[string]any{"names": []any{fmt.Sprintf("demo_tool_%02d", i)}},
+		}}})
+	}
+	llm := &mockLLM{caps: Capabilities{UpfrontTools: 20}, responses: append(responses, LLMResponse{Text: "answer"})}
+	rt := newRuntime(&mockRegistry{agent: agent}, llm, &mockMCP{tools: tools, result: "ok"})
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+	assert.Equal(t, "answer", resp.Output)
+	require.Len(t, resp.ToolCalls, loadsLimit+1)
+	for i, c := range resp.ToolCalls[:loadsLimit] {
+		assert.Empty(t, c.Error, "load %d runs", i+1)
+	}
+	assert.Equal(t, loadRefusal, resp.ToolCalls[loadsLimit].Error, "the load past the cap is refused")
+	assert.NotContains(t, toolNames(llm.capturedTools[loadsLimit+1]), fmt.Sprintf("demo_tool_%02d", loadsLimit), "a refused load loads nothing")
+}
+
+// TL;DR: a run answering in Messaging that asks for a message tool it is not
+// given there is told its answer is posted for it, by load_tools and by a
+// direct call alike, and the call is refused even when the agent is granted
+// the tool; anywhere else the name loads as usual.
+// Example: in room 77, loading system_chat_message_create returns it under
+// withheld with the note; calling it is refused with the same note.
+func TestRun_ChatAnswerExplainsWithheldTools(t *testing.T) {
+	agent, tools := manyTools(30)
+	tools = append(tools, Tool{Name: "system_chat_message_create"})
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: "system_chat_message_create", Permission: "always"})
+	llm := &mockLLM{
+		caps: Capabilities{UpfrontTools: 20},
+		responses: []LLMResponse{
+			{ToolCalls: []ToolCall{{ID: "1", Name: loadToolsName, Args: map[string]any{"names": []any{"system_chat_message_create", "demo_tool_03"}}}}},
+			{ToolCalls: []ToolCall{{ID: "2", Name: "system_chat_message_create", Args: map[string]any{"room": "77", "body": "hi"}}}},
+			{Text: "answer"},
+		},
+	}
+	mcp := &mockMCP{tools: tools, result: "ok"}
+	rt := newRuntime(&mockRegistry{agent: agent}, llm, mcp)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi", ChatRoomID: 77, Unattended: true})
+	require.NoError(t, err)
+	require.Len(t, resp.ToolCalls, 2)
+	load, ok := resp.ToolCalls[0].Result.(loadResult)
+	require.True(t, ok)
+	assert.Equal(t, []string{"system_chat_message_create"}, load.Withheld)
+	assert.Equal(t, []string{"demo_tool_03"}, load.Loaded)
+	assert.Contains(t, load.Message, withheldNote)
+	assert.Equal(t, withheldRefusal, resp.ToolCalls[1].Error, "a granted message tool is still refused")
+	assert.Empty(t, mcp.executed, "nothing reached the registry")
+
+	ts := planTools(tools, Capabilities{UpfrontTools: 20}, nil, false)
+	assert.Equal(t, []string{"system_chat_message_create"}, ts.load(map[string]any{"names": []any{"system_chat_message_create"}}).Loaded,
+		"outside Messaging the tool loads")
+}
+
+// TL;DR: a run answering in Messaging is told its answer is posted there and
+// to look for no way to send it; no other run is.
+// Example: the system prompt of a run in room 77 has "Answering in
+// Messaging", a run with no room does not.
+func TestRun_ChatAnswerIsToldItsReplyIsPosted(t *testing.T) {
+	prompt := func(roomID uint64) string {
+		llm := &mockLLM{responses: []LLMResponse{{Text: "done"}}}
+		rt := newRuntime(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{tools: []Tool{{Name: "demo_tool_00"}}, result: "ok"})
+		resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi", ChatRoomID: roomID, Unattended: roomID != 0})
+		require.NoError(t, err)
+		return resp.SystemPrompt
+	}
+
+	assert.Contains(t, prompt(77), chatAnswerSection)
+	assert.NotContains(t, prompt(0), "Answering in Messaging")
+}
+
 // A model that sends a number as text, or an object as JSON text, still gets
 // its call run as meant.
 func TestRun_RepairsToolArguments(t *testing.T) {

@@ -246,9 +246,12 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		onDelta = nil
 	}
 
+	toolset := planTools(tools, caps, conversation.Messages, agent.ProjectID != 0)
+	toolset.answersChat = chatRoomOf(ctx) != 0
+
 	// 5. Execution Loop
 	execResult, runErr := r.runExecutionLoop(
-		ctx, agent, conversation, systemPrompt, canaryToken, planTools(tools, caps, conversation.Messages, agent.ProjectID != 0), caps, config,
+		ctx, agent, conversation, systemPrompt, canaryToken, toolset, caps, config,
 		approvedSet(req.ApprovedTools), req.Unattended, resume, runHooks{
 			onDelta: onDelta,
 			onTool:  req.OnTool,
@@ -437,6 +440,13 @@ const viewsSection = "\n\n## Results the person sees\n\n" +
 
 // chatViewsLine asks a run answering in Messaging for text under its views:
 // the conversation list and a reply's quote show only the text.
+// chatAnswerSection tells a run answering in a Messaging conversation that
+// its reply is the message posted there.
+const chatAnswerSection = "\n\n## Answering in Messaging\n\nWhat you write is posted in the Messaging conversation as your answer, " +
+	"for everyone in it. No tool posts it and none is needed: never look for a way to send, post or reply. " +
+	"The question names the conversation and carries its recent messages; read the conversation with a tool only " +
+	"when the question needs older messages than those."
+
 const chatViewsLine = " In this conversation never leave the reply empty: write one sentence under the view, since the conversation list and replies quote only your text."
 
 // shownNote heads a result the person is shown as a view, so the model does
@@ -620,6 +630,9 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, tit
 		systemPrompt += buildDiscoveryContext(ctx, agent, r.nsModResolver)
 	}
 	systemPrompt += "\n\n## BEFORE YOU RESPOND\n\nIs the user asking for something to be done in the platform, or asking what exists in their data? If yes — call the relevant tool now. Is the user asking a general question or having a conversation? Answer directly from your own knowledge — no tool call needed."
+	if chatRoomOf(ctx) != 0 {
+		systemPrompt += chatAnswerSection
+	}
 	if drawsViewsOf(ctx) && len(agent.Access.Tools) > 0 {
 		systemPrompt += viewsSection
 		if chatRoomOf(ctx) != 0 {
@@ -1291,6 +1304,16 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			messages = append(messages, types.AiConversationMessage{
 				Role:        "tool",
 				ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: string(data)}},
+			})
+			continue
+		}
+
+		// A tool the run withholds is refused whatever the agent is granted.
+		if toolset.withholds(call.Name) {
+			infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: withheldRefusal})
+			messages = append(messages, types.AiConversationMessage{
+				Role:        "tool",
+				ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: withheldRefusal, Error: withheldRefusal}},
 			})
 			continue
 		}

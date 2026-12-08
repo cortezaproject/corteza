@@ -290,6 +290,24 @@ func TestChatAssistant_IsToldToAskNotSearch(t *testing.T) {
 	r.Contains(run.runs[0].input, "ask which one in a line instead of searching for it")
 }
 
+// TL;DR: the assistant reads which conversation it answers in, by name and
+// ID, and that its answer is posted for it, so it neither looks the room up
+// nor looks for a way to post.
+// Example: Ana asks in Launch; the agent reads "the room "Launch" (room ID
+// <its ID>)" and that no tool is needed to send the answer.
+func TestChatAssistant_IsToldItsRoomAndThatTheAnswerIsPosted(t *testing.T) {
+	svc, run, _, _, as, room, _, ana, _, _ := newChatAssistantTest(t)
+	r := require.New(t)
+
+	_, err := svc.Post(as(ana), room.ID, "<p>"+chatHumanChip+" is that enough for today?</p>")
+	r.NoError(err)
+	chatAnswers(t, svc, as(ana), room.ID)
+	r.Len(run.runs, 1)
+	r.Contains(run.runs[0].input, fmt.Sprintf("in the room %q (room ID %d) in Messaging", room.Name, room.ID))
+	r.Contains(run.runs[0].input, "posted there as your answer, so no tool is needed to send it")
+	r.Contains(run.runs[0].input, "do not look it up again")
+}
+
 // TL;DR: a run names the Messaging conversation it answers in, so its model
 // calls are recorded against it.
 // Example: Bor asks in Launch; the run is for Launch.

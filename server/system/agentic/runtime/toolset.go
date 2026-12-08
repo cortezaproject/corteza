@@ -33,6 +33,10 @@ const loadToolsLimit = 5
 // answers; a call past it is refused.
 const idleLoadsLimit = 2
 
+// loadsLimit is how many load_tools calls one run answers, whatever they
+// load; a call past it is refused.
+const loadsLimit = 10
+
 // starterTools stay loaded whenever they are granted: the everyday reads most
 // questions begin with, so a first question does not cost a load_tools call.
 // Order is the order they are sent in; the record pair follows them.
@@ -113,6 +117,11 @@ type toolSet struct {
 	active   bool
 	// idleLoads counts the load_tools calls of this run that loaded nothing.
 	idleLoads int
+	// loads counts the load_tools calls of this run.
+	loads int
+	// answersChat marks a run answering in a Messaging conversation, which
+	// is not given chatAnswerWithholds.
+	answersChat bool
 	// resultLimit is the most of one tool result the model reads, in bytes.
 	resultLimit int
 }
@@ -246,6 +255,7 @@ func (ts *toolSet) loadTool() Tool {
 		Title: "Load tools",
 		Description: "Make more of your tools available. Most of your tools are not loaded yet; " +
 			"load the ones a task needs, by exact name or by describing the task, and they can be called from your next step on. " +
+			"Load everything the task needs in one call: names takes a list. " +
 			"Loading reaches nothing new: these are tools you already hold.\n\nTools you can load:\n" + groupNames(ts.deferred),
 		InputSchema: map[string]any{
 			"type": "object",
@@ -270,23 +280,52 @@ type loadResult struct {
 	Loaded        []string `json:"loaded"`
 	AlreadyLoaded []string `json:"alreadyLoaded,omitempty"`
 	NotFound      []string `json:"notFound,omitempty"`
+	Withheld      []string `json:"withheld,omitempty"`
 	Message       string   `json:"message"`
+
+	// refused marks a call past loadsLimit, which loads nothing.
+	refused bool
 }
+
+// withheldNote answers a run answering in Messaging that asks for a tool it
+// is not given there.
+const withheldNote = "a Messaging answer cannot post, edit or delete messages: what you write is posted in the conversation as your answer, " +
+	"so no tool is needed for it and there is none to find."
 
 // loadRefusal answers a load_tools call that loads nothing past idleLoadsLimit.
 const loadRefusal = "Not run: nothing more can be loaded for this answer. Call a tool you already have, or answer now with what you know."
 
-// refuses reports whether a load's result is refused: it loaded nothing, and
-// the run has had all the loads that load nothing it answers.
+// withholds reports whether the run is not given name: a message tool, in a
+// run answering in Messaging.
+func (ts *toolSet) withholds(name string) bool {
+	return ts.answersChat && chatAnswerWithholds[name]
+}
+
+// withheldRefusal answers a call to a tool the run withholds.
+const withheldRefusal = "Not run: " + withheldNote + " Answer now."
+
+// refuses reports whether a load's result is refused: the run has had all
+// the loads it answers, or this one loaded nothing and the run has had all the
+// loads that load nothing it answers.
 func (ts *toolSet) refuses(res loadResult) bool {
-	return len(res.Loaded) == 0 && ts.idleLoads > idleLoadsLimit
+	return res.refused || len(res.Loaded) == 0 && ts.idleLoads > idleLoadsLimit
 }
 
 // load handles a load_tools call.
 func (ts *toolSet) load(args map[string]any) loadResult {
 	var res loadResult
 
+	ts.loads++
+	if ts.loads > loadsLimit {
+		res.refused = true
+		return res
+	}
+
 	for _, n := range stringList(args["names"]) {
+		if ts.withholds(n) {
+			res.Withheld = append(res.Withheld, n)
+			continue
+		}
 		if _, ok := ts.all[n]; !ok {
 			res.NotFound = append(res.NotFound, n)
 			continue
@@ -311,6 +350,10 @@ func (ts *toolSet) load(args map[string]any) loadResult {
 	}
 
 	switch {
+	case len(res.Withheld) > 0 && len(res.Loaded) > 0:
+		res.Message = "Loaded the others; call them from your next step. Not loaded: " + withheldNote
+	case len(res.Withheld) > 0:
+		res.Message = "Not loaded: " + withheldNote + " Answer now."
 	case len(res.Loaded) > 0:
 		res.Message = "Loaded; call them from your next step."
 	case len(res.AlreadyLoaded) > 0:

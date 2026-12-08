@@ -587,9 +587,9 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, agent *t
 		return "Someone"
 	}
 
-	place := "a private conversation"
+	place := fmt.Sprintf("a private conversation (room ID %d)", r.ID)
 	if r.Kind != types.ChatRoomKindDirect {
-		place = fmt.Sprintf("the room %q", r.Name)
+		place = fmt.Sprintf("the room %q (room ID %d)", r.Name, r.ID)
 	}
 
 	// b is what the agent reads; sc is that without what an assistant wrote,
@@ -605,7 +605,7 @@ func (svc *chat) assistantInput(ctx context.Context, r *types.ChatRoom, agent *t
 	if chatAnswer(answers) && !mention.Assistant(ask.Body) {
 		called = "replied to your earlier answer"
 	}
-	write(fmt.Sprintf("%s %s in %s in Messaging. Answer their message for everyone in the conversation, briefly: what you write is posted there as your answer. Nobody can approve anything here, so anything that would ask first is refused. No screen is open here: nothing is open or \"this\" unless the messages name it, and the people and links they name carry their IDs. When the messages do not say which thing is meant, ask which one in a line instead of searching for it.\n", nameOf(ask), called, place), false)
+	write(fmt.Sprintf("%s %s in %s in Messaging. Answer their message for everyone in the conversation, briefly: what you write is posted there as your answer, so no tool is needed to send it. The messages below are the conversation; do not look it up again. Nobody can approve anything here, so anything that would ask first is refused. No screen is open here: nothing is open or \"this\" unless the messages name it, and the people and links they name carry their IDs. When the messages do not say which thing is meant, ask which one in a line instead of searching for it.\n", nameOf(ask), called, place), false)
 	if len(earlier) > 0 {
 		write("\nThe conversation before it, oldest first:\n", false)
 		for _, m := range earlier {
