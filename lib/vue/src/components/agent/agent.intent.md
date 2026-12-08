@@ -85,8 +85,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   draws them as their calls end; `hideViews` draws none of them. The
   server sends views for a run from the webapp's chat or answering in
   Messaging (drawn there by `CMessagingAssistantCard`), and none for an
-  agent with Show views off. Its markdown is styled at chat size (`chat-md`) over the shared
-  rich-text styles, which are sized for documents.
+  agent with Show views off. Its markdown is spaced and sized for chat (`chat-md`) over the shared
+  rich-text styles, which are sized for documents and alone draw quotes,
+  code and code blocks; on one's own message they turn translucent.
   A `run` prop shows the run going on as it happens: an activity block folded
   to "Working · m:ss · <the step it is on>" that a click opens to its trail,
   and under it, in the bubble, what the run said before each tool call, then

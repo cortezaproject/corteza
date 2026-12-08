@@ -256,24 +256,9 @@ const ACTIONS: Action[] = [
   padding-inline-start: 1.5rem;
 }
 
-.c-markdown-editor-content .tiptap blockquote {
-  border-inline-start: 3px solid var(--p-content-border-color);
-  padding-inline-start: 0.75rem;
-  color: var(--p-text-muted-color);
-}
-
 .c-markdown-editor-content .tiptap a {
   color: var(--p-primary-color);
   text-decoration: underline;
-}
-
-/* Inline code as rendered Markdown shows it (rt-content.css). */
-.c-markdown-editor-content .tiptap code {
-  background-color: var(--p-content-hover-background);
-  border-radius: 0.4rem;
-  color: var(--p-text-color, #1e293b);
-  font-size: 0.85rem;
-  padding: 0.25em 0.3em;
 }
 
 .c-markdown-editor-content .tiptap p.is-editor-empty:first-child::before {

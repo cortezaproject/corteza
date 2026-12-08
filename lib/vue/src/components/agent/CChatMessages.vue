@@ -978,24 +978,14 @@ defineExpose({ scrollToBottom, focus })
   font-weight: 600;
 }
 .chat-md :deep(code) {
-  font-family: ui-monospace, Menlo, monospace;
   font-size: 0.8125rem;
-  padding: 0.0625rem 0.3125rem;
-  border-radius: 0.25rem;
 }
 .chat-md :deep(pre) {
   margin: 0 0 0.5rem;
-  padding: 0.5rem 0.75rem;
   font-size: 0.8125rem;
 }
 .chat-md :deep(blockquote) {
   margin: 0 0 0.5rem;
-  padding: 0.5rem 0.625rem;
-  border-inline-start: 0;
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
-  font-size: 0.8125rem;
-  font-style: normal;
 }
 .chat-md :deep(a) {
   text-underline-offset: 2px;
@@ -1013,16 +1003,26 @@ defineExpose({ scrollToBottom, focus })
   vertical-align: super;
   cursor: pointer;
 }
-/* Markdown on the primary colour of one's own message. */
+/* Markdown on the primary colour of one's own message: the same shapes in
+   translucent white. */
 .chat-md-own :deep(a),
 .chat-md-own :deep(a:hover),
 .chat-md-own :deep(code),
-.chat-md-own :deep(pre) {
+.chat-md-own :deep(pre),
+.chat-md-own :deep(blockquote) {
   color: inherit;
 }
 .chat-md-own :deep(code),
-.chat-md-own :deep(pre),
+.chat-md-own :deep(pre) {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.chat-md-own :deep(pre) {
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.chat-md-own :deep(pre code) {
+  background: none;
+}
 .chat-md-own :deep(blockquote) {
-  background: color-mix(in srgb, currentColor 15%, transparent);
+  border-inline-start-color: color-mix(in srgb, currentColor 60%, transparent);
 }
 </style>

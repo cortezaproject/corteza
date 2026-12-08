@@ -88,7 +88,6 @@ function stepIcon(status: ChatStepStatus): string {
   margin: 0 0 0.25rem;
 }
 .trail-md :deep(code) {
-  font-family: ui-monospace, Menlo, monospace;
   font-size: inherit;
 }
 </style>

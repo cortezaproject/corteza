@@ -4987,14 +4987,14 @@
       "t": "2026-12-01"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "a00dce46cce2",
+      "h": "a72f631e9b97",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-12-03"
+      "t": "2026-12-08"
     },
     "lib/vue/src/components/agent/CChatTrail.vue": {
-      "h": "40a6a93521dc",
+      "h": "de6306caf880",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-26"
+      "t": "2026-12-08"
     },
     "lib/vue/src/components/agent/CConversationList.vue": {
       "h": "b9754a951da4",
@@ -6302,9 +6302,9 @@
       "t": "2026-12-03"
     },
     "lib/vue/src/components/input/CMarkdownEditor.vue": {
-      "h": "61ca31fca9bc",
+      "h": "07e156f9da88",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-12-03"
+      "t": "2026-12-08"
     },
     "lib/vue/src/components/input/CMentionList.test.ts": {
       "h": "e6979e231498",

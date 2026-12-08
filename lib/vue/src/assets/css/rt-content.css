@@ -109,40 +109,51 @@
   margin: 0;
 }
 
-/* ---- Blockquote ---- */
+/* ---- Blockquote, code and code blocks ----
+   The one look for quotes and code wherever Markdown or rich text is shown
+   or written: a quote is a bar at its start, code a tinted run, a code block
+   a box with a fine edge on the surface it sits on. A surface sets its own
+   spacing and text size, never these. */
 
-.rt-content blockquote {
-  border-inline-start: 3px solid var(--p-content-border-color);
+.rt-content blockquote,
+.c-markdown-editor-content .tiptap blockquote {
+  border-inline-start: 3px solid color-mix(in srgb, var(--p-text-muted-color) 45%, transparent);
   margin: 1.5rem 0;
-  padding-inline-start: 1rem;
-  font-style: italic;
+  padding-inline-start: 0.75rem;
+  color: var(--p-text-muted-color);
+  font-style: normal;
 }
 
-/* ---- Code & Pre ---- */
-
-.rt-content code {
-  background-color: var(--p-content-hover-background);
-  border-radius: 0.4rem;
+.rt-content code,
+.c-markdown-editor-content .tiptap code {
+  background-color: color-mix(in srgb, var(--p-text-color) 8%, transparent);
+  border-radius: 0.3125rem;
   color: var(--p-text-color, #1e293b);
-  font-size: 0.85rem;
-  padding: 0.25em 0.3em;
+  font-family: ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.0625rem 0.3125rem;
 }
 
-.rt-content pre {
-  background: var(--p-highlight-text-color, #1e293b);
+.rt-content pre,
+.c-markdown-editor-content .tiptap pre {
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 0.5rem;
-  color: var(--p-content-background, #f1f5f9);
-  font-family: 'JetBrainsMono', monospace;
+  color: var(--p-text-color, #1e293b);
+  font-family: ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-size: 0.85em;
   margin: 1.5rem 0;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 0.75rem;
   overflow-x: auto;
   white-space: pre-wrap;
 }
 
-.rt-content pre code {
+.rt-content pre code,
+.c-markdown-editor-content .tiptap pre code {
   background: none;
+  border-radius: 0;
   color: inherit;
-  font-size: 0.8rem;
+  font-size: inherit;
   padding: 0;
 }
 
