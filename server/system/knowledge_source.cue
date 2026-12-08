@@ -9,6 +9,21 @@ import (
 // source is decided by its knowledge base; a source has no permissions of its
 // own. A knowledge base's records are searched live, from its context, and
 // have no source rows.
+_knowledge_sourceDefs: {
+	// How the scanned pages or picture of a file were read: by an AI
+	// provider, which turns each page into text.
+	KnowledgeSourceScan: {name: "KnowledgeSourceScan", fields: [
+		// The pages of the file that hold no text, or 1 for a picture.
+		{name: "Pages", type: "int", json: "pages"},
+		// How many of them were read; fewer than Pages when the cap cut it.
+		{name: "PagesRead", type: "int", json: "pagesRead,omitempty"},
+		// The name of the provider that read them.
+		{name: "ReadBy", type: "string", json: "readBy,omitempty"},
+		// The agent whose provider reads them.
+		{name: "AgentID", type: "uint64", json: "agentID,string,omitempty"},
+	]}
+}
+
 knowledge_source: {
 	features: {
 		labels:  false
@@ -16,7 +31,8 @@ knowledge_source: {
 	}
 
 	types: {
-		gen: true
+		gen:  true
+		defs: _knowledge_sourceDefs
 	}
 
 	model: {
@@ -56,7 +72,7 @@ knowledge_source: {
 				dal: {type: "Text", length: 2048}
 				json: {field: "url", omitEmpty: true}
 			}
-			// "pending", "ready" or "failed".
+			// "waiting", "pending", "ready" or "failed".
 			status: {
 				goType: "string"
 				dal: {type: "Text", length: 16}
@@ -78,6 +94,16 @@ knowledge_source: {
 				goType: "string"
 				dal: {type: "Text", length: 64}
 				json: {field: "contentHash", omitEmpty: true}
+			}
+			// The scanned pages or picture an AI provider reads; none for a
+			// source with text of its own.
+			scan: {
+				type: _knowledge_sourceDefs.KnowledgeSourceScan
+				ptr:  true
+				dal: {type: "JSON", nullable: true}
+				omitSetter: true
+				omitGetter: true
+				json: {field: "scan", omitEmpty: true}
 			}
 			indexed_at: schema.SortableTimestampNilField & {json: {field: "indexedAt", omitEmpty: true}}
 			created_at: schema.SortableTimestampNowField

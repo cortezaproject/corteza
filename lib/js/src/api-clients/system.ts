@@ -10304,7 +10304,7 @@ export default class System {
 
   // Add a file to a knowledge base
   async knowledgeBaseSourceUpload(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { knowledgeBaseID, upload, title } = (a as KV) || {}
+    const { knowledgeBaseID, upload, title, agentID } = (a as KV) || {}
     if (!knowledgeBaseID) {
       throw Error('field knowledgeBaseID is empty')
     }
@@ -10321,6 +10321,7 @@ export default class System {
     cfg.data = {
       upload,
       title,
+      agentID,
     }
     return this.api()
       .request(cfg)
@@ -10349,7 +10350,7 @@ export default class System {
 
   // Add a web page to a knowledge base
   async knowledgeBaseSourceAddUrl(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { knowledgeBaseID, url, title } = (a as KV) || {}
+    const { knowledgeBaseID, url, title, agentID } = (a as KV) || {}
     if (!knowledgeBaseID) {
       throw Error('field knowledgeBaseID is empty')
     }
@@ -10366,6 +10367,7 @@ export default class System {
     cfg.data = {
       url,
       title,
+      agentID,
     }
     return this.api()
       .request(cfg)
@@ -10394,7 +10396,7 @@ export default class System {
 
   // Read a knowledge source again
   async knowledgeBaseSourceRefresh(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { knowledgeBaseID, knowledgeSourceID } = (a as KV) || {}
+    const { knowledgeBaseID, knowledgeSourceID, agentID } = (a as KV) || {}
     if (!knowledgeBaseID) {
       throw Error('field knowledgeBaseID is empty')
     }
@@ -10409,7 +10411,9 @@ export default class System {
         knowledgeSourceID,
       }),
     }
-
+    cfg.data = {
+      agentID,
+    }
     return this.api()
       .request(cfg)
       .then(result => stdResolve(result))

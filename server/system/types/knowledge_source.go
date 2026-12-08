@@ -9,7 +9,9 @@ const (
 	KnowledgeSourceKindFile = "file"
 	KnowledgeSourceKindURL  = "url"
 
-	// pending: added, its text not read yet
+	// waiting: its scans wait for the first save of the agent that added it
+	KnowledgeSourceStatusWaiting = "waiting"
+	// pending: added, its text not read yet; for a scan, being read
 	KnowledgeSourceStatusPending = "pending"
 	// ready: its passages are searchable
 	KnowledgeSourceStatusReady = "ready"

@@ -853,23 +853,24 @@ type (
 
 	// auxKnowledgeSource is an auxiliary structure used for transporting to/from RDBMS store
 	auxKnowledgeSource struct {
-		ID              uint64     `db:"id"`
-		TenantID        uint64     `db:"tenant_id"`
-		ProjectID       uint64     `db:"project_id"`
-		KnowledgeBaseID uint64     `db:"knowledge_base_id"`
-		Kind            string     `db:"kind"`
-		Title           string     `db:"title"`
-		AttachmentID    uint64     `db:"attachment_id"`
-		URL             string     `db:"url"`
-		Status          string     `db:"status"`
-		Error           string     `db:"error"`
-		Passages        int        `db:"passages"`
-		ContentHash     string     `db:"content_hash"`
-		IndexedAt       *time.Time `db:"indexed_at"`
-		CreatedAt       time.Time  `db:"created_at"`
-		UpdatedAt       *time.Time `db:"updated_at"`
-		CreatedBy       uint64     `db:"created_by"`
-		UpdatedBy       uint64     `db:"updated_by"`
+		ID              uint64                          `db:"id"`
+		TenantID        uint64                          `db:"tenant_id"`
+		ProjectID       uint64                          `db:"project_id"`
+		KnowledgeBaseID uint64                          `db:"knowledge_base_id"`
+		Kind            string                          `db:"kind"`
+		Title           string                          `db:"title"`
+		AttachmentID    uint64                          `db:"attachment_id"`
+		URL             string                          `db:"url"`
+		Status          string                          `db:"status"`
+		Error           string                          `db:"error"`
+		Passages        int                             `db:"passages"`
+		ContentHash     string                          `db:"content_hash"`
+		Scan            *systemType.KnowledgeSourceScan `db:"scan"`
+		IndexedAt       *time.Time                      `db:"indexed_at"`
+		CreatedAt       time.Time                       `db:"created_at"`
+		UpdatedAt       *time.Time                      `db:"updated_at"`
+		CreatedBy       uint64                          `db:"created_by"`
+		UpdatedBy       uint64                          `db:"updated_by"`
 	}
 
 	// auxLabel is an auxiliary structure used for transporting to/from RDBMS store
@@ -4618,6 +4619,7 @@ func (aux *auxKnowledgeSource) encode(res *systemType.KnowledgeSource) (_ error)
 	aux.Error = res.Error
 	aux.Passages = res.Passages
 	aux.ContentHash = res.ContentHash
+	aux.Scan = res.Scan
 	aux.IndexedAt = res.IndexedAt
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
@@ -4643,6 +4645,7 @@ func (aux auxKnowledgeSource) decode() (res *systemType.KnowledgeSource, _ error
 	res.Error = aux.Error
 	res.Passages = aux.Passages
 	res.ContentHash = aux.ContentHash
+	res.Scan = aux.Scan
 	res.IndexedAt = aux.IndexedAt
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
@@ -4668,6 +4671,7 @@ func (aux *auxKnowledgeSource) scan(row scanner) error {
 		&aux.Error,
 		&aux.Passages,
 		&aux.ContentHash,
+		&aux.Scan,
 		&aux.IndexedAt,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

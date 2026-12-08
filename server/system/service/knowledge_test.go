@@ -58,8 +58,12 @@ func (m *memoryAttachments) DeleteByID(_ context.Context, id uint64) error {
 }
 
 // knowledgeAccess lets the caller read and change only the knowledge bases
-// it names.
-type knowledgeAccess struct{ read, update map[uint64]bool }
+// it names, and read every agent but the ones it hides.
+type knowledgeAccess struct{ read, update, hiddenAgents map[uint64]bool }
+
+func (a knowledgeAccess) CanReadAgent(_ context.Context, ag *types.Agent) bool {
+	return !a.hiddenAgents[ag.ID]
+}
 
 func (a knowledgeAccess) CanReadKnowledgeBase(_ context.Context, kb *types.KnowledgeBase) bool {
 	return a.read[kb.ID]
@@ -104,7 +108,7 @@ func newKnowledgeFixture(t *testing.T) *knowledgeFixture {
 		s:      s,
 		att:    newMemoryAttachments(),
 		recs:   &stubRecords{},
-		access: knowledgeAccess{read: map[uint64]bool{}, update: map[uint64]bool{}},
+		access: knowledgeAccess{read: map[uint64]bool{}, update: map[uint64]bool{}, hiddenAgents: map[uint64]bool{}},
 		pages:  map[string]string{},
 	}
 	f.svc = Knowledge(s, f.access, f.att)
@@ -132,7 +136,7 @@ func (f *knowledgeFixture) kb(t *testing.T, status types.ProjectStatus) *types.K
 
 func (f *knowledgeFixture) addFile(t *testing.T, kbID uint64, name, body string) (*types.KnowledgeSource, error) {
 	t.Helper()
-	return f.svc.AddFile(f.ctx, kbID, name, "", int64(len(body)), strings.NewReader(body))
+	return f.svc.AddFile(f.ctx, kbID, name, "", int64(len(body)), strings.NewReader(body), KnowledgeReader{})
 }
 
 func passageCount(t *testing.T, f *knowledgeFixture, sourceID uint64) int {
@@ -196,16 +200,16 @@ func TestKnowledge_FilesThatCannotBeRead(t *testing.T) {
 	f := newKnowledgeFixture(t)
 	kb := f.kb(t, types.ProjectStatusDraft)
 
-	_, err := f.addFile(t, kb.ID, "photo.png", "png bytes")
+	_, err := f.addFile(t, kb.ID, "slides.key", "keynote bytes")
 	require.ErrorContains(t, err, "cannot be read")
 
-	_, err = f.svc.AddFile(f.ctx, kb.ID, "huge.txt", "", KnowledgeFileMaxBytes+1, strings.NewReader("x"))
+	_, err = f.svc.AddFile(f.ctx, kb.ID, "huge.txt", "", KnowledgeFileMaxBytes+1, strings.NewReader("x"), KnowledgeReader{})
 	require.ErrorContains(t, err, "too large")
 
 	src, err := f.addFile(t, kb.ID, "empty.md", "   \n\n  ")
 	require.ErrorContains(t, err, "no text")
 	require.Equal(t, types.KnowledgeSourceStatusFailed, src.Status)
-	require.Equal(t, "no text was found", src.Error)
+	require.Equal(t, "This file has no text to read; it may be a scan.", src.Error)
 
 	set, _, err := f.svc.Sources(f.ctx, kb.ID, filter.Paging{})
 	require.NoError(t, err)
@@ -220,7 +224,7 @@ func TestKnowledge_AddURL(t *testing.T) {
 	kb := f.kb(t, types.ProjectStatusDraft)
 	f.pages["https://example.com/returns"] = `<html><head><title>Returns</title></head><body><nav>Menu</nav><h1>Returns</h1><p>Send items back within 30 days.</p></body></html>`
 
-	src, err := f.svc.AddURL(f.ctx, kb.ID, " https://example.com/returns#top ", "")
+	src, err := f.svc.AddURL(f.ctx, kb.ID, " https://example.com/returns#top ", "", KnowledgeReader{})
 	require.NoError(t, err)
 	require.Equal(t, "https://example.com/returns", src.URL)
 	require.Equal(t, "Returns", src.Title)
@@ -233,12 +237,12 @@ func TestKnowledge_AddURL(t *testing.T) {
 	require.Equal(t, "https://example.com/returns", hits[0].URL)
 	require.NotContains(t, hits[0].Text, "Menu")
 
-	failed, err := f.svc.AddURL(f.ctx, kb.ID, "https://example.com/missing", "Missing")
+	failed, err := f.svc.AddURL(f.ctx, kb.ID, "https://example.com/missing", "Missing", KnowledgeReader{})
 	require.ErrorContains(t, err, "could not be fetched")
 	require.Equal(t, types.KnowledgeSourceStatusFailed, failed.Status)
 
 	for _, bad := range []string{"ftp://example.com/x", "javascript:alert(1)", "example.com/no-scheme", "https://user:pw@example.com/"} {
-		_, err := f.svc.AddURL(f.ctx, kb.ID, bad, "")
+		_, err := f.svc.AddURL(f.ctx, kb.ID, bad, "", KnowledgeReader{})
 		require.ErrorContains(t, err, "not a web page address", bad)
 	}
 }
@@ -250,19 +254,19 @@ func TestKnowledge_Refresh(t *testing.T) {
 	kb := f.kb(t, types.ProjectStatusDraft)
 	f.pages["https://example.com/faq"] = "<p>Opening hours are nine to five.</p>"
 
-	src, err := f.svc.AddURL(f.ctx, kb.ID, "https://example.com/faq", "FAQ")
+	src, err := f.svc.AddURL(f.ctx, kb.ID, "https://example.com/faq", "FAQ", KnowledgeReader{})
 	require.NoError(t, err)
 	before, _, err := store.SearchKnowledgePassages(f.ctx, f.s, types.KnowledgePassageFilter{SourceID: []uint64{src.ID}})
 	require.NoError(t, err)
 
-	_, err = f.svc.Refresh(f.ctx, kb.ID, src.ID)
+	_, err = f.svc.Refresh(f.ctx, kb.ID, src.ID, KnowledgeReader{})
 	require.NoError(t, err)
 	same, _, err := store.SearchKnowledgePassages(f.ctx, f.s, types.KnowledgePassageFilter{SourceID: []uint64{src.ID}})
 	require.NoError(t, err)
 	require.Equal(t, before[0].ID, same[0].ID, "unchanged text keeps its passages")
 
 	f.pages["https://example.com/faq"] = "<p>Opening hours are eight to four.</p>"
-	_, err = f.svc.Refresh(f.ctx, kb.ID, src.ID)
+	_, err = f.svc.Refresh(f.ctx, kb.ID, src.ID, KnowledgeReader{})
 	require.NoError(t, err)
 
 	hits, err := f.svc.Search(f.ctx, []uint64{kb.ID}, "opening hours", 5)
@@ -270,7 +274,7 @@ func TestKnowledge_Refresh(t *testing.T) {
 	require.Len(t, hits, 1)
 	require.Contains(t, hits[0].Text, "eight to four")
 
-	_, err = f.svc.Refresh(f.ctx, kb.ID, nextID())
+	_, err = f.svc.Refresh(f.ctx, kb.ID, nextID(), KnowledgeReader{})
 	require.ErrorContains(t, err, "knowledge source not found")
 }
 

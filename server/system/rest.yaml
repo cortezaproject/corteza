@@ -4316,6 +4316,7 @@ endpoints:
           post:
             - { type: '*multipart.FileHeader', name: upload, required: true, title: The file }
             - { type: string, name: title, title: Title; the file name when empty }
+            - { type: string, name: agentID, title: "The agent whose editor adds it: its ID, or 'new' for an agent not saved yet. Its provider reads scanned pages and pictures" }
       - name: sourceAddURL
         method: POST
         title: Add a web page to a knowledge base
@@ -4326,6 +4327,7 @@ endpoints:
           post:
             - { type: string, name: url, required: true, title: The page's address }
             - { type: string, name: title, title: Title; the page's own title when empty }
+            - { type: string, name: agentID, title: "The agent whose editor adds it: its ID, or 'new' for an agent not saved yet. Its provider reads scanned pages and pictures" }
       - name: sourceRefresh
         method: POST
         title: Read a knowledge source again
@@ -4334,6 +4336,8 @@ endpoints:
           path:
             - { type: uint64, name: knowledgeBaseID, required: true, title: Knowledge Base ID }
             - { type: uint64, name: knowledgeSourceID, required: true, title: Knowledge Source ID }
+          post:
+            - { type: string, name: agentID, title: "The agent whose editor adds it: its ID, or 'new' for an agent not saved yet. Its provider reads scanned pages and pictures" }
       - name: sourceDelete
         method: DELETE
         title: Remove a file or web page from a knowledge base

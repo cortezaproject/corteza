@@ -139,6 +139,7 @@ var (
 		fix_2026_11_20_removeReporter,
 		fix_2026_11_26_addSourceOnNotifications,
 		fix_2026_11_26_dropRelAiSystemOnProjectFriaScenarios,
+		fix_2026_12_08_addScanOnKnowledgeSources,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -3160,4 +3161,15 @@ func classifyMeta(m map[string]any, priority string) bool {
 // system column of risk scenarios; a scenario's systems are a list in its meta.
 func fix_2026_11_26_dropRelAiSystemOnProjectFriaScenarios(ctx context.Context, s *Store) error {
 	return dropColumns(ctx, s, "project_fria_scenarios", "rel_ai_system")
+}
+
+func fix_2026_12_08_addScanOnKnowledgeSources(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s,
+		"knowledge_sources",
+		&dal.Attribute{
+			Ident: "Scan",
+			Type:  &dal.TypeJSON{Nullable: true},
+			Store: &dal.CodecAlias{Ident: "scan"},
+		},
+	)
 }

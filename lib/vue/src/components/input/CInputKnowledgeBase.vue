@@ -108,7 +108,11 @@
         />
 
         <CFormGroup :label="t('agent.editor.knowledgeBases.sources.label')">
-          <CKnowledgeSources v-if="editingKB" :knowledgeBaseID="editingKB.knowledgeBaseID" />
+          <CKnowledgeSources
+            v-if="editingKB"
+            :knowledgeBaseID="editingKB.knowledgeBaseID"
+            :scan-reader="scanReader"
+          />
           <small v-else class="text-description">
             {{ t('agent.editor.knowledgeBases.sources.saveFirst') }}
           </small>
@@ -273,6 +277,8 @@ const props = defineProps({
   modulesPlaceholder: { type: String, default: 'Select modules...' },
   addNamespaceLabel: { type: String, default: 'Add' },
   composeContextEmpty: { type: String, default: 'No namespaces yet. Add one to get started.' },
+  // Whose AI provider reads the scans added to a topic; see CKnowledgeSources.
+  scanReader: { type: Object, default: null },
   saveLabel: { type: String, default: 'Save' },
   cancelLabel: { type: String, default: 'Cancel' },
   deleteLabel: { type: String, default: 'Delete' },

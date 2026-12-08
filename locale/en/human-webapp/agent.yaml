@@ -95,16 +95,28 @@ editor:
       empty: No files or web pages yet
       kind:
         file: File
+        picture: Picture
         url: Web page
       label: Files and web pages
       pagePlaceholder: https://example.com/returns
+      reader:
+        agent: Scanned pages and pictures are read by {name}, this agent's provider.
+        saved: Scanned pages and pictures are read by {name}, the provider this agent is saved with.
+        unsaved: Scanned pages and pictures are read by this agent's provider once the agent is saved.
       refresh: Read it again
       remove: Remove from this topic
       saveFirst: Save the topic first, then add its files and web pages here.
+      scan:
+        cut: Read the first {read} of {count} scanned pages.
+        read: '1 scanned page read by {name}. | {count} scanned pages read by {name}.'
+        reading: 'Reading 1 scanned page… | Reading {count} scanned pages…'
+        readingPicture: Reading the picture…
+        waiting: Read when the agent is saved.
       status:
         failed: Failed
         pending: Reading
         ready: 'Ready · no passages | Ready · 1 passage | Ready · {count} passages'
+        waiting: Waiting
       upload: Upload files
     modulesPlaceholder: Select modules...
     namespacePlaceholder: Select namespace...

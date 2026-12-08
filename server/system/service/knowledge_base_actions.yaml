@@ -95,7 +95,19 @@ errors:
     message: "the file is too large"
     severity: warning
   - error: noText
-    message: "no text was found"
+    message: "This file has no text to read; it may be a scan."
+    severity: warning
+  - error: scanNeedsAgent
+    message: "This file has no text to read; it may be a scan. Scans are read when the file is added from an agent's editor."
+    severity: warning
+  - error: scanNoProvider
+    message: "This file has no text to read; it may be a scan. Scans are read by the agent's AI provider: choose one under Model & limits, then read it again."
+    severity: warning
+  - error: scanNotRead
+    message: "The AI provider could not read the scanned pages. Read it again to try once more."
+    severity: warning
+  - error: readingStopped
+    message: "Reading stopped before it finished. Read it again."
     severity: warning
   - error: invalidURL
     message: "the address is not a web page address"

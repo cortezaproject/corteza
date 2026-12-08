@@ -33,13 +33,13 @@ var projectKnowledgeSources = struct {
 		return sysService.DefaultKnowledge.Sources(ctx, id, paging)
 	},
 	addFile: func(ctx context.Context, id uint64, name, title string, size int64, fh io.ReadSeeker) (*sysTypes.KnowledgeSource, error) {
-		return sysService.DefaultKnowledge.AddFile(ctx, id, name, title, size, fh)
+		return sysService.DefaultKnowledge.AddFile(ctx, id, name, title, size, fh, sysService.KnowledgeReader{})
 	},
 	addURL: func(ctx context.Context, id uint64, address, title string) (*sysTypes.KnowledgeSource, error) {
-		return sysService.DefaultKnowledge.AddURL(ctx, id, address, title)
+		return sysService.DefaultKnowledge.AddURL(ctx, id, address, title, sysService.KnowledgeReader{})
 	},
 	refresh: func(ctx context.Context, id, sourceID uint64) (*sysTypes.KnowledgeSource, error) {
-		return sysService.DefaultKnowledge.Refresh(ctx, id, sourceID)
+		return sysService.DefaultKnowledge.Refresh(ctx, id, sourceID, sysService.KnowledgeReader{})
 	},
 	remove: func(ctx context.Context, id, sourceID uint64) error {
 		return sysService.DefaultKnowledge.RemoveSource(ctx, id, sourceID)

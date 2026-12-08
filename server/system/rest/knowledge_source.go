@@ -14,9 +14,9 @@ import (
 type (
 	knowledgeSourceService interface {
 		Sources(ctx context.Context, knowledgeBaseID uint64, paging filter.Paging) (types.KnowledgeSourceSet, types.KnowledgeSourceFilter, error)
-		AddFile(ctx context.Context, knowledgeBaseID uint64, name, title string, size int64, fh io.ReadSeeker) (*types.KnowledgeSource, error)
-		AddURL(ctx context.Context, knowledgeBaseID uint64, address, title string) (*types.KnowledgeSource, error)
-		Refresh(ctx context.Context, knowledgeBaseID, sourceID uint64) (*types.KnowledgeSource, error)
+		AddFile(ctx context.Context, knowledgeBaseID uint64, name, title string, size int64, fh io.ReadSeeker, reader service.KnowledgeReader) (*types.KnowledgeSource, error)
+		AddURL(ctx context.Context, knowledgeBaseID uint64, address, title string, reader service.KnowledgeReader) (*types.KnowledgeSource, error)
+		Refresh(ctx context.Context, knowledgeBaseID, sourceID uint64, reader service.KnowledgeReader) (*types.KnowledgeSource, error)
 		RemoveSource(ctx context.Context, knowledgeBaseID, sourceID uint64) error
 		Search(ctx context.Context, knowledgeBaseIDs []uint64, query string, limit int) ([]service.KnowledgeHit, error)
 	}
@@ -45,23 +45,35 @@ func (ctrl *KnowledgeBase) Sources(ctx context.Context, r *request.KnowledgeBase
 // failed, and returned with the reason rather than as an error, so the person
 // sees it in the list and can remove it or try another.
 func (ctrl *KnowledgeBase) SourceUpload(ctx context.Context, r *request.KnowledgeBaseSourceUpload) (interface{}, error) {
+	reader, err := service.ParseKnowledgeReader(r.AgentID)
+	if err != nil {
+		return nil, err
+	}
 	file, err := r.Upload.Open()
 	if err != nil {
 		return nil, err
 	}
 	defer file.Close()
 
-	src, err := ctrl.knowledge.AddFile(ctx, r.KnowledgeBaseID, r.Upload.Filename, r.Title, r.Upload.Size, file)
+	src, err := ctrl.knowledge.AddFile(ctx, r.KnowledgeBaseID, r.Upload.Filename, r.Title, r.Upload.Size, file, reader)
 	return sourceOrError(src, err)
 }
 
 func (ctrl *KnowledgeBase) SourceAddURL(ctx context.Context, r *request.KnowledgeBaseSourceAddURL) (interface{}, error) {
-	src, err := ctrl.knowledge.AddURL(ctx, r.KnowledgeBaseID, r.Url, r.Title)
+	reader, err := service.ParseKnowledgeReader(r.AgentID)
+	if err != nil {
+		return nil, err
+	}
+	src, err := ctrl.knowledge.AddURL(ctx, r.KnowledgeBaseID, r.Url, r.Title, reader)
 	return sourceOrError(src, err)
 }
 
 func (ctrl *KnowledgeBase) SourceRefresh(ctx context.Context, r *request.KnowledgeBaseSourceRefresh) (interface{}, error) {
-	src, err := ctrl.knowledge.Refresh(ctx, r.KnowledgeBaseID, r.KnowledgeSourceID)
+	reader, err := service.ParseKnowledgeReader(r.AgentID)
+	if err != nil {
+		return nil, err
+	}
+	src, err := ctrl.knowledge.Refresh(ctx, r.KnowledgeBaseID, r.KnowledgeSourceID, reader)
 	return sourceOrError(src, err)
 }
 

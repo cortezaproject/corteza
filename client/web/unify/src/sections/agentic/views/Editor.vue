@@ -319,6 +319,7 @@
                   :compose-context-empty="$t('agent.editor.knowledgeBases.composeContextEmpty')"
                   :save-label="$t('general.label.save')"
                   :cancel-label="$t('general.label.cancel')"
+                  :scan-reader="scanReader"
                   :disabled="!canEdit"
                 />
               </CFormGroup>
@@ -1613,8 +1614,38 @@ function toggleTemperature(enabled) {
 
 function applyAgentData(res) {
   agent.value = new system.Agent(res)
+  saved.value = {
+    agentID: res?.agentID && res.agentID !== '0' ? res.agentID : '',
+    providerID: res?.execution?.model?.llmProviderID || '',
+  }
   capture()
 }
+
+// The agent as last saved: its topics' scans are read with the provider it
+// was saved with, and wait for the first save of a new one.
+const saved = ref({ agentID: '', providerID: '' })
+const savedProviderName = ref('')
+
+watch(
+  () => saved.value.providerID,
+  async id => {
+    savedProviderName.value = ''
+    if (!id || id === '0') return
+    try {
+      const p = await $SystemAPI.llmProviderRead({ llmProviderID: id })
+      if (saved.value.providerID === id) savedProviderName.value = p?.meta?.short || p?.handle || ''
+    } catch {
+      // without a name the editor draws no line about who reads scans
+    }
+  },
+)
+
+const scanReader = computed(() => ({
+  agentID: saved.value.agentID || 'new',
+  name: savedProviderName.value,
+  changed:
+    !!saved.value.agentID && !!providerID.value && providerID.value !== saved.value.providerID,
+}))
 
 const initialValues = computed(() => ({
   name: agent.value?.meta?.short || '',
@@ -1658,6 +1689,7 @@ async function loadAgent() {
   const agentID = route.params.agentID
   if (!agentID) {
     agent.value = new system.Agent()
+    saved.value = { agentID: '', providerID: '' }
     capture()
     return
   }

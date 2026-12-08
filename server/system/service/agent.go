@@ -183,7 +183,20 @@ func (svc *agent) onCreate(ctx context.Context, new *types.Agent) (err error) {
 		return
 	}
 
+	readWaitingScans(ctx, new)
 	return nil
+}
+
+// readWaitingScans has a saved agent's provider read the scans that wait in
+// its knowledge bases, once the save has committed.
+func readWaitingScans(ctx context.Context, ag *types.Agent) {
+	if DefaultKnowledge == nil {
+		return
+	}
+	saved, readCtx := ag.Clone(), context.WithoutCancel(ctx)
+	store.AfterCommit(ctx, func() {
+		DefaultKnowledge.background(func() { DefaultKnowledge.ReadWaiting(readCtx, saved) })
+	})
 }
 
 // validateAgent refuses an agent with no name, the one field storing it
@@ -307,7 +320,11 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 	// copy fields back so the caller (generated Update) returns the updated record
 	*res = *upd
 
-	return label.Update(ctx, s, upd)
+	if err := label.Update(ctx, s, upd); err != nil {
+		return err
+	}
+	readWaitingScans(ctx, upd)
+	return nil
 }
 
 // checkRunAs refuses a change to what agent res does, its behaviour,

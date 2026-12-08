@@ -663,7 +663,7 @@ func Activate(ctx context.Context) (err error) {
 		return
 	}
 
-	return
+	return DefaultKnowledge.StopUnfinishedReads(ctx)
 }
 
 // isGeneric returns true if given error is generic

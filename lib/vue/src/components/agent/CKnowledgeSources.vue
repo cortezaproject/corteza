@@ -1,5 +1,13 @@
 <template>
   <div class="flex flex-col gap-3" data-test-id="knowledge-sources">
+    <p
+      v-if="readerLine"
+      class="flex items-baseline gap-1.5 text-caption m-0"
+      data-test-id="knowledge-sources-reader"
+    >
+      <i class="pi pi-info-circle text-xs" aria-hidden="true" />
+      <span class="whitespace-normal break-words">{{ readerLine }}</span>
+    </p>
     <div class="flex flex-wrap items-center gap-2">
       <Button
         :label="t('agent.editor.knowledgeBases.sources.upload')"
@@ -66,10 +74,8 @@
         data-test-id="knowledge-source"
       >
         <CTypeChip
-          :icon="s.kind === 'url' ? 'pi pi-globe' : 'pi pi-file'"
-          :label="
-            t(`agent.editor.knowledgeBases.sources.kind.${s.kind === 'url' ? 'url' : 'file'}`)
-          "
+          :icon="KIND_ICONS[kindOf(s)]"
+          :label="t(`agent.editor.knowledgeBases.sources.kind.${kindOf(s)}`)"
         />
         <div class="flex flex-col gap-0.5 flex-1 min-w-0">
           <span class="text-item-title whitespace-normal break-words">
@@ -80,6 +86,26 @@
             class="text-caption whitespace-normal break-all"
           >
             {{ s.url }}
+          </span>
+          <CFieldMessage
+            v-if="scanLine(s)?.warn"
+            tone="attention"
+            data-test-id="knowledge-source-scan"
+          >
+            {{ scanLine(s).text }}
+          </CFieldMessage>
+          <span
+            v-else-if="scanLine(s)"
+            class="flex items-baseline gap-1 text-caption"
+            data-test-id="knowledge-source-scan"
+          >
+            <i
+              v-if="scanLine(s).icon"
+              :class="scanLine(s).icon"
+              class="text-xs"
+              aria-hidden="true"
+            />
+            <span class="whitespace-normal break-words">{{ scanLine(s).text }}</span>
           </span>
           <CFieldMessage v-if="s.status === 'failed' && s.error">{{ s.error }}</CFieldMessage>
         </div>
@@ -162,7 +188,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CNotice from '../CNotice.vue'
 import CEmptyState from '../CEmptyState.vue'
@@ -177,11 +203,25 @@ import { useFileUpload } from '../../composables/useFileUpload'
 // search that shows what an agent using it would be given.
 defineOptions({ name: 'CKnowledgeSources' })
 
-const ACCEPT = '.txt,.md,.markdown,.csv,.html,.htm,.pdf,.docx'
+const ACCEPT = '.txt,.md,.markdown,.csv,.html,.htm,.pdf,.docx,.png,.jpg,.jpeg,.webp,.gif'
+
+const PICTURE = /\.(png|jpe?g|webp|gif)$/i
+const KIND_ICONS = { file: 'pi pi-file', url: 'pi pi-globe', picture: 'pi pi-image' }
+
+// The most scanned pages of one file that are read.
+const SCAN_PAGES_MAX = 100
+
+// How often the list is read again while scans are being read.
+const POLL_MS = 3000
 
 const props = defineProps({
   knowledgeBaseID: { type: String, required: true },
   disabled: { type: Boolean, default: false },
+  // Whose AI provider reads scanned pages and pictures: the agent being
+  // edited, as { agentID, name, changed }. agentID is 'new' for an agent
+  // not saved yet; name is the provider it is saved with; changed says the
+  // editor names another one, not saved yet. Without it, scans are not read.
+  scanReader: { type: Object, default: null },
 })
 
 const { t } = useI18n()
@@ -202,6 +242,79 @@ const query = ref('')
 const searching = ref(false)
 const hits = ref(null)
 
+const agentID = computed(() => props.scanReader?.agentID || '')
+
+// The line under the group heading naming who reads scans.
+const readerLine = computed(() => {
+  const r = props.scanReader
+  if (!r?.agentID) return ''
+  if (r.agentID === 'new') return t('agent.editor.knowledgeBases.sources.reader.unsaved')
+  if (!r.name) return ''
+  return t(`agent.editor.knowledgeBases.sources.reader.${r.changed ? 'saved' : 'agent'}`, {
+    name: r.name,
+  })
+})
+
+function kindOf(s) {
+  if (s.kind === 'url') return 'url'
+  return PICTURE.test(s.title || '') ? 'picture' : 'file'
+}
+
+// The line under a source whose scans wait, are being read or were read.
+function scanLine(s) {
+  const scan = s.scan
+  if (!scan?.pages) return null
+  const picture = kindOf(s) === 'picture'
+  switch (s.status) {
+    case 'waiting':
+      return { icon: 'pi pi-clock', text: t('agent.editor.knowledgeBases.sources.scan.waiting') }
+    case 'pending':
+      return {
+        icon: 'pi pi-spin pi-spinner',
+        text: picture
+          ? t('agent.editor.knowledgeBases.sources.scan.readingPicture')
+          : t('agent.editor.knowledgeBases.sources.scan.reading', {
+              count: Math.min(scan.pages, SCAN_PAGES_MAX),
+            }),
+      }
+    case 'ready':
+      if (scan.pagesRead < scan.pages) {
+        return {
+          warn: true,
+          text: t('agent.editor.knowledgeBases.sources.scan.cut', {
+            read: scan.pagesRead,
+            count: scan.pages,
+          }),
+        }
+      }
+      if (picture || !scan.readBy) return null
+      return {
+        icon: '',
+        text: t('agent.editor.knowledgeBases.sources.scan.read', {
+          count: scan.pages,
+          name: scan.readBy,
+        }),
+      }
+  }
+  return null
+}
+
+// While a scan is being read the list reads itself again.
+let pollTimer = null
+function schedulePoll() {
+  clearTimeout(pollTimer)
+  pollTimer = null
+  if (sources.value.some(s => s.status === 'pending')) {
+    pollTimer = setTimeout(load, POLL_MS)
+  }
+}
+
+onBeforeUnmount(() => clearTimeout(pollTimer))
+
+function withReader(params) {
+  return agentID.value ? { ...params, agentID: agentID.value } : params
+}
+
 function errorText(e) {
   return e?.message || String(e || '')
 }
@@ -217,6 +330,7 @@ async function load() {
     actionError.value = errorText(e)
   } finally {
     loading.value = false
+    schedulePoll()
   }
 }
 
@@ -227,6 +341,7 @@ function put(source) {
   const i = sources.value.findIndex(s => s.knowledgeSourceID === source.knowledgeSourceID)
   if (i >= 0) sources.value.splice(i, 1, source)
   else sources.value.push(source)
+  schedulePoll()
 }
 
 async function onFiles(event) {
@@ -241,6 +356,7 @@ async function onFiles(event) {
         endpoint: $SystemAPI.knowledgeBaseSourceUploadEndpoint({
           knowledgeBaseID: props.knowledgeBaseID,
         }),
+        extraFields: withReader({}),
       })
       put(source)
     } catch (e) {
@@ -255,7 +371,11 @@ async function addPage() {
   adding.value = true
   actionError.value = ''
   try {
-    put(await $SystemAPI.knowledgeBaseSourceAddUrl({ knowledgeBaseID: props.knowledgeBaseID, url }))
+    put(
+      await $SystemAPI.knowledgeBaseSourceAddUrl(
+        withReader({ knowledgeBaseID: props.knowledgeBaseID, url }),
+      ),
+    )
     pageAddress.value = ''
     pageFormOpen.value = false
   } catch (e) {
@@ -270,10 +390,12 @@ async function refresh(s) {
   actionError.value = ''
   try {
     put(
-      await $SystemAPI.knowledgeBaseSourceRefresh({
-        knowledgeBaseID: props.knowledgeBaseID,
-        knowledgeSourceID: s.knowledgeSourceID,
-      }),
+      await $SystemAPI.knowledgeBaseSourceRefresh(
+        withReader({
+          knowledgeBaseID: props.knowledgeBaseID,
+          knowledgeSourceID: s.knowledgeSourceID,
+        }),
+      ),
     )
   } catch (e) {
     actionError.value = errorText(e)
@@ -316,16 +438,15 @@ async function search() {
 }
 
 function statusTone(status) {
-  return { ready: 'positive', failed: 'negative' }[status] || 'info'
+  return { ready: 'positive', failed: 'negative', waiting: 'neutral' }[status] || 'info'
 }
 
 function statusLabel(s) {
   if (s.status === 'ready') {
     return t('agent.editor.knowledgeBases.sources.status.ready', { count: s.passages || 0 })
   }
-  return t(
-    `agent.editor.knowledgeBases.sources.status.${s.status === 'failed' ? 'failed' : 'pending'}`,
-  )
+  const label = { failed: 'failed', waiting: 'waiting' }[s.status] || 'pending'
+  return t(`agent.editor.knowledgeBases.sources.status.${label}`)
 }
 
 // Where a hit sits: its source, then the page, heading or module.

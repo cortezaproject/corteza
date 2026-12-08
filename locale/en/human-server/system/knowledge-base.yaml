@@ -5,7 +5,11 @@ errors:
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
   invalidID: The knowledge base ID is missing or isn't valid.
   invalidURL: This isn't a web page address. Enter a full address that starts with https:// or http://.
-  noText: No text was found. A scanned PDF holds pictures of pages rather than text; add a version with selectable text.
+  noText: This file has no text to read; it may be a scan.
+  readingStopped: Reading stopped before it finished. Read it again.
+  scanNeedsAgent: This file has no text to read; it may be a scan. Scans are read when the file is added from an agent's editor.
+  scanNoProvider: "This file has no text to read; it may be a scan. Scans are read by the agent's AI provider: choose one under Model & limits, then read it again."
+  scanNotRead: The AI provider could not read the scanned pages. Read it again to try once more.
   notAllowedToCreate: You don't have permission to create knowledge bases.
   notAllowedToDelete: You don't have permission to delete this knowledge base.
   notAllowedToRead: You don't have permission to view this knowledge base.
@@ -14,4 +18,4 @@ errors:
   notFound: This knowledge base doesn't exist or has been deleted.
   sourceNotFound: This file or page isn't part of the knowledge base, or has been removed.
   staleData: Someone else changed this knowledge base after you opened it. Refresh to see the latest version.
-  unsupportedFile: This kind of file can't be read. Add a text, Markdown, CSV, HTML, Word (.docx) or PDF file.
+  unsupportedFile: This kind of file can't be read. Add a text, Markdown, CSV, HTML, Word (.docx) or PDF file, or a picture (PNG, JPEG, WebP or GIF).

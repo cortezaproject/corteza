@@ -912,7 +912,7 @@ func KnowledgeBaseErrNoText(mm ...*knowledgeBaseActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("no text was found", nil),
+		p.Format("This file has no text to read; it may be a scan.", nil),
 
 		errors.Meta("type", "noText"),
 		errors.Meta("resource", "system:knowledge-base"),
@@ -923,6 +923,138 @@ func KnowledgeBaseErrNoText(mm ...*knowledgeBaseActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.noText"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// KnowledgeBaseErrScanNeedsAgent returns "system:knowledge-base.scanNeedsAgent" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrScanNeedsAgent(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("This file has no text to read; it may be a scan. Scans are read when the file is added from an agent's editor.", nil),
+
+		errors.Meta("type", "scanNeedsAgent"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.scanNeedsAgent"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// KnowledgeBaseErrScanNoProvider returns "system:knowledge-base.scanNoProvider" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrScanNoProvider(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("This file has no text to read; it may be a scan. Scans are read by the agent's AI provider: choose one under Model & limits, then read it again.", nil),
+
+		errors.Meta("type", "scanNoProvider"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.scanNoProvider"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// KnowledgeBaseErrScanNotRead returns "system:knowledge-base.scanNotRead" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrScanNotRead(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("The AI provider could not read the scanned pages. Read it again to try once more.", nil),
+
+		errors.Meta("type", "scanNotRead"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.scanNotRead"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// KnowledgeBaseErrReadingStopped returns "system:knowledge-base.readingStopped" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrReadingStopped(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("Reading stopped before it finished. Read it again.", nil),
+
+		errors.Meta("type", "readingStopped"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.readingStopped"),
 
 		errors.StackSkip(1),
 	)

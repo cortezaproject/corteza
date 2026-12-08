@@ -7,35 +7,50 @@ package types
 //
 
 import (
+	"database/sql/driver"
+	"encoding/json"
 	"github.com/crusttech/human/server/pkg/revisions"
+	"github.com/crusttech/human/server/pkg/sql"
 	"reflect"
 	"time"
 )
 
 type (
 	KnowledgeSource struct {
-		ID              uint64     `json:"knowledgeSourceID,string"`
-		TenantID        uint64     `json:"tenantID,string,omitempty"`
-		ProjectID       uint64     `json:"projectID,string"`
-		KnowledgeBaseID uint64     `json:"knowledgeBaseID,string"`
-		Kind            string     `json:"kind"`
-		Title           string     `json:"title"`
-		AttachmentID    uint64     `json:"attachmentID,omitempty,string"`
-		URL             string     `json:"url,omitempty"`
-		Status          string     `json:"status"`
-		Error           string     `json:"error,omitempty"`
-		Passages        int        `json:"passages"`
-		ContentHash     string     `json:"contentHash,omitempty"`
-		IndexedAt       *time.Time `json:"indexedAt,omitempty"`
-		CreatedAt       time.Time  `json:"createdAt,omitempty"`
-		UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
-		CreatedBy       uint64     `json:"createdBy,string"`
-		UpdatedBy       uint64     `json:"updatedBy,string,omitempty"`
+		ID              uint64               `json:"knowledgeSourceID,string"`
+		TenantID        uint64               `json:"tenantID,string,omitempty"`
+		ProjectID       uint64               `json:"projectID,string"`
+		KnowledgeBaseID uint64               `json:"knowledgeBaseID,string"`
+		Kind            string               `json:"kind"`
+		Title           string               `json:"title"`
+		AttachmentID    uint64               `json:"attachmentID,omitempty,string"`
+		URL             string               `json:"url,omitempty"`
+		Status          string               `json:"status"`
+		Error           string               `json:"error,omitempty"`
+		Passages        int                  `json:"passages"`
+		ContentHash     string               `json:"contentHash,omitempty"`
+		Scan            *KnowledgeSourceScan `json:"scan,omitempty"`
+		IndexedAt       *time.Time           `json:"indexedAt,omitempty"`
+		CreatedAt       time.Time            `json:"createdAt,omitempty"`
+		UpdatedAt       *time.Time           `json:"updatedAt,omitempty"`
+		CreatedBy       uint64               `json:"createdBy,string"`
+		UpdatedBy       uint64               `json:"updatedBy,string,omitempty"`
+	}
+
+	KnowledgeSourceScan struct {
+		Pages     int    `json:"pages"`
+		PagesRead int    `json:"pagesRead,omitempty"`
+		ReadBy    string `json:"readBy,omitempty"`
+		AgentID   uint64 `json:"agentID,string,omitempty"`
 	}
 )
 
 func (r KnowledgeSource) Clone() *KnowledgeSource {
 	dup := r
+	if r.Scan != nil {
+		dup.Scan = r.Scan.Clone()
+	}
+
 	if r.IndexedAt != nil {
 		v := *r.IndexedAt
 		dup.IndexedAt = &v
@@ -102,6 +117,15 @@ func (r KnowledgeSource) Diff(cmp *KnowledgeSource) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "contentHash", Old: []any{cmp.ContentHash}, New: []any{r.ContentHash}})
 	}
 
+	if (r.Scan == nil) != (cmp.Scan == nil) {
+		out = append(out, &revisions.Change{Key: "scan", Old: []any{cmp.Scan}, New: []any{r.Scan}})
+	} else if r.Scan != nil {
+		for _, c := range r.Scan.Diff(cmp.Scan) {
+			c.Key = "scan." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	if !reflect.DeepEqual(r.IndexedAt, cmp.IndexedAt) {
 		out = append(out, &revisions.Change{Key: "indexedAt", Old: []any{cmp.IndexedAt}, New: []any{r.IndexedAt}})
 	}
@@ -123,4 +147,43 @@ func (r KnowledgeSource) Diff(cmp *KnowledgeSource) []*revisions.Change {
 	}
 
 	return out
+}
+
+func (r KnowledgeSourceScan) Clone() *KnowledgeSourceScan {
+	dup := r
+	return &dup
+}
+
+func (r KnowledgeSourceScan) Diff(cmp *KnowledgeSourceScan) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &KnowledgeSourceScan{}
+	}
+	if r.Pages != cmp.Pages {
+		out = append(out, &revisions.Change{Key: "pages", Old: []any{cmp.Pages}, New: []any{r.Pages}})
+	}
+
+	if r.PagesRead != cmp.PagesRead {
+		out = append(out, &revisions.Change{Key: "pagesRead", Old: []any{cmp.PagesRead}, New: []any{r.PagesRead}})
+	}
+
+	if r.ReadBy != cmp.ReadBy {
+		out = append(out, &revisions.Change{Key: "readBy", Old: []any{cmp.ReadBy}, New: []any{r.ReadBy}})
+	}
+
+	if r.AgentID != cmp.AgentID {
+		out = append(out, &revisions.Change{Key: "agentID", Old: []any{cmp.AgentID}, New: []any{r.AgentID}})
+	}
+
+	return out
+}
+
+func (r *KnowledgeSourceScan) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r KnowledgeSourceScan) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func ParseKnowledgeSourceScan(ss []string) (p KnowledgeSourceScan, err error) {
+	if len(ss) == 0 {
+		return
+	}
+	return p, json.Unmarshal([]byte(ss[0]), &p)
 }

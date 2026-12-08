@@ -3770,6 +3770,12 @@ var KnowledgeSource = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Scan",
+			Type:  &dal.TypeJSON{Nullable: true},
+			Store: &dal.CodecAlias{Ident: "scan"},
+		},
+
+		&dal.Attribute{
 			Ident: "IndexedAt", Sortable: true,
 			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
 			Store: &dal.CodecAlias{Ident: "indexed_at"},

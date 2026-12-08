@@ -24,9 +24,10 @@ import (
 // fakeTranscriber answers each page it is shown with "Transcript of page N.",
 // a picture with "Whiteboard: ship on 4 May.", or refuses when told to.
 type fakeTranscriber struct {
-	mu     sync.Mutex
-	calls  [][]llm.Image
-	refuse bool
+	mu      sync.Mutex
+	calls   [][]llm.Image
+	configs []agenticRuntime.LLMConfig
+	refuse  bool
 }
 
 var askedPages = regexp.MustCompile(`These are pages ([\d, ]+) of`)
@@ -34,6 +35,7 @@ var askedPages = regexp.MustCompile(`These are pages ([\d, ]+) of`)
 func (f *fakeTranscriber) Transcribe(_ context.Context, config agenticRuntime.LLMConfig, system, instruction string, images []llm.Image) (*agenticRuntime.LLMResponse, error) {
 	f.mu.Lock()
 	f.calls = append(f.calls, images)
+	f.configs = append(f.configs, config)
 	f.mu.Unlock()
 	if f.refuse {
 		return nil, llm.ErrNotTranscribed

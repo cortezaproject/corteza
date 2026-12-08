@@ -833,6 +833,12 @@
   "error": "string",
   "passages": "int",
   "contentHash": "string",
+  "scan": {
+  "pages": "int",
+  "pagesRead": "int",
+  "readBy": "string",
+  "agentID": "uint64"
+},
   "indexedAt": "time.Time",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/knowledge"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/store"
@@ -21,7 +22,7 @@ import (
 
 const (
 	// scanPagesMax is the most scanned pages of one PDF an agent's provider
-	// transcribes; the file's text stops before the next one.
+	// transcribes in chat; the file's text stops before the next one.
 	scanPagesMax = 20
 	// scanPagesPerCall is how many pages one transcription call is shown.
 	scanPagesPerCall = 5
@@ -59,7 +60,50 @@ type (
 		text             string
 		pagesRead, pages int
 	}
+
+	// scanJob is who reads a file's scanned pages and pictures: the provider
+	// and model, what the calls are recorded against, how many pages are
+	// read, and the errors a file that is not read ends in.
+	scanJob struct {
+		config   agenticRuntime.LLMConfig
+		owner    types.LlmUsage
+		maxPages int
+
+		unreadable, notRead func() *errors.Error
+		noText              func() *errors.Error
+	}
+
+	// scannedPages are the pages of a PDF up to the last one read, each
+	// page's text by index, with the scanned pages transcribed. pages is how
+	// many the PDF has, scans how many of them hold no text, and scansRead
+	// how many of those were transcribed.
+	scannedPages struct {
+		texts            []string
+		scanned          map[int]bool
+		pages            int
+		scans, scansRead int
+	}
 )
+
+// agentScanJob reads scans with an agent's own provider, for its chat.
+func agentScanJob(agent *types.Agent, chatRoomID uint64) scanJob {
+	return scanJob{
+		config: agenticRuntime.LLMConfig{
+			ProviderID: agent.Execution.Model.LLMProviderID,
+			Model:      agent.Execution.Model.Model,
+		},
+		owner: types.LlmUsage{
+			TenantID:   agent.TenantID,
+			ProjectID:  agent.ProjectID,
+			AgentID:    agent.ID,
+			ChatRoomID: chatRoomID,
+		},
+		maxPages:   scanPagesMax,
+		unreadable: func() *errors.Error { return AiConversationErrFileUnreadable() },
+		notRead:    func() *errors.Error { return AiConversationErrFileNoText() },
+		noText:     func() *errors.Error { return AiConversationErrFileNoText() },
+	}
+}
 
 // AgentReadsScans says whether the agent's provider transcribes the scanned
 // pages and pictures people send it.
@@ -93,8 +137,9 @@ func keepTranscript(ctx context.Context, s store.Attachments, att *types.Attachm
 // scans; otherwise it is refused as today.
 func (sr scanReader) read(ctx context.Context, agent *types.Agent, chatRoomID uint64, name, mimetype string, data []byte) (agentFileText, error) {
 	if AgentReadsScans(agent) {
+		job := agentScanJob(agent, chatRoomID)
 		if knowledge.IsPicture(name, mimetype) {
-			return sr.picture(ctx, agent, chatRoomID, name, data)
+			return sr.picture(ctx, job, name, data)
 		}
 		if knowledge.FormatOf(name, mimetype) == knowledge.FormatPDF {
 			texts, err := knowledge.PDFPageTexts(data)
@@ -102,7 +147,11 @@ func (sr scanReader) read(ctx context.Context, agent *types.Agent, chatRoomID ui
 				return agentFileText{}, AiConversationErrFileUnreadable().Wrap(err)
 			}
 			if slicesHasEmpty(texts) {
-				return sr.scannedPDF(ctx, agent, chatRoomID, name, data, texts)
+				pp, err := sr.scannedPDF(ctx, job, name, data, texts)
+				if err != nil {
+					return agentFileText{}, err
+				}
+				return pp.agentText(job)
 			}
 		}
 	}
@@ -119,29 +168,40 @@ func slicesHasEmpty(ss []string) bool {
 	return false
 }
 
-func (sr scanReader) picture(ctx context.Context, agent *types.Agent, chatRoomID uint64, name string, data []byte) (agentFileText, error) {
+// scannedPageCount is how many pages of a PDF hold no text.
+func scannedPageCount(texts []string) int {
+	n := 0
+	for _, t := range texts {
+		if t == "" {
+			n++
+		}
+	}
+	return n
+}
+
+func (sr scanReader) picture(ctx context.Context, job scanJob, name string, data []byte) (agentFileText, error) {
 	jpg, err := knowledge.PictureJPEG(data)
 	if err != nil {
-		return agentFileText{}, AiConversationErrFileUnreadable().Wrap(err)
+		return agentFileText{}, job.unreadable().Wrap(err)
 	}
 	instruction := fmt.Sprintf("This is the picture %s. Transcribe the text in it; if it holds little or no text, describe what it shows in a few sentences.", strconv.Quote(name))
-	text, err := sr.transcribe(ctx, agent, chatRoomID, instruction, []llm.Image{{MediaType: "image/jpeg", Data: jpg}})
+	text, err := sr.transcribe(ctx, job, instruction, []llm.Image{{MediaType: "image/jpeg", Data: jpg}})
 	if err != nil {
 		return agentFileText{}, err
 	}
 	return agentFileText{text: strings.TrimSpace(text), pagesRead: 1, pages: 1}, nil
 }
 
-// scannedPDF transcribes the pages of a PDF that hold no text, up to
-// scanPagesMax of them, and gives the file's text up to the last page read.
-func (sr scanReader) scannedPDF(ctx context.Context, agent *types.Agent, chatRoomID uint64, name string, data []byte, texts []string) (agentFileText, error) {
+// scannedPDF transcribes the pages of a PDF that hold no text, up to the
+// job's page cap, and gives every page up to the last one read.
+func (sr scanReader) scannedPDF(ctx context.Context, job scanJob, name string, data []byte, texts []string) (scannedPages, error) {
 	var scanned []int
 	read := len(texts)
 	for i, t := range texts {
 		if t != "" {
 			continue
 		}
-		if len(scanned) == scanPagesMax {
+		if len(scanned) == job.maxPages {
 			read = i
 			break
 		}
@@ -167,7 +227,14 @@ func (sr scanReader) scannedPDF(ctx context.Context, agent *types.Agent, chatRoo
 			slots <- struct{}{}
 			defer func() { <-slots }()
 
-			got, err := sr.pages(ctx, agent, chatRoomID, name, data, pages)
+			mu.Lock()
+			failed := firstErr != nil
+			mu.Unlock()
+			if failed {
+				return
+			}
+
+			got, err := sr.pages(ctx, job, name, data, pages)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil && firstErr == nil {
@@ -178,23 +245,35 @@ func (sr scanReader) scannedPDF(ctx context.Context, agent *types.Agent, chatRoo
 	}
 	wg.Wait()
 	if firstErr != nil {
-		return agentFileText{}, firstErr
+		return scannedPages{}, firstErr
 	}
 
-	byPage := map[int]string{}
+	out := scannedPages{
+		texts:     make([]string, read),
+		scanned:   map[int]bool{},
+		pages:     len(texts),
+		scans:     scannedPageCount(texts),
+		scansRead: len(scanned),
+	}
+	copy(out.texts, texts[:read])
+	for _, p := range scanned {
+		out.scanned[p] = true
+	}
 	for _, got := range transcripts {
 		for p, t := range got {
-			byPage[p] = t
+			out.texts[p] = strings.TrimSpace(t)
 		}
 	}
+	return out, nil
+}
 
+// agentText is the pages as one text, each under a line naming its page.
+func (pp scannedPages) agentText(job scanJob) (agentFileText, error) {
 	var b strings.Builder
-	for i := 0; i < read; i++ {
+	for i, text := range pp.texts {
 		ref := "p. " + strconv.Itoa(i+1)
-		text := texts[i]
-		if text == "" {
+		if pp.scanned[i] {
 			ref += " · scanned"
-			text = byPage[i]
 		}
 		if strings.TrimSpace(text) == "" {
 			continue
@@ -203,17 +282,17 @@ func (sr scanReader) scannedPDF(ctx context.Context, agent *types.Agent, chatRoo
 	}
 	out := strings.TrimSpace(b.String())
 	if out == "" {
-		return agentFileText{}, AiConversationErrFileNoText()
+		return agentFileText{}, job.noText()
 	}
-	return agentFileText{text: out, pagesRead: read, pages: len(texts)}, nil
+	return agentFileText{text: out, pagesRead: len(pp.texts), pages: pp.pages}, nil
 }
 
 // pages has the provider transcribe some pages of a PDF in one call: each
 // page's transcript by its index.
-func (sr scanReader) pages(ctx context.Context, agent *types.Agent, chatRoomID uint64, name string, data []byte, pages []int) (map[int]string, error) {
+func (sr scanReader) pages(ctx context.Context, job scanJob, name string, data []byte, pages []int) (map[int]string, error) {
 	jpgs, err := knowledge.PDFPageJPEGs(data, pages)
 	if err != nil {
-		return nil, AiConversationErrFileUnreadable().Wrap(err)
+		return nil, job.unreadable().Wrap(err)
 	}
 	images := make([]llm.Image, len(jpgs))
 	numbers := make([]string, len(pages))
@@ -224,7 +303,7 @@ func (sr scanReader) pages(ctx context.Context, agent *types.Agent, chatRoomID u
 	instruction := fmt.Sprintf("These are pages %s of %s, one image per page in that order. Start each page with a line \"=== Page N ===\", N its page number, then its text.",
 		strings.Join(numbers, ", "), strconv.Quote(name))
 
-	text, err := sr.transcribe(ctx, agent, chatRoomID, instruction, images)
+	text, err := sr.transcribe(ctx, job, instruction, images)
 	if err != nil {
 		return nil, err
 	}
@@ -257,33 +336,34 @@ func splitPages(text string, pages []int) map[int]string {
 	return out
 }
 
-// transcribe is one call to the agent's provider, recorded against the agent.
+// transcribe is one call to the job's provider, recorded against its owner.
 // A call the provider refuses, or that takes too long, leaves the file unread.
-func (sr scanReader) transcribe(ctx context.Context, agent *types.Agent, chatRoomID uint64, instruction string, images []llm.Image) (string, error) {
+func (sr scanReader) transcribe(ctx context.Context, job scanJob, instruction string, images []llm.Image) (string, error) {
 	model := sr.llm
 	if model == nil {
 		if DefaultLlmService == nil {
-			return "", AiConversationErrFileNoText()
+			return "", job.notRead()
 		}
 		model = DefaultLlmService
 	}
 
+	config := job.config
+	config.OutputTokens = 8192
 	callCtx, cancel := context.WithTimeout(ctx, scanCallTimeout)
 	defer cancel()
-	resp, err := model.Transcribe(callCtx, agenticRuntime.LLMConfig{
-		ProviderID:   agent.Execution.Model.LLMProviderID,
-		Model:        agent.Execution.Model.Model,
-		OutputTokens: 8192,
-	}, scanSystem, instruction, images)
+	resp, err := model.Transcribe(callCtx, config, scanSystem, instruction, images)
 	if err != nil {
-		logger.Default().Warn("scan not transcribed", zap.Uint64("agentID", agent.ID), zap.Error(err))
-		return "", AiConversationErrFileNoText().Wrap(err)
+		logger.Default().Warn("scan not transcribed",
+			zap.Uint64("agentID", job.owner.AgentID),
+			zap.Uint64("providerID", config.ProviderID),
+			zap.Error(err))
+		return "", job.notRead().Wrap(err)
 	}
-	sr.record(ctx, agent, chatRoomID, resp)
+	sr.record(ctx, job, resp)
 	return resp.Text, nil
 }
 
-func (sr scanReader) record(ctx context.Context, agent *types.Agent, chatRoomID uint64, resp *agenticRuntime.LLMResponse) {
+func (sr scanReader) record(ctx context.Context, job scanJob, resp *agenticRuntime.LLMResponse) {
 	usage := sr.usage
 	if usage == nil {
 		if DefaultLlmUsage == nil {
@@ -292,21 +372,16 @@ func (sr scanReader) record(ctx context.Context, agent *types.Agent, chatRoomID 
 		usage = DefaultLlmUsage
 	}
 	fresh := max(resp.Usage.InputTokens-resp.Usage.CacheReadTokens-resp.Usage.CacheWriteTokens, 0)
-	err := usage.Record(context.WithoutCancel(ctx), &types.LlmUsage{
-		TenantID:         agent.TenantID,
-		ProjectID:        agent.ProjectID,
-		AgentID:          agent.ID,
-		ChatRoomID:       chatRoomID,
-		LlmProviderID:    resp.ProviderID,
-		Model:            resp.Model,
-		Kind:             types.LlmUsageKindTranscription,
-		InputTokens:      fresh,
-		CacheReadTokens:  resp.Usage.CacheReadTokens,
-		CacheWriteTokens: resp.Usage.CacheWriteTokens,
-		OutputTokens:     resp.Usage.OutputTokens,
-		CreatedBy:        a.GetIdentityFromContext(ctx).Identity(),
-	})
-	if err != nil {
-		logger.Default().Warn("transcription call not recorded", zap.Uint64("agentID", agent.ID), zap.Error(err))
+	u := job.owner
+	u.LlmProviderID = resp.ProviderID
+	u.Model = resp.Model
+	u.Kind = types.LlmUsageKindTranscription
+	u.InputTokens = fresh
+	u.CacheReadTokens = resp.Usage.CacheReadTokens
+	u.CacheWriteTokens = resp.Usage.CacheWriteTokens
+	u.OutputTokens = resp.Usage.OutputTokens
+	u.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
+	if err := usage.Record(context.WithoutCancel(ctx), &u); err != nil {
+		logger.Default().Warn("transcription call not recorded", zap.Uint64("agentID", job.owner.AgentID), zap.Error(err))
 	}
 }

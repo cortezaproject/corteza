@@ -77,6 +77,25 @@ type (
 	knowledgeAccessController interface {
 		CanReadKnowledgeBase(context.Context, *types.KnowledgeBase) bool
 		CanUpdateKnowledgeBase(context.Context, *types.KnowledgeBase) bool
+		CanReadAgent(context.Context, *types.Agent) bool
+	}
+
+	// KnowledgeReader is whose AI provider reads the scanned pages and
+	// pictures of a file or page being added or read again: the agent whose
+	// editor adds it, or with New an agent not saved yet, whose first save
+	// reads them. With neither, a scan is not read.
+	KnowledgeReader struct {
+		AgentID uint64
+		New     bool
+	}
+
+	// knowledgeInput is what a source is read from.
+	knowledgeInput struct {
+		name    string
+		format  knowledge.Format
+		picture bool
+		data    []byte
+		readErr error
 	}
 
 	knowledgeAttachments interface {
@@ -94,6 +113,11 @@ type (
 
 		// fetch reads a web page; the restricted client unless a test sets it.
 		fetch func(ctx context.Context, address string) (body []byte, contentType string, err error)
+
+		// scans reads scanned pages and pictures through an AI provider.
+		scans scanReader
+		// background runs the reading of scans; a test runs it in place.
+		background func(func())
 
 		mu    sync.Mutex
 		cache map[string]*knowledgeIndex
@@ -116,8 +140,25 @@ func Knowledge(s store.Storer, ac knowledgeAccessController, att knowledgeAttach
 		ac:          ac,
 		attachments: att,
 		fetch:       fetchPage,
+		background:  func(fn func()) { go fn() },
 		cache:       map[string]*knowledgeIndex{},
 	}
+}
+
+// ParseKnowledgeReader reads the agent a request names: its ID, "new" for an
+// agent not saved yet, or nothing.
+func ParseKnowledgeReader(s string) (KnowledgeReader, error) {
+	switch s = strings.TrimSpace(s); s {
+	case "", "0":
+		return KnowledgeReader{}, nil
+	case "new":
+		return KnowledgeReader{New: true}, nil
+	}
+	id, err := strconv.ParseUint(s, 10, 64)
+	if err != nil {
+		return KnowledgeReader{}, AgentErrInvalidID()
+	}
+	return KnowledgeReader{AgentID: id}, nil
 }
 
 // SetRecordSearcher gives the service the compose side it searches records
@@ -142,16 +183,19 @@ func (svc *knowledgeService) Sources(ctx context.Context, knowledgeBaseID uint64
 // AddFile stores a file in a knowledge base and indexes its text. A file
 // whose text cannot be read is still added, marked failed with the reason, so
 // the person who added it sees why.
-func (svc *knowledgeService) AddFile(ctx context.Context, knowledgeBaseID uint64, name, title string, size int64, fh io.ReadSeeker) (*types.KnowledgeSource, error) {
+func (svc *knowledgeService) AddFile(ctx context.Context, knowledgeBaseID uint64, name, title string, size int64, fh io.ReadSeeker, reader KnowledgeReader) (*types.KnowledgeSource, error) {
 	kb, err := svc.writable(ctx, knowledgeBaseID)
 	if err != nil {
+		return nil, err
+	}
+	if err = svc.checkReader(ctx, kb, reader); err != nil {
 		return nil, err
 	}
 
 	if size > KnowledgeFileMaxBytes {
 		return nil, KnowledgeBaseErrFileTooLarge()
 	}
-	if knowledge.FormatOf(name, "") == "" {
+	if knowledge.FormatOf(name, "") == "" && !knowledge.IsPicture(name, "") {
 		return nil, KnowledgeBaseErrUnsupportedFile()
 	}
 
@@ -171,13 +215,42 @@ func (svc *knowledgeService) AddFile(ctx context.Context, knowledgeBaseID uint64
 		return nil, err
 	}
 
-	return src, svc.indexNew(ctx, src, knowledge.FormatOf(name, att.Meta.Original.Mimetype), data, nil)
+	return src, svc.indexNew(ctx, kb, src, fileInput(att, data, nil), reader)
+}
+
+func fileInput(att *types.Attachment, data []byte, readErr error) knowledgeInput {
+	return knowledgeInput{
+		name:    att.Name,
+		format:  knowledge.FormatOf(att.Name, att.Meta.Original.Mimetype),
+		picture: knowledge.IsPicture(att.Name, att.Meta.Original.Mimetype),
+		data:    data,
+		readErr: readErr,
+	}
+}
+
+func pageInput(address string, body []byte, contentType string, fetchErr error) knowledgeInput {
+	in := knowledgeInput{
+		name:    path.Base(address),
+		format:  knowledge.FormatOf(path.Base(address), contentType),
+		picture: knowledge.IsPicture(path.Base(address), contentType) || knowledge.IsPicture("", contentType),
+		data:    body,
+		readErr: fetchErr,
+	}
+	if in.picture {
+		in.format = ""
+	} else if in.format == "" && fetchErr == nil {
+		in.format = knowledge.FormatHTML
+	}
+	return in
 }
 
 // AddURL adds a web page to a knowledge base and indexes its text.
-func (svc *knowledgeService) AddURL(ctx context.Context, knowledgeBaseID uint64, address, title string) (*types.KnowledgeSource, error) {
+func (svc *knowledgeService) AddURL(ctx context.Context, knowledgeBaseID uint64, address, title string, reader KnowledgeReader) (*types.KnowledgeSource, error) {
 	kb, err := svc.writable(ctx, knowledgeBaseID)
 	if err != nil {
+		return nil, err
+	}
+	if err = svc.checkReader(ctx, kb, reader); err != nil {
 		return nil, err
 	}
 
@@ -189,52 +262,51 @@ func (svc *knowledgeService) AddURL(ctx context.Context, knowledgeBaseID uint64,
 	src.URL = address
 
 	body, contentType, fetchErr := svc.fetch(ctx, address)
-	format := knowledge.FormatOf(path.Base(address), contentType)
-	if format == "" && fetchErr == nil {
-		format = knowledge.FormatHTML
-	}
-	return src, svc.indexNew(ctx, src, format, body, fetchErr)
+	return src, svc.indexNew(ctx, kb, src, pageInput(address, body, contentType, fetchErr), reader)
 }
 
 // Refresh reads a source again: a file from its stored copy, a page from the
-// web. Text that has not changed keeps its passages.
-func (svc *knowledgeService) Refresh(ctx context.Context, knowledgeBaseID, sourceID uint64) (*types.KnowledgeSource, error) {
-	if _, err := svc.writable(ctx, knowledgeBaseID); err != nil {
+// web. Text that has not changed keeps its passages, and a source whose scans
+// are being read is left to finish.
+func (svc *knowledgeService) Refresh(ctx context.Context, knowledgeBaseID, sourceID uint64, reader KnowledgeReader) (*types.KnowledgeSource, error) {
+	kb, err := svc.writable(ctx, knowledgeBaseID)
+	if err != nil {
+		return nil, err
+	}
+	if err = svc.checkReader(ctx, kb, reader); err != nil {
 		return nil, err
 	}
 	src, err := svc.source(ctx, knowledgeBaseID, sourceID)
 	if err != nil {
 		return nil, err
 	}
-
-	var (
-		data     []byte
-		format   knowledge.Format
-		fetchErr error
-	)
-	switch src.Kind {
-	case types.KnowledgeSourceKindFile:
-		var att *types.Attachment
-		if att, err = svc.attachments.FindByID(ctx, src.AttachmentID); err == nil {
-			var rc io.ReadSeekCloser
-			if rc, err = svc.attachments.OpenOriginal(att); err == nil {
-				data, err = io.ReadAll(io.LimitReader(rc, KnowledgeFileMaxBytes+1))
-				rc.Close()
-			}
-			format = knowledge.FormatOf(att.Name, att.Meta.Original.Mimetype)
-		}
-		if err != nil {
-			fetchErr = err
-		}
-	case types.KnowledgeSourceKindURL:
-		var contentType string
-		data, contentType, fetchErr = svc.fetch(ctx, src.URL)
-		if format = knowledge.FormatOf(path.Base(src.URL), contentType); format == "" {
-			format = knowledge.FormatHTML
-		}
+	if src.Status == types.KnowledgeSourceStatusPending {
+		return src, nil
 	}
 
-	return src, svc.index(ctx, src, format, data, fetchErr)
+	return src, svc.index(ctx, kb, src, svc.input(ctx, src), reader)
+}
+
+// input reads what a source is made of again: a file's stored copy or the
+// page from the web.
+func (svc *knowledgeService) input(ctx context.Context, src *types.KnowledgeSource) knowledgeInput {
+	switch src.Kind {
+	case types.KnowledgeSourceKindFile:
+		att, err := svc.attachments.FindByID(ctx, src.AttachmentID)
+		if err != nil {
+			return knowledgeInput{readErr: err}
+		}
+		var data []byte
+		rc, err := svc.attachments.OpenOriginal(att)
+		if err == nil {
+			data, err = io.ReadAll(io.LimitReader(rc, KnowledgeFileMaxBytes+1))
+			rc.Close()
+		}
+		return fileInput(att, data, err)
+	default:
+		data, contentType, fetchErr := svc.fetch(ctx, src.URL)
+		return pageInput(src.URL, data, contentType, fetchErr)
+	}
 }
 
 // RemoveSource removes a file or page and its passages from a knowledge base.
@@ -480,52 +552,231 @@ func (svc *knowledgeService) newSource(ctx context.Context, kb *types.KnowledgeB
 
 // indexNew stores a new source and indexes it. A source whose text could
 // not be read is stored as failed, and the reason is returned too.
-func (svc *knowledgeService) indexNew(ctx context.Context, src *types.KnowledgeSource, format knowledge.Format, data []byte, readErr error) error {
+func (svc *knowledgeService) indexNew(ctx context.Context, kb *types.KnowledgeBase, src *types.KnowledgeSource, in knowledgeInput, reader KnowledgeReader) error {
 	if err := store.CreateKnowledgeSource(ctx, svc.store, src); err != nil {
 		return err
 	}
-	return svc.index(ctx, src, format, data, readErr)
+	return svc.index(ctx, kb, src, in, reader)
 }
 
 // index extracts a source's text, splits it into passages and replaces the
-// source's passages with them, recording the outcome on the source.
-func (svc *knowledgeService) index(ctx context.Context, src *types.KnowledgeSource, format knowledge.Format, data []byte, readErr error) error {
-	fail := func(cause error) error {
-		src.Status = types.KnowledgeSourceStatusFailed
-		src.Error = failureText(cause)
-		src.UpdatedAt = now()
-		if err := store.UpdateKnowledgeSource(ctx, svc.store, src); err != nil {
-			return err
-		}
-		return cause
+// source's passages with them, recording the outcome on the source. Scanned
+// pages and pictures are read by the reader's provider after index returns,
+// with the source pending meanwhile; for an agent not saved yet they wait.
+func (svc *knowledgeService) index(ctx context.Context, kb *types.KnowledgeBase, src *types.KnowledgeSource, in knowledgeInput, reader KnowledgeReader) error {
+	if in.readErr != nil {
+		return svc.fail(ctx, src, in.readErr)
+	}
+	if len(in.data) > KnowledgeFileMaxBytes {
+		return svc.fail(ctx, src, KnowledgeBaseErrFileTooLarge())
 	}
 
-	if readErr != nil {
-		return fail(readErr)
-	}
-	if len(data) > KnowledgeFileMaxBytes {
-		return fail(KnowledgeBaseErrFileTooLarge())
-	}
-
-	doc, err := knowledge.Extract(format, data)
-	switch {
-	case errors.Is(err, knowledge.ErrUnsupported):
-		return fail(KnowledgeBaseErrUnsupportedFile())
-	case errors.Is(err, knowledge.ErrNoText):
-		return fail(KnowledgeBaseErrNoText())
-	case err != nil:
-		return fail(err)
-	}
-
-	sum := sha256.Sum256(data)
-	hash := hex.EncodeToString(sum[:])
-	if src.Title == "" {
-		src.Title = firstNonEmpty(doc.Title, src.URL)
-	}
-
+	hash := contentHash(in.data)
 	if hash == src.ContentHash && src.Status == types.KnowledgeSourceStatusReady {
 		src.IndexedAt, src.UpdatedAt = now(), now()
 		return store.UpdateKnowledgeSource(ctx, svc.store, src)
+	}
+
+	scans, texts, err := scansOf(in)
+	if err != nil {
+		return svc.fail(ctx, src, err)
+	}
+	if scans > 0 {
+		switch {
+		case reader.New:
+			src.Status = types.KnowledgeSourceStatusWaiting
+			src.Error = ""
+			src.Scan = &types.KnowledgeSourceScan{Pages: scans}
+			src.UpdatedAt = now()
+			return store.UpdateKnowledgeSource(ctx, svc.store, src)
+
+		case reader.AgentID != 0:
+			ag, err := store.LookupAgentByID(ctx, svc.store, reader.AgentID)
+			if err != nil {
+				return svc.fail(ctx, src, err)
+			}
+			return svc.startReading(ctx, kb, src, ag, in, texts)
+
+		case in.picture || scans == len(texts):
+			return svc.fail(ctx, src, KnowledgeBaseErrScanNeedsAgent())
+		}
+	}
+
+	doc, err := knowledge.Extract(in.format, in.data)
+	switch {
+	case errors.Is(err, knowledge.ErrUnsupported):
+		return svc.fail(ctx, src, KnowledgeBaseErrUnsupportedFile())
+	case errors.Is(err, knowledge.ErrNoText):
+		return svc.fail(ctx, src, KnowledgeBaseErrNoText())
+	case err != nil:
+		return svc.fail(ctx, src, err)
+	}
+	src.Scan = nil
+	return svc.storePassages(ctx, svc.store, src, doc, hash)
+}
+
+// scansOf is how many of a file's pages an AI provider would have to read:
+// a picture's one, or the pages of a PDF that hold no text, with each PDF
+// page's text.
+func scansOf(in knowledgeInput) (int, []string, error) {
+	if in.picture {
+		return 1, nil, nil
+	}
+	if in.format != knowledge.FormatPDF {
+		return 0, nil, nil
+	}
+	texts, err := knowledge.PDFPageTexts(in.data)
+	if err != nil {
+		// Extract reports what is wrong with the PDF.
+		return 0, nil, nil
+	}
+	return scannedPageCount(texts), texts, nil
+}
+
+// startReading marks a source pending and has the agent's provider read its
+// scans in the background. With no provider to read them, it fails.
+func (svc *knowledgeService) startReading(ctx context.Context, kb *types.KnowledgeBase, src *types.KnowledgeSource, ag *types.Agent, in knowledgeInput, texts []string) error {
+	job, err := svc.scanJob(ctx, kb, ag)
+	if err != nil {
+		return svc.fail(ctx, src, err)
+	}
+
+	scans := 1
+	if !in.picture {
+		scans = scannedPageCount(texts)
+	}
+	src.Status = types.KnowledgeSourceStatusPending
+	src.Error = ""
+	src.Scan = &types.KnowledgeSourceScan{Pages: scans, AgentID: ag.ID}
+	src.UpdatedAt = now()
+	if err = store.UpdateKnowledgeSource(ctx, svc.store, src); err != nil {
+		return err
+	}
+
+	readCtx := context.WithoutCancel(ctx)
+	read := src.Clone()
+	svc.background(func() { svc.readScans(readCtx, read, in, texts, job) })
+	return nil
+}
+
+// readScans has the job's provider read a source's scanned pages or picture
+// and stores the passages, or marks the source failed. A source removed while
+// it was read is left alone.
+func (svc *knowledgeService) readScans(ctx context.Context, src *types.KnowledgeSource, in knowledgeInput, texts []string, job knowledgeScanJob) {
+	var (
+		doc       knowledge.Document
+		scansRead int
+		err       error
+	)
+	if in.picture {
+		var t agentFileText
+		if t, err = svc.scans.picture(ctx, job.scanJob, in.name, in.data); err == nil {
+			doc.Sections = []knowledge.Section{{Text: t.text}}
+			scansRead = 1
+		}
+	} else {
+		var pp scannedPages
+		if pp, err = svc.scans.scannedPDF(ctx, job.scanJob, in.name, in.data, texts); err == nil {
+			for i, t := range pp.texts {
+				if t = strings.TrimSpace(t); t != "" {
+					doc.Sections = append(doc.Sections, knowledge.Section{Ref: "p. " + strconv.Itoa(i+1), Text: t})
+				}
+			}
+			scansRead = pp.scansRead
+			if len(doc.Sections) == 0 {
+				err = KnowledgeBaseErrNoText()
+			}
+		}
+	}
+
+	current, lookupErr := store.LookupKnowledgeSourceByID(ctx, svc.store, src.ID)
+	if lookupErr != nil || current.Status != types.KnowledgeSourceStatusPending {
+		return
+	}
+	if err != nil {
+		_ = svc.fail(ctx, current, err)
+		return
+	}
+
+	current.Scan = &types.KnowledgeSourceScan{
+		Pages:     src.Scan.Pages,
+		PagesRead: scansRead,
+		ReadBy:    job.providerName,
+		AgentID:   src.Scan.AgentID,
+	}
+	_ = svc.storePassages(ctx, svc.store, current, doc, contentHash(in.data))
+}
+
+// ReadWaiting reads the scans that wait for an agent's first save, in the
+// knowledge bases the agent searches, with the provider it was saved with.
+func (svc *knowledgeService) ReadWaiting(ctx context.Context, ag *types.Agent) {
+	if svc == nil || ag == nil || len(ag.Behavior.KnowledgeBases) == 0 {
+		return
+	}
+	sources, _, err := store.SearchKnowledgeSources(ctx, svc.store, types.KnowledgeSourceFilter{KnowledgeBaseID: ag.Behavior.KnowledgeBases})
+	if err != nil {
+		return
+	}
+	for _, src := range sources {
+		if src.Status != types.KnowledgeSourceStatusWaiting {
+			continue
+		}
+		kb, err := store.LookupKnowledgeBaseByID(ctx, svc.store, src.KnowledgeBaseID)
+		if err != nil || kb.DeletedAt != nil {
+			continue
+		}
+		in := svc.input(ctx, src)
+		if in.readErr != nil {
+			_ = svc.fail(ctx, src, in.readErr)
+			continue
+		}
+		_, texts, _ := scansOf(in)
+		_ = svc.startReading(ctx, kb, src, ag, in, texts)
+	}
+}
+
+// StopUnfinishedReads marks failed the sources whose scans were being read
+// when the server stopped.
+func (svc *knowledgeService) StopUnfinishedReads(ctx context.Context) error {
+	sources, _, err := store.SearchKnowledgeSources(ctx, svc.store, types.KnowledgeSourceFilter{})
+	if err != nil {
+		return err
+	}
+	for _, src := range sources {
+		if src.Status == types.KnowledgeSourceStatusPending && src.Scan != nil {
+			if err = svc.markFailed(ctx, src, KnowledgeBaseErrReadingStopped()); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// fail marks a source failed with the reason, and returns the reason.
+func (svc *knowledgeService) fail(ctx context.Context, src *types.KnowledgeSource, cause error) error {
+	if err := svc.markFailed(ctx, src, cause); err != nil {
+		return err
+	}
+	return cause
+}
+
+func (svc *knowledgeService) markFailed(ctx context.Context, src *types.KnowledgeSource, cause error) error {
+	src.Status = types.KnowledgeSourceStatusFailed
+	src.Error = failureText(cause)
+	src.UpdatedAt = now()
+	return store.UpdateKnowledgeSource(ctx, svc.store, src)
+}
+
+func contentHash(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+// storePassages splits a document into passages, replaces the source's
+// passages with them and marks the source ready.
+func (svc *knowledgeService) storePassages(ctx context.Context, s store.Storer, src *types.KnowledgeSource, doc knowledge.Document, hash string) error {
+	if src.Title == "" {
+		src.Title = firstNonEmpty(doc.Title, src.URL)
 	}
 
 	passages := knowledge.Chunk(doc, knowledge.PassageWords)
@@ -533,7 +784,7 @@ func (svc *knowledgeService) index(ctx context.Context, src *types.KnowledgeSour
 		passages = passages[:knowledgeSourceMaxPassages]
 	}
 
-	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+	return store.Tx(ctx, s, func(ctx context.Context, s store.Storer) error {
 		if err := deleteKnowledgePassages(ctx, s, src.ID); err != nil {
 			return err
 		}
