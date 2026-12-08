@@ -83,7 +83,7 @@
           <span class="block font-medium text-color whitespace-normal break-words">
             {{ person.name || person.email }}
           </span>
-          <span class="block text-sm text-muted-color whitespace-normal break-words">
+          <span class="block text-description">
             {{ person.name ? person.email : $t('home.wizard.team.noName') }}
           </span>
         </span>
