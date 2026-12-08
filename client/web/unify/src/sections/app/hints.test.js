@@ -154,7 +154,8 @@ describe('bridgeAssist in an editor', () => {
       extensions: [html(), bridgeAssist(t, () => declared)],
     })
     ensureSyntaxTree(state, state.doc.length, 5000)
-    return state
+    // The finished parse lives in the parse context; a fresh state carries it.
+    return state.update({}).state
   }
 
   const complete = async (text, declared) => {
