@@ -124,6 +124,10 @@ The same ceiling holds what reaches those rules without writing one. `rbac.Enfor
 
 A sweep for dead operations by generated `Can<Op><Kind>` callers misses the checks made by name: `CanBuildInProject` (`system/service/access_control.go`) asks `svc.can(ctx, "build", …)`, so `CanBuildProject` has no caller while `build` is live. Grep the operation string too. A check that runs as the service user (`chatbotSession.Open` creates the session as `auth.ServiceUser()`) passes for everyone and is as dead as one never called. The legacy workflow function registry (`queueWrite`, `Registry().AddFunctions`) is not the TAQ construct library: a TAQ step naming `queueWrite` is refused as an unknown function, so probe a registry function through a workflow (`POST /automation/workflows/{id}/exec`).
 
+### The system and automation access controls hide the rbac service
+
+`DefaultAccessControl.rbac` in system and automation is `rbac.WithUserCeiling(...)`, which embeds only `rbac.Checker`. A type assertion for `Rules`, `RulesVersion`, `ApplicableRoles` or `CheckWithoutContextRoles` on it fails at runtime while a unit test built on `rbac.NewService` passes; unwrap through `Unwrap() rbac.Checker` (`unmaskRules` in `system/service/user_masked_order.go`) and build the test's access control with `WithUserCeiling` too. Compose's access control is not wrapped.
+
 ### The RBAC role registry refreshes only on role events
 
 `getSessionRoles` skips a role missing from `rbac.service.roles`, which `UpdateRbacRoles` writes only at boot and on `system:role` events; `rbac.Watch` reloads rules, not roles. Anything writing roles straight to the store announces them after commit (`announceCopiedRoles`).
