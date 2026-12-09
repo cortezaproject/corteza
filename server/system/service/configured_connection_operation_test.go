@@ -644,11 +644,52 @@ func TestCatalogOperation_DriveCreateFileFromText(t *testing.T) {
 		"Content-Type: application/json; charset=UTF-8\r\n\r\n"+
 		`{"name": "notes.txt", "parents": ["fld-1"], "mimeType": "text/plain"}`+"\r\n"+
 		"--human-upload-boundary\r\n"+
-		"Content-Type: text/plain\r\n\r\n"+
+		"Content-Type: text/plain; charset=UTF-8\r\n\r\n"+
 		"first line\nsecond line\r\n"+
 		"--human-upload-boundary--", sent[0].Body)
 
 	require.Equal(t, "file-1", out["fileId"])
+}
+
+// The chosen type goes in the metadata, which is what Drive stores and what
+// makes it import a Google type; the upload part is the text itself: plain
+// text, or CSV for a Google Sheet.
+func TestCatalogOperation_DriveCreateFileFromTextTypes(t *testing.T) {
+	for name, tc := range map[string]struct{ mimeType, uploadedAs string }{
+		"a Google Doc":   {"application/vnd.google-apps.document", "text/plain; charset=UTF-8"},
+		"a Google Sheet": {"application/vnd.google-apps.spreadsheet", "text/csv; charset=UTF-8"},
+		"a CSV file":     {"text/csv", "text/plain; charset=UTF-8"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			g := newFakeGoogle(t).reply(200, `{"id":"file-1"}`)
+			conn := loadCatalogConnector(t, "google-drive-individual-v3")
+
+			content := "name,city\nČrt,Škofja Loka"
+			_, err := runCatalogOperation(t, conn, "create-file-from-text", map[string]any{
+				"fileName":    "people",
+				"fileContent": content,
+				"mimeType":    tc.mimeType,
+			})
+			require.NoError(t, err)
+
+			sent := g.sent()
+			require.Len(t, sent, 1)
+			parts := multipart.NewReader(strings.NewReader(sent[0].Body), "human-upload-boundary")
+
+			metadata, err := parts.NextPart()
+			require.NoError(t, err)
+			var file map[string]any
+			require.NoError(t, json.NewDecoder(metadata).Decode(&file))
+			require.Equal(t, map[string]any{"name": "people", "mimeType": tc.mimeType}, file)
+
+			upload, err := parts.NextPart()
+			require.NoError(t, err)
+			require.Equal(t, tc.uploadedAs, upload.Header.Get("Content-Type"))
+			text, err := io.ReadAll(upload)
+			require.NoError(t, err)
+			require.Equal(t, content, string(text))
+		})
+	}
 }
 
 func TestCatalogOperation_GmailFindEmailFirstMessageId(t *testing.T) {
@@ -695,7 +736,7 @@ func TestCatalogOperation_BodyValuesArriveAsGiven(t *testing.T) {
 			"Content-Type: application/json; charset=UTF-8\r\n\r\n"+
 			`{"name": "my \"notes\" \\ draft.txt", "parents": ["fld-1"], "mimeType": "text/plain"}`+"\r\n"+
 			"--human-upload-boundary\r\n"+
-			"Content-Type: text/plain\r\n\r\n"+
+			"Content-Type: text/plain; charset=UTF-8\r\n\r\n"+
 			content+"\r\n"+
 			"--human-upload-boundary--", sent[0].Body)
 

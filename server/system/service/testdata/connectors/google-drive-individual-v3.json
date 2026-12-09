@@ -206,7 +206,7 @@
         },
         {
           "meta": {
-            "description": "MIME type of the file. Defaults to 'text/plain'."
+            "description": "The file's type in Drive. Leave empty for a text file (text/plain). application/vnd.google-apps.document makes a Google Doc from the text, application/vnd.google-apps.spreadsheet a Google Sheet from CSV text."
           },
           "name": "mimeType",
           "required": false,
@@ -250,8 +250,15 @@
                 },
                 {
                   "default": "text/plain",
-                  "description": "MIME type of the file.",
+                  "description": "The file's type in Drive.",
                   "name": "mimeType",
+                  "required": false,
+                  "type": "String"
+                },
+                {
+                  "default": "text/plain",
+                  "description": "The type the text is uploaded as: text/csv for a Google Sheet, else text/plain. The server sets it.",
+                  "name": "textType",
                   "required": false,
                   "type": "String"
                 },
@@ -262,7 +269,7 @@
                   "type": "String"
                 }
               ],
-              "value": "--human-upload-boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"name\": \"{{fileName}}\", \"parents\": [\"{{folderId}}\"], \"mimeType\": \"{{mimeType}}\"}\r\n--human-upload-boundary\r\nContent-Type: {{mimeType}}\r\n\r\n{{fileContent}}\r\n--human-upload-boundary--"
+              "value": "--human-upload-boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"name\": \"{{fileName}}\", \"parents\": [\"{{folderId}}\"], \"mimeType\": \"{{mimeType}}\"}\r\n--human-upload-boundary\r\nContent-Type: {{textType}}; charset=UTF-8\r\n\r\n{{fileContent}}\r\n--human-upload-boundary--"
             },
             "headers": {
               "Content-Type": "multipart/related; boundary=human-upload-boundary"

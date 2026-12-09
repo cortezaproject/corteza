@@ -5,19 +5,35 @@ import (
 	"strings"
 )
 
-const driveFolderMimeType = "application/vnd.google-apps.folder"
+const (
+	driveFolderMimeType = "application/vnd.google-apps.folder"
+	driveSheetMimeType  = "application/vnd.google-apps.spreadsheet"
+)
 
 // prepareDriveVars resolves what Drive's flat templates cannot: driveQuery,
-// the files.list q expression Find Files sends, and a share with anyone with
-// the link, which takes no email, notification or message.
+// the files.list q expression Find Files sends; textType, the type Create
+// File from Text uploads its text as; and a share with anyone with the link,
+// which takes no email, notification or message.
 func prepareDriveVars(vars map[string]any) {
 	vars["driveQuery"] = driveSearchQuery(varString(vars["nameContains"]), varString(vars["folderId"]), varString(vars["kind"]))
+	vars["textType"] = driveTextType(varString(vars["mimeType"]))
 
 	if varString(vars["shareWith"]) == "anyone" {
 		vars["emailAddress"] = ""
 		vars["notify"] = ""
 		vars["message"] = ""
 	}
+}
+
+// driveTextType is the type the text of a new file is uploaded as. The file's
+// own type travels in the metadata, so the upload is plain text; only a
+// Google Sheet takes CSV, since Drive imports plain text as a Google Doc
+// whatever type the metadata names.
+func driveTextType(mimeType string) string {
+	if strings.TrimSpace(mimeType) == driveSheetMimeType {
+		return "text/csv"
+	}
+	return "text/plain"
 }
 
 // driveSearchQuery is a Drive files.list q expression: name contains the
