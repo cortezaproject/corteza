@@ -239,3 +239,27 @@ func TestDataPrivacyRequestUpdateStatusForbidden(t *testing.T) {
 		Assert(helpers.AssertError("data-privacy.errors.notAllowedToApprove")).
 		End()
 }
+
+// Connections are listed for data privacy only to those who can search them
+func TestDataPrivacyConnectionListNeedsSearch(t *testing.T) {
+	h := newHelper(t)
+
+	h.apiInit().
+		Get("/data-privacy/connection/").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("dal-connection.errors.notAllowedToSearch")).
+		End()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "dal-connections.search")
+
+	h.apiInit().
+		Get("/data-privacy/connection/").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Present(`$.response.set[0].handle`)).
+		End()
+}
