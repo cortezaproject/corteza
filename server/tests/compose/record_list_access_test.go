@@ -3,14 +3,16 @@ package compose
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/cortezaproject/corteza/server/compose/types"
+	"github.com/cortezaproject/corteza/server/pkg/filter"
 	"github.com/cortezaproject/corteza/server/tests/helpers"
 	"github.com/steinfletcher/apitest"
 )
 
-// Filtering or sorting by a field the caller can not read is refused however
+// Filtering, sorting or paging by a field the caller can not read is refused however
 // the field name is capitalised; the DAL resolves identifiers
 // case-insensitively, so a case variant would otherwise filter or order the
 // records by the hidden value and reveal it.
@@ -61,6 +63,30 @@ func TestRecordListUnreadableFieldFilterSort(t *testing.T) {
 			list(t, "", s).Assert(helpers.AssertError("record.errors.notAllowedToSortByField")).End()
 		})
 	}
+
+	cursor := func(t *testing.T, set func(*filter.PagingCursor)) *apitest.Response {
+		c := &filter.PagingCursor{}
+		set(c)
+		return h.apiInit().
+			Get(fmt.Sprintf("/namespace/%d/module/%d/record/", module.NamespaceID, module.ID)).
+			Query("pageCursor", strings.Trim(c.Encode(), `"`)).
+			Header("Accept", "application/json").
+			Expect(t).
+			Status(http.StatusOK)
+	}
+
+	for name, set := range map[string]func(*filter.PagingCursor){
+		"key":      func(c *filter.PagingCursor) { c.Set("secret", "vqhl", false) },
+		"coalesce": func(c *filter.PagingCursor) { c.SetModifier("Title", "a", false, filter.COALESCE, "SECRET", "Title") },
+	} {
+		t.Run("cursor "+name, func(t *testing.T) {
+			cursor(t, set).Assert(helpers.AssertError("record.errors.notAllowedToSortByField")).End()
+		})
+	}
+
+	t.Run("readable cursor", func(t *testing.T) {
+		cursor(t, func(c *filter.PagingCursor) { c.Set("Title", "A", false) }).Assert(helpers.AssertNoErrors).End()
+	})
 
 	t.Run("readable field", func(t *testing.T) {
 		list(t, "title = 'Alpha'", "TITLE DESC").Assert(helpers.AssertNoErrors).End()

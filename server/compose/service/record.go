@@ -402,6 +402,10 @@ func (svc record) Find(ctx context.Context, filter types.RecordFilter) (set type
 			return err
 		}
 
+		if err = svc.validateCursorFieldPermissions(ctx, svc.ac, m, filter.PageCursor); err != nil {
+			return err
+		}
+
 		filter.Check = ComposeRecordFilterChecker(ctx, svc.ac, m)
 
 		if set, f, err = dalutils.ComposeRecordsList(ctx, svc.dal, m, filter); err != nil {
@@ -444,6 +448,10 @@ func (svc record) FindN(ctx context.Context, filter types.RecordFilter) (set typ
 
 		// Validate field-level permissions for sort expression
 		if err = svc.validateSortFieldPermissions(ctx, svc.ac, m, filter.Sort); err != nil {
+			return err
+		}
+
+		if err = svc.validateCursorFieldPermissions(ctx, svc.ac, m, filter.PageCursor); err != nil {
 			return err
 		}
 
@@ -2854,6 +2862,35 @@ func (svc record) validateSortFieldPermissions(ctx context.Context, ac recordVal
 
 		if !ac.CanReadRecordValueOnModuleField(ctx, field) {
 			return RecordErrNotAllowedToSortByField(&recordActionProps{field: fieldName})
+		}
+	}
+
+	return nil
+}
+
+// validateCursorFieldPermissions refuses a page cursor keyed on a field the
+// user may not read: the cursor orders the records by its keys and keeps only
+// those past its values, so a crafted one compares against hidden values. A
+// key's modifier (coalesce, isnull) reads the columns listed with it, so those
+// are checked too.
+func (svc record) validateCursorFieldPermissions(ctx context.Context, ac recordValueAccessController, m *types.Module, cur *filter.PagingCursor) error {
+	if cur == nil {
+		return nil
+	}
+
+	idents := append([]string{}, cur.Keys()...)
+	for _, cc := range cur.KK() {
+		idents = append(idents, cc...)
+	}
+
+	for _, ident := range idents {
+		field := findModuleFieldByIdent(m, ident)
+		if field == nil {
+			continue
+		}
+
+		if !ac.CanReadRecordValueOnModuleField(ctx, field) {
+			return RecordErrNotAllowedToSortByField(&recordActionProps{field: field.Name})
 		}
 	}
 

@@ -73,6 +73,37 @@ func TestValidateSortFieldPermissions_caseInsensitive(t *testing.T) {
 	}
 }
 
+func TestValidateCursorFieldPermissions(t *testing.T) {
+	var (
+		req = require.New(t)
+		svc = record{}
+		ac  = denyFieldAC{denied: "Secret"}
+		m   = testModuleWithSecret()
+
+		cursor = func(set func(*filter.PagingCursor)) *filter.PagingCursor {
+			c := &filter.PagingCursor{}
+			set(c)
+			return c
+		}
+	)
+
+	for name, c := range map[string]*filter.PagingCursor{
+		"key":           cursor(func(c *filter.PagingCursor) { c.Set("Secret", "a", false) }),
+		"key any case":  cursor(func(c *filter.PagingCursor) { c.Set("SECRET", "a", true) }),
+		"second key":    cursor(func(c *filter.PagingCursor) { c.Set("Title", "a", false); c.Set("secret", "a", false) }),
+		"coalesce":      cursor(func(c *filter.PagingCursor) { c.SetModifier("Title", "a", false, filter.COALESCE, "secret", "Title") }),
+		"coalesce last": cursor(func(c *filter.PagingCursor) { c.SetModifier("Title", "a", false, filter.COALESCE, "Title", "Secret") }),
+	} {
+		req.Error(svc.validateCursorFieldPermissions(context.Background(), ac, m, c), "cursor %s", name)
+	}
+
+	req.NoError(svc.validateCursorFieldPermissions(context.Background(), ac, m, nil))
+	req.NoError(svc.validateCursorFieldPermissions(context.Background(), ac, m, cursor(func(c *filter.PagingCursor) {
+		c.Set("title", "a", false)
+		c.Set("id", 1, false)
+	})))
+}
+
 func TestValidateSummaryFieldPermissions_caseInsensitive(t *testing.T) {
 	var (
 		req = require.New(t)
