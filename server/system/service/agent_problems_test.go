@@ -46,7 +46,7 @@ func problemsFixture() (*agentProblems, *int) {
 			if id == 4 {
 				return nil, fmt.Errorf("connection refused")
 			}
-			return []llm.Model{{ID: "mistral-large-latest"}, {ID: "claude-sonnet-4-5-20250929"}, {ID: "codestral-2508", Aliases: []string{"codestral-latest"}}}, nil
+			return []llm.Model{{ID: "mistral-large-latest"}, {ID: "claude-sonnet-4-5-20250929"}, {ID: "codestral-2508", Aliases: []string{"codestral-latest"}}, {ID: "mistral-embed", NotForAgents: true}}, nil
 		},
 		now:   time.Now,
 		lists: map[modelListKey]modelList{},
@@ -71,6 +71,8 @@ func TestAgentProblems(t *testing.T) {
 	assert.Empty(t, p.Of(ctx, agentOn(1, "")), "the provider's default model")
 	assert.Empty(t, p.Of(ctx, agentOn(1, "claude-sonnet-4-5")), "an undated name of a listed release")
 	assert.Empty(t, p.Of(ctx, agentOn(1, "codestral-latest")), "an alias of a listed model")
+	assert.Equal(t, []AgentProblem{{Code: AgentProblemModelCannotChat, Provider: "Mistral AI", Model: "mistral-embed"}},
+		p.Of(ctx, agentOn(1, "mistral-embed")), "a listed model that cannot chat")
 	assert.Equal(t, []AgentProblem{{Code: AgentProblemModelUnavailable, Provider: "Mistral AI", Model: "mistral-large"}},
 		p.Of(ctx, agentOn(1, "mistral-large")), "a name a listed id merely starts with")
 

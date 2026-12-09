@@ -201,6 +201,7 @@ editor:
       provider_missing: It names no LLM provider.
       provider_gone: Its LLM provider {provider} was deleted.
       provider_unauthorized: Its LLM provider {provider} refuses the stored API key.
+      model_cannot_chat: Its model {model} cannot hold a chat, so {provider} cannot run this agent on it. Pick a chat model.
       model_unavailable: Its model {model} is not offered by {provider} any more.
       namespace_gone: Its tools reach a namespace that was deleted (ID {namespaceID}).
     fix:

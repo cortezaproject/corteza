@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
 import CInputModel from './CInputModel.vue'
 
 beforeAll(() => {
@@ -15,6 +16,22 @@ beforeAll(() => {
     removeListener() {},
     dispatchEvent: () => false,
   })
+})
+
+const i18n = createI18n({
+  legacy: false,
+  locale: 'en',
+  messages: {
+    en: {
+      general: {
+        llmModel: {
+          context: '{size} context',
+          output: '{size} output',
+          deprecated: 'Deprecated',
+        },
+      },
+    },
+  },
 })
 
 // The models endpoint lists one entry per model, its other ids as aliases.
@@ -39,6 +56,7 @@ const api = {
         capabilities: ['vision', 'reasoning'],
         deprecated: true,
       },
+      { id: 'gpt-5.4' },
     ],
     cancel: () => {},
   }),
@@ -48,7 +66,7 @@ function mountModel(props: Record<string, unknown>) {
   return mount(CInputModel, {
     props,
     attachTo: document.body,
-    global: { provide: { $SystemAPI: api } },
+    global: { plugins: [i18n], provide: { $SystemAPI: api } },
   })
 }
 
@@ -61,53 +79,50 @@ async function open(w: ReturnType<typeof mountModel>) {
 const option = (id: string) =>
   document.body.querySelector(`[data-test-id="model-option-${id}"]`)?.textContent ?? ''
 
+const closed = (w: ReturnType<typeof mountModel>) =>
+  w.find('[data-pc-section="label"]').element.textContent?.trim()
+
 describe('CInputModel listing', () => {
-  it('offers each listed model by its id', async () => {
-    const w = mountModel({ modelValue: 'mistral-large-2411', llmProviderID: '4965' })
+  // The closed field shows the model's title and nothing else.
+  it('shows the picked model by its title', async () => {
+    const w = mountModel({ modelValue: 'claude-opus-4-5-20251101', llmProviderID: '4965' })
     await flushPromises()
 
-    expect(w.text()).toContain('mistral-large-2411')
+    expect(closed(w)).toBe('Claude Opus 4.5')
     expect(w.emitted('update:modelValue')).toBeUndefined()
+    w.unmount()
   })
 
   // An agent saved on an alias keeps showing it, and the editor opens clean.
   it('keeps a saved alias in view', async () => {
     const w = mountModel({ modelValue: 'codestral-latest', llmProviderID: '4965' })
-    await flushPromises()
+    await open(w)
 
-    expect(w.text()).toContain('codestral-latest')
-    expect(w.find('[data-test-id="model-value-context"]').text()).toBe('256K')
+    expect(closed(w)).toBe('codestral-latest')
+    expect(option('codestral-latest')).toContain('256K context')
     expect(w.emitted('update:modelValue')).toBeUndefined()
     w.unmount()
   })
 
-  // The closed field names the model and how much it reads at once.
-  it('shows the picked model with its context size', async () => {
-    const w = mountModel({ modelValue: 'codestral-2508', llmProviderID: '4965' })
-    await flushPromises()
-
-    expect(w.find('[data-test-id="model-value-context"]').text()).toBe('256K')
-    w.unmount()
-  })
-
-  // Each row says what the model is for and how big it is.
-  it('lists each model with its hint line, tier, capabilities and context', async () => {
+  // A row is the title, then one line of context and output sizes, and a Deprecated
+  // pill when it is: no tier, description, id or capabilities.
+  it('lists each model with its title and a size line', async () => {
     const w = mountModel({ modelValue: 'mistral-large-2411', llmProviderID: '4965' })
     await open(w)
 
-    expect(option('codestral-2508')).toContain('Coding model.')
-    expect(option('codestral-2508')).toContain('256K')
-    expect(option('mistral-large-2411')).toContain('128K')
-    expect(option('mistral-large-2411')).not.toContain('Coding model.')
+    expect(option('codestral-2508')).toContain('codestral-2508')
+    expect(option('codestral-2508')).toContain('256K context')
+    expect(option('codestral-2508')).not.toContain('Coding model.')
+    expect(option('mistral-large-2411')).toContain('128K context')
 
     const opus = option('claude-opus-4-5-20251101')
     expect(opus).toContain('Claude Opus 4.5')
-    expect(opus).toContain('Opus')
-    expect(opus).toContain('claude-opus-4-5-20251101')
-    expect(opus).toContain('general.llmModel.output')
-    expect(opus).toContain('general.llmModel.deprecated')
-    expect(opus).toContain('general.llmModel.capability.vision')
-    expect(opus).toContain('200K')
+    expect(opus).toContain('200K context · 64K output')
+    expect(opus).toContain('Deprecated')
+    expect(opus).not.toContain('claude-opus-4-5-20251101')
+    expect(opus).not.toContain('Opus 4.5Opus')
+
+    expect(option('gpt-5.4').trim()).toBe('gpt-5.4')
     w.unmount()
   })
 
@@ -116,7 +131,7 @@ describe('CInputModel listing', () => {
     const w = mountModel({ modelValue: null, llmProviderID: '4965' })
     await flushPromises()
 
-    expect(w.find('[data-pc-section="label"]').element.textContent).toBe('\u00a0')
+    expect(w.find('[data-pc-section="label"]').element.textContent).toBe(' ')
     w.unmount()
   })
 
@@ -133,13 +148,14 @@ describe('CInputModel listing', () => {
       'codestral-2508',
       'claude-opus-4-5-20251101',
       'mistral-large-2411',
+      'gpt-5.4',
     ])
-    expect(option('mistral-huge')).toContain('1.5M')
+    expect(option('mistral-huge')).toContain('1.5M context')
     w.unmount()
   })
 
-  // A model the provider says cannot chat or call tools is not offered, but an
-  // agent already on one still sees it.
+  // A model the provider says cannot chat is not offered, but an agent already
+  // on one still sees it.
   it('leaves out models not for agents unless one is picked', async () => {
     const w = mountModel({ modelValue: 'codestral-2508', llmProviderID: '4965' })
     await open(w)
@@ -147,8 +163,9 @@ describe('CInputModel listing', () => {
     w.unmount()
 
     const on = mountModel({ modelValue: 'mistral-embed', llmProviderID: '4965' })
-    await flushPromises()
-    expect(on.find('[data-test-id="model-value-context"]').text()).toBe('8K')
+    await open(on)
+    expect(closed(on)).toBe('mistral-embed')
+    expect(option('mistral-embed')).toContain('8K context')
     on.unmount()
   })
 })

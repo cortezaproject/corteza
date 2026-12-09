@@ -20,51 +20,20 @@
     :pt="{ overlay: { class: 'max-w-lg' } }"
   >
     <template #value="{ value, placeholder: empty }">
-      <span v-if="value" class="flex flex-wrap items-center gap-2 min-w-0">
-        <span class="min-w-0 whitespace-normal break-words">{{ labelOf(value) }}</span>
-        <CPill
-          v-if="contextOf(value)"
-          tone="orange"
-          :title="$t('general.llmModel.contextTitle', { size: contextOf(value) })"
-          data-test-id="model-value-context"
-        >
-          {{ contextOf(value) }}
-        </CPill>
-      </span>
+      <span v-if="value" class="whitespace-normal break-words">{{ labelOf(value) }}</span>
       <span v-else>{{ empty || '\u00a0' }}</span>
     </template>
     <template #option="{ option }">
-      <div
-        class="flex items-start gap-3 w-full min-w-0"
-        :class="{ 'opacity-60': option.deprecated }"
-        :data-test-id="`model-option-${option.id}`"
-      >
+      <div class="w-full min-w-0" :data-test-id="`model-option-${option.id}`">
         <div class="flex flex-col w-full min-w-0 whitespace-normal break-words">
-          <span class="flex flex-wrap items-center gap-2">
+          <span class="flex items-start justify-between gap-3">
             <span class="font-medium">{{ option.label }}</span>
-            <CTypeChip v-if="option.tier" :label="tierName(option.tier)" class="!py-0" />
-            <CPill v-if="option.deprecated" tone="attention">
+            <CPill v-if="option.deprecated" tone="attention" class="shrink-0">
               {{ $t('general.llmModel.deprecated') }}
             </CPill>
           </span>
-          <small v-if="hintOf(option)" class="text-muted-color">{{ hintOf(option) }}</small>
-          <span v-if="option.capabilities?.length" class="flex flex-wrap gap-1 mt-1">
-            <CTypeChip
-              v-for="c in option.capabilities"
-              :key="c"
-              :label="$t(`general.llmModel.capability.${c}`)"
-              class="!py-0"
-            />
-          </span>
+          <small v-if="sizesOf(option)" class="text-muted-color">{{ sizesOf(option) }}</small>
         </div>
-        <CPill
-          v-if="option.contextWindow"
-          tone="orange"
-          class="shrink-0"
-          :title="$t('general.llmModel.contextTitle', { size: tokens(option.contextWindow) })"
-        >
-          {{ tokens(option.contextWindow) }}
-        </CPill>
       </div>
     </template>
   </Select>
@@ -73,7 +42,6 @@
 <script setup>
 import { useGroupLabel } from './formGroupLabel'
 import CPill from '../chip/CPill.vue'
-import CTypeChip from '../chip/CTypeChip.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -134,8 +102,6 @@ function getOptionLabel(model) {
   return model.label || model.name || model.model || model.id || ''
 }
 
-const { t } = useI18n()
-
 // A token count as people say it: 262144 and 256000 are both 256K, 1048576 and
 // 1000000 both 1M, 1500000 is 1.5M.
 function tokens(n) {
@@ -145,21 +111,16 @@ function tokens(n) {
   return `${Number((n / unit).toFixed(1))}${suffix}`
 }
 
-const optionOf = id => options.value.find(m => m.id === id)
-const labelOf = id => optionOf(id)?.label || id
-const contextOf = id => tokens(optionOf(id)?.contextWindow)
+const { t } = useI18n()
 
-// A tier is the provider's model line, a name: "opus" reads "Opus".
-const tierName = tier => tier.charAt(0).toUpperCase() + tier.slice(1)
+const labelOf = id => options.value.find(m => m.id === id)?.label || id
 
-// The line under a model's name: what the provider says it is for, or, for a
-// model listed by its display name, its id and how long an answer it gives.
-function hintOf(m) {
+// The line under a model's title: how much it reads and how long an answer it
+// gives, where the provider says.
+function sizesOf(m) {
   const parts = []
-  if (m.description) parts.push(m.description)
-  else if (m.label && m.label !== m.id) parts.push(m.id)
+  if (m.contextWindow) parts.push(t('general.llmModel.context', { size: tokens(m.contextWindow) }))
   if (m.maxOutput) parts.push(t('general.llmModel.output', { size: tokens(m.maxOutput) }))
-  if (m.replacement) parts.push(t('general.llmModel.replacedBy', { model: m.replacement }))
   return parts.join(' · ')
 }
 

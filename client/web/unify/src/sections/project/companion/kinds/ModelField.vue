@@ -41,8 +41,8 @@ import { computed, inject, ref, watch } from 'vue'
 
 const { CInputSelect } = components
 
-// The model of an LLM provider: picked from the models the provider lists,
-// or typed when that list cannot be read or is empty.
+// The model of an LLM provider: picked from the models the provider lists
+// that can chat, or typed when that list cannot be read or is empty.
 const props = defineProps({
   modelValue: { type: String, default: '' },
   providerId: { type: String, default: '' },
@@ -83,7 +83,11 @@ const load = async id => {
   try {
     const result = await $SystemAPI.llmProviderModels({ llmProviderID: id })
     const raw = Array.isArray(result) ? result : result?.models || result?.set || []
-    if (mine === asked) models.value = raw.map(modelName).filter(Boolean)
+    if (mine === asked)
+      models.value = raw
+        .filter(m => !m?.notForAgents)
+        .map(modelName)
+        .filter(Boolean)
   } catch {
     if (mine === asked) failed.value = true
   } finally {

@@ -30,9 +30,9 @@ type (
 		Deprecated    bool     `json:"deprecated,omitempty"`
 		Replacement   string   `json:"replacement,omitempty"`
 
-		// NotForAgents is a model the provider says cannot chat or call
-		// tools. It stays listed, so an agent already on it is not reported
-		// as on a model the provider lacks; a picker leaves it out.
+		// NotForAgents is a model the provider says cannot chat, or no longer
+		// answers. It stays listed, so an agent on it is told why it cannot
+		// run rather than that the model is missing; a picker leaves it out.
 		NotForAgents bool `json:"notForAgents,omitempty"`
 	}
 
@@ -81,8 +81,29 @@ type (
 	}
 )
 
-// anthropicMaxPages bounds the pages read from one Anthropic listing.
-const anthropicMaxPages = 20
+// azureModels is Azure OpenAI's listing. Its capabilities and its
+// deprecation dates (Unix seconds) are read raw, like Mistral's.
+type azureModels struct {
+	Data []struct {
+		ID           string                     `json:"id"`
+		Capabilities map[string]json.RawMessage `json:"capabilities"`
+		Deprecation  struct {
+			Inference json.RawMessage `json:"inference"`
+		} `json:"deprecation"`
+	} `json:"data"`
+}
+
+const (
+	// anthropicMaxPages bounds the pages read from one Anthropic listing.
+	anthropicMaxPages = 20
+
+	// azureDeprecationNotice is how long before Azure ends inference support
+	// for a model that it reads as deprecated.
+	azureDeprecationNotice = 90 * 24 * time.Hour
+)
+
+// now is the clock Azure's deprecation dates are read against.
+var now = time.Now
 
 // Capabilities a Model may list.
 const (
@@ -91,9 +112,27 @@ const (
 	CapabilityTools     = "tools"
 )
 
-// Serves reports whether m answers to model, by its ID or an alias.
+// Serves reports whether m answers to model: by its ID or an alias, or as
+// the undated name of a dated release ("claude-x" for "claude-x-20250929"),
+// which some providers list only dated.
 func (m Model) Serves(model string) bool {
-	return m.ID == model || slices.Contains(m.Aliases, model)
+	return slices.ContainsFunc(append([]string{m.ID}, m.Aliases...), func(id string) bool {
+		return id == model || datedRelease(id, model)
+	})
+}
+
+// datedRelease reports whether id is model with a date after it.
+func datedRelease(id, model string) bool {
+	date, ok := strings.CutPrefix(id, model+"-")
+	if !ok || date == "" {
+		return false
+	}
+	for _, r := range date {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func fetchAnthropicModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey string, anthropicAPIVersion string) ([]Model, error) {
@@ -153,8 +192,11 @@ func fetchOpenAIModels(ctx context.Context, provider *sysTypes.LlmProvider, apiK
 		return nil, err
 	}
 
-	if provider.Provider == "mistral" {
+	switch provider.Provider {
+	case "mistral":
 		return parseMistralModels(body)
+	case "azure":
+		return parseAzureModels(body, now())
 	}
 	return parseOpenAIModels(body)
 }
@@ -277,9 +319,8 @@ func parseMistralModels(body []byte) ([]Model, error) {
 		}
 		if d.Capabilities != nil {
 			chat, chatKnown := stated(d.Capabilities, "completion_chat")
-			tools, toolsKnown := stated(d.Capabilities, "function_calling")
-			m.NotForAgents = (chatKnown && !chat) || (toolsKnown && !tools)
-			if tools {
+			m.NotForAgents = chatKnown && !chat
+			if tools, _ := stated(d.Capabilities, "function_calling"); tools {
 				m.Capabilities = append(m.Capabilities, CapabilityTools)
 			}
 			if v, _ := stated(d.Capabilities, "vision"); v {
@@ -294,6 +335,37 @@ func parseMistralModels(body []byte) ([]Model, error) {
 			group[id] = len(models)
 		}
 		models = append(models, m)
+	}
+	return models, nil
+}
+
+// parseAzureModels reads Azure OpenAI's listing. A model whose inference
+// support ends within azureDeprecationNotice is deprecated; one whose support
+// has ended, or that cannot chat, is not for agents. A listing whose details
+// do not read falls back to its ids.
+func parseAzureModels(body []byte, at time.Time) ([]Model, error) {
+	var result azureModels
+	if err := json.Unmarshal(body, &result); err != nil {
+		return parseOpenAIModels(body)
+	}
+
+	models := make([]Model, len(result.Data))
+	for i, d := range result.Data {
+		m := Model{ID: d.ID}
+		if chat, known := stated(d.Capabilities, "chat_completion"); known && !chat {
+			m.NotForAgents = true
+		}
+
+		var ends int64
+		if json.Unmarshal(d.Deprecation.Inference, &ends) == nil && ends > 0 {
+			switch end := time.Unix(ends, 0); {
+			case !end.After(at):
+				m.NotForAgents = true
+			case end.Sub(at) <= azureDeprecationNotice:
+				m.Deprecated = true
+			}
+		}
+		models[i] = m
 	}
 	return models, nil
 }

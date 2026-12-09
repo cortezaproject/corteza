@@ -34,7 +34,7 @@ func (h *llmProviderHandler) register() {
 					"which is what 'execution.model.model' takes, and, where the vendor gives them, its "+
 					"'label', 'tier', 'description', 'contextWindow' and 'maxOutput' in tokens, "+
 					"'capabilities', 'aliases' (other ids that reach the same model), 'deprecated' and "+
-					"'notForAgents' (the vendor says it cannot chat or call tools). That calls the vendor over the network with the "+
+					"'notForAgents' (the vendor says it cannot chat, or no longer serves it). That calls the vendor over the network with the "+
 					"stored credential, so it is slower than the rest of this tool and fails when the "+
 					"credential is wrong — which is itself worth knowing before an agent is built on it. "+
 					"'models' needs a single provider named. "+

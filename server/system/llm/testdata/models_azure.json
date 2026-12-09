@@ -16,6 +16,28 @@
       },
       "deprecation": {
         "fine_tune": 1735689600,
+        "inference": 1798761600
+      }
+    },
+    {
+      "id": "gpt-4o-mini",
+      "object": "model",
+      "capabilities": {
+        "chat_completion": true,
+        "inference": true
+      },
+      "deprecation": {
+        "inference": 1782864000
+      }
+    },
+    {
+      "id": "gpt-35-turbo",
+      "object": "model",
+      "capabilities": {
+        "chat_completion": true,
+        "inference": true
+      },
+      "deprecation": {
         "inference": 1767225600
       }
     },
@@ -27,7 +49,17 @@
         "chat_completion": false
       },
       "deprecation": {
-        "inference": 1767225600
+        "inference": 1798761600
+      }
+    },
+    {
+      "id": "odd-model",
+      "object": "model",
+      "capabilities": {
+        "chat_completion": "yes"
+      },
+      "deprecation": {
+        "inference": "2027-01-01"
       }
     }
   ]

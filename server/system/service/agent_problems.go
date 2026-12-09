@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -20,6 +19,7 @@ const (
 	AgentProblemProviderGone         = "provider_gone"
 	AgentProblemProviderUnauthorized = "provider_unauthorized"
 	AgentProblemModelUnavailable     = "model_unavailable"
+	AgentProblemModelCannotChat      = "model_cannot_chat"
 	AgentProblemNamespaceGone        = "namespace_gone"
 )
 
@@ -129,8 +129,15 @@ func (p *agentProblems) providerProblems(ctx context.Context, m types.AgentExecu
 		return nil
 	}
 	models, ok := p.modelList(ctx, prov)
-	if ok && !offers(models, m.Model) {
+	if !ok {
+		return nil
+	}
+	i := slices.IndexFunc(models, func(lm llm.Model) bool { return lm.Serves(m.Model) })
+	switch {
+	case i < 0:
 		return []AgentProblem{{Code: AgentProblemModelUnavailable, Provider: name, Model: m.Model}}
+	case models[i].NotForAgents:
+		return []AgentProblem{{Code: AgentProblemModelCannotChat, Provider: name, Model: m.Model}}
 	}
 	return nil
 }
@@ -169,34 +176,6 @@ func (p *agentProblems) modelList(ctx context.Context, prov *types.LlmProvider) 
 	p.mu.Unlock()
 
 	return entry.models, !entry.failed
-}
-
-// offers says whether a provider listing models serves model: by a listed
-// id or alias, or as the undated name of a dated release ("claude-x" for
-// "claude-x-20250929"), which some providers list only dated.
-func offers(models []llm.Model, model string) bool {
-	for _, m := range models {
-		for _, id := range append([]string{m.ID}, m.Aliases...) {
-			if id == model || datedRelease(id, model) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// datedRelease reports whether id is model with a date after it.
-func datedRelease(id, model string) bool {
-	date, ok := strings.CutPrefix(id, model+"-")
-	if !ok || date == "" {
-		return false
-	}
-	for _, r := range date {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
 }
 
 // allowedNamespaceIDs is every namespace a's scope or a tool grant names.
