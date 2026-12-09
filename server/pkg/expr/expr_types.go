@@ -597,45 +597,93 @@ func CastToKV(val interface{}) (out map[string]string, err error) {
 	}
 }
 
-func assignToLabelValue(t *LabelValue, key string, val TypedValue) error{
+// AssignFieldValue sets a single label; a string sets the value, a list sets the values
+func (t *LabelValue) AssignFieldValue(key string, val TypedValue) error {
+	return assignToLabelValue(t, key, val)
+}
+
+func assignToLabelValue(t *LabelValue, key string, val TypedValue) error {
 	if t.value == nil {
 		t.value = make(map[string]labelTypes.LabelValue)
 	}
 
-	untypedVal := UntypedValue(val)
-
-	switch v := untypedVal.(type) {
-	case []string:
-		t.value[key] = labelTypes.LabelValue{Values: v}
-	default:
-		str, err := cast.ToStringE(untypedVal)
-		if err != nil {
-			return  err
-		}
-		t.value[key] = labelTypes.LabelValue{Val: str}
+	lv, err := castToSingleLabelValue(val)
+	if err != nil {
+		return err
 	}
+
+	t.value[key] = lv
 	return nil
 }
+
+// castToSingleLabelValue converts a string to a single value and a list to multiple values
+func castToSingleLabelValue(val interface{}) (labelTypes.LabelValue, error) {
+	switch v := UntypedValue(val).(type) {
+	case labelTypes.LabelValue:
+		return v, nil
+	case []string:
+		return labelTypes.LabelValue{Values: v}, nil
+	case []TypedValue:
+		values := make([]string, len(v))
+		for i, item := range v {
+			str, err := cast.ToStringE(UntypedValue(item))
+			if err != nil {
+				return labelTypes.LabelValue{}, err
+			}
+			values[i] = str
+		}
+		return labelTypes.LabelValue{Values: values}, nil
+	case []interface{}:
+		values, err := cast.ToStringSliceE(v)
+		if err != nil {
+			return labelTypes.LabelValue{}, err
+		}
+		return labelTypes.LabelValue{Values: values}, nil
+	default:
+		str, err := cast.ToStringE(v)
+		if err != nil {
+			return labelTypes.LabelValue{}, err
+		}
+		return labelTypes.LabelValue{Val: str}, nil
+	}
+}
+
 func CastToLabelValue(val interface{}) (out map[string]labelTypes.LabelValue, err error) {
 	switch val := UntypedValue(val).(type) {
 	case map[string]labelTypes.LabelValue:
-		return val,nil
+		return val, nil
 	case map[string]string:
-		out = make(map[string]labelTypes.LabelValue,len(val))
-		for k, v:= range val {
+		out = make(map[string]labelTypes.LabelValue, len(val))
+		for k, v := range val {
 			out[k] = labelTypes.LabelValue{Val: v}
 		}
-		return out,nil
+		return out, nil
 	case map[string][]string:
-		out = make(map[string]labelTypes.LabelValue,len(val))
-		for k,v := range val {
+		out = make(map[string]labelTypes.LabelValue, len(val))
+		for k, v := range val {
 			out[k] = labelTypes.LabelValue{Values: v}
 		}
-		return out,nil
+		return out, nil
+	case map[string]TypedValue:
+		out = make(map[string]labelTypes.LabelValue, len(val))
+		for k, v := range val {
+			if out[k], err = castToSingleLabelValue(v); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
+	case map[string]interface{}:
+		out = make(map[string]labelTypes.LabelValue, len(val))
+		for k, v := range val {
+			if out[k], err = castToSingleLabelValue(v); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
 	case nil:
-		return make(map[string]labelTypes.LabelValue),nil
+		return make(map[string]labelTypes.LabelValue), nil
 	default:
-		return nil,fmt.Errorf("unable to cast type %T to map[string]labelTypes.LabelValue", val)
+		return nil, fmt.Errorf("unable to cast type %T to map[string]labelTypes.LabelValue", val)
 	}
 }
 

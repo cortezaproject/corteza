@@ -4,7 +4,9 @@ import (
 	"context"
 	"testing"
 
+	atypes "github.com/cortezaproject/corteza/server/automation/types"
 	"github.com/cortezaproject/corteza/server/pkg/expr"
+	labelTypes "github.com/cortezaproject/corteza/server/pkg/label/types"
 	"github.com/cortezaproject/corteza/server/pkg/rbac"
 	"github.com/cortezaproject/corteza/server/system/types"
 	"github.com/stretchr/testify/require"
@@ -145,4 +147,54 @@ func TestCastToRbacResource(t *testing.T) {
 		req.Nil(resource)
 		req.Contains(err.Error(), "unable to cast type int to")
 	})
+}
+
+func TestUserLabelsInWorkflowExpressions(t *testing.T) {
+	var (
+		req    = require.New(t)
+		ctx    = context.Background()
+		parser = expr.NewGvalParser()
+		types_ = map[string]expr.Type{"Any": &expr.Any{}, "String": &expr.String{}, "Array": &expr.Array{}}
+	)
+
+	run := func(target, typ, ex string) *expr.Vars {
+		user := &types.User{Labels: map[string]labelTypes.LabelValue{
+			"keep":  {Val: "k"},
+			"multi": {Values: []string{"x", "y"}},
+		}}
+		scope, err := expr.NewVars(map[string]expr.TypedValue{"user": expr.Must(NewUser(user))})
+		req.NoError(err)
+
+		e := &atypes.Expr{Target: target, Type: typ, Expr: ex}
+		req.NoError(e.SetType(func(n string) (expr.Type, error) { return types_[n], nil }))
+		req.NoError(parser.ParseEvaluators(e))
+
+		out, err := atypes.ExprSet{e}.Eval(ctx, scope)
+		req.NoError(err)
+		return out
+	}
+
+	labels := func(out *expr.Vars) map[string]labelTypes.LabelValue {
+		u, err := out.Select("user")
+		req.NoError(err)
+		return u.Get().(*types.User).Labels
+	}
+
+	res, err := run("result", "String", `user.labels["keep"].Val + user.labels.multi.Values[1]`).Select("result")
+	req.NoError(err)
+	req.Equal("ky", res.Get())
+
+	u := labels(run("user.labels.dept", "String", `"sales"`))
+	req.Equal(labelTypes.LabelValue{Val: "sales"}, u["dept"])
+	req.Equal(labelTypes.LabelValue{Val: "k"}, u["keep"])
+
+	u = labels(run("user.labels.tags", "Array", `["a", "b"]`))
+	req.Equal(labelTypes.LabelValue{Values: []string{"a", "b"}}, u["tags"])
+	req.Len(u, 3)
+
+	u = labels(run("user.labels", "Any", `{"dept": "sales", "tags": ["a", "b"]}`))
+	req.Equal(map[string]labelTypes.LabelValue{
+		"dept": {Val: "sales"},
+		"tags": {Values: []string{"a", "b"}},
+	}, u)
 }

@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"testing"
 
+	labelTypes "github.com/cortezaproject/corteza/server/pkg/label/types"
 	"github.com/stretchr/testify/require"
 )
 
@@ -476,6 +477,52 @@ func TestKVV_Omit(t *testing.T) {
 	out, err := omit(kvv, "k1", "k3")
 	req.NoError(err)
 	req.Equal(expected, out)
+}
+
+func TestLabelValue_Assign(t *testing.T) {
+	var (
+		req = require.New(t)
+		lv  = &LabelValue{value: map[string]labelTypes.LabelValue{"keep": {Val: "k"}}}
+	)
+
+	req.NoError(Assign(lv, "single", Must(NewString("v"))))
+	req.NoError(Assign(lv, "multi", Must(NewArray([]TypedValue{Must(NewString("a")), Must(NewString("b"))}))))
+	req.NoError(Assign(lv, "plain", Must(NewAny([]string{"x", "y"}))))
+
+	req.Equal(map[string]labelTypes.LabelValue{
+		"keep":   {Val: "k"},
+		"single": {Val: "v"},
+		"multi":  {Values: []string{"a", "b"}},
+		"plain":  {Values: []string{"x", "y"}},
+	}, lv.value)
+}
+
+func TestCastToLabelValue(t *testing.T) {
+	var (
+		req      = require.New(t)
+		expected = map[string]labelTypes.LabelValue{
+			"single": {Val: "v"},
+			"multi":  {Values: []string{"a", "b"}},
+		}
+	)
+
+	out, err := CastToLabelValue(map[string]interface{}{"single": "v", "multi": []interface{}{"a", "b"}})
+	req.NoError(err)
+	req.Equal(expected, out)
+
+	out, err = CastToLabelValue(map[string]TypedValue{
+		"single": Must(NewString("v")),
+		"multi":  Must(NewArray([]TypedValue{Must(NewString("a")), Must(NewString("b"))})),
+	})
+	req.NoError(err)
+	req.Equal(expected, out)
+
+	out, err = CastToLabelValue(map[string]string{"single": "v"})
+	req.NoError(err)
+	req.Equal(map[string]labelTypes.LabelValue{"single": {Val: "v"}}, out)
+
+	_, err = CastToLabelValue(42)
+	req.Error(err)
 }
 
 func TestCastEmptyString(t *testing.T) {
