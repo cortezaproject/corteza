@@ -930,11 +930,25 @@ type listedItem struct {
 	first    any
 }
 
+// cells is a listed item that is a list of values (a sheet's row), padded
+// with "" to the first item's length, and the same values keyed by the first
+// item's values at the same index, a blank or repeated heading by its column
+// letter. ok is false when the item is not a list.
+func (l listedItem) cells() (padded []any, byHeading map[string]any, ok bool) {
+	cells, ok := l.body.([]any)
+	if !ok {
+		return nil, nil, false
+	}
+	headings, _ := l.first.([]any)
+	padded, byHeading = sheetRow(cells, headings, 0)
+	return padded, byHeading, true
+}
+
 // payloadValue reads a payload field off a polled item. Besides a path into
-// the item, a selector is one of: $item, the whole item; $position, a listed
-// item's 1-based position; $byHeading, a listed item's values keyed by the
-// first item's values at the same index, a blank or repeated heading by its
-// column letter; $bodyText and $bodyHtml, a Gmail message's decoded body.
+// the item, a selector is one of: $item, the whole item, a listed item's
+// values padded to the first item's length; $position, a listed item's
+// 1-based position; $byHeading, a listed item's padded values keyed by the
+// first item's; $bodyText and $bodyHtml, a Gmail message's decoded body.
 func payloadValue(item any, selector []string) any {
 	listed, isListed := item.(listedItem)
 	body := item
@@ -944,6 +958,9 @@ func payloadValue(item any, selector []string) any {
 	if len(selector) == 1 {
 		switch selector[0] {
 		case "$item":
+			if padded, _, ok := listed.cells(); isListed && ok {
+				return padded
+			}
 			return body
 		case "$position":
 			if isListed && listed.position > 0 {
@@ -951,8 +968,8 @@ func payloadValue(item any, selector []string) any {
 			}
 			return nil
 		case "$byHeading":
-			if isListed {
-				return byHeading(listed.body, listed.first)
+			if _, byHeading, ok := listed.cells(); isListed && ok {
+				return byHeading
 			}
 			return nil
 		case mailBodyTextSelector, mailBodyHTMLSelector:
@@ -965,28 +982,6 @@ func payloadValue(item any, selector []string) any {
 		return nil
 	}
 	return extractByPath(body, selector)
-}
-
-// byHeading keys a row's cells by the heading row's cell at the same index; a
-// cell whose heading is blank or already taken is keyed by its column letter.
-func byHeading(row, headings any) map[string]any {
-	cells, ok := row.([]any)
-	if !ok {
-		return nil
-	}
-	names, _ := headings.([]any)
-	out := make(map[string]any, len(cells))
-	for i, cell := range cells {
-		name := ""
-		if i < len(names) && names[i] != nil {
-			name = strings.TrimSpace(fmt.Sprint(names[i]))
-		}
-		if _, taken := out[name]; name == "" || taken {
-			name = columnLetter(i)
-		}
-		out[name] = cell
-	}
-	return out
 }
 
 // columnLetter is a 0-based column index as a sheet names it: A … Z, AA ….

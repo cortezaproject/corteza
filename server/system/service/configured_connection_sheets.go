@@ -151,20 +151,28 @@ func sheetRows(respData, mapped any) (rows []map[string]any, startCol int, headi
 		if number == 1 || blankRow(cells) {
 			continue
 		}
-		padded := make([]any, max(len(cells), len(headings)))
-		for j := range padded {
-			padded[j] = ""
-			if j < len(cells) && cells[j] != nil {
-				padded[j] = cells[j]
-			}
-		}
+		padded, byHeading := sheetRow(cells, headings, startCol)
 		rows = append(rows, map[string]any{
 			"rowNumber": int64(number),
 			"values":    padded,
-			"row":       cellsByHeading(padded, headings, startCol),
+			"row":       byHeading,
 		})
 	}
 	return rows, startCol, headings
+}
+
+// sheetRow is a row's cells as a row operation and a row trigger give them:
+// padded with "" to the headings' width, and the same cells keyed by heading.
+// Google leaves out a row's trailing blank cells.
+func sheetRow(cells, headings []any, startCol int) (padded []any, byHeading map[string]any) {
+	padded = make([]any, max(len(cells), len(headings)))
+	for j := range padded {
+		padded[j] = ""
+		if j < len(cells) && cells[j] != nil {
+			padded[j] = cells[j]
+		}
+	}
+	return padded, cellsByHeading(padded, headings, startCol)
 }
 
 // cellsByHeading keys cells by the heading at the same index; a blank or

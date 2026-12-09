@@ -166,16 +166,65 @@ func TestSheetsPoll_RowTriggersOfferNoScopeOnTheRow(t *testing.T) {
 	}
 }
 
-func TestByHeading_BlankRepeatedAndMissingHeadingsTakeTheColumnLetter(t *testing.T) {
+// A row fires with what Get rows gives for it: Google leaves out a row's
+// trailing blank cells, and the trigger carries "" for each, in its cells and
+// under its heading.
+func TestSheetsPoll_AShortRowCarriesEveryHeading(t *testing.T) {
+	conn := loadCatalogConnector(t, "google-sheets-v4")
+	before := `{"range": "Sheet1!A1:Z1000", "values": [["Name", "Email", "Phone"], ["Ana", "ana@example.com", "1"], ["Cy", "cy@example.com"]]}`
+	// Ana's phone and the whole of Cy's row were cleared, and Bo added with a name only.
+	after := `{"range": "Sheet1!A1:Z1000", "values": [["Name", "Email", "Phone"], ["Ana", "ana@example.com"], [], ["Bo"]]}`
+
+	short := func(number int, name, email string) []map[string]any {
+		return []map[string]any{{
+			"spreadsheetId": "sheet-1",
+			"sheetName":     "Sheet1",
+			"values":        []any{name, email, ""},
+			"rowNumber":     float64(number),
+			"row":           map[string]any{"Name": name, "Email": email, "Phone": ""},
+		}}
+	}
+	for event, want := range map[string][]map[string]any{
+		"values.appended": short(4, "Bo", ""),
+		"values.updated":  short(2, "Ana", "ana@example.com"),
+		"values.cleared":  short(3, "Cy", "cy@example.com"),
+	} {
+		t.Run(event, func(t *testing.T) {
+			_, state := sheetPass(t, conn, event, before, nil)
+			fired, _ := sheetPass(t, conn, event, after, state)
+			require.Equal(t, want, fired)
+		})
+	}
+
+	g := newFakeGoogle(t).reply(200, `{"values":[["Name","Email","Phone"]]}`).reply(200, after)
+	out, err := runCatalogOperation(t, conn, "get-spreadsheet-rows", map[string]any{"spreadsheetId": "sheet-1", "sheetName": "Sheet1"})
+	require.NoError(t, err)
+	require.Len(t, g.sent(), 2)
+	require.JSONEq(t, `[
+		{"rowNumber":2,"values":["Ana","ana@example.com",""],"row":{"Name":"Ana","Email":"ana@example.com","Phone":""}},
+		{"rowNumber":4,"values":["Bo","",""],"row":{"Name":"Bo","Email":"","Phone":""}}]`,
+		sheetOutJSON(t, out["rows"]))
+}
+
+func TestSheetRow_BlankRepeatedAndMissingHeadingsTakeTheColumnLetter(t *testing.T) {
 	headings := []any{"Name", "", " Name ", "Email"}
-	row := []any{"Ana", "x", "Ann", "ana@example.com", "extra"}
+	row := listedItem{body: []any{"Ana", "x", "Ann", "ana@example.com", "extra"}, position: 2, first: headings}
 	require.Equal(t, map[string]any{
 		"Name":  "Ana",
 		"B":     "x",
 		"C":     "Ann",
 		"Email": "ana@example.com",
 		"E":     "extra",
-	}, byHeading(row, headings))
+	}, payloadValue(row, []string{"$byHeading"}))
+
+	short := listedItem{body: []any{"Ana"}, position: 2, first: headings}
+	require.Equal(t, []any{"Ana", "", "", ""}, payloadValue(short, []string{"$item"}))
+	require.Equal(t, map[string]any{"Name": "Ana", "B": "", "C": "", "Email": ""}, payloadValue(short, []string{"$byHeading"}))
+
+	// An item that is not a list of values is carried as it is.
+	keyed := listedItem{body: map[string]any{"id": "1"}, position: 1, first: map[string]any{"id": "0"}}
+	require.Equal(t, map[string]any{"id": "1"}, payloadValue(keyed, []string{"$item"}))
+	require.Nil(t, payloadValue(keyed, []string{"$byHeading"}))
 
 	for i, want := range map[int]string{0: "A", 25: "Z", 26: "AA", 51: "AZ", 701: "ZZ", 702: "AAA"} {
 		require.Equal(t, want, columnLetter(i), i)
