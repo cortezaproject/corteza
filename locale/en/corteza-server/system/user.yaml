@@ -10,6 +10,7 @@ errors:
   notAllowedToListUsers: not allowed to list users
   notAllowedToRead: not allowed to read this user
   notAllowedToSearch: not allowed to list or search users
+  notAllowedToPageByMaskedField: not allowed to page users by e-mail or name; they are masked for you
   notAllowedToSuspend: not allowed to suspend this user
   notAllowedToUndelete: not allowed to undelete this user
   notAllowedToUnsuspend: not allowed to unsuspend this user

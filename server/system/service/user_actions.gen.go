@@ -860,6 +860,40 @@ func UserErrNotAllowedToSearch(mm ...*userActionProps) *errors.Error {
 	return e
 }
 
+// UserErrNotAllowedToPageByMaskedField returns "system:user.notAllowedToPageByMaskedField" as *errors.Error
+//
+// This function is auto-generated.
+func UserErrNotAllowedToPageByMaskedField(mm ...*userActionProps) *errors.Error {
+	var p = &userActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to page users by e-mail or name; they are masked for you", nil),
+
+		errors.Meta("type", "notAllowedToPageByMaskedField"),
+		errors.Meta("resource", "system:user"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(userLogMetaKey{}, "failed to page users by a masked e-mail or name"),
+		errors.Meta(userPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "user.errors.notAllowedToPageByMaskedField"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // UserErrNotAllowedToListUsers returns "system:user.notAllowedToListUsers" as *errors.Error
 //
 // This function is auto-generated.

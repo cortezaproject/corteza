@@ -106,6 +106,10 @@ errors:
     message: "not allowed to list or search users"
     log: "failed to search for users; insufficient permissions"
 
+  - error: notAllowedToPageByMaskedField
+    message: "not allowed to page users by e-mail or name; they are masked for you"
+    log: "failed to page users by a masked e-mail or name"
+
   - error: notAllowedToListUsers
     message: "not allowed to list users"
     log: "failed to list user; insufficient permissions"

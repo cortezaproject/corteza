@@ -90,6 +90,7 @@ type (
 		CanUnsuspendUser(context.Context, *types.User) bool
 		CanUnmaskEmailOnUser(context.Context, *types.User) bool
 		CanUnmaskNameOnUser(context.Context, *types.User) bool
+		UnmasksEveryUser(ctx context.Context, op string) bool
 	}
 
 	UserService interface {
@@ -283,6 +284,31 @@ func (svc user) proc(ctx context.Context, u *types.User, err error) (*types.User
 // Find interacts with backend storage and
 //
 // @todo rename to Search() for consistency
+// searchMatcher reports whether a value matches query the way the store's
+// search does: anywhere in it, in any case, with % for any run of characters
+// and _ for any one
+func searchMatcher(query string) func(string) bool {
+	var expr strings.Builder
+	expr.WriteString("(?is)^.*")
+	for _, r := range query {
+		switch r {
+		case '%':
+			expr.WriteString(".*")
+		case '_':
+			expr.WriteString(".")
+		default:
+			expr.WriteString(regexp.QuoteMeta(string(r)))
+		}
+	}
+	expr.WriteString(".*$")
+
+	re, err := regexp.Compile(expr.String())
+	if err != nil {
+		return func(string) bool { return false }
+	}
+	return re.MatchString
+}
+
 func (svc user) Find(ctx context.Context, filter types.UserFilter) (uu types.UserSet, f types.UserFilter, err error) {
 	var (
 		uaProps = &userActionProps{filter: &filter}
@@ -291,19 +317,26 @@ func (svc user) Find(ctx context.Context, filter types.UserFilter) (uu types.Use
 	// For each fetched item, store backend will check if it is valid or not
 	filter.MaskedEmailsEnabled = svc.settings.Privacy.Mask.Email
 	filter.MaskedNamesEnabled = svc.settings.Privacy.Mask.Name
+	matches := searchMatcher(filter.Query)
 	filter.Check = func(res *types.User) (bool, error) {
 		if !svc.ac.CanReadUser(ctx, res) {
 			return false, nil
 		}
 
-		if svc.maskEmail(ctx, res) && ((len(filter.Query) > 0 && strings.HasPrefix(res.Email, filter.Query)) || res.Email == filter.Email) {
-			// user email matched but it will be masked later on, so exclude it to prevent data probing
+		maskedEmail, maskedName := svc.maskEmail(ctx, res), svc.maskName(ctx, res)
+
+		if maskedEmail && filter.Email != "" && strings.EqualFold(res.Email, filter.Email) {
 			return false, nil
 		}
 
-		if svc.maskName(ctx, res) && (len(filter.Query) > 0 && strings.HasPrefix(res.Name, filter.Query)) {
-			// user mail matched but it will be masked later on, so exclude it to prevent data probing
-			return false, nil
+		// A query finds a masked user only through what the caller can see of them
+		if filter.Query != "" && (maskedEmail || maskedName) {
+			seen := matches(res.Handle) || matches(res.Username) ||
+				(!maskedEmail && matches(res.Email)) ||
+				(!maskedName && matches(res.Name))
+			if !seen {
+				return false, nil
+			}
 		}
 
 		return true, nil
@@ -312,6 +345,10 @@ func (svc user) Find(ctx context.Context, filter types.UserFilter) (uu types.Use
 	err = func() error {
 		if !svc.ac.CanSearchUsers(ctx) {
 			return UserErrNotAllowedToSearch()
+		}
+
+		if filter.Sort, err = svc.guardMaskedOrder(ctx, filter.Sort, filter.PageCursor); err != nil {
+			return err
 		}
 
 		if filter.Deleted > 0 {
