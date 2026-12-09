@@ -102,3 +102,33 @@ describe('record importer list refresh', () => {
     expect(wrapper.emitted('import-successful')).toBeUndefined()
   })
 })
+
+describe('record importer report', () => {
+  const failLog = extra => ({
+    errors: { 'empty field name': 2 },
+    rows: [
+      { entry: 1, errors: ['empty field name'] },
+      { entry: 2, errors: ['empty field name'] },
+    ],
+    ...extra,
+  })
+
+  it('says the download is cut short when the failed rows are', async () => {
+    const wrapper = await importWith({
+      completed: 0,
+      failed: 2,
+      failLog: failLog({ rowsTruncated: true }),
+    })
+    expect(wrapper.text()).toContain('block.recordList.import.report.failedRowsTruncated')
+  })
+
+  it('says nothing about the download when only the error list was capped', async () => {
+    const wrapper = await importWith({
+      completed: 0,
+      failed: 2,
+      failLog: failLog({ recordsTruncated: true, rowsTruncated: false }),
+    })
+    expect(wrapper.text()).toContain('block.recordList.import.report.startedAt')
+    expect(wrapper.text()).not.toContain('block.recordList.import.report.failedRowsTruncated')
+  })
+})

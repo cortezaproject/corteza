@@ -338,7 +338,7 @@ const errorRows = computed(() => {
 
 const failedRows = computed(() => progress.value?.failLog?.rows || [])
 
-const failedRowsTruncated = computed(() => !!progress.value?.failLog?.recordsTruncated)
+const failedRowsTruncated = computed(() => !!progress.value?.failLog?.rowsTruncated)
 
 const canDownloadFailedRows = computed(() => !!sourceFile.value && failedRows.value.length > 0)
 

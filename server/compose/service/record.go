@@ -206,9 +206,10 @@ type (
 		RecordsTruncated bool        `json:"recordsTruncated"`
 		// Errors specifies a map of occurred errors & the number of
 		Errors ErrorIndex `json:"errors"`
-		// Rows holds the first failed source entries with their errors;
-		// RecordsTruncated is set when there were more
+		// Rows holds the first failed source entries with their errors
 		Rows []FailedRow `json:"rows,omitempty"`
+		// RowsTruncated is set when there were more failed entries than Rows holds
+		RowsTruncated bool `json:"rowsTruncated"`
 	}
 
 	// FailedRow is a source entry that was not imported
@@ -2984,6 +2985,27 @@ func recordReportCorrectTypes(def *dal.Aggregate, entry recordReportEntry) {
 		case *dal.TypeID, *dal.TypeRef:
 			entry[a.Identifier] = cast.ToString(v)
 		}
+	}
+}
+
+// AddRow records a failed source entry and its errors, as far as each cap allows
+func (fl *FailLog) AddRow(row FailedRow) {
+	for _, msg := range row.Errors {
+		if !fl.Errors.Add(msg) {
+			fl.RecordsTruncated = true
+		}
+	}
+
+	if len(fl.Records) < IMPORT_ERROR_MAX_INDEX_COUNT {
+		fl.Records = append(fl.Records, row.Entry)
+	} else {
+		fl.RecordsTruncated = true
+	}
+
+	if len(fl.Rows) < IMPORT_ERROR_MAX_ROW_COUNT {
+		fl.Rows = append(fl.Rows, row)
+	} else {
+		fl.RowsTruncated = true
 	}
 }
 

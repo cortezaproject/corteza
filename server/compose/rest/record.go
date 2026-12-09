@@ -562,23 +562,7 @@ func (ctrl *Record) ImportRun(ctx context.Context, r *request.RecordImportRun) (
 						}
 					}
 
-					for _, msg := range row.Errors {
-						if !importSession.Progress.FailLog.Errors.Add(msg) {
-							importSession.Progress.FailLog.RecordsTruncated = true
-						}
-					}
-
-					if len(importSession.Progress.FailLog.Records) < service.IMPORT_ERROR_MAX_INDEX_COUNT {
-						importSession.Progress.FailLog.Records = append(importSession.Progress.FailLog.Records, row.Entry)
-					} else {
-						importSession.Progress.FailLog.RecordsTruncated = true
-					}
-
-					if len(importSession.Progress.FailLog.Rows) < service.IMPORT_ERROR_MAX_ROW_COUNT {
-						importSession.Progress.FailLog.Rows = append(importSession.Progress.FailLog.Rows, row)
-					} else {
-						importSession.Progress.FailLog.RecordsTruncated = true
-					}
+					importSession.Progress.FailLog.AddRow(row)
 
 					if importSession.OnError == service.IMPORT_ON_ERROR_SKIP {
 						return nil
