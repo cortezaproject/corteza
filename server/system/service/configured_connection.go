@@ -1576,9 +1576,40 @@ func resolveTemplate(tpl types.ConnectionTemplate, vars map[string]any) (string,
 // resolveTemplatePath resolves a URL-path template, percent-encoding each
 // substituted value so an id containing reserved characters (e.g. a calendarId
 // like "en.bd#holiday@…") cannot break the request URL. Template literals — the
-// path separators and any "?query" tail — are left untouched.
+// path separators and any "?query" tail — are left untouched. A value the
+// template wraps in single quotes ('{{sheetName}}', a tab in an A1 range) has
+// its own single quotes doubled, so it cannot close the quotes early.
 func resolveTemplatePath(tpl types.ConnectionTemplate, vars map[string]any) (string, error) {
-	return resolveTemplateEscaped(tpl, vars, url.PathEscape)
+	var out strings.Builder
+	piece := func(text string, escape func(string) string) error {
+		s, err := resolveTemplateEscaped(types.ConnectionTemplate{Value: text, Placeholders: tpl.Placeholders}, vars, escape)
+		out.WriteString(s)
+		return err
+	}
+
+	last := 0
+	for _, at := range quotedPlaceholderRe.FindAllStringIndex(tpl.Value, -1) {
+		if err := piece(tpl.Value[last:at[0]], url.PathEscape); err != nil {
+			return "", err
+		}
+		if err := piece(tpl.Value[at[0]:at[1]], func(s string) string { return url.PathEscape(doubleSingleQuotes(s)) }); err != nil {
+			return "", err
+		}
+		last = at[1]
+	}
+	if err := piece(tpl.Value[last:], url.PathEscape); err != nil {
+		return "", err
+	}
+	return out.String(), nil
+}
+
+// quotedPlaceholderRe is a placeholder a template wraps in single quotes.
+var quotedPlaceholderRe = regexp.MustCompile(`'\{\{\s*\w+\s*\}\}'`)
+
+// doubleSingleQuotes writes each single quote of s twice, the way a
+// single-quoted name carries one of its own.
+func doubleSingleQuotes(s string) string {
+	return strings.ReplaceAll(s, "'", "''")
 }
 
 // resolveTemplateEscaped interpolates values and omits missing optional
@@ -3270,7 +3301,7 @@ func sheetTabs(ctx context.Context, baseURL string, ccID uint64, spreadsheetID s
 func sheetHeadings(ctx context.Context, baseURL string, ccID uint64, spreadsheetID, tab string) ([]any, error) {
 	w := google.NewWrapper(baseURL, ccID)
 	_, _, body, err := w.Run(ctx, "GET",
-		"/"+spreadsheetID+"/values/"+url.PathEscape("'"+tab+"'!1:1"), nil, nil)
+		"/"+spreadsheetID+"/values/"+url.PathEscape("'"+doubleSingleQuotes(tab)+"'!1:1"), nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("could not read the tab's headings: %w", err)
 	}

@@ -2,9 +2,12 @@ package service
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/crusttech/human/server/system/types"
 )
 
 const (
@@ -175,8 +178,85 @@ func TestCatalogOperation_SheetsAppendReadsNoTabs(t *testing.T) {
 	sent := g.sent()
 	require.Len(t, sent, 1)
 	require.Equal(t, "POST", sent[0].Method)
+	require.Equal(t, sheetsTabURL+":append?valueInputOption=USER_ENTERED", sent[0].URL)
 	require.JSONEq(t, `{"values":[["1003","Cy"]]}`, sent[0].Body)
 	require.EqualValues(t, 1, out["updatedRows"])
+}
+
+// Every operation names the tab inside single quotes, the tab's own single
+// quotes doubled: Google reads a bare Q1 as a cell of the first tab, and two
+// single quotes in a row as one.
+func TestCatalogOperation_SheetsTabInQuotes(t *testing.T) {
+	conn := loadCatalogConnector(t, "google-sheets-v4")
+	const sheet = "https://sheets.googleapis.com/v4/spreadsheets/sheet-1"
+
+	for tab, quoted := range map[string]string{
+		"Q1":         "'Q1'",
+		"Bob's ''Q1": "'Bob%27%27s%20%27%27%27%27Q1'",
+	} {
+		t.Run(tab, func(t *testing.T) {
+			in := func(more map[string]any) map[string]any {
+				args := map[string]any{"spreadsheetId": "sheet-1", "sheetName": tab}
+				for k, v := range more {
+					args[k] = v
+				}
+				return args
+			}
+			tabs := sheetOutJSON(t, map[string]any{"sheets": []any{map[string]any{"properties": map[string]any{"sheetId": 777, "title": tab}}}})
+			urls := func(g *fakeGoogle) []string {
+				var out []string
+				for _, r := range g.sent() {
+					out = append(out, r.Method+" "+strings.TrimPrefix(r.URL, sheet))
+				}
+				return out
+			}
+
+			g := newFakeGoogle(t).reply(200, `{"values":[["Name"]]}`).reply(200, `{"range":"x!A1:Z9","values":[["Name"],["Ana"]]}`)
+			_, err := runCatalogOperation(t, conn, "get-spreadsheet-rows", in(map[string]any{"cellRange": "A2:B9"}))
+			require.NoError(t, err)
+			require.Equal(t, []string{"GET /values/" + quoted + "!1:1", "GET /values/" + quoted + "!A2:B9"}, urls(g))
+
+			g = newFakeGoogle(t).reply(200, `{"range":"x!A1:Z9","values":[["Name"],["Ana"]]}`)
+			_, err = runCatalogOperation(t, conn, "lookup-spreadsheet-row", in(map[string]any{"column": "Name", "value": "Ana"}))
+			require.NoError(t, err)
+			require.Equal(t, []string{"GET /values/" + quoted}, urls(g))
+
+			g = newFakeGoogle(t).reply(200, `{}`)
+			_, err = runCatalogOperation(t, conn, "update-spreadsheet-row", in(map[string]any{"rowNumber": 4, "values": []any{[]any{"Ana"}}}))
+			require.NoError(t, err)
+			require.Equal(t, []string{"PUT /values/" + quoted + "!A4?valueInputOption=USER_ENTERED"}, urls(g))
+
+			g = newFakeGoogle(t).reply(200, tabs).reply(200, `{"values":[["Name"]]}`).reply(200, `{}`).reply(200, `{}`)
+			_, err = runCatalogOperation(t, conn, "create-spreadsheet-column", in(map[string]any{"heading": "Email"}))
+			require.NoError(t, err)
+			require.Equal(t, "GET /values/"+strings.ReplaceAll(quoted, "'", "%27")+"%211:1", urls(g)[1])
+			require.Equal(t, "PUT /values/"+quoted+"!B1?valueInputOption=RAW", urls(g)[3])
+
+			g = newFakeGoogle(t).reply(200, `{}`)
+			_, err = runCatalogOperation(t, conn, "create-spreadsheet-rows", in(map[string]any{"values": []any{[]any{"Bo"}}}))
+			require.NoError(t, err)
+			require.Equal(t, []string{"POST /values/" + quoted + ":append?valueInputOption=USER_ENTERED"}, urls(g))
+
+			g = newFakeGoogle(t).reply(200, tabs).reply(200, `{}`).reply(200, `{}`)
+			_, err = runCatalogOperation(t, conn, "create-spreadsheet-rows", in(map[string]any{"position": "top", "values": []any{[]any{"Bo"}}}))
+			require.NoError(t, err)
+			require.Equal(t, "PUT /values/"+quoted+"!A2?valueInputOption=USER_ENTERED", urls(g)[2])
+		})
+	}
+}
+
+// A value outside single quotes keeps its single quotes as they are.
+func TestResolveTemplatePath_OnlyAQuotedValueDoublesItsQuotes(t *testing.T) {
+	path, err := resolveTemplatePath(
+		types.ConnectionTemplate{Value: "/files/{{id}}/values/'{{tab}}'!{{cells}}?q='x'"},
+		map[string]any{"id": "a'b", "tab": "it's", "cells": "A1:B2"})
+	require.NoError(t, err)
+	require.Equal(t, "/files/a%27b/values/'it%27%27s'!A1:B2?q='x'", path)
+
+	_, err = resolveTemplatePath(
+		types.ConnectionTemplate{Value: "/values/'{{tab}}'", Placeholders: []types.ConnectionPlaceholder{{Name: "tab", Required: true}}},
+		map[string]any{})
+	require.ErrorContains(t, err, `missing required placeholder "tab"`)
 }
 
 func TestA1Start(t *testing.T) {

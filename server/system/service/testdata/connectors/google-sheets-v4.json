@@ -1105,7 +1105,7 @@
             },
             "method": "POST",
             "path": {
-              "value": "/{{spreadsheetId}}/values/{{sheetName}}:append"
+              "value": "/{{spreadsheetId}}/values/'{{sheetName}}':append"
             },
             "queryParams": {
               "valueInputOption": {
@@ -1184,7 +1184,7 @@
             },
             "method": "PUT",
             "path": {
-              "value": "/{{spreadsheetId}}/values/{{sheetName}}!A2"
+              "value": "/{{spreadsheetId}}/values/'{{sheetName}}'!A2"
             },
             "queryParams": {
               "valueInputOption": {
@@ -2344,7 +2344,7 @@
             "list": {
               "method": "GET",
               "path": {
-                "value": "/{{spreadsheetId}}/values/{{sheetName}}"
+                "value": "/{{spreadsheetId}}/values/'{{sheetName}}'"
               }
             }
           }
@@ -2416,7 +2416,7 @@
             "list": {
               "method": "GET",
               "path": {
-                "value": "/{{spreadsheetId}}/values/{{sheetName}}"
+                "value": "/{{spreadsheetId}}/values/'{{sheetName}}'"
               }
             }
           }
@@ -2489,7 +2489,7 @@
             "list": {
               "method": "GET",
               "path": {
-                "value": "/{{spreadsheetId}}/values/{{sheetName}}"
+                "value": "/{{spreadsheetId}}/values/'{{sheetName}}'"
               }
             }
           }

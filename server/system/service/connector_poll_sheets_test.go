@@ -81,7 +81,7 @@ func sheetPass(t *testing.T, conn *types.Connection, event, body string, prev an
 	sent := g.sent()
 	require.Len(t, sent, 1)
 	require.Equal(t, "GET", sent[0].Method)
-	require.Equal(t, "https://sheets.googleapis.com/v4/spreadsheets/sheet-1/values/Sheet1", sent[0].URL)
+	require.Equal(t, "https://sheets.googleapis.com/v4/spreadsheets/sheet-1/values/'Sheet1'", sent[0].URL)
 
 	events := make([]map[string]any, 0, len(fire))
 	for _, item := range fire {
