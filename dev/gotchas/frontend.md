@@ -402,3 +402,7 @@ The right sidebars (`.right-sidebar`, `useTheme.ts`) run to 0.75rem above the wi
 ## A link to another view is `CNewTabLink`; a button takes `target` and `c-new-tab`
 
 `target="_blank"` on a router link (or a PrimeVue `Button as="router-link"`) is enough: the router leaves that click to the browser. `CNewTabLink` adds the `c-new-tab` class, whose `::after` draws the ↗; a labelled button takes the class itself, and one whose icon is already `pi-external-link` does not. A unit test without PrimeVue registered renders `<Button>` as a native `<button>` with every prop stringified (`to="[object Object]"`): stub `Button` with a `to` prop to assert the route. One link can lead in two directions: MCP History's Article 12 trace goes to Admin's event log from Admin (new tab) and to the project's own log from a project (same tab).
+
+## `InputNumber` writes its value after its `@blur` listeners
+
+PrimeVue's `InputNumber` emits `blur` first and only then writes the parsed text to the model, so a `@blur` handler that changes the value is overwritten by what was typed. A handler that corrects the value on leaving waits a tick first (`clampRefreshRate` in the page builder). A jsdom test sees the order only with `PrimeVue` installed and the real `InputNumber` and its inner `InputText` unstubbed; a stubbed field shows the handler's value and stays green.
