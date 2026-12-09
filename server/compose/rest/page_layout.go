@@ -144,6 +144,10 @@ func (ctrl *PageLayout) Read(ctx context.Context, r *request.PageLayoutRead) (in
 }
 
 func (ctrl *PageLayout) ListTranslations(ctx context.Context, r *request.PageLayoutListTranslations) (interface{}, error) {
+	if _, err := ctrl.pageLayout.FindByID(ctx, r.NamespaceID, r.PageLayoutID); err != nil {
+		return nil, err
+	}
+
 	return ctrl.locale.PageLayout(ctx, r.NamespaceID, r.PageID, r.PageLayoutID)
 }
 

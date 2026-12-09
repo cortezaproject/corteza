@@ -137,6 +137,10 @@ func (ctrl Chart) Delete(ctx context.Context, r *request.ChartDelete) (interface
 }
 
 func (ctrl Chart) ListTranslations(ctx context.Context, r *request.ChartListTranslations) (interface{}, error) {
+	if _, err := ctrl.chart.FindByID(ctx, r.NamespaceID, r.ChartID); err != nil {
+		return nil, err
+	}
+
 	return ctrl.locale.Chart(ctx, r.NamespaceID, r.ChartID)
 }
 

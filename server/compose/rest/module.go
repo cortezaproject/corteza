@@ -100,6 +100,10 @@ func (ctrl *Module) Read(ctx context.Context, r *request.ModuleRead) (interface{
 }
 
 func (ctrl *Module) ListTranslations(ctx context.Context, r *request.ModuleListTranslations) (interface{}, error) {
+	if _, err := ctrl.module.FindByID(ctx, r.NamespaceID, r.ModuleID); err != nil {
+		return nil, err
+	}
+
 	return ctrl.locale.Module(ctx, r.NamespaceID, r.ModuleID)
 }
 

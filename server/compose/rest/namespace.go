@@ -151,6 +151,10 @@ func (ctrl Namespace) Read(ctx context.Context, r *request.NamespaceRead) (inter
 }
 
 func (ctrl Namespace) ListTranslations(ctx context.Context, r *request.NamespaceListTranslations) (interface{}, error) {
+	if _, err := ctrl.namespace.FindByID(ctx, r.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	return ctrl.locale.Namespace(ctx, r.NamespaceID)
 }
 

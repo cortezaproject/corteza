@@ -160,3 +160,59 @@ func TestModuleTranslationsUpdateWithManage(t *testing.T) {
 
 	h.a.NotEmpty(h.translationsOf(m.ResourceTranslation()))
 }
+
+// Translations can be listed by users that can read the translated resource
+
+func TestTranslationsListNeedsRead(t *testing.T) {
+	h := newHelper(t)
+	h.clearPageLayouts()
+	h.clearPages()
+	h.clearCharts()
+	h.clearModules()
+
+	ns := h.makeNamespace("translations-ns-" + rs())
+	m := h.makeModule(ns, "some-module")
+	pg := h.repoMakePage(ns, "some-page")
+	ly := h.repoMakePageLayout(ns, pg, "some-layout")
+	c := h.makeChart(ns, "some-chart")
+
+	cases := []struct {
+		name     string
+		path     string
+		resource string
+		denied   string
+	}{
+		{"namespace", fmt.Sprintf("/namespace/%d/translation", ns.ID), types.NamespaceRbacResource(0), "namespace.errors.notAllowedToRead"},
+		{"module", fmt.Sprintf("/namespace/%d/module/%d/translation", ns.ID, m.ID), types.ModuleRbacResource(0, 0), "module.errors.notAllowedToRead"},
+		{"page", fmt.Sprintf("/namespace/%d/page/%d/translation", ns.ID, pg.ID), types.PageRbacResource(0, 0), "page.errors.notAllowedToRead"},
+		{"page layout", fmt.Sprintf("/namespace/%d/page/%d/layout/%d/translation", ns.ID, pg.ID, ly.ID), types.PageLayoutRbacResource(0, 0, 0), "page-layout.errors.notAllowedToRead"},
+		{"chart", fmt.Sprintf("/namespace/%d/chart/%d/translation", ns.ID, c.ID), types.ChartRbacResource(0, 0), "chart.errors.notAllowedToRead"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHelper(t)
+			if tc.resource != types.NamespaceRbacResource(0) {
+				helpers.AllowMe(h, types.NamespaceRbacResource(0), "read")
+			}
+
+			h.apiInit().
+				Get(tc.path).
+				Header("Accept", "application/json").
+				Expect(t).
+				Status(http.StatusOK).
+				Assert(helpers.AssertError(tc.denied)).
+				End()
+
+			helpers.AllowMe(h, tc.resource, "read")
+
+			h.apiInit().
+				Get(tc.path).
+				Header("Accept", "application/json").
+				Expect(t).
+				Status(http.StatusOK).
+				Assert(helpers.AssertNoErrors).
+				End()
+		})
+	}
+}

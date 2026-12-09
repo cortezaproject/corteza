@@ -147,6 +147,10 @@ func (ctrl *Page) Read(ctx context.Context, r *request.PageRead) (interface{}, e
 }
 
 func (ctrl *Page) ListTranslations(ctx context.Context, r *request.PageListTranslations) (interface{}, error) {
+	if _, err := ctrl.page.FindByID(ctx, r.NamespaceID, r.PageID); err != nil {
+		return nil, err
+	}
+
 	return ctrl.locale.Page(ctx, r.NamespaceID, r.PageID)
 }
 
