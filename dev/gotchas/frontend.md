@@ -113,6 +113,12 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 
 **How to apply:** send `runAs: '0'` (run as whoever starts it) and `ownedBy` the current user, as `sections/workflow/views/Home.vue` does; verify a new create through the webapp, not only through `api.sh`.
 
+### The JS API clients drop a parameter they do not know, silently
+
+Each generated client method destructures the parameters its endpoint takes and sends only those. `recordList` takes the QL as `query`; a `filter` key is not an error, it is simply never sent, so the list comes back unfiltered. Record pickers sent their prefilter and search that way for months, and an `api.sh` probe with `query=` passed the whole time.
+
+**How to apply:** pass a list call's QL as `query`; check a new parameter against the method in `lib/js/src/api-clients/`, and verify the filter in the browser's request, not only in the result.
+
 ### A tab the app opens passes through sign-in on its way
 
 A tab opened with `window.open` loads the target route, detours through `/auth/callback?code=…`, and lands back on the route seconds later. A check that reads `tab.url()` after `waitForURL(pattern)` can catch it mid-detour and report the callback address. A tab opened after an `await` is blocked as a popup, so the app opens it on the click and points it at the editor later (`utils/newTab.js`).
