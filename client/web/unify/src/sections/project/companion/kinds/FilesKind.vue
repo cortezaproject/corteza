@@ -13,14 +13,16 @@
       :nameAttrs="() => ({ 'data-test-id': 'companion-file-name' })"
       :locale="locale"
     >
+      <!-- Its type and size, then whether it is on the page yet -->
+      <template #caption="{ file, text }">
+        <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>{{ text }}</span>
+          <CPill :tone="file.uploaded ? 'positive' : 'neutral'" data-test-id="companion-file-state">
+            {{ file.state }}
+          </CPill>
+        </span>
+      </template>
       <template #actions="{ file }">
-        <CPill
-          :tone="file.uploaded ? 'positive' : 'neutral'"
-          class="shrink-0"
-          data-test-id="companion-file-state"
-        >
-          {{ file.state }}
-        </CPill>
         <Button
           v-tooltip.bottom="removeLabel"
           :aria-label="removeLabel"
