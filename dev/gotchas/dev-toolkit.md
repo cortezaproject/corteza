@@ -412,3 +412,7 @@ The shell may have node through nvm but no `pnpm` binary, and the first `up` sto
 ### `api.sh` cannot upload a file
 
 It sends every body as JSON, so a multipart upload (`-F upload=@file`) answers `error parsing http request body: invalid character '-' in numeric literal`. Call curl with the toolkit's token instead: `curl -H "Authorization: Bearer $(dev/agent/token.sh | tail -1)" -H 'Accept: application/json' -F 'upload=@<file>;type=<mimetype>' "$HUMAN_API/system/…"`; without the `Accept` header a refusal comes back as the dev-mode text page with its call stack, not JSON. `uiverify.mjs` has no upload step either: a check that needs a file picked drives playwright's `setInputFiles` itself, or shows what was sent through the API.
+
+## No toolkit command uploads a file
+
+`api.sh` always sends `Content-Type: application/json`, so a multipart upload through it (`-F upload=@…`) fails with "invalid character … in numeric literal", and `dev_ui_verify`'s steps are only click, fill and wait. To put a file somewhere the UI shows it (a message's attachments, a File field, a block's files), write a throwaway spec under `client/web/unify/e2e/` that calls `setInputFiles` on the screen's own file input, run it with `dev_e2e_run`, and delete it; `page.screenshot` in it captures the result at any viewport size.
