@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createTestPinia } from '@planetcrust/human-test-utils'
 import { reactive, ref } from 'vue'
+import PrimeVue from 'primevue/config'
+import InputNumber from 'primevue/inputnumber'
 
 // The builder renders a layout, so it has to fetch one. Reading the namespace's
 // cached set instead leaves it on its "no layout yet" empty state for every page
@@ -73,6 +75,8 @@ vi.mock('@planetcrust/human-vue', async () => ({
     busy: ref(false),
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
+  buildScope: () => ({}),
+  buildExprScope: () => ({}),
   components: {
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CPresencePill: { name: 'CPresencePill', template: '<div />' },
@@ -127,11 +131,13 @@ const GLOBAL_COMPONENTS = Object.fromEntries(
 
 let wrapper
 
-async function mountBuilder() {
+async function mountBuilder({ stubs = {}, components = {}, plugins = [] } = {}) {
   wrapper = mount(Builder, {
     props: { namespace: { namespaceID: 'N1' } },
     global: {
-      stubs: { teleport: true, Teleport: true, ...GLOBAL_COMPONENTS },
+      plugins,
+      components,
+      stubs: { teleport: true, Teleport: true, ...GLOBAL_COMPONENTS, ...stubs },
       directives: { tooltip: {}, focus: {} },
       mocks: { $t: k => k },
       provide: {
@@ -295,5 +301,68 @@ describe('page builder magnify setting', () => {
 
     wrapper.vm.magnifyOption = 'disabled'
     expect(wrapper.vm.editingBlock.options.magnifyOption).toBe('')
+  })
+})
+
+// The field's own blur writes the typed value back after the handler runs.
+describe('page builder refresh rate', () => {
+  const PASS = { template: '<div><slot /></div>' }
+  const NOOP = { template: '<div />' }
+  const GENERAL_ONLY = {
+    props: ['value'],
+    template: `<div v-if="value === 'general'"><slot /></div>`,
+  }
+
+  async function openRefresh(refreshRate) {
+    pages.P1.blocks = [
+      { blockID: 'B1', kind: 'Chart', meta: {}, options: { showRefresh: false, refreshRate } },
+    ]
+    layoutsByPage = {
+      P1: [{ pageLayoutID: 'L1', pageID: 'P1', blocks: [{ blockID: 'B1', xywh: [0, 0, 48, 15] }] }],
+    }
+    await mountBuilder({
+      plugins: [PrimeVue],
+      components: { InputNumber, CDialog: PASS, CInputToggleCard: NOOP },
+      stubs: {
+        InputNumber: false,
+        InputText: false,
+        CDialog: false,
+        Tabs: PASS,
+        TabPanels: PASS,
+        TabPanel: GENERAL_ONLY,
+        CFormSection: PASS,
+        CFormGroup: PASS,
+      },
+    })
+    wrapper.vm.editBlock('B1')
+    await flushPromises()
+    return wrapper.findComponent(InputNumber).find('input')
+  }
+
+  async function typeAndLeave(input, value) {
+    await input.trigger('focus')
+    input.element.value = value
+    await input.trigger('input')
+    await input.trigger('blur')
+    await flushPromises()
+  }
+
+  it('raises a rate under five seconds to five when the field is left', async () => {
+    const input = await openRefresh(0)
+
+    await typeAndLeave(input, '2')
+
+    expect(wrapper.vm.editingBlock.options.refreshRate).toBe(5)
+    expect(input.element.value).toBe('5 s')
+  })
+
+  it('keeps off and five seconds or more as typed', async () => {
+    const input = await openRefresh(0)
+
+    await typeAndLeave(input, '0')
+    expect(wrapper.vm.editingBlock.options.refreshRate).toBe(0)
+
+    await typeAndLeave(input, '12')
+    expect(wrapper.vm.editingBlock.options.refreshRate).toBe(12)
   })
 })

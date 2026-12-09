@@ -506,7 +506,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, inject, provide, markRaw, toRaw } from 'vue'
+import { ref, computed, watch, inject, provide, markRaw, toRaw, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { useRoute, useRouter } from 'vue-router'
@@ -679,8 +679,10 @@ const customCSSClassInvalid = computed(() => {
   return classes.some(c => !/^[a-zA-Z0-9_-]+$/.test(c) || !/[a-zA-Z0-9]$/.test(c))
 })
 
-// Clamp refresh rate: if between 1-4, force to 5
-function clampRefreshRate() {
+// Clamp refresh rate: if between 1-4, force to 5. InputNumber writes the typed
+// value only after its blur listeners return, so the clamp waits a tick.
+async function clampRefreshRate() {
+  await nextTick()
   const val = editingBlock.value?.options?.refreshRate
   if (val > 0 && val < 5) {
     editingBlock.value.options.refreshRate = 5
