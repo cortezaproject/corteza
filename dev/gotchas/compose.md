@@ -62,6 +62,12 @@ A module field's `name` is a handle (`pkg/handle`: a letter first, two character
 
 The builder commits a block through `compose.PageBlockMaker`, and a subclass's `options = cloneDefaults()` field initializer runs after the base constructor's merge, so any key the kind's class does not declare is dropped on save — a shared control (Magnify on AgentChat/ChatbotInbox) or a key only the server schema lists included. An empty array guarded by `.length` in `applyOptions` reverts to the default. Probe a class with `npx tsx` in `lib/js` before trusting a saved option.
 
+### A block's option defaults are its class's, not its component's
+
+The page views (`Pages/View.vue`, `Pages/RecordView.vue`) and the builder hand a block to its component through `compose.PageBlockMaker`, so the options arrive already filled from the defaults in `lib/js/src/compose/types/page-block/<kind>.ts`: a fallback written in the block's `.vue` or its configurator only ever runs in a unit test that mounts a plain object. The builder also saves what the class filled in, so a default becomes a stored value on the block's first save and a later change of default does not reach that block.
+
+**How to apply:** change a default in the class, keep the component's fallback equal to it, and check the change on a page whose block stores no such key (one built through the API or `pagebuild.py`).
+
 ### Page layouts never adopt blocks
 
 `createPrimaryLayout` gives a new page a layout from its blocks; a block added later renders nowhere until its `{blockID, xywh}` is appended to the layout (`pagebuild.py` `sync_layout` does on every run, appending new blocks; a plain REST page POST does not). A one-block page hides the gap. Layout and page POSTs are full replaces — GET, mutate, POST the whole object. One record page per module.
