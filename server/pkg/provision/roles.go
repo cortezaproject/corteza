@@ -37,7 +37,7 @@ func SystemRoles(ctx context.Context, log *zap.Logger, s store.Storer) (rr []*ty
 			Name:   "Anonymous",
 			Handle: "anonymous",
 			Meta: &types.RoleMeta{
-				Description: "Authenticated role is auto-assigned to all non-authenticated sessions",
+				Description: "Anonymous role is auto-assigned to all non-authenticated sessions",
 				Context:     nil,
 			}},
 	}
