@@ -26,7 +26,7 @@
           <button
             v-if="openable?.(f)"
             type="button"
-            class="file-open text-start font-semibold [overflow-wrap:anywhere] hover:underline"
+            class="file-open text-start font-medium [overflow-wrap:anywhere] hover:underline"
             :aria-label="openLabel?.(f)"
             v-bind="nameAttrs?.(f)"
             @click="emit('open', f)"
@@ -38,12 +38,14 @@
             :href="hrefOf(f)"
             target="_blank"
             rel="noopener noreferrer"
-            class="file-open text-color [overflow-wrap:anywhere] hover:underline"
+            class="file-open font-medium text-color [overflow-wrap:anywhere] hover:underline"
             v-bind="nameAttrs?.(f)"
           >
             {{ f.name }}
           </a>
-          <span v-else class="[overflow-wrap:anywhere]" v-bind="nameAttrs?.(f)">{{ f.name }}</span>
+          <span v-else class="font-medium [overflow-wrap:anywhere]" v-bind="nameAttrs?.(f)">
+            {{ f.name }}
+          </span>
         </template>
         <template v-if="captionOf(f) || $slots.caption" #subtitle>
           <slot name="caption" :file="f" :text="captionOf(f)">{{ captionOf(f) }}</slot>

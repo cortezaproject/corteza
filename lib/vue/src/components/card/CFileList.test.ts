@@ -10,8 +10,8 @@ const files = [
 ]
 
 describe('CFileList', () => {
-  // TL;DR: each file is one row: its family's soft tile, its whole name, its
-  // type and size beneath.
+  // TL;DR: each file is one row: its family's soft tile, its whole name in
+  // medium weight, its type and size beneath.
   // Example: a long PDF name is shown whole over "PDF · 961 kB".
   it('names each file whole, with its type and size', () => {
     const w = mount(CFileList, { props: { files, unknownType: 'File' } })
@@ -21,6 +21,8 @@ describe('CFileList', () => {
     expect(rows[0].find('[data-entity-part="subtitle"]').text()).toBe('PDF · 961 kB')
     expect(rows[1].find('[data-entity-part="subtitle"]').text()).toBe('File · 820 B')
     expect(w.html()).not.toContain('truncate')
+    for (const r of rows)
+      expect(r.find('[data-entity-part="title"] > *').classes()).toContain('font-medium')
   })
 
   // TL;DR: a file's family picks the tile: PDF red, documents blue, sheets
@@ -59,6 +61,8 @@ describe('CFileList', () => {
     const link = w.find('a.file-open')
     expect(link.attributes('href')).toBe('/f/2')
     expect(link.attributes('target')).toBe('_blank')
+    expect(button.classes()).toContain('font-medium')
+    expect(link.classes()).toContain('font-medium')
   })
 
   // TL;DR: the place puts its own actions at a row's end, and may add to the
