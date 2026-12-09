@@ -56,9 +56,9 @@
   </ul>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends FileListItem">
 import CEntityLabel from './CEntityLabel.vue'
-import { fileLook, fileSize, fileType } from '../../utils/files'
+import { fileLook, fileSize, fileType, type FileListItem } from '../../utils/files'
 
 // Files as one bordered list, a row each: the file's family as a soft tile
 // (or its picture, given a thumbnail), its whole name, its type and size
@@ -67,35 +67,30 @@ import { fileLook, fileSize, fileType } from '../../utils/files'
 // `hrefOf` gives an address is a link to it.
 defineOptions({ name: 'CFileList' })
 
-export interface FileListItem {
-  key: string | number
-  name: string
-  mimetype?: string
-  size?: number
-  // A picture of the file, drawn in place of its tile.
-  thumbnail?: string
-  [extra: string]: unknown
-}
-
 const props = defineProps<{
-  files: FileListItem[]
-  openable?: (_file: any) => boolean
-  openLabel?: (_file: any) => string
+  files: T[]
+  openable?: (_file: T) => boolean
+  openLabel?: (_file: T) => string
   // A name that opens its file in a tab of its own, as a link.
-  hrefOf?: (_file: any) => string
-  rowAttrs?: (_file: any) => Record<string, unknown>
-  labelAttrs?: (_file: any) => Record<string, unknown>
-  nameAttrs?: (_file: any) => Record<string, unknown>
+  hrefOf?: (_file: T) => string
+  rowAttrs?: (_file: T) => Record<string, unknown>
+  labelAttrs?: (_file: T) => Record<string, unknown>
+  nameAttrs?: (_file: T) => Record<string, unknown>
   // The reader's locale for sizes, and their word for a file of no known type.
   locale?: string
   unknownType?: string
 }>()
 
-const emit = defineEmits<{ open: [file: any] }>()
+const emit = defineEmits<{ open: [file: T] }>()
 
-const lookOf = (f: FileListItem) => fileLook(f.name, f.mimetype)
+defineSlots<{
+  caption?: (_props: { file: T; text: string }) => any
+  actions?: (_props: { file: T }) => any
+}>()
 
-function captionOf(f: FileListItem) {
+const lookOf = (f: T) => fileLook(f.name, f.mimetype)
+
+function captionOf(f: T) {
   const type = fileType(f.name, f.mimetype, props.unknownType || '')
   const size = Number(f.size) > 0 ? fileSize(Number(f.size), props.locale || undefined) : ''
   return [type, size].filter(Boolean).join(' · ')

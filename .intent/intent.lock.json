@@ -4992,7 +4992,7 @@
       "t": "2026-12-01"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "20078e13be96",
+      "h": "ee860a44bc96",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-12-09"
     },
@@ -5157,7 +5157,7 @@
       "t": "2026-12-09"
     },
     "lib/vue/src/components/card/CFileList.vue": {
-      "h": "406e2b0c0a6d",
+      "h": "7ff41d132e36",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-12-09"
     },
@@ -5187,7 +5187,7 @@
       "t": "2026-11-10"
     },
     "lib/vue/src/components/card/index.ts": {
-      "h": "b39a60143f03",
+      "h": "2521f3c8db0a",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-12-09"
     },
@@ -7717,7 +7717,7 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/utils/files.ts": {
-      "h": "97eb4e7d2a0a",
+      "h": "ab128b383e65",
       "doc": "lib/vue/src/utils/utils.intent.md",
       "t": "2026-12-09"
     },

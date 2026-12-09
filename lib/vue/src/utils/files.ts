@@ -25,6 +25,16 @@ export function fileSize(bytes: number, locale = 'en'): string {
   }).format(value)
 }
 
+// A file as a list draws it.
+export interface FileListItem {
+  key: string | number
+  name: string
+  mimetype?: string
+  size?: number
+  // A picture of the file, drawn in place of its tile.
+  thumbnail?: string
+}
+
 export interface FileLook {
   icon: string
   hue: HueName

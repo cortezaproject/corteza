@@ -127,10 +127,7 @@
               data-test-id="chat-own-files"
               @open="
                 (f: any) =>
-                  emit(
-                    'open-file',
-                    msg.files.find((o: any) => o.attachmentID === f.attachmentID),
-                  )
+                  emit('open-file', msg.files?.find(o => o.attachmentID === f.attachmentID) ?? f)
               "
             />
             <div
