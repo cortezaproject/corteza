@@ -8,8 +8,9 @@
       v-for="(f, i) in files"
       :key="f.key"
       class="file-row flex items-start gap-1 border-surface pt-2 pb-1.5 ps-2.5 pe-1"
-      :class="{ 'border-t': i > 0 }"
+      :class="{ 'border-t': i > 0, 'cursor-pointer': opens(f) }"
       v-bind="rowAttrs?.(f)"
+      @click="openRow(f, $event)"
     >
       <CEntityLabel
         class="flex-1"
@@ -51,7 +52,7 @@
           <slot name="caption" :file="f" :text="captionOf(f)">{{ captionOf(f) }}</slot>
         </template>
       </CEntityLabel>
-      <div v-if="$slots.actions" class="flex min-h-8 shrink-0 items-center gap-1">
+      <div v-if="$slots.actions" class="flex min-h-8 shrink-0 items-center gap-1" data-file-actions>
         <slot name="actions" :file="f" />
       </div>
     </li>
@@ -67,7 +68,8 @@ import { fileLook, fileSize, fileType, type FileListItem } from '../../utils/fil
 // (or its picture, given a thumbnail), its whole name, its type and size
 // beneath, and whatever the place offers at the row's end (download, ✕, a
 // status). A name `openable` says yes to is a button that emits `open`; one
-// `hrefOf` gives an address is a link to it.
+// `hrefOf` gives an address is a link to it. A click anywhere else on such a
+// row opens it the same way; the row's actions keep their own clicks.
 defineOptions({ name: 'CFileList' })
 
 const props = defineProps<{
@@ -92,6 +94,18 @@ defineSlots<{
 }>()
 
 const lookOf = (f: T) => fileLook(f.name, f.mimetype)
+
+const opens = (f: T) => !!props.openable?.(f) || !!props.hrefOf?.(f)
+
+// A click on the row outside its name and actions, and not the end of a
+// text selection.
+function openRow(f: T, e: MouseEvent) {
+  const target = e.target as HTMLElement | null
+  if (target?.closest('a, button, input, [data-file-actions]')) return
+  if (window.getSelection()?.toString()) return
+  if (props.openable?.(f)) emit('open', f)
+  else if (props.hrefOf?.(f)) window.open(props.hrefOf(f), '_blank', 'noopener')
+}
 
 function captionOf(f: T) {
   const type = fileType(f.name, f.mimetype, props.unknownType || '')

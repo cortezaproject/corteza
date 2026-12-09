@@ -51,8 +51,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   drawer was closed, until the drawer opens. Whether the shell mounts them at
   all is the shell's call (unify: only where the Assistant application opens).
 - `CChatMessages.vue` / `CChatComposer.vue` — message list and input. A
-  question's files are a `CFileList` under its bubble, each name emitting
-  `open-file`; a question of files alone draws no bubble. The composer is
+  question's files are a `CFileList` under its bubble, each name and row
+  emitting `open-file`; a question of files alone draws no bubble. The composer is
   also reused by chatbot/ (inbox reply box). The composer is drawn as Home's
   Ask box wherever it is used: one rounded box holding the borderless text
   (one line, growing to six) and the send or Stop button in its bottom-right

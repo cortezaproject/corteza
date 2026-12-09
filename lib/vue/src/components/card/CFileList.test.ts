@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import CFileList from './CFileList.vue'
@@ -78,5 +78,30 @@ describe('CFileList', () => {
     expect(w.find('[data-testid="act"]').text()).toBe('x 1')
     expect(w.find('[data-entity-part="subtitle"]').text()).toBe('PDF · 961 kB · pending')
     expect(w.find('[data-icon-tile] img').attributes('src')).toBe('blob:pic')
+  })
+
+  // TL;DR: a click anywhere on a row that opens opens it, as its name would;
+  // a click on the row's actions does only what the action does.
+  // Example: clicking a PDF row's caption previews it, its download button
+  // only downloads, and a linked file's row opens the link in a new tab.
+  it('opens a file from anywhere on its row, never from its actions', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const w = mount(CFileList, {
+      props: {
+        files,
+        openable: (f: any) => f.key === 1,
+        hrefOf: (f: any) => (f.key === 2 ? '/f/2' : ''),
+      },
+      slots: { actions: () => h('button', { 'data-testid': 'act' }, 'download') },
+    })
+    const rows = w.findAll('[data-file-list] > li')
+    await rows[0].find('[data-entity-part="subtitle"]').trigger('click')
+    expect(w.emitted('open')).toHaveLength(1)
+    await rows[0].find('[data-testid="act"]').trigger('click')
+    expect(w.emitted('open')).toHaveLength(1)
+    await rows[1].trigger('click')
+    expect(open).toHaveBeenCalledWith('/f/2', '_blank', 'noopener')
+    expect(rows[0].classes()).toContain('cursor-pointer')
+    open.mockRestore()
   })
 })

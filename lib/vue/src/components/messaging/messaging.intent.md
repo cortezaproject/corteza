@@ -178,8 +178,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   in a grid of two), opened with Open in new tab and Download in a dialog
   up to 95% of the screen, never enlarged, a larger one clicked to 100% and
   back; every other file in one `CFileList`: its family's tile, its whole
-  name, its type and size (a PDF's name is a button that opens it in the
-  same dialog, in the browser's own viewer, with Open in new tab) and a
+  name, its type and size (a PDF's name is a button, and its whole row a
+  click target, that opens it in the same dialog, in the browser's own viewer, with Open in new tab) and a
   download button; a file an administrator deleted keeps its name, says it
   was removed and offers nothing. Each is fetched through `useChatStore.fileURL`; nothing
   is fetched for a message still being sent.
