@@ -13,7 +13,7 @@
       class="flex shrink-0 items-center gap-2 h-12 px-4 border-b-2 text-base font-semibold whitespace-nowrap transition-colors"
       :class="
         modelValue === tab.key
-          ? 'border-current text-color'
+          ? 'border-current text-primary'
           : 'border-transparent text-muted-color hover:text-color'
       "
       :data-test-id="`${testId}-tab-${tab.key}`"
@@ -36,8 +36,8 @@
 import { hue } from '@planetcrust/human-vue'
 
 // A panel's tab bar, a band in its header card under a top hairline: one tab
-// selected, the active one underlined, each with an optional count, tinted by
-// the tab's `tone` (a hue) when it has one.
+// selected, the active one in the primary colour and underlined, each with an
+// optional count, tinted by the tab's `tone` (a hue) when it has one.
 defineProps({
   tabs: { type: Array, required: true },
   modelValue: { type: String, required: true },

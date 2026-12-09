@@ -21,13 +21,13 @@ describe('the theme preset', () => {
     }
   })
 
-  it('marks the active tab in the text colour over a 2px bar, in both modes', () => {
+  it('marks the active tab in the primary colour over a 2px bar, in both modes', () => {
     for (const mode of ['light', 'dark'] as const) {
       const { tab, activeBar } = (getTheme(mode) as any).components.tabs
-      expect(tab.activeColor).toBe('{text.color}')
+      expect(tab.activeColor).toBe('{primary.color}')
       expect(tab.hoverColor).toBe('{text.color}')
-      expect(tab.activeBorderColor).toBe('{text.color}')
-      expect(activeBar).toMatchObject({ height: '2px', background: '{text.color}' })
+      expect(tab.activeBorderColor).toBe('{primary.color}')
+      expect(activeBar).toMatchObject({ height: '2px', background: '{primary.color}' })
     }
   })
 

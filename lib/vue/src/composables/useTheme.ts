@@ -55,17 +55,17 @@ export function getTheme(theme: Theme) {
           maxWidth: TOOLTIP_MAX_WIDTH,
         },
       },
-      // Every tab row marks its active tab in the text colour, over a 2px bar
-      // of the same colour.
+      // Every tab row marks its active tab in the primary colour, over a 2px
+      // bar of the same colour.
       tabs: {
         tab: {
           hoverColor: '{text.color}',
-          activeColor: '{text.color}',
-          activeBorderColor: '{text.color}',
+          activeColor: '{primary.color}',
+          activeBorderColor: '{primary.color}',
         },
         activeBar: {
           height: '2px',
-          background: '{text.color}',
+          background: '{primary.color}',
         },
       },
       message: {
