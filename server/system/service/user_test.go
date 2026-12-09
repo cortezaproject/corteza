@@ -8,6 +8,7 @@ import (
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/eventbus"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
@@ -350,4 +351,121 @@ func TestUser_ReadSelf(t *testing.T) {
 		_, err = find(other)
 		req.Error(err, name)
 	}
+}
+
+func TestUser_MaskedOrder(t *testing.T) {
+	const roleID = 7
+
+	var (
+		zed   = &types.User{ID: nextID(), Handle: "a-zed", Email: "zed@us.er", Name: "Zed", CreatedAt: *now()}
+		agent = &types.User{ID: nextID(), Handle: "b-agent", Email: "agent@us.er", Name: "Agent", CreatedAt: *now()}
+		mid   = &types.User{ID: nextID(), Handle: "c-mid", Email: "mid@us.er", Name: "Mid", CreatedAt: *now()}
+
+		byHandle = []string{"a-zed", "b-agent", "c-mid"}
+		byEmail  = []string{"b-agent", "c-mid", "a-zed"}
+	)
+
+	s, err := sqlite.ConnectInMemory(context.Background())
+	require.NoError(t, err)
+	require.NoError(t, store.Upgrade(context.Background(), zap.NewNop(), s))
+	require.NoError(t, store.TruncateUsers(context.Background(), s))
+	require.NoError(t, store.CreateUser(context.Background(), s, zed, agent, mid))
+
+	setup := func(t *testing.T, mask bool, rules ...*rbac.Rule) (context.Context, *user) {
+		req := require.New(t)
+		ctx := context.Background()
+
+		ac := rbac.NewService(zap.NewNop(), nil)
+		ac.UpdateRoles(rbac.CommonRole.Make(roleID, "viewer"))
+		req.NoError(ac.Grant(ctx, append([]*rbac.Rule{
+			rbac.AllowRule(roleID, types.ComponentRbacResource(), "users.search"),
+			rbac.AllowRule(roleID, types.UserRbacResource(0), "read"),
+		}, rules...)...))
+
+		caller := &types.User{ID: 42}
+		caller.SetRoles(roleID)
+
+		svc := &user{
+			ac:       &accessControl{rbac: rbac.WithUserCeiling(ac)},
+			store:    s,
+			services: &userServices{settings: &types.AppSettings{}, eventbus: eventbus.New()},
+		}
+		svc.services.settings.Privacy.Mask.Email = mask
+		svc.services.settings.Privacy.Mask.Name = mask
+
+		return a.SetIdentityToContext(ctx, caller), svc
+	}
+
+	sorted := func(t *testing.T, ctx context.Context, svc *user, sort string) []string {
+		f := types.UserFilter{}
+		require.NoError(t, f.Sort.Set(sort))
+		set, _, err := svc.Find(ctx, f)
+		require.NoError(t, err, sort)
+
+		var hh []string
+		for _, u := range set {
+			hh = append(hh, u.Handle)
+		}
+		return hh
+	}
+
+	paged := func(ctx context.Context, svc *user, set func(*filter.PagingCursor)) error {
+		f := types.UserFilter{}
+		f.PageCursor = &filter.PagingCursor{}
+		set(f.PageCursor)
+		_, _, err := svc.Find(ctx, f)
+		return err
+	}
+
+	emailCursors := map[string]func(*filter.PagingCursor){
+		"email key":     func(c *filter.PagingCursor) { c.Set("email", "agent@us.er", false) },
+		"name key":      func(c *filter.PagingCursor) { c.Set("Name", "Agent", false) },
+		"coalesce":      func(c *filter.PagingCursor) { c.SetModifier("handle", "b", false, filter.COALESCE, "email", "handle") },
+		"isnull column": func(c *filter.PagingCursor) { c.SetModifier("handle", 1, false, filter.ISNULL, "EMAIL") },
+	}
+
+	masked := func(t *testing.T, ctx context.Context, svc *user) {
+		req := require.New(t)
+		req.Equal(byHandle, sorted(t, ctx, svc, "email"))
+		req.Equal(byHandle, sorted(t, ctx, svc, "name ASC, email ASC"))
+		req.Equal([]string{"c-mid", "b-agent", "a-zed"}, sorted(t, ctx, svc, "EMAIL DESC"))
+		req.Equal(byHandle, sorted(t, ctx, svc, "coalesce(email, handle)"))
+
+		for name, set := range emailCursors {
+			req.ErrorContains(paged(ctx, svc, set), "not allowed to page users by e-mail or name", name)
+		}
+		req.NoError(paged(ctx, svc, func(c *filter.PagingCursor) { c.Set("handle", "a", false) }))
+	}
+
+	t.Run("no unmask", func(t *testing.T) {
+		ctx, svc := setup(t, true)
+		masked(t, ctx, svc)
+	})
+
+	t.Run("unmask everyone but one user", func(t *testing.T) {
+		ctx, svc := setup(t, true,
+			rbac.AllowRule(roleID, types.UserRbacResource(0), "email.unmask"),
+			rbac.AllowRule(roleID, types.UserRbacResource(0), "name.unmask"),
+			rbac.DenyRule(roleID, agent.RbacResource(), "email.unmask"),
+			rbac.DenyRule(roleID, agent.RbacResource(), "name.unmask"),
+		)
+		masked(t, ctx, svc)
+	})
+
+	t.Run("unmask everyone", func(t *testing.T) {
+		ctx, svc := setup(t, true,
+			rbac.AllowRule(roleID, types.UserRbacResource(0), "email.unmask"),
+			rbac.AllowRule(roleID, types.UserRbacResource(0), "name.unmask"),
+		)
+		require.Equal(t, byEmail, sorted(t, ctx, svc, "email"))
+		for name, set := range emailCursors {
+			require.NoError(t, paged(ctx, svc, set), name)
+		}
+	})
+
+	t.Run("masking off", func(t *testing.T) {
+		ctx, svc := setup(t, false)
+		require.Equal(t, byEmail, sorted(t, ctx, svc, "email"))
+		require.NoError(t, paged(ctx, svc, emailCursors["email key"]))
+	})
 }

@@ -87,6 +87,7 @@ type (
 		CanUnsuspendUser(context.Context, *types.User) bool
 		CanUnmaskEmailOnUser(context.Context, *types.User) bool
 		CanUnmaskNameOnUser(context.Context, *types.User) bool
+		UnmasksEveryUser(ctx context.Context, op string) bool
 		CanSelfApplicationFlag(context.Context) bool
 		CanManageMembersOnUserGroup(context.Context, *types.UserGroup) bool
 	}
@@ -548,6 +549,10 @@ func (svc *user) onSearch(ctx context.Context, f types.UserFilter, aProps *userA
 	}
 
 	var err error
+	if f.Sort, err = svc.guardMaskedOrder(ctx, f.Sort, f.PageCursor); err != nil {
+		return nil, f, err
+	}
+
 	if len(f.Labels) > 0 {
 		f.LabeledIDs, err = label.Search(
 			ctx,

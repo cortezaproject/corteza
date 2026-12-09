@@ -47,6 +47,11 @@ func WithUserCeiling(c Checker) Checker {
 	return userCeilingChecker{Checker: c}
 }
 
+// Unwrap is the checker the ceiling wraps
+func (c userCeilingChecker) Unwrap() Checker {
+	return c.Checker
+}
+
 func (c userCeilingChecker) Can(ses Session, op string, res Resource) bool {
 	if !c.Checker.Can(ses, op, res) {
 		return false
