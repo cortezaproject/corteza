@@ -62,6 +62,29 @@ func (svc record) checkSortFieldAccess(ctx context.Context, m *types.Module, sor
 	return nil
 }
 
+// checkCursorFieldAccess refuses a page cursor keyed on a field the caller can
+// not read: the cursor orders the records by its keys and keeps only those past
+// its values, so a crafted one compares against hidden values. A key's modifier
+// (coalesce, isnull) reads the columns listed with it, so those are checked too.
+func (svc record) checkCursorFieldAccess(ctx context.Context, m *types.Module, cur *filter.PagingCursor) error {
+	if cur == nil {
+		return nil
+	}
+
+	idents := append([]string{}, cur.Keys()...)
+	for _, cc := range cur.KK() {
+		idents = append(idents, cc...)
+	}
+
+	for _, ident := range idents {
+		if f := queryField(m, ident); f != nil && !svc.ac.CanReadRecordValueOnModuleField(ctx, f) {
+			return RecordErrNotAllowedToSortByField(&recordActionProps{field: f.Name}).Apply(errors.Meta("field", f.Name))
+		}
+	}
+
+	return nil
+}
+
 // checkSummaryFieldAccess refuses summaries over a field the caller can not
 // read; a sum or an extreme of its values would reveal them.
 func (svc record) checkSummaryFieldAccess(ctx context.Context, m *types.Module, ss []types.RecordSummaryReq) error {
@@ -74,14 +97,18 @@ func (svc record) checkSummaryFieldAccess(ctx context.Context, m *types.Module, 
 	return nil
 }
 
-// prepareQuery checks a caller's filter and sort against field read access and
-// resolves the reference paths in the filter
-func (svc record) prepareQuery(ctx context.Context, m *types.Module, query string, sort filter.SortExprSet) (string, error) {
+// prepareQuery checks a caller's filter, sort and page cursor against field
+// read access and resolves the reference paths in the filter
+func (svc record) prepareQuery(ctx context.Context, m *types.Module, query string, sort filter.SortExprSet, cur *filter.PagingCursor) (string, error) {
 	if err := svc.checkQueryFieldAccess(ctx, m, query); err != nil {
 		return "", err
 	}
 
 	if err := svc.checkSortFieldAccess(ctx, m, sort); err != nil {
+		return "", err
+	}
+
+	if err := svc.checkCursorFieldAccess(ctx, m, cur); err != nil {
 		return "", err
 	}
 
@@ -100,5 +127,5 @@ func (svc record) PrepareExportQuery(ctx context.Context, namespaceID, moduleID 
 		return "", RecordErrNotAllowedToExport()
 	}
 
-	return svc.prepareQuery(ctx, m, query, nil)
+	return svc.prepareQuery(ctx, m, query, nil, nil)
 }

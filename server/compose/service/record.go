@@ -450,7 +450,7 @@ func (svc record) Search(ctx context.Context, filter types.RecordFilter) (set ty
 		}
 
 		query := filter.Query
-		if filter.Query, err = svc.prepareQuery(ctx, m, filter.Query, filter.Sort); err != nil {
+		if filter.Query, err = svc.prepareQuery(ctx, m, filter.Query, filter.Sort, filter.PageCursor); err != nil {
 			return err
 		}
 
@@ -492,7 +492,7 @@ func (svc record) FindN(ctx context.Context, filter types.RecordFilter) (set typ
 		}
 
 		query := filter.Query
-		if filter.Query, err = svc.prepareQuery(ctx, m, filter.Query, filter.Sort); err != nil {
+		if filter.Query, err = svc.prepareQuery(ctx, m, filter.Query, filter.Sort, filter.PageCursor); err != nil {
 			return err
 		}
 
@@ -2285,7 +2285,7 @@ func (svc record) Iterator(ctx context.Context, f types.RecordFilter, fn eventbu
 			return RecordErrNotAllowedToSearch()
 		}
 
-		if f.Query, err = svc.prepareQuery(ctx, m, f.Query, f.Sort); err != nil {
+		if f.Query, err = svc.prepareQuery(ctx, m, f.Query, f.Sort, f.PageCursor); err != nil {
 			return err
 		}
 

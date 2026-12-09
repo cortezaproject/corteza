@@ -123,6 +123,41 @@ func TestRecordSortFieldAccess(t *testing.T) {
 	}
 }
 
+func TestRecordCursorFieldAccess(t *testing.T) {
+	var (
+		x   = newFieldAccessFixture(t)
+		req = require.New(t)
+		fn  = func(context.Context, eventbus.Event) error { return nil }
+
+		cursor = func(set func(*filter.PagingCursor)) types.RecordFilter {
+			f := x.filter("", "")
+			f.PageCursor = &filter.PagingCursor{}
+			set(f.PageCursor)
+			return f
+		}
+	)
+
+	for name, f := range map[string]types.RecordFilter{
+		"key":           cursor(func(c *filter.PagingCursor) { c.Set("salary", 100000, false) }),
+		"key any case":  cursor(func(c *filter.PagingCursor) { c.Set("SALARY", 100000, true) }),
+		"second key":    cursor(func(c *filter.PagingCursor) { c.Set("name", "Ann", false); c.Set("salary", 0, false) }),
+		"coalesce":      cursor(func(c *filter.PagingCursor) { c.SetModifier("name", 100000, false, filter.COALESCE, "salary", "name") }),
+		"isnull column": cursor(func(c *filter.PagingCursor) { c.SetModifier("name", 1, false, filter.ISNULL, "Salary") }),
+	} {
+		_, _, err := x.svc.Search(x.ctx, f)
+		req.ErrorContains(err, "not allowed to sort by field salary", "Search %s", name)
+
+		_, _, _, err = x.svc.FindN(x.ctx, f)
+		req.ErrorContains(err, "not allowed to sort by field salary", "FindN %s", name)
+
+		req.ErrorContains(x.svc.Iterator(x.ctx, f, fn, ""), "not allowed to sort by field salary", "Iterator %s", name)
+	}
+
+	set, _, err := x.svc.Search(x.ctx, cursor(func(c *filter.PagingCursor) { c.Set("name", "Ann", false) }))
+	req.NoError(err)
+	req.Len(set, 2)
+}
+
 func TestRecordIteratorFieldAccess(t *testing.T) {
 	var (
 		x    = newFieldAccessFixture(t)
