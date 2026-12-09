@@ -447,6 +447,7 @@
                 <CFormGroup :label="$t('block.general.visibility.roles.label')">
                   <CInputRole
                     v-model="editingBlock.meta.visibility.roles"
+                    :exclude-roles="['anonymous']"
                     multiple
                     :placeholder="$t('block.general.visibility.roles.placeholder')"
                     class="w-full"

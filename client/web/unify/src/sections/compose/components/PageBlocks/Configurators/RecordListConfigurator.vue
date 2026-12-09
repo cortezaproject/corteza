@@ -201,6 +201,7 @@
                   <CFormGroup :label="$t('block.recordList.record.presetRoles')">
                     <CInputRole
                       :model-value="preset.roles || []"
+                      :exclude-roles="['anonymous']"
                       multiple
                       class="w-full"
                       @update:model-value="updateFilterPreset(i, 'roles', $event)"
@@ -363,6 +364,7 @@
                 <CFormGroup :label="$t('block.recordList.record.summaryRoles')">
                   <CInputRole
                     :model-value="summary.roles || []"
+                    :exclude-roles="['anonymous']"
                     multiple
                     class="w-full"
                     @update:model-value="updateSummary(i, 'roles', $event)"
