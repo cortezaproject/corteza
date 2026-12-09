@@ -335,31 +335,76 @@ describe('GeometryBlock feeds that fail to load', () => {
 
     const notices = w.findAll('[data-test-id="geometry-feed-error"]')
     expect(notices).toHaveLength(1)
-    expect(notices[0].text()).toContain('block.geometry.feedLoadError')
+    const [title, detail] = notices[0].findAll('span').map(s => s.text())
+    expect(title).toContain('block.geometry.feedLoadError')
+    expect(detail).toContain('block.geometry.feedPrefilterError')
+    expect(detail).toContain('"prefilter":"name ==="')
     expect(notices[0].text()).toContain(module.name || module.handle || '')
     expect(notices[0].text()).toContain("unexpected operator '==='")
     expect(w.findComponent({ name: 'CMap' }).props('markers')).toHaveLength(1)
   })
 
-  it('shows no notice when the failure is a missing order field', async () => {
+  it("names a missing order field and still draws the feed, in the records' order", async () => {
     recordList.mockReset()
-    recordList.mockRejectedValueOnce(new Error('unknown attribute "no_such_field"'))
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    recordList
+      .mockRejectedValueOnce(new Error('unknown attribute "no_such_field"'))
+      .mockResolvedValueOnce({
+        set: [
+          { recordID: '401', values: [{ name: 'location', value: '{"coordinates":[46,14]}' }] },
+        ],
+      })
     const w = mount(GeometryBlock, {
       props: {
         block: {
           options: {
-            feeds: [{ ...feed('301'), shape: 'line', sortField: 'no_such_field', options: { moduleID: '301' } }],
+            feeds: [
+              {
+                ...feed('301'),
+                shape: 'line',
+                sortField: 'no_such_field',
+                options: { moduleID: '301' },
+              },
+            ],
           },
         },
         namespace: { namespaceID: '201' },
       },
-      global: { provide: { $ComposeAPI: { recordList } }, mocks: { $t: k => k } },
+      global: {
+        provide: { $ComposeAPI: { recordList } },
+        mocks: { $t: (k, p) => `${k} ${JSON.stringify(p || {})}` },
+      },
     })
     await flushPromises()
-    expect(w.find('[data-test-id="geometry-feed-error"]').exists()).toBe(false)
-    expect(error).toHaveBeenCalled()
-    error.mockRestore()
+    const notices = w.findAll('[data-test-id="geometry-feed-error"]')
+    expect(notices).toHaveLength(1)
+    const [title, detail] = notices[0].findAll('span').map(s => s.text())
+    expect(title).toContain('block.geometry.feedSortMissing ')
+    expect(detail).toContain('block.geometry.feedSortMissingDetail')
+    expect(detail).toContain('"field":"no_such_field"')
+    expect(recordList.mock.calls[1][0].sort).toBeUndefined()
+    expect(w.findComponent({ name: 'CMap' }).props('markers')).toHaveLength(1)
+  })
+
+  it('gives the server reason when a feed with no prefilter fails', async () => {
+    recordList.mockReset()
+    recordList.mockRejectedValueOnce(new Error('module not found'))
+    const w = mount(GeometryBlock, {
+      props: {
+        block: { options: { feeds: [{ ...feed('301'), options: { moduleID: '301' } }] } },
+        namespace: { namespaceID: '201' },
+      },
+      global: {
+        provide: { $ComposeAPI: { recordList } },
+        mocks: { $t: (k, p) => `${k} ${JSON.stringify(p || {})}` },
+      },
+    })
+    await flushPromises()
+    const text = w.find('[data-test-id="geometry-feed-error"]').text()
+    const [title, detail] = w
+      .findAll('[data-test-id="geometry-feed-error"] span')
+      .map(s => s.text())
+    expect(title).toContain('block.geometry.feedLoadError')
+    expect(detail).toBe('module not found')
   })
 
   it('shows no notice when every feed loads', async () => {

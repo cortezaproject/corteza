@@ -34,10 +34,12 @@
           class="pointer-events-auto shadow-sm"
           data-test-id="geometry-feed-error"
         >
-          <span class="font-medium">
-            {{ $t('block.geometry.feedLoadError', { feed: failed.feed }) }}
+          <span class="font-medium">{{ $t(`block.geometry.${failed.title}`, failed.params) }}</span>
+          <span class="block mt-0.5">
+            {{
+              failed.detail ? $t(`block.geometry.${failed.detail}`, failed.params) : failed.reason
+            }}
           </span>
-          {{ failed.message }}
         </CNotice>
       </div>
     </div>
@@ -196,14 +198,32 @@ async function loadFeeds() {
           feedClone,
         )
       } catch (e) {
-        const message = e?.message || String(e)
-        // A missing order field fails the feed without a notice on the map.
-        if (feedClone.sortField && message.includes(`"${feedClone.sortField}"`)) {
-          console.error('Failed to load geometry feed:', e)
+        const reason = e?.message || String(e)
+        const name = module.name || module.handle
+        const sortField = feedClone.sortField
+        if (sortField && reason.includes(`"${sortField}"`)) {
+          // The order field no longer exists: draw the records in their own order and say so.
+          outErrors.push({
+            title: 'feedSortMissing',
+            detail: 'feedSortMissingDetail',
+            params: { feed: name, field: sortField },
+          })
+          feedClone.sortField = ''
+          try {
+            records = await compose.PageBlockGeometry.RecordFeed(
+              $ComposeAPI,
+              module,
+              props.namespace,
+              feedClone,
+            )
+          } catch (retry) {
+            outErrors.push(feedError(name, feed, retry))
+            continue
+          }
         } else {
-          outErrors.push({ feed: module.name || module.handle, message })
+          outErrors.push(feedError(name, feed, e))
+          continue
         }
-        continue
       }
 
       const color = feedClone.options.color
@@ -267,6 +287,18 @@ function navigationIDs(moduleID) {
     .filter(m => m.moduleID === moduleID && m.recordID)
     .sort((a, b) => String(a.title ?? '').localeCompare(String(b.title ?? '')))
   return [...new Set(own.map(m => m.recordID))]
+}
+
+// A feed that could not be loaded: what failed as the title, why as the detail.
+function feedError(name, feed, e) {
+  const reason = e?.message || String(e)
+  const prefilter = feed.options?.prefilter
+  return {
+    title: 'feedLoadError',
+    detail: prefilter ? 'feedPrefilterError' : '',
+    params: { feed: name, prefilter, reason },
+    reason,
+  }
 }
 
 function hasRecordPage(moduleID) {

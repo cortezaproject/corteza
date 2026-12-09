@@ -593,9 +593,12 @@ geometry:
   feedModule: Module
   feedModulePlaceholder: (No module)
   feedPrefilter: Prefilter sources
+  feedPrefilterError: "The prefilter {prefilter} is not a valid query: {reason}"
   feedPrefilterPlaceholder: field1 = 1 AND field2 = 232
   feedShapeLabel: Label
   feedShapeLabelDescription: Shown when hovering this feed's line or polygon. Empty uses the module's name.
+  feedSortMissing: "{feed} could not be put in order."
+  feedSortMissingDetail: "The field {field} chosen under Order points by no longer exists, so the points follow the order the records were created in."
   feedTitleField: Title field
   feeds: Feeds
   feedsEmpty: No feeds yet. Add one to get started.
