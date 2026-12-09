@@ -499,6 +499,10 @@ typing:
   two: '{first} and {second} are typing'
   more: '{first}, {second} and one other are typing | {first}, {second} and {count} others are typing'
 hiddenPerson: Someone you cannot see
+status:
+  withName:
+    online: '{name} · Online'
+    away: '{name} · Away'
 placeholder:
   handle: handle (a - z, 0 - 9, underscore, dash)
   sample: Sample

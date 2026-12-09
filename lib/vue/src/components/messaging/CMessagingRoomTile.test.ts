@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { useStatusStore } from '../../stores/useStatusStore'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
 
 const ME = '1'
 
-const render = (room: any) => {
+const render = (room: any, live = false) => {
   setActivePinia(createPinia())
   return mount(CMessagingRoomTile, {
-    props: { room },
+    props: { room, live },
     global: {
       provide: { $Auth: { user: { userID: ME } }, $SystemAPI: { baseURL: '' } },
       stubs: {
         CUserAvatar: {
-          props: ['userID', 'name'],
-          template: '<i data-stub="person" :data-user="userID" :data-name="name" />',
+          props: ['userID', 'name', 'status'],
+          template:
+            '<i data-stub="person" :data-user="userID" :data-name="name" :data-status="status" />',
         },
         CAvatarStack: {
           props: ['people'],
@@ -67,5 +69,27 @@ describe('CMessagingRoomTile', () => {
     expect(one.find('[data-stub="person"]').attributes('data-name')).toBe('Bor')
     const many = render({ kind: 'direct', members: [{ userID: ME }, gone, { userID: '3' }] })
     expect(many.find('[data-stub="people"]').attributes('data-names')).toBe('Bor,')
+  })
+
+  it("gives a one-to-one conversation in the list the other person's status, and nothing else one", async () => {
+    const one = render({ kind: 'direct', members: members(ME, '2') }, true)
+    const status = useStatusStore()
+    expect(status.watched).toEqual(['2'])
+    status.handleRealtime({
+      '@type': 'status',
+      '@value': { people: [{ id: '2', status: 'away' }] },
+    })
+    await one.vm.$nextTick()
+    expect(one.find('[data-stub="person"]').attributes('data-status')).toBe('away')
+
+    // over the thread, or anywhere not in the list: no dot, nobody asked about
+    const header = render({ kind: 'direct', members: members(ME, '2') })
+    expect(useStatusStore().watched).toEqual([])
+    expect(header.find('[data-stub="person"]').attributes('data-status')).toBe('')
+
+    render({ kind: 'direct', members: members(ME, '2', '3') }, true)
+    expect(useStatusStore().watched).toEqual([])
+    render({ kind: 'direct', members: members(ME) }, true)
+    expect(useStatusStore().watched).toEqual([])
   })
 })

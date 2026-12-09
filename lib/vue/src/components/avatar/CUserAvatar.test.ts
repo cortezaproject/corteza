@@ -81,4 +81,23 @@ describe('CUserAvatar', () => {
     expect(w.find('[data-user-avatar]').text()).toBe('?')
     expect(api.userList).not.toHaveBeenCalled()
   })
+
+  it('draws an online or away dot when given a status, and says it', () => {
+    const plain = mountAvatar({ user: withPhoto('1', 'Ana Bell') })
+    expect(plain.find('[data-avatar-part="status"]').exists()).toBe(false)
+    expect(plain.attributes('aria-label')).toBe('Ana Bell')
+
+    for (const status of ['online', 'away']) {
+      const w = mountAvatar({ user: withPhoto('1', 'Ana Bell'), status })
+      expect(w.find('[data-avatar-part="status"]').attributes('data-status')).toBe(status)
+      expect(w.attributes('aria-label')).toBe(`general.status.withName.${status}`)
+    }
+
+    const named = mountAvatar({
+      user: withPhoto('1', 'Ana Bell'),
+      status: 'online',
+      withName: true,
+    })
+    expect(named.find('[data-avatar-part="status"]').attributes('data-status')).toBe('online')
+  })
 })

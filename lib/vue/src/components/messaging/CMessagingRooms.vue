@@ -54,7 +54,7 @@
           @keydown.space.prevent="pick(row.roomID)"
           @contextmenu.prevent="openRoomMenu($event, row)"
         >
-          <CMessagingRoomTile :room="row.room" />
+          <CMessagingRoomTile :room="row.room" live />
           <div
             class="room-fade min-w-0 flex-1 overflow-hidden whitespace-nowrap text-sm"
             :class="
@@ -398,6 +398,14 @@ function pick(roomID: string) {
 </script>
 
 <style scoped>
+/* A person's online dot is cut out of the row in the row's own colour. */
+.room-row:hover {
+  --avatar-ring: var(--p-content-hover-background);
+}
+.room-row[aria-current='true'] {
+  --avatar-ring: var(--p-highlight-background);
+}
+
 /* A name longer than its row fades out instead of being cut with an ellipsis. */
 .room-fade {
   mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);

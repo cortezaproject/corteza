@@ -20,6 +20,7 @@
       tooltip=""
       :size="size"
       :lift="false"
+      :status="status"
       data-user-avatar
     />
     <span class="min-w-0" data-user-avatar-part="name">{{ label }}</span>
@@ -34,6 +35,7 @@
     :tooltip="tooltip"
     :size="size"
     :lift="lift"
+    :status="status"
     data-user-avatar
   />
 </template>
@@ -53,7 +55,7 @@ import CAvatar from './CAvatar.vue'
 // the name wraps or stays on one line as the cell around it decides.
 // Alone, the picture names them on hover (`tooltip` overrides) and `lift`
 // raises it among neighbours. A `hidden` user, one the reader may not read, is
-// a '?' named `name`, never looked up.
+// a '?' named `name`, never looked up. `status` is their online or away dot.
 defineOptions({ name: 'CUserAvatar' })
 
 type AvatarUser = {
@@ -75,6 +77,7 @@ const props = withDefaults(
     size?: 'xs' | 'sm' | 'md' | 'lg'
     lift?: boolean
     hidden?: boolean
+    status?: 'online' | 'away' | ''
   }>(),
   {
     userID: '',
@@ -86,6 +89,7 @@ const props = withDefaults(
     size: 'sm',
     lift: false,
     hidden: false,
+    status: '',
   },
 )
 

@@ -38,6 +38,7 @@ type (
 		SetUserNamer(websocket.UserNamer)
 		SetPresenceGate(websocket.PresenceGate)
 		SetThreadGate(websocket.ThreadGate)
+		SetStatusGate(websocket.StatusGate)
 		Names(ids []uint64) map[string]string
 	}
 

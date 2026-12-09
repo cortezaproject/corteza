@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
+import { useStatusStore } from '../../stores/useStatusStore'
 import CMessagingRoomPanel from './CMessagingRoomPanel.vue'
 import CMessagingThread from './CMessagingThread.vue'
 import { WithConversations } from './galleryFixture'
@@ -236,6 +237,35 @@ describe('CMessagingRoomPanel', () => {
     items.find(i => i.key === 'moderator').command()
     await settle()
     expect(setMemberRole).toHaveBeenCalledWith('10', '2', 'moderator')
+  })
+
+  // TL;DR: the people page shows whether each other person is online or
+  // away, and asks about them only while it is open.
+  // Example: Maja online, Luka away, the reader's own avatar without a dot.
+  it("shows each other person's online or away dot on the people page", async () => {
+    const w = within(() => h(CMessagingRoomPanel, { roomID: '10' }))
+    await settle()
+    const status = useStatusStore()
+    expect(status.watched).toEqual([])
+
+    await w.find('[data-testid="messaging-room-row-people"]').trigger('click')
+    await settle()
+    expect(status.watched).toEqual(['1', '2', '3'])
+    status.handleRealtime({
+      '@type': 'status',
+      '@value': {
+        people: [
+          { id: '2', status: 'online' },
+          { id: '3', status: 'away' },
+        ],
+      },
+    })
+    await settle()
+    const dots = w
+      .findAll('[data-testid="messaging-room-member"]')
+      .map((m: any) => m.find('[data-avatar-part="status"]'))
+      .map((d: any) => (d.exists() ? d.attributes('data-status') : ''))
+    expect(dots).toEqual(['', 'online', 'away'])
   })
 
   // TL;DR: what the reader may not change is not offered at all.

@@ -6,6 +6,7 @@
     :name="nameOf(others[0] || me)"
     :size="size === 'sm' ? 'sm' : 'lg'"
     tooltip=""
+    :status="live ? statusOf(others[0] || '') : ''"
     data-testid="messaging-room-tile"
     data-tile="person"
   />
@@ -40,6 +41,7 @@
 
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { useStatus } from '../../composables/useStatus'
 import { useUserStore } from '../../stores/useUserStore'
 import { initialsOf, userAvatarPerson } from '../../utils/avatars'
 import { hue, isHue } from '../../utils/hues'
@@ -49,10 +51,15 @@ import { isDirect, otherMemberIDs } from './rooms'
 
 // What stands for a conversation in the list and over it: a room's icon in its
 // colour, or its name's initials when it has none; a private conversation's
-// people. Square for a room, round for people.
+// people. Square for a room, round for people. `live` puts the other
+// person's online or away dot on a one-to-one conversation's avatar; a room
+// and a conversation of several people carry none.
 defineOptions({ name: 'CMessagingRoomTile' })
 
-const props = withDefaults(defineProps<{ room: any; size?: 'sm' | 'lg' | 'xl' }>(), { size: 'sm' })
+const props = withDefaults(
+  defineProps<{ room: any; size?: 'sm' | 'lg' | 'xl'; live?: boolean }>(),
+  { size: 'sm', live: false },
+)
 
 const $Auth = inject<any>('$Auth', null)
 const $SystemAPI = inject<{ baseURL?: string } | null>('$SystemAPI', null)
@@ -64,6 +71,9 @@ const others = computed(() => otherMemberIDs(props.room, me.value))
 // A deleted or suspended person is no longer listed; the room names them.
 const nameOf = (id: string) =>
   String((props.room?.members || []).find((m: any) => String(m.userID) === id)?.name || '')
+const statusOf = useStatus(() =>
+  props.live && direct.value && others.value.length === 1 ? [others.value[0]] : [],
+)
 const people = computed(() =>
   others.value.map(id => {
     const u = users.findByID(id)

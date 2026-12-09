@@ -183,6 +183,7 @@
               <CUserAvatar
                 :userID="m.userID"
                 with-name
+                :status="statusOf(String(m.userID))"
                 :fallback="m.name || t('messaging.details.unknown')"
               />
             </div>
@@ -388,6 +389,7 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useStatus } from '../../composables/useStatus'
 import { useChatStore } from '../../stores/useChatStore'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CDialog from '../dialog/CDialog.vue'
@@ -572,6 +574,11 @@ const members = computed(() =>
       name: m.name,
     }))
     .sort((a, b) => rank(a.role) - rank(b.role)),
+)
+
+// Each active person's online or away dot, while the people are shown.
+const statusOf = useStatus(() =>
+  page.value === 'people' ? members.value.filter(m => !m.inactive).map(m => m.userID) : [],
 )
 
 // The name as typed; the room's own until somebody types.

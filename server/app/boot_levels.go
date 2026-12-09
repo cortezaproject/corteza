@@ -491,6 +491,10 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	app.WsServer.SetPresenceGate(presenceGate(ctx, rbac.Global().Can, presenceRes.get))
 	app.WsServer.SetThreadGate(threadGate(ctx, rbac.Global().Can, presenceRes.get))
 
+	// Whose online status a person may be told: the people they share a
+	// conversation with.
+	app.WsServer.SetStatusGate(statusGate(ctx, app.Store))
+
 	// Sessions with a resource open hear about writes to it as they happen.
 	actionlog.Listen(sysService.DefaultActionlog, liveChangeListener(app.WsServer))
 	actionlog.Listen(sysService.DefaultActionlog, sysService.DefaultMonitoringEvaluator.Listen)

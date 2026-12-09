@@ -283,6 +283,24 @@ func (s *session) procRawMessage(raw []byte) (err error) {
 		return
 	}
 
+	if pw.Type == payloadTypeStatus {
+		p := &payloadStatus{}
+		if err = pw.UnmarshalValue(p); err != nil {
+			return fmt.Errorf("could not unmarshal status payload: %w", err)
+		}
+		s.server.setAway(s.id, p.Away)
+		return
+	}
+
+	if pw.Type == payloadTypeStatusWatch {
+		p := &payloadStatusWatch{}
+		if err = pw.UnmarshalValue(p); err != nil {
+			return fmt.Errorf("could not unmarshal status watch payload: %w", err)
+		}
+		s.server.watchStatus(s.id, s.Identity().Identity(), s.Identity(), *p)
+		return
+	}
+
 	return fmt.Errorf("unknown message type '%s'", pw.Type)
 }
 

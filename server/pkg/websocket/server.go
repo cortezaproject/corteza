@@ -48,6 +48,10 @@ type (
 		threadGate ThreadGate
 		typing     typingClock
 
+		// who is online, away or offline, who may be told, and who watches
+		status     *statusBook
+		statusGate StatusGate
+
 		// session id => the people message it was last sent
 		told map[uint64]string
 		tl   sync.Mutex
@@ -77,6 +81,7 @@ func Server(logger *zap.Logger, config options.WebsocketOpt, tv tokenValidator) 
 		logger:         logger.Named("websocket"),
 		sessions:       make(map[uint64]map[uint64]io.Writer),
 		presence:       newPresence(),
+		status:         newStatusBook(),
 		names:          make(map[uint64]cachedName),
 		told:           make(map[uint64]string),
 		typing:         typingClock{allowed: make(map[uint64]typingAllowance)},
@@ -138,9 +143,13 @@ func (ws *server) Send(t string, payload interface{}, userIDs ...uint64) error {
 
 func (ws *server) StoreSession(s *session) {
 	ws.l.Lock()
-	defer ws.l.Unlock()
-	if i := s.Identity(); i != nil {
+	i := s.Identity()
+	if i != nil {
 		ws.storeSession(s, i.Identity(), s.id)
+	}
+	ws.l.Unlock()
+	if i != nil {
+		ws.joinStatus(s.id, i.Identity())
 	}
 }
 
@@ -169,6 +178,7 @@ func (ws *server) RemoveSession(s *session) {
 	delete(ws.told, s.id)
 	ws.tl.Unlock()
 	ws.typing.forget(s.id)
+	ws.leaveStatus(s.id)
 
 	// After the lock: the others are told through the session map.
 	ws.tellPresence(ws.presence.clear(s.id))

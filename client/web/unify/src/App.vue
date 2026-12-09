@@ -146,6 +146,8 @@ import {
   forgetDrafts,
   useNotificationsStore,
   usePresenceStore,
+  useStatusStore,
+  useAwayTracker,
   useRBACStore,
   useRightSidebarStore,
   useNotificationToast,
@@ -209,6 +211,10 @@ const applicationsStore = useApplicationsStore()
 const notificationsStore = useNotificationsStore()
 const reminderStore = useReminderStore()
 const presenceStore = usePresenceStore()
+// Whether the people on screen are online or away, and whether this tab's
+// person is away from it.
+const statusStore = useStatusStore()
+useAwayTracker()
 const agentChatStore = useAgentChatStore()
 // What Home's Ask and the Assistant with its drawer start with, and whether
 // people pick another there.
@@ -405,6 +411,7 @@ const dispatchRealtime = createRealtimeDispatch({
   eventBus: $eventBus,
   notifications: notificationsStore,
   presence: presenceStore,
+  status: statusStore,
   agentChat: agentChatStore,
   chat: chatStore,
   reminders: reminderStore,
@@ -468,6 +475,7 @@ onMounted(async () => {
     // is declared again right after the credentials.
     onOpen: () => {
       presenceStore.connect((type, value) => realtimeClient.send(type, value))
+      statusStore.connect((type, value) => realtimeClient.send(type, value))
       // Runs that started or ended while the socket was down.
       agentChatStore.syncRunning()
       // Messages posted while the socket was down.
