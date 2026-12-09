@@ -55,6 +55,57 @@ func TestResolveBody(t *testing.T) {
 			want:        `name=x&due=`,
 		},
 		{
+			name:  "a value inside a string is escaped for it",
+			value: `{"title": "{{title}}", "notes": "{{notes}}"}`,
+			vars:  map[string]any{"title": `Call "Ana" at C:\new`, "notes": "one\ntwo\tthree"},
+			want:  `{"title": "Call \"Ana\" at C:\\new", "notes": "one\ntwo\tthree"}`,
+		},
+		{
+			name:  "a typed escape sequence stays as typed",
+			value: `{"title": "{{title}}"}`,
+			vars:  map[string]any{"title": `one\ntwo \u0041 \"`},
+			want:  `{"title": "one\\ntwo \\u0041 \\\""}`,
+		},
+		{
+			name:  "a value inside a longer string is escaped",
+			value: `{"range": "'{{title}}'!A1", "title": "{{title}}{{notes}}"}`,
+			vars:  map[string]any{"title": `a"b`, "notes": `c\`},
+			want:  `{"range": "'a\"b'!A1", "title": "a\"bc\\"}`,
+		},
+		{
+			name:  "a value that stands alone is written as given",
+			value: `{"sheetId": {{sheetId}}, "values": {{values}}, "event": {{event}}, "note": "\"{{title}}\""}`,
+			vars:  map[string]any{"sheetId": 7, "values": []any{[]any{`say "hi"`, `C:\new`}}, "event": `{"summary": "a \"b\""}`, "title": `x"y`},
+			want:  `{"sheetId": 7, "values": [["say \"hi\"","C:\\new"]], "event": {"summary": "a \"b\""}, "note": "\"x\"y\""}`,
+		},
+		{
+			name:  "an unset field is left out beside an escaped value",
+			value: `{"title": "{{title}}", "notes": "{{notes}}", "due": "{{due}}"}`,
+			vars:  map[string]any{"title": `say "hi"`},
+			want:  `{"title":"say \"hi\""}`,
+		},
+		{
+			name:        "a JSON content type with parameters is JSON",
+			value:       `{"title": "{{title}}"}`,
+			contentType: "application/json; charset=UTF-8",
+			vars:        map[string]any{"title": `a"b`},
+			want:        `{"title": "a\"b"}`,
+		},
+		{
+			name:        "a body that is not JSON is written as given",
+			value:       `He said "{{title}}"`,
+			contentType: "text/plain",
+			vars:        map[string]any{"title": `a"b\c`},
+			want:        `He said "a"b\c"`,
+		},
+		{
+			name:        "in a multipart body only the content of the JSON part is escaped",
+			value:       "--b\r\nContent-Type: application/json\r\n\r\n{\"name\": \"{{title}}\"}\r\n--b\r\nContent-Type: {{due}}\r\n\r\n\"{{notes}}\"\r\n--b--",
+			contentType: "multipart/related; boundary=b",
+			vars:        map[string]any{"title": `a "b".txt`, "due": "text/plain", "notes": "say \"hi\" \\\nbye"},
+			want:        "--b\r\nContent-Type: application/json\r\n\r\n{\"name\": \"a \\\"b\\\".txt\"}\r\n--b\r\nContent-Type: text/plain\r\n\r\n\"say \"hi\" \\\nbye\"\r\n--b--",
+		},
+		{
 			name:        "the JSON part of a multipart body is pruned, the rest kept",
 			value:       "--b\r\nContent-Type: application/json\r\n\r\n{\"name\": \"{{title}}\", \"parents\": [\"{{folderId}}\"]}\r\n--b\r\nContent-Type: text/plain\r\n\r\n{{notes}}\r\n--b--",
 			contentType: "multipart/related; boundary=b",
@@ -77,6 +128,13 @@ func TestResolveBody(t *testing.T) {
 		got, err := resolveBody(tpl, map[string]any{"mimeType": ""}, "")
 		require.NoError(t, err)
 		require.Equal(t, `{"mimeType": "text/plain"}`, got)
+	})
+
+	t.Run("a default inside a string is escaped like a value", func(t *testing.T) {
+		tpl := types.ConnectionTemplate{Value: `{"format": "{{format}}"}`, Placeholders: []types.ConnectionPlaceholder{{Name: "format", Default: `d "of" M`}}}
+		got, err := resolveBody(tpl, map[string]any{}, "")
+		require.NoError(t, err)
+		require.Equal(t, `{"format": "d \"of\" M"}`, got)
 	})
 
 	t.Run("a required placeholder left unset is an error", func(t *testing.T) {

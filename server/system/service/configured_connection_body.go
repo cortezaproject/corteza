@@ -15,12 +15,13 @@ import (
 const unsetField = "⁣human-unset⁣"
 
 // resolveBody resolves a request body template. In a JSON body, and in the
-// JSON parts of a multipart body, a value that is only an unset optional
-// placeholder is left out: an object drops the key, an array the element,
-// and an array emptied that way is dropped too. Anywhere else an unset
-// placeholder resolves to "".
+// JSON parts of a multipart body, a value the template places inside a string
+// is escaped for it, and a value that is only an unset optional placeholder
+// is left out: an object drops the key, an array the element, and an array
+// emptied that way is dropped too. Anywhere else a value is written as given
+// and an unset placeholder resolves to "".
 func resolveBody(tpl types.ConnectionTemplate, vars map[string]any, contentType string) (string, error) {
-	body, err := resolveTemplateMarked(tpl, vars, nil, unsetField)
+	body, err := fillBody(tpl, vars, contentType)
 	if err != nil || !strings.Contains(body, unsetField) {
 		return body, err
 	}
@@ -32,6 +33,120 @@ func resolveBody(tpl types.ConnectionTemplate, vars map[string]any, contentType 
 	}
 
 	return strings.ReplaceAll(body, unsetField, ""), nil
+}
+
+// fillBody fills the placeholders of a body template, writing unsetField for
+// an unset optional one. A body sent without a content type is JSON, which
+// is what the API wrappers then declare.
+func fillBody(tpl types.ConnectionTemplate, vars map[string]any, contentType string) (string, error) {
+	mediaType, params, err := mime.ParseMediaType(contentType)
+	switch {
+	case contentType == "", err == nil && isJSONMediaType(mediaType):
+		return fillJSON(tpl.Value, tpl.Placeholders, vars)
+	case err == nil && strings.HasPrefix(mediaType, "multipart/") && params["boundary"] != "":
+		return fillMultipart(tpl, vars, params["boundary"])
+	default:
+		return fillText(tpl.Value, tpl.Placeholders, vars, nil)
+	}
+}
+
+// fillMultipart fills a multipart body template part by part: the content of
+// a part whose headers name JSON as JSON, everything else as given.
+func fillMultipart(tpl types.ConnectionTemplate, vars map[string]any, boundary string) (string, error) {
+	delim := "--" + boundary
+	parts := strings.Split(tpl.Value, delim)
+	for i, part := range parts {
+		head, content, isJSON := jsonPart(part)
+		if !isJSON {
+			head, content = part, ""
+		}
+
+		head, err := fillText(head, tpl.Placeholders, vars, nil)
+		if err != nil {
+			return "", err
+		}
+		if content, err = fillJSON(content, tpl.Placeholders, vars); err != nil {
+			return "", err
+		}
+		parts[i] = head + content
+	}
+	return strings.Join(parts, delim), nil
+}
+
+// fillJSON fills the placeholders of JSON text. A value that lands inside a
+// string is escaped for it; one that stands alone is written as given, being
+// JSON itself: a number, a list, an object.
+func fillJSON(text string, placeholders []types.ConnectionPlaceholder, vars map[string]any) (string, error) {
+	var (
+		out      strings.Builder
+		inString bool
+		last     int
+	)
+	for _, at := range placeholderRe.FindAllStringIndex(text, -1) {
+		inString = endsInJSONString(text[last:at[0]], inString)
+		out.WriteString(text[last:at[0]])
+
+		var escape func(string) string
+		if inString {
+			escape = jsonStringEscape
+		}
+		v, err := fillText(text[at[0]:at[1]], placeholders, vars, escape)
+		if err != nil {
+			return "", err
+		}
+		out.WriteString(v)
+		last = at[1]
+	}
+	out.WriteString(text[last:])
+	return out.String(), nil
+}
+
+// fillText fills the placeholders of text, passing each value through escape
+// when one is given.
+func fillText(text string, placeholders []types.ConnectionPlaceholder, vars map[string]any, escape func(string) string) (string, error) {
+	return resolveTemplateMarked(types.ConnectionTemplate{Value: text, Placeholders: placeholders}, vars, escape, unsetField)
+}
+
+// endsInJSONString reports whether a stretch of JSON text ends inside a
+// string, given whether it started in one.
+func endsInJSONString(text string, inString bool) bool {
+	for i := 0; i < len(text); i++ {
+		switch {
+		case text[i] == '"':
+			inString = !inString
+		case text[i] == '\\' && inString:
+			i++
+		}
+	}
+	return inString
+}
+
+// jsonStringEscape writes s as the inside of a JSON string, without the
+// quotes around it.
+func jsonStringEscape(s string) string {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if enc.Encode(s) != nil {
+		return s
+	}
+	quoted := strings.TrimSuffix(buf.String(), "\n")
+	return quoted[1 : len(quoted)-1]
+}
+
+// isJSONMediaType reports whether a media type carries JSON.
+func isJSONMediaType(mediaType string) bool {
+	return mediaType == "application/json" || strings.HasSuffix(mediaType, "+json")
+}
+
+// jsonPart splits a multipart part whose headers name JSON into its headers,
+// up to and including the blank line, and its content.
+func jsonPart(part string) (head, content string, ok bool) {
+	sep := strings.Index(part, "\r\n\r\n")
+	if sep < 0 || !strings.Contains(strings.ToLower(part[:sep]), "json") {
+		return "", "", false
+	}
+	return part[:sep+4], part[sep+4:], true
 }
 
 // pruneJSONBody drops unset values from a JSON document; ok is false when the
@@ -90,14 +205,13 @@ func pruneMultipartBody(body, boundary string) string {
 	delim := "--" + boundary
 	parts := strings.Split(body, delim)
 	for i, part := range parts {
-		sep := strings.Index(part, "\r\n\r\n")
-		if sep < 0 || !strings.Contains(strings.ToLower(part[:sep]), "json") {
+		head, content, isJSON := jsonPart(part)
+		if !isJSON {
 			continue
 		}
-		content := part[sep+4:]
 		trimmed := strings.TrimRight(content, "\r\n")
 		if pruned, ok := pruneJSONBody(trimmed); ok {
-			parts[i] = part[:sep+4] + pruned + content[len(trimmed):]
+			parts[i] = head + pruned + content[len(trimmed):]
 		}
 	}
 	return strings.Join(parts, delim)
@@ -122,7 +236,7 @@ func textResponse(headers map[string][]string, body []byte) (map[string]any, boo
 		return nil, false, nil
 	}
 	switch {
-	case mediaType == "application/json" || strings.HasSuffix(mediaType, "+json"):
+	case isJSONMediaType(mediaType):
 		return nil, false, nil
 	case strings.HasPrefix(mediaType, "text/"),
 		mediaType == "application/xml" || strings.HasSuffix(mediaType, "+xml"),

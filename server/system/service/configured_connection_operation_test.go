@@ -6,11 +6,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -657,4 +659,91 @@ func TestCatalogOperation_GmailFindEmailFirstMessageId(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "m-1", out["firstMessageId"])
 	require.Len(t, out["emails"], 2)
+}
+
+// A value reaches Google with the characters it was given, in a JSON body and
+// in both parts of a multipart one.
+func TestCatalogOperation_BodyValuesArriveAsGiven(t *testing.T) {
+	t.Run("a task's title and notes", func(t *testing.T) {
+		g := newFakeGoogle(t).reply(200, `{"id":"t-1","status":"needsAction"}`)
+		conn := loadCatalogConnector(t, "google-tasks-individual-v1")
+
+		title := `Call "Ana" back about C:\new\reports`
+		notes := "line one\nline two\ttabbed, and a typed \\n"
+		_, err := runCatalogOperation(t, conn, "create-task", map[string]any{"taskListId": "@default", "title": title, "notes": notes})
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 1)
+		var body map[string]any
+		require.NoError(t, json.Unmarshal([]byte(sent[0].Body), &body), sent[0].Body)
+		require.Equal(t, map[string]any{"title": title, "notes": notes}, body)
+	})
+
+	t.Run("a Drive file's name and content", func(t *testing.T) {
+		g := newFakeGoogle(t).reply(200, `{"id":"file-1"}`)
+		conn := loadCatalogConnector(t, "google-drive-individual-v3")
+
+		name := `my "notes" \ draft.txt`
+		content := "she said \"hi\"\nC:\\new\\reports"
+		_, err := runCatalogOperation(t, conn, "create-file-from-text", map[string]any{"fileName": name, "fileContent": content, "folderId": "fld-1"})
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 1)
+		require.Equal(t, "--human-upload-boundary\r\n"+
+			"Content-Type: application/json; charset=UTF-8\r\n\r\n"+
+			`{"name": "my \"notes\" \\ draft.txt", "parents": ["fld-1"], "mimeType": "text/plain"}`+"\r\n"+
+			"--human-upload-boundary\r\n"+
+			"Content-Type: text/plain\r\n\r\n"+
+			content+"\r\n"+
+			"--human-upload-boundary--", sent[0].Body)
+
+		parts := multipart.NewReader(strings.NewReader(sent[0].Body), "human-upload-boundary")
+		metadata, err := parts.NextPart()
+		require.NoError(t, err)
+		var file struct{ Name string }
+		require.NoError(t, json.NewDecoder(metadata).Decode(&file))
+		require.Equal(t, name, file.Name)
+	})
+
+	t.Run("an email's subject and body", func(t *testing.T) {
+		g := newFakeGoogle(t).reply(200, `{"id":"msg-1","threadId":"thr-1"}`)
+		conn := loadCatalogConnector(t, "gmail-v1")
+
+		_, err := runCatalogOperation(t, conn, "send-email", map[string]any{
+			"from":    "me@example.com",
+			"to":      "ana@example.com",
+			"subject": `Re: "Q4" \ numbers`,
+			"body":    "He said \"ok\".\nC:\\new",
+		})
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 1)
+		var body struct{ Raw string }
+		require.NoError(t, json.Unmarshal([]byte(sent[0].Body), &body), sent[0].Body)
+		mime, err := base64.URLEncoding.DecodeString(body.Raw)
+		require.NoError(t, err)
+		require.Equal(t,
+			"From: me@example.com\r\nTo: ana@example.com\r\nSubject: Re: \"Q4\" \\ numbers\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nHe said \"ok\".\nC:\\new",
+			string(mime))
+	})
+
+	t.Run("a sheet row's cells", func(t *testing.T) {
+		g := newFakeGoogle(t).reply(200, `{"spreadsheetId":"sheet-1","updatedRange":"'Orders 2026'!A4:C4","updatedCells":3}`)
+		conn := loadCatalogConnector(t, "google-sheets-v4")
+
+		cells := []any{`say "hi"`, `C:\new`, "two\nlines"}
+		_, err := runCatalogOperation(t, conn, "update-spreadsheet-row", map[string]any{
+			"spreadsheetId": "sheet-1", "sheetName": "Orders 2026", "rowNumber": 4,
+			"values": []any{cells}})
+		require.NoError(t, err)
+
+		sent := g.sent()
+		require.Len(t, sent, 1)
+		var body map[string]any
+		require.NoError(t, json.Unmarshal([]byte(sent[0].Body), &body), sent[0].Body)
+		require.Equal(t, map[string]any{"values": []any{cells}}, body)
+	})
 }
