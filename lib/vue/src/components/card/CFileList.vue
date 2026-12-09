@@ -1,7 +1,7 @@
 <template>
   <ul
     v-if="files.length"
-    class="file-list m-0 w-full max-w-lg list-none overflow-hidden rounded-border border border-surface bg-surface p-0"
+    class="file-list m-0 list-none overflow-hidden rounded-border border border-surface bg-surface p-0"
     data-file-list
   >
     <li
@@ -60,7 +60,8 @@
 import CEntityLabel from './CEntityLabel.vue'
 import { fileLook, fileSize, fileType, type FileListItem } from '../../utils/files'
 
-// Files as one bordered list, a row each: the file's family as a soft tile
+// Files as one bordered list, as wide as its longest name needs within
+// 18–40 rem and its column, a row each: the file's family as a soft tile
 // (or its picture, given a thumbnail), its whole name, its type and size
 // beneath, and whatever the place offers at the row's end (download, ✕, a
 // status). A name `openable` says yes to is a button that emits `open`; one
@@ -99,7 +100,9 @@ function captionOf(f: T) {
 
 <style scoped>
 .file-list {
-  container-type: inline-size;
+  width: fit-content;
+  min-width: min(100%, 18rem);
+  max-width: min(100%, var(--file-list-max, 40rem));
 }
 .file-row:hover {
   background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
@@ -109,7 +112,7 @@ function captionOf(f: T) {
   outline-offset: 2px;
   border-radius: 2px;
 }
-@container (max-width: 300px) {
+@media (max-width: 480px) {
   .file-row {
     padding: 0.4375rem 0.125rem 0.4375rem 0.5rem;
   }
