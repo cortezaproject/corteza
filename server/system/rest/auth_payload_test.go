@@ -3,6 +3,7 @@ package rest
 import (
 	"testing"
 
+	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 )
@@ -27,4 +28,14 @@ func TestMakeAuthUserPayloadDisplaySettings(t *testing.T) {
 		require.Empty(t, p.LanguageSetting)
 		require.Empty(t, p.TextDirection)
 	})
+}
+
+func TestMakeAuthUserPayloadRoles(t *testing.T) {
+	t.Cleanup(func() { auth.SetSystemRoles(nil) })
+	auth.SetSystemRoles(types.RoleSet{{ID: 7, Handle: auth.AuthenticatedRoleHandle}})
+
+	user := &types.User{}
+	user.SetRoles(2)
+
+	require.Equal(t, []string{"2", "7"}, makeAuthUserPayload(user).Roles)
 }

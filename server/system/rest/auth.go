@@ -107,7 +107,7 @@ func makeAuthUserPayload(user *types.User) *authUserPayload {
 		Handle:   user.Handle,
 		Username: user.Username,
 		Email:    user.Email,
-		Roles:    payload.Uint64stoa(user.Roles()),
+		Roles:    payload.Uint64stoa(auth.WithAuthenticatedRoles(user.Roles()...)),
 	}
 
 	if user.Meta != nil {

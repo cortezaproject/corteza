@@ -441,3 +441,24 @@ func Test_SubSplitRoles(t *testing.T) {
 		}
 	}
 }
+
+// A token names the authenticated roles beside the user's own
+func Test_tokenNamesAuthenticatedRoles(t *testing.T) {
+	t.Cleanup(func() { auth.SetSystemRoles(nil) })
+	auth.SetSystemRoles(types.RoleSet{{ID: 7, Handle: auth.AuthenticatedRoleHandle}})
+
+	t.Run("signed roles", func(t *testing.T) {
+		user := &types.User{ID: 1}
+		user.SetRoles(2)
+
+		require.Equal(t, []uint64{2, 7}, tokenRoles(user, &types.AuthClient{}))
+	})
+
+	t.Run("signed roles of a user the client's security leaves with none", func(t *testing.T) {
+		user := &types.User{ID: 1}
+		user.SetRoles(2)
+		client := &types.AuthClient{Security: &types.AuthClientSecurity{ProhibitedRoles: []string{"2"}}}
+
+		require.Equal(t, []uint64{7}, tokenRoles(user, client))
+	})
+}

@@ -46,7 +46,10 @@ func SetSystemUsers(uu types.UserSet, rr types.RoleSet) {
 	}
 }
 
+// SetSystemRoles replaces the bypass, authenticated and anonymous roles with
+// the ones in rr
 func SetSystemRoles(rr types.RoleSet) {
+	bypassRoles, authenticatedRoles, anonymousRoles = nil, nil, nil
 	for _, r := range rr {
 		switch r.Handle {
 		case BypassRoleHandle:
@@ -67,6 +70,22 @@ func BypassRoles() types.RoleSet {
 // AuthenticatedRoles returns all authenticated Roles
 func AuthenticatedRoles() types.RoleSet {
 	return authenticatedRoles
+}
+
+// WithAuthenticatedRoles returns the roles a signed-in user holds: the given
+// ones plus the authenticated roles, each once
+func WithAuthenticatedRoles(rr ...uint64) []uint64 {
+	all := append(append([]uint64{}, rr...), AuthenticatedRoles().IDs()...)
+	out := make([]uint64, 0, len(all))
+	seen := make(map[uint64]bool, len(all))
+	for _, r := range all {
+		if !seen[r] {
+			seen[r] = true
+			out = append(out, r)
+		}
+	}
+
+	return out
 }
 
 // AnonymousRoles returns all anonymous Roles

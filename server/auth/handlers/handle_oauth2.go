@@ -477,6 +477,7 @@ func (h *AuthHandlers) handleTokenRequest(req *request.AuthReq, client *types.Au
 	var (
 		signed []byte
 		scope  = strings.Split(ti.GetScope(), " ")
+		roles  = tokenRoles(user, client)
 	)
 
 	// Here set roles to signed
@@ -484,16 +485,6 @@ func (h *AuthHandlers) handleTokenRequest(req *request.AuthReq, client *types.Au
 		auth.WithAccessToken(ti.GetAccess()),
 		auth.WithIdentity(user),
 		func(tr *auth.TokenRequest) error {
-			// Calculate user's roles
-			roles := user.Roles()
-			if client.Security != nil {
-				roles = auth.ApplyRoleSecurity(
-					payload.ParseUint64s(client.Security.PermittedRoles),
-					payload.ParseUint64s(client.Security.ProhibitedRoles),
-					payload.ParseUint64s(client.Security.ForcedRoles),
-					roles...,
-				)
-			}
 			tr.Roles = roles
 			return nil
 		},
@@ -514,6 +505,9 @@ func (h *AuthHandlers) handleTokenRequest(req *request.AuthReq, client *types.Au
 	ti.SetAccess(string(signed))
 
 	response := h.OAuth2.GetTokenData(ti)
+
+	// the roles the token was signed with
+	response["roles"] = payload.Uint64stoa(roles)
 
 	// include user's avatarID
 	if user.Meta.AvatarID != 0 {
@@ -597,6 +591,22 @@ func (h *AuthHandlers) oauth2PublicKeys(w http.ResponseWriter, r *http.Request) 
 	}
 
 	_ = json.NewEncoder(w).Encode(publicKey)
+}
+
+// tokenRoles are the roles a token for the user names: the user's own, as the
+// client's security allows, and the authenticated roles
+func tokenRoles(user *types.User, client *types.AuthClient) []uint64 {
+	roles := user.Roles()
+	if client.Security != nil {
+		roles = auth.ApplyRoleSecurity(
+			payload.ParseUint64s(client.Security.PermittedRoles),
+			payload.ParseUint64s(client.Security.ProhibitedRoles),
+			payload.ParseUint64s(client.Security.ForcedRoles),
+			roles...,
+		)
+	}
+
+	return auth.WithAuthenticatedRoles(roles...)
 }
 
 func SubSplit(ti oauth2def.TokenInfo, data map[string]interface{}) {
