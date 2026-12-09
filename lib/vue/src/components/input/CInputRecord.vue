@@ -41,9 +41,7 @@
 <script setup>
 import { useGroupLabel } from './formGroupLabel'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { compose } from '@planetcrust/human-js'
-import { useModuleStore } from '../../stores/useModuleStore'
-import { useRecordStore } from '../../stores/useRecordStore'
+import { useRecordPicker } from './useRecordPicker'
 
 // The label of the form group this sits in, which names its dropdown.
 const groupLabel = useGroupLabel()
@@ -98,18 +96,17 @@ const emit = defineEmits(['update:modelValue'])
 
 const $ComposeAPI = inject('$ComposeAPI')
 const $namespace = inject('$namespace', null)
-// Record context is only present when rendered under a compose record page/form (e.g. via
-// RecordBlock -> CFieldEditor -> CFieldRecordEditor). Elsewhere (e.g. workflow prompt inputs)
-// this stays null and prefilters that don't reference record/recordID/ownerID are unaffected.
-const $recordContext = inject('$recordContext', null)
-const $Auth = inject('$Auth', null)
-const moduleStore = useModuleStore()
-const recordStore = useRecordStore()
 
 // Resolve namespaceID from prop, falling back to injected $namespace
 const resolvedNamespaceID = computed(
   () => props.namespaceID || $namespace?.value?.namespaceID || '',
 )
+
+const {
+  query: pickerQuery,
+  optionLabel: getOptionLabel,
+  resolveNestedLabels,
+} = useRecordPicker(() => ({ ...props, namespaceID: resolvedNamespaceID.value }))
 
 const options = ref([])
 const loading = ref(false)
@@ -135,99 +132,6 @@ const effectivePlaceholder = computed(() => {
   return props.placeholder
 })
 
-// When labelField is itself a Record field, labels come from the nested
-// module's recordLabelField instead of the raw nested recordID
-const nestedModuleID = computed(() => {
-  if (!props.recordLabelField || !props.labelField || !props.moduleID) return ''
-  const lf = moduleStore.getByID(props.moduleID)?.fields?.find(f => f.name === props.labelField)
-  return lf?.kind === 'Record' ? lf.options?.moduleID || '' : ''
-})
-
-function nestedRecordLabel(nestedID) {
-  if (!nestedModuleID.value || !nestedID) return ''
-  const rec = recordStore.getByID(nestedID)
-  if (!rec) return ''
-  const v = Array.isArray(rec.values)
-    ? rec.values.find(v => v.name === props.recordLabelField)?.value
-    : rec.values?.[props.recordLabelField]
-  return (Array.isArray(v) ? v.filter(Boolean).join(', ') : v) || ''
-}
-
-async function resolveNestedLabels(records) {
-  if (!nestedModuleID.value || !records.length) return
-  const recordIDs = records
-    .map(r => r.values?.find?.(v => v.name === props.labelField)?.value)
-    .filter(Boolean)
-  if (!recordIDs.length) return
-  await recordStore.resolveRecordLabels({
-    namespaceID: resolvedNamespaceID.value,
-    moduleID: nestedModuleID.value,
-    recordIDs,
-  })
-}
-
-function getOptionLabel(record) {
-  if (!record) return ''
-
-  // Try labelField if provided
-  if (props.labelField && record.values) {
-    const value = record.values.find(v => v.name === props.labelField)
-    if (value?.value) return nestedRecordLabel(value.value) || value.value
-  }
-
-  // Fallback to first value with content, or recordID
-  if (record.values?.length) {
-    const firstValue = record.values.find(v => v.value)
-    if (firstValue?.value) return firstValue.value
-  }
-
-  return `Record ${record.recordID}`
-}
-
-// Interpolates ${record...}/${recordID}/${ownerID}/${userID} expressions in the
-// prefilter. Falls back to the raw prefilter on failure so existing (non-templated)
-// configurations can't start throwing.
-function resolvePrefilter() {
-  if (!props.prefilter) return ''
-
-  try {
-    const record = $recordContext?.value || null
-    const user = $Auth?.user || {}
-    return compose.interpolateTemplate(props.prefilter, {
-      record,
-      user,
-      recordID: record?.recordID || '0',
-      ownerID: record?.ownedBy || '0',
-      userID: user?.userID || '0',
-    })
-  } catch {
-    return props.prefilter
-  }
-}
-
-/**
- * Build a CQL filter string from search query and queryFields
- */
-function buildQueryFilter(searchQuery) {
-  const parts = []
-
-  // Add prefilter if provided
-  const prefilter = resolvePrefilter()
-  if (prefilter) {
-    parts.push(`(${prefilter})`)
-  }
-
-  // Add search across queryFields
-  if (searchQuery && props.queryFields.length > 0) {
-    const searchParts = props.queryFields.map(
-      field => `${field} LIKE '%${searchQuery.replace(/'/g, "\\'")}%'`,
-    )
-    parts.push(`(${searchParts.join(' OR ')})`)
-  }
-
-  return parts.join(' AND ')
-}
-
 async function fetchRecords(searchQuery = '', pageCursor = '') {
   if (!resolvedNamespaceID.value || !props.moduleID || !$ComposeAPI) {
     options.value = []
@@ -252,9 +156,9 @@ async function fetchRecords(searchQuery = '', pageCursor = '') {
       params.sort = `${props.labelField} ASC`
     }
 
-    const filter = buildQueryFilter(searchQuery)
-    if (filter) {
-      params.filter = filter
+    const query = pickerQuery(searchQuery)
+    if (query) {
+      params.query = query
     }
 
     if (pageCursor) {

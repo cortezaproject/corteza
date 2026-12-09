@@ -53,10 +53,8 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { compose } from '@planetcrust/human-js'
-import { useModuleStore } from '../../../stores/useModuleStore'
-import { useRecordStore } from '../../../stores/useRecordStore'
 import CInputRecord from '../../input/CInputRecord.vue'
+import { useRecordPicker } from '../../input/useRecordPicker'
 
 const { t: $t } = useI18n()
 
@@ -88,14 +86,16 @@ const emit = defineEmits(['update:modelValue', 'add-record'])
 
 const $ComposeAPI = inject('$ComposeAPI')
 const $namespace = inject('$namespace', null)
-const $recordContext = inject('$recordContext', null)
-const $Auth = inject('$Auth', null)
-const moduleStore = useModuleStore()
-const recordStore = useRecordStore()
 
 const namespaceID = computed(
   () => props.namespace?.namespaceID || $namespace?.value?.namespaceID || '',
 )
+
+const {
+  query: pickerQuery,
+  optionLabel: getOptionLabel,
+  resolveNestedLabels,
+} = useRecordPicker(() => ({ ...props.field.options, namespaceID: namespaceID.value }))
 
 const isMultipleType = computed(
   () => props.field.isMulti && props.field.options?.selectType === 'multiple',
@@ -111,88 +111,6 @@ const multiValue = computed(() => {
   if (Array.isArray(props.modelValue)) return props.modelValue.filter(Boolean)
   return props.modelValue ? [props.modelValue] : []
 })
-
-// When labelField is itself a Record field, labels come from the nested
-// module's recordLabelField instead of the raw nested recordID
-const nestedModuleID = computed(() => {
-  const { moduleID, labelField, recordLabelField } = props.field.options || {}
-  if (!moduleID || !labelField || !recordLabelField) return ''
-  const lf = moduleStore.getByID(moduleID)?.fields?.find(f => f.name === labelField)
-  return lf?.kind === 'Record' ? lf.options?.moduleID || '' : ''
-})
-
-function nestedRecordLabel(nestedID) {
-  if (!nestedModuleID.value || !nestedID) return ''
-  const rec = recordStore.getByID(nestedID)
-  if (!rec) return ''
-  const rlf = props.field.options.recordLabelField
-  const v = Array.isArray(rec.values)
-    ? rec.values.find(v => v.name === rlf)?.value
-    : rec.values?.[rlf]
-  return (Array.isArray(v) ? v.filter(Boolean).join(', ') : v) || ''
-}
-
-function resolveNestedLabels(records) {
-  if (!nestedModuleID.value || !records.length) return
-  const lf = props.field.options.labelField
-  const recordIDs = records.map(r => r.values?.find?.(v => v.name === lf)?.value).filter(Boolean)
-  if (!recordIDs.length) return
-  recordStore.resolveRecordLabels({
-    namespaceID: namespaceID.value,
-    moduleID: nestedModuleID.value,
-    recordIDs,
-  })
-}
-
-function getOptionLabel(record) {
-  if (!record) return ''
-  const lf = props.field.options?.labelField
-  if (lf && record.values) {
-    const v = record.values.find(v => v.name === lf)
-    if (v?.value) return nestedRecordLabel(v.value) || v.value
-  }
-  if (record.values?.length) {
-    const first = record.values.find(v => v.value)
-    if (first?.value) return first.value
-  }
-  return `Record ${record.recordID}`
-}
-
-// Interpolates ${record...}/${recordID}/${ownerID}/${userID} expressions in the
-// prefilter. Falls back to the raw prefilter on failure so existing (non-templated)
-// configurations can't start throwing.
-function resolvePrefilter() {
-  const prefilter = props.field.options?.prefilter
-  if (!prefilter) return ''
-
-  try {
-    const record = $recordContext?.value || null
-    const user = $Auth?.user || {}
-    return compose.interpolateTemplate(prefilter, {
-      record,
-      user,
-      recordID: record?.recordID || '0',
-      ownerID: record?.ownedBy || '0',
-      userID: user?.userID || '0',
-    })
-  } catch {
-    return prefilter
-  }
-}
-
-function buildFilter(searchQuery) {
-  const parts = []
-  const prefilter = resolvePrefilter()
-  if (prefilter) {
-    parts.push(`(${prefilter})`)
-  }
-  const qf = props.field.options?.queryFields || []
-  if (searchQuery && qf.length > 0) {
-    const sp = qf.map(f => `${f} LIKE '%${searchQuery.replace(/'/g, "\\'")}%'`)
-    parts.push(`(${sp.join(' OR ')})`)
-  }
-  return parts.join(' AND ')
-}
 
 async function fetchRecords(searchQuery = '') {
   const moduleID = props.field.options?.moduleID
@@ -210,8 +128,8 @@ async function fetchRecords(searchQuery = '') {
       moduleID,
       limit: 50,
     }
-    const filter = buildFilter(searchQuery)
-    if (filter) params.filter = filter
+    const query = pickerQuery(searchQuery)
+    if (query) params.query = query
 
     const { response, cancel } = $ComposeAPI.recordListCancellable(params)
     cancelCurrentRequest = cancel

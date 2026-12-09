@@ -10,6 +10,12 @@ export * from './types/page-block'
 export * from './types/chart'
 
 export { interpolateTemplate } from './helpers/interpolate'
+export {
+  escapeQlString,
+  resolvePrefilter,
+  recordSearchFields,
+  recordPickerQuery,
+} from './helpers/ql'
 
 export {
   ComposeEvent,

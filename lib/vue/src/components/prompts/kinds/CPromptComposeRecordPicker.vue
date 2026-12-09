@@ -117,7 +117,8 @@ export default {
           this.fetchPrefiltered({
             namespaceID: this.namespaceID,
             moduleID: this.module?.moduleID,
-            query: this.filter.query,
+            search: this.query,
+            queryFields: this.searchFields(),
             sort: this.filter.sort,
             limit: this.filter.limit,
             pageCursor,
@@ -212,39 +213,37 @@ export default {
       const moduleID = this.module?.moduleID
       if (!moduleID || moduleID === NoID) return
 
-      const queryFields = this.pVal('queryFields') || []
-      let qf = (Array.isArray(queryFields) ? queryFields : [])
-        .map(f => (f && typeof f === 'object' && '@value' in f ? f['@value'] : f))
-        .filter(f => !!f)
-
-      if (qf.length === 0 && this.pVal('labelField')) {
-        qf = [this.pVal('labelField')]
-      }
-
-      let composedQuery = ''
-      if (query.length > 0 && qf.length > 0) {
-        const escaped = query.replace(/'/g, "''")
-        composedQuery = qf.map(f => `${f} LIKE '%${escaped}%'`).join(' OR ')
-      }
-      const sort = qf.filter(f => !!f).join(', ')
+      const queryFields = this.searchFields()
 
       this.fetchPrefiltered({
         namespaceID: this.namespaceID,
         moduleID,
-        query: composedQuery,
-        sort,
+        search: query,
+        queryFields,
+        sort: queryFields.join(', '),
         limit: this.filter.limit,
       })
     },
 
-    fetchPrefiltered(params) {
+    // The fields a search matches: the picked query fields, else the label field
+    searchFields() {
+      const queryFields = this.pVal('queryFields') || []
+      return compose.recordSearchFields(
+        (Array.isArray(queryFields) ? queryFields : []).map(f =>
+          f && typeof f === 'object' && '@value' in f ? f['@value'] : f,
+        ),
+        this.pVal('labelField'),
+      )
+    },
+
+    fetchPrefiltered({ search, queryFields, ...params }) {
       this.processing = true
 
-      let { query = '' } = params
-      const prefilter = this.pVal('prefilter')
-      if (prefilter) {
-        query = query ? `(${prefilter}) AND (${query})` : prefilter
-      }
+      const query = compose.recordPickerQuery({
+        prefilter: this.pVal('prefilter'),
+        search,
+        queryFields,
+      })
 
       if (this.cancelRequest) {
         this.cancelRequest()

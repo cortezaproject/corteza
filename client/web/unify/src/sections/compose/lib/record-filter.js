@@ -12,35 +12,7 @@ export const nonQueryableFieldKinds = [
   'Geometry',
 ]
 
-/**
- * Escapes special characters for @Human QL string literals
- *
- * @Human QL uses backslash-based escaping within string literals (delimited by single quotes).
- * The QL lexer recognizes only two escape sequences:
- * - \' for single quote
- * - \\ for backslash
- *
- * For LIKE patterns, additional characters need escaping:
- * - Backslashes need double escaping (once for QL, once for SQL LIKE)
- * - % and _ are SQL LIKE wildcards and must be escaped to match literally
- */
-export function escapeQlString(str, isLikePattern = false) {
-  let result = String(str)
-    // Escape backslashes first (must be done before quotes)
-    .replace(/\\/g, isLikePattern ? '\\\\\\\\' : '\\\\')
-    // Escape single quotes with backslash (QL syntax, not SQL's '')
-    .replace(/'/g, "\\'")
-
-  if (isLikePattern) {
-    result = result
-      // Escape % → \\% (the \\ becomes \ in QL, then \% in SQL means literal %)
-      .replace(/%/g, '\\\\%')
-      // Escape _ → \\_ (the \\ becomes \ in QL, then \_ in SQL means literal _)
-      .replace(/_/g, '\\\\_')
-  }
-
-  return result
-}
+export const { escapeQlString } = compose
 
 // How a date value arrives from the filter UI.
 //
