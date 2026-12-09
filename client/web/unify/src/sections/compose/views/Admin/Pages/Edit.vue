@@ -288,7 +288,7 @@
 
                 <CInputRole
                   v-model="item.config.visibility.roles"
-                  :exclude-roles="['anonymous']"
+                  filter-context-roles
                   :placeholder="$t('page.page-layout.roles.listPlaceholder')"
                   multiple
                   size="small"
@@ -460,7 +460,7 @@
       <CFormGroup :label="$t('page.page-layout.roles.label')" class="mb-4">
         <CInputRole
           v-model="configLayout.config.visibility.roles"
-          :exclude-roles="['anonymous']"
+          filter-context-roles
           :placeholder="$t('page.page-layout.roles.placeholder')"
           multiple
         />

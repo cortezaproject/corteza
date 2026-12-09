@@ -844,6 +844,7 @@
                       id="offerRoles"
                       v-model="agent.meta.offer.roles"
                       :multiple="true"
+                      filter-context-roles
                       :disabled="!canEdit"
                     />
                   </CFormGroup>
