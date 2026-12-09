@@ -2161,15 +2161,20 @@
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-20"
     },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordBlock.layout.test.js": {
+      "h": "229ebf241e76",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-12-09"
+    },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordBlock.systemFields.test.js": {
       "h": "0281507a9a9f",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordBlock.vue": {
-      "h": "390d4fb37e28",
+      "h": "04a9afc41c55",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-09"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.blockOptions.test.js": {
       "h": "4e4215cbf167",

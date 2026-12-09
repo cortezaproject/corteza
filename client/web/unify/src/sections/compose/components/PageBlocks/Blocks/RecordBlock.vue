@@ -41,26 +41,31 @@
         {{ $t('block.record.noFields') }}
       </CEmptyState>
 
-      <div v-else ref="fieldContainer" class="p-4 overflow-y-auto flex-1" :class="layoutClass">
+      <div v-else ref="fieldContainer" class="overflow-y-auto flex-1" :class="layoutClass">
         <div
           v-for="field in displayedFields"
           :key="field.fieldID || field.name"
           class="field-item"
           :class="fieldContainerClass"
         >
-          <!-- Horizontal layout: label and value side-by-side -->
+          <!-- Horizontal layout: the label in the first third, the value in the rest -->
           <template
             v-if="
               options.horizontalFieldLayoutEnabled && options.recordFieldLayoutOption !== 'noWrap'
             "
           >
-            <div class="grid grid-cols-[auto_1fr] gap-x-4 items-start">
-              <div class="flex flex-col min-w-32">
-                <div class="flex items-center gap-1.5">
-                  <label class="text-sm font-medium text-muted-color uppercase tracking-wide">
+            <div class="grid grid-cols-[33.333%_minmax(0,1fr)] gap-x-4 items-start">
+              <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-1.5" :class="labelLineClass(field)">
+                  <label class="min-w-0 text-description font-medium uppercase tracking-wide">
                     {{ fieldLabel(field) }}
                   </label>
-                  <span v-if="field.isRequired && isAnyEditing(field)" class="text-red-500">*</span>
+                  <span
+                    v-if="field.isRequired && isAnyEditing(field)"
+                    class="leading-5 text-red-500"
+                  >
+                    *
+                  </span>
                   <!-- Inline edit button -->
                   <button
                     v-if="showInlineEditButton(field)"
@@ -93,7 +98,7 @@
                   {{ fieldDescription(field) }}
                 </small>
               </div>
-              <div class="field-value text-color min-h-8">
+              <div class="field-value text-color min-h-8 min-w-0">
                 <template v-if="isFieldEditable(field)">
                   <FormField :name="field.name" v-slot="{ invalid, error }">
                     <CFieldEditor
@@ -493,9 +498,10 @@ onBeforeUnmount(() => stopDisplayedFields?.())
 const layoutClass = computed(() => {
   const layout = options.value.recordFieldLayoutOption || 'default'
   const classes = {
-    default: 'flex flex-col gap-5',
-    noWrap: 'flex gap-6',
-    wrap: 'flex flex-wrap',
+    default: 'p-4 flex flex-col gap-5',
+    noWrap: 'p-4 flex gap-6',
+    // Every wrap column pads its own sides; the container adds the rest of p-4.
+    wrap: 'px-1 py-4 flex flex-wrap content-start gap-y-5',
   }
   return classes[layout] || classes.default
 })
@@ -503,9 +509,24 @@ const layoutClass = computed(() => {
 const fieldContainerClass = computed(() => {
   const layout = options.value.recordFieldLayoutOption || 'default'
   if (layout === 'noWrap') return 'min-w-52'
-  if (layout === 'wrap') return columnWrapClass.value
+  // One full-width column until the observer has measured the container.
+  if (layout === 'wrap') return columnWrapClass.value || 'w-full px-3'
   return ''
 })
+
+/**
+ * Puts a horizontal layout's label on the text line of what sits beside it.
+ *
+ * The label's line is shorter than a line of value text, so it is padded down
+ * by half the difference. An editor's first line starts below the control's
+ * own padding and border; a checkbox has neither, and is as tall as the label.
+ */
+function labelLineClass(field) {
+  const centred = 'pt-[calc((1lh-1.25rem)/2)]'
+  if (!isFieldEditable(field)) return centred
+  if (field.kind === 'Bool') return ''
+  return `${centred} mt-[calc(var(--p-form-field-padding-y)+1px)]`
+}
 
 // --- Field label ---
 function fieldLabel(field) {
@@ -1096,10 +1117,10 @@ function applyColumnClasses(width) {
 
   // Tailwind equivalents for Bootstrap column classes
   const columnClasses = {
-    xs: 'w-full px-3 mb-4', // col-12
-    md: 'w-1/2 px-3 mb-4', // col-6
-    lg: 'w-1/3 px-3 mb-4', // col-4
-    xl: 'w-1/4 px-3 mb-4', // col-3
+    xs: 'w-full px-3', // col-12
+    md: 'w-1/2 px-3', // col-6
+    lg: 'w-1/3 px-3', // col-4
+    xl: 'w-1/4 px-3', // col-3
   }
 
   let columnClass
