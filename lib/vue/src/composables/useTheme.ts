@@ -55,6 +55,19 @@ export function getTheme(theme: Theme) {
           maxWidth: TOOLTIP_MAX_WIDTH,
         },
       },
+      // Every tab row marks its active tab in the text colour, over a 2px bar
+      // of the same colour.
+      tabs: {
+        tab: {
+          hoverColor: '{text.color}',
+          activeColor: '{text.color}',
+          activeBorderColor: '{text.color}',
+        },
+        activeBar: {
+          height: '2px',
+          background: '{text.color}',
+        },
+      },
       message: {
         colorScheme: {
           light: {
@@ -76,6 +89,12 @@ export function getTheme(theme: Theme) {
       /* Aura has no token for a tooltip's line height */
       .p-tooltip-text {
         line-height: 1.4;
+      }
+
+      /* A tab row is inset from its card's edges, its tabs a step apart */
+      .p-tablist-tab-list {
+        padding-inline: 0.5rem;
+        gap: 0.25rem;
       }
 
       .p-message-info:not(.p-message-simple) .p-message-icon {

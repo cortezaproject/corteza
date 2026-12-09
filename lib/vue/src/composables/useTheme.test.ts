@@ -21,6 +21,23 @@ describe('the theme preset', () => {
     }
   })
 
+  it('marks the active tab in the text colour over a 2px bar, in both modes', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const { tab, activeBar } = (getTheme(mode) as any).components.tabs
+      expect(tab.activeColor).toBe('{text.color}')
+      expect(tab.hoverColor).toBe('{text.color}')
+      expect(tab.activeBorderColor).toBe('{text.color}')
+      expect(activeBar).toMatchObject({ height: '2px', background: '{text.color}' })
+    }
+  })
+
+  it('insets a tab row and spaces its tabs', () => {
+    const css: string = (getTheme('light') as any).css({ dt: () => '' })
+    const rule = css.match(/\.p-tablist-tab-list\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(rule).toMatch(/padding-inline:\s*0\.5rem/)
+    expect(rule).toMatch(/gap:\s*0\.25rem/)
+  })
+
   it('caps every tooltip at the shared width and spaces its lines', () => {
     const preset: any = getTheme('light')
     expect(preset.components.tooltip.root.maxWidth).toBe(TOOLTIP_MAX_WIDTH)
