@@ -148,3 +148,37 @@ describe('TabsConfigurator block picker', () => {
     expect(picker.props('options')).toEqual([{ value: 'B2', label: 'Inner' }])
   })
 })
+
+describe('TabsConfigurator style defaults', () => {
+  const selectWith = (wrapper, value) =>
+    wrapper
+      .findAllComponents({ name: 'CInputSelect' })
+      .find(s => (s.props('options') || []).some(o => o.value === value))
+
+  it('shows Left and Not justified for a block that stores no style', () => {
+    const { wrapper } = mountConfigurator()
+
+    expect(selectWith(wrapper, 'justify').props('modelValue')).toBe('none')
+    expect(selectWith(wrapper, 'center').props('modelValue')).toBe('left')
+    expect(selectWith(wrapper, 'center').props('disabled')).toBe(false)
+  })
+
+  it('opens without writing a style into the draft', () => {
+    const { blockDraft } = mountConfigurator()
+
+    expect(blockDraft.value.options.style).toBeUndefined()
+  })
+
+  it('shows a stored Justify, and writes only what is picked', async () => {
+    const { blockDraft, wrapper } = mountConfigurator()
+    blockDraft.value.options.style = { justify: 'justify' }
+    await wrapper.vm.$nextTick()
+
+    expect(selectWith(wrapper, 'justify').props('modelValue')).toBe('justify')
+    expect(selectWith(wrapper, 'center').props('disabled')).toBe(true)
+
+    await selectWith(wrapper, 'center').vm.$emit('update:modelValue', 'right')
+
+    expect(blockDraft.value.options.style).toEqual({ justify: 'justify', alignment: 'right' })
+  })
+})

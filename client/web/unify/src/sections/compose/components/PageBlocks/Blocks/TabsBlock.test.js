@@ -179,3 +179,81 @@ describe('TabsBlock label fallback', () => {
     expect(labels(w)).toEqual(['Content'])
   })
 })
+
+const TWO_TABS = [{ blockID: 'B2', title: 'Details' }, { title: 'Later' }]
+
+function mountStyled(style) {
+  return mount(TabsBlock, {
+    props: {
+      block: { blockID: 'B1', options: style ? { tabs: TWO_TABS, style } : { tabs: TWO_TABS } },
+      blocks: [INNER],
+    },
+    global: {
+      stubs: {
+        Tabs: { name: 'TabsStub', template: '<div class="tabs"><slot /></div>' },
+        TabList: { name: 'TabListStub', template: '<div class="list"><slot /></div>' },
+        Tab: TabStub,
+        TabPanels: PanelsStub,
+        TabPanel: PanelsStub,
+        Menu: true,
+      },
+      directives: { ripple: {} },
+      provide: { $Auth: { user: USER }, $pageBuilder: null },
+      mocks: { $t: k => k },
+    },
+  })
+}
+
+const tabClasses = w => w.findAll('.tab').map(t => t.classes())
+
+describe('TabsBlock look', () => {
+  it('starts at the left with tabs as wide as their labels when no style is stored', () => {
+    const w = mountStyled()
+
+    expect(w.get('.list').classes()).toContain('tabs-block__list--left')
+    expect(w.get('.list').classes()).not.toContain('tabs-block__list--justify')
+    for (const classes of tabClasses(w)) expect(classes).not.toContain('flex-1')
+  })
+
+  it('fills the keys a partly stored style leaves out the same way', () => {
+    const w = mountStyled({ appearance: 'small' })
+
+    expect(w.get('.list').classes()).toContain('tabs-block__list--left')
+    for (const classes of tabClasses(w)) expect(classes).not.toContain('flex-1')
+  })
+
+  it('keeps a stored Justify', () => {
+    const w = mountStyled({ justify: 'justify', alignment: 'center' })
+
+    expect(w.get('.list').classes()).toContain('tabs-block__list--justify')
+    for (const classes of tabClasses(w)) expect(classes).toContain('flex-1')
+  })
+
+  it('keeps a stored alignment', () => {
+    const w = mountStyled({ justify: 'none', alignment: 'right' })
+
+    expect(w.get('.list').classes()).toContain('tabs-block__list--right')
+  })
+
+  it('names the appearance and the orientation on the block for its styling', () => {
+    expect(mountStyled({ appearance: 'pills' }).get('.tabs').classes()).toContain(
+      'tabs-block--pills',
+    )
+    expect(mountStyled({ appearance: 'small' }).get('.tabs').classes()).toContain(
+      'tabs-block--small',
+    )
+    expect(mountStyled({ orientation: 'vertical' }).get('.tabs').classes()).toContain(
+      'tabs-block--vertical',
+    )
+    expect(mountStyled().get('.tabs').classes()).not.toContain('tabs-block--pills')
+  })
+
+  it('draws no rule under a tab of its own, whatever the style', () => {
+    for (const style of [undefined, { orientation: 'vertical' }, { appearance: 'pills' }]) {
+      for (const classes of tabClasses(mountStyled(style))) {
+        expect(classes).toContain('border-0')
+        expect(classes).not.toContain('border-b')
+      }
+    }
+  })
+})

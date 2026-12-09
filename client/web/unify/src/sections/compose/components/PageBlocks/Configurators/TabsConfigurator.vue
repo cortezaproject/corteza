@@ -340,12 +340,12 @@ const appearance = computed({
 })
 
 const alignment = computed({
-  get: () => block.value.options?.style?.alignment || 'center',
+  get: () => block.value.options?.style?.alignment || 'left',
   set: v => updateStyle('alignment', v),
 })
 
 const justify = computed({
-  get: () => block.value.options?.style?.justify || 'justify',
+  get: () => block.value.options?.style?.justify || 'none',
   set: v => updateStyle('justify', v),
 })
 

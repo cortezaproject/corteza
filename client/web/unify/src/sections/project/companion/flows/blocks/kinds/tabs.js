@@ -114,8 +114,6 @@ export default {
     tabs: tabList(r),
     style: {
       appearance: 'tabs',
-      alignment: 'center',
-      justify: 'justify',
       orientation: r.a.top ? 'horizontal' : 'vertical',
       position: 'start',
     },

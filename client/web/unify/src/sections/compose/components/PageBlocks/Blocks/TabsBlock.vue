@@ -111,8 +111,8 @@ const visitedTabs = ref({ 0: true })
 
 const tabStyle = computed(() => ({
   appearance: 'tabs',
-  alignment: 'center',
-  justify: 'justify',
+  alignment: 'left',
+  justify: 'none',
   orientation: 'horizontal',
   position: 'start',
   ...(props.block.options?.style || {}),
@@ -123,6 +123,10 @@ const tabsClasses = computed(() => [
     'tabs-block--vertical': tabStyle.value.orientation === 'vertical',
     'tabs-block--vertical-end':
       tabStyle.value.orientation === 'vertical' && tabStyle.value.position === 'end',
+    'tabs-block--end':
+      tabStyle.value.orientation !== 'vertical' && tabStyle.value.position === 'end',
+    'tabs-block--pills': tabStyle.value.appearance === 'pills',
+    'tabs-block--small': tabStyle.value.appearance === 'small',
   },
   tabStyle.value.orientation === 'vertical'
     ? tabStyle.value.position === 'end'
@@ -187,7 +191,6 @@ const tabListPt = computed(() => ({
       tabStyle.value.orientation === 'vertical'
         ? ['!flex-col !items-stretch', tabStyle.value.justify === 'justify' ? 'h-full' : undefined]
         : 'flex-row',
-      tabStyle.value.appearance === 'pills' ? 'gap-2 p-2' : undefined,
       {
         'justify-start':
           tabStyle.value.justify !== 'justify' && tabStyle.value.alignment === 'left',
@@ -205,21 +208,12 @@ const tabListPt = computed(() => ({
   },
 }))
 
+// The tab list draws the one rule under the row; a tab has no border of its own.
 const tabClasses = computed(() => [
-  'border-0 border-surface whitespace-nowrap',
-  tabStyle.value.appearance === 'pills'
-    ? ['border-0', 'border-b-0', 'border-t-0', 'border-x-0']
-    : tabStyle.value.orientation === 'vertical'
-      ? ['border-b', 'border-x-0']
-      : tabStyle.value.position === 'end'
-        ? ['border-t-0', 'border-b-0', 'border-x-0']
-        : ['border-b', 'border-t-0', 'border-x-0'],
+  'border-0 whitespace-nowrap',
   {
     'flex-1': tabStyle.value.justify === 'justify',
-    'w-full justify-start': tabStyle.value.orientation === 'vertical',
     'text-sm px-3 py-2': tabStyle.value.appearance === 'small',
-    'rounded-md border-0 border-b-0 border-t-0': tabStyle.value.appearance === 'pills',
-    'tabs-block__tab--pills': tabStyle.value.appearance === 'pills',
   },
 ])
 
@@ -348,28 +342,78 @@ const tabMenuItems = computed(() => {
   height: 100%;
 }
 
+/* Tabs under the content: the bar lies on the rule above them. */
+.tabs-block--end :deep(.p-tablist-active-bar) {
+  inset-block: -1px auto;
+}
+
+/* Vertical: a column of left-aligned labels, the active one marked by a bar
+   beside it, the rule between tabs and content as tall as the block. */
+.tabs-block--vertical :deep(.p-tablist-content) {
+  height: 100%;
+}
+
 .tabs-block--vertical :deep(.p-tablist-tab-list) {
   flex-direction: column;
   align-items: stretch;
+  gap: 0.125rem;
+  min-height: 100%;
+  padding: 0.5rem 0;
 }
 
 .tabs-block--vertical :deep(.p-tab) {
   width: 100%;
-  justify-content: flex-start;
+  margin: 0;
+  text-align: start;
+  border-inline-start: 2px solid transparent;
+  padding-block: 0.5625rem;
+  padding-inline-start: calc(1rem - 2px);
 }
 
-.tabs-block :deep(.p-tab + .p-tab) {
-  border-inline-start-width: 0;
+.tabs-block--vertical.tabs-block--small :deep(.p-tab) {
+  padding-block: 0.5rem;
+  padding-inline-start: calc(0.75rem - 2px);
 }
 
-.tabs-block--vertical :deep(.p-tab.p-tab-active:not(.tabs-block__tab--pills)) {
-  border-bottom-style: solid !important;
-  border-bottom-width: 1px !important;
-  border-bottom-color: var(--p-primary-color) !important;
+.tabs-block--vertical :deep(.p-tab-active) {
+  border-inline-start-color: currentColor;
 }
 
-.tabs-block :deep(.p-tab-active.tabs-block__tab--pills) {
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
+/* Pills: every tab a soft pill, the active one in the primary tint. */
+.tabs-block--pills :deep(.p-tablist-tab-list) {
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+}
+
+.tabs-block--pills :deep(.p-tab) {
+  margin: 0;
+  border: 0;
+  border-radius: var(--p-border-radius-md);
+  padding: 0.3125rem 0.75rem;
+  font-weight: 500;
+}
+
+.tabs-block--pills :deep(.p-tab:not(.p-tab-active):not(.p-disabled):hover) {
+  background: var(--p-content-hover-background);
+}
+
+.tabs-block--pills :deep(.p-tab-active) {
+  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  color: var(--p-primary-700);
+  font-weight: 600;
+}
+
+.dark .tabs-block--pills :deep(.p-tab-active) {
+  background: color-mix(in srgb, var(--p-primary-color) 20%, transparent);
+  color: var(--p-primary-300);
+}
+
+.tabs-block--pills.tabs-block--vertical :deep(.p-tablist-tab-list) {
+  gap: 0.125rem;
+  padding: 0.5rem;
+}
+
+.tabs-block--pills.tabs-block--vertical :deep(.p-tab) {
+  padding: 0.4375rem 0.75rem;
 }
 </style>

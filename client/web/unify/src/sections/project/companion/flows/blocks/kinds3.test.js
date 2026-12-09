@@ -603,8 +603,6 @@ describe('Tabs', () => {
       ],
       style: {
         appearance: 'tabs',
-        alignment: 'center',
-        justify: 'justify',
         orientation: 'vertical',
         position: 'start',
       },

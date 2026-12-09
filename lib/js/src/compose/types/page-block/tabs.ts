@@ -26,8 +26,8 @@ interface Options {
 const defaults: Readonly<Options> = Object.freeze({
   style: {
     appearance: 'tabs',
-    alignment: 'center',
-    justify: 'justify',
+    alignment: 'left',
+    justify: 'none',
     orientation: 'horizontal',
     position: 'start',
   },
