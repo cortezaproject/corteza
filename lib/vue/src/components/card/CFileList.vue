@@ -7,7 +7,7 @@
     <li
       v-for="(f, i) in files"
       :key="f.key"
-      class="file-row flex items-start gap-1 border-surface py-2 ps-2.5 pe-1"
+      class="file-row flex items-start gap-1 border-surface pt-2 pb-1.5 ps-2.5 pe-1"
       :class="{ 'border-t': i > 0 }"
       v-bind="rowAttrs?.(f)"
     >
@@ -116,7 +116,7 @@ function captionOf(f: T) {
 }
 @media (max-width: 480px) {
   .file-row {
-    padding: 0.4375rem 0.125rem 0.4375rem 0.5rem;
+    padding: 0.4375rem 0.125rem 0.3125rem 0.5rem;
   }
 }
 </style>
