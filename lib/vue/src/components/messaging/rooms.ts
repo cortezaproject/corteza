@@ -68,29 +68,7 @@ export function messagePreview(message: any, filesLabel?: (_count: number) => st
   return `📎 ${filesLabel ? filesLabel(files.length) : files.length}`
 }
 
-// What a file is, as a short tag: its extension, its type's own short name,
-// or `unknown` (the reader's word for a file).
-export function fileType(name: string, mimetype = '', unknown = ''): string {
-  const ext = /\.([a-z0-9]{1,5})$/i.exec(String(name || ''))?.[1]
-  if (ext) return ext.toUpperCase()
-  const sub = String(mimetype)
-    .split('/')[1]
-    ?.split(/[;+.-]/)[0]
-  return sub && sub.length <= 5 && sub !== 'octet' ? sub.toUpperCase() : unknown
-}
-
-// A file's size in the reader's notation: 40 B, 840 kB, 1.2 MB.
-export function fileSize(bytes: number, locale = 'en'): string {
-  const n = Math.max(0, Number(bytes) || 0)
-  if (n < 1e3) return `${new Intl.NumberFormat(locale).format(n)} B`
-  const [value, unit] = n >= 1e6 ? [n / 1e6, 'megabyte'] : [n / 1e3, 'kilobyte']
-  return new Intl.NumberFormat(locale, {
-    style: 'unit',
-    unit,
-    unitDisplay: 'short',
-    maximumFractionDigits: value < 10 ? 1 : 0,
-  }).format(value)
-}
+export { fileSize, fileType } from '../../utils/files'
 
 function messageText(message: any): string {
   const spaced = String(message?.body || '').replace(

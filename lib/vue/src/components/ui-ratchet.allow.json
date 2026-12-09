@@ -5,10 +5,7 @@
   "fieldset": {},
   "truncate": {
     "components/chatbot/CChatbotInbox.vue": 4,
-    "components/field/viewers/CFieldFileViewer.vue": 1,
     "components/input/CFormItemContent.vue": 2,
-    "components/input/CInputAttachmentUpload.vue": 1,
-    "components/input/CInputFile.vue": 2,
     "components/permissions/CPermissionsDialog.vue": 1,
     "components/prompts/CPromptModal.vue": 1
   },
@@ -18,9 +15,7 @@
     "components/search/CTopbarSearch.vue": 1
   },
   "window-confirm": {},
-  "italic-muted": {
-    "components/input/CInputFile.vue": 1
-  },
+  "italic-muted": {},
   "message": {},
   "icon-tile": {},
   "step-number": {},

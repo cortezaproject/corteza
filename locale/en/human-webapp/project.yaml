@@ -5991,9 +5991,6 @@ console:
             blurb: Pick the files the block shows — as many as you like. They are uploaded to the page when the block is put on it, not before, and every record the page shows will show these same files.
             drop: Drop files here, or click to pick them
             remove: Take this file off the list
-            note: '{kind} · {size}'
-            image: Image
-            document: Document
             uploaded: On the page already
             waiting: Uploaded when the block is put on the page
           fields:

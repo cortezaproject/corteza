@@ -206,7 +206,8 @@ export {
   CMessagingSidebarButton,
   CMessagingThread,
 } from './components'
-export { fileSize, fileType, roomTitle } from './components/messaging/rooms'
+export { roomTitle } from './components/messaging/rooms'
+export { fileLook, fileSize, fileType } from './utils/files'
 export { topbarToolsShown } from './components/navigation/topbarTools'
 export {
   sidebarAgents,

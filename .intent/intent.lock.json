@@ -4982,9 +4982,9 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/agent/CChatComposer.vue": {
-      "h": "dab4c0e3189e",
+      "h": "62ebb8c1841e",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-12-03"
+      "t": "2026-12-09"
     },
     "lib/vue/src/components/agent/CChatMessages.test.ts": {
       "h": "7454eb1aa268",
@@ -4992,9 +4992,9 @@
       "t": "2026-12-01"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "a72f631e9b97",
+      "h": "20078e13be96",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-12-08"
+      "t": "2026-12-09"
     },
     "lib/vue/src/components/agent/CChatTrail.vue": {
       "h": "de6306caf880",
@@ -5146,6 +5146,21 @@
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-28"
     },
+    "lib/vue/src/components/card/CFileList.gallery.ts": {
+      "h": "87f85e1c931f",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-12-09"
+    },
+    "lib/vue/src/components/card/CFileList.test.ts": {
+      "h": "4a84e74ad9ed",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-12-09"
+    },
+    "lib/vue/src/components/card/CFileList.vue": {
+      "h": "406e2b0c0a6d",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-12-09"
+    },
     "lib/vue/src/components/card/CIconTile.gallery.ts": {
       "h": "461ac9bf7152",
       "doc": "lib/vue/vue.intent.md",
@@ -5172,9 +5187,9 @@
       "t": "2026-11-10"
     },
     "lib/vue/src/components/card/index.ts": {
-      "h": "b8b6553827e7",
+      "h": "b39a60143f03",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-12-09"
     },
     "lib/vue/src/components/CEmojiPicker.vue": {
       "h": "6c1c9e595bd9",
@@ -5797,9 +5812,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/field/viewers/CFieldFileViewer.vue": {
-      "h": "4426bd24d4ae",
+      "h": "c38da3c550af",
       "doc": "lib/vue/src/components/field/field.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-12-09"
     },
     "lib/vue/src/components/field/viewers/CFieldGeometryViewer.vue": {
       "h": "abc9a787904a",
@@ -6026,6 +6041,16 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-24"
     },
+    "lib/vue/src/components/input/CInputAttachmentUpload.test.ts": {
+      "h": "51529fc08e3c",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-12-09"
+    },
+    "lib/vue/src/components/input/CInputAttachmentUpload.vue": {
+      "h": "6a38cbc66400",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-12-09"
+    },
     "lib/vue/src/components/input/CInputChart.vue": {
       "h": "008550ad6413",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -6092,9 +6117,9 @@
       "t": "2026-11-27"
     },
     "lib/vue/src/components/input/CInputFile.vue": {
-      "h": "433ff9952468",
+      "h": "77ad10169141",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-11-10"
+      "t": "2026-12-09"
     },
     "lib/vue/src/components/input/CInputIconColor.vue": {
       "h": "18d28422acfa",
@@ -6467,9 +6492,9 @@
       "t": "2026-12-07"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.vue": {
-      "h": "b1da44e8ac53",
+      "h": "0cc6b524a630",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-12-07"
+      "t": "2026-12-09"
     },
     "lib/vue/src/components/messaging/CMessagingNewDialog.gallery.ts": {
       "h": "2828c81b0646",
@@ -6582,9 +6607,9 @@
       "t": "2026-12-08"
     },
     "lib/vue/src/components/messaging/rooms.ts": {
-      "h": "9bbdae6c132d",
+      "h": "9233428f30cc",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-12-08"
+      "t": "2026-12-09"
     },
     "lib/vue/src/components/messaging/starts.test.ts": {
       "h": "ae75ba22091c",
@@ -7216,6 +7241,11 @@
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-08-13"
     },
+    "lib/vue/src/composables/usePickedFiles.ts": {
+      "h": "0ec6ea7a1a88",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-12-09"
+    },
     "lib/vue/src/composables/usePresence.test.ts": {
       "h": "df10f236201e",
       "doc": "lib/vue/src/composables/composables.intent.md",
@@ -7402,9 +7432,9 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "f00d749f5e2e",
+      "h": "8037466ea51a",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-12-08"
+      "t": "2026-12-09"
     },
     "lib/vue/src/libs/url.ts": {
       "h": "2ce73c48a4fa",
@@ -7685,6 +7715,11 @@
       "h": "a23ac8ae4051",
       "doc": "lib/vue/src/utils/utils.intent.md",
       "t": "2026-11-20"
+    },
+    "lib/vue/src/utils/files.ts": {
+      "h": "97eb4e7d2a0a",
+      "doc": "lib/vue/src/utils/utils.intent.md",
+      "t": "2026-12-09"
     },
     "lib/vue/src/utils/hues.test.ts": {
       "h": "eaffc80db5d6",

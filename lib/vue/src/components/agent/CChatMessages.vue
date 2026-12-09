@@ -58,7 +58,7 @@
               </div>
             </CNotice>
             <div
-              v-else
+              v-else-if="msg.role !== 'user' || msg.content || !msg.files?.length"
               :ref="el => assignMsgRef(el, msg)"
               :class="[
                 'px-3.5 py-2.5 rounded-2xl text-base leading-normal transition-all duration-200',
@@ -115,31 +115,24 @@
                   data-test-id="chat-own-message"
                   v-html="linksInNewTab(renderMarkdown(msg.content, { html: false }))"
                 />
-                <!-- The files the question was sent with -->
-                <ul
-                  v-if="msg.files?.length"
-                  class="m-0 flex list-none flex-wrap justify-end gap-1.5 p-0"
-                  :class="{ 'mt-2': msg.content }"
-                  data-test-id="chat-own-files"
-                >
-                  <li v-for="f in msg.files" :key="f.attachmentID" class="max-w-full">
-                    <button
-                      type="button"
-                      class="flex max-w-full items-center gap-1.5 rounded-border bg-white/15 px-2 py-1 text-start text-sm text-primary-contrast hover:bg-white/25"
-                      :title="fileLabels.open(f.name)"
-                      :aria-label="fileLabels.open(f.name)"
-                      data-test-id="chat-own-file"
-                      @click.stop="emit('open-file', f)"
-                    >
-                      <i class="pi pi-file shrink-0" aria-hidden="true" />
-                      <span class="whitespace-normal break-words [overflow-wrap:anywhere]">
-                        {{ f.name }}
-                      </span>
-                    </button>
-                  </li>
-                </ul>
               </template>
             </div>
+            <!-- The files the question was sent with, under it -->
+            <CFileList
+              v-if="msg.role === 'user' && msg.files?.length"
+              :files="msg.files.map((f: any) => ({ ...f, key: f.attachmentID }))"
+              :openable="() => true"
+              :openLabel="(f: any) => fileLabels.open(f.name)"
+              :nameAttrs="() => ({ 'data-test-id': 'chat-own-file' })"
+              data-test-id="chat-own-files"
+              @open="
+                (f: any) =>
+                  emit(
+                    'open-file',
+                    msg.files.find((o: any) => o.attachmentID === f.attachmentID),
+                  )
+              "
+            />
             <div
               v-if="msg.createdAt || isReply(msg)"
               class="flex items-center gap-1 px-1 text-xs text-muted-color"
@@ -303,6 +296,7 @@ import { useLinkPreviews } from '../../composables/useLinkPreviews'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
 import Menu from 'primevue/menu'
 import CNotice from '../CNotice.vue'
+import CFileList from '../card/CFileList.vue'
 import CChatComposer, { type ComposerFile } from './CChatComposer.vue'
 import CChatTrail from './CChatTrail.vue'
 import CChatSources from './CChatSources.vue'

@@ -1,70 +1,55 @@
 <template>
   <div class="px-3 pb-3 pt-1 shrink-0">
     <!-- The files picked for the message, each with its progress, what is
-         happening to it, and ✕ -->
-    <ul
+         happening to it, and ✕; a picture shows itself -->
+    <CFileList
       v-if="attachable && files.length"
-      class="mb-1.5 flex list-none flex-wrap gap-1.5 p-0"
+      class="mb-1.5"
+      :files="pickedRows"
+      :rowAttrs="() => ({ 'data-testid': 'chat-composer-file' })"
       data-testid="chat-composer-files"
     >
-      <li
-        v-for="f in files"
-        :key="f.key"
-        class="flex max-w-full items-center gap-1.5 rounded-border border bg-[var(--p-content-background)] py-1 ps-1 pe-0.5 text-xs"
-        :class="f.failed ? 'border-red-400' : 'border-surface'"
-        data-testid="chat-composer-file"
-      >
-        <img
-          v-if="f.previewURL && !f.busy"
-          :src="f.previewURL"
-          alt=""
-          class="h-8 w-8 shrink-0 rounded-border object-cover"
-        />
-        <span
-          v-else
-          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-border bg-emphasis text-muted-color"
-          aria-hidden="true"
-        >
-          <i class="pi" :class="f.busy ? 'pi-spin pi-spinner' : 'pi-file'" />
-        </span>
-        <span class="flex min-w-0 flex-col">
-          <span class="whitespace-normal break-words [overflow-wrap:anywhere]">{{ f.name }}</span>
-          <span v-if="f.failed" class="text-red-600" role="alert">{{ f.error }}</span>
+      <template #caption="{ file, text }">
+        <span v-if="file.failed" class="text-red-600" role="alert">{{ file.error }}</span>
+        <template v-else>
+          <span>{{ text }}</span>
           <span
-            v-else-if="f.progress < 1"
-            class="mt-0.5 block h-0.5 w-16 overflow-hidden rounded-full bg-emphasis"
+            v-if="file.progress < 1"
+            class="mt-1 block h-0.5 w-16 overflow-hidden rounded-full bg-emphasis"
             role="progressbar"
-            :aria-valuenow="Math.round(f.progress * 100)"
+            :aria-valuenow="Math.round(file.progress * 100)"
             aria-valuemin="0"
             aria-valuemax="100"
           >
             <span
               class="block h-full bg-primary"
-              :style="{ width: `${Math.round(f.progress * 100)}%` }"
+              :style="{ width: `${Math.round(file.progress * 100)}%` }"
             />
           </span>
           <span
-            v-else-if="f.note"
-            class="text-muted-color"
-            :role="f.busy ? 'status' : undefined"
+            v-else-if="file.note"
+            class="flex items-center gap-1"
+            :role="file.busy ? 'status' : undefined"
             data-testid="chat-composer-file-note"
           >
-            {{ f.note }}
+            <i v-if="file.busy" class="pi pi-spin pi-spinner text-xs" aria-hidden="true" />
+            {{ file.note }}
           </span>
-        </span>
+        </template>
+      </template>
+      <template #actions="{ file }">
         <Button
           icon="pi pi-times"
           severity="secondary"
           variant="text"
-          rounded
           size="small"
-          class="!h-6 !w-6 shrink-0"
-          :aria-label="`${removeLabel} ${f.name}`"
+          class="!h-8 !w-8 shrink-0"
+          :aria-label="`${removeLabel} ${file.name}`"
           data-testid="chat-composer-file-remove"
-          @click="emit('remove', f.key)"
+          @click="emit('remove', file.key)"
         />
-      </li>
-    </ul>
+      </template>
+    </CFileList>
     <!-- One rounded box, as on Home: the text without a border of its own,
          the send (or Stop) button in its bottom-right corner; `inline` puts
          the button beside the text, on its last line. -->
@@ -213,6 +198,7 @@ import { computed, ref, shallowRef, nextTick, watch, type PropType } from 'vue'
 import CMentionList from '../input/CMentionList.vue'
 import CEmojiShortcodeList from '../input/CEmojiShortcodeList.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
+import CFileList from '../card/CFileList.vue'
 import { useMentionPicker, type Mentionable } from '../../composables/useMentionPicker'
 import { useEmojiShortcodes } from '../../composables/useEmojiShortcodes'
 import { type MentionPick } from '../../utils/mentions'
@@ -229,6 +215,8 @@ export interface ComposerFile {
   failed?: boolean
   error?: string
   previewURL?: string
+  size?: number
+  mimetype?: string
   busy?: boolean
   note?: string
 }
@@ -465,6 +453,11 @@ function onKeydown(e: KeyboardEvent) {
     onUp(e)
   }
 }
+
+// A picture shows itself once it is no longer being worked on.
+const pickedRows = computed(() =>
+  props.files.map(f => ({ ...f, thumbnail: f.previewURL && !f.busy ? f.previewURL : undefined })),
+)
 
 const hasFiles = computed(() => props.attachable && props.files.length > 0)
 // Text, or files that have all uploaded.

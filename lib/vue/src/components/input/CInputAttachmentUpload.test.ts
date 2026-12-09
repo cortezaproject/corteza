@@ -37,7 +37,7 @@ async function mountWith(modelValue: string | null, api = apiReading(NAMES)) {
     global: { provide: { $SystemAPI: api } },
   })
   await flushPromises()
-  const labels = () => wrapper.findAll('.pi-file + span').map(s => s.text())
+  const labels = () => wrapper.findAll('[data-testid="attachment-upload-name"]').map(s => s.text())
   return { wrapper, api, labels }
 }
 
@@ -112,8 +112,8 @@ describe('CInputAttachmentUpload', () => {
   it('lays out the drop zone and files as a column with even gaps', async () => {
     const { wrapper } = await mountWith('101,102')
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['flex', 'flex-col', 'gap-2']))
-    for (const row of wrapper.findAll('.pi-file')) {
-      expect(row.element.parentElement?.classList.contains('my-1')).toBe(false)
+    for (const row of wrapper.findAll('[data-file-list] > li')) {
+      expect(row.classes()).not.toContain('my-1')
     }
   })
 })

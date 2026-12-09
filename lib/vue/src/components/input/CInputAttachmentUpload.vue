@@ -19,22 +19,19 @@
       </span>
     </div>
 
-    <div
-      v-for="(item, index) in items"
-      :key="item.id"
-      class="flex items-center gap-2 px-3 py-2 border border-surface rounded"
-    >
-      <i class="pi pi-file text-primary" />
-      <span class="flex-1 min-w-0 text-sm truncate">{{ item.name || item.id }}</span>
-      <Button
-        icon="pi pi-times"
-        text
-        rounded
-        size="small"
-        :disabled="disabled"
-        @click="removeItem(index)"
-      />
-    </div>
+    <CFileList :files="rows" :nameAttrs="() => ({ 'data-testid': 'attachment-upload-name' })">
+      <template #actions="{ file }">
+        <Button
+          icon="pi pi-times"
+          severity="secondary"
+          variant="text"
+          size="small"
+          class="!h-8 !w-8"
+          :disabled="disabled"
+          @click="removeItem(file.index)"
+        />
+      </template>
+    </CFileList>
 
     <p v-if="error" class="text-xs text-red-500 m-0">{{ error }}</p>
 
@@ -43,8 +40,9 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CFileList from '../card/CFileList.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -74,6 +72,9 @@ const fileInput = ref(null)
 const uploading = ref(false)
 const error = ref('')
 const items = ref([])
+const rows = computed(() =>
+  items.value.map((i, index) => ({ key: i.id, index, name: i.name || i.id })),
+)
 
 let lastEmitted = null
 

@@ -1,0 +1,122 @@
+<template>
+  <ul
+    v-if="files.length"
+    class="file-list m-0 w-full max-w-lg list-none overflow-hidden rounded-border border border-surface bg-surface p-0"
+    data-file-list
+  >
+    <li
+      v-for="(f, i) in files"
+      :key="f.key"
+      class="file-row flex items-start gap-1 border-surface py-2 ps-2.5 pe-1"
+      :class="{ 'border-t': i > 0 }"
+      v-bind="rowAttrs?.(f)"
+    >
+      <CEntityLabel
+        class="flex-1"
+        size="sm"
+        tile="soft"
+        :icon="lookOf(f).icon"
+        :hue="lookOf(f).hue"
+        v-bind="labelAttrs?.(f)"
+      >
+        <template v-if="f.thumbnail" #icon>
+          <img :src="f.thumbnail" alt="" class="h-full w-full rounded-lg object-cover" />
+        </template>
+        <template #title>
+          <button
+            v-if="openable?.(f)"
+            type="button"
+            class="file-open text-start font-semibold [overflow-wrap:anywhere] hover:underline"
+            :aria-label="openLabel?.(f)"
+            v-bind="nameAttrs?.(f)"
+            @click="emit('open', f)"
+          >
+            {{ f.name }}
+          </button>
+          <a
+            v-else-if="hrefOf?.(f)"
+            :href="hrefOf(f)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="file-open text-color [overflow-wrap:anywhere] hover:underline"
+            v-bind="nameAttrs?.(f)"
+          >
+            {{ f.name }}
+          </a>
+          <span v-else class="[overflow-wrap:anywhere]" v-bind="nameAttrs?.(f)">{{ f.name }}</span>
+        </template>
+        <template v-if="captionOf(f) || $slots.caption" #subtitle>
+          <slot name="caption" :file="f" :text="captionOf(f)">{{ captionOf(f) }}</slot>
+        </template>
+      </CEntityLabel>
+      <div v-if="$slots.actions" class="flex min-h-8 shrink-0 items-center gap-1">
+        <slot name="actions" :file="f" />
+      </div>
+    </li>
+  </ul>
+</template>
+
+<script setup lang="ts">
+import CEntityLabel from './CEntityLabel.vue'
+import { fileLook, fileSize, fileType } from '../../utils/files'
+
+// Files as one bordered list, a row each: the file's family as a soft tile
+// (or its picture, given a thumbnail), its whole name, its type and size
+// beneath, and whatever the place offers at the row's end (download, ✕, a
+// status). A name `openable` says yes to is a button that emits `open`; one
+// `hrefOf` gives an address is a link to it.
+defineOptions({ name: 'CFileList' })
+
+export interface FileListItem {
+  key: string | number
+  name: string
+  mimetype?: string
+  size?: number
+  // A picture of the file, drawn in place of its tile.
+  thumbnail?: string
+  [extra: string]: unknown
+}
+
+const props = defineProps<{
+  files: FileListItem[]
+  openable?: (_file: any) => boolean
+  openLabel?: (_file: any) => string
+  // A name that opens its file in a tab of its own, as a link.
+  hrefOf?: (_file: any) => string
+  rowAttrs?: (_file: any) => Record<string, unknown>
+  labelAttrs?: (_file: any) => Record<string, unknown>
+  nameAttrs?: (_file: any) => Record<string, unknown>
+  // The reader's locale for sizes, and their word for a file of no known type.
+  locale?: string
+  unknownType?: string
+}>()
+
+const emit = defineEmits<{ open: [file: any] }>()
+
+const lookOf = (f: FileListItem) => fileLook(f.name, f.mimetype)
+
+function captionOf(f: FileListItem) {
+  const type = fileType(f.name, f.mimetype, props.unknownType || '')
+  const size = Number(f.size) > 0 ? fileSize(Number(f.size), props.locale || undefined) : ''
+  return [type, size].filter(Boolean).join(' · ')
+}
+</script>
+
+<style scoped>
+.file-list {
+  container-type: inline-size;
+}
+.file-row:hover {
+  background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+}
+.file-open:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+@container (max-width: 300px) {
+  .file-row {
+    padding: 0.4375rem 0.125rem 0.4375rem 0.5rem;
+  }
+}
+</style>

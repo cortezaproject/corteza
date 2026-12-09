@@ -56,66 +56,36 @@
       </span>
     </div>
 
-    <!-- File list (staged + uploaded) -->
-    <div v-if="stagedFiles.length || (modelValue && modelValue.length)" class="flex flex-col gap-1">
-      <!-- Staged (pending) files -->
-      <div
-        v-for="staged in stagedFiles"
-        :key="'staged-' + staged.id"
-        class="flex items-center gap-2 px-3 py-2 border border-surface rounded"
-      >
-        <i class="pi pi-file text-muted-color" />
-        <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium truncate">{{ staged.name }}</div>
-          <div class="text-xs text-muted-color">{{ formatSize(staged.size) }}</div>
-        </div>
-        <span class="text-xs text-muted-color italic">pending</span>
-        <button
+    <!-- The files picked and not yet saved, then the ones the field holds -->
+    <CFileList :files="rows">
+      <template #caption="{ file, text }">{{ file.staged ? `${text} · pending` : text }}</template>
+      <template #actions="{ file }">
+        <Button
+          v-if="file.downloadUrl"
+          icon="pi pi-download"
+          severity="secondary"
+          variant="text"
+          size="small"
+          class="!h-8 !w-8"
+          @click="downloadFile(file.downloadUrl)"
+        />
+        <Button
           v-if="!disabled"
-          type="button"
-          class="text-muted-color hover:text-red-500 transition-colors"
-          @click="removeStagedFile(staged.id)"
-        >
-          <i class="pi pi-trash text-sm" />
-        </button>
-      </div>
-
-      <!-- Already-uploaded attachments -->
-      <div
-        v-for="(attID, index) in modelValue"
-        :key="attID"
-        class="flex items-center gap-2 px-3 py-2 border border-surface rounded"
-      >
-        <i class="pi pi-file text-primary" />
-        <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium truncate">{{ attachmentInfo[attID]?.name || attID }}</div>
-          <div v-if="attachmentInfo[attID]?.size" class="text-xs text-muted-color">
-            {{ formatSize(attachmentInfo[attID].size) }}
-          </div>
-        </div>
-        <button
-          v-if="attachmentInfo[attID]?.downloadUrl"
-          type="button"
-          class="text-muted-color hover:text-primary transition-colors"
-          @click="downloadFile(attachmentInfo[attID].downloadUrl)"
-        >
-          <i class="pi pi-download text-sm" />
-        </button>
-        <button
-          v-if="!disabled"
-          type="button"
-          class="text-muted-color hover:text-red-500 transition-colors"
-          @click="removeUploaded(index)"
-        >
-          <i class="pi pi-trash text-sm" />
-        </button>
-      </div>
-    </div>
+          icon="pi pi-times"
+          severity="secondary"
+          variant="text"
+          size="small"
+          class="!h-8 !w-8"
+          @click="file.staged ? removeStagedFile(file.id) : removeUploaded(file.index)"
+        />
+      </template>
+    </CFileList>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import CFileList from '../card/CFileList.vue'
 import CWebcamDialog from '../webcam/CWebcamDialog.vue'
 
 const props = defineProps({
@@ -157,6 +127,25 @@ const dragOver = ref(false)
 const webcamOpen = ref(false)
 let nextId = 0
 const stagedFiles = ref([])
+
+// One list: the staged files first, then the saved ones.
+const rows = computed(() => [
+  ...stagedFiles.value.map(s => ({
+    key: `staged-${s.id}`,
+    id: s.id,
+    name: s.name,
+    size: s.size,
+    mimetype: s.file?.type,
+    staged: true,
+  })),
+  ...(props.modelValue || []).map((attID, index) => ({
+    key: attID,
+    index,
+    name: props.attachmentInfo[attID]?.name || attID,
+    size: props.attachmentInfo[attID]?.size,
+    downloadUrl: props.attachmentInfo[attID]?.downloadUrl,
+  })),
+])
 const validationErrors = ref([])
 
 // Decimal units, matching the server's megabyte (1_000_000) so a configured

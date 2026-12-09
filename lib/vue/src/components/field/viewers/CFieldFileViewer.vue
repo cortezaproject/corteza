@@ -62,39 +62,19 @@
     </div>
   </div>
 
-  <!-- List mode -->
-  <div v-else class="flex flex-col gap-1">
-    <div
-      v-for="att in resolvedAttachments"
-      :key="att.attachmentID"
-      class="flex items-center gap-2 px-3 py-2 border border-surface rounded"
-    >
-      <i class="pi pi-file text-primary" />
-      <div class="flex-1 min-w-0">
-        <div class="text-sm font-medium truncate">
-          <a
-            v-if="isClickToView && att.originalUrl"
-            :href="att.originalUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="hover:underline"
-          >
-            {{ att.name }}
-          </a>
-          <span v-else>{{ att.name }}</span>
-        </div>
-        <div v-if="att.size" class="text-xs text-muted-color">{{ formatSize(att.size) }}</div>
-      </div>
-      <a v-if="isDownloadEnabled && att.downloadUrl" :href="att.downloadUrl" @click.stop>
-        <Button icon="pi pi-download" text size="small" severity="secondary" />
+  <!-- List mode: one list, each file by its family, its whole name, type and size -->
+  <CFileList v-else :files="listRows" :hrefOf="f => (isClickToView ? f.originalUrl : '')">
+    <template v-if="isDownloadEnabled" #actions="{ file }">
+      <a v-if="file.downloadUrl" :href="file.downloadUrl" @click.stop>
+        <Button icon="pi pi-download" text size="small" severity="secondary" class="!h-8 !w-8" />
       </a>
-    </div>
-    <span v-if="!resolvedAttachments.length" class="text-muted-color text-sm">—</span>
-  </div>
+    </template>
+  </CFileList>
 </template>
 
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
+import CFileList from '../../card/CFileList.vue'
 
 const props = defineProps({
   field: {
@@ -140,6 +120,15 @@ const attachmentIDs = computed(() => {
 
 const resolvedAttachments = ref([])
 
+// The list's rows: a picture shows itself.
+const listRows = computed(() =>
+  resolvedAttachments.value.map(att => ({
+    ...att,
+    key: att.attachmentID,
+    thumbnail: att.isImage ? att.previewUrl || undefined : undefined,
+  })),
+)
+
 function inlineCustomStyles(att) {
   const o = opts.value
   let { width, height, maxWidth, maxHeight, margin, borderRadius, backgroundColor } = o
@@ -162,14 +151,6 @@ function inlineCustomStyles(att) {
     backgroundColor: backgroundColor ? `#${backgroundColor}` : undefined,
     margin,
   }
-}
-
-function formatSize(bytes) {
-  if (!bytes) return ''
-  const k = 1000
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
 }
 
 let resolveSeq = 0
@@ -200,6 +181,7 @@ async function resolveAttachments(ids) {
           attachmentID: att.attachmentID,
           name: att.name || attachmentID,
           size: att.meta?.original?.size || 0,
+          mimetype: mime,
           isImage: mime.startsWith('image/'),
           previewUrl: att.previewUrl ? baseURL + att.previewUrl : url,
           originalUrl: url,

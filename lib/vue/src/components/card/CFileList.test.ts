@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
+import { mount } from '@vue/test-utils'
+import CFileList from './CFileList.vue'
+import { fileLook } from '../../utils/files'
+
+const files = [
+  { key: 1, name: 'Support Portal_Developer Requirements & User Journeys.pdf', size: 961000 },
+  { key: 2, name: 'notes', mimetype: 'application/octet-stream', size: 820 },
+]
+
+describe('CFileList', () => {
+  // TL;DR: each file is one row: its family's soft tile, its whole name, its
+  // type and size beneath.
+  // Example: a long PDF name is shown whole over "PDF · 961 kB".
+  it('names each file whole, with its type and size', () => {
+    const w = mount(CFileList, { props: { files, unknownType: 'File' } })
+    const rows = w.findAll('[data-file-list] > li')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain(files[0].name)
+    expect(rows[0].find('[data-entity-part="subtitle"]').text()).toBe('PDF · 961 kB')
+    expect(rows[1].find('[data-entity-part="subtitle"]').text()).toBe('File · 820 B')
+    expect(w.html()).not.toContain('truncate')
+  })
+
+  // TL;DR: a file's family picks the tile: PDF red, documents blue, sheets
+  // green, slides orange, archives amber; anything else is the attachment kind.
+  // Example: report.pdf is red, data.csv green, build.zip amber, a nameless blob a paperclip.
+  it('draws each family with its own glyph and hue', () => {
+    expect(fileLook('report.pdf')).toEqual({ icon: 'pi pi-file-pdf', hue: 'red' })
+    expect(fileLook('brief.DOCX').hue).toBe('blue')
+    expect(fileLook('data.csv').hue).toBe('green')
+    expect(fileLook('deck.pptx').hue).toBe('orange')
+    expect(fileLook('build.zip').hue).toBe('amber')
+    expect(fileLook('scan', 'application/pdf').hue).toBe('red')
+    expect(fileLook('photo.jpg').icon).toBe('pi pi-image')
+    expect(fileLook('blob', 'application/octet-stream')).toEqual({
+      icon: 'pi pi-paperclip',
+      hue: 'gray',
+    })
+    const tile = mount(CFileList, { props: { files: [files[0]] } }).find('[data-icon-tile]')
+    expect(tile.classes().join(' ')).toContain('red')
+  })
+
+  // TL;DR: a name the place lets open is a button that says which file; one
+  // with an address is a link to it in a tab of its own; others are text.
+  it('opens a file by its name when the place allows it', async () => {
+    const w = mount(CFileList, {
+      props: {
+        files,
+        openable: (f: any) => f.key === 1,
+        hrefOf: (f: any) => (f.key === 2 ? '/f/2' : ''),
+      },
+    })
+    const button = w.find('button.file-open')
+    expect(button.text()).toBe(files[0].name)
+    await button.trigger('click')
+    expect(w.emitted('open')?.[0]?.[0]).toMatchObject({ key: 1 })
+    const link = w.find('a.file-open')
+    expect(link.attributes('href')).toBe('/f/2')
+    expect(link.attributes('target')).toBe('_blank')
+  })
+
+  // TL;DR: the place puts its own actions at a row's end, and may add to the
+  // caption; a picture given a thumbnail shows itself in the tile.
+  it('takes the place’s actions, caption and thumbnail', () => {
+    const w = mount(CFileList, {
+      props: { files: [{ ...files[0], thumbnail: 'blob:pic' }] },
+      slots: {
+        actions: ({ file }: any) => h('button', { 'data-testid': 'act' }, `x ${file.key}`),
+        caption: ({ text }: any) => `${text} · pending`,
+      },
+    })
+    expect(w.find('[data-testid="act"]').text()).toBe('x 1')
+    expect(w.find('[data-entity-part="subtitle"]').text()).toBe('PDF · 961 kB · pending')
+    expect(w.find('[data-icon-tile] img').attributes('src')).toBe('blob:pic')
+  })
+})

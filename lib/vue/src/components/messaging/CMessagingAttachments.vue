@@ -37,63 +37,45 @@
       </button>
     </div>
 
-    <!-- Every other file: its type, its name in full, its size, and a download -->
-    <div
-      v-for="f in others"
-      :key="f.attachmentID"
-      class="flex max-w-xs items-center gap-2 rounded-border border border-surface bg-surface py-1.5 ps-1.5 pe-1"
-      data-testid="messaging-attachment-file"
-      :data-name="f.name"
+    <!-- Every other file in one list: its family, its name in full, its type
+         and size, and a download; a PDF's name opens it in the preview -->
+    <CFileList
+      :files="fileRows"
+      :openable="canOpen"
+      :openLabel="(f: any) => t('messaging.files.preview', { name: f.name })"
+      :rowAttrs="(f: any) => ({ 'data-testid': 'messaging-attachment-file', 'data-name': f.name })"
+      :labelAttrs="(f: any) => (f.removed ? { 'data-testid': 'messaging-attachment-removed' } : {})"
+      :nameAttrs="(f: any) => (canOpen(f) ? { 'data-testid': 'messaging-attachment-open' } : {})"
+      :locale="locale"
+      :unknownType="t('messaging.files.file')"
+      @open="(f: any) => open(others.find(o => o.attachmentID === f.attachmentID))"
     >
-      <CTypeChip :icon="fileKind.icon" :label="typeOf(f)" />
-      <!-- A file an administrator deleted keeps its name and nothing else -->
-      <span
-        v-if="f.removed"
-        class="flex min-w-0 flex-1 flex-col"
-        data-testid="messaging-attachment-removed"
-      >
-        <span class="text-description whitespace-normal break-words">
-          {{ f.name }}
-        </span>
-        <span class="text-caption inline-flex items-center gap-1">
+      <template #caption="{ file, text }">
+        <!-- A file an administrator deleted keeps its name and nothing else -->
+        <span v-if="file.removed" class="inline-flex items-center gap-1">
           <i class="pi pi-trash text-xs" aria-hidden="true" />
           {{ t('messaging.files.removed') }}
         </span>
-      </span>
-      <!-- A PDF opens in a preview; any other file is only named -->
-      <button
-        v-else-if="isPDF(f) && !pending"
-        type="button"
-        class="file-open flex min-w-0 flex-1 flex-col text-start"
-        :aria-label="t('messaging.files.preview', { name: f.name })"
-        v-tooltip.top="{ value: t('messaging.files.preview', { name: f.name }), showDelay: 500 }"
-        data-testid="messaging-attachment-open"
-        @click="open(f)"
-      >
-        <span class="text-sm font-medium whitespace-normal break-words">
-          {{ f.name }}
-        </span>
-        <span class="text-caption">{{ sizeOf(f.size) }}</span>
-      </button>
-      <span v-else class="flex min-w-0 flex-1 flex-col">
-        <span class="text-sm font-medium whitespace-normal break-words">
-          {{ f.name }}
-        </span>
-        <span class="text-caption">{{ sizeOf(f.size) }}</span>
-      </span>
-      <Button
-        v-if="!pending && !f.removed"
-        icon="pi pi-download"
-        severity="secondary"
-        variant="text"
-        size="small"
-        class="!h-8 !w-8 shrink-0"
-        :aria-label="t('messaging.files.download', { name: f.name })"
-        v-tooltip.top="{ value: t('messaging.files.download', { name: f.name }), showDelay: 500 }"
-        data-testid="messaging-attachment-download"
-        @click="download(f)"
-      />
-    </div>
+        <template v-else>{{ text }}</template>
+      </template>
+      <template #actions="{ file }">
+        <Button
+          v-if="!pending && !file.removed"
+          icon="pi pi-download"
+          severity="secondary"
+          variant="text"
+          size="small"
+          class="!h-8 !w-8 shrink-0"
+          :aria-label="t('messaging.files.download', { name: file.name })"
+          v-tooltip.top="{
+            value: t('messaging.files.download', { name: file.name }),
+            showDelay: 500,
+          }"
+          data-testid="messaging-attachment-download"
+          @click="download(file)"
+        />
+      </template>
+    </CFileList>
     <span v-if="downloadFailed" class="text-xs text-red-600" role="alert">
       {{ t('messaging.files.downloadFailed') }}
     </span>
@@ -167,7 +149,6 @@
 </template>
 
 <script setup lang="ts">
-import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import {
   computed,
   nextTick,
@@ -180,18 +161,14 @@ import {
 } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isPDF, useChatStore } from '../../stores/useChatStore'
-import CTypeChip from '../chip/CTypeChip.vue'
+import CFileList from '../card/CFileList.vue'
 import CLoadingState from '../CLoadingState.vue'
-import { fileSize, fileType } from './rooms'
 
 // The files sent with one message: pictures shown, a PDF opened in a
 // preview, every file offered as a download. Each is fetched with the person's sign-in.
 // A file an administrator deleted is named, said to be removed, and offered
 // to nobody.
 defineOptions({ name: 'CMessagingAttachments' })
-
-// A file's chip wears the attachment kind's glyph.
-const fileKind = RESOURCE_KINDS['system:attachment']
 
 const props = defineProps({
   roomID: {
@@ -214,6 +191,10 @@ const chat = useChatStore()
 
 const pictures = computed(() => props.attachments.filter(a => a?.preview))
 const others = computed(() => props.attachments.filter(a => a && !a.preview))
+const fileRows = computed(() => others.value.map(a => ({ ...a, key: a.attachmentID })))
+
+// A PDF opens in the preview once it is sent, unless it was removed.
+const canOpen = (f: any) => isPDF(f) && !props.pending && !f.removed
 
 const urls = reactive<Record<string, string>>({})
 const failed = reactive<Record<string, boolean>>({})
@@ -246,9 +227,6 @@ function boxOf(p: any) {
   const side = (n: number) => `${Math.max(48, Math.round(n * scale))}px`
   return { width: side(w), height: side(h) }
 }
-
-const typeOf = (f: any) => fileType(f.name, f.mimetype, t('messaging.files.file'))
-const sizeOf = (bytes: number) => fileSize(bytes, locale.value)
 
 const shown = ref<any>(null)
 const fullURL = ref('')

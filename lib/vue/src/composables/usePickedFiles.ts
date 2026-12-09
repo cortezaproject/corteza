@@ -4,6 +4,8 @@ import { computed, reactive, ref } from 'vue'
 export interface PickedFile {
   key: string
   name: string
+  size?: number
+  mimetype?: string
   progress: number
   failed?: boolean
   error?: string
@@ -41,6 +43,8 @@ export function usePickedFiles(o: PickedFilesOptions) {
       const f = reactive<PickedFile>({
         key: `file-${++seq}`,
         name: file.name,
+        size: file.size,
+        mimetype: file.type,
         progress: 0,
         previewURL: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
       })

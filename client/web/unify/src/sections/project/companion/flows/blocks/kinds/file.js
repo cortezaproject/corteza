@@ -29,19 +29,6 @@ export const withFiles = (files, list) => {
   return [...files, ...added]
 }
 
-export const sizeText = bytes => {
-  const n = Number(bytes) || 0
-  if (n < 1000) return `${n} B`
-  const units = ['KB', 'MB', 'GB']
-  let v = n / 1000
-  let i = 0
-  while (v >= 1000 && i < units.length - 1) {
-    v /= 1000
-    i++
-  }
-  return `${Number(v.toFixed(1))} ${units[i]}`
-}
-
 const mode = r => (MODES.includes(r.a.mode) ? r.a.mode : 'list')
 
 // The attachments the block lists: those uploaded before, then those the
@@ -82,10 +69,8 @@ export default {
         name: f.name,
         image: isImage(f),
         uploaded: !!f.attachmentID,
-        note: r.t(`${K}.files.note`, {
-          kind: r.t(`${K}.files.${isImage(f) ? 'image' : 'document'}`),
-          size: sizeText(f.size),
-        }),
+        size: f.size,
+        mimetype: f.type,
         state: r.t(`${K}.files.${f.attachmentID ? 'uploaded' : 'waiting'}`),
       })),
       dropLabel: r.t(`${K}.files.drop`),

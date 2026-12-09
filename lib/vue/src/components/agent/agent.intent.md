@@ -50,7 +50,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   this screen or another) and shows a dot for a reply that ended while the
   drawer was closed, until the drawer opens. Whether the shell mounts them at
   all is the shell's call (unify: only where the Assistant application opens).
-- `CChatMessages.vue` / `CChatComposer.vue` — message list and input; composer is
+- `CChatMessages.vue` / `CChatComposer.vue` — message list and input. A
+  question's files are a `CFileList` under its bubble, each name emitting
+  `open-file`; a question of files alone draws no bubble. The composer is
   also reused by chatbot/ (inbox reply box). The composer is drawn as Home's
   Ask box wherever it is used: one rounded box holding the borderless text
   (one line, growing to six) and the send or Stop button in its bottom-right
@@ -60,8 +62,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   (messaging edits the last message with it). `attachable` (messaging) adds a
   paperclip left of send that opens the device's own picker, several files
   of any type (a phone offers its camera and photos too), takes files pasted
-  into the box, and shows the host's `files` above the box, each with its
-  progress and ✕; with files the message may go without text, once they have
+  into the box, and shows the host's `files` above the box as a `CFileList`
+  (a picture shows itself), each with its type and size, its progress or
+  note, and ✕; with files the message may go without text, once they have
   all uploaded and none failed. The host uploads what `attach` hands it.
   `mentionable` (messaging) opens `CMentionList` over those people when "@"
   and letters are typed before the caret (`useMentionPicker`): ↑ ↓ move,

@@ -177,10 +177,11 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   shape (one inside 320 × 240, at least 48 px a side; more as 128 px squares
   in a grid of two), opened with Open in new tab and Download in a dialog
   up to 95% of the screen, never enlarged, a larger one clicked to 100% and
-  back; every other file a row with its type as a square chip, its whole
-  name, its size (a PDF's name and size are a button that opens it in the
+  back; every other file in one `CFileList`: its family's tile, its whole
+  name, its type and size (a PDF's name is a button that opens it in the
   same dialog, in the browser's own viewer, with Open in new tab) and a
-  download button. Each is fetched through `useChatStore.fileURL`; nothing
+  download button; a file an administrator deleted keeps its name, says it
+  was removed and offers nothing. Each is fetched through `useChatStore.fileURL`; nothing
   is fetched for a message still being sent.
 - `CMessagingNewDialog.vue` — a private conversation with up to 7 other
   people, or a named room, with an optional icon and colour
@@ -235,7 +236,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   their message that is not an assistant's answer), a reply's quote as text
   (`quoteExcerpt`: the original's text, an assistant's Markdown as plain
   text, or its files, cut at a word near 140 characters), day grouping, a
-  file's type tag and size, and
+  file's type tag and size (from `utils/files.ts`), and
   where each read receipt sits (`readReceipts`: the newest sent message at
   or before how far a person has read, never the reader's own, a person no
   longer active, or a place older than the first message held).
