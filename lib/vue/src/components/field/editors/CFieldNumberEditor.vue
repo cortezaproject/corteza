@@ -9,6 +9,7 @@
     :step="field.options?.step ?? 1"
     :prefix="field.options?.prefix"
     :suffix="field.options?.suffix"
+    fluid
     class="w-full"
     @input="onInput"
     @update:model-value="onUpdate"

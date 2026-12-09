@@ -63,4 +63,13 @@ describe('CFieldNumberEditor', () => {
 
     expect((wrapper.find('input').element as HTMLInputElement).value).toBe('12')
   })
+
+  // A plain InputNumber keeps its input at the browser's default width, which
+  // overflows any cell narrower than that; a fluid one takes the cell's width.
+  it('lets its input take the width of the cell it is in', async () => {
+    const wrapper = mount(Parent)
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'InputNumber' }).props('fluid')).toBe(true)
+  })
 })
