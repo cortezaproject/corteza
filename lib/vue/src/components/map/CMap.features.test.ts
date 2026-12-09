@@ -446,3 +446,13 @@ describe('CMap: markers that open nothing', () => {
     expect(classes).toHaveLength(6)
   })
 })
+
+describe('CMap: clicks on a repeated world', () => {
+  it('reports a click on another copy of the world as the real place', async () => {
+    const map = await mountMap()
+    map.fire('click', { latlng: L.latLng(35, -229.21875), originalEvent: new MouseEvent('click') })
+    const [event] = wrapper!.emitted('map-click')![0] as [{ latlng: L.LatLng }]
+    expect(event.latlng.lat).toBe(35)
+    expect(event.latlng.lng).toBeCloseTo(130.78125, 6)
+  })
+})

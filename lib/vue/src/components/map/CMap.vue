@@ -366,7 +366,8 @@ function onZoomOut() {
 function handleMapClick(e) {
   // If propagation was stopped (e.g. by a marker click), bail out.
   if (e.originalEvent?.defaultPrevented) return
-  emit('map-click', e)
+  // A click on a repeated copy of the world is the same place on the real one: -229 is 131.
+  emit('map-click', e.latlng ? { ...e, latlng: e.latlng.wrap() } : e)
 }
 
 function clearRenderLayer() {
