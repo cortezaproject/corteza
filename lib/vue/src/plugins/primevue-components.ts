@@ -81,12 +81,24 @@ import ToggleSwitch from 'primevue/toggleswitch'
 import FileUpload from 'primevue/fileupload'
 import { Tooltip } from '../directives/tooltip'
 
+// A filtered dropdown takes the cursor into its search box when it opens.
+// Without it the trigger keeps focus and PrimeVue sets the search to each
+// key typed there, so a second letter replaces the first. Set on PrimeVue's
+// own definitions, so a component that imports them gets it too.
+function focusFilterOnOpen(component: unknown) {
+  const c = component as { props?: Record<string, unknown> }
+  c.props = { ...c.props, autoFilterFocus: { type: Boolean, default: true } }
+}
+
 /**
  * Globally registers commonly used PrimeVue components.
  * Install once per app — no per-file imports needed for these components.
  */
 export const PrimeVueComponentsPlugin: Plugin = {
   install(app: App) {
+    focusFilterOnOpen(Select)
+    focusFilterOnOpen(MultiSelect)
+
     app.component('AutoComplete', AutoComplete)
     app.component('Accordion', Accordion)
     app.component('AccordionContent', AccordionContent)
