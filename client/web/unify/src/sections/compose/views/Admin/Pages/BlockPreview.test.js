@@ -3,7 +3,8 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { inject, nextTick, reactive } from 'vue'
 
 // The preview card draws the block being configured from its unsaved settings,
-// after a pause in the changes, and on a record page offers view or edit.
+// after a pause in the changes, and on a record page offers view or edit. It
+// is look-only, and can be hidden.
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k, p) => (p ? `${k}:${JSON.stringify(p)}` : k) }),
@@ -30,14 +31,15 @@ vi.mock('@/components/ErrorBoundary.vue', () => ({
 }))
 
 let mounts = 0
+let blockClicks = 0
 const Drawn = {
   props: ['block'],
   setup() {
     mounts++
-    return { mode: inject('blockPreviewMode', null) }
+    return { mode: inject('blockPreviewMode', null), hit: () => blockClicks++ }
   },
   template:
-    '<div class="drawn" :data-title="block.title" :data-made="block.made" :data-mode="mode ? mode : \'none\'" />',
+    '<div class="drawn" :data-title="block.title" :data-made="block.made" :data-mode="mode ? mode : \'none\'"><a class="row" href="/records/1" @click="hit">Row</a><div class="scroller" style="overflow-y: auto"></div></div>',
 }
 
 vi.mock('@/sections/compose/components/PageBlocks/registry', () => ({
@@ -55,6 +57,7 @@ let draft
 beforeEach(() => {
   vi.useFakeTimers()
   mounts = 0
+  blockClicks = 0
   draft = reactive({ kind: 'Chart', title: 'Pipeline', options: {}, xywh: [0, 0, 24, 20] })
 })
 
@@ -63,7 +66,16 @@ afterEach(() => vi.useRealTimers())
 function mountCard(props = {}) {
   return mount(BlockPreview, {
     props: { block: draft, page: { pageID: 'P1' }, ...props },
-    global: { mocks: { $t: k => k } },
+    global: {
+      mocks: { $t: k => k },
+      directives: { tooltip: {} },
+      stubs: {
+        Button: {
+          inheritAttrs: false,
+          template: '<button v-bind="$attrs" @click="$attrs.onClick"></button>',
+        },
+      },
+    },
   })
 }
 
@@ -127,11 +139,67 @@ describe('BlockPreview', () => {
     expect(w.find('.segmented').exists()).toBe(false)
   })
 
-  it('says the width it lays the block out at and its columns on the page', async () => {
+  it('keeps clicks inside the block from reaching it or following a link', async () => {
     const w = mountCard()
     await flushPromises()
-    expect(w.find('footer').text()).toContain('"columns":24')
-    expect(w.find('footer').text()).toContain('"total":48')
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    w.find('a.row').element.dispatchEvent(click)
+    expect(blockClicks).toBe(0)
+    expect(click.defaultPrevented).toBe(true)
+  })
+
+  it('asks to be hidden from its header', async () => {
+    const w = mountCard()
+    await flushPromises()
+    await w.find('[data-test-id="block-preview-hide"]').trigger('click')
+    expect(w.emitted('hide')).toHaveLength(1)
+  })
+
+  function overflowBy(w, scrollHeight, clientHeight) {
+    const el = w.find('.scroller').element
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, value: scrollHeight })
+    Object.defineProperty(el, 'clientHeight', { configurable: true, value: clientHeight })
+  }
+  const heightOf = w =>
+    parseInt(
+      w
+        .find('.block-content')
+        .attributes('style')
+        .match(/height: (\d+)px/)[1],
+    )
+
+  it('keeps its page height when the content fits', async () => {
+    const w = mountCard()
+    await flushPromises()
+    overflowBy(w, 200, 200)
+    vi.advanceTimersByTime(150)
+    await nextTick()
+    expect(heightOf(w)).toBe(200)
+  })
+
+  it('grows by what its content needs beyond the page height', async () => {
+    const w = mountCard()
+    await flushPromises()
+    overflowBy(w, 500, 200)
+    vi.advanceTimersByTime(150)
+    await nextTick()
+    expect(heightOf(w)).toBe(500)
+  })
+
+  it('grows no taller than the card allows', async () => {
+    const w = mountCard()
+    await flushPromises()
+    overflowBy(w, 5000, 200)
+    vi.advanceTimersByTime(150)
+    await nextTick()
+    expect(heightOf(w)).toBeLessThan(window.innerHeight * 0.9)
+    expect(heightOf(w)).toBeGreaterThan(200)
+  })
+
+  it('has no footer', async () => {
+    const w = mountCard()
+    await flushPromises()
+    expect(w.find('footer').exists()).toBe(false)
   })
 
   it('names a kind it cannot draw', async () => {

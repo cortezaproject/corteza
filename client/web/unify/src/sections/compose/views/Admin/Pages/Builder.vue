@@ -268,25 +268,30 @@
     :title="configuratorHeader"
     size="lg"
     position="top"
-    :style="previewBeside ? { width: PREVIEW_SHARED_WIDTH } : undefined"
+    :style="previewBeside && !previewHidden ? { width: PREVIEW_SHARED_WIDTH } : undefined"
     :pt="{
+      root: { class: 'block-configurator' },
       mask: { class: 'block-configurator-mask' },
       content: { class: 'p-0 flex flex-col !overflow-hidden' },
     }"
     @show="onConfiguratorShow"
     @hide="configuratorMask = null"
   >
-    <BlockPreview
-      v-if="editingBlock && !previewBeside"
-      :key="previewKey"
-      :block="editingBlock"
-      :is-new="isNewBlock"
-      :namespace="namespace"
-      :page="page"
-      :blocks="blocks"
-      strip
-      class="shrink-0 max-h-72"
-    />
+    <template #header>
+      <div class="flex flex-1 min-w-0 items-center justify-between gap-2">
+        <span class="p-dialog-title whitespace-normal break-words">{{ configuratorHeader }}</span>
+        <Button
+          v-if="previewBeside && previewHidden"
+          :label="$t('page.build.preview.show')"
+          icon="pi pi-eye"
+          severity="secondary"
+          outlined
+          size="small"
+          data-test-id="block-preview-show"
+          @click="setPreviewHidden(false)"
+        />
+      </div>
+    </template>
     <Tabs v-if="editingBlock" v-model:value="configuratorTab" class="flex flex-col flex-1 min-h-0">
       <TabList class="shrink-0 z-10">
         <Tab value="general">{{ $t('block.general.label.general') }}</Tab>
@@ -520,20 +525,26 @@
     </template>
   </CDialog>
 
-  <!-- The block being configured, as its own card beside the dialog -->
+  <!-- The block being configured, as its own card beside the dialog; it opens
+       and closes as a drawer while the dialog makes room -->
   <Teleport
     v-if="showConfigurator && editingBlock && previewBeside && configuratorMask"
     :to="configuratorMask"
   >
-    <BlockPreview
-      :key="previewKey"
-      :block="editingBlock"
-      :is-new="isNewBlock"
-      :namespace="namespace"
-      :page="page"
-      :blocks="blocks"
-      class="block-preview-beside"
-    />
+    <Transition name="preview-drawer">
+      <div v-if="!previewHidden" class="block-preview-slot">
+        <BlockPreview
+          :key="previewKey"
+          :block="editingBlock"
+          :is-new="isNewBlock"
+          :namespace="namespace"
+          :page="page"
+          :blocks="blocks"
+          class="block-preview-beside"
+          @hide="setPreviewHidden(true)"
+        />
+      </div>
+    </Transition>
   </Teleport>
 </template>
 
@@ -635,16 +646,37 @@ const isNewBlock = ref(false)
 const gridRef = ref(null)
 
 // The preview card stands beside the configurator where both fit, the two as
-// equal halves of the window up to 56rem each, and above its tabs where a half
-// would be narrower than 36rem.
+// equal halves of the window up to 72rem each; where a half would be narrower
+// than 36rem there is no preview.
 const PREVIEW_BESIDE_QUERY = '(min-width: 1180px)'
-const PREVIEW_SHARED_WIDTH = 'min(56rem, calc((100vw - 3rem) / 2))'
+const PREVIEW_SHARED_WIDTH = 'min(72rem, calc((100vw - 3rem) / 2))'
 const previewMedia =
   typeof window !== 'undefined' ? window.matchMedia?.(PREVIEW_BESIDE_QUERY) : null
 const previewBeside = ref(!!previewMedia?.matches)
 const onPreviewMedia = e => (previewBeside.value = e.matches)
 previewMedia?.addEventListener?.('change', onPreviewMedia)
 onBeforeUnmount(() => previewMedia?.removeEventListener?.('change', onPreviewMedia))
+
+// Hidden until shown, then as last chosen, kept in this browser for every
+// block and page. Storage can be missing or refuse (private windows); the
+// preview then starts hidden.
+const PREVIEW_HIDDEN_KEY = 'compose.builder.blockPreview.hidden'
+function readPreviewHidden() {
+  try {
+    return window.localStorage.getItem(PREVIEW_HIDDEN_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+const previewHidden = ref(readPreviewHidden())
+function setPreviewHidden(hidden) {
+  previewHidden.value = hidden
+  try {
+    window.localStorage.setItem(PREVIEW_HIDDEN_KEY, hidden ? '1' : '0')
+  } catch {
+    // the choice lasts only as long as the page
+  }
+}
 
 const configuratorMask = ref(null)
 function onConfiguratorShow() {
@@ -1796,12 +1828,51 @@ watch(
 }
 
 /* Beside the configurator in the dialog's mask, which lays them out in a row;
- * the two share the window's width (PREVIEW_SHARED_WIDTH). */
-.block-preview-beside {
+ * the two share the window's width (PREVIEW_SHARED_WIDTH). The slot opens
+ * from nothing while the card inside keeps its width, as the messaging
+ * drawer slides, and the dialog narrows alongside it. */
+.block-preview-slot {
   flex: none;
-  width: min(56rem, calc((100vw - 3rem) / 2));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: min(72rem, calc((100vw - 3rem) / 2));
   max-height: 90%;
   margin-block: 1rem;
   margin-inline-end: 1rem;
+}
+
+.block-preview-beside {
+  flex: 0 1 auto;
+  width: min(72rem, calc((100vw - 3rem) / 2));
+  min-height: 0;
+}
+
+.preview-drawer-enter-active,
+.preview-drawer-leave-active {
+  overflow: hidden;
+  transition:
+    width 300ms ease-in-out,
+    margin-inline-end 300ms ease-in-out,
+    opacity 300ms ease-in-out;
+}
+
+.preview-drawer-enter-from,
+.preview-drawer-leave-to {
+  width: 0;
+  margin-inline-end: 0;
+  opacity: 0;
+}
+
+:global(.block-configurator) {
+  transition: width 300ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-drawer-enter-active,
+  .preview-drawer-leave-active,
+  :global(.block-configurator) {
+    transition: none;
+  }
 }
 </style>

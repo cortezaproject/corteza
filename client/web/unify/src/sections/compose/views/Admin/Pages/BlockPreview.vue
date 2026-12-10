@@ -1,10 +1,10 @@
 <template>
   <section
-    class="block-preview bg-surface-0 dark:bg-surface-900 flex flex-col min-h-0"
-    :class="strip ? 'border-b border-surface' : 'rounded-xl shadow-xl'"
+    class="block-preview bg-surface-0 dark:bg-surface-900 flex flex-col min-h-0 rounded-xl shadow-xl overflow-hidden"
     data-test-id="block-preview"
   >
     <header
+      ref="headerEl"
       class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-surface"
     >
       <h2 class="text-base font-semibold text-color m-0">{{ $t('page.build.preview.title') }}</h2>
@@ -20,14 +20,28 @@
         <CPill v-if="dirty" tone="positive" data-test-id="block-preview-unsaved">
           {{ $t('page.build.preview.unsaved') }}
         </CPill>
+        <Button
+          v-tooltip.bottom="$t('page.build.preview.hide')"
+          icon="pi pi-eye-slash"
+          severity="secondary"
+          text
+          rounded
+          size="small"
+          :aria-label="$t('page.build.preview.hide')"
+          data-test-id="block-preview-hide"
+          @click="emit('hide')"
+        />
       </div>
     </header>
 
     <div
-      ref="bodyEl"
       class="block-preview-body bg-surface-50 dark:bg-surface-950 p-3 min-h-0 overflow-auto"
+      data-test-id="block-preview-body"
+      @click.capture="ignore"
+      @auxclick.capture="ignore"
+      @submit.capture="ignore"
     >
-      <div class="block-content" :style="{ height: `${blockHeight}px` }">
+      <div ref="contentEl" class="block-content" :style="{ height: `${blockHeight}px` }">
         <ErrorBoundary
           v-if="component"
           :key="drawKey"
@@ -47,10 +61,6 @@
         <UnsupportedBlock v-else :kind="shown.kind" :empty="$t('block.noConfiguration')" />
       </div>
     </div>
-
-    <footer class="px-4 py-2 border-t border-surface text-xs text-muted-color">
-      {{ widthNote }}
-    </footer>
   </section>
 </template>
 
@@ -77,9 +87,12 @@ const { CPill, CSegmented } = components
 
 // The block being configured, drawn from its unsaved settings at the width
 // this card gives it. A record page's blocks are shown as viewed or as edited.
+// It is look-only: clicks inside it reach nothing, so it never leaves the
+// builder; scrolling still works. A block whose content does not fit its page
+// height (a list's rows, long text) grows to show it, up to what the card's
+// height allows.
 
 const REDRAW_DELAY = 300
-const GRID_COLUMNS = 48
 const ROW_HEIGHT = 10
 
 const props = defineProps({
@@ -88,8 +101,14 @@ const props = defineProps({
   namespace: { type: Object, default: () => ({}) },
   page: { type: Object, default: () => ({}) },
   blocks: { type: Array, default: () => [] },
-  strip: { type: Boolean, default: false },
 })
+
+const emit = defineEmits(['hide'])
+
+function ignore(e) {
+  e.preventDefault()
+  e.stopPropagation()
+}
 
 const { t } = useI18n()
 
@@ -143,28 +162,60 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 const component = computed(() => resolveBlock(shown.value?.kind))
 
-const columns = computed(() => shown.value?.xywh?.[2] ?? GRID_COLUMNS)
-const blockHeight = computed(() => (shown.value?.xywh?.[3] ?? 18) * ROW_HEIGHT)
+const pageHeight = computed(() => (shown.value?.xywh?.[3] ?? 18) * ROW_HEIGHT)
 
-const bodyEl = ref(null)
-const layoutWidth = ref(0)
-let resizeObserver = null
+// Height the block's content needs beyond its page height, found from the
+// scrolling areas inside it once it has drawn; each draw starts from none.
+const extraHeight = ref(0)
+const heightCap = ref(Infinity)
+const blockHeight = computed(() =>
+  Math.max(pageHeight.value, Math.min(pageHeight.value + extraHeight.value, heightCap.value)),
+)
+
+const headerEl = ref(null)
+const contentEl = ref(null)
+
+function overflow(root) {
+  let most = 0
+  for (const el of root.querySelectorAll('*')) {
+    if (!/auto|scroll/.test(getComputedStyle(el).overflowY)) continue
+    most = Math.max(most, el.scrollHeight - el.clientHeight)
+  }
+  return most
+}
+
+function measure() {
+  const root = contentEl.value
+  if (!root) return
+  // the card stops at 90% of the window: its header and padding come off that
+  heightCap.value = Math.floor(
+    window.innerHeight * 0.9 - (headerEl.value?.offsetHeight ?? 0) - 2 * ROW_HEIGHT - 8,
+  )
+  if (blockHeight.value >= heightCap.value) return
+  const more = overflow(root)
+  if (more > 1) extraHeight.value += more
+}
+
+const MEASURE_DELAY = 150
+let measureTimer = null
+let mutations = null
+function scheduleMeasure() {
+  clearTimeout(measureTimer)
+  measureTimer = setTimeout(measure, MEASURE_DELAY)
+}
 onMounted(() => {
-  if (!bodyEl.value || typeof ResizeObserver === 'undefined') return
-  resizeObserver = new ResizeObserver(([entry]) => {
-    layoutWidth.value = Math.round(entry.contentRect.width)
-  })
-  resizeObserver.observe(bodyEl.value)
+  if (!contentEl.value || typeof MutationObserver === 'undefined') return
+  mutations = new MutationObserver(scheduleMeasure)
+  mutations.observe(contentEl.value, { childList: true, subtree: true, characterData: true })
+  scheduleMeasure()
 })
-onBeforeUnmount(() => resizeObserver?.disconnect())
-
-const widthNote = computed(() => {
-  const note = t('page.build.preview.width', {
-    px: layoutWidth.value,
-    columns: columns.value,
-    total: GRID_COLUMNS,
-  })
-  return isRecordPage.value ? `${note} ${t('page.build.preview.noRecord')}` : note
+watch(drawKey, () => {
+  extraHeight.value = 0
+  scheduleMeasure()
+})
+onBeforeUnmount(() => {
+  clearTimeout(measureTimer)
+  mutations?.disconnect()
 })
 </script>
 

@@ -3,7 +3,8 @@ import { expect, test } from '../../fixtures'
 
 // The page builder's preview of the block being configured: a card beside the
 // block's settings, drawn from the unsaved settings, with View and Edit on a
-// record page. Everything is created here and removed again in `afterAll`.
+// record page; look-only, hidden until shown and then as this browser last
+// chose, and as tall as its content needs within the card. Everything is created here and removed again in `afterAll`.
 
 const STAMP = Date.now()
 const SLUG = `e2e_block_preview_${STAMP}`
@@ -38,11 +39,24 @@ test.describe('block preview in the page builder', () => {
           kind: 'Content',
           title: 'Notes',
           xywh: [0, 0, 24, 20],
-          options: { body: '<p>Saved body</p>' },
+          options: { body: '<p>Saved body <a href="/compose">Saved link</a></p>' },
+        },
+        {
+          kind: 'RecordList',
+          title: 'Tasks',
+          xywh: [24, 0, 24, 14],
+          options: { moduleID: task.moduleID, fields: ['title'], perPage: 20 },
         },
       ],
     })
     dashboardID = dash.pageID
+    for (let i = 1; i <= 12; i++) {
+      await api.compose('recordCreate', {
+        namespaceID,
+        moduleID: task.moduleID,
+        values: [{ name: 'title', value: `Task ${String(i).padStart(2, '0')}` }],
+      })
+    }
     const rec = await api.compose('pageCreate', {
       namespaceID,
       title: 'Task',
@@ -58,19 +72,35 @@ test.describe('block preview in the page builder', () => {
     if (namespaceID) await api.compose('namespaceDelete', { namespaceID }).catch(() => {})
   })
 
-  async function openBlockSettings(page: Page, pageID: string) {
+  async function openBlockSettings(page: Page, pageID: string, nth = 0) {
     await page.goto(`/compose/namespace/${SLUG}/admin/pages/${pageID}/builder`)
     await page
       .locator('button[title]')
       .filter({ has: page.locator('.pi-pencil') })
-      .first()
+      .nth(nth)
       .click()
     await page.locator('[role=dialog]').first().waitFor()
+  }
+
+  // The preview is hidden until shown; Show preview turns it on for the browser
+  // and slides it open, done once the card and the dialog are equally wide.
+  async function showPreview(page: Page) {
+    await page.locator('[data-test-id="block-preview-show"]').click()
+    const card = page.locator('[data-test-id="block-preview"]')
+    await expect(card).toBeVisible()
+    await expect
+      .poll(async () => {
+        const d = await page.locator('[role=dialog]').first().boundingBox()
+        const c = await page.locator('.block-preview-slot').boundingBox()
+        return d && c ? Math.abs(d.width - c.width) : Infinity
+      })
+      .toBeLessThanOrEqual(1)
   }
 
   test('the card beside the settings follows the unsaved title', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openBlockSettings(page, dashboardID)
+    await showPreview(page)
 
     const card = page.locator('[data-test-id="block-preview"]')
     await expect(card).toBeVisible()
@@ -103,9 +133,69 @@ test.describe('block preview in the page builder', () => {
     ).toBeVisible()
   })
 
+  test('on a wide screen both halves grow, and clicks in the card stay in the builder', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await openBlockSettings(page, dashboardID)
+    await showPreview(page)
+
+    const card = page.locator('[data-test-id="block-preview"]')
+    await expect(card.getByText('Saved body')).toBeVisible()
+    const dialogBox = await page.locator('[role=dialog]').first().boundingBox()
+    const cardBox = await card.boundingBox()
+    expect(Math.abs(cardBox!.width - dialogBox!.width)).toBeLessThanOrEqual(1)
+    expect(cardBox!.width).toBeGreaterThan(900)
+    await expect(card.locator('footer')).toHaveCount(0)
+
+    const builderURL = page.url()
+    await card.getByText('Saved link').click()
+    await page.waitForTimeout(500)
+    expect(page.url()).toBe(builderURL)
+  })
+
+  test('the card starts hidden, and shown or hidden is kept across loads', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openBlockSettings(page, dashboardID)
+
+    const card = page.locator('[data-test-id="block-preview"]')
+    const show = page.locator('[data-test-id="block-preview-show"]')
+    await expect(show).toBeVisible()
+    await expect(card).toHaveCount(0)
+
+    await show.click()
+    await expect(card).toBeVisible()
+    await expect(show).toHaveCount(0)
+
+    // kept in this browser: a fresh load of the builder opens it shown
+    await openBlockSettings(page, dashboardID)
+    await expect(card).toBeVisible()
+
+    await card.locator('[data-test-id="block-preview-hide"]').click()
+    await expect(card).toHaveCount(0)
+    await openBlockSettings(page, dashboardID)
+    await expect(show).toBeVisible()
+    await expect(card).toHaveCount(0)
+  })
+
+  test('a block whose content does not fit its page height grows to show it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openBlockSettings(page, dashboardID, 1)
+    await showPreview(page)
+
+    const content = page.locator('[data-test-id="block-preview"] .block-content')
+    await expect(content.getByText('Task 12')).toBeAttached()
+    // fourteen rows tall on the page (140px); twelve records need more
+    await expect.poll(async () => (await content.boundingBox())!.height).toBeGreaterThan(400)
+    await expect(content.getByText('Task 12')).toBeInViewport()
+    const card = await page.locator('[data-test-id="block-preview"]').boundingBox()
+    expect(card!.y + card!.height).toBeLessThanOrEqual(900)
+  })
+
   test('on a record page the card shows the block as viewed or as edited', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openBlockSettings(page, recordPageID)
+    await showPreview(page)
 
     const card = page.locator('[data-test-id="block-preview"]')
     await expect(card.getByText('Title', { exact: true })).toBeVisible()
@@ -118,10 +208,14 @@ test.describe('block preview in the page builder', () => {
     await expect(card.locator('input')).toHaveCount(0)
   })
 
-  test('on a narrower screen the card is a strip above the tabs', async ({ page }) => {
+  test('on a screen without room for both there is no preview', async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 900 })
     await openBlockSettings(page, dashboardID)
 
-    await expect(page.locator('[role=dialog] [data-test-id="block-preview"]')).toBeVisible()
+    await expect(
+      page.locator('[role=dialog]').first().getByRole('tab', { name: 'General' }),
+    ).toBeVisible()
+    await expect(page.locator('[data-test-id="block-preview"]')).toHaveCount(0)
+    await expect(page.locator('[data-test-id="block-preview-show"]')).toHaveCount(0)
   })
 })
