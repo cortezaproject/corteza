@@ -411,3 +411,7 @@ The right sidebars (`.right-sidebar`, `useTheme.ts`) run to 0.75rem above the wi
 ## `InputNumber` writes its value after its `@blur` listeners
 
 PrimeVue's `InputNumber` emits `blur` first and only then writes the parsed text to the model, so a `@blur` handler that changes the value is overwritten by what was typed. A handler that corrects the value on leaving waits a tick first (`clampRefreshRate` in the page builder). A jsdom test sees the order only with `PrimeVue` installed and the real `InputNumber` and its inner `InputText` unstubbed; a stubbed field shows the handler's value and stays green.
+
+## A native event dispatched under fake timers can miss a Vue listener
+
+Vue's DOM listener skips an event whose `timeStamp` is earlier than the moment the listener was attached, and under `vi.useFakeTimers()` the attach time comes from the faked clock, which a test that advanced it has pushed ahead of the event's real timestamp. The listener silently does not run: `dispatchEvent` returns, `defaultPrevented` is set by a listener attached before the clock moved, and a counter in the handler stays 0. A test that dispatches clicks or submits and asserts a handler ran mounts on real timers (`vi.useRealTimers()` before `mount`), as the page builder's `BlockPreview.test.js` does.
