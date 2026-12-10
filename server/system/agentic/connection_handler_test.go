@@ -20,7 +20,7 @@ import (
 const (
 	sheetsConnectorID   uint64 = 500
 	helpdeskConnectorID uint64 = 600
-	calendarConnectorID uint64 = 650
+	regionalConnectorID uint64 = 650
 	pushedConnectorID   uint64 = 660
 	catalogConnectorID         = catalogBit | 7
 )
@@ -222,14 +222,14 @@ func (f *fakeConfigured) Check(context.Context, uint64) (*sysTypes.ConfiguredCon
 	return &res, nil
 }
 
-// calendarConnector signs in like Sheets and takes a required setting, the
-// user it acts as, whichever sign-in is chosen.
-func calendarConnector() *sysTypes.Connection {
+// regionalConnector signs in like Sheets and takes a required setting, the
+// region it is served from, whichever sign-in is chosen.
+func regionalConnector() *sysTypes.Connection {
 	c := sheetsConnector()
-	c.ID, c.Handle, c.Meta.Short = calendarConnectorID, "google-calendar", "Google Calendar"
+	c.ID, c.Handle, c.Meta.Short = regionalConnectorID, "regional-sheets", "Regional Sheets"
 	c.Service.BaseURL = sysTypes.ConnectionTemplate{
-		Value:        "https://www.googleapis.com/calendar/v3?as={{dwdSubject}}",
-		Placeholders: []sysTypes.ConnectionPlaceholder{{Name: "dwdSubject", Type: "string", Required: true}},
+		Value:        "https://{{region}}.sheets.example.com/v4",
+		Placeholders: []sysTypes.ConnectionPlaceholder{{Name: "region", Type: "string", Required: true}},
 	}
 	return c
 }
@@ -245,7 +245,7 @@ func pushedConnector() *sysTypes.Connection {
 // connectionFixture puts the fakes behind the tools. Connection 40 is a
 // complete helpdesk draft holding a secret, 41 an active helpdesk connection,
 // 42 a Sheets draft of the draft project nobody signed in to, 43 another
-// project's, 44 a Calendar draft signed in by OAuth without its required
+// project's, 44 a regional draft signed in by OAuth without its required
 // setting, 45 a helpdesk draft whose secret is a stored credential, 46 an
 // active connection of a connector whose event is pushed.
 func connectionFixture(t *testing.T) (*fakeConnectors, *fakeConfigured) {
@@ -254,7 +254,7 @@ func connectionFixture(t *testing.T) (*fakeConnectors, *fakeConfigured) {
 	connectors := &fakeConnectors{set: map[uint64]*sysTypes.Connection{
 		sheetsConnectorID:   sheetsConnector(),
 		helpdeskConnectorID: helpdeskConnector(),
-		calendarConnectorID: calendarConnector(),
+		regionalConnectorID: regionalConnector(),
 		pushedConnectorID:   pushedConnector(),
 		catalogConnectorID: {
 			ID: catalogConnectorID, Handle: "gmail", Source: "catalog", CatalogID: "planetcrust:gmail",
@@ -277,7 +277,7 @@ func connectionFixture(t *testing.T) (*fakeConnectors, *fakeConfigured) {
 			42: {ID: 42, ConnectionID: sheetsConnectorID, ProjectID: draftProjectID, Name: "Claims sheet", Status: "draft",
 				Config: sysTypes.ConfiguredConnectionConfig{AuthMethod: authMethodOAuthCode}},
 			43: {ID: 43, ConnectionID: sheetsConnectorID, ProjectID: otherProjectID, Name: "Elsewhere", Status: "draft"},
-			44: {ID: 44, ConnectionID: calendarConnectorID, Name: "Team calendar", Status: "draft",
+			44: {ID: 44, ConnectionID: regionalConnectorID, Name: "Team sheet", Status: "draft",
 				Config: sysTypes.ConfiguredConnectionConfig{AuthMethod: authMethodOAuthCode, CredentialID: 7}},
 			45: {ID: 45, ConnectionID: helpdeskConnectorID, Name: "Stored desk", Status: "draft",
 				Config: sysTypes.ConfiguredConnectionConfig{AuthMethod: "apiKey", CredentialID: 8, Params: helpdeskParams[:1]}},
@@ -784,8 +784,8 @@ func TestConfiguredConnectionTellsSecretsFromSettings(t *testing.T) {
 	out, err := reg.call(t, "system_configured_connection_lookup", map[string]any{"configuredConnection": "44"})
 	require.NoError(t, err)
 	assert.Equal(t, connectionStateIncomplete, out["state"])
-	assert.Equal(t, []any{"dwdSubject"}, out["missing"])
-	assert.Contains(t, out["next"], "Set dwdSubject with system_configured_connection_update")
+	assert.Equal(t, []any{"region"}, out["missing"])
+	assert.Contains(t, out["next"], "Set region with system_configured_connection_update")
 	assert.NotContains(t, out["next"], "Give the person the url", "nothing is left for the person at the url")
 
 	_, err = reg.call(t, "system_configured_connection_lookup", map[string]any{"configuredConnection": "42"})
@@ -805,7 +805,7 @@ func TestConfiguredConnectionEnableRefusesAnIncompleteOne(t *testing.T) {
 	reg := connectionTools(t)
 
 	_, err := reg.call(t, "system_configured_connection_enable", map[string]any{"configuredConnection": "44"})
-	require.ErrorContains(t, err, `connection "Team calendar" lacks dwdSubject`)
+	require.ErrorContains(t, err, `connection "Team sheet" lacks region`)
 
 	_, err = reg.callIn(projectlink.With(context.Background(), draftProjectID), t,
 		"system_configured_connection_enable", map[string]any{"configuredConnection": "42"})

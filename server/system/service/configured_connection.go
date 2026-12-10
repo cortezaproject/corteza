@@ -433,14 +433,12 @@ func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.Confi
 		}
 
 		// The user the service account acts as through domain-wide
-		// delegation: Gmail's sign-in names it subject, Calendar dwdSubject.
-		held := make(map[string]string, len(cc.Config.Params))
+		// delegation, a param of its sign-in.
+		var subject string
 		for _, p := range cc.Config.Params {
-			held[p.Name] = p.Value
-		}
-		subject := held["subject"]
-		if subject == "" {
-			subject = held["dwdSubject"]
+			if p.Name == "subject" {
+				subject = p.Value
+			}
 		}
 
 		cred, err := cred_registry.NewCredential(cred_registry.CredentialConfig{

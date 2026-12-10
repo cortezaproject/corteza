@@ -24,6 +24,19 @@
             }
           ],
           "value": "{{serviceAccountJSON}}"
+        },
+        "subject": {
+          "placeholders": [
+            {
+              "default": "",
+              "description": "Email of the Workspace user whose calendars the connection works in, through domain-wide delegation (e.g. user@yourcompany.com).",
+              "label": "Impersonated User",
+              "name": "subject",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "value": "{{subject}}"
         }
       }
     },
@@ -42,6 +55,19 @@
               }
             ],
             "value": "{{serviceAccountJSON}}"
+          },
+          "subject": {
+            "placeholders": [
+              {
+                "default": "",
+                "description": "Email of the Workspace user whose calendars the connection works in, through domain-wide delegation (e.g. user@yourcompany.com).",
+                "label": "Impersonated User",
+                "name": "subject",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "value": "{{subject}}"
           }
         }
       },
@@ -55,16 +81,6 @@
       "value": "https://www.googleapis.com/calendar/v3/calendars"
     },
     "contentType": "application/json",
-    "params": [
-      {
-        "default": "",
-        "description": "Email of the Google Workspace user to impersonate via Domain-Wide Delegation (e.g. user@yourdomain.com). Required for calendar discovery.",
-        "label": "Impersonated User",
-        "name": "dwdSubject",
-        "required": true,
-        "type": "String"
-      }
-    ],
     "probe": {
       "path": {
         "value": "/primary"

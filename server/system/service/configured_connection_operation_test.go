@@ -379,10 +379,10 @@ func TestCatalogOperation_GmailServiceAccountActsAsSubject(t *testing.T) {
 	require.Equal(t, "Bearer sa-token", sent[1].Header.Get("Authorization"))
 }
 
-func TestEnsureCredential_CalendarServiceAccountActsAsDwdSubject(t *testing.T) {
+func TestEnsureCredential_CalendarServiceAccountActsAsSubject(t *testing.T) {
 	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
 	cc := serviceAccountConnection(t, conn, "oauth2_client_credentials", "robot@acme.iam.gserviceaccount.com",
-		map[string]string{"dwdSubject": "ana@acme.example"})
+		map[string]string{"subject": "ana@acme.example"})
 	newTestRegistry(t)
 
 	require.NoError(t, ensureCredential(context.Background(), nil, &cc, conn))
