@@ -171,6 +171,16 @@ func (s *Store) Truncate{{ .expIdentPlural }}(ctx context.Context, {{ template "
 // This function is auto-generated
 func (s *Store) Search{{ .expIdentPlural }}(ctx context.Context, {{ template "extraArgs" .ident }} f {{ .goFilterType }}) (set {{ .goSetType }}, _ {{ .goFilterType }}, err error) {
 	{{ if .features.paging }}
+	{{- $sortColumn := "id" }}
+
+	{{- if (eq .expIdentPlural "FederationModuleMappings") }}
+		{{- $sortColumn = "node_id" }}
+	{{- end }}
+
+	{{- if (eq .expIdentPlural "FederationNodeSyncs") }}
+		{{- $sortColumn = "rel_node" }}
+	{{- end }}
+
 	// Cleanup unwanted cursor values (only relevant is f.PageCursor, next&prev are reset and returned)
 	f.PrevPage, f.NextPage = nil, nil
 
@@ -183,20 +193,13 @@ func (s *Store) Search{{ .expIdentPlural }}(ctx context.Context, {{ template "ex
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, {{ printf "%q" $sortColumn }}
+			{{- range .api.collectCursorValues.primaryKeys }}{{ if ne .ident $sortColumn }}, {{ printf "%q" .ident }}{{ end }}{{ end }}); err != nil {
 			return
 		}
 	}
-
-	{{- $sortColumn := "id" }}
-
-	{{ if (eq .expIdentPlural "FederationModuleMappings") }}
-        {{ $sortColumn = "node_id" }}
-    {{ end }}
-
-    {{ if (eq .expIdentPlural "FederationNodeSyncs") }}
-        {{ $sortColumn = "rel_node" }}
-    {{ end }}
 
     // Make sure results are always sorted at least by primary keys
 	if f.Sort.Get("{{ $sortColumn }}") == nil {

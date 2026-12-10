@@ -55,30 +55,80 @@ func SQLCursorValue(e exp.Expression) exp.Expression {
 	return sqlCursorValue{exp.NewLiteralExpression("?", e)}
 }
 
-func cursor(cursor *filter.PagingCursor) ([]goqu.Expression, error) {
-	sql, args, err := CursorCondition(cursor, nil, nil).ToSQL()
-	if err != nil {
-		return nil, err
+// checkCursor refuses a cursor whose lists disagree, whose modifier is not
+// one a sort can carry, or, given sortable, whose key or columns are not the
+// list's sortables. A COALESCE key reads only its columns; its own name is not
+// used in SQL.
+func checkCursor(cur pagingCursor, sortable func(col string) bool) error {
+	var (
+		cc = cur.Keys()
+		kk = cur.KK()
+		mm = cur.Modifiers()
+		n  = len(cc)
+	)
+
+	if len(kk) != n || len(mm) != n || len(cur.Values()) != n || len(cur.Desc()) != n {
+		return filter.ErrInvalidCursor
 	}
 
-	return []goqu.Expression{goqu.Literal(sql, args...)}, nil
+	for i := range cc {
+		cols := kk[i]
+
+		switch strings.ToLower(mm[i]) {
+		case "":
+			cols = append([]string{cc[i]}, cols...)
+		case filter.COALESCE:
+			if len(cols) == 0 {
+				return filter.ErrInvalidCursor
+			}
+		case filter.ISNULL:
+			if len(cols) != 1 {
+				return filter.ErrInvalidCursor
+			}
+		default:
+			return filter.ErrInvalidCursor
+		}
+
+		if sortable == nil {
+			continue
+		}
+
+		for _, col := range cols {
+			if !sortable(col) {
+				return filter.ErrInvalidCursor
+			}
+		}
+	}
+
+	return nil
 }
 
 func cursorWithSorting(dialect drivers.Dialect, cursor *filter.PagingCursor, sortableCols map[string]string) ([]goqu.Expression, error) {
+	sortable := func(col string) bool {
+		_, ok := sortableCols[strings.ToLower(col)]
+		return ok
+	}
+
+	if err := checkCursor(cursor, sortable); err != nil {
+		return nil, err
+	}
+
 	// If any sortable maps to a JSON sentinel (e.g. "json:meta.name"), fall
 	// back to the expression-based CursorExpression which can produce
 	// dialect-aware identifiers (postgres ->>, mysql JSON_EXTRACT, etc.). The
 	// legacy raw-SQL CursorCondition cannot represent that.
 	if dialect != nil && hasJSONSortable(sortableCols) {
 		identLookup := func(col string) (exp.Expression, error) {
-			if v, ok := sortableCols[strings.ToLower(col)]; ok {
-				e, err := sortColumnExpr(dialect, v)
-				if err != nil {
-					return nil, err
-				}
-				return exp.NewLiteralExpression("?", e), nil
+			v, ok := sortableCols[strings.ToLower(col)]
+			if !ok {
+				return nil, filter.ErrInvalidCursor
 			}
-			return exp.NewLiteralExpression("?", exp.NewIdentifierExpression("", "", col)), nil
+
+			e, err := sortColumnExpr(dialect, v)
+			if err != nil {
+				return nil, err
+			}
+			return exp.NewLiteralExpression("?", e), nil
 		}
 		e, err := CursorExpression(cursor, identLookup, nil)
 		if err != nil {
@@ -219,31 +269,34 @@ func (c *cursorCondition) sql() (cnd string, err error) {
 		return
 	}
 
+	// a key reaches the SQL only as the column its sortable names
+	column := func(key string) string { return c.sortableCols[strings.ToLower(key)] }
+
+	err = checkCursor(c.cur, func(key string) bool {
+		_, ok := c.sortableCols[strings.ToLower(key)]
+		return ok
+	})
+	if err != nil {
+		return "", err
+	}
+
 	// going from the last key/column to the 1st one
 	for i := len(cc) - 1; i >= 0; i-- {
 		// Get the key context so we know how to format fields and format typecasts
-		colName := cc[i]
-		if c.sortableCols != nil {
-			if v, ok := c.sortableCols[strings.ToLower(cc[i])]; ok {
-				colName = v
+		var colName string
+		switch strings.ToLower(mm[i]) {
+		case filter.COALESCE:
+			tmp := make([]string, len(kk[i]))
+			for p, k := range kk[i] {
+				tmp[p] = column(k)
 			}
+			colName = fmt.Sprintf("COALESCE(%s)", strings.Join(tmp, ", "))
 
-			// update column name as per the modifier if needed
-			if len(kk[i]) > 0 && strings.ToLower(mm[i]) == filter.COALESCE {
-				var tmp []string
-				for _, k := range kk[i] {
-					if v, ok := c.sortableCols[strings.ToLower(k)]; ok {
-						tmp = append(tmp, v)
-					}
-				}
-				colName = fmt.Sprintf("COALESCE(%s)", strings.Join(tmp, ", "))
-			}
+		case filter.ISNULL:
+			colName = fmt.Sprintf("(CASE WHEN %s IS NULL THEN 0 ELSE 1 END)", column(kk[i][0]))
 
-			if len(kk[i]) == 1 && strings.ToLower(mm[i]) == filter.ISNULL {
-				if v, ok := c.sortableCols[strings.ToLower(kk[i][0])]; ok {
-					colName = fmt.Sprintf("(CASE WHEN %s IS NULL THEN 0 ELSE 1 END)", v)
-				}
-			}
+		default:
+			colName = column(cc[i])
 		}
 
 		km, err := c.keyMapper(colName)
@@ -349,6 +402,11 @@ func CursorExpression(
 	)
 
 	if len(cc) == 0 {
+		return
+	}
+
+	// which keys and columns exist is identLookup's to answer
+	if err = checkCursor(cur, nil); err != nil {
 		return
 	}
 

@@ -88,7 +88,7 @@ func Test_buildCursorCond(t *testing.T) {
 			var (
 				req = require.New(t)
 
-				sql, args, err = CursorCondition(tt.cursor, nil, nil).ToSQL()
+				sql, args, err = CursorCondition(tt.cursor, nil, map[string]string{"f1": "f1", "f2": "f2"}).ToSQL()
 			)
 
 			req.NoError(err)
@@ -137,4 +137,106 @@ func Test_cursorExpressionModifiers(t *testing.T) {
 	req.Contains(sql, `((CASE WHEN "deletedAt" IS NULL THEN 0 ELSE 1 END) > ?)`)
 	req.Contains(sql, `(COALESCE("deletedAt", "updatedAt") < ?)`)
 	req.Equal("[0 0 2026-01-01]", fmt.Sprint(args))
+}
+
+// listCursor is a cursor as a caller can shape it, lists of any length
+type listCursor struct {
+	keys, mm []string
+	kk       [][]string
+	vv       []any
+	desc     []bool
+}
+
+func (c listCursor) Keys() []string                   { return c.keys }
+func (c listCursor) KK() [][]string                   { return c.kk }
+func (c listCursor) Modifiers() []string              { return c.mm }
+func (c listCursor) Values() []any                    { return c.vv }
+func (c listCursor) IsLThen() bool                    { return false }
+func (c listCursor) Desc() []bool                     { return c.desc }
+func (c listCursor) IsROrder() bool                   { return false }
+func (c listCursor) String() string                   { return fmt.Sprint(c.keys) }
+func (c listCursor) withKK(kk ...[]string) listCursor { c.kk = kk; return c }
+
+// A cursor key reaches the SQL only as the column of one of the list's
+// sortables; anything else in it is refused before any SQL is built.
+func Test_cursorConditionRefusesKeysOutsideTheSortables(t *testing.T) {
+	sortables := map[string]string{"id": "id", "createdat": "created_at", "deletedat": "deleted_at", "name": "name"}
+
+	keyed := func(key string, kk ...string) *filter.PagingCursor {
+		c := &filter.PagingCursor{}
+		c.Set("id", 1, false)
+		if len(kk) == 0 {
+			c.Set(key, 2, false)
+		} else {
+			c.SetModifier(key, 2, false, filter.COALESCE, kk...)
+		}
+		return c
+	}
+
+	withModifier := func(m string, kk ...string) *filter.PagingCursor {
+		c := &filter.PagingCursor{}
+		c.SetModifier("name", 1, false, m, kk...)
+		return c
+	}
+
+	plain := listCursor{keys: []string{"id"}, mm: []string{""}, vv: []any{1}, desc: []bool{false}}
+
+	for name, cur := range map[string]pagingCursor{
+		"a subquery as a key":            keyed("(SELECT count(*) FROM credentials)"),
+		"a quoted identifier break-out":  keyed(`id" IS NOT NULL OR "id`),
+		"an unknown column":              keyed("nosuchcolumn"),
+		"a subquery in coalesce":         keyed("", "createdAt", "(SELECT 1)"),
+		"a subquery in isnull":           withModifier(filter.ISNULL, "(SELECT 1)"),
+		"isnull over two columns":        withModifier(filter.ISNULL, "name", "createdAt"),
+		"coalesce over no column":        withModifier(filter.COALESCE),
+		"an unknown modifier":            withModifier("lower", "name"),
+		"a plain key reading a subquery": plain.withKK([]string{"(SELECT 1)"}),
+		"no columns list":                plain.withKK(),
+		"no modifiers list":              listCursor{keys: []string{"id"}, kk: [][]string{{"id"}}, vv: []any{1}, desc: []bool{false}},
+		"no values":                      listCursor{keys: []string{"id"}, kk: [][]string{{"id"}}, mm: []string{""}, desc: []bool{false}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := CursorCondition(cur, nil, sortables).ToSQL()
+			require.ErrorIs(t, err, filter.ErrInvalidCursor)
+		})
+	}
+
+	t.Run("no sortables, no keys", func(t *testing.T) {
+		c := &filter.PagingCursor{}
+		c.Set("id", 1, false)
+		_, _, err := CursorCondition(c, nil, nil).ToSQL()
+		require.ErrorIs(t, err, filter.ErrInvalidCursor)
+	})
+
+	t.Run("a cursor the list made", func(t *testing.T) {
+		c := &filter.PagingCursor{}
+		c.SetModifier("deletedAt", 1, false, filter.ISNULL, "deletedAt")
+		c.SetModifier("", "2026-01-01", true, filter.COALESCE, "deletedAt", "createdAt")
+		c.Set("ID", 3, false)
+
+		sql, args, err := CursorCondition(c, nil, sortables).ToSQL()
+		require.NoError(t, err)
+		require.Contains(t, sql, "(CASE WHEN deleted_at IS NULL THEN 0 ELSE 1 END) > ?")
+		require.Contains(t, sql, "COALESCE(deleted_at, created_at) < ?")
+		require.Contains(t, sql, "(id > ?)")
+		require.Equal(t, []any{1, 1, "2026-01-01", "2026-01-01", 3}, args)
+	})
+}
+
+// The expression builder checks the lists and modifiers itself and leaves the
+// keys to its lookup (see cursor_sortables_test.go).
+func Test_cursorExpressionRefusesMalformedCursors(t *testing.T) {
+	for name, m := range map[string][]string{
+		"an unknown modifier":     {"lower", "name"},
+		"coalesce over no column": {filter.COALESCE},
+		"isnull over two columns": {filter.ISNULL, "name", "createdAt"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := &filter.PagingCursor{}
+			c.SetModifier("name", 1, false, m[0], m[1:]...)
+			_, err := CursorExpression(c, nil, nil)
+			require.ErrorIs(t, err, filter.ErrInvalidCursor)
+		})
+	}
+
 }
