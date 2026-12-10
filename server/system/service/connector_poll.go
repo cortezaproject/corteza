@@ -635,6 +635,11 @@ func (svc *configuredConnection) dispatchPollItem(ctx context.Context, cc *types
 // the trigger scope's values.
 func pollEventVars(item any, ccID uint64, wh types.ConnectionWebhook, scopeVars map[string]string) map[string]any {
 	vars := pollItemVars(item, ccID, wh.Payload)
+	for _, f := range wh.Payload {
+		if v, ok := vars[f.Name]; ok {
+			vars[f.Name] = declaredField("trigger "+wh.Event, f.Name, f.Type, v)
+		}
+	}
 	// Scope values (e.g. spreadsheetId/sheetName) are not in the item itself;
 	// merge them so the trigger's constraints match and downstream steps see them.
 	for k, v := range scopeVars {

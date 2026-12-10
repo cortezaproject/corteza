@@ -116,7 +116,7 @@ func TestCatalogOperation_SheetsUpdateRow(t *testing.T) {
 	require.JSONEq(t, `{"values":[[null,null,"Paid"]]}`, sent[0].Body)
 
 	require.Equal(t, "'Orders 2026'!A4:C4", out["updatedRange"])
-	require.EqualValues(t, 1, out["updatedCells"])
+	require.Equal(t, int64(1), out["updatedCells"])
 
 	t.Run("values given as JSON text", func(t *testing.T) {
 		g := newFakeGoogle(t).reply(200, `{"spreadsheetId":"sheet-1","updatedRange":"'Orders 2026'!C4","updatedCells":1}`)
@@ -180,7 +180,7 @@ func TestCatalogOperation_SheetsAppendReadsNoTabs(t *testing.T) {
 	require.Equal(t, "POST", sent[0].Method)
 	require.Equal(t, sheetsTabURL+":append?valueInputOption=USER_ENTERED", sent[0].URL)
 	require.JSONEq(t, `{"values":[["1003","Cy"]]}`, sent[0].Body)
-	require.EqualValues(t, 1, out["updatedRows"])
+	require.Equal(t, int64(1), out["updatedRows"])
 }
 
 // Every operation names the tab inside single quotes, the tab's own single
@@ -350,5 +350,5 @@ func TestCatalogOperation_SheetsCopyWorksheet(t *testing.T) {
 	sent := g.sent()
 	require.Len(t, sent, 1)
 	require.JSONEq(t, `{"requests":[{"duplicateSheet":{"sourceSheetId":777,"newSheetName":"Orders copy"}}]}`, sent[0].Body)
-	require.EqualValues(t, 4242, out["newSheetId"])
+	require.Equal(t, int64(4242), out["newSheetId"])
 }

@@ -1146,6 +1146,11 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 		},
 		Handler: func(ctx context.Context, in *expr.Vars) (out *expr.Vars, err error) {
 			out = &expr.Vars{}
+			defer func() {
+				if err == nil {
+					typeOutputs(conn.Handle, op, out)
+				}
+			}()
 
 			// Resolve which configured connection to use
 			var configID uint64

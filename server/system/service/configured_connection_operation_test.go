@@ -185,15 +185,33 @@ func runCatalogOperation(t *testing.T, conn *types.Connection, opHandle string, 
 // a configured connection whose discovery holds the given resources.
 func runCatalogOperationWith(t *testing.T, conn *types.Connection, opHandle string, args map[string]any, discovery map[string]json.RawMessage) (map[string]any, error) {
 	t.Helper()
+	out, err := runCatalogOperationVars(t, conn, catalogOperation(t, conn, opHandle), args, discovery)
+	return out.Dict(), err
+}
 
-	var op *types.ConnectionOperation
-	for i := range conn.Operations {
-		if conn.Operations[i].Handle == opHandle {
-			op = &conn.Operations[i]
-			break
+// runCatalogOperationTyped runs op like runCatalogOperation and returns its
+// outputs with their expression types.
+func runCatalogOperationTyped(t *testing.T, conn *types.Connection, op types.ConnectionOperation, args map[string]any) *expr.Vars {
+	t.Helper()
+	out, err := runCatalogOperationVars(t, conn, op, args, nil)
+	require.NoError(t, err)
+	return out
+}
+
+// catalogOperation is connector conn's operation opHandle.
+func catalogOperation(t *testing.T, conn *types.Connection, opHandle string) types.ConnectionOperation {
+	t.Helper()
+	for _, op := range conn.Operations {
+		if op.Handle == opHandle {
+			return op
 		}
 	}
-	require.NotNil(t, op, "connector %s has no operation %s", conn.Handle, opHandle)
+	t.Fatalf("connector %s has no operation %s", conn.Handle, opHandle)
+	return types.ConnectionOperation{}
+}
+
+func runCatalogOperationVars(t *testing.T, conn *types.Connection, op types.ConnectionOperation, args map[string]any, discovery map[string]json.RawMessage) (*expr.Vars, error) {
+	t.Helper()
 
 	cc := types.ConfiguredConnection{
 		ID:           9001,
@@ -206,7 +224,7 @@ func runCatalogOperationWith(t *testing.T, conn *types.Connection, opHandle stri
 
 	fakeSignIn(t, cc.ID)
 
-	fn := operationToFunction(*conn, []types.ConfiguredConnection{cc}, *op)
+	fn := operationToFunction(*conn, []types.ConfiguredConnection{cc}, op)
 
 	in := map[string]any{"configurationID": cc.ID}
 	for k, v := range args {
@@ -215,8 +233,7 @@ func runCatalogOperationWith(t *testing.T, conn *types.Connection, opHandle stri
 	vars, err := expr.NewVars(in)
 	require.NoError(t, err)
 
-	out, err := fn.Handler(context.Background(), vars)
-	return out.Dict(), err
+	return fn.Handler(context.Background(), vars)
 }
 
 // fakeSignIn gives configured connection ccID a bearer token for the rest of
