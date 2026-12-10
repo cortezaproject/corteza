@@ -436,6 +436,7 @@ toast:
     summary: Running
   runError:
     detail: Failed to run automation
+    step: 'Step "{step}" failed: {message}'
     summary: Error
   saved:
     detail: TAQ saved successfully
@@ -453,6 +454,7 @@ trace:
   failed: Failed
   input: Input
   noData: No trace data
+  noMessage: This step failed without saying why.
   output: Output
   panelTitle: Execution Trace
   running: Running...

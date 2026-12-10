@@ -15,6 +15,8 @@ import { useRouter } from 'vue-router'
 import { useAutomationStore } from '@planetcrust/human-vue'
 import { hueOfHeading, stepTile, triggerTile } from '@/sections/taq/config/categories'
 import { triggerReads } from '@/sections/taq/utils/trigger-reads'
+import { describeRunError } from '@/sections/taq/utils/run-error'
+import { indexTrace, traceFrameFor } from '@/sections/taq/utils/trace-path'
 import {
   ANY_TRIGGER_SCOPE,
   rebindArguments,
@@ -1337,10 +1339,7 @@ export function useFlowEditor() {
 
       if (execResult?.status === 'failed') {
         traceStatus.value = 'failed'
-        $toast?.toastDanger(
-          execResult.error || t('builder.toast.runError.detail'),
-          t('builder.toast.runError.summary'),
-        )
+        $toast?.toastDanger(runErrorDetail(execResult.error), t('builder.toast.runError.summary'))
       } else {
         traceStatus.value = 'completed'
         $toast?.toastSuccess(t('builder.toast.run.detail'), t('builder.toast.run.summary'))
@@ -1355,6 +1354,23 @@ export function useFlowEditor() {
     } finally {
       running.value = false
     }
+  }
+
+  // A failed run's toast names the step it stopped on by the node's label
+  function runErrorDetail(runError?: string) {
+    const trace = indexTrace(traceFrames.value)
+    return describeRunError(
+      runError,
+      traceFrames.value,
+      frame => {
+        const node = nodes.value.find(n => traceFrameFor(n, trace) === frame)
+        return (node?.data?.label as string) || ''
+      },
+      {
+        step: (step, message) => t('builder.toast.runError.step', { step, message }),
+        noMessage: t('builder.toast.runError.detail'),
+      },
+    )
   }
 
   /**

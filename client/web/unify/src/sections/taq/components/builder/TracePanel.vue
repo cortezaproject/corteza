@@ -29,6 +29,7 @@
       <div class="text-xs font-semibold text-red-500 mb-1">{{ $t('builder.trace.error') }}</div>
       <div
         class="bg-emphasis rounded-border p-2 text-xs text-red-500 whitespace-pre-wrap break-words"
+        data-test-id="taq-step-error"
       >
         {{ errorMessage }}
       </div>
@@ -85,6 +86,8 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { frameErrorText } from '@/sections/taq/utils/run-error'
 import TraceValueTree from './TraceValueTree.vue'
 
 const { CPill } = components
@@ -99,27 +102,16 @@ const searchInput = ref('')
 const searchOutput = ref('')
 const searchScope = ref('')
 
+const { t } = useI18n()
+
 // A step failed when its own frame holds an error; the run's error belongs to
 // the step that raised it, not to every step of the run.
-const hasError = computed(() => !!props.frame?.error)
+const errorText = computed(() => frameErrorText(props.frame?.error))
+const hasError = computed(() => errorText.value !== null)
 
 const errorMessage = computed(() => {
-  const raw = props.frame?.error || ''
-  if (!raw) return ''
-  if (typeof raw === 'object') return raw.message || String(raw)
-  if (typeof raw === 'string') {
-    const trimmed = raw.trim()
-    if (trimmed.startsWith('{')) {
-      try {
-        const parsed = JSON.parse(trimmed)
-        if (parsed && typeof parsed === 'object' && parsed.message) return parsed.message
-      } catch {
-        /* fall through */
-      }
-    }
-    return raw
-  }
-  return String(raw)
+  if (errorText.value === null) return ''
+  return errorText.value || t('builder.trace.noMessage')
 })
 
 const hasScope = computed(() => {

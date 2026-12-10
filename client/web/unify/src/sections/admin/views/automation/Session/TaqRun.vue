@@ -134,7 +134,8 @@
         >
           <pre
             class="text-sm text-red-500 whitespace-pre-wrap break-all font-mono bg-highlight rounded p-3"
-            >{{ run.error }}</pre
+            data-test-id="taq-run-error"
+            >{{ runError }}</pre
           >
         </CEditorSection>
 
@@ -184,6 +185,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, filters, plainKeys } from '@planetcrust/human-vue'
+import { describeRunError, frameErrorText } from '@/sections/taq/utils/run-error'
 import { automationLabel, automationRoute, runDuration, runRoute } from './runs'
 import RunStatusPill from './RunStatusPill.vue'
 
@@ -217,11 +219,34 @@ const triggerLabel = ref('')
 
 const canStop = computed(() => run.value && !run.value.completedAt && canManageRuns.value)
 
-// A step's error is the server's error object, or its message alone
+// The TAQ's steps, for the name of the step a failed run stopped on
+const steps = ref([])
+
+// A step's error is its message; one without a message still says it failed
 function frameError(f) {
-  if (!f.error) return ''
-  return typeof f.error === 'string' ? f.error : f.error.message || ''
+  const text = frameErrorText(f.error)
+  if (text === null) return ''
+  return text || t('automation.sessions.taqRun.steps.noMessage')
 }
+
+// The run's error names the step it stopped on, by its label, with that
+// step's own error
+const runError = computed(() =>
+  describeRunError(
+    run.value?.error,
+    frames.value,
+    f => {
+      const step = steps.value.find(
+        s => s.stepID === f.stepID || (!!f.handle && s.handle === f.handle),
+      )
+      return step?.meta?.short || step?.ref || ''
+    },
+    {
+      step: (step, message) => t('automation.sessions.taqRun.error.step', { step, message }),
+      noMessage: t('automation.sessions.taqRun.error.noMessage'),
+    },
+  ),
+)
 
 function openBuilder() {
   window.open(`/taq/builder/${run.value.automationID}`, '_blank')
@@ -239,14 +264,15 @@ async function loadRun() {
     run.value = r
     actors.resolve([r.startedBy])
 
-    // The TAQ names the run's trigger, and stopping takes executions.manage on
-    // it while the run is unfinished
+    // The TAQ names the run's trigger and the step a failed run stopped on,
+    // and stopping takes executions.manage on it while the run is unfinished
     const taq =
-      r.entryPoint || !r.completedAt
+      r.entryPoint || !r.completedAt || r.error
         ? await $AutomationAPI.ngAutomationRead({ automationID: r.automationID }).catch(() => null)
         : null
     canManageRuns.value = !r.completedAt && !!taq?.canManageNgAutomationExecutions
     triggerLabel.value = taq?.triggers?.find(tr => tr.handle === r.entryPoint)?.meta?.short || ''
+    steps.value = taq?.steps || []
 
     // Steps are kept only for a traced or a failed run; none is an answer
     frames.value = await $AutomationAPI
