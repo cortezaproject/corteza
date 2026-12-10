@@ -1068,26 +1068,26 @@
   resolved "https://registry.yarnpkg.com/@bcoe/v8-coverage/-/v8-coverage-0.2.3.tgz#75a2e8b51cb758a7553d6804a5932d7aace75c39"
   integrity sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==
 
-"@cortezaproject/corteza-js@^2026.9.1-rc.1":
-  version "2026.9.1-rc.1"
-  resolved "https://registry.yarnpkg.com/@cortezaproject/corteza-js/-/corteza-js-2026.9.1-rc.1.tgz#e9d3637b0e65e9e97b1eaa592ffdcce670dae233"
-  integrity sha512-8CoOJi8qpvoMl48OYvgaX3f8v+RksHJJytdFnPzK1Atarh0OdFj0aak1UC5dXlQ92T5qwPNGJ3Ub8hdR2DmBRw==
+"@cortezaproject/corteza-js@^2026.9.1":
+  version "2026.9.1"
+  resolved "https://registry.yarnpkg.com/@cortezaproject/corteza-js/-/corteza-js-2026.9.1.tgz#a9fd5685a110ab8f9d859670dd67962b1acbd64c"
+  integrity sha512-OIQKL5yI/q5yCX693eGj216aEM3MGeQAyFCyZKHCAVgArGoSmkTPgiBX4U3NNvgsbNYQtAt2SHtnnO38e23dlw==
   dependencies:
     axios "^1.8.3"
     hex-rgb "^5.0.0"
     lodash "^4.17.21"
     minimalist "^1.0.0"
     minimatch "^10.0.1"
-    moment "2.30.1"
+    moment "2.31.0"
     numeral "^2.0.6"
     pino "^9.6.0"
 
-"@cortezaproject/corteza-vue@2026.9.1-rc.1":
-  version "2026.9.1-rc.1"
-  resolved "https://registry.yarnpkg.com/@cortezaproject/corteza-vue/-/corteza-vue-2026.9.1-rc.1.tgz#5845ad52547aa9f2295a0931683464d63f0bb1b6"
-  integrity sha512-wocG8kWDgP4g0avORywesp6acbmGu392AozinuRhYO+ojE6vSUg68/k+LeugyOFQ6Kd43mRet0u/lToMYMvSAQ==
+"@cortezaproject/corteza-vue@2026.9.1":
+  version "2026.9.1"
+  resolved "https://registry.yarnpkg.com/@cortezaproject/corteza-vue/-/corteza-vue-2026.9.1.tgz#47bf41185bf0f68c787ffeb763ea17189cbd4f36"
+  integrity sha512-ozFKKlBSV+J7ZIGuFf4L4C3Ek8BFUxTmFIAKO7wJ6vOBnLEri+4wI0bAq6oQuoKqvub+Xh3xyTnO5ciW7/wbog==
   dependencies:
-    "@cortezaproject/corteza-js" "^2026.9.1-rc.1"
+    "@cortezaproject/corteza-js" "^2026.9.1"
     "@floating-ui/dom" "^1.7.4"
     "@fortawesome/fontawesome-svg-core" "^6.7.2"
     "@fortawesome/free-regular-svg-icons" "^6.7.2"
@@ -4854,7 +4854,7 @@ escodegen@^2.0.0:
     source-map "~0.6.1"
 
 "eslint-config-corteza-client@file:../../../lib/eslint-client":
-  version "2026.9.1-rc.1"
+  version "2026.9.1"
 
 eslint-config-standard@^17.0.0:
   version "17.1.0"
@@ -7582,6 +7582,11 @@ moment@2.30.1:
   version "2.30.1"
   resolved "https://registry.yarnpkg.com/moment/-/moment-2.30.1.tgz#f8c91c07b7a786e30c59926df530b4eac96974ae"
   integrity sha512-uEmtNhbDOrWPFS+hdjFCBfy9f2YoyzRpwcl+DqpC6taX21FzsTLQVbMV/W7PzNSX6x/bhC1zA3c2UQ5NzH6how==
+
+moment@2.31.0:
+  version "2.31.0"
+  resolved "https://registry.yarnpkg.com/moment/-/moment-2.31.0.tgz#6e19184e8005a9dfc61c9351263d4d6ea2ace7aa"
+  integrity sha512-0acOTfMiWOheYS4eoWb80yYMb/JLvVv9SHbs2PehaDzfUG0Bw855SKyk0IKTnPGa5+U2bmi3W68l1+sGLX/pvw==
 
 mrmime@^2.0.0:
   version "2.0.1"
