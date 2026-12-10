@@ -18,8 +18,10 @@ const unsetField = "⁣human-unset⁣"
 // JSON parts of a multipart body, a value the template places inside a string
 // is escaped for it, and a value that is only an unset optional placeholder
 // is left out: an object drops the key, an array the element, and an array
-// emptied that way is dropped too. Anywhere else a value is written as given
-// and an unset placeholder resolves to "".
+// emptied that way is dropped too. Which parts are JSON is read from the
+// template's own header lines. Anywhere else a value is written as given and
+// an unset placeholder resolves to "", save that a value in a part's header
+// lines may not hold a line break.
 func resolveBody(tpl types.ConnectionTemplate, vars map[string]any, contentType string) (string, error) {
 	body, err := fillBody(tpl, vars, contentType)
 	if err != nil || !strings.Contains(body, unsetField) {
@@ -28,8 +30,6 @@ func resolveBody(tpl types.ConnectionTemplate, vars map[string]any, contentType 
 
 	if pruned, ok := pruneJSONBody(body); ok {
 		body = pruned
-	} else if mediaType, params, e := mime.ParseMediaType(contentType); e == nil && strings.HasPrefix(mediaType, "multipart/") && params["boundary"] != "" {
-		body = pruneMultipartBody(body, params["boundary"])
 	}
 
 	return strings.ReplaceAll(body, unsetField, ""), nil
@@ -50,27 +50,75 @@ func fillBody(tpl types.ConnectionTemplate, vars map[string]any, contentType str
 	}
 }
 
-// fillMultipart fills a multipart body template part by part: the content of
-// a part whose headers name JSON as JSON, everything else as given.
+// fillMultipart fills a multipart body template part by part. A part's
+// header lines are filled as given, refusing a value with a line break; its
+// content is JSON when the template's header lines name JSON, with unset
+// values dropped, and is otherwise filled as given.
 func fillMultipart(tpl types.ConnectionTemplate, vars map[string]any, boundary string) (string, error) {
 	delim := "--" + boundary
 	parts := strings.Split(tpl.Value, delim)
 	for i, part := range parts {
-		head, content, isJSON := jsonPart(part)
-		if !isJSON {
-			head, content = part, ""
-		}
+		head, content := splitPart(part)
+		isJSON := strings.Contains(strings.ToLower(head), "json")
 
-		head, err := fillText(head, tpl.Placeholders, vars, nil)
+		head, err := fillHeaderLines(head, tpl.Placeholders, vars)
 		if err != nil {
 			return "", err
 		}
+		if !isJSON {
+			if content, err = fillText(content, tpl.Placeholders, vars, nil); err != nil {
+				return "", err
+			}
+			parts[i] = head + content
+			continue
+		}
+
 		if content, err = fillJSON(content, tpl.Placeholders, vars); err != nil {
 			return "", err
+		}
+		if strings.Contains(content, unsetField) {
+			trimmed := strings.TrimRight(content, "\r\n")
+			if pruned, ok := pruneJSONBody(trimmed); ok {
+				content = pruned + content[len(trimmed):]
+			}
 		}
 		parts[i] = head + content
 	}
 	return strings.Join(parts, delim), nil
+}
+
+// splitPart splits a multipart part into its header lines, up to and
+// including the blank line, and its content. A stretch with no blank line,
+// such as the text after the closing delimiter, is all content.
+func splitPart(part string) (head, content string) {
+	sep := strings.Index(part, "\r\n\r\n")
+	if sep < 0 {
+		return "", part
+	}
+	return part[:sep+4], part[sep+4:]
+}
+
+// fillHeaderLines fills the placeholders of a part's header lines, refusing
+// a value with a line break, which would start a header line of its own.
+func fillHeaderLines(text string, placeholders []types.ConnectionPlaceholder, vars map[string]any) (string, error) {
+	var (
+		out  strings.Builder
+		last int
+	)
+	for _, at := range placeholderRe.FindAllStringSubmatchIndex(text, -1) {
+		out.WriteString(text[last:at[0]])
+		v, err := fillText(text[at[0]:at[1]], placeholders, vars, nil)
+		if err != nil {
+			return "", err
+		}
+		if strings.ContainsAny(v, "\r\n") {
+			return "", fmt.Errorf("%s: a value in a part's header lines cannot hold a line break", text[at[2]:at[3]])
+		}
+		out.WriteString(v)
+		last = at[1]
+	}
+	out.WriteString(text[last:])
+	return out.String(), nil
 }
 
 // fillJSON fills the placeholders of JSON text. A value that lands inside a
@@ -139,16 +187,6 @@ func isJSONMediaType(mediaType string) bool {
 	return mediaType == "application/json" || strings.HasSuffix(mediaType, "+json")
 }
 
-// jsonPart splits a multipart part whose headers name JSON into its headers,
-// up to and including the blank line, and its content.
-func jsonPart(part string) (head, content string, ok bool) {
-	sep := strings.Index(part, "\r\n\r\n")
-	if sep < 0 || !strings.Contains(strings.ToLower(part[:sep]), "json") {
-		return "", "", false
-	}
-	return part[:sep+4], part[sep+4:], true
-}
-
 // pruneJSONBody drops unset values from a JSON document; ok is false when the
 // body is not JSON.
 func pruneJSONBody(body string) (string, bool) {
@@ -197,24 +235,6 @@ func pruneUnset(v any) (out any, keep bool) {
 	default:
 		return v, true
 	}
-}
-
-// pruneMultipartBody drops unset values from each part of a multipart body
-// whose content type is JSON, leaving the rest of the body as written.
-func pruneMultipartBody(body, boundary string) string {
-	delim := "--" + boundary
-	parts := strings.Split(body, delim)
-	for i, part := range parts {
-		head, content, isJSON := jsonPart(part)
-		if !isJSON {
-			continue
-		}
-		trimmed := strings.TrimRight(content, "\r\n")
-		if pruned, ok := pruneJSONBody(trimmed); ok {
-			parts[i] = head + pruned + content[len(trimmed):]
-		}
-	}
-	return strings.Join(parts, delim)
 }
 
 // headerValue is the first value of a header, matched case-insensitively.

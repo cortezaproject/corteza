@@ -112,6 +112,13 @@ func TestResolveBody(t *testing.T) {
 			vars:        map[string]any{"title": "a.txt"},
 			want:        "--b\r\nContent-Type: application/json\r\n\r\n{\"name\":\"a.txt\"}\r\n--b\r\nContent-Type: text/plain\r\n\r\n\r\n--b--",
 		},
+		{
+			name:        "a part whose type is filled in as JSON is sent as given",
+			value:       "--b\r\nContent-Type: application/json\r\n\r\n{\"name\": \"{{title}}\", \"parents\": [\"{{folderId}}\"]}\r\n--b\r\nContent-Type: {{due}}\r\n\r\n{{notes}}\r\n--b--",
+			contentType: "multipart/related; boundary=b",
+			vars:        map[string]any{"title": "a.json", "due": "application/json", "notes": "{ \"b\": 1,\n  \"a\": 2 }"},
+			want:        "--b\r\nContent-Type: application/json\r\n\r\n{\"name\":\"a.json\"}\r\n--b\r\nContent-Type: application/json\r\n\r\n{ \"b\": 1,\n  \"a\": 2 }\r\n--b--",
+		},
 	}
 
 	for _, c := range cases {
@@ -135,6 +142,17 @@ func TestResolveBody(t *testing.T) {
 		got, err := resolveBody(tpl, map[string]any{}, "")
 		require.NoError(t, err)
 		require.Equal(t, `{"format": "d \"of\" M"}`, got)
+	})
+
+	t.Run("a line break in a part's header lines is refused", func(t *testing.T) {
+		tpl := types.ConnectionTemplate{
+			Value:        "--b\r\nContent-Type: application/json\r\n\r\n{\"name\": \"{{title}}\"}\r\n--b\r\nContent-Type: {{due}}\r\n\r\n{{notes}}\r\n--b--",
+			Placeholders: optional("title", "notes", "due"),
+		}
+		for _, due := range []string{"text/plain\r\nX-Extra: 1", "text/plain\nX-Extra: 1", "text/plain\r"} {
+			_, err := resolveBody(tpl, map[string]any{"title": "a", "due": due, "notes": "one\r\ntwo"}, "multipart/related; boundary=b")
+			require.EqualError(t, err, "due: a value in a part's header lines cannot hold a line break", "%q", due)
+		}
 	})
 
 	t.Run("a required placeholder left unset is an error", func(t *testing.T) {

@@ -172,6 +172,36 @@ func TestCatalogOperation_DriveUploadFile(t *testing.T) {
 		require.Contains(t, g.sent()[0].Body, `{"mimeType":"application/pdf","name":"Q3.pdf"}`)
 	})
 
+	t.Run("a JSON file with no folder is sent as it is", func(t *testing.T) {
+		settings := ConnectorFile{Name: "settings.json", MimeType: "application/json", Content: []byte("{ \"b\": 1,\n  \"a\": 2 }\n")}
+		newFakeFiles(t, map[string]ConnectorFile{"103": settings})
+		g := newFakeGoogle(t).reply(200, `{"id":"file-3"}`)
+
+		_, err := runCatalogOperation(t, conn, "upload-file", map[string]any{"file": "103"})
+		require.NoError(t, err)
+
+		parts := multipart.NewReader(strings.NewReader(g.sent()[0].Body), "human-upload-boundary")
+		_, err = parts.NextPart()
+		require.NoError(t, err)
+		upload, err := parts.NextPart()
+		require.NoError(t, err)
+		require.Equal(t, "application/json", upload.Header.Get("Content-Type"))
+		content, err := io.ReadAll(upload)
+		require.NoError(t, err)
+		decoded, err := base64.StdEncoding.DecodeString(string(content))
+		require.NoError(t, err)
+		require.Equal(t, settings.Content, decoded)
+	})
+
+	t.Run("a file type with a line break is refused", func(t *testing.T) {
+		newFakeFiles(t, map[string]ConnectorFile{"104": {Name: "notes.txt", MimeType: "text/plain\r\nX-Extra: 1", Content: []byte("hello")}})
+		g := newFakeGoogle(t)
+
+		_, err := runCatalogOperation(t, conn, "upload-file", map[string]any{"file": "104"})
+		require.EqualError(t, err, "bodyTemplate: fileType: a value in a part's header lines cannot hold a line break")
+		require.Empty(t, g.sent())
+	})
+
 	t.Run("a file over 25 MB", func(t *testing.T) {
 		newFakeFiles(t, map[string]ConnectorFile{"102": {Name: "big.bin", Content: make([]byte, connectorFileMax+1)}})
 		newFakeGoogle(t)
