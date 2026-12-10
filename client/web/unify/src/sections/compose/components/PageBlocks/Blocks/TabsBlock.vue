@@ -85,6 +85,7 @@ import PageBlock from './PageBlock.vue'
 import { resolveBlock } from '../registry'
 import UnsupportedBlock from './UnsupportedBlock.vue'
 import { interpolateDisplayString } from '../../../lib/record-filter'
+import { useBlockPreview } from '../preview'
 
 const { CEmptyState } = components
 
@@ -101,7 +102,9 @@ const props = defineProps({
 
 const $Auth = inject('$Auth', {})
 const pageBuilder = inject('$pageBuilder', null)
-const inEditMode = computed(() => !!pageBuilder)
+// The builder's canvas edits tabs; its preview shows them as the page does.
+const inPreview = useBlockPreview()
+const inEditMode = computed(() => !!pageBuilder && !inPreview)
 
 const tabMenuRef = ref(null)
 const activeMenuIndex = ref(-1)

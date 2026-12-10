@@ -121,7 +121,8 @@
                 type="button"
                 class="reaction-badge"
                 :class="{ 'reaction-mine': userIDs.includes(currentUserID) }"
-                @click.stop="$emit('react', emoji)"
+                :disabled="inPreview"
+                @click.stop="!inPreview && $emit('react', emoji)"
               >
                 <span class="reaction-emoji">{{ emoji }}</span>
                 <span class="reaction-count">{{ userIDs.length }}</span>
@@ -131,7 +132,10 @@
         </div>
 
         <!-- Hover toolbox -->
-        <div v-if="!isEditing" class="comment-toolbox flex items-center justify-end gap-1">
+        <div
+          v-if="!isEditing && !inPreview"
+          class="comment-toolbox flex items-center justify-end gap-1"
+        >
           <Button
             v-if="reactionsField"
             v-tooltip.top="{ value: $t('block.comment.tooltip.react'), showDelay: 300 }"
@@ -177,6 +181,7 @@
 <script setup>
 import { ref, computed, nextTick, shallowRef } from 'vue'
 import CommentReply from './CommentReply.vue'
+import { useBlockPreview } from '../../preview'
 import { components, CEmojiPicker, loadEmojiData } from '@planetcrust/human-vue'
 
 const { CUserAvatar, CRichTextInput, CFieldViewer } = components
@@ -215,6 +220,9 @@ const allEmojis = shallowRef([])
 const authorName = computed(() => props.comment?.author?.name || '')
 const authorID = computed(() => props.comment?.author?.userID || '')
 const authorIsCurrentUser = computed(() => Boolean(props.comment?.author?.isCurrentUser))
+
+// The builder's preview shows comments and reactions but offers no action on them.
+const inPreview = useBlockPreview()
 
 const canEdit = computed(() => authorIsCurrentUser.value && !props.comment?.deletedAt)
 

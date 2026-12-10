@@ -32,7 +32,9 @@ vi.mock('./CInlineFieldEditor.vue', () => ({
   },
 }))
 vi.mock('../Shared/AutomationButtons.vue', () => ({ default: { template: '<div />' } }))
-vi.mock('../../Public/Record/Importer/index.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('../../Public/Record/Importer/index.vue', () => ({
+  default: { template: '<div class="importer" />' },
+}))
 vi.mock('../../Public/Record/Exporter/index.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../../Common/RecordListFilter.vue', () => ({
   default: { name: 'RecordListFilter', props: ['presets'], template: '<div class="filter" />' },
@@ -114,7 +116,7 @@ beforeEach(() => {
   }))
 })
 
-function mountList(extra = {}, { roles = [] } = {}) {
+function mountList(extra = {}, { roles = [], preview = false } = {}) {
   return mount(RecordListBlock, {
     props: {
       block: {
@@ -149,6 +151,7 @@ function mountList(extra = {}, { roles = [] } = {}) {
         $ComposeAPI: { recordListCancellable, recordList: vi.fn() },
         $toast: { toastDanger: vi.fn() },
         $Auth: { user: { userID: '7', roles } },
+        ...(preview ? { blockPreview: true } : {}),
       },
     },
   })
@@ -324,5 +327,45 @@ describe('RecordListBlock filter preset roles', () => {
     const w = mountList({ filterPresets }, { roles: ['R3'] })
     await flushPromises()
     expect(presetNames(w)).toEqual(['Everyone', 'Finance', 'Open roles'])
+  })
+})
+
+describe('RecordListBlock in the builder preview', () => {
+  const writing = {
+    inlineRecordEditEnabled: true,
+    inlineEditFields: ['stage'],
+    bulkRecordEditEnabled: true,
+  }
+  const plus = w => w.find('[data-icon="pi pi-plus"]').exists()
+  const checkboxes = w => w.findAll('input[type="checkbox"]').length
+
+  beforeEach(() => {
+    deals.canCreateRecord = true
+    deals.canImportRecords = true
+  })
+
+  it('offers adding, importing, selecting and inline edit on a page', async () => {
+    const w = mountList(writing)
+    await flushPromises()
+    expect(plus(w)).toBe(true)
+    expect(w.find('.importer').exists()).toBe(true)
+    expect(checkboxes(w)).toBeGreaterThan(0)
+    expect(pencil(w, 'stage')).not.toBeNull()
+  })
+
+  it('offers none of them in the preview, and still lists the records', async () => {
+    const w = mountList(writing, { preview: true })
+    await flushPromises()
+    expect(w.findAll('.viewer').length).toBeGreaterThan(0)
+    expect(plus(w)).toBe(false)
+    expect(w.find('.importer').exists()).toBe(false)
+    expect(checkboxes(w)).toBe(0)
+    expect(pencil(w, 'stage')).toBeNull()
+  })
+
+  it('has no editable cells in the preview of an Editable list', async () => {
+    const w = mountList({ editable: true, editFields: ['name', 'stage'] }, { preview: true })
+    await flushPromises()
+    expect(editors(w)).toEqual([])
   })
 })

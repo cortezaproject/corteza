@@ -22,10 +22,11 @@ const people = vi.hoisted(() => ({
   known: new Map(),
   directory: {},
   asked: [],
+  presence: [],
 }))
 
 vi.mock('@planetcrust/human-vue', () => ({
-  usePresence: () => {},
+  usePresence: anchors => people.presence.push(anchors),
   useTyping: () => ({ people: [], typed: () => {}, stopped: () => {} }),
   components: {
     CTypingLine: { template: '<span />' },
@@ -78,7 +79,7 @@ const records = { 50: comment('50', '77') }
 
 let api
 
-function mountBlock() {
+function mountBlock({ preview = false } = {}) {
   return mount(CommentBlock, {
     props: {
       block: {
@@ -99,6 +100,7 @@ function mountBlock() {
     attachTo: document.body,
     global: {
       provide: {
+        ...(preview ? { blockPreview: true } : {}),
         $ComposeAPI: api,
         $toast: { toastWarning: vi.fn(), toastDanger: vi.fn(), toastErrorHandler: () => () => {} },
         $Auth: { user: { userID: '9' } },
@@ -167,5 +169,31 @@ describe('CommentBlock replies', () => {
     await settle()
 
     expect(people.asked).toContain('88')
+  })
+})
+
+describe('CommentBlock in the builder preview', () => {
+  const toolboxes = w => w.findAll('.comment-toolbox').length
+  const announced = () => people.presence.flatMap(anchors => anchors())
+
+  beforeEach(() => {
+    people.presence = []
+  })
+
+  it('offers the composer and each comment its actions on a page', async () => {
+    const w = mountBlock()
+    await settle()
+    expect(w.find('.composer').exists()).toBe(true)
+    expect(toolboxes(w)).toBeGreaterThan(0)
+    expect(announced().length).toBeGreaterThan(0)
+  })
+
+  it('shows the comments without composer, actions or presence in the preview', async () => {
+    const w = mountBlock({ preview: true })
+    await settle()
+    expect(w.findAllComponents({ name: 'CommentItem' }).length).toBeGreaterThan(0)
+    expect(w.find('.composer').exists()).toBe(false)
+    expect(toolboxes(w)).toBe(0)
+    expect(announced()).toEqual([])
   })
 })

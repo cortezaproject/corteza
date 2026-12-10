@@ -1,7 +1,11 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="load">
     <template v-if="appTitle" #title>{{ appTitle }}</template>
-    <div class="h-full flex flex-col" data-test-id="custom-block">
+    <div
+      class="h-full flex flex-col"
+      :class="{ 'pointer-events-none': inPreview }"
+      data-test-id="custom-block"
+    >
       <CLoadingState v-if="loading" size="sm" fill />
 
       <CEmptyState
@@ -38,7 +42,12 @@ import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { components, useApplicationsStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import PageBlock from './PageBlock.vue'
+import { useBlockPreview } from '../preview'
 import CustomAppFrame from '@/sections/app/components/CustomAppFrame.vue'
+
+// In the builder's preview the app is shown but not reached: its own code
+// can change data through the bridge.
+const inPreview = useBlockPreview()
 
 const { CEmptyState, CLoadingState } = components
 

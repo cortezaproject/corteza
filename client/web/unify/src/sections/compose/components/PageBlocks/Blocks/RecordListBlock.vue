@@ -913,6 +913,7 @@ import {
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
 import AutomationButtons from '../Shared/AutomationButtons.vue'
+import { PREVIEW_RECORD_LIST_OPTIONS, useBlockPreview } from '../preview'
 import RecordListFilter from '../../Common/RecordListFilter.vue'
 import RecordImporter from '../../Public/Record/Importer/index.vue'
 import RecordExporter from '../../Public/Record/Exporter/index.vue'
@@ -1176,7 +1177,14 @@ function getRecordKey(record) {
   return record.recordID || record._tempID || ''
 }
 
-const options = computed(() => props.block.options || {})
+// In the builder's preview the list keeps sorting, paging, filtering and
+// search, but offers nothing that changes data or opens a record.
+const inPreview = useBlockPreview()
+const options = computed(() =>
+  inPreview
+    ? { ...(props.block.options || {}), ...PREVIEW_RECORD_LIST_OPTIONS }
+    : props.block.options || {},
+)
 
 // Sync perPage from block options (e.g. configurator changes)
 watch(

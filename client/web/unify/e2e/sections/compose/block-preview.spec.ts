@@ -27,7 +27,26 @@ test.describe('block preview in the page builder', () => {
       name: 'Task',
       handle: 'e2e_task',
       meta: {},
-      fields: [{ name: 'title', kind: 'String', label: 'Title' }],
+      fields: [
+        { name: 'title', kind: 'String', label: 'Title' },
+        { name: 'status', kind: 'String', label: 'Status' },
+      ],
+    })
+    // One slice for every task, so a click in the middle of the pie lands on it.
+    const chart = await api.compose('chartCreate', {
+      namespaceID,
+      name: 'By status',
+      handle: 'e2e_by_status',
+      config: {
+        reports: [
+          {
+            moduleID: task.moduleID,
+            filter: '',
+            dimensions: [{ field: 'status', modifier: '(no grouping / buckets)', conditions: {} }],
+            metrics: [{ field: 'count', type: 'pie' }],
+          },
+        ],
+      },
     })
     const dash = await api.compose('pageCreate', {
       namespaceID,
@@ -47,6 +66,15 @@ test.describe('block preview in the page builder', () => {
           xywh: [24, 0, 24, 14],
           options: { moduleID: task.moduleID, fields: ['title'], perPage: 20 },
         },
+        {
+          kind: 'Chart',
+          title: 'Tasks by status',
+          xywh: [0, 20, 48, 20],
+          options: {
+            chartID: chart.chartID,
+            drillDown: { enabled: true, recordListOptions: { fields: ['title'] } },
+          },
+        },
       ],
     })
     dashboardID = dash.pageID
@@ -54,7 +82,10 @@ test.describe('block preview in the page builder', () => {
       await api.compose('recordCreate', {
         namespaceID,
         moduleID: task.moduleID,
-        values: [{ name: 'title', value: `Task ${String(i).padStart(2, '0')}` }],
+        values: [
+          { name: 'title', value: `Task ${String(i).padStart(2, '0')}` },
+          { name: 'status', value: 'Open' },
+        ],
       })
     }
     const rec = await api.compose('pageCreate', {
@@ -154,6 +185,49 @@ test.describe('block preview in the page builder', () => {
     expect(page.url()).toBe(builderURL)
   })
 
+  test('a chart drills down in the card, into a list that only reads', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openBlockSettings(page, dashboardID, 2)
+    await showPreview(page)
+    const builderURL = page.url()
+
+    const canvas = page.locator('[data-test-id="block-preview"] canvas').first()
+    await expect(canvas).toBeVisible()
+    // the pie draws in after its animation
+    await page.waitForTimeout(1200)
+    await canvas.click()
+
+    const drill = page.getByRole('dialog', { name: 'Tasks by status - "Open"' })
+    await expect(drill).toBeVisible()
+    await expect(drill.getByText('Task 01')).toBeVisible()
+    await expect(drill.locator('input[type="checkbox"]')).toHaveCount(0)
+    await expect(drill.locator('.pi-trash')).toHaveCount(0)
+
+    await drill.getByText('Task 01').click()
+    await page.waitForTimeout(500)
+    expect(page.url()).toBe(builderURL)
+  })
+
+  test('a list in the card sorts, and a click on a row stays in the builder', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openBlockSettings(page, dashboardID, 1)
+    await showPreview(page)
+    const builderURL = page.url()
+
+    const card = page.locator('[data-test-id="block-preview"]')
+    const firstTitle = () => card.locator('tbody tr').first().innerText()
+    await expect(card.getByText('Task 12')).toBeAttached()
+    await card.getByRole('columnheader', { name: 'Title' }).click()
+    await expect.poll(firstTitle).toContain('Task 01')
+    await card.getByRole('columnheader', { name: 'Title' }).click()
+    await expect.poll(firstTitle).toContain('Task 12')
+
+    await card.getByText('Task 05').click()
+    await page.waitForTimeout(500)
+    expect(page.url()).toBe(builderURL)
+    await expect(page.locator('[role=dialog]').first()).toBeVisible()
+  })
+
   test('the card starts hidden, and shown or hidden is kept across loads', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openBlockSettings(page, dashboardID)
@@ -202,7 +276,8 @@ test.describe('block preview in the page builder', () => {
     await expect(card.locator('input')).toHaveCount(0)
 
     await card.getByRole('radio', { name: 'Edit' }).click()
-    await expect(card.locator('input')).toHaveCount(1)
+    // one input for each field: title and status
+    await expect(card.locator('input')).toHaveCount(2)
 
     await card.getByRole('radio', { name: 'View' }).click()
     await expect(card.locator('input')).toHaveCount(0)

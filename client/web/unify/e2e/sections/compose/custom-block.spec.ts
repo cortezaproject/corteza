@@ -187,7 +187,10 @@ test.describe.serial('custom page block', () => {
     expect(out.list.ok?.records.map(r => r.values.title).sort()).toEqual(['first', 'second'])
   })
 
-  test('the block editor previews the page as written, before it is saved', async ({ page }) => {
+  test('the preview beside the block editor runs the page as written, before it is saved', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`/compose/namespace/${SLUG}/admin/pages/${dashboardID}/builder`)
     await page
       .locator('button[title]')
@@ -199,14 +202,16 @@ test.describe.serial('custom page block', () => {
       .filter({ has: page.locator('#customBlockSource') })
     const editor = blockDialog.locator('#customBlockSource .cm-content')
     await editor.waitFor({ timeout: 20000 })
+    // the editor has no preview of its own
+    await expect(blockDialog.locator('[data-test-id="custom-app-preview"]')).toHaveCount(0)
 
     await editor.click()
     await page.keyboard.press('Control+End')
     await page.keyboard.type('<p id="draft">unsaved draft</p>')
-    await blockDialog.locator('[data-test-id="custom-app-preview"]').click()
+    await page.locator('[data-test-id="block-preview-show"]').click()
 
-    const preview = page.locator('[data-test-id="custom-app-preview-dialog"]')
-    const sandbox = preview
+    const sandbox = page
+      .locator('[data-test-id="block-preview"]')
       .frameLocator('iframe[srcdoc]')
       .first()
       .frameLocator('iframe[sandbox^="allow-scripts"]')
@@ -214,10 +219,6 @@ test.describe.serial('custom page block', () => {
     await expect(sandbox.locator('#draft')).toHaveText('unsaved draft', { timeout: 20000 })
     // The draft runs where the block will: this namespace, these parameters.
     await expect(sandbox.locator('#out')).toContainText('"colour":"teal"', { timeout: 20000 })
-
-    // Escape closes the preview and leaves the block being edited.
-    await page.keyboard.press('Escape')
-    await expect(preview).toBeHidden()
     await expect(blockDialog).toBeVisible()
   })
 

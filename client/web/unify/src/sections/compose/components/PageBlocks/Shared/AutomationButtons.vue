@@ -3,12 +3,12 @@
     <Button
       v-for="{ btn, i } in visibleButtons"
       :key="i"
-      v-tooltip.bottom="problemMessage(btn)"
+      v-tooltip.bottom="inPreview ? t('block.automation.previewDisabled') : problemMessage(btn)"
       :label="evaluatedLabel(btn) || '-'"
       :severity="problemOf(btn) ? 'danger' : mapVariant(btn.variant)"
       :outlined="!!problemOf(btn)"
       :loading="processingIDs.includes(i)"
-      :disabled="processingIDs.includes(i)"
+      :disabled="inPreview || processingIDs.includes(i)"
       :size="size"
       :class="buttonClass"
       @click.prevent="handleButton(btn, i)"
@@ -23,8 +23,12 @@ import { compose } from '@planetcrust/human-js'
 import { evaluatePrefilter } from '../../../lib/record-filter'
 import { scriptConstraintMatcher } from '../../../lib/script-events'
 import { usePageVisibility } from '../../../composables/usePageVisibility'
+import { useBlockPreview } from '../preview'
 
 const { t } = useI18n()
+
+// In the builder's preview the buttons show but run nothing.
+const inPreview = useBlockPreview()
 
 const props = defineProps({
   buttons: { type: Array, default: () => [] },
@@ -250,6 +254,7 @@ async function dispatchScript(btn) {
 }
 
 async function handleButton(btn, index) {
+  if (inPreview) return
   if (!$AutomationAPI && !btn.script) return
 
   const problem = problemOf(btn)

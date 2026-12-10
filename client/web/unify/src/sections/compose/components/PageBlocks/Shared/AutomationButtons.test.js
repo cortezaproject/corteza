@@ -21,7 +21,7 @@ let wfExec
 let dispatch
 let evaluate
 
-function mountButtons(props, { conditions } = {}) {
+function mountButtons(props, { conditions, preview = false } = {}) {
   ngExec = vi.fn(() => Promise.resolve({}))
   wfExec = vi.fn(() => Promise.resolve({}))
   dispatch = vi.fn(() => Promise.resolve(null))
@@ -30,9 +30,15 @@ function mountButtons(props, { conditions } = {}) {
   return mount(AutomationButtons, {
     props: { namespace: NAMESPACE, page: PAGE, ...props },
     global: {
-      stubs: { Button: { props: ['label'], template: '<button>{{ label }}</button>' } },
+      stubs: {
+        Button: {
+          props: ['label', 'disabled'],
+          template: '<button :disabled="disabled">{{ label }}</button>',
+        },
+      },
       directives: { tooltip: {} },
       provide: {
+        ...(preview ? { blockPreview: true } : {}),
         $AutomationAPI: { ngAutomationExec: ngExec, workflowExec: wfExec },
         $ScriptBus: { Dispatch: dispatch },
         $SystemAPI: { expressionEvaluate: evaluate },
@@ -485,5 +491,36 @@ describe('AutomationButtons visibility', () => {
     await press(wrapper)
 
     expect(wfExec.mock.calls[0][0].workflowID).toBe('W2')
+  })
+})
+
+describe('AutomationButtons in the builder preview', () => {
+  it('shows the buttons but runs nothing', async () => {
+    const wrapper = mountButtons(
+      {
+        buttons: [
+          { label: 'Go', automationID: 'A1' },
+          { label: 'Flow', workflowID: 'W1', stepID: 'S1' },
+        ],
+        record: RECORD,
+      },
+      { preview: true },
+    )
+    await flushPromises()
+    const buttons = wrapper.findAll('button')
+    expect(buttons.map(b => b.text())).toEqual(['Go', 'Flow'])
+    expect(buttons.every(b => b.attributes('disabled') !== undefined)).toBe(true)
+
+    for (const b of buttons) await b.trigger('click')
+    await flushPromises()
+    expect(ngExec).not.toHaveBeenCalled()
+    expect(wfExec).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('leaves them enabled on a page', async () => {
+    const wrapper = mountButtons({ buttons: [{ label: 'Go', automationID: 'A1' }] })
+    await flushPromises()
+    expect(wrapper.find('button').attributes('disabled')).toBeUndefined()
   })
 })

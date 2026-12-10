@@ -7,6 +7,7 @@
       :default-agent-i-d="options.defaultAgentID"
       :auto-resume="options.autoResume"
       :context-provider="contextProvider"
+      :readonly="inPreview"
     />
   </PageBlock>
 </template>
@@ -16,6 +17,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CAgentChat, makeAgentChatTranslations } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
+import { useBlockPreview } from '../preview'
 
 const props = defineProps({
   block: { type: Object, required: true },
@@ -23,6 +25,9 @@ const props = defineProps({
   page: { type: Object, default: () => ({}) },
   record: { type: Object, default: undefined },
 })
+
+// The builder's preview shows the chat without running the agent.
+const inPreview = useBlockPreview()
 
 const { t } = useI18n()
 const translations = computed(() => makeAgentChatTranslations(t, 'block.agentChat.'))

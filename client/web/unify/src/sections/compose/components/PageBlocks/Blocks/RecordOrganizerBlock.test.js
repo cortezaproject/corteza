@@ -71,7 +71,7 @@ let onRefetch = null
 
 const BLOCK_ID = 3
 
-async function mountWith(options, records = [], { record } = {}) {
+async function mountWith(options, records = [], { record, preview = false } = {}) {
   list.mockResolvedValueOnce({ set: records })
   const w = mount(RecordOrganizerBlock, {
     props: {
@@ -84,6 +84,7 @@ async function mountWith(options, records = [], { record } = {}) {
       directives: { tooltip: {} },
       mocks: { $t: k => k },
       provide: {
+        ...(preview ? { blockPreview: true } : {}),
         $ComposeAPI: { recordExec },
         $Auth: { user: { userID: 'U1' } },
         $eventBus: {
@@ -496,5 +497,27 @@ describe('RecordOrganizerBlock previous/next navigation', () => {
     const w = await mountWith({ enableRecordPageNavigation: false }, cards)
     w.vm.handleRecordClick(cards[1])
     expect(setNavigationIDs).toHaveBeenCalledWith([])
+  })
+})
+
+describe('RecordOrganizerBlock in the builder preview', () => {
+  const cards = [{ recordID: 'R1', values: { title: 'One', pos: '1' } }]
+  const board = { groupField: 'status', group: 'doing', positionField: 'pos' }
+  const addButton = w =>
+    w
+      .findAll('button-stub')
+      .some(b => b.attributes('label') === 'block.recordOrganizer.addNewRecord')
+
+  it('offers adding and dragging on a page', async () => {
+    const w = await mountWith(board, cards)
+    expect(addButton(w)).toBe(true)
+    expect(dragList(w).props('disabled')).toBe(false)
+  })
+
+  it('offers neither in the preview, and still shows the cards', async () => {
+    const w = await mountWith(board, cards, { preview: true })
+    expect(dragList(w).props('modelValue')).toHaveLength(1)
+    expect(addButton(w)).toBe(false)
+    expect(dragList(w).props('disabled')).toBe(true)
   })
 })

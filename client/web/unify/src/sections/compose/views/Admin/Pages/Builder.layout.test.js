@@ -18,10 +18,12 @@ const route = reactive({
 
 const router = { push: vi.fn(), replace: vi.fn() }
 
+const routeGuards = { leave: [], update: [] }
 vi.mock('vue-router', () => ({
   useRoute: () => route,
   useRouter: () => router,
-  onBeforeRouteLeave: () => {},
+  onBeforeRouteLeave: g => routeGuards.leave.push(g),
+  onBeforeRouteUpdate: g => routeGuards.update.push(g),
 }))
 
 vi.mock('vue-i18n', () => ({
@@ -364,5 +366,27 @@ describe('page builder refresh rate', () => {
 
     await typeAndLeave(input, '12')
     expect(wrapper.vm.editingBlock.options.refreshRate).toBe(12)
+  })
+})
+
+describe('page builder while a block is configured', () => {
+  // A guard that answers false cancels the route change.
+  const allowed = kind => routeGuards[kind].every(g => g({}, {}) !== false)
+
+  it('lets nothing leave the builder or change its route until the settings close', async () => {
+    routeGuards.leave.length = 0
+    routeGuards.update.length = 0
+    pages.P1.blocks = [{ blockID: 'B1', kind: 'Chart', meta: {}, options: {} }]
+    layoutsByPage = {
+      P1: [{ pageLayoutID: 'L1', pageID: 'P1', blocks: [{ blockID: 'B1', xywh: [0, 0, 48, 15] }] }],
+    }
+    await mountBuilder()
+    expect(allowed('leave')).toBe(true)
+    expect(allowed('update')).toBe(true)
+
+    wrapper.vm.editBlock('B1')
+    await flushPromises()
+    expect(allowed('leave')).toBe(false)
+    expect(allowed('update')).toBe(false)
   })
 })

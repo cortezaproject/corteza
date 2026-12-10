@@ -254,6 +254,7 @@ import { components, usePresence, useTyping } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { evaluatePrefilter, getFieldFilter, usesRecordVariables } from '../../../lib/record-filter'
 import { apiError, fieldLabeller, partitionSaveErrors } from '../../../lib/record-errors'
+import { useBlockPreview } from '../preview'
 
 const { CLoadingState, CRichTextInput, CTypingLine } = components
 
@@ -346,7 +347,9 @@ const reactionsField = computed(() => {
   return roModule.value.fields.find(f => f.name === options.value.reactionsField)
 })
 
-const canAddRecord = computed(() => roModule.value?.canCreateRecord)
+// The builder's preview has no composer: posting writes a record.
+const inPreview = useBlockPreview()
+const canAddRecord = computed(() => !inPreview && !!roModule.value?.canCreateRecord)
 
 const isValid = computed(
   () =>

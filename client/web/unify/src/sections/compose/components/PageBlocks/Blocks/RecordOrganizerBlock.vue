@@ -83,6 +83,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, useRecordStore, useModuleStore, usePageStore } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
+import { useBlockPreview } from '../preview'
 import { evaluatePrefilter, getFieldFilter, usesRecordVariables } from '../../../lib/record-filter'
 
 const { CDraggableList, CEmptyState, CFieldViewer, CLoadingState } = components
@@ -115,8 +116,12 @@ const descriptionFieldName = computed(() => options.value.descriptionField || ''
 const isConfigured = computed(() => !!options.value.moduleID)
 const organizerModule = computed(() => moduleStore.getByID(options.value.moduleID))
 
+// The builder's preview offers neither adding nor moving: both write records.
+const inPreview = useBlockPreview()
+
 const canAddRecord = computed(
   () =>
+    !inPreview &&
     !options.value.hideAddButton &&
     !!options.value.moduleID &&
     !!organizerModule.value?.canCreateRecord,
@@ -354,7 +359,10 @@ const blockKey = computed(() => String(props.block.blockID ?? ''))
 // Repositioning needs a position field; regrouping needs a group field. With
 // neither there is nothing a drop could change.
 const canDrag = computed(
-  () => !!(options.value.positionField || options.value.groupField) && !filterUnresolved.value,
+  () =>
+    !inPreview &&
+    !!(options.value.positionField || options.value.groupField) &&
+    !filterUnresolved.value,
 )
 
 // A move writes the position field, and a drop also the key field, so each

@@ -86,7 +86,7 @@ describe('TabsBlock tab labels', () => {
 // Panels drawn, so what a tab renders can be read.
 const OpenPanelStub = { name: 'OpenPanelStub', template: '<div class="panel"><slot /></div>' }
 
-function mountWith({ tabs, blocks, builder = false }) {
+function mountWith({ tabs, blocks, builder = false, preview = false }) {
   return mount(TabsBlock, {
     props: { block: { blockID: 'B1', options: { tabs } }, blocks },
     global: {
@@ -99,7 +99,11 @@ function mountWith({ tabs, blocks, builder = false }) {
         Menu: true,
       },
       directives: { ripple: {} },
-      provide: { $Auth: { user: USER }, $pageBuilder: builder ? {} : null },
+      provide: {
+        $Auth: { user: USER },
+        $pageBuilder: builder ? {} : null,
+        ...(preview ? { blockPreview: true } : {}),
+      },
       mocks: { $t: k => k },
     },
   })
@@ -255,5 +259,33 @@ describe('TabsBlock look', () => {
         expect(classes).not.toContain('border-b')
       }
     }
+  })
+})
+
+describe('TabsBlock in the builder preview', () => {
+  // The preview sits inside the builder, which offers tab editing on its canvas.
+  const tabMenus = w => w.findAll('.pi-ellipsis-v').length
+
+  it('offers tab editing on the canvas', () => {
+    const w = mountWith({
+      tabs: [{ blockID: 'B2', title: 'Notes' }],
+      blocks: [CARD],
+      builder: true,
+    })
+    expect(tabMenus(w)).toBe(1)
+  })
+
+  it('offers none in the preview, and drops a tab the page would drop', () => {
+    const w = mountWith({
+      tabs: [
+        { blockID: 'B2', title: 'Notes' },
+        { blockID: 'B9', title: 'Secret' },
+      ],
+      blocks: [CARD],
+      builder: true,
+      preview: true,
+    })
+    expect(tabMenus(w)).toBe(0)
+    expect(labels(w)).toEqual(['Notes'])
   })
 })

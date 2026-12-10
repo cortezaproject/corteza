@@ -7,6 +7,7 @@
       :auto-open-first="options.autoOpenFirst"
       :show-filter="!!options.showFilter"
       :translations="translations"
+      :readonly="inPreview"
     />
   </PageBlock>
 </template>
@@ -16,6 +17,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CChatbotInbox, makeChatbotInboxTranslations } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
+import { useBlockPreview } from '../preview'
 
 // Thin Compose wrapper around the shared CChatbotInbox. All operator UX +
 // data flow lives in the lib component; this file owns the PageBlock chrome,
@@ -27,6 +29,9 @@ const props = defineProps({
   page: { type: Object, default: () => ({}) },
   record: { type: Object, default: undefined },
 })
+
+// The builder's preview shows the inbox without acting on any session.
+const inPreview = useBlockPreview()
 
 const { t } = useI18n()
 const options = computed(() => props.block.options)

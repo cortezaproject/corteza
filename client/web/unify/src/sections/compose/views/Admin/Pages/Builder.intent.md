@@ -34,6 +34,7 @@ positions a subset of them.
 - Tabs blocks manage child blocks through the provided `$pageBuilder` API (edit/remove/clone tab entries); children are kept `meta.hidden` in sync so they render only inside their tab.
 - Saving a record page is blocked (error toast, no request) while required module fields are not covered by any Record block.
 - Block-level requirements come from the block class (`PageBlock.validate()` in lib/js), read once here: the grid badges every block with an issue, and page save is blocked naming each unfinished block and what it needs. Marking a control `required` in a configurator is the visual half only — the rule that refuses the save lives on the model.
+- While a block's settings are open, every route change is cancelled (`onBeforeRouteLeave` and `onBeforeRouteUpdate`), so nothing clicked in the preview card leaves the builder or opens a record over it.
 - Leaving with staged edits — a block added, configured, cloned, removed, dragged or resized, or an orphan deletion staged — confirms first; an untouched builder leaves silently.
 
 ## Routes

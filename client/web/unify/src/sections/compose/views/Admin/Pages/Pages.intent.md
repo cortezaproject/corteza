@@ -43,9 +43,13 @@ here is what `../../Pages/` renders for end users.
 - `BlockPreview.vue` — the builder's preview card: the block being configured,
   drawn through `resolveBlock` from a copy of the unsaved draft, redrawn from
   scratch 300ms after the last change (so a block that loads on mount loads
-  again), laid out at the card's own width. It is look-only: clicks inside it
-  are stopped before they reach the block, so it never leaves the builder;
-  scrolling still works. Once drawn, a block whose scrolling areas hold more
+  again), laid out at the card's own width. It provides `blockPreview` (true)
+  to the drawn block, which takes away its own writing controls
+  (`PageBlocks/preview.js`); clicks reach the block, so a chart drills down and
+  a list sorts, pages and filters. A link inside it that would replace the
+  page is not followed (one that opens a new tab is) and a form is not
+  submitted by the browser; the builder cancels any route change while the
+  settings are open. Once drawn, a block whose scrolling areas hold more
   than fits at its page height grows by the difference, up to what the card's
   90% of the window leaves; a block that clips its content keeps its page
   height, as on the page. Its

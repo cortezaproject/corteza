@@ -562,7 +562,7 @@ import {
 } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { compose } from '@planetcrust/human-js'
 import { usePageStore } from '@planetcrust/human-vue'
 import { pageBlock, resourceKind } from '@planetcrust/human-vue'
@@ -679,6 +679,12 @@ function setPreviewHidden(hidden) {
 }
 
 const configuratorMask = ref(null)
+
+// While a block's settings are open nothing leaves the builder, not even the
+// record view a click in the preview asks for (a change of query).
+const keepWhileConfiguring = () => !showConfigurator.value
+onBeforeRouteLeave(keepWhileConfiguring)
+onBeforeRouteUpdate(keepWhileConfiguring)
 function onConfiguratorShow() {
   configuratorMask.value = document.querySelector('.block-configurator-mask')
 }

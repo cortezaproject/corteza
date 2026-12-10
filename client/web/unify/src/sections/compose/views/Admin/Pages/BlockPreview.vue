@@ -37,9 +37,8 @@
     <div
       class="block-preview-body bg-surface-50 dark:bg-surface-950 p-3 min-h-0 overflow-auto"
       data-test-id="block-preview-body"
-      @click.capture="ignore"
-      @auxclick.capture="ignore"
-      @submit.capture="ignore"
+      @click.capture="keepLinksHere"
+      @submit.capture="keepFormsHere"
     >
       <div ref="contentEl" class="block-content" :style="{ height: `${blockHeight}px` }">
         <ErrorBoundary
@@ -82,13 +81,16 @@ import { components } from '@planetcrust/human-vue'
 import ErrorBoundary from '@/components/ErrorBoundary.vue'
 import { resolveBlock } from '@/sections/compose/components/PageBlocks/registry'
 import UnsupportedBlock from '@/sections/compose/components/PageBlocks/Blocks/UnsupportedBlock.vue'
+import { BLOCK_PREVIEW } from '@/sections/compose/components/PageBlocks/preview'
 
 const { CPill, CSegmented } = components
 
 // The block being configured, drawn from its unsaved settings at the width
 // this card gives it. A record page's blocks are shown as viewed or as edited.
-// It is look-only: clicks inside it reach nothing, so it never leaves the
-// builder; scrolling still works. A block whose content does not fit its page
+// Its clicks reach the block (drill-down, sorting, paging, tabs), which takes
+// away its own writing controls (see PageBlocks/preview.js); a link that
+// would replace this page does not, and the builder cancels any route change
+// while the settings are open. A block whose content does not fit its page
 // height (a list's rows, long text) grows to show it, up to what the card's
 // height allows.
 
@@ -105,9 +107,18 @@ const props = defineProps({
 
 const emit = defineEmits(['hide'])
 
-function ignore(e) {
+provide(BLOCK_PREVIEW, true)
+
+// A link that opens a new tab still does; one that would replace the page
+// does not. Router links leave a prevented click alone.
+function keepLinksHere(e) {
+  const link = e.target?.closest?.('a[href]')
+  if (link && link.target !== '_blank') e.preventDefault()
+}
+
+// A form's own handlers run; the browser does not submit it.
+function keepFormsHere(e) {
   e.preventDefault()
-  e.stopPropagation()
 }
 
 const { t } = useI18n()

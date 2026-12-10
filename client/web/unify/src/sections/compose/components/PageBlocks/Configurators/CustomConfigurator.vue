@@ -44,12 +44,6 @@
               :modules="declaration.modules"
               @insert="sourceEditor?.insert($event)"
             />
-            <CustomAppPreview
-              :source="source"
-              :source-meta="previewMeta"
-              :name="block.title || ''"
-              :context="previewContext"
-            />
           </div>
         </template>
         <div data-test-id="custom-block-source">
@@ -114,7 +108,6 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import CustomAppDeclaration from '@/sections/app/components/CustomAppDeclaration.vue'
 import CustomAppSnippets from '@/sections/app/components/CustomAppSnippets.vue'
-import CustomAppPreview from '@/sections/app/components/CustomAppPreview.vue'
 import { bridgeAssist } from '@/sections/app/hints'
 
 const { CCodeEditor, CInputSelect, CSegmented } = components
@@ -255,23 +248,6 @@ watch(
   },
   { deep: true },
 )
-
-// What the preview runs: the page as written, reading this page's namespace,
-// with the block's parameters; there is no record to show it on.
-const previewMeta = computed(() => ({
-  ...declaration.value,
-  namespace: props.namespace?.slug || '',
-  namespaceID: props.namespace?.namespaceID || '',
-}))
-
-const previewContext = computed(() => ({
-  namespaceID: props.namespace?.namespaceID || '',
-  namespace: props.namespace?.slug || '',
-  pageID: props.page?.pageID || '',
-  moduleID: props.page?.moduleID && props.page.moduleID !== '0' ? props.page.moduleID : '',
-  recordID: '',
-  params: block.value.options?.params || {},
-}))
 
 // What the editor suggests: what this block declared and its parameters.
 const assist = bridgeAssist(t, () => ({

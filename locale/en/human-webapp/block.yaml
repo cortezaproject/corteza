@@ -136,6 +136,7 @@ automation:
     you pick here is assigned to that button instead of being added as a new button
   pickStep: Pick a step
   pickWorkflow: Pick a workflow
+  previewDisabled: Buttons do not run in the builder's preview.
   removeAll: Remove all
   scriptNeverAppliesHere: This script is limited to another module or namespace, so it can
     never run on this page

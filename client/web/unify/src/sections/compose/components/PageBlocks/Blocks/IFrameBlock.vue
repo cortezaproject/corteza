@@ -1,6 +1,11 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="refresh">
-    <div v-if="src !== 'about:blank'" class="h-full">
+    <div
+      v-if="src !== 'about:blank'"
+      class="h-full"
+      :class="{ 'pointer-events-none': inPreview }"
+      data-test-id="iframe-block-frame"
+    >
       <iframe
         :key="refreshKey"
         ref="iframeRef"
@@ -20,7 +25,12 @@
 import { computed, inject, ref } from 'vue'
 import { components } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
+import { useBlockPreview } from '../preview'
 import { evaluatePrefilter, interpolateDisplayString } from '../../../lib/record-filter'
+
+// In the builder's preview the embedded page is shown but not reached: what
+// it does is outside this app.
+const inPreview = useBlockPreview()
 
 const { CEmptyState } = components
 

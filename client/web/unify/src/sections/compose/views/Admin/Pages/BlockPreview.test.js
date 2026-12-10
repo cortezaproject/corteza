@@ -3,8 +3,9 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { inject, nextTick, reactive } from 'vue'
 
 // The preview card draws the block being configured from its unsaved settings,
-// after a pause in the changes, and on a record page offers view or edit. It
-// is look-only, and can be hidden.
+// after a pause in the changes, and on a record page offers view or edit.
+// Clicks reach the block, which knows it is in the preview; a link does not
+// replace the page. It can be hidden.
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k, p) => (p ? `${k}:${JSON.stringify(p)}` : k) }),
@@ -36,10 +37,14 @@ const Drawn = {
   props: ['block'],
   setup() {
     mounts++
-    return { mode: inject('blockPreviewMode', null), hit: () => blockClicks++ }
+    return {
+      mode: inject('blockPreviewMode', null),
+      preview: inject('blockPreview', false),
+      hit: () => blockClicks++,
+    }
   },
   template:
-    '<div class="drawn" :data-title="block.title" :data-made="block.made" :data-mode="mode ? mode : \'none\'"><a class="row" href="/records/1" @click="hit">Row</a><div class="scroller" style="overflow-y: auto"></div></div>',
+    '<div class="drawn" :data-title="block.title" :data-made="block.made" :data-mode="mode ? mode : \'none\'" :data-preview="preview"><a class="row" href="/records/1" @click="hit">Row</a><a class="away" href="/help" target="_blank" @click="hit">Help</a><button class="sort" @click="hit">Sort</button><form class="form" @submit="hit"></form><div class="scroller" style="overflow-y: auto"></div></div>',
 }
 
 vi.mock('@/sections/compose/components/PageBlocks/registry', () => ({
@@ -139,13 +144,52 @@ describe('BlockPreview', () => {
     expect(w.find('.segmented').exists()).toBe(false)
   })
 
-  it('keeps clicks inside the block from reaching it or following a link', async () => {
+  it('tells the block it is in the preview', async () => {
     const w = mountCard()
     await flushPromises()
+    expect(w.find('.drawn').attributes('data-preview')).toBe('true')
+  })
+
+  // Vue drops an event stamped before its handler was attached, and the fake
+  // clock stamps handlers ahead of the event's real time.
+  async function mountLive() {
+    vi.useRealTimers()
+    const w = mountCard()
+    await flushPromises()
+    return w
+  }
+
+  const clickOn = (w, selector) => {
     const click = new MouseEvent('click', { bubbles: true, cancelable: true })
-    w.find('a.row').element.dispatchEvent(click)
-    expect(blockClicks).toBe(0)
+    w.find(selector).element.dispatchEvent(click)
+    return click
+  }
+
+  it('lets clicks reach the block', async () => {
+    const w = await mountLive()
+    const click = clickOn(w, 'button.sort')
+    expect(blockClicks).toBe(1)
+    expect(click.defaultPrevented).toBe(false)
+  })
+
+  it('runs the handler of a link without letting it replace the page', async () => {
+    const w = await mountLive()
+    const click = clickOn(w, 'a.row')
+    expect(blockClicks).toBe(1)
     expect(click.defaultPrevented).toBe(true)
+  })
+
+  it('leaves a link to a new tab alone', async () => {
+    const w = await mountLive()
+    expect(clickOn(w, 'a.away').defaultPrevented).toBe(false)
+  })
+
+  it('runs the handler of a form without the browser submitting it', async () => {
+    const w = await mountLive()
+    const submit = new Event('submit', { bubbles: true, cancelable: true })
+    w.find('form.form').element.dispatchEvent(submit)
+    expect(blockClicks).toBe(1)
+    expect(submit.defaultPrevented).toBe(true)
   })
 
   it('asks to be hidden from its header', async () => {

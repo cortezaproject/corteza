@@ -57,3 +57,24 @@ describe('IFrameBlock URL', () => {
     })
   }
 })
+
+describe('IFrameBlock in the builder preview', () => {
+  function frameWrap(preview) {
+    const w = mount(IFrameBlock, {
+      props: { block: { title: 'Frame', options: { src: 'https://site.test' } } },
+      global: {
+        mocks: { $t: k => k },
+        provide: { $Auth: { user: { userID: '1' } }, ...(preview ? { blockPreview: true } : {}) },
+      },
+    })
+    return w.find('[data-test-id="iframe-block-frame"]')
+  }
+
+  it('shows the embedded page without letting it be reached', () => {
+    expect(frameWrap(true).classes()).toContain('pointer-events-none')
+  })
+
+  it('lets it be used on a page', () => {
+    expect(frameWrap(false).classes()).not.toContain('pointer-events-none')
+  })
+})

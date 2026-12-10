@@ -27,11 +27,14 @@ import CustomBlock from './CustomBlock.vue'
 
 const sourceRead = vi.fn()
 
-function mountBlock(applicationID) {
+function mountBlock(applicationID, { preview = false } = {}) {
   return mount(CustomBlock, {
     props: { block: { options: { applicationID } } },
     global: {
-      provide: { $SystemAPI: { applicationSourceRead: sourceRead } },
+      provide: {
+        $SystemAPI: { applicationSourceRead: sourceRead },
+        ...(preview ? { blockPreview: true } : {}),
+      },
       mocks: { $t: k => k },
     },
   })
@@ -79,5 +82,17 @@ describe('CustomBlock', () => {
     expect(sourceRead).not.toHaveBeenCalled()
     expect(w.findComponent({ name: 'CustomAppFrame' }).exists()).toBe(false)
     expect(w.get('[data-test-id="custom-block-problem"]').text()).toBe('block.custom.switchedOff')
+  })
+})
+
+describe('CustomBlock in the builder preview', () => {
+  const wrap = w => w.find('[data-test-id="custom-block"]')
+
+  it('shows the app without letting it be reached', () => {
+    expect(wrap(mountBlock('7', { preview: true })).classes()).toContain('pointer-events-none')
+  })
+
+  it('lets it be used on a page', () => {
+    expect(wrap(mountBlock('7')).classes()).not.toContain('pointer-events-none')
   })
 })
