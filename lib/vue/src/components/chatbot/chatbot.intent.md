@@ -30,7 +30,9 @@ opinion on what wraps it.
 
 - Props: `chatbotIDs` (empty → "pick chatbots" empty state), `statusFilter`
   (empty → all), `autoOpenFirst`, `showFilter`, `refreshRate` (seconds; 0
-  disables polling), `translations`.
+  disables polling), `translations`, `readonly` (sessions and transcripts are
+  shown, but nothing is accepted, resolved, sent or forced and the alias is
+  not offered — the page builder's preview).
 - Zero vue-i18n coupling: strings resolve from the `translations` prop only;
   missing keys render empty (visible, but never leak key names). Consumers
   build the object from their own `t()` via `makeChatbotInboxTranslations`.

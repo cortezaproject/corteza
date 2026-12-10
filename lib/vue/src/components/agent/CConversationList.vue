@@ -82,7 +82,7 @@
               />
             </span>
             <Button
-              v-if="item.conversationID"
+              v-if="item.conversationID && deletable"
               icon="pi pi-ellipsis-h"
               severity="secondary"
               variant="text"
@@ -188,6 +188,11 @@ const props = defineProps({
   collapseIcon: {
     type: String,
     default: 'pi pi-chevron-right',
+  },
+  // Whether a row offers its menu (Delete).
+  deletable: {
+    type: Boolean,
+    default: true,
   },
 })
 

@@ -289,6 +289,9 @@ const props = defineProps({
   // String overrides — keyed by the flat names listed in DEFAULT_TRANSLATIONS
   // below. Anything missing falls back to the English default.
   translations: { type: Object, default: () => ({}) },
+  // Sessions and messages are shown, but nothing is accepted, resolved, sent
+  // or forced.
+  readonly: { type: Boolean, default: false },
 })
 
 const $SystemAPI = inject('$SystemAPI', null)
@@ -516,8 +519,8 @@ function submitComposer(input) {
 }
 
 const handoffStatus = computed(() => selected.value?.handoff?.status || '')
-const canManage = computed(() => !!selected.value?.canManage)
-const canManageHandoff = computed(() => !!selected.value?.canManageHandoff)
+const canManage = computed(() => !props.readonly && !!selected.value?.canManage)
+const canManageHandoff = computed(() => !props.readonly && !!selected.value?.canManageHandoff)
 const canAccept = computed(() => handoffStatus.value === 'requested' && canManageHandoff.value)
 const canSend = computed(() => handoffStatus.value === 'active' && canManageHandoff.value)
 const canResolve = computed(

@@ -4942,9 +4942,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.approval.test.ts": {
-      "h": "d50e04e0b0dd",
+      "h": "0cdf7d4ff13b",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-12-03"
+      "t": "2026-12-10"
     },
     "lib/vue/src/components/agent/CAgentChat.list.test.ts": {
       "h": "c9416b6e3abb",
@@ -4967,9 +4967,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "0d0af1bccc33",
+      "h": "7e59959de87e",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-12-03"
+      "t": "2026-12-10"
     },
     "lib/vue/src/components/agent/CAgentConversations.gallery.ts": {
       "h": "7b692d4b7a59",
@@ -5031,10 +5031,15 @@
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-12-08"
     },
-    "lib/vue/src/components/agent/CConversationList.vue": {
-      "h": "b9754a951da4",
+    "lib/vue/src/components/agent/CConversationList.test.ts": {
+      "h": "091e019422cc",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-12-02"
+      "t": "2026-12-10"
+    },
+    "lib/vue/src/components/agent/CConversationList.vue": {
+      "h": "886952a92206",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-12-10"
     },
     "lib/vue/src/components/agent/CConversationTabs.vue": {
       "h": "c9e5ae98c943",
@@ -5436,10 +5441,15 @@
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-12-03"
     },
-    "lib/vue/src/components/chatbot/CChatbotInbox.vue": {
-      "h": "54e99f40e132",
+    "lib/vue/src/components/chatbot/CChatbotInbox.readonly.test.ts": {
+      "h": "687515c5c899",
       "doc": "lib/vue/src/components/chatbot/chatbot.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-10"
+    },
+    "lib/vue/src/components/chatbot/CChatbotInbox.vue": {
+      "h": "f39d799b629e",
+      "doc": "lib/vue/src/components/chatbot/chatbot.intent.md",
+      "t": "2026-12-10"
     },
     "lib/vue/src/components/chatbot/exchange.test.ts": {
       "h": "82dd57434214",

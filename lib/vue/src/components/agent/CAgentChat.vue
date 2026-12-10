@@ -77,6 +77,7 @@
           data-testid="agent-list-panel"
         >
           <CConversationList
+            :deletable="!readonly"
             :items="listItems"
             :labels="listLabels"
             :loading="historyLoading"
@@ -114,7 +115,7 @@
       :hide-thinking="!!activeAgentMeta?.hideReasoning"
       :hide-tool-usage="!!activeAgentMeta?.hideToolUsage"
       :hide-views="!!activeAgentMeta?.hideViews"
-      :disabled="!activeAgentID || !!setupNotice || !ownConversation"
+      :disabled="readonly || !activeAgentID || !!setupNotice || !ownConversation"
       :placeholder="composerPlaceholder"
       :thinking-label="translations.thinking"
       :labels="translations.run"
@@ -148,7 +149,7 @@
       <!-- What the agent stopped to ask about. It sits above the composer
            rather than in the message list: it is a decision to make, not a
            turn that happened. -->
-      <template v-if="pending" #beforeComposer>
+      <template v-if="pending && !readonly" #beforeComposer>
         <div
           class="mx-4 mb-3 rounded-xl border border-surface px-3.5 py-3 flex flex-col gap-2.5"
           data-testid="agent-approval"
@@ -284,6 +285,11 @@ const props = defineProps({
   // When true, on first mount lazily load and hydrate the most recent past
   // conversation for the active agent into the (single) tab.
   autoResume: {
+    type: Boolean,
+    default: false,
+  },
+  // Conversations are shown, but nothing is sent, approved or deleted.
+  readonly: {
     type: Boolean,
     default: false,
   },
@@ -859,7 +865,7 @@ function onNewChat(chosen?: string) {
   closeOver()
 }
 
-const onDeleteItem = (item: any) => list.remove(item)
+const onDeleteItem = (item: any) => (props.readonly ? undefined : list.remove(item))
 
 // The conversation a mounted chat shows is seen, a reply that lands in it
 // included.
@@ -976,6 +982,7 @@ const changeBody = computed(() => {
 })
 
 async function onApprove(scope: ApprovalScope) {
+  if (props.readonly) return
   turnPrompt = ''
   startRun()
   await turn.approve(scope)
@@ -983,6 +990,7 @@ async function onApprove(scope: ApprovalScope) {
 
 // again is the files of a question asked again; otherwise those picked go.
 async function onSend(input: string, again?: ChatFile[]) {
+  if (props.readonly) return
   if (!activeAgentID.value) return
 
   const files: ChatFile[] =
@@ -1003,6 +1011,7 @@ async function onSend(input: string, again?: ChatFile[]) {
 
 // A question asked again goes with the files it was first sent with.
 function onRetry(question: string) {
+  if (props.readonly) return
   const msgs = (activeConversation.value as any)?.messages || []
   const asked = [...msgs].reverse().find((m: any) => m.role === 'user')
   onSend(question, asked?.files || [])

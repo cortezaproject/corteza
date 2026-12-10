@@ -280,3 +280,41 @@ describe('CAgentChat approvals', () => {
     expect(card()).toBe(false)
   })
 })
+
+describe('CAgentChat read-only', () => {
+  // A host that only shows the chat (the page builder's preview) sends nothing
+  // and offers no approval.
+  it('sends nothing', async () => {
+    const agentExec = vi.fn()
+    const w = mountChat(agentExec)
+    await w.setProps({ readonly: true })
+    await flushPromises()
+    const vm = w.vm as any
+    vm.$.setupState.agentStore.setActiveAgentID('1')
+    await vm.$.setupState.onSend('build it')
+    await flushPromises()
+    expect(agentExec).not.toHaveBeenCalled()
+    w.unmount()
+  })
+
+  it('hides a waiting approval', async () => {
+    const w = mountChat(
+      vi.fn().mockResolvedValue({
+        conversationID: '9',
+        output: '',
+        status: 'awaiting_approval',
+        pendingApproval: { tool: 'compose_module_create', title: 'Create module', risk: 'write' },
+      }),
+    )
+    await flushPromises()
+    const vm = w.vm as any
+    vm.$.setupState.agentStore.setActiveAgentID('1')
+    await vm.$.setupState.onSend('build it')
+    await flushPromises()
+    expect(w.find('[data-testid="agent-approval"]').exists()).toBe(true)
+
+    await w.setProps({ readonly: true })
+    expect(w.find('[data-testid="agent-approval"]').exists()).toBe(false)
+    w.unmount()
+  })
+})

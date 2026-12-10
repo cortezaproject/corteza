@@ -42,7 +42,7 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   hover), never its agent (the chat's header names it), a spinner while its run goes, ⚠
   when its last turn did not finish, a dot for a reply nobody has seen, and an
   empty ring otherwise, all in one slot so every name starts in the same place. A ⋯ that shows on hover holds Delete, which
-  asks first. New chat on top asks which agent when there are several, the
+  asks first; with `deletable` false there is no ⋯. New chat on top asks which agent when there are several, the
   one a new chat starts with first and marked default; a chevron beside it
   folds the list.
 - `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar
@@ -165,7 +165,10 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 - CAgentChat props: `allowedAgentIDs` (allowlist — when set, agents resolve
   via API and bypass sidebar roles, and the chat keeps its own active agent:
   the store's is the drawer's, and a page block or the agent editor never
-  moves it), `defaultAgentID`, `autoResume`, and
+  moves it), `defaultAgentID`, `autoResume`, `readonly` (conversations
+  are listed and read, but the composer is disabled, nothing is sent or
+  retried, no approval is offered and none is deleted — the page builder's
+  preview), and
   `contextProvider` (callable whose result is sent as `context` on agentExec —
   how the page block attaches record/page IDs without UI changes), and
   `listPlacement`: `beside` (the drawer) shows the conversation list as a
