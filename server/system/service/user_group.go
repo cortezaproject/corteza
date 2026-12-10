@@ -229,8 +229,10 @@ func (svc *userGroup) Search(ctx context.Context, filter types.UserGroupFilter) 
 			return err
 		}
 
+		def := svc.defaultGroupID(ctx)
 		for _, r := range rr {
 			r.IsRoot = id.MustNumID(r.ID).Equal(svc.services.rootUserGroup)
+			r.IsDefault = def != 0 && r.ID == def
 		}
 
 		if err = label.Load(ctx, svc.store, toLabeledUserGroups(rr)...); err != nil {
@@ -241,6 +243,21 @@ func (svc *userGroup) Search(ctx context.Context, filter types.UserGroupFilter) 
 	}()
 
 	return rr, f, svc.recordAction(ctx, raProps, UserGroupActionSearch, err)
+}
+
+// defaultGroupID is the group a new user is placed in; 0 when there is none or
+// it cannot be told.
+func (svc *userGroup) defaultGroupID(ctx context.Context) uint64 {
+	if svc.services.defaultGroup == nil {
+		return 0
+	}
+
+	def, err := svc.services.defaultGroup.DefaultUserGroupID(ctx)
+	if err != nil {
+		return 0
+	}
+
+	return def
 }
 
 func (svc *userGroup) FindByID(ctx context.Context, userGroupID uint64) (r *types.UserGroup, err error) {
@@ -254,6 +271,9 @@ func (svc *userGroup) FindByID(ctx context.Context, userGroupID uint64) (r *type
 		}
 
 		r.IsRoot = id.MustNumID(r.ID).Equal(svc.services.rootUserGroup)
+		if def := svc.defaultGroupID(ctx); def != 0 {
+			r.IsDefault = r.ID == def
+		}
 
 		raProps.setUserGroup(r)
 		return nil

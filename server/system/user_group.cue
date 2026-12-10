@@ -86,6 +86,15 @@ user_group: {
 				json:       "isRoot"
 			}
 
+			// Struct-only computed flag: the group a new user is placed in.
+			is_default: {
+				goType:     "bool"
+				store:      false
+				omitGetter: true
+				omitSetter: true
+				json:       "isDefault"
+			}
+
 			archived_at: schema.SortableTimestampNilField
 			created_at:  schema.SortableTimestampNowField
 			updated_at:  schema.SortableTimestampNilField

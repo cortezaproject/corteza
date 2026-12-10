@@ -26,6 +26,7 @@ type (
 		Config      *UserGroupConfig                 `json:"config"`
 		MemberCount int                              `json:"-"`
 		IsRoot      bool                             `json:"isRoot"`
+		IsDefault   bool                             `json:"isDefault"`
 		ArchivedAt  *time.Time                       `json:"archivedAt,omitempty"`
 		CreatedAt   time.Time                        `json:"createdAt,omitempty"`
 		UpdatedAt   *time.Time                       `json:"updatedAt,omitempty"`
@@ -123,6 +124,10 @@ func (r UserGroup) Diff(cmp *UserGroup) []*revisions.Change {
 
 	if r.IsRoot != cmp.IsRoot {
 		out = append(out, &revisions.Change{Key: "isRoot", Old: []any{cmp.IsRoot}, New: []any{r.IsRoot}})
+	}
+
+	if r.IsDefault != cmp.IsDefault {
+		out = append(out, &revisions.Change{Key: "isDefault", Old: []any{cmp.IsDefault}, New: []any{r.IsDefault}})
 	}
 
 	if !reflect.DeepEqual(r.ArchivedAt, cmp.ArchivedAt) {

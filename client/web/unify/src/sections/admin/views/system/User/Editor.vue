@@ -524,12 +524,8 @@ async function isLiveUserGroup(userGroupID) {
 async function fetchDefaultUserGroup() {
   try {
     const { set = [] } = await $SystemAPI.userGroupList({ limit: 100 })
-    // 'default-root', then 'users', then anything with 'Default' in its name, then the first group
-    const defaultGroup =
-      set.find(g => g.handle === 'default-root') ||
-      set.find(g => g.handle === 'users') ||
-      set.find(g => g.meta?.short?.includes('Default')) ||
-      set[0]
+    // The group the server places a new user in
+    const defaultGroup = set.find(g => g.isDefault)
 
     if (defaultGroup) {
       user.value.userGroupID = defaultGroup.userGroupID

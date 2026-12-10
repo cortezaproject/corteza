@@ -460,18 +460,23 @@ func (svc *authClient) checkSecurity(ctx context.Context, old, upd *types.AuthCl
 	return nil
 }
 
+// DefaultUserGroupID is the user group a new user is placed in.
+func (svc *authClient) DefaultUserGroupID(ctx context.Context) (uint64, error) {
+	return DefaultUserGroupID(ctx, svc.store, svc.services.opt)
+}
+
 // DefaultUserGroupID is the user group a new user is placed in: the group the
 // default auth client puts people who sign up through it in, else the
 // AUTH_DEFAULT_SUB_USER_GROUP group, else the AUTH_DEFAULT_USER_GROUP one;
 // 0 when none of them exists.
-func (svc *authClient) DefaultUserGroupID(ctx context.Context) (uint64, error) {
-	c, err := store.LookupAuthClientByHandle(ctx, svc.store, svc.services.opt.DefaultClient)
+func DefaultUserGroupID(ctx context.Context, s store.Storer, opt options.AuthOpt) (uint64, error) {
+	c, err := store.LookupAuthClientByHandle(ctx, s, opt.DefaultClient)
 	if err != nil && !errors.IsNotFound(err) {
 		return 0, err
 	}
 
 	if c != nil && c.DeletedAt == nil && c.Security != nil && c.Security.UserGroup != 0 {
-		g, err := store.LookupUserGroupByID(ctx, svc.store, c.Security.UserGroup)
+		g, err := store.LookupUserGroupByID(ctx, s, c.Security.UserGroup)
 		if err != nil && !errors.IsNotFound(err) {
 			return 0, err
 		}
@@ -480,12 +485,12 @@ func (svc *authClient) DefaultUserGroupID(ctx context.Context) (uint64, error) {
 		}
 	}
 
-	for _, h := range []string{svc.services.opt.DefaultSubUserGroup, svc.services.opt.DefaultUserGroup} {
+	for _, h := range []string{opt.DefaultSubUserGroup, opt.DefaultUserGroup} {
 		if h == "" {
 			continue
 		}
 
-		g, err := store.LookupUserGroupByHandle(ctx, svc.store, h)
+		g, err := store.LookupUserGroupByHandle(ctx, s, h)
 		if errors.IsNotFound(err) {
 			continue
 		}

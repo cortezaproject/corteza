@@ -5,17 +5,23 @@ import Editor from './Editor.vue'
 
 const CLIENT_ID = '518302746915209217'
 
+const route = vi.hoisted(() => ({ params: {}, name: 'system.authClients.edit' }))
+
 const confirmRequire = vi.fn()
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
 
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
-  useRoute: () => ({ params: { authClientID: CLIENT_ID }, name: 'system.authClients.edit' }),
+  useRoute: () => route,
   useRouter: () => ({ push: vi.fn(), resolve: () => ({ href: '' }) }),
 }))
 
 // Only the info section is under test; the rest of the editor renders as empty stubs.
 const empty = { template: '<div />' }
+const groupInput = {
+  props: ['modelValue'],
+  template: '<div data-test-id="auth-client-user-group" :data-value="modelValue" />',
+}
 const mountEditor = (api, toast) =>
   mountWithContext(
     Editor,
@@ -30,7 +36,7 @@ const mountEditor = (api, toast) =>
           CFormItemList: empty,
           CInputRole: empty,
           CInputUser: empty,
-          CInputUserGroup: empty,
+          CInputUserGroup: groupInput,
           CInputDateTime: empty,
           CEditorToolbar: empty,
           CEditorActions: empty,
@@ -47,6 +53,7 @@ describe('AuthClient editor', () => {
   let api, toast, writeText
 
   beforeEach(() => {
+    route.params = { authClientID: CLIENT_ID }
     api = createMockSystemAPI()
     api.authClientRead = vi.fn().mockResolvedValue({
       authClientID: CLIENT_ID,
@@ -66,6 +73,31 @@ describe('AuthClient editor', () => {
   })
 
   afterEach(() => vi.unstubAllGlobals())
+
+  it('starts a new client on the group the server places new users in', async () => {
+    route.params = {}
+    api.userGroupList = vi.fn().mockResolvedValue({
+      set: [
+        {
+          userGroupID: '11',
+          handle: 'default-root',
+          isRoot: true,
+          meta: { short: 'Default User Group' },
+        },
+        {
+          userGroupID: '12',
+          handle: 'default-sub-root',
+          isDefault: true,
+          meta: { short: 'Default Sub-User Group' },
+        },
+      ],
+    })
+
+    const w = mountEditor(api, toast)
+    await flushPromises()
+
+    expect(field(w, 'auth-client-user-group').attributes('data-value')).toBe('12')
+  })
 
   it('shows the client ID and copies it', async () => {
     const w = mountEditor(api, toast)

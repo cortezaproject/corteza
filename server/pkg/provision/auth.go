@@ -129,8 +129,14 @@ func addAuthSuperUsers(ctx context.Context, log *zap.Logger, s store.Storer, aut
 
 	users := strings.Split(authOpt.ProvisionSuperUser, ";")
 
+	groupID, err := service.DefaultUserGroupID(ctx, s, authOpt)
+	if err != nil {
+		return err
+	}
+
 	for _, usr := range users {
 		u := prepareUser(usr)
+		u.UserGroupID = groupID
 
 		//check if the email address is valid
 		if !mail.IsValidAddress(u.Email) {

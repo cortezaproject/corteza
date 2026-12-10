@@ -358,6 +358,7 @@
 },
   "-": "int",
   "isRoot": "bool",
+  "isDefault": "bool",
   "archivedAt": "time.Time",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

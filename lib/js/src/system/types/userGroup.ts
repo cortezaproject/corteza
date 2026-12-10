@@ -35,6 +35,7 @@ export class UserGroup {
   public userGroupID = NoID
   public handle = ''
   public isRoot = false
+  public isDefault = false
 
   public config: Config = { ...defaultConfig }
   public meta: Meta = { ...defaultMeta }
@@ -64,6 +65,7 @@ export class UserGroup {
       u,
       Boolean,
       'isRoot',
+      'isDefault',
       'canGrant',
       'canUpdateUserGroup',
       'canDeleteUserGroup',
@@ -126,6 +128,7 @@ export class UserGroup {
       'handle',
       'labels',
       'isRoot',
+      'isDefault',
       'canGrant',
       'canUpdateUserGroup',
       'canDeleteUserGroup',

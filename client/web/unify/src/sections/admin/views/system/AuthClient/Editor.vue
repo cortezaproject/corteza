@@ -770,17 +770,10 @@ async function loadRolesForList(ids, targetRef) {
 async function fetchDefaultUserGroup() {
   try {
     const result = await $SystemAPI.userGroupList({ limit: 100 })
-    if (result?.set?.length > 0) {
-      const defaultGroup =
-        result.set.find(
-          g =>
-            g.handle === 'default-root' ||
-            g.handle === 'users' ||
-            g.meta?.short?.includes('Default'),
-        ) || result.set[0]
-      if (defaultGroup && authClient.value) {
-        authClient.value.security.userGroup = defaultGroup.userGroupID
-      }
+    // The group the server places a new user in
+    const defaultGroup = (result?.set || []).find(g => g.isDefault)
+    if (defaultGroup && authClient.value) {
+      authClient.value.security.userGroup = defaultGroup.userGroupID
     }
   } catch (e) {
     console.warn('Silent fail fetching default user group', e)

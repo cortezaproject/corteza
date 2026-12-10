@@ -2,32 +2,29 @@ package provision
 
 import (
 	"context"
-	"os"
 
-	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/options"
 	"go.uber.org/zap"
 
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 )
 
+// setDefaultUserGroupRefs puts every person and auth client without a user
+// group in the group a new user is placed in.
 func setDefaultUserGroupRefs(ctx context.Context, log *zap.Logger, s store.Storer, authOpt options.AuthOpt) (err error) {
 	log.Info("provision start")
 	defer log.Info("provision end")
 
-	h, ok := os.LookupEnv("AUTH_DEFAULT_USER_GROUP")
-	if !ok {
-		h = "default-root"
-	}
-	ug, err := store.LookupUserGroupByHandle(ctx, s, h)
+	gid, err := service.DefaultUserGroupID(ctx, s, authOpt)
 	if err != nil {
-		if errors.IsNotFound(err) {
-			// Missing/deleted group; nothing to backfill, don't abort provisioning
-			log.Warn("default user group not found or deleted, skipping user/auth-client backfill", zap.String("handle", h))
-			return nil
-		}
 		return
+	}
+	if gid == 0 {
+		// Missing/deleted groups; nothing to backfill, don't abort provisioning
+		log.Warn("default user group not found or deleted, skipping user/auth-client backfill")
+		return nil
 	}
 
 	// ---
@@ -46,7 +43,7 @@ func setDefaultUserGroupRefs(ctx context.Context, log *zap.Logger, s store.Store
 			continue
 		}
 
-		u.UserGroupID = ug.ID
+		u.UserGroupID = gid
 		err = store.UpdateUser(ctx, s, u)
 		if err != nil {
 			return
@@ -67,7 +64,7 @@ func setDefaultUserGroupRefs(ctx context.Context, log *zap.Logger, s store.Store
 			continue
 		}
 
-		c.Security.UserGroup = ug.ID
+		c.Security.UserGroup = gid
 		err = store.UpdateAuthClient(ctx, s, c)
 		if err != nil {
 			return
