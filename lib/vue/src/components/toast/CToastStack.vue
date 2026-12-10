@@ -38,7 +38,7 @@
             role="alert"
             :icon="item.icon || KIND[item.kind].icon"
             :hue="item.hue || KIND[item.kind].hue"
-            class="toast-drop overflow-hidden !shadow-xl ring-1 transition-[height] duration-300 ease-out motion-reduce:animate-none motion-reduce:transition-none"
+            class="toast-drop overflow-hidden !gap-2 !p-3 !shadow-xl ring-1 transition-[height] duration-300 ease-out motion-reduce:animate-none motion-reduce:transition-none"
             :class="hueOf(item.hue || KIND[item.kind].hue).ring"
             :style="{ height: !expanded && i > 0 ? `${frontHeight}px` : undefined }"
             :data-toast="item.kind"
