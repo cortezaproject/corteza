@@ -2042,9 +2042,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/ChartBlock.vue": {
-      "h": "5c1eac1c2e69",
+      "h": "6f857c48297f",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-12-10"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/ChatbotInboxBlock.vue": {
       "h": "0201cfeb7c86",
