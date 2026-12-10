@@ -18,6 +18,10 @@ describe('CDialog', () => {
     expect(d.props('modal')).toBe(true)
   })
 
+  it('cannot be dragged', () => {
+    expect(dialogOf({}).props('draggable')).toBe(false)
+  })
+
   it.each([
     ['sm', '32rem'],
     ['md', '42rem'],

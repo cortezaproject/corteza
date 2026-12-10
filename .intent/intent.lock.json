@@ -532,9 +532,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "1e26897316b0",
+      "h": "c568cfed4518",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-12-02"
+      "t": "2026-12-10"
     },
     "client/web/unify/src/brand-name.test.js": {
       "h": "5a23b22a3d18",
@@ -5592,14 +5592,14 @@
       "t": "2026-12-02"
     },
     "lib/vue/src/components/dialog/CDialog.test.ts": {
-      "h": "ee76cabdf22d",
+      "h": "b7238e505d0e",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-12-02"
+      "t": "2026-12-10"
     },
     "lib/vue/src/components/dialog/CDialog.vue": {
-      "h": "4c09ed63aea3",
+      "h": "c50c6cccfa1d",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-12-02"
+      "t": "2026-12-10"
     },
     "lib/vue/src/components/dialog/dialogSizes.ts": {
       "h": "ed797606f7da",

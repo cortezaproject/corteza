@@ -1,5 +1,5 @@
 <template>
-  <Dialog :header="title" modal :style="sizeStyle" :data-dialog-size="size">
+  <Dialog :header="title" modal :draggable="false" :style="sizeStyle" :data-dialog-size="size">
     <template v-for="(_, slot) in $slots" #[slot]="scope">
       <slot :name="slot" v-bind="scope ?? {}" />
     </template>
@@ -11,7 +11,7 @@ import { computed } from 'vue'
 import { DIALOG_WIDTHS, type DialogSize } from './dialogSizes'
 
 // The dialog shell: a modal titled by `title`, one of five widths or as wide
-// as its content (`fit`), never wider than the screen. Everything else (v-model:visible, @hide, pt,
+// as its content (`fit`), never wider than the screen, and not draggable. Everything else (v-model:visible, @hide, pt,
 // closable, the #footer of small buttons, cancel before the primary action)
 // passes through to PrimeVue's Dialog.
 defineOptions({ name: 'CDialog' })

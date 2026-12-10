@@ -80,6 +80,7 @@
       <!-- Sized to its message up to max-w-xl, where a long one wraps, an address included -->
       <ConfirmDialog
         class="max-w-xl mx-4"
+        :draggable="false"
         :pt="{ message: { class: 'min-w-0 [overflow-wrap:anywhere]' } }"
       />
     </div>
