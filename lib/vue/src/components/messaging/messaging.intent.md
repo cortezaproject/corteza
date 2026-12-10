@@ -42,6 +42,7 @@ tests:
   - client/web/unify/e2e/sections/messaging/receipts.spec.ts
   - lib/vue/src/components/messaging/CMessagingThread.openAt.test.ts
   - lib/vue/src/components/messaging/CMessagingThread.layout.test.ts
+  - lib/vue/src/components/messaging/CMessagingThread.mentions.test.ts
   - client/web/unify/e2e/sections/messaging/close.spec.ts
 ---
 
@@ -130,8 +131,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   each uploaded at once and taken back when removed, when the conversation
   changes or when the thread unmounts. A message's files show under its text
   (`CMessagingAttachments`). The message box and the edit box offer
-  @Human first, then @room in a room while `messaging.roomMentionsDisabled`
-  is off, then the room's other people, through `useMentionPicker`; a
+  @Human first, then @room while `messaging.roomMentionsDisabled` is off, in
+  a room or in a private conversation with two or more other people ("Everyone
+  in this conversation"), then the room's other people, through `useMentionPicker`; a
   picked "@Name" still in the text is sent as a mention chip. A chip shows
   its person's picture or initials, the reader's own in the primary colour,
   and a message that names the reader or everyone, written by someone else,

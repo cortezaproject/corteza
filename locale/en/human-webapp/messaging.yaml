@@ -136,6 +136,7 @@ menu:
   options: Options for this conversation
 mentions:
   everyone: Everyone in this room
+  everyoneHere: Everyone in this conversation
   list: Mention someone
   marker: You were mentioned here
 new:

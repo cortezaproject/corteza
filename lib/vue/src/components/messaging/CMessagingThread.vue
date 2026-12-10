@@ -1058,8 +1058,9 @@ function reactionPills(groups: any[] | undefined) {
 // --- Mentions ---
 
 // Who the @ list offers, in this order: @Human while an assistant answers
-// here, everyone while room mentions are on (not in a private conversation,
-// where everyone is one), then the room's other people.
+// here, everyone while room mentions are on (in a private conversation only
+// with two or more others, where it is more than one person), then the
+// room's other people.
 const mentionable = computed<Mentionable[]>(() => {
   const people = (room.value?.members || [])
     .map((m: any) => String(m.userID))
@@ -1070,11 +1071,13 @@ const mentionable = computed<Mentionable[]>(() => {
     })
     .filter((p: Mentionable) => p.label)
     .sort((a: Mentionable, b: Mentionable) => a.label.localeCompare(b.label))
-  if (!direct.value && !$Settings?.get?.('messaging.roomMentionsDisabled', false)) {
+  const others = (room.value?.members || []).filter((m: any) => String(m.userID) !== me.value)
+  const many = !direct.value || others.length >= 2
+  if (many && !$Settings?.get?.('messaging.roomMentionsDisabled', false)) {
     people.unshift({
       userID: EVERYONE,
       label: 'room',
-      hint: t('messaging.mentions.everyone'),
+      hint: t(direct.value ? 'messaging.mentions.everyoneHere' : 'messaging.mentions.everyone'),
       room: room.value,
     })
   }

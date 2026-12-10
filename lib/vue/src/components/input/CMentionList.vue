@@ -22,7 +22,7 @@
       <CMessagingRoomTile
         v-if="item.userID === EVERYONE && item.room"
         :room="item.room"
-        class="!h-6 !w-6 !text-[0.6rem]"
+        :class="isDirect(item.room) ? 'shrink-0' : '!h-6 !w-6 !text-[0.6rem]'"
       />
       <span
         v-else-if="item.userID === EVERYONE"
@@ -39,10 +39,13 @@
         class="!h-6 !w-6"
       />
       <CUserAvatar v-else :userID="item.userID" size="sm" tooltip="" :lift="false" />
-      <span class="min-w-0 flex-1 whitespace-normal break-words">
+      <span
+        class="min-w-0 flex-1 whitespace-normal break-words"
+        :class="item.hint ? 'min-w-fit' : ''"
+      >
         {{ item.userID === EVERYONE || item.userID === ASSISTANT ? `@${item.label}` : item.label }}
       </span>
-      <span v-if="item.hint" class="shrink-0 text-caption">{{ item.hint }}</span>
+      <span v-if="item.hint" class="min-w-0 text-end text-caption">{{ item.hint }}</span>
     </li>
   </ul>
 </template>
@@ -52,6 +55,7 @@ import { type PropType } from 'vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CAgentFace from '../agent/CAgentFace.vue'
 import CMessagingRoomTile from '../messaging/CMessagingRoomTile.vue'
+import { isDirect } from '../messaging/rooms'
 import type { Mentionable } from '../../composables/useMentionPicker'
 import { ASSISTANT, EVERYONE } from '../../utils/mentions'
 
