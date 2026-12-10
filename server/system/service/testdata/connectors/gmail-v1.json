@@ -29,9 +29,9 @@
           "placeholders": [
             {
               "default": "",
-              "description": "Email of the Workspace user to impersonate via domain-wide delegation (e.g. user@yourcompany.com). Leave empty if not using DWD.",
+              "description": "Email of the Workspace user whose mailbox the connection uses, through domain-wide delegation (e.g. user@yourcompany.com).",
               "name": "subject",
-              "required": false,
+              "required": true,
               "type": "string"
             }
           ],
@@ -59,9 +59,9 @@
             "placeholders": [
               {
                 "default": "",
-                "description": "Email of the Workspace user to impersonate via domain-wide delegation (e.g. user@yourcompany.com). Leave empty if not using DWD.",
+                "description": "Email of the Workspace user whose mailbox the connection uses, through domain-wide delegation (e.g. user@yourcompany.com).",
                 "name": "subject",
-                "required": false,
+                "required": true,
                 "type": "string"
               }
             ],
