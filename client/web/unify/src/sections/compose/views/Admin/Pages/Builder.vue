@@ -268,6 +268,7 @@
     :title="configuratorHeader"
     size="lg"
     position="top"
+    :style="previewBeside ? { width: PREVIEW_SHARED_WIDTH } : undefined"
     :pt="{
       mask: { class: 'block-configurator-mask' },
       content: { class: 'p-0 flex flex-col !overflow-hidden' },
@@ -633,9 +634,11 @@ provide('$pageBuilder', {
 const isNewBlock = ref(false)
 const gridRef = ref(null)
 
-// The preview card stands beside the configurator where both fit, and above
-// its tabs where they do not.
-const PREVIEW_BESIDE_QUERY = '(min-width: 1360px)'
+// The preview card stands beside the configurator where both fit, the two as
+// equal halves of the window up to 56rem each, and above its tabs where a half
+// would be narrower than 36rem.
+const PREVIEW_BESIDE_QUERY = '(min-width: 1180px)'
+const PREVIEW_SHARED_WIDTH = 'min(56rem, calc((100vw - 3rem) / 2))'
 const previewMedia =
   typeof window !== 'undefined' ? window.matchMedia?.(PREVIEW_BESIDE_QUERY) : null
 const previewBeside = ref(!!previewMedia?.matches)
@@ -1792,11 +1795,13 @@ watch(
   color: var(--p-primary-color);
 }
 
-/* Beside a 56rem configurator in the dialog's mask, which lays them out in a row. */
+/* Beside the configurator in the dialog's mask, which lays them out in a row;
+ * the two share the window's width (PREVIEW_SHARED_WIDTH). */
 .block-preview-beside {
   flex: none;
-  width: min(30rem, calc(100vw - 59rem));
+  width: min(56rem, calc((100vw - 3rem) / 2));
   max-height: 90%;
   margin-block: 1rem;
+  margin-inline-end: 1rem;
 }
 </style>

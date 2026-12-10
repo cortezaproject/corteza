@@ -78,6 +78,12 @@ test.describe('block preview in the page builder', () => {
     await expect(card.getByText('Saved body')).toBeVisible()
     await expect(card.locator('[data-test-id="block-preview-unsaved"]')).toHaveCount(0)
 
+    // the settings and the card share the window as equal halves
+    const dialogBox = await page.locator('[role=dialog]').first().boundingBox()
+    const cardBox = await card.boundingBox()
+    expect(Math.abs(cardBox!.width - dialogBox!.width)).toBeLessThanOrEqual(1)
+    expect(cardBox!.width).toBeGreaterThan(600)
+
     const dialog = page.locator('[role=dialog]').first()
     await dialog.getByRole('tab', { name: 'General' }).click()
     const title = dialog.locator('.cm-content').first()
@@ -113,7 +119,7 @@ test.describe('block preview in the page builder', () => {
   })
 
   test('on a narrower screen the card is a strip above the tabs', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 1100, height: 900 })
     await openBlockSettings(page, dashboardID)
 
     await expect(page.locator('[role=dialog] [data-test-id="block-preview"]')).toBeVisible()

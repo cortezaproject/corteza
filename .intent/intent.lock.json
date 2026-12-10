@@ -212,7 +212,7 @@
       "t": "2026-11-24"
     },
     "client/web/unify/e2e/sections/compose/block-preview.spec.ts": {
-      "h": "b10112511986",
+      "h": "0d9e3ea5c996",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-12-10"
     },
@@ -2712,7 +2712,7 @@
       "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/Builder.vue": {
-      "h": "35a768f90ce0",
+      "h": "ab9a88bd32ad",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Pages/Builder.intent.md",
       "t": "2026-12-10"
     },
