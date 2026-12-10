@@ -322,9 +322,9 @@ func (set ExprSet) EvalN(ctx context.Context, contexts map[string]*expr.Vars) ([
 
 	for i, e := range set {
 		if out[i], err = set.evalNOne(ctx, contexts, e, knownType); err != nil {
-			// name the target so a failing argument can be found among the
+			// name the argument so a failing one can be found among the
 			// step's parameters
-			return nil, errors.Internal("could not evaluate %q: %s", e.Target, err.Error()).Wrap(err)
+			return nil, errors.Internal("could not evaluate %q: %s", e.ArgKey(), err.Error()).Wrap(err)
 		}
 	}
 
@@ -337,7 +337,7 @@ func (set ExprSet) evalNOne(ctx context.Context, contexts map[string]*expr.Vars,
 	var value interface{} = e.Value
 
 	if e.typ == nil {
-		return nil, errors.Internal("type for target %q not initialized", e.Target)
+		return nil, errors.Internal("type for target %q not initialized", e.ArgKey())
 	}
 
 	err = func() (err error) {
@@ -366,7 +366,7 @@ func (set ExprSet) evalNOne(ctx context.Context, contexts map[string]*expr.Vars,
 		if len(e.Expr) > 0 {
 			if e.eval == nil {
 				// no expression set, fallback to default value
-				return errors.Internal("expression language for target %q not initialized", e.Target)
+				return errors.Internal("expression language for target %q not initialized", e.ArgKey())
 			} else if value, err = e.eval.Eval(ctx, evalScope); err != nil {
 				return errors.Internal("expression %q failed: %s", e.Expr, err.Error()).Wrap(err)
 			}
@@ -390,14 +390,14 @@ func (set ExprSet) evalNOne(ctx context.Context, contexts map[string]*expr.Vars,
 				return nil, fmt.Errorf("cannot cast value %T to %s: %w", value, e.typ.Type(), err)
 			}
 		} else if typedValue, err = e.typ.Cast(value); err != nil {
-			return nil, fmt.Errorf("cannot cast value %T to %s (target %s): %w", value, e.typ.Type(), e.Target, err)
+			return nil, fmt.Errorf("cannot cast value %T to %s: %w", value, e.typ.Type(), err)
 		}
 	}
 
 	if !knownType(e.typ) && !knownType(typedValue) && typedValue.Type() != e.typ.Type() {
 		// Both, expression & value have type set;
 		// check if it's the same type or return an error
-		return nil, fmt.Errorf("cannot set to %q (type %s) value of type %s", e.Target, e.typ.Type(), typedValue.Type())
+		return nil, fmt.Errorf("cannot set to %q (type %s) value of type %s", e.ArgKey(), e.typ.Type(), typedValue.Type())
 	}
 
 	if e.typ != nil {

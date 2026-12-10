@@ -191,3 +191,18 @@ func TestExprSet_Eval_namesTarget(t *testing.T) {
 	req.Contains(err.Error(), `could not evaluate "recordID"`)
 	req.Contains(err.Error(), `expression "missing.name" failed`)
 }
+
+// A builder-made argument carries only its name; a TAQ step's error names it
+func TestExprSet_EvalN_namesArgument(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	e := &Expr{ArgumentName: "recipient", Value: "abc", typ: &ID{}}
+	scope, _ := NewVars(nil)
+	_, err := ExprSet{e}.EvalN(ctx, map[string]*Vars{"": scope})
+	req.Error(err)
+	req.Contains(err.Error(), `could not evaluate "recipient": cannot cast value string to ID:`)
+	req.NotContains(err.Error(), "(target")
+}
