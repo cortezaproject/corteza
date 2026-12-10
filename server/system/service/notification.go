@@ -64,6 +64,9 @@ func Notification(ctx context.Context, log *zap.Logger, ns notificationSender) N
 func (svc *notification) onSearch(ctx context.Context, filter types.NotificationFilter, aProps *notificationActionProps) (nn types.NotificationSet, f types.NotificationFilter, err error) {
 	// Get current user ID
 	currentUserID := intAuth.GetIdentityFromContext(ctx).Identity()
+	if currentUserID == 0 {
+		return nil, filter, NotificationErrNotAllowedToRead()
+	}
 
 	// Override recipient filter to ensure users can only see their own notifications
 	filter.Recipient = currentUserID
@@ -288,6 +291,10 @@ func (svc *notification) onMarkAllAsRead(ctx context.Context, aProps *notificati
 		now    = time.Now()
 	)
 
+	if currentUserID == 0 {
+		return NotificationErrNotAllowedToUpdate()
+	}
+
 	aProps.setNotification(&types.Notification{Recipient: currentUserID})
 
 	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
@@ -346,6 +353,10 @@ func (svc *notification) onMarkAllAsUnread(ctx context.Context, aProps *notifica
 		f      types.NotificationFilter
 		now    = time.Now()
 	)
+
+	if currentUserID == 0 {
+		return NotificationErrNotAllowedToUpdate()
+	}
 
 	aProps.setNotification(&types.Notification{Recipient: currentUserID})
 

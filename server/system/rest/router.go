@@ -47,8 +47,16 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewAutomationAttachment(AutomationAttachment{}.New()).MountRoutes(r)
 			handlers.NewTemplate(Template{}.New()).MountRoutes(r)
 			handlers.NewBundleExport(BundleExport{}.New()).MountRoutes(r)
-			handlers.NewSettings(Settings{}.New()).MountRoutes(r)
 			handlers.NewStats(Stats{}.New()).MountRoutes(r)
+
+			// Routes that answer from the caller's identity or disclose
+			// configuration before any RBAC check runs
+			r.Group(func(r chi.Router) {
+				r.Use(auth.HttpAuthenticatedOnly())
+				handlers.NewSettings(Settings{}.New()).MountRoutes(r)
+				handlers.NewNotification(Notification{}.New()).MountRoutes(r)
+				handlers.NewMcp(Mcp{}.New()).MountRoutes(r)
+			})
 			r.Group(func(r chi.Router) {
 				r.Use(auth.HttpRateLimitByIdentity(searchRequestsPerMinute, time.Minute))
 				handlers.NewSearch(Search{}.New()).MountRoutes(r)
@@ -56,7 +64,6 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewReminder(Reminder{}.New()).MountRoutes(r)
 			handlers.NewActionlog(Actionlog{}.New()).MountRoutes(r)
 			handlers.NewMcpSession(McpSession{}.New()).MountRoutes(r)
-			handlers.NewNotification(Notification{}.New()).MountRoutes(r)
 			handlers.NewQueues(Queue{}.New()).MountRoutes(r)
 			handlers.NewApigwRoute(ApigwRoute{}.New()).MountRoutes(r)
 			handlers.NewApigwFilter(ApigwFilter{}.New()).MountRoutes(r)
@@ -66,7 +73,6 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewSmtpConfigurationChecker(SmtpConfigurationChecker{}.New()).MountRoutes(r)
 			handlers.NewExpression(Expression{}.New()).MountRoutes(r)
 			handlers.NewChartColorScheme(ChartColorScheme{}.New()).MountRoutes(r)
-			handlers.NewMcp(Mcp{}.New()).MountRoutes(r)
 			handlers.NewAgent(Agent{}.New()).MountRoutes(r)
 			handlers.NewAiConversation(AiConversation{}.New()).MountRoutes(r)
 			handlers.NewChat(Chat{}.New()).MountRoutes(r, capChatBody)
