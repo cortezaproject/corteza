@@ -20,7 +20,8 @@ export interface StackFrame {
   output?: Record<string, unknown>
   startedAt: string
   endedAt?: string
-  error?: string
+  /** the step's error as the API sends errors; a stored run's keeps only its message */
+  error?: { message: string; meta?: Record<string, unknown> }
 }
 
 /**
