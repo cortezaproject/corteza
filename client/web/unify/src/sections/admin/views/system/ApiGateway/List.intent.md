@@ -21,7 +21,8 @@ editing, and profiling routes.
 ## UX capabilities
 
 - Settings panel: profiler tri-state (disabled / filter / global) and proxy
-  follow-redirects toggle, persisted only on explicit Save.
+  follow-redirects toggle, persisted only on explicit Save. The three mode
+  labels come from `system.apigw.settings.profiler.*`.
 - The endpoint column shows the route's `meta.description` under the path —
   the editor has always saved it and nothing read it back.
 - Paged/sortable/filterable route list (`useResourceList`) with

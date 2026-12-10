@@ -306,11 +306,11 @@ const settingsItems = ref([])
 const profilerSetting = ref('disabled')
 const proxyFollowRedirects = ref(false)
 
-const profilerOptions = [
-  { value: 'disabled', label: 'Disabled' },
-  { value: 'filter', label: 'Enabled as filter' },
-  { value: 'global', label: 'Enabled for all routes' },
-]
+const profilerOptions = computed(() => [
+  { value: 'disabled', label: t('system.apigw.settings.profiler.disabled') },
+  { value: 'filter', label: t('system.apigw.settings.profiler.enabled') },
+  { value: 'global', label: t('system.apigw.settings.profiler.global') },
+])
 
 function onSettingsChanged() {
   // Just marks dirty, save button handles persistence

@@ -266,8 +266,9 @@ apigw:
   settings:
     description: Whether the integration gateway profiler records requests, and whether the proxy follows redirects.
     profiler:
-      enabled: Enabled
-      global: Enabled globally
+      disabled: Disabled
+      enabled: Enabled as filter
+      global: Enabled for all routes
       label: Profiler
     proxy:
       follow: Follow redirects
