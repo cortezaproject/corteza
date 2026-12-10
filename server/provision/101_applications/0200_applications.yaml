@@ -5,7 +5,6 @@ applications:
       icon: pi pi-home
       color: blue
     enabled: true
-    weight: 1
     unify:
       listed: false
       url: home/
@@ -17,7 +16,6 @@ applications:
       color: blue
       description: Build and govern your applications, with versions, policies and risks
     enabled: true
-    weight: 2
     unify:
       listed: true
       url: project/
@@ -29,7 +27,6 @@ applications:
       color: amber
       description: Requests, incidents and approvals across your projects
     enabled: true
-    weight: 2
     unify:
       listed: true
       url: desk/
@@ -41,7 +38,6 @@ applications:
       color: rose
       description: What each project owes its regulators, regime by regime
     enabled: true
-    weight: 2
     unify:
       listed: true
       url: compliance/
@@ -53,7 +49,6 @@ applications:
       color: violet
       description: Ask questions and get work done with your AI assistant
     enabled: true
-    weight: 2
     unify:
       listed: true
       url: assistant/
@@ -65,7 +60,6 @@ applications:
       color: blue
       description: Rooms and private conversations with the people you work with
     enabled: true
-    weight: 2
     unify:
       listed: true
       url: messaging/
@@ -77,7 +71,6 @@ applications:
       color: violet
       description: AI agents and the tools they use
     enabled: true
-    weight: 3
     unify:
       listed: true
       url: agentic/
@@ -89,7 +82,6 @@ applications:
       color: violet
       description: Chatbots for your users and customers
     enabled: true
-    weight: 4
     unify:
       listed: true
       url: chatbot/
@@ -101,7 +93,6 @@ applications:
       color: orange
       description: Trigger Action Query automation
     enabled: true
-    weight: 4
     unify:
       listed: true
       url: taq/
@@ -113,7 +104,6 @@ applications:
       color: indigo
       description: Data modules, pages and records
     enabled: true
-    weight: 5
     unify:
       listed: true
       url: compose/
@@ -125,7 +115,6 @@ applications:
       color: slate
       description: Users, roles and instance settings
     enabled: true
-    weight: 6
     unify:
       listed: true
       url: admin/
@@ -137,7 +126,6 @@ applications:
       color: orange
       description: Visual workflows
     enabled: false
-    weight: 7
     unify:
       listed: false
       url: workflow/
@@ -149,7 +137,6 @@ applications:
       color: teal
       description: All your applications in one place
     enabled: false
-    weight: 8
     unify:
       listed: false
       url: one/

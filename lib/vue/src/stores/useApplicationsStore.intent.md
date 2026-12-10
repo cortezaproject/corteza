@@ -19,7 +19,9 @@ whether the section behind a path is usable.
 
 ## State owned
 
-`apps` — raw application objects from the API, in weight order.
+`apps` — raw application objects from the API, by weight and then name: A–Z
+until someone drags them into an order, and after that new apps (weight 0)
+first, A–Z among themselves.
 
 ## API surface consumed
 

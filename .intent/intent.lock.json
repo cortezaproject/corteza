@@ -7542,9 +7542,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/useApplicationsStore.js": {
-      "h": "b115d4ecf5a3",
+      "h": "2387467b8262",
       "doc": "lib/vue/src/stores/useApplicationsStore.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-12-10"
+    },
+    "lib/vue/src/stores/useApplicationsStore.order.test.ts": {
+      "h": "61f8b9332876",
+      "doc": "lib/vue/src/stores/stores.intent.md",
+      "t": "2026-12-10"
     },
     "lib/vue/src/stores/useAutomationStore.catalog.test.ts": {
       "h": "01649840b370",
