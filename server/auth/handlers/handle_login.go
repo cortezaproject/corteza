@@ -151,7 +151,7 @@ func (h *AuthHandlers) onlyIfLocalEnabled(fn handlerFn) handlerFn {
 }
 
 func (h *AuthHandlers) localDisabledAlert(req *request.AuthReq) {
-	if req.AuthUser.User != nil {
+	if req.AuthUser != nil && req.AuthUser.User != nil {
 		req.RedirectTo = GetLinks().Profile
 	} else {
 		req.RedirectTo = GetLinks().Login

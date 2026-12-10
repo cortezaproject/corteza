@@ -67,8 +67,8 @@ func (h *AuthHandlers) MountHttpRoutes(r chi.Router) {
 			r.Get(tbp(l.Login), h.handle(anonyOnly(h.loginForm)))
 			r.Post(tbp(l.Login), h.handle(h.onlyIfLocalEnabled(anonyOnly(h.loginProc))))
 
-			r.Get(tbp(l.Mfa), h.handle(h.mfaForm))
-			r.Post(tbp(l.Mfa), h.handle(h.mfaProc))
+			r.Get(tbp(l.Mfa), h.handle(partAuthOnly(h.mfaForm)))
+			r.Post(tbp(l.Mfa), h.handle(partAuthOnly(h.mfaProc)))
 
 			r.Get(tbp(l.RequestPasswordReset), h.handle(h.onlyIfPasswordResetEnabled(anonyOnly(h.requestPasswordResetForm))))
 			r.Post(tbp(l.RequestPasswordReset), h.handle(h.onlyIfPasswordResetEnabled(anonyOnly(h.requestPasswordResetProc))))
@@ -76,14 +76,14 @@ func (h *AuthHandlers) MountHttpRoutes(r chi.Router) {
 			r.Get(tbp(l.ResetPassword), h.handle(h.onlyIfPasswordResetEnabled(h.resetPasswordForm)))
 			r.Post(tbp(l.ResetPassword), h.handle(h.onlyIfPasswordResetEnabled(authOnly(h.resetPasswordProc))))
 			r.Get(tbp(l.AcceptInvite), h.handle(h.acceptInviteForm))
-			r.Post(tbp(l.AcceptInvite), h.handle(h.acceptInviteProc))
+			r.Post(tbp(l.AcceptInvite), h.handle(partAuthOnly(h.acceptInviteProc)))
 
 			r.Get(tbp(l.Security), h.handle(authOnly(h.securityForm)))
 			r.Post(tbp(l.Security), h.handle(authOnly(h.securityProc)))
 			r.Get(tbp(l.ChangePassword), h.handle(h.onlyIfLocalEnabled(authOnly(h.changePasswordForm))))
 			r.Post(tbp(l.ChangePassword), h.handle(h.onlyIfLocalEnabled(authOnly(h.changePasswordProc))))
 			r.Get(tbp(l.CreatePassword), h.handle(h.onlyIfPasswordCreateEnabled(h.createPasswordForm)))
-			r.Post(tbp(l.CreatePassword), h.handle(h.onlyIfPasswordCreateEnabled(h.createPasswordProc)))
+			r.Post(tbp(l.CreatePassword), h.handle(h.onlyIfPasswordCreateEnabled(partAuthOnly(h.createPasswordProc))))
 
 			r.Get(tbp(l.MfaTotpNewSecret), h.handle(partAuthOnly(h.mfaTotpConfigForm)))
 			r.Post(tbp(l.MfaTotpNewSecret), h.handle(partAuthOnly(h.mfaTotpConfigProc)))
