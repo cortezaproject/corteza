@@ -11617,6 +11617,45 @@ export default class System {
     return `/chat/rooms/${roomID}/unread`
   }
 
+  // Take a private conversation out of the caller&#x27;s list until someone writes in it or the caller starts it again
+  async chatClose(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chatCloseEndpoint({
+        roomID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatCloseCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatClose(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatCloseEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat/rooms/${roomID}/close`
+  }
+
   // List a room&#x27;s messages, newest first
   async chatMessageList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { roomID, limit, pageCursor } = (a as KV) || {}

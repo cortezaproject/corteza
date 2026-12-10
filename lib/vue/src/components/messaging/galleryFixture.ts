@@ -70,7 +70,8 @@ export const WithConversations = defineComponent({
         unread: 2,
         canUpdate: false,
         canManageMembers: false,
-        canLeave: true,
+        canLeave: false,
+        canClose: true,
       },
     ]
     chat.loaded = true

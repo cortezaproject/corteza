@@ -171,6 +171,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ToastEventBus from 'primevue/toasteventbus'
 import { useChatStore } from '../../stores/useChatStore'
 import { useNotificationsStore } from '../../stores/useNotificationsStore'
 import { useUserStore } from '../../stores/useUserStore'
@@ -268,6 +269,17 @@ function openRoomMenu(event: Event, row: Row) {
       },
     })
   }
+  if (room.canClose) {
+    items.push(
+      { separator: true },
+      {
+        key: 'close',
+        label: t('messaging.menu.close'),
+        icon: 'pi pi-eye-slash',
+        command: () => closeRoom(row.roomID),
+      },
+    )
+  }
   if (room.canLeave) {
     items.push(
       { separator: true },
@@ -283,6 +295,25 @@ function openRoomMenu(event: Event, row: Row) {
     )
   }
   showMenu(event, items)
+}
+
+// Closing says how the conversation comes back, or why it could not close.
+async function closeRoom(roomID: string) {
+  try {
+    await chat.closeRoom(roomID)
+    ToastEventBus.emit('add', {
+      severity: 'success',
+      summary: t('messaging.close.done'),
+      detail: t('messaging.close.back'),
+      life: 5000,
+    })
+  } catch (e: any) {
+    ToastEventBus.emit('add', {
+      severity: 'error',
+      summary: t('messaging.close.failed'),
+      detail: e?.message || '',
+    })
+  }
 }
 
 function openBellMenu(event: Event, row: Row) {

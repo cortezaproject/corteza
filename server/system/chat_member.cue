@@ -84,6 +84,13 @@ chat_member: {
 				dal: {type: "Boolean", default: false}
 				json: {field: "markedUnread", omitEmpty: true}
 			}
+			// The person closed this private conversation: it is out of their
+			// list until a message arrives or they start it again.
+			closed: {
+				goType: "bool"
+				dal: {type: "Boolean", default: false}
+				json: {field: "closed", omitEmpty: true}
+			}
 			// Assistant answers that landed on a message the person had
 			// already read past, unread until they next read the room.
 			answers_unread: {

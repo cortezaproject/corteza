@@ -90,7 +90,8 @@ func Chat(ws websocketSender) *chat {
 	}
 }
 
-// Rooms are the caller's conversations, the one written to last first.
+// Rooms are the caller's conversations, the one written to last first; a
+// private conversation they closed is left out.
 func (svc *chat) Rooms(ctx context.Context) ([]*types.ChatRoomView, error) {
 	me, err := svc.caller(ctx, scope.CapRead)
 	if err != nil {
@@ -108,7 +109,12 @@ func (svc *chat) Rooms(ctx context.Context) ([]*types.ChatRoomView, error) {
 
 	ids := make([]uint64, 0, len(mine))
 	for _, m := range mine {
-		ids = append(ids, m.RoomID)
+		if !m.Closed {
+			ids = append(ids, m.RoomID)
+		}
+	}
+	if len(ids) == 0 {
+		return out, nil
 	}
 	rooms, _, err := store.SearchChatRooms(ctx, svc.store, types.ChatRoomFilter{ChatRoomID: ids})
 	if err != nil {
@@ -158,7 +164,7 @@ func (svc *chat) Unread(ctx context.Context) (int, error) {
 // CreateRoom starts a room the caller owns, or a private conversation between
 // the caller and userIDs, or the caller alone with none. A private
 // conversation between the same people exists once: asking for it again
-// returns it. Only a room takes an icon and
+// returns it, back in the caller's list if they had closed it. Only a room takes an icon and
 // a colour, both optional.
 func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []uint64, icon, color string) (res *types.ChatRoomView, err error) {
 	var (
@@ -223,7 +229,7 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 				}
 				if len(found) > 0 {
 					r = found[0]
-					return nil
+					return svc.reopen(ctx, s, r.ID, me)
 				}
 				if !svc.ac.CanCreateMessagingDirect(ctx) {
 					return ChatErrNotAllowedToStartDirect()
@@ -771,6 +777,15 @@ func (svc *chat) post(ctx context.Context, roomID, replyTo uint64, body string, 
 			if mine = people.FindByUserID(me); mine == nil {
 				return ChatErrNotFound()
 			}
+			// a message brings a closed private conversation back for everyone
+			for _, p := range people {
+				if p.Closed {
+					p.Closed = false
+					if err = store.UpdateChatMember(ctx, s, p); err != nil {
+						return err
+					}
+				}
+			}
 			fresh, everyone = svc.chatMentions(res, people)
 			if replied = chatRepliedTo(original, me, people, fresh, everyone); replied != 0 {
 				fresh = append(fresh, replied)
@@ -1218,6 +1233,43 @@ func (svc *chat) SetNotifications(ctx context.Context, roomID uint64, level stri
 	return svc.view(ctx, me, r)
 }
 
+// Close takes a private conversation out of the caller's list until a message
+// arrives in it or they start it again; nobody else sees a change. A room is
+// left instead.
+func (svc *chat) Close(ctx context.Context, roomID uint64) error {
+	me, err := svc.caller(ctx, scope.CapWrite)
+	if err != nil {
+		return err
+	}
+	r, mine, err := svc.memberOf(ctx, svc.store, roomID, me)
+	if err != nil {
+		return err
+	}
+	if r.Kind != types.ChatRoomKindDirect {
+		return ChatErrRoomNotClosable()
+	}
+	if mine.Closed {
+		return nil
+	}
+	mine.Closed = true
+	if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
+		return err
+	}
+	// the caller's other screens let it go too
+	svc.tellRoom(ctx, []*types.ChatMember{mine}, r.ID)
+	return nil
+}
+
+// reopen puts a private conversation userID closed back in their list.
+func (svc *chat) reopen(ctx context.Context, s store.Storer, roomID, userID uint64) error {
+	_, mine, err := svc.memberOf(ctx, s, roomID, userID)
+	if err != nil || !mine.Closed {
+		return err
+	}
+	mine.Closed = false
+	return store.UpdateChatMember(ctx, s, mine)
+}
+
 // MarkUnread shows a room as unread to the caller until they open it again.
 // How far they have read stays where it is, so nobody's receipt moves.
 func (svc *chat) MarkUnread(ctx context.Context, roomID uint64) (*types.ChatRoomView, error) {
@@ -1494,6 +1546,8 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		v.CanSetRoles = owns && may.changeRoom
 		v.CanSetAssistant = owns && may.changeRoom && fixed.RoomAssistant
 		v.CanLeave = room
+		v.CanClose = !room
+		v.Closed = mine.Closed
 		v.AssistantFace = faces.room(ctx, r)
 		out = append(out, v)
 	}

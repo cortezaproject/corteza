@@ -2008,6 +2008,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatMarkUnread(args, extra)
   }
 
+  // Take a private conversation out of the caller's list until someone writes in it or the caller starts it again
+  async chatClose(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatClose(args, extra)
+  }
+
   // List a room's messages, newest first
   async chatMessageList(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'roomID')

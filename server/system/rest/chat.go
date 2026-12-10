@@ -48,6 +48,7 @@ type (
 		MarkRead(ctx context.Context, roomID uint64, seq int) (*types.ChatRoomView, error)
 		SetNotifications(ctx context.Context, roomID uint64, level string, email bool) (*types.ChatRoomView, error)
 		MarkUnread(ctx context.Context, roomID uint64) (*types.ChatRoomView, error)
+		Close(ctx context.Context, roomID uint64) error
 		Links(ctx context.Context, links []string) ([]weblink.Preview, error)
 	}
 
@@ -223,6 +224,10 @@ func (ctrl *Chat) Notifications(ctx context.Context, r *request.ChatNotification
 
 func (ctrl *Chat) MarkUnread(ctx context.Context, r *request.ChatMarkUnread) (interface{}, error) {
 	return ctrl.svc.MarkUnread(ctx, r.RoomID)
+}
+
+func (ctrl *Chat) Close(ctx context.Context, r *request.ChatClose) (interface{}, error) {
+	return api.OK(), ctrl.svc.Close(ctx, r.RoomID)
 }
 
 func (ctrl *Chat) Unread(ctx context.Context, _ *request.ChatUnread) (interface{}, error) {

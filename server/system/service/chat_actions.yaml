@@ -255,6 +255,10 @@ errors:
     message: "the people in a private conversation cannot be changed; start a new one instead"
     severity: warning
 
+  - error: roomNotClosable
+    message: "only a private conversation can be closed; a room is left instead"
+    severity: warning
+
   - error: replyNotFound
     message: "the message replied to is not in this room"
     severity: warning

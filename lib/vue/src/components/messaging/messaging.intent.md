@@ -42,6 +42,7 @@ tests:
   - client/web/unify/e2e/sections/messaging/receipts.spec.ts
   - lib/vue/src/components/messaging/CMessagingThread.openAt.test.ts
   - lib/vue/src/components/messaging/CMessagingThread.layout.test.ts
+  - client/web/unify/e2e/sections/messaging/close.spec.ts
 ---
 
 # messaging/
@@ -71,7 +72,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   room (`canManageMembers`: an owner or a moderator, while the instance
   lets rooms change their people; it opens the details' People page
   through the store's `askDetails`) and Leave room in red (the details' own
-  dialog); then the bell, for All messages, Mentions and replies or Muted
+  dialog), or in a private conversation Close conversation (`canClose`), which
+  takes it out of the list at once, without asking, and says in a toast that
+  it comes back when someone writes in it or the person starts it again; then
+  the bell, for All messages, Mentions and replies or Muted
   with the current one ticked, and Also email me. All messages is greyed
   while the instance rings no bells, the email item while it sends no such
   emails or the room is muted. A muted room's crossed bell always shows
@@ -276,7 +280,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   formatting. A failed edit or delete stays open with its error.
 - What the person may do comes from the room as the server sent it
   (`canSend`, `canEdit`, `canDelete`, `canUpdate`, `canManageMembers`, `canSetRoles`,
-  `canSetAssistant`, `canLeave`), which holds their Messaging permissions, their role in the room (owner, moderator or
+  `canSetAssistant`, `canLeave`, `canClose`), which holds their Messaging permissions, their role in the room (owner, moderator or
   member) and what the instance fixes for every room: the controls are left
   out or disabled, never offered and then refused. Leaving asks in a dialog first
   (Leave this room?), and a refusal stays in it: only an owner or a

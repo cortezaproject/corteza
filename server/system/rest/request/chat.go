@@ -179,6 +179,13 @@ type (
 		RoomID uint64 `json:",string"`
 	}
 
+	ChatClose struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+	}
+
 	ChatMessageList struct {
 		// RoomID PATH parameter
 		//
@@ -1139,6 +1146,41 @@ func (r ChatMarkUnread) GetRoomID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ChatMarkUnread) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatClose request
+func NewChatClose() *ChatClose {
+	return &ChatClose{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatClose) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatClose) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatClose) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

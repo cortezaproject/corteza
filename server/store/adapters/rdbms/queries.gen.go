@@ -2241,6 +2241,7 @@ var (
 			"notify",
 			"email_off",
 			"marked_unread",
+			"closed",
 			"answers_unread",
 			"created_at",
 		).From(chatMemberTable)
@@ -2260,6 +2261,7 @@ var (
 				"notify":         res.Notify,
 				"email_off":      res.EmailOff,
 				"marked_unread":  res.MarkedUnread,
+				"closed":         res.Closed,
 				"answers_unread": res.AnswersUnread,
 				"created_at":     res.CreatedAt,
 			})
@@ -2281,6 +2283,7 @@ var (
 						"notify":         res.Notify,
 						"email_off":      res.EmailOff,
 						"marked_unread":  res.MarkedUnread,
+						"closed":         res.Closed,
 						"answers_unread": res.AnswersUnread,
 						"created_at":     res.CreatedAt,
 					},
@@ -2300,6 +2303,7 @@ var (
 				"notify":         res.Notify,
 				"email_off":      res.EmailOff,
 				"marked_unread":  res.MarkedUnread,
+				"closed":         res.Closed,
 				"answers_unread": res.AnswersUnread,
 				"created_at":     res.CreatedAt,
 			}).

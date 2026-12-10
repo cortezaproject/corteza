@@ -4034,6 +4034,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/chat/rooms/{roomID}/close:
+        post:
+            operationId: chat.close
+            summary: Take a private conversation out of the caller's list until someone writes in it or the caller starts it again
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat/rooms/{roomID}/members:
         post:
             operationId: chat.memberAdd

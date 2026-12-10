@@ -22,6 +22,7 @@ type (
 		Notify        string     `json:"notify,omitempty"`
 		EmailOff      bool       `json:"emailOff,omitempty"`
 		MarkedUnread  bool       `json:"markedUnread,omitempty"`
+		Closed        bool       `json:"closed,omitempty"`
 		AnswersUnread int        `json:"answersUnread,omitempty"`
 		CreatedAt     time.Time  `json:"createdAt,omitempty"`
 	}
@@ -72,6 +73,10 @@ func (r ChatMember) Diff(cmp *ChatMember) []*revisions.Change {
 
 	if r.MarkedUnread != cmp.MarkedUnread {
 		out = append(out, &revisions.Change{Key: "markedUnread", Old: []any{cmp.MarkedUnread}, New: []any{r.MarkedUnread}})
+	}
+
+	if r.Closed != cmp.Closed {
+		out = append(out, &revisions.Change{Key: "closed", Old: []any{cmp.Closed}, New: []any{r.Closed}})
 	}
 
 	if r.AnswersUnread != cmp.AnswersUnread {

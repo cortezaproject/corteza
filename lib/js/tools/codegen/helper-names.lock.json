@@ -504,7 +504,8 @@
       "aiConversation links": "aiConversationLinks",
       "agent fileUpload": "agentFileUpload",
       "agent fileDiscard": "agentFileDiscard",
-      "aiConversation fileOriginal": "aiConversationFileOriginal"
+      "aiConversation fileOriginal": "aiConversationFileOriginal",
+      "chat close": "chatClose"
     },
     "compose": {
       "namespace list": "findNamespaces",

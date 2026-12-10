@@ -84,9 +84,9 @@ section.
   the newest message held replaces the thread and its cursor, keeping only the
   person's unsent messages, so paging back reads what came between.
 - A realtime message for a room not held, and every `chatRoom`, re-reads that
-  room; a room the server answers `notFound` or `notAMember` for is dropped,
-  with its messages, and stops being the active one. Any other failure keeps
-  the room as it is.
+  room; a room the server answers `notFound` or `notAMember` for, or says
+  the person closed (`closed`), is dropped, with its messages, and stops
+  being the active one. Any other failure keeps the room as it is.
 - `editMessage` and `deleteMessage` put the server's answer in place; so does
   a `chatMessageChanged`, in the thread and as the room's `lastMessage` when
   it is that one. Neither moves `seq`, the last-message markers or `unread`.
@@ -131,6 +131,9 @@ section.
 - `markUnread` shows a room as unread until `markRead` runs for it again,
   which it does for a marked room even with nothing new in it. It does not
   move how far the person has read.
+- `closeRoom` closes a private conversation for the person and drops it as
+  leaving does; the server brings it back with the next message in it, which
+  arrives as a room not held.
 - `askDetails` opens a conversation and leaves which page of its details
   was asked for in `detailsAsked`, for the conversation's screen to open
   and clear.

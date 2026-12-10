@@ -1832,6 +1832,39 @@ func ChatErrPrivateIsFixed(mm ...*chatActionProps) *errors.Error {
 	return e
 }
 
+// ChatErrRoomNotClosable returns "system:chat-room.roomNotClosable" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrRoomNotClosable(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only a private conversation can be closed; a room is left instead", nil),
+
+		errors.Meta("type", "roomNotClosable"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.roomNotClosable"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatErrReplyNotFound returns "system:chat-room.replyNotFound" as *errors.Error
 //
 // This function is auto-generated.

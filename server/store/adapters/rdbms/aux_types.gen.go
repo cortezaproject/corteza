@@ -362,6 +362,7 @@ type (
 		Notify        string     `db:"notify"`
 		EmailOff      bool       `db:"email_off"`
 		MarkedUnread  bool       `db:"marked_unread"`
+		Closed        bool       `db:"closed"`
 		AnswersUnread int        `db:"answers_unread"`
 		CreatedAt     time.Time  `db:"created_at"`
 	}
@@ -2777,6 +2778,7 @@ func (aux *auxChatMember) encode(res *systemType.ChatMember) (_ error) {
 	aux.Notify = res.Notify
 	aux.EmailOff = res.EmailOff
 	aux.MarkedUnread = res.MarkedUnread
+	aux.Closed = res.Closed
 	aux.AnswersUnread = res.AnswersUnread
 	aux.CreatedAt = res.CreatedAt
 	return
@@ -2795,6 +2797,7 @@ func (aux auxChatMember) decode() (res *systemType.ChatMember, _ error) {
 	res.Notify = aux.Notify
 	res.EmailOff = aux.EmailOff
 	res.MarkedUnread = aux.MarkedUnread
+	res.Closed = aux.Closed
 	res.AnswersUnread = aux.AnswersUnread
 	res.CreatedAt = aux.CreatedAt
 	return
@@ -2813,6 +2816,7 @@ func (aux *auxChatMember) scan(row scanner) error {
 		&aux.Notify,
 		&aux.EmailOff,
 		&aux.MarkedUnread,
+		&aux.Closed,
 		&aux.AnswersUnread,
 		&aux.CreatedAt,
 	)

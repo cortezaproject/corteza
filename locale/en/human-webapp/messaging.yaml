@@ -14,6 +14,10 @@ assistant:
   workedFor: Worked for {time}
   working: Working… {time}
 button: 'Messaging | Messaging, {count} conversation with unread messages | Messaging, {count} conversations with unread messages'
+close:
+  back: It comes back to your list when someone writes in it, or when you start it again.
+  done: Conversation closed
+  failed: The conversation could not be closed
 details:
   add: Add a person
   addPeople: Add people
@@ -122,6 +126,7 @@ list:
   show: Show the list of conversations
   unnamed: Unnamed room
 menu:
+  close: Close conversation
   invite: Invite
   leave: Leave room
   markRead: Mark as read

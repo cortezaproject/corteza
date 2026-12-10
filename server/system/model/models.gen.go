@@ -1397,6 +1397,14 @@ var ChatMember = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Closed",
+			Type: &dal.TypeBoolean{HasDefault: true,
+				DefaultValue: false,
+			},
+			Store: &dal.CodecAlias{Ident: "closed"},
+		},
+
+		&dal.Attribute{
 			Ident: "AnswersUnread",
 			Type: &dal.TypeNumber{HasDefault: true,
 				DefaultValue: 0,

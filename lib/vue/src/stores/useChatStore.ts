@@ -660,6 +660,13 @@ export const useChatStore = defineStore('chat', () => {
     putRoom(await $SystemAPI.chatMarkUnread({ roomID }))
   }
 
+  // Takes a private conversation out of the person's list until someone
+  // writes in it or they start it again.
+  async function closeRoom(roomID: string) {
+    await $SystemAPI.chatClose({ roomID })
+    dropRoom(roomID)
+  }
+
   async function addMember(roomID: string, userID: string) {
     putRoom(await $SystemAPI.chatMemberAdd({ roomID, userID }))
   }
@@ -680,11 +687,16 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   // A room changed, or who is in it did: read it again, and let it go when
-  // the server says it is gone or the person is no longer in it. Any other
-  // failure keeps the room as it is.
+  // the server says it is gone, the person is no longer in it or closed it.
+  // Any other failure keeps the room as it is.
   async function refreshRoom(roomID: string) {
     try {
-      putRoom(await $SystemAPI.chatRoomRead({ roomID }))
+      const room = await $SystemAPI.chatRoomRead({ roomID })
+      if (room?.closed) {
+        dropRoom(roomID)
+        return
+      }
+      putRoom(room)
       // an answer that landed in a room on screen is read as it lands
       if (watching(roomID)) markRead(roomID)
     } catch (e) {
@@ -874,6 +886,7 @@ export const useChatStore = defineStore('chat', () => {
     setRoomAssistant,
     setNotifications,
     markUnread,
+    closeRoom,
     detailsAsked,
     askDetails,
     addMember,

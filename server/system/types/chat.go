@@ -263,6 +263,11 @@ type (
 		// Adds people and removes members; an owner removes anyone.
 		CanManageMembers bool `json:"canManageMembers"`
 		CanLeave         bool `json:"canLeave"`
+		// Closes a private conversation: it leaves the viewer's list until
+		// someone writes in it.
+		CanClose bool `json:"canClose"`
+		// The viewer closed it; only a conversation read by its ID shows one.
+		Closed bool `json:"closed,omitempty"`
 		// Makes people owners, moderators or members.
 		CanSetRoles bool `json:"canSetRoles"`
 		// Chooses the room's assistant and how much it reads.

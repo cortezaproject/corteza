@@ -42,8 +42,8 @@ const rows = (w: any) =>
 
 describe('CMessagingRoomPanel', () => {
   // TL;DR: the summary offers a row for each page the reader may open.
-  // Example: the owner of a room sees People and Name and icon; in a private
-  // conversation only People, and both can leave.
+  // Example: the owner of a room sees People and Name and icon and can leave;
+  // a private conversation has People and Notifications, and no Leave.
   it('offers a row for each page the reader may open', async () => {
     const w = within(() => h(CMessagingRoomPanel, { roomID: '10', title: 'Service desk' }))
     await settle()
@@ -68,7 +68,7 @@ describe('CMessagingRoomPanel', () => {
     const direct = within(() => h(CMessagingRoomPanel, { roomID: '11' }))
     await settle()
     expect(rows(direct)).toEqual(['messaging-room-row-people', 'messaging-room-row-notifications'])
-    expect(direct.find('[data-testid="messaging-leave"]').exists()).toBe(true)
+    expect(direct.find('[data-testid="messaging-leave"]').exists()).toBe(false)
   })
 
   // TL;DR: the Notifications row says the reader's level and its page saves

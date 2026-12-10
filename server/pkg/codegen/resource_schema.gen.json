@@ -1726,6 +1726,7 @@
   "notify": "string",
   "emailOff": "bool",
   "markedUnread": "bool",
+  "closed": "bool",
   "answersUnread": "int",
   "createdAt": "time.Time"
 } },

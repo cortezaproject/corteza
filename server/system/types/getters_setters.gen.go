@@ -3855,6 +3855,8 @@ func (r *ChatMember) GetValue(name string, pos uint) (any, error) {
 	switch name {
 	case "answersUnread", "AnswersUnread":
 		return r.AnswersUnread, nil
+	case "closed", "Closed":
+		return r.Closed, nil
 	case "createdAt", "CreatedAt":
 		return r.CreatedAt, nil
 	case "emailOff", "EmailOff":
@@ -3886,6 +3888,8 @@ func (r *ChatMember) SetValue(name string, pos uint, value any) (err error) {
 	switch name {
 	case "answersUnread", "AnswersUnread":
 		return cast2.Int(value, &r.AnswersUnread)
+	case "closed", "Closed":
+		return cast2.Bool(value, &r.Closed)
 	case "createdAt", "CreatedAt":
 		return cast2.Time(value, &r.CreatedAt)
 	case "emailOff", "EmailOff":

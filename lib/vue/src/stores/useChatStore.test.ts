@@ -546,6 +546,27 @@ describe('useChatStore', () => {
     expect(store.activeRoomID).toBe('')
   })
 
+  it('drops a private conversation the person closes', async () => {
+    const chatClose = vi.fn(async () => ({}))
+    const store = await loaded({ chatClose }, [room({ kind: 'direct', name: '' })])
+    store.activeRoomID = '10'
+    await store.closeRoom('10')
+    expect(chatClose).toHaveBeenCalledWith({ roomID: '10' })
+    expect(store.rooms).toEqual([])
+    expect(store.activeRoomID).toBe('')
+  })
+
+  it('drops a conversation closed on another screen, and takes it back once it reopens', async () => {
+    const chatRoomRead = vi.fn(async () => room({ kind: 'direct', name: '', closed: true }))
+    const store = await loaded({ chatRoomRead }, [room({ kind: 'direct', name: '' })])
+    store.handleRealtime({ '@type': 'chatRoom', '@value': { roomID: '10' } })
+    await vi.waitFor(() => expect(store.rooms).toEqual([]))
+
+    chatRoomRead.mockResolvedValueOnce(room({ kind: 'direct', name: '', lastSeq: 3 }))
+    store.handleRealtime(arrived(message(3)))
+    await vi.waitFor(() => expect(store.findRoom('10')?.lastSeq).toBe(3))
+  })
+
   it('catches up on rooms and open conversations when the connection returns', async () => {
     const chatRoomList = vi.fn(async () => ({ set: [room()] }))
     const chatMessageList = vi.fn(async () => ({ set: [message(1), message(2)], filter: {} }))

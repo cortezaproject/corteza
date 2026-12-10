@@ -296,6 +296,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-23"
     },
+    "client/web/unify/e2e/sections/messaging/close.spec.ts": {
+      "h": "d22b09e4c5bb",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-12-10"
+    },
     "client/web/unify/e2e/sections/messaging/configuration.spec.ts": {
       "h": "8fd42beab008",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -6522,9 +6527,9 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.test.ts": {
-      "h": "f739c8f2981d",
+      "h": "dba7e389c86d",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-24"
+      "t": "2026-12-10"
     },
     "lib/vue/src/components/messaging/CMessagingRoomPanel.vue": {
       "h": "ad80895e09cd",
@@ -6537,9 +6542,9 @@
       "t": "2026-11-16"
     },
     "lib/vue/src/components/messaging/CMessagingRooms.vue": {
-      "h": "8563fa39c3b9",
+      "h": "b08baf62ec36",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-12-02"
+      "t": "2026-12-10"
     },
     "lib/vue/src/components/messaging/CMessagingRoomTile.test.ts": {
       "h": "f636ac1409a2",
@@ -6597,9 +6602,9 @@
       "t": "2026-12-08"
     },
     "lib/vue/src/components/messaging/galleryFixture.ts": {
-      "h": "714c7d15cd63",
+      "h": "a22e3d4dde1c",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-11-20"
+      "t": "2026-12-10"
     },
     "lib/vue/src/components/messaging/index.ts": {
       "h": "fe93e926b334",
@@ -7572,14 +7577,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/useChatStore.test.ts": {
-      "h": "c730204bef5d",
+      "h": "2d33475d90f5",
       "doc": "lib/vue/src/stores/stores.intent.md",
-      "t": "2026-12-04"
+      "t": "2026-12-10"
     },
     "lib/vue/src/stores/useChatStore.ts": {
-      "h": "60bef3655bbb",
+      "h": "2d864a0fd625",
       "doc": "lib/vue/src/stores/useChatStore.intent.md",
-      "t": "2026-12-04"
+      "t": "2026-12-10"
     },
     "lib/vue/src/stores/useModuleStore.js": {
       "h": "30b6f04de7b5",

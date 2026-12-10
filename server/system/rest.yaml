@@ -4632,6 +4632,13 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: roomID, required: true, title: Room ID }
+      - name: close
+        method: POST
+        title: Take a private conversation out of the caller's list until someone writes in it or the caller starts it again
+        path: '/rooms/{roomID}/close'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
       - name: messageList
         method: GET
         title: List a room's messages, newest first
