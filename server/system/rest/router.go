@@ -16,7 +16,6 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewLocale(Locale{}.New()).MountRoutes(r)
 
 			handlers.NewAttachment(Attachment{}.New()).MountRoutes(r)
-			handlers.NewAuth((Auth{}).New()).MountRoutes(r)
 
 			// A special case that, we do not add this through standard request, handlers & controllers
 			// combo but directly -- we need access to r.Body
@@ -56,6 +55,10 @@ func MountRoutes() func(r chi.Router) {
 				handlers.NewSettings(Settings{}.New()).MountRoutes(r)
 				handlers.NewNotification(Notification{}.New()).MountRoutes(r)
 				handlers.NewMcp(Mcp{}.New()).MountRoutes(r)
+			})
+			r.Group(func(r chi.Router) {
+				r.Use(auth.HttpAuthenticatedOnly())
+				handlers.NewAuth((Auth{}).New()).MountRoutes(r)
 			})
 			r.Group(func(r chi.Router) {
 				r.Use(auth.HttpRateLimitByIdentity(searchRequestsPerMinute, time.Minute))

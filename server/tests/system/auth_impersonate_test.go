@@ -9,11 +9,14 @@ import (
 	"time"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
+	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/rest"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/go-chi/chi/v5"
 	"github.com/lestrrat-go/jwx/jwt"
 	"github.com/steinfletcher/apitest"
 )
@@ -134,6 +137,49 @@ func TestAuthImpersonateRefused(t *testing.T) {
 				End()
 		})
 	}
+}
+
+// The routes mounted as the API server mounts them: the token is verified on
+// every route and checked only where a group asks for it
+func mountedAsServed() http.Handler {
+	InitTestApp()
+	served := chi.NewRouter()
+	served.Use(auth.HttpTokenVerifier)
+	served.Group(rest.MountRoutes())
+	return served
+}
+
+// Only a live token with the api scope starts impersonating; an expired one
+// carries no identity and no roles
+func TestAuthImpersonateNeedsLiveApiToken(t *testing.T) {
+	h := newHelper(t)
+	target := h.createUserWithEmail(h.randEmail())
+	if _, err := store.LookupRoleByID(context.Background(), service.DefaultStore, h.roleID); err != nil {
+		h.createRole(&types.Role{ID: h.roleID, Handle: "impersonate_" + rs()})
+	}
+	h.createRoleMember(target.ID, h.roleID)
+	helpers.AllowMe(h, types.UserRbacResource(target.ID), "impersonate")
+
+	issue := func(oo ...auth.IssueOptFn) []byte {
+		signed, err := auth.TokenIssuer.Issue(context.Background(), append([]auth.IssueOptFn{auth.WithIdentity(h.cUser)}, oo...)...)
+		h.a.NoError(err)
+		return signed
+	}
+
+	post := func(token []byte) *apitest.Response {
+		return apitest.New().
+			Handler(mountedAsServed()).
+			Intercept(helpers.ReqHeaderRawAuthBearer(token)).
+			Post("/auth/impersonate").
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`{"userID": "%d"}`, target.ID)).
+			Expect(t)
+	}
+
+	post(h.token).Status(http.StatusOK).Assert(helpers.AssertNoErrors).End()
+	post(issue(auth.WithExpiration(-time.Hour))).Status(http.StatusUnauthorized).End()
+	post(issue(auth.WithScope("profile"))).Status(http.StatusUnauthorized).End()
+	post(nil).Status(http.StatusUnauthorized).End()
 }
 
 func TestAuthImpersonateForbidden(t *testing.T) {

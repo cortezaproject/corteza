@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/jwtauth"
 	"github.com/lestrrat-go/jwx/jwa"
 	"github.com/lestrrat-go/jwx/jwt"
 	"github.com/stretchr/testify/assert"
@@ -105,6 +106,63 @@ func TestVerifierAllowsClockSkew(t *testing.T) {
 		code := serve(t, HttpTokenValidator("api"), signedAt(t, 10*time.Minute))
 		assert.Equal(t, http.StatusUnauthorized, code)
 	})
+}
+
+// TestVerifierDropsFailedToken covers a token that is expired or signed with
+// another key: the request carries no identity and no token, only the error,
+// and the validator refuses it.
+func TestVerifierDropsFailedToken(t *testing.T) {
+	sign := func(t *testing.T, secret string, exp time.Duration) string {
+		token := jwt.New()
+		require.NoError(t, token.Set(jwt.JwtIDKey, "test-access"))
+		require.NoError(t, token.Set(jwt.SubjectKey, "1"))
+		require.NoError(t, token.Set("roles", "2"))
+		require.NoError(t, token.Set(jwt.IssuedAtKey, time.Now().Add(-2*time.Hour).Unix()))
+		require.NoError(t, token.Set(jwt.ExpirationKey, time.Now().Add(exp).Unix()))
+		require.NoError(t, token.Set("scope", "api"))
+
+		signed, err := jwt.Sign(token, jwa.HS512, []byte(secret))
+		require.NoError(t, err)
+		return "Bearer " + string(signed)
+	}
+
+	inspect := func(t *testing.T, authorization string) (Identifiable, jwt.Token, error) {
+		verifier, err := TokenVerifierMiddlewareWithSecretSigner(testSecret)
+		require.NoError(t, err)
+
+		var (
+			identity Identifiable
+			token    jwt.Token
+			tokenErr error
+		)
+
+		r := httptest.NewRequest(http.MethodGet, "/api/whatever", nil)
+		r.Header.Set("Authorization", authorization)
+		verifier(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			identity = GetIdentityFromContext(r.Context())
+			token, _, tokenErr = jwtauth.FromContext(r.Context())
+		})).ServeHTTP(httptest.NewRecorder(), r)
+
+		return identity, token, tokenErr
+	}
+
+	cases := map[string]string{
+		"expired":             sign(t, testSecret, -time.Hour),
+		"signed with another": sign(t, "another-secret-just-as-long-as-the-test", time.Hour),
+	}
+
+	for name, authorization := range cases {
+		t.Run(name, func(t *testing.T) {
+			identity, token, err := inspect(t, authorization)
+			assert.False(t, identity.Valid(), "no identity")
+			assert.Empty(t, identity.Roles(), "no roles")
+			assert.Nil(t, token, "no token")
+			assert.Error(t, err, "the error is kept")
+
+			assert.Equal(t, http.StatusUnauthorized, serve(t, HttpTokenValidator("api"), authorization))
+			assert.Equal(t, http.StatusUnauthorized, serve(t, HttpAuthenticatedOnly(), authorization))
+		})
+	}
 }
 
 func TestHttpRateLimitByIdentity(t *testing.T) {

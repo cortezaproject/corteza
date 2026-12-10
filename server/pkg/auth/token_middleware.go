@@ -45,6 +45,12 @@ func verifier(ja *jwtauth.JWTAuth) func(http.Handler) http.Handler {
 				}
 			}
 
+			// A token that is expired or fails verification is no credential:
+			// only its error is kept, and the request carries no identity
+			if err != nil {
+				token = nil
+			}
+
 			ctx = jwtauth.NewContext(ctx, token, err)
 			ctx = SetIdentityToContext(ctx, IdentityFromToken(token))
 
