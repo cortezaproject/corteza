@@ -39,8 +39,9 @@ settings:
   title: Settings
   profiler:
     label: Profiler
-    enabled: Enabled
-    global: Enabled globally
+    disabled: Disabled
+    enabled: Enabled as filter
+    global: Enabled for all routes
   proxy:
     label: Proxy
     follow: Follow redirects

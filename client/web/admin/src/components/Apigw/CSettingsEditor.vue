@@ -87,17 +87,15 @@ export default {
     },
   },
 
-  data () {
-    return {
-      profilerOptions: [
-        { value: 'disabled', text: 'Disabled' },
-        { value: 'filter', text: 'Enabled as filter' },
-        { value: 'global', text: 'Enabled for all routes' },
-      ],
-    }
-  },
-
   computed: {
+    profilerOptions () {
+      return [
+        { value: 'disabled', text: this.$t('profiler.disabled') },
+        { value: 'filter', text: this.$t('profiler.enabled') },
+        { value: 'global', text: this.$t('profiler.global') },
+      ]
+    },
+
     profilerSetting: {
       get () {
         if (this.settings['apigw.profiler.enabled']) {
