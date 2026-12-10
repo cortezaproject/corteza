@@ -513,6 +513,7 @@ import { NoID } from '@planetcrust/human-js'
 import {
   buildWorkflowScope,
   components,
+  resolveTheme,
   useRBACStore,
   useRightSidebarResize,
   useRightSidebarStore,
@@ -908,7 +909,7 @@ watch(
 )
 
 /* ─── Computed ─── */
-const currentTheme = computed(() => $Auth?.user?.meta?.theme || 'light')
+const currentTheme = computed(() => resolveTheme($Auth?.user?.meta?.theme))
 
 const canUpdateWorkflow = computed(() =>
   workflow.value.workflowID === '0' ? props.canCreate : workflow.value.canUpdateWorkflow,

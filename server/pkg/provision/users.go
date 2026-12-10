@@ -8,7 +8,6 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/logger"
-	"github.com/crusttech/human/server/pkg/sass"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
@@ -101,35 +100,4 @@ func loadSystemUsers(ctx context.Context, s store.Users) (m map[string]*types.Us
 	}
 
 	return
-}
-
-func setUsersTheme(ctx context.Context, log *zap.Logger, s store.Users) (err error) {
-	log.Info("provision start")
-	defer log.Info("provision end")
-
-	var (
-		f = types.UserFilter{
-			Deleted: filter.StateInclusive,
-		}
-
-		users []*types.User
-	)
-
-	if set, _, err := store.SearchUsers(ctx, s, f); err == nil {
-		for _, r := range set {
-			if r.Meta.Theme == "" {
-				r.Meta.Theme = sass.LightTheme
-
-				users = append(users, r)
-			}
-		}
-	}
-
-	err = store.UpdateUser(ctx, s, users...)
-	if err != nil {
-		log.Error("error provisioning users theme", zap.Error(err))
-		return err
-	}
-
-	return nil
 }

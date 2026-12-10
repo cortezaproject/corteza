@@ -398,6 +398,11 @@ func TestUserCreate(t *testing.T) {
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
 		End()
+
+	u := h.lookupUserByEmail(email)
+	h.a.Empty(u.Meta.Theme, "a new user follows the system's colour scheme")
+	h.a.Empty(u.Meta.PreferredLanguage, "and the browser's language")
+	h.a.Empty(u.Meta.TextDirection, "and the system locale's direction")
 }
 
 func TestUserUpdateForbidden(t *testing.T) {

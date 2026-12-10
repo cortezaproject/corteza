@@ -22,7 +22,6 @@ import (
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/pkg/rbac"
-	"github.com/crusttech/human/server/pkg/sass"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/event"
 	"github.com/crusttech/human/server/system/types"
@@ -619,8 +618,6 @@ func (svc *user) onCreate(ctx context.Context, new *types.User) error {
 	if new.Meta == nil {
 		new.Meta = &types.UserMeta{}
 	}
-
-	new.Meta.Theme = sass.LightTheme
 
 	new.ID = nextID()
 	new.CreatedAt = *now()

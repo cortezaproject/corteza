@@ -13,7 +13,6 @@ import (
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/payload"
 	"github.com/crusttech/human/server/pkg/rbac"
-	"github.com/crusttech/human/server/pkg/sass"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/event"
 	"github.com/crusttech/human/server/system/types"
@@ -400,9 +399,6 @@ func (svc *auth) InternalSignUp(ctx context.Context, input *types.User, password
 		if nUser.Meta == nil {
 			nUser.Meta = &types.UserMeta{}
 		}
-
-		//set default user's theme
-		nUser.Meta.Theme = sass.LightTheme
 
 		if err = uniqueUserCheck(ctx, svc.store, nUser); err != nil {
 			return err

@@ -198,6 +198,12 @@ func TestAuth_InternalSignUp(t *testing.T) {
 		req.NotNil(u)
 		req.Equal(testDefaultGroupID, u.UserGroupID, "a signup without a group gets the default one")
 		req.Contains(svc.groups.(*orgTreeSpy).calls, fmt.Sprintf("assign %d (stored %d)", testDefaultGroupID, testDefaultGroupID), "and is placed in it once stored")
+
+		stored, err := store.LookupUserByID(ctx, svc.store, u.ID)
+		req.NoError(err)
+		req.Empty(stored.Meta.Theme, "a new user follows the system's colour scheme")
+		req.Empty(stored.Meta.PreferredLanguage, "and the browser's language")
+		req.Empty(stored.Meta.TextDirection, "and the system locale's direction")
 	})
 
 	t.Run("no default group", func(t *testing.T) {
