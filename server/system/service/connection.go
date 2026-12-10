@@ -703,16 +703,12 @@ func (svc *connection) Import(ctx context.Context, catalogID string) (res *types
 
 // applyCatalogRefresh overlays the catalog-owned definition onto conn and returns
 // whether anything changed. Operations, resources, the service's address,
-// headers, params, auth options and check probe, and the connector's name,
-// description, icon, tags and setup text carry no user data (credentials and
-// config live on the ConfiguredConnection), so they are re-synced wholesale to
-// pick up connector fixes. Auth params are healed surgically: a stored empty
-// value is restored, a user-set value never overwritten.
+// headers, params, single auth, auth options and check probe, and the
+// connector's name, description, icon, tags and setup text carry no user data
+// (credentials and config live on the ConfiguredConnection), so they are
+// re-synced wholesale to pick up connector fixes.
 func applyCatalogRefresh(conn, fresh *types.Connection) bool {
-	changed := healCatalogAuthParams(conn, fresh)
-	if len(catalogChanges(conn, fresh)) > 0 {
-		changed = true
-	}
+	changed := len(catalogChanges(conn, fresh)) > 0
 	conn.Service.BaseURL = fresh.Service.BaseURL
 	conn.Service.Protocol = fresh.Service.Protocol
 	conn.Service.ContentType = fresh.Service.ContentType
@@ -728,6 +724,10 @@ func applyCatalogRefresh(conn, fresh *types.Connection) bool {
 	}
 	if jsonDiffers(conn.Resources, fresh.Resources) {
 		conn.Resources = fresh.Resources
+		changed = true
+	}
+	if jsonDiffers(conn.Service.Auth, fresh.Service.Auth) {
+		conn.Service.Auth = fresh.Service.Auth
 		changed = true
 	}
 	if jsonDiffers(conn.Service.AuthOptions, fresh.Service.AuthOptions) {
@@ -1028,47 +1028,6 @@ func (svc *connection) createImported(ctx context.Context, catalogConn *appstore
 	}
 
 	return svc.Create(ctx, conn)
-}
-
-// healAuthParams restores credential auth params on dst whose stored value was
-// lost (e.g. imported before the parser understood the nested token/headerName
-// shape), taking them from src. It only fills params that are missing or empty and
-// never overwrites a value the user or a newer import already set. Returns true if
-// it changed anything.
-func healAuthParams(dst *types.ConnectionAuth, src types.ConnectionAuth) (healed bool) {
-	for name, catTpl := range src.Params {
-		if catTpl.Value == "" {
-			continue
-		}
-		if cur, ok := dst.Params[name]; ok && cur.Value != "" {
-			continue
-		}
-		if dst.Params == nil {
-			dst.Params = make(map[string]types.ConnectionTemplate, len(src.Params))
-		}
-		dst.Params[name] = catTpl
-		healed = true
-	}
-	return
-}
-
-// healCatalogAuthParams heals the connector's single auth and each of its auth
-// options from the fresh catalog definition (options matched by method).
-func healCatalogAuthParams(conn *types.Connection, fresh *types.Connection) (healed bool) {
-	if healAuthParams(&conn.Service.Auth, fresh.Service.Auth) {
-		healed = true
-	}
-	for i := range conn.Service.AuthOptions {
-		for _, fo := range fresh.Service.AuthOptions {
-			if fo.Method == conn.Service.AuthOptions[i].Method {
-				if healAuthParams(&conn.Service.AuthOptions[i], fo) {
-					healed = true
-				}
-				break
-			}
-		}
-	}
-	return
 }
 
 // countConfiguredByIDs returns a map of connectionID → count of ConfiguredConnections.

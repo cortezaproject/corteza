@@ -68,7 +68,7 @@ func catalogChanges(conn, fresh *types.Connection) []types.ConnectionUpdateChang
 	}
 	single(connectionPartHeaders, conn.Service.Headers, fresh.Service.Headers)
 	single(connectionPartParams, conn.Service.Params, fresh.Service.Params)
-	single(connectionPartSignIn, conn.Service.AuthOptions, fresh.Service.AuthOptions)
+	single(connectionPartSignIn, signIn(conn.Service), signIn(fresh.Service))
 	single(connectionPartCheck, conn.Service.Probe, fresh.Service.Probe)
 	single(connectionPartSetup, conn.Meta.Setup, fresh.Meta.Setup)
 
@@ -80,6 +80,18 @@ func catalogChanges(conn, fresh *types.Connection) []types.ConnectionUpdateChang
 	}
 
 	return out
+}
+
+// signIn is a service's sign-in to compare: its single auth and its auth
+// options, each in its own place; nil when it has neither.
+func signIn(s types.ConnectionService) any {
+	if s.Auth.Method == "" && len(s.Auth.Params) == 0 && len(s.AuthOptions) == 0 {
+		return nil
+	}
+	return struct {
+		Auth    types.ConnectionAuth   `json:"auth"`
+		Options []types.ConnectionAuth `json:"options,omitempty"`
+	}{s.Auth, s.AuthOptions}
 }
 
 // namedItem is one operation, trigger or resource of a definition: its key,

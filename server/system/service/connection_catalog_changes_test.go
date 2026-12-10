@@ -76,8 +76,40 @@ func TestCatalogChanges(t *testing.T) {
 		}, catalogChanges(a, b))
 	})
 
+	t.Run("the single sign-in and the options are one part", func(t *testing.T) {
+		a, b := catalogChangesFixture(), catalogChangesFixture()
+		a.Service.Auth = types.ConnectionAuth{Method: "service_account"}
+		a.Service.AuthOptions = []types.ConnectionAuth{{Method: "service_account"}, {Method: "oauth2_authorization_code"}}
+		b.Service.Auth, b.Service.AuthOptions = a.Service.Auth, a.Service.AuthOptions
+		require.Empty(t, catalogChanges(a, b))
+
+		b.Service.Auth = types.ConnectionAuth{Method: "service_account", Params: map[string]types.ConnectionTemplate{
+			"subject": {Value: "{{subject}}", Placeholders: []types.ConnectionPlaceholder{{Name: "subject", Label: "Impersonated User", Required: true}}},
+		}}
+		require.Equal(t, []types.ConnectionUpdateChange{{Change: "changed", Part: "signIn"}}, catalogChanges(a, b), "the single sign-in alone")
+
+		b.Service.AuthOptions = []types.ConnectionAuth{b.Service.Auth, {Method: "oauth2_authorization_code"}}
+		require.Equal(t, []types.ConnectionUpdateChange{{Change: "changed", Part: "signIn"}}, catalogChanges(a, b), "both, named once")
+
+		a, b = catalogChangesFixture(), catalogChangesFixture()
+		a.Service.Auth = types.ConnectionAuth{Method: "service_account"}
+		b.Service.AuthOptions = []types.ConnectionAuth{{Method: "service_account"}}
+		require.Equal(t, []types.ConnectionUpdateChange{{Change: "changed", Part: "signIn"}}, catalogChanges(a, b), "a single sign-in is not an option")
+		require.True(t, applyCatalogRefresh(a, b))
+		require.Empty(t, catalogChanges(a, b))
+
+		a.Service.AuthOptions = []types.ConnectionAuth{}
+		b.Service.AuthOptions = nil
+		a.Service.Auth, b.Service.Auth = types.ConnectionAuth{Method: "service_account"}, types.ConnectionAuth{Method: "service_account"}
+		require.Empty(t, catalogChanges(a, b), "no options and none stored are the same")
+	})
+
 	t.Run("an update takes every part it lists", func(t *testing.T) {
 		a, b := catalogChangesFixture(), catalogChangesFixture()
+		b.Service.Auth = types.ConnectionAuth{Method: "service_account"}
+		b.Service.AuthOptions = []types.ConnectionAuth{{Method: "service_account"}, {Method: "oauth2_authorization_code"}}
+		b.Service.Probe = &types.ConnectionProbe{Path: types.ConnectionTemplate{Value: "/primary"}}
+		b.Meta.Setup = &types.ConnectionSetup{Credentials: "Switch on the Calendar API."}
 		b.Service.BaseURL.Value = "https://www.googleapis.com/calendar/v3"
 		b.Service.ContentType = "application/json; charset=utf-8"
 		b.Service.Headers = map[string]types.ConnectionTemplate{"X-Goog-User-Project": {Value: "{{project}}"}}
