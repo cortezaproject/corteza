@@ -432,12 +432,15 @@ func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.Confi
 			scopes = []string{"https://mail.google.com/"}
 		}
 
-		var subject string
+		// The user the service account acts as through domain-wide
+		// delegation: Gmail's sign-in names it subject, Calendar dwdSubject.
+		held := make(map[string]string, len(cc.Config.Params))
 		for _, p := range cc.Config.Params {
-			if p.Name == "dwdSubject" {
-				subject = p.Value
-				break
-			}
+			held[p.Name] = p.Value
+		}
+		subject := held["subject"]
+		if subject == "" {
+			subject = held["dwdSubject"]
 		}
 
 		cred, err := cred_registry.NewCredential(cred_registry.CredentialConfig{
@@ -3166,7 +3169,7 @@ func (svc *configuredConnection) onRefreshDiscovery(ctx context.Context, _ *conf
 	}
 
 	// Evict the cached credential so ensureGoogleCredential re-reads all params
-	// (including dwdSubject) from the stored configuration rather than reusing
+	// (including the subject) from the stored configuration rather than reusing
 	// a stale token that may have been minted without impersonation.
 	_ = cred_registry.Default().Delete(cc.ID)
 

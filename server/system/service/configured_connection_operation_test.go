@@ -3,8 +3,12 @@ package service
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -62,8 +66,9 @@ type (
 	}
 )
 
-// newFakeGoogle starts the fake and routes every Google wrapper through it
-// for the rest of the test.
+// newFakeGoogle starts the fake and routes every Google wrapper, and the token
+// requests of every credential registry made after it, through it for the
+// rest of the test.
 func newFakeGoogle(t *testing.T) *fakeGoogle {
 	t.Helper()
 
@@ -74,9 +79,10 @@ func newFakeGoogle(t *testing.T) *fakeGoogle {
 	target, err := url.Parse(srv.URL)
 	require.NoError(t, err)
 
-	prev := google.Transport
+	prev, prevTokens := google.Transport, cred_registry.Transport
 	google.Transport = &fakeGoogleTransport{fake: f, target: target, next: srv.Client().Transport}
-	t.Cleanup(func() { google.Transport = prev })
+	cred_registry.Transport = google.Transport
+	t.Cleanup(func() { google.Transport, cred_registry.Transport = prev, prevTokens })
 
 	return f
 }
@@ -240,6 +246,14 @@ func runCatalogOperationVars(t *testing.T, conn *types.Connection, op types.Conn
 // the test.
 func fakeSignIn(t *testing.T, ccID uint64) {
 	t.Helper()
+	newTestRegistry(t)
+	require.NoError(t, cred_registry.Default().Store(cred_registry.NewBearerCredential(ccID, "test-token"), nil))
+}
+
+// newTestRegistry makes an empty credential registry the default for the rest
+// of the test.
+func newTestRegistry(t *testing.T) {
+	t.Helper()
 
 	if DefaultLogger == nil {
 		DefaultLogger = zap.NewNop()
@@ -248,9 +262,59 @@ func fakeSignIn(t *testing.T, ccID uint64) {
 
 	reg, err := cred_registry.New(nil, zap.NewNop())
 	require.NoError(t, err)
-	require.NoError(t, reg.Store(cred_registry.NewBearerCredential(ccID, "test-token"), nil))
 	cred_registry.SetDefault(reg)
 	t.Cleanup(func() { _ = reg.Close(); cred_registry.SetDefault(nil) })
+}
+
+// serviceAccountConnection is a configured connection of conn signed in by
+// the service account email, with a fresh key, and the given params.
+func serviceAccountConnection(t *testing.T, conn *types.Connection, method, email string, params map[string]string) types.ConfiguredConnection {
+	t.Helper()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	require.NoError(t, err)
+	keyFile, err := json.Marshal(map[string]string{
+		"client_email": email,
+		"private_key":  string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})),
+	})
+	require.NoError(t, err)
+
+	cc := types.ConfiguredConnection{
+		ID:           9002,
+		ConnectionID: conn.ID,
+		Name:         "Service account",
+		Status:       "active",
+		Connection:   *conn,
+		Config: types.ConfiguredConnectionConfig{
+			AuthMethod: method,
+			Params:     []types.ConfiguredConnectionParam{{Name: "serviceAccountJSON", Value: string(keyFile)}},
+		},
+	}
+	for name, value := range params {
+		cc.Config.Params = append(cc.Config.Params, types.ConfiguredConnectionParam{Name: name, Value: value})
+	}
+	return cc
+}
+
+// jwtClaims reads the claims of the JWT assertion in a token request's form
+// body, without checking its signature.
+func jwtClaims(t *testing.T, body string) map[string]any {
+	t.Helper()
+
+	form, err := url.ParseQuery(body)
+	require.NoError(t, err)
+	require.Equal(t, "urn:ietf:params:oauth:grant-type:jwt-bearer", form.Get("grant_type"))
+
+	parts := strings.Split(form.Get("assertion"), ".")
+	require.Len(t, parts, 3)
+	raw, err := base64.RawURLEncoding.DecodeString(parts[1])
+	require.NoError(t, err)
+
+	var claims map[string]any
+	require.NoError(t, json.Unmarshal(raw, &claims))
+	return claims
 }
 
 func TestCatalogOperation_GmailSendEmail(t *testing.T) {
@@ -280,6 +344,53 @@ func TestCatalogOperation_GmailSendEmail(t *testing.T) {
 		string(mime))
 
 	require.Equal(t, "msg-1", out["messageId"])
+}
+
+func TestCatalogOperation_GmailServiceAccountActsAsSubject(t *testing.T) {
+	g := newFakeGoogle(t).
+		reply(200, `{"access_token":"sa-token","token_type":"Bearer","expires_in":3600}`).
+		reply(200, `{"id":"msg-1","threadId":"thr-1","labelIds":["SENT"]}`)
+	conn := loadCatalogConnector(t, "gmail-v1")
+	cc := serviceAccountConnection(t, conn, "google_service_account", "robot@acme.iam.gserviceaccount.com",
+		map[string]string{"subject": "ana@acme.example"})
+	newTestRegistry(t)
+
+	fn := operationToFunction(*conn, []types.ConfiguredConnection{cc}, catalogOperation(t, conn, "send-email"))
+	in, err := expr.NewVars(map[string]any{
+		"configurationID": cc.ID,
+		"to":              "bob@example.com",
+		"subject":         "Hello",
+		"body":            "Hi.",
+	})
+	require.NoError(t, err)
+	_, err = fn.Handler(context.Background(), in)
+	require.NoError(t, err)
+
+	sent := g.sent()
+	require.Len(t, sent, 2)
+	require.Equal(t, "POST", sent[0].Method)
+	require.Equal(t, "https://oauth2.googleapis.com/token", sent[0].URL)
+	claims := jwtClaims(t, sent[0].Body)
+	require.Equal(t, "ana@acme.example", claims["sub"])
+	require.Equal(t, "robot@acme.iam.gserviceaccount.com", claims["iss"])
+	require.Equal(t, "https://mail.google.com/", claims["scope"])
+
+	require.Equal(t, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", sent[1].URL)
+	require.Equal(t, "Bearer sa-token", sent[1].Header.Get("Authorization"))
+}
+
+func TestEnsureCredential_CalendarServiceAccountActsAsDwdSubject(t *testing.T) {
+	conn := loadCatalogConnector(t, "google-calendar-individual-v3")
+	cc := serviceAccountConnection(t, conn, "oauth2_client_credentials", "robot@acme.iam.gserviceaccount.com",
+		map[string]string{"dwdSubject": "ana@acme.example"})
+	newTestRegistry(t)
+
+	require.NoError(t, ensureCredential(context.Background(), nil, &cc, conn))
+	cred, err := cred_registry.Default().Get(cc.ID)
+	require.NoError(t, err)
+	sa, ok := cred.(*cred_registry.GoogleServiceAccountCredential)
+	require.True(t, ok, "a %T", cred)
+	require.Equal(t, "ana@acme.example", sa.Subject)
 }
 
 func TestCatalogOperation_CalendarCreateDetailedEvent(t *testing.T) {

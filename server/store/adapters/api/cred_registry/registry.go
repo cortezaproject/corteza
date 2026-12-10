@@ -34,6 +34,10 @@ type (
 
 var (
 	defaultRegistry *registry
+
+	// Transport carries the token requests of every new registry when set;
+	// nil gives the default transport.
+	Transport http.RoundTripper
 )
 
 func New(store dalConnectionStore, logger *zap.Logger) (*registry, error) {
@@ -41,7 +45,8 @@ func New(store dalConnectionStore, logger *zap.Logger) (*registry, error) {
 		credentials: make(map[uint64]Credential),
 		persisters:  make(map[uint64]PersistFunc),
 		httpClient: &http.Client{
-			Timeout: 30 * time.Second,
+			Transport: Transport,
+			Timeout:   30 * time.Second,
 		},
 		store:  store,
 		logger: logger.Named("cred_registry"),
