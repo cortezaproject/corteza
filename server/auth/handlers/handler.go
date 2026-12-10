@@ -352,27 +352,40 @@ func (h *AuthHandlers) enrichTmplData(req *request.AuthReq) interface{} {
 	d := req.Data
 	d["theme"] = pageTheme("")
 	d["textDirection"] = ""
-	if req.AuthUser != nil {
-		maskEmail := service.CurrentSettings.Privacy.Mask.Email
-		maskName := service.CurrentSettings.Privacy.Mask.Name
+	if req.AuthUser != nil && req.AuthUser.User != nil {
+		// The session's own copy of the person. A session waiting for its
+		// second factor carries no identity to read anyone with, so its pages
+		// are drawn from this copy alone.
+		user := req.AuthUser.User
 
-		service.CurrentSettings.Privacy.Mask.Email = false
-		service.CurrentSettings.Privacy.Mask.Name = false
+		if !req.AuthUser.PendingMFA() {
+			maskEmail := service.CurrentSettings.Privacy.Mask.Email
+			maskName := service.CurrentSettings.Privacy.Mask.Name
 
-		// fetch current user with updated fields
-		user, err := h.UserService.FindByAny(req.Context(), req.AuthUser.User.ID)
+			service.CurrentSettings.Privacy.Mask.Email = false
+			service.CurrentSettings.Privacy.Mask.Name = false
 
-		service.CurrentSettings.Privacy.Mask.Email = maskEmail
-		service.CurrentSettings.Privacy.Mask.Name = maskName
+			// fetch current user with updated fields
+			fresh, err := h.UserService.FindByAny(req.Context(), user.ID)
 
-		// check if err is not nil and cater for MFA by checking if the error is not allowed to read
-		if err != nil && !errors.Is(err, service.UserErrNotAllowedToRead()) {
-			return err
+			service.CurrentSettings.Privacy.Mask.Email = maskEmail
+			service.CurrentSettings.Privacy.Mask.Name = maskName
+
+			// a refused read comes back with no person
+			if err != nil && !errors.Is(err, service.UserErrNotAllowedToRead()) {
+				return err
+			}
+
+			if fresh != nil {
+				user = fresh
+			}
 		}
 
 		d["user"] = user
-		d["theme"] = pageTheme(user.Meta.Theme)
-		d["textDirection"] = pageDirection(user.Meta.TextDirection)
+		if user.Meta != nil {
+			d["theme"] = pageTheme(user.Meta.Theme)
+			d["textDirection"] = pageDirection(user.Meta.TextDirection)
+		}
 	}
 
 	if req.Client != nil {
