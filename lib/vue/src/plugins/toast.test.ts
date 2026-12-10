@@ -37,4 +37,20 @@ describe('toastErrorHandler', () => {
     $toast.toastErrorHandler('Could not save', 'Record')({ message: 'nope', meta: {} })
     expect(added[0].summary).toBe('Record')
   })
+
+  it('never shows an object as text: one without a message is an unknown error', () => {
+    const { added, $toast } = install()
+    $toast.toastErrorHandler('Could not run')({ meta: { type: 'internal' } })
+    $toast.toastErrorHandler('Could not run')({ message: '' })
+    expect(added.map(a => a.detail)).toEqual([
+      'Could not run: Unknown error',
+      'Could not run: Unknown error',
+    ])
+  })
+
+  it('shows a string error as it is', () => {
+    const { added, $toast } = install()
+    $toast.toastErrorHandler('Could not run')('step failed')
+    expect(added[0].detail).toBe('Could not run: step failed')
+  })
 })

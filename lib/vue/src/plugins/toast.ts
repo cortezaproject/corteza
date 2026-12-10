@@ -44,9 +44,17 @@ export const ToastPlugin = {
       })
     }
 
+    // An error's own text: a plain object without a message has none
+    const errorText = (err: any): string => {
+      if (typeof err === 'string') return err
+      if (typeof err?.message === 'string') return err.message
+      const text = err?.toString?.()
+      return text && text !== '[object Object]' ? text : ''
+    }
+
     const toastErrorHandler = (prefix = 'Error', title = 'Error') => {
       return (err: any = {}) => {
-        const message = err.message || err.toString() || 'Unknown error'
+        const message = errorText(err) || 'Unknown error'
         const msg = prefix ? `${prefix}: ${message}` : message
         // an error raised by a workflow error step may carry its own title
         toastDanger(msg, (err && err.meta && err.meta.title) || title)
