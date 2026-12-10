@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
 
+	atypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/logger"
 	sysEvent "github.com/crusttech/human/server/system/service/event"
@@ -130,4 +132,81 @@ func TestDeclaredField_LogsAMisfit(t *testing.T) {
 	require.Equal(t, map[string]any{
 		"in": "google-sheets-v4 copy-worksheet", "field": "newSheetId", "declared": "Integer", "got": "string",
 	}, entries[0].ContextMap())
+}
+
+// A list a connector gives reaches the TAQ as a plain list (@type Any):
+// expressions count, index, search and push onto it, whatever is pushed, an
+// argument typed Array takes it, and toJSON writes it as plain JSON, which a
+// cast to Array would turn into the typed wrapper.
+func TestCatalogOperation_ListOutputsWorkInExpressions(t *testing.T) {
+	headings := `{"range":"'Orders 2026'!A1:Z1","majorDimension":"ROWS","values":[["Order","Customer","Status"]]}`
+	newFakeGoogle(t).reply(200, headings).reply(200, sheetsTab)
+	conn := loadCatalogConnector(t, "google-sheets-v4")
+	op := catalogOperation(t, conn, "get-spreadsheet-rows")
+
+	out := runCatalogOperationTyped(t, conn, op, map[string]any{"spreadsheetId": "sheet-1", "sheetName": "Orders 2026"})
+	scope := &expr.Vars{}
+	require.NoError(t, scope.Set("getRows", out))
+	require.NoError(t, scope.Set("row", map[string]any{"Order": "1003"}))
+
+	for src, want := range map[string]any{
+		"count(getRows.rows)":                                 2,
+		"count(getRows.values)":                               4,
+		"getRows.values[1][1]":                                "Ana",
+		"getRows.rows[1].row.Customer":                        "Bo ",
+		"getRows.rows[0].rowNumber":                           2,
+		`has(getRows.values[3], "rush")`:                      true,
+		`count(push(getRows.rows, "extra"))`:                  3,
+		`count(push(getRows.rows, row))`:                      3,
+		`count(push(getRows.values, getRows.rows[0].values))`: 5,
+		"toJSON(getRows.values)":                              `[["Order","Customer","Status",""],["1001","Ana","paid"],[],["1002","Bo ","Open","rush"]]`,
+		"toJSON(getRows.rows[0].values)":                      `["1001","Ana","paid"]`,
+		"toJSON(getRows.rows[0])":                             `{"row":{"Customer":"Ana","Order":"1001","Status":"paid"},"rowNumber":2,"values":["1001","Ana","paid"]}`,
+	} {
+		require.EqualValues(t, want, evalTAQ(t, scope, src), src)
+	}
+
+	arg := &atypes.Expr{ArgumentName: "items", Target: "items", Scope: "getRows", Source: "rows"}
+	require.NoError(t, arg.SetType(func(string) (expr.Type, error) { return &expr.Array{}, nil }))
+	items, err := atypes.ExprSet{arg}.EvalN(context.Background(), map[string]*expr.Vars{"getRows": out})
+	require.NoError(t, err)
+	require.Equal(t, "Array", items[0].Type())
+	require.Len(t, items[0].Get(), 2)
+}
+
+// A row trigger's cells reach the TAQ the same way as a list output.
+func TestPollEventVars_ListFieldsWorkInExpressions(t *testing.T) {
+	conn := loadCatalogConnector(t, "google-sheets-v4")
+	wh := catalogTrigger(t, conn, "values.appended")
+	pass := func(body, cursor string) ([]any, string) {
+		newFakeGoogle(t).reply(200, body)
+		fire, next, err := pollCountPass(context.Background(), sheetsRunner(t, conn.Service.BaseURL.Value), wh.Poll, sheetScope, cursor)
+		require.NoError(t, err)
+		return fire, next
+	}
+	_, cursor := pass(sheetBefore, "")
+	fire, _ := pass(sheetAfter, cursor)
+	require.Len(t, fire, 2)
+
+	vars, err := sysEvent.ConnectionWebhookEvent(conn.ID, 9004, wh.Event, pollEventVars(fire[0], 9004, wh, sheetScope)).EncodeVars()
+	require.NoError(t, err)
+
+	for src, want := range map[string]any{
+		"count(values)":      2,
+		"values[0]":          "Dee",
+		`has(values, "Dee")`: true,
+		"toJSON(values)":     `["Dee","dee@example.com"]`,
+	} {
+		require.EqualValues(t, want, evalTAQ(t, vars, src), src)
+	}
+}
+
+// evalTAQ is expression src evaluated on scope as a TAQ evaluates it.
+func evalTAQ(t *testing.T, scope *expr.Vars, src string) any {
+	t.Helper()
+	ev, err := expr.NewGvalParser().Parse(src)
+	require.NoError(t, err, src)
+	v, err := ev.Eval(context.Background(), scope)
+	require.NoError(t, err, src)
+	return expr.UntypedValue(v)
 }

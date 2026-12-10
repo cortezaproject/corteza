@@ -96,14 +96,19 @@ func isSheetRowsSelector(selector []string) bool {
 	return len(selector) > 0 && (selector[0] == sheetRowsSelector || strings.HasPrefix(selector[0], sheetRowsSelector+"["))
 }
 
-// sheetRowsOutput reads a $rows output off a values response. The heading row
-// is the mapped headings value when a step set one, else the response's own
-// row 1. A Boolean output says whether a row was found.
+// sheetRowsOutput reads a $rows output off a values response, the rows as a
+// plain list. The heading row is the mapped headings value when a step set
+// one, else the response's own row 1. A Boolean output says whether a row was
+// found.
 func sheetRowsOutput(field types.ConnectionOperationOutputField, respData any, vars map[string]any) any {
 	sel := resolveSelector(field.Selector, vars)
 	rows, startCol, headings := sheetRows(respData, vars["headings"])
 
-	var v any = rows
+	list := make([]any, len(rows))
+	for i, r := range rows {
+		list[i] = r
+	}
+	var v any = list
 	if _, column, value, ok := parsePathFilter(sel[0]); ok {
 		v = nil
 		if col := sheetColumnIndex(column, headings, startCol); col >= 0 {
