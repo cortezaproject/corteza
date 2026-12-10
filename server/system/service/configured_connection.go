@@ -1205,7 +1205,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			// Build shared vars map once; mime_build steps may add to it.
 			vars := make(map[string]any, len(cc.Config.Params))
 			for _, p := range cc.Config.Params {
-				if len(p.Scope) > 0 && p.Scope[0] == "service" {
+				if isConnectionSetting(p.Scope) {
 					vars[p.Name] = p.Value
 				}
 			}
@@ -1808,13 +1808,20 @@ func normalizeParamType(t string) string {
 	return t
 }
 
+// isConnectionSetting reports whether a param of that scope is one of the
+// connector's service.params, which operations read; sign-in values (scope
+// service.auth) and the base URL and header placeholders are not.
+func isConnectionSetting(scope []string) bool {
+	return len(scope) == 1 && scope[0] == "service"
+}
+
 func generateFunctionArguments(conn types.Connection, op types.ConnectionOperation) (params atypes.ParamSet) {
 	// Build a set of service-level param names so we can silently skip
 	// operation-level inputs that duplicate them — those are resolved from
 	// the configured connection's stored values, not from runtime user input.
 	serviceParams := make(map[string]bool)
 	for _, dp := range conn.DerivedParams {
-		if len(dp.Scope) > 0 && dp.Scope[0] == "service" {
+		if isConnectionSetting(dp.Scope) {
 			serviceParams[dp.Name] = true
 		}
 	}

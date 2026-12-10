@@ -281,6 +281,7 @@ func serviceAccountConnection(t *testing.T, conn *types.Connection, method, emai
 	})
 	require.NoError(t, err)
 
+	signIn := []string{"service", "auth"}
 	cc := types.ConfiguredConnection{
 		ID:           9002,
 		ConnectionID: conn.ID,
@@ -289,11 +290,11 @@ func serviceAccountConnection(t *testing.T, conn *types.Connection, method, emai
 		Connection:   *conn,
 		Config: types.ConfiguredConnectionConfig{
 			AuthMethod: method,
-			Params:     []types.ConfiguredConnectionParam{{Name: "serviceAccountJSON", Value: string(keyFile)}},
+			Params:     []types.ConfiguredConnectionParam{{Scope: signIn, Name: "serviceAccountJSON", Value: string(keyFile)}},
 		},
 	}
 	for name, value := range params {
-		cc.Config.Params = append(cc.Config.Params, types.ConfiguredConnectionParam{Name: name, Value: value})
+		cc.Config.Params = append(cc.Config.Params, types.ConfiguredConnectionParam{Scope: signIn, Name: name, Value: value})
 	}
 	return cc
 }
@@ -377,6 +378,79 @@ func TestCatalogOperation_GmailServiceAccountActsAsSubject(t *testing.T) {
 
 	require.Equal(t, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", sent[1].URL)
 	require.Equal(t, "Bearer sa-token", sent[1].Header.Get("Authorization"))
+}
+
+// runGmailAsServiceAccount runs Gmail operation opHandle as a workflow step
+// does, on a service-account connection acting as boss@acme.example whose
+// mailbox setting is ana@acme.example, and returns the requests it sent.
+func runGmailAsServiceAccount(t *testing.T, g *fakeGoogle, conn *types.Connection, op types.ConnectionOperation, args map[string]any) []fakeRequest {
+	t.Helper()
+
+	cc := serviceAccountConnection(t, conn, "google_service_account", "robot@acme.iam.gserviceaccount.com",
+		map[string]string{"subject": "boss@acme.example"})
+	cc.Config.Params = append(cc.Config.Params, types.ConfiguredConnectionParam{Scope: []string{"service"}, Name: "mailbox", Value: "ana@acme.example"})
+	newTestRegistry(t)
+
+	vars := map[string]any{"configurationID": cc.ID}
+	for k, v := range args {
+		vars[k] = v
+	}
+	in, err := expr.NewVars(vars)
+	require.NoError(t, err)
+	_, err = operationToFunction(*conn, []types.ConfiguredConnection{cc}, op).Handler(context.Background(), in)
+	require.NoError(t, err)
+	return g.sent()
+}
+
+func TestCatalogOperation_GmailServiceAccountUserIsNoSubject(t *testing.T) {
+	var (
+		token    = `{"access_token":"sa-token","token_type":"Bearer","expires_in":3600}`
+		original = gmailOriginal(map[string]string{"From": "ana@example.com", "To": "me@example.com", "Subject": "Quote", "Message-ID": "<q1@x>"})
+		draft    = `{"id":"dr-1","message":{"id":"msg-1","threadId":"thr-1"}}`
+		message  = `{"id":"msg-1","threadId":"thr-1"}`
+	)
+	cases := []struct {
+		op      string
+		args    map[string]any
+		replies []string
+		subject string
+	}{
+		{"create-draft", map[string]any{"to": "bob@example.com", "body": "Hi."}, []string{token, draft}, ""},
+		{"create-draft-reply", map[string]any{"messageId": "orig-1", "body": "Hi."}, []string{token, gmailProfile, original, draft}, "Re: Quote"},
+		{"reply-to-email", map[string]any{"messageId": "orig-1", "body": "Hi."}, []string{token, gmailProfile, original, message}, "Re: Quote"},
+		{"create-draft-reply", map[string]any{"messageId": "orig-1", "subject": "Our quote", "body": "Hi."}, []string{token, gmailProfile, original, draft}, "Our quote"},
+	}
+	for _, c := range cases {
+		t.Run(c.op+" "+c.subject, func(t *testing.T) {
+			g := newFakeGoogle(t)
+			for _, r := range c.replies {
+				g.reply(200, r)
+			}
+			conn := loadCatalogConnector(t, "gmail-v1")
+
+			sent := runGmailAsServiceAccount(t, g, conn, catalogOperation(t, conn, c.op), c.args)
+			require.Len(t, sent, len(c.replies))
+			require.Equal(t, "boss@acme.example", jwtClaims(t, sent[0].Body)["sub"])
+			mime := sentMIME(t, sent[len(sent)-1].Body)
+			require.Equal(t, c.subject, mimeHeaders(mime)["Subject"])
+			require.NotContains(t, mime, "boss@acme.example")
+		})
+	}
+}
+
+func TestCatalogOperation_ConnectionSettingFillsAPath(t *testing.T) {
+	g := newFakeGoogle(t).
+		reply(200, `{"access_token":"sa-token","token_type":"Bearer","expires_in":3600}`).
+		reply(204, "")
+	conn := loadCatalogConnector(t, "gmail-v1")
+	conn.Service.Params = append(conn.Service.Params, types.ConnectionPlaceholder{Name: "mailbox"})
+	op := catalogOperation(t, conn, "delete-email-permanently")
+	op.Steps[0].HTTP.Path.Value = "users/{{mailbox}}/messages/{{messageId}}"
+
+	sent := runGmailAsServiceAccount(t, g, conn, op, map[string]any{"messageId": "msg-1"})
+	require.Len(t, sent, 2)
+	require.Equal(t, "DELETE", sent[1].Method)
+	require.Equal(t, gmailAPI+"/users/ana@acme.example/messages/msg-1", sent[1].URL)
 }
 
 func TestEnsureCredential_CalendarServiceAccountActsAsSubject(t *testing.T) {
