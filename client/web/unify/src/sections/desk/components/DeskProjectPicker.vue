@@ -7,7 +7,6 @@
       option-value="value"
       size="small"
       :hide-search="false"
-      auto-filter-focus
       reset-filter-on-hide
       :filter-placeholder="$t(`${D}.filters.searchProjects`)"
       :show-clear="!!modelValue"

@@ -11,7 +11,6 @@
         data-key="namespaceID"
         :hide-search="false"
         :filter-fields="['name', 'slug']"
-        auto-filter-focus
         reset-filter-on-hide
         :placeholder="$t('sidebar.namespaceSelector.placeholder')"
         size="small"
