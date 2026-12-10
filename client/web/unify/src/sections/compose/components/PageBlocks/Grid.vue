@@ -354,12 +354,10 @@ defineExpose({ rebuildLayout })
   border: 2px dashed var(--p-primary-color);
 }
 
-/* Hide the per-block Card border (PageBlock.vue adds `border border-surface` when
- * block.style.border.enabled is true) while editing — the dashed builder indicator
- * is the relevant visual in this mode; the Card border just doubles up underneath.
- * View mode is untouched so a user-configured border still shows there. */
-.grid-stack > .builder-grid-item .p-card {
-  border: none;
+/* While editing, the dashed builder outline is the block's border; its own
+ * card border would double it underneath. View mode keeps it. */
+.grid-stack > .builder-grid-item .page-block {
+  border-color: transparent;
 }
 
 /* The drag handle is a PrimeVue <Button> (a real <button>). Gridstack's dd-draggable

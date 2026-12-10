@@ -6,6 +6,11 @@ interface PageBlockStyleVariants {
   [_: string]: string
 }
 
+/**
+ * How the block's card is drawn: `card` (the console's panel, border and all),
+ * `borderless` (the panel without its border), `outline` (the border alone, on
+ * the page's ground) or `plain` (no card). Any other value is a `card`.
+ */
 interface PageBlockStyleWrap {
   kind: string
 }
@@ -34,6 +39,9 @@ interface PageBlockMeta {
   // it first appears to a viewer who has not toggled it.
   collapsible?: boolean
   startCollapsed?: boolean
+  /** The icon of the block's header tile, and its palette colour; none draws no tile. */
+  icon?: string
+  color?: string
   visibility: Visibility
 }
 

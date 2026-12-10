@@ -211,6 +211,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-24"
     },
+    "client/web/unify/e2e/sections/compose/block-card.spec.ts": {
+      "h": "c6263936b07b",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-12-10"
+    },
     "client/web/unify/e2e/sections/compose/block-preview.spec.ts": {
       "h": "1200477de0cc",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -2162,14 +2167,14 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/PageBlock.test.js": {
-      "h": "cba6ab861dca",
+      "h": "2a63f46579bc",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-10"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/PageBlock.vue": {
-      "h": "391f00d12c94",
+      "h": "a02cb74a664c",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-10"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/ProgressBlock.test.js": {
       "h": "38a90ede8d8f",
@@ -2422,9 +2427,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Grid.vue": {
-      "h": "bbf4eac1f8de",
+      "h": "414cf93549f6",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-11-27"
+      "t": "2026-12-10"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/preview.js": {
       "h": "a2fd33e2c2dd",
@@ -2732,12 +2737,12 @@
       "t": "2026-12-10"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/Builder.layout.test.js": {
-      "h": "a57e2f517627",
+      "h": "20c5dae0cef6",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Pages/Pages.intent.md",
       "t": "2026-12-10"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/Builder.vue": {
-      "h": "e744bf9d328f",
+      "h": "16a992b7f124",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Pages/Builder.intent.md",
       "t": "2026-12-10"
     },
@@ -4282,9 +4287,9 @@
       "t": "2026-07-23"
     },
     "lib/js/src/compose/types/page-block/base.ts": {
-      "h": "22715871ea9e",
+      "h": "b06e55295626",
       "doc": "lib/js/src/compose/compose.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-12-10"
     },
     "lib/js/src/compose/types/page-block/button.test.ts": {
       "h": "35598b2b16b2",

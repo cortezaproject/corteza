@@ -329,6 +329,16 @@
                 <CExpressionHint :scope="scope" @insert="descriptionInput?.insert($event)" />
               </CFormGroup>
 
+              <!-- The header's icon tile -->
+              <ItemTileInput
+                :icon="editingBlock.meta.icon"
+                :color="editingBlock.meta.color"
+                color-needs-icon
+                test-id="block"
+                @update:icon="editingBlock.meta.icon = $event || undefined"
+                @update:color="editingBlock.meta.color = $event || undefined"
+              />
+
               <CFormSection :columns="2">
                 <!-- Custom ID -->
                 <CFormGroup :label="$t('block.general.customID.label')">
@@ -365,6 +375,17 @@
             </CFormSection>
 
             <CFormSection :title="$t('block.general.sections.appearance')">
+              <CFormGroup
+                :label="$t('block.general.appearance.label')"
+                :description="$t('block.general.appearance.description')"
+              >
+                <CSegmented
+                  v-model="appearance"
+                  :options="appearanceOptions"
+                  fluid
+                  test-id="block-appearance"
+                />
+              </CFormGroup>
               <CFormSection :columns="2">
                 <!-- Header style -->
                 <CFormGroup :label="$t('block.general.headerStyle')">
@@ -387,18 +408,7 @@
                     class="w-full"
                   />
                 </CFormGroup>
-                <!-- Wrap, border and collapsing -->
-                <CInputToggleCard
-                  :model-value="editingBlock.style.wrap.kind === 'card'"
-                  :label="$t('block.general.wrap')"
-                  :description="$t('block.general.wrapDescription')"
-                  @update:model-value="editingBlock.style.wrap.kind = $event ? 'card' : 'plain'"
-                />
-                <CInputToggleCard
-                  v-model="editingBlock.style.border.enabled"
-                  :label="$t('block.general.border.show')"
-                  :description="$t('block.general.border.description')"
-                />
+                <!-- Collapsing -->
                 <CInputToggleCard
                   v-model="editingBlock.meta.collapsible"
                   :label="$t('block.general.collapsible.label')"
@@ -573,6 +583,7 @@ import { components, useDraftGuard, useSaveConflict, usePresence } from '@planet
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 import BlockPreview from './BlockPreview.vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
 
 // Block configurators — lazy imported
 import ChartConfigurator from '@/sections/compose/components/PageBlocks/Configurators/ChartConfigurator.vue'
@@ -600,8 +611,14 @@ import { useResourceTranslations } from '@/sections/compose/composables/useResou
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { applyPageTranslations, pageKeyLabel } from '@/sections/compose/lib/resource-translations'
 
-const { CEmptyState, CInputExpression, CInputSelect, CLoadingState, CSaveConflictDialog } =
-  components
+const {
+  CEmptyState,
+  CInputExpression,
+  CInputSelect,
+  CLoadingState,
+  CSaveConflictDialog,
+  CSegmented,
+} = components
 
 const { t } = useI18n()
 const confirm = useConfirm()
@@ -724,6 +741,25 @@ const magnifyOptions = computed(() => [
   { value: 'fullscreen', label: t('block.general.magnifyOptions.fullscreen') },
 ])
 
+// How the block's card is drawn (`style.wrap.kind`); a value it does not know
+// reads as a card, without being written back.
+const appearanceOptions = computed(() =>
+  ['card', 'borderless', 'outline', 'plain'].map(value => ({
+    value,
+    label: t(`block.general.appearance.${value}`),
+  })),
+)
+
+const appearance = computed({
+  get: () => {
+    const kind = editingBlock.value?.style?.wrap?.kind
+    return appearanceOptions.value.some(o => o.value === kind) ? kind : 'card'
+  },
+  set: kind => {
+    editingBlock.value.style.wrap.kind = kind
+  },
+})
+
 const isRecordPage = computed(() => !!page.value?.isRecordPage)
 
 // Magnification off is stored as '', the way Corteza stores it; the select
@@ -805,7 +841,6 @@ watch(
     if (!block.style) block.style = {}
     if (!block.style.variants) block.style.variants = { headerText: '' }
     if (!block.style.wrap) block.style.wrap = { kind: 'card' }
-    if (!block.style.border) block.style.border = { enabled: false }
     if (!block.options) block.options = {}
   },
   { immediate: true },

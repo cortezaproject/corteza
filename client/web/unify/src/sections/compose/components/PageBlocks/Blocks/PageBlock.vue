@@ -1,72 +1,97 @@
 <template>
-  <Card
+  <section
     :id="elementID"
     ref="cardRef"
-    class="overflow-hidden"
-    :class="collapsed ? 'h-auto' : 'h-full'"
-    :pt="cardPt"
+    class="page-block flex flex-col min-w-0 overflow-hidden rounded-xl border"
+    :class="rootClass"
+    :aria-labelledby="showHeader ? titleID : undefined"
+    :data-appearance="appearance"
   >
-    <template v-if="showHeader" #title>
-      <div class="flex items-center gap-2">
-        <div class="flex-1 min-w-0 whitespace-normal break-words">
-          <slot name="title">
-            {{ blockTitle }}
-          </slot>
-        </div>
-
-        <div v-if="showHeaderActions" class="flex items-center gap-1 ms-auto shrink-0">
-          <Button
-            v-if="block.options?.showRefresh"
-            v-tooltip.bottom="$t('block.general.label.refresh')"
-            icon="pi pi-refresh"
-            text
-            severity="secondary"
-            size="small"
-            class="p-1 border-0"
-            @click="$emit('refreshBlock', { manual: true })"
-          />
-          <Button
-            v-if="showMagnifyButton"
-            v-tooltip.bottom="$t('block.general.label.magnify')"
-            icon="pi pi-search-plus"
-            text
-            severity="secondary"
-            size="small"
-            class="p-1 border-0"
-            @click="magnified = true"
-          />
-          <Button
-            v-if="canCollapse"
-            v-tooltip.bottom="
-              $t(collapsed ? 'block.general.label.expand' : 'block.general.label.collapse')
-            "
-            :icon="collapsed ? 'pi pi-chevron-down' : 'pi pi-chevron-up'"
-            :aria-expanded="!collapsed"
-            :aria-label="
-              $t(collapsed ? 'block.general.label.expand' : 'block.general.label.collapse')
-            "
-            text
-            severity="secondary"
-            size="small"
-            class="p-1 border-0"
-            data-test-id="block-collapse"
-            @click="toggleCollapsed"
-          />
-        </div>
+    <header
+      v-if="showHeader"
+      class="flex items-start gap-3 ps-4 pe-2 py-2.5"
+      :class="collapsed ? '' : 'border-b border-surface'"
+      data-block-part="header"
+    >
+      <CIconTile
+        v-if="tileIcon"
+        :icon="tileIcon"
+        :hue="tileHue"
+        tile="soft"
+        size="sm"
+        data-block-part="icon"
+      />
+      <div class="flex-1 min-w-0 self-center">
+        <h2
+          :id="titleID"
+          class="text-base font-semibold leading-tight whitespace-normal break-words"
+          :class="headerTextClass || 'text-color'"
+          data-block-part="title"
+        >
+          <slot name="title">{{ blockTitle }}</slot>
+        </h2>
+        <p
+          v-if="$slots.subtitle || block.description"
+          class="text-description mt-0.5"
+          data-block-part="description"
+        >
+          <slot name="subtitle">{{ blockDescription }}</slot>
+        </p>
       </div>
-    </template>
-    <template v-if="$slots.subtitle || block.description" #subtitle>
-      <slot name="subtitle">
-        {{ blockDescription }}
-      </slot>
-    </template>
-    <template #content>
+
+      <div v-if="showHeaderActions" class="flex items-center gap-1 ms-auto shrink-0">
+        <Button
+          v-if="block.options?.showRefresh"
+          v-tooltip.bottom="$t('block.general.label.refresh')"
+          icon="pi pi-refresh"
+          text
+          severity="secondary"
+          size="small"
+          class="p-1 border-0"
+          @click="$emit('refreshBlock', { manual: true })"
+        />
+        <Button
+          v-if="showMagnifyButton"
+          v-tooltip.bottom="$t('block.general.label.magnify')"
+          icon="pi pi-search-plus"
+          text
+          severity="secondary"
+          size="small"
+          class="p-1 border-0"
+          @click="magnified = true"
+        />
+        <Button
+          v-if="canCollapse"
+          v-tooltip.bottom="
+            $t(collapsed ? 'block.general.label.expand' : 'block.general.label.collapse')
+          "
+          :icon="collapsed ? 'pi pi-chevron-down' : 'pi pi-chevron-up'"
+          :aria-expanded="!collapsed"
+          :aria-label="
+            $t(collapsed ? 'block.general.label.expand' : 'block.general.label.collapse')
+          "
+          text
+          severity="secondary"
+          size="small"
+          class="p-1 border-0"
+          data-test-id="block-collapse"
+          @click="toggleCollapsed"
+        />
+      </div>
+    </header>
+
+    <!-- Folded content stays mounted, so the block keeps what it loaded. -->
+    <div
+      class="flex-1 flex flex-col min-h-0 overflow-hidden"
+      :class="{ hidden: collapsed }"
+      data-block-part="body"
+    >
       <slot />
-    </template>
-    <template v-if="$slots.footer && !collapsed" #footer>
+    </div>
+    <div v-if="$slots.footer && !collapsed" data-block-part="footer">
       <slot name="footer" />
-    </template>
-  </Card>
+    </div>
+  </section>
 
   <!-- Magnify dialog -->
   <CDialog
@@ -78,16 +103,13 @@
     :pt="{
       content: { class: 'flex-1 flex flex-col overflow-hidden p-0' },
       header: { class: 'ps-3 py-2 pe-2 border-b border-surface gap-1' },
-      title: {
-        style:
-          'font-size: var(--p-card-title-font-size); font-weight: var(--p-card-title-font-weight)',
-      },
       headerActions: { class: 'ms-auto' },
     }"
   >
     <template #header>
-      <div class="flex items-center flex-1 min-w-0 pe-2">
-        <span class="font-semibold text-lg whitespace-normal break-words min-w-0">
+      <div class="flex items-center gap-3 flex-1 min-w-0 pe-2">
+        <CIconTile v-if="tileIcon" :icon="tileIcon" :hue="tileHue" tile="soft" size="sm" />
+        <span class="text-base font-semibold whitespace-normal break-words min-w-0">
           {{ blockTitle }}
         </span>
         <Button
@@ -104,7 +126,7 @@
     </template>
 
     <div class="flex flex-col flex-1 overflow-hidden h-full">
-      <!-- Block content (toolbar + body, same as Card #content) -->
+      <!-- Block content (toolbar + body, as in the card's body) -->
       <div class="p-0 flex-1 flex flex-col overflow-hidden">
         <slot />
       </div>
@@ -118,12 +140,25 @@
 </template>
 
 <script setup>
-import { computed, inject, nextTick, ref, useSlots, watch, onBeforeUnmount, onMounted } from 'vue'
+import {
+  computed,
+  inject,
+  nextTick,
+  ref,
+  useId,
+  useSlots,
+  watch,
+  onBeforeUnmount,
+  onMounted,
+} from 'vue'
 import { NoID } from '@planetcrust/human-js'
+import { components, isHue } from '@planetcrust/human-vue'
 import { interpolateDisplayString } from '../../../lib/record-filter'
 import { foldedRows, readFolded, writeFolded } from '../fold'
 
 defineOptions({ inheritAttrs: false })
+
+const { CIconTile } = components
 
 const $slots = useSlots()
 
@@ -159,9 +194,24 @@ const blockDescription = computed(() =>
 
 const magnified = ref(false)
 
-const isPlain = computed(() => {
-  return props.block.style?.wrap?.kind !== 'card'
+// The card's look, from `style.wrap.kind`; a kind it does not know is a card.
+const APPEARANCES = {
+  card: 'bg-surface border-surface',
+  borderless: 'bg-surface border-transparent',
+  outline: 'bg-transparent border-surface',
+  plain: 'bg-transparent border-transparent',
+}
+
+const appearance = computed(() => {
+  const kind = props.block.style?.wrap?.kind
+  return kind in APPEARANCES ? kind : 'card'
 })
+
+// The header's tile: the block's own icon, in its colour or muted without one.
+const tileIcon = computed(() => props.block.meta?.icon || '')
+const tileHue = computed(() => (isHue(props.block.meta?.color) ? props.block.meta.color : 'gray'))
+
+const titleID = `${useId()}-title`
 
 // Map old Bootstrap variant names to PrimeVue CSS classes
 const headerTextClass = computed(() => {
@@ -177,12 +227,8 @@ const headerTextClass = computed(() => {
   return map[variant] || ''
 })
 
-const hasBorder = computed(() => {
-  return props.block.style?.border?.enabled
-})
-
 const showHeader = computed(() => {
-  return $slots.title || props.block.title || showHeaderActions.value
+  return !!($slots.title || props.block.title || tileIcon.value || showHeaderActions.value)
 })
 
 // 'modal' and 'fullscreen' both open the dialog. Anything else is off, '' as
@@ -243,7 +289,7 @@ function reportFold() {
     return
   }
   nextTick(() => {
-    const el = cardRef.value?.$el
+    const el = cardRef.value
     if (collapsed.value && el) fold.set(props.block, foldedRows(el.offsetHeight))
   })
 }
@@ -262,30 +308,15 @@ const showHeaderActions = computed(() => {
 // several NoID blocks in the builder would all answer to the same id.
 const elementID = computed(() => props.block.meta?.customID || savedBlockID.value)
 
-const cardPt = computed(() => ({
-  root: {
-    class: [
-      // Reach every block, or every block of one kind, without the author
-      // naming each one. `page-block` rather than Corteza's `block`, which
-      // here is a tailwind utility and would lay the card out as display:block.
-      'page-block',
-      props.block.kind,
-      isPlain.value ? 'bg-transparent shadow-none' : '',
-      hasBorder.value ? 'border border-surface' : '',
-      props.block.meta?.customCSSClass,
-    ],
-  },
-  body: { class: 'p-0 flex-1 flex flex-col overflow-hidden gap-0' },
-  caption: {
-    class: [
-      'pl-3 py-2 pr-2 gap-1',
-      collapsed.value ? '' : 'border-b border-surface',
-      headerTextClass.value,
-    ],
-  },
-  // Folded content stays mounted, so the block keeps what it loaded.
-  content: { class: ['p-0 flex-1 flex flex-col overflow-hidden', collapsed.value ? 'hidden' : ''] },
-}))
+// The root's classes: `page-block` and the kind reach every block, or every
+// block of one kind, without the author naming each one (`page-block` rather
+// than Corteza's `block`, which here is a tailwind utility).
+const rootClass = computed(() => [
+  props.block.kind,
+  APPEARANCES[appearance.value],
+  collapsed.value ? 'h-auto' : 'h-full',
+  props.block.meta?.customCSSClass,
+])
 
 const refreshRate = computed(() => props.block.options?.refreshRate || 0)
 let interval = null

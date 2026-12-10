@@ -306,6 +306,46 @@ describe('page builder magnify setting', () => {
   })
 })
 
+// Appearance is the block's `style.wrap.kind`, one of four looks; any other
+// stored value reads as a card and is left as stored until one is picked.
+describe('page builder appearance setting', () => {
+  async function openEditor(style) {
+    pages.P1.blocks = [{ blockID: 'B1', kind: 'Chart', meta: {}, options: {}, style }]
+    layoutsByPage = {
+      P1: [{ pageLayoutID: 'L1', pageID: 'P1', blocks: [{ blockID: 'B1', xywh: [0, 0, 48, 15] }] }],
+    }
+    await mountBuilder()
+    wrapper.vm.editBlock('B1')
+    await flushPromises()
+  }
+
+  it('offers the four looks', async () => {
+    await openEditor({ wrap: { kind: 'card' } })
+
+    expect(wrapper.vm.appearanceOptions.map(o => o.value)).toEqual([
+      'card',
+      'borderless',
+      'outline',
+      'plain',
+    ])
+  })
+
+  it('reads a value it does not know as a card, writing nothing', async () => {
+    await openEditor({ wrap: { kind: 'legacy' } })
+
+    expect(wrapper.vm.appearance).toBe('card')
+    expect(wrapper.vm.editingBlock.style.wrap.kind).toBe('legacy')
+  })
+
+  it('stores the picked look', async () => {
+    await openEditor({ wrap: { kind: 'plain' } })
+    expect(wrapper.vm.appearance).toBe('plain')
+
+    wrapper.vm.appearance = 'outline'
+    expect(wrapper.vm.editingBlock.style.wrap.kind).toBe('outline')
+  })
+})
+
 // The field's own blur writes the typed value back after the handler runs.
 describe('page builder refresh rate', () => {
   const PASS = { template: '<div><slot /></div>' }

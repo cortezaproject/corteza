@@ -467,9 +467,13 @@ file:
     showName: Show file name
     width: Width
 general:
-  border:
-    description: Draws a thin border around the block on the page.
-    show: Show border
+  appearance:
+    borderless: Card without border
+    card: Card
+    description: How the block sits on the page. A card has the console's white background and border.
+    label: Appearance
+    outline: Outline
+    plain: None
   collapsible:
     description: Viewers can fold the block down to its header.
     label: Collapsible
@@ -528,7 +532,7 @@ general:
   refreshRate: Refresh rate
   refreshRateFootnote: Set the refresh interval in seconds
   sections:
-    appearance: Appearance
+    appearance: Card and header
     basics: Basics
     refresh: Refresh
   showRefresh: Show refresh button
@@ -559,8 +563,6 @@ general:
     tooltip:
       performance:
         condition: Using visibility conditions will impact performance
-  wrap: Display block as a card
-  wrapDescription: Shows the block on a card background.
 geometry:
   addSource: Add source
   bounds:

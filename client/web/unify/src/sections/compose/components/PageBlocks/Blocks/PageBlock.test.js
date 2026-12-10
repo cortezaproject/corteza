@@ -10,18 +10,6 @@ import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
 // prefilter is — the card chrome, the magnify dialog header and the iframe's
 // accessible name all read the same string.
 
-// Surfaces what the real card root gets: `id` falls through as an attribute,
-// the classes ride the pass-through `pt.root`.
-const CardStub = {
-  name: 'CardStub',
-  props: ['pt'],
-  template: `<div :class="pt?.root?.class">
-    <div class="card-title"><slot name="title" /></div>
-    <div class="card-subtitle"><slot name="subtitle" /></div>
-    <slot name="content" />
-  </div>`,
-}
-
 // Renders the header slot whether or not the dialog is open, so the header's
 // binding is assertable without driving the magnify button.
 const DialogStub = {
@@ -37,7 +25,7 @@ function mountBlock(block, record) {
     props: { block, record },
     global: {
       components: { CDialog },
-      stubs: { Card: CardStub, Dialog: DialogStub, Button: true },
+      stubs: { Dialog: DialogStub, Button: true },
       directives: { tooltip: {} },
       provide: { $Auth: { user: USER } },
       mocks: { $t: k => k },
@@ -45,8 +33,8 @@ function mountBlock(block, record) {
   })
 }
 
-const title = w => w.get('.card-title').text()
-const subtitle = w => w.get('.card-subtitle').text()
+const title = w => w.get('[data-block-part="title"]').text()
+const subtitle = w => w.get('[data-block-part="description"]').text()
 
 describe('PageBlock title and description', () => {
   it('interpolates the record into the title and the description', () => {
@@ -131,16 +119,6 @@ describe('PageBlock custom CSS hooks', () => {
 // viewer's choice outlives the page in this browser; the grid around it is
 // told how many rows the block keeps, so it can move the blocks below.
 describe('PageBlock collapsing', () => {
-  const FoldCardStub = {
-    name: 'FoldCardStub',
-    props: ['pt'],
-    template: `<div class="card" :class="pt?.root?.class">
-      <div class="card-title"><slot name="title" /></div>
-      <div class="card-content" :class="pt?.content?.class"><slot name="content" /></div>
-      <div class="card-footer"><slot name="footer" /></div>
-    </div>`,
-  }
-
   const ButtonStub = {
     name: 'ButtonStub',
     props: ['icon'],
@@ -160,7 +138,7 @@ describe('PageBlock collapsing', () => {
       slots: { default: '<p class="body">body</p>', ...(footer ? { footer: 'foot' } : {}) },
       global: {
         components: { CDialog },
-        stubs: { Card: FoldCardStub, Dialog: DialogStub, Button: ButtonStub },
+        stubs: { Dialog: DialogStub, Button: ButtonStub },
         directives: { tooltip: {} },
         provide: { $Auth: { user: USER }, pageBlockFold: fold },
         mocks: { $t: k => k },
@@ -170,7 +148,8 @@ describe('PageBlock collapsing', () => {
   }
 
   const toggle = w => w.find('[data-test-id="block-collapse"]')
-  const isFolded = w => w.get('.card-content').classes().includes('hidden')
+  const isFolded = w => w.get('[data-block-part="body"]').classes().includes('hidden')
+  const hasHairline = w => w.get('[data-block-part="header"]').classes().includes('border-b')
   const key = (pageID, blockID) => `compose.page.${pageID}.block.${blockID}.collapsed`
 
   beforeEach(() => window.localStorage.clear())
@@ -192,6 +171,7 @@ describe('PageBlock collapsing', () => {
     await nextTick()
 
     expect(isFolded(w)).toBe(true)
+    expect(hasHairline(w)).toBe(false)
     expect(w.find('.body').exists()).toBe(true)
     expect(toggle(w).attributes('data-icon')).toBe('pi pi-chevron-down')
     expect(calls.at(-1)).toEqual(['1', foldedRows(0)])
@@ -199,6 +179,7 @@ describe('PageBlock collapsing', () => {
     await toggle(w).trigger('click')
 
     expect(isFolded(w)).toBe(false)
+    expect(hasHairline(w)).toBe(true)
     expect(calls.at(-1)).toEqual(['1', 0])
   })
 
@@ -208,7 +189,7 @@ describe('PageBlock collapsing', () => {
       { footer: true },
     )
 
-    expect(w.get('.card-footer').text()).toBe('')
+    expect(w.find('[data-block-part="footer"]').exists()).toBe(false)
   })
 
   it('starts folded when the author says so, and tells the grid', async () => {
@@ -316,11 +297,11 @@ describe('PageBlock long title', () => {
 
   it('wraps the card title', () => {
     const w = mountBlock({ title: LONG })
-    const holder = w.get('.card-title').element.querySelector(':scope > div > div:first-child')
+    const holder = w.get('[data-block-part="title"]')
 
-    expect(holder.textContent.trim()).toBe(LONG)
-    expect(holder.className).toContain('whitespace-normal')
-    expect(holder.className).not.toContain('truncate')
+    expect(holder.text()).toBe(LONG)
+    expect(holder.classes()).toContain('whitespace-normal')
+    expect(holder.classes()).not.toContain('truncate')
   })
 
   it('wraps the magnify dialog title', () => {
@@ -330,5 +311,83 @@ describe('PageBlock long title', () => {
     expect(holder.text()).toBe(LONG)
     expect(holder.classes()).toContain('whitespace-normal')
     expect(holder.classes()).not.toContain('truncate')
+  })
+})
+
+// The card is the console's panel; `style.wrap.kind` picks how much of it is
+// drawn, and a kind it does not know is a card.
+describe('PageBlock appearance', () => {
+  const root = w => w.get('.page-block')
+
+  for (const [kind, drawn, classes] of [
+    ['card', 'card', ['bg-surface', 'border-surface']],
+    ['borderless', 'borderless', ['bg-surface', 'border-transparent']],
+    ['outline', 'outline', ['bg-transparent', 'border-surface']],
+    ['plain', 'plain', ['bg-transparent', 'border-transparent']],
+    [undefined, 'card', ['bg-surface', 'border-surface']],
+    ['legacy', 'card', ['bg-surface', 'border-surface']],
+  ]) {
+    it(`draws ${JSON.stringify(kind)} as ${drawn}`, () => {
+      const w = mountBlock({ title: 'T', style: { wrap: { kind } } })
+
+      expect(root(w).attributes('data-appearance')).toBe(drawn)
+      expect(root(w).classes()).toEqual(
+        expect.arrayContaining(['rounded-xl', 'border', ...classes]),
+      )
+    })
+  }
+
+  it('no longer reads the old border setting', () => {
+    const w = mountBlock({
+      title: 'T',
+      style: { wrap: { kind: 'card' }, border: { enabled: false } },
+    })
+
+    expect(root(w).classes()).toContain('border-surface')
+  })
+})
+
+// The header's icon tile is the block's own: drawn only for an icon it has,
+// in its colour, muted without one.
+describe('PageBlock icon', () => {
+  const tile = w => w.findComponent({ name: 'CIconTile' })
+
+  it('draws no tile for a block without an icon', () => {
+    const w = mountBlock({ title: 'Accounts' })
+
+    expect(tile(w).exists()).toBe(false)
+  })
+
+  it('draws the icon in its colour', () => {
+    const w = mountBlock({ title: 'Open pipeline', meta: { icon: 'pi pi-wallet', color: 'blue' } })
+
+    expect(tile(w).props()).toEqual(
+      expect.objectContaining({ icon: 'pi pi-wallet', hue: 'blue', tile: 'soft' }),
+    )
+  })
+
+  it('mutes an icon without a colour', () => {
+    const w = mountBlock({ title: 'T', meta: { icon: 'pi pi-wallet' } })
+
+    expect(tile(w).props('hue')).toBe('gray')
+  })
+
+  it('draws the header for an icon alone', () => {
+    const w = mountBlock({ meta: { icon: 'pi pi-wallet' } })
+
+    expect(w.find('[data-block-part="header"]').exists()).toBe(true)
+  })
+
+  it('draws no header without a title, an icon or a button', () => {
+    const w = mountBlock({})
+
+    expect(w.find('[data-block-part="header"]').exists()).toBe(false)
+  })
+
+  it('names the card by its title', () => {
+    const w = mountBlock({ title: 'Accounts' })
+    const id = w.get('.page-block').attributes('aria-labelledby')
+
+    expect(w.get('[data-block-part="title"]').attributes('id')).toBe(id)
   })
 })
