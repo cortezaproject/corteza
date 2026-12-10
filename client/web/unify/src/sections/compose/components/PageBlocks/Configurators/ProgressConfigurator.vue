@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="flex flex-col gap-5 pb-16">
+    <div class="flex flex-col gap-5">
       <!-- Value Section -->
       <CFormSection :title="$t('block.progress.value.label')" collapsible>
         <div class="flex flex-col gap-3">
@@ -328,15 +328,6 @@
         </CFormGroup>
       </CFormSection>
     </div>
-
-    <!-- Sticky live preview -->
-    <div class="sticky bottom-0 start-0 w-full bg-surface rounded-border shadow p-3 z-10">
-      <CFormGroup :label="$t('block.progress.preview')">
-        <div class="h-14">
-          <ProgressBlock :key="previewFetchKey" :block="previewBlock" :namespace="namespace" />
-        </div>
-      </CFormGroup>
-    </div>
   </div>
 </template>
 
@@ -344,7 +335,6 @@
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useModuleStore } from '@planetcrust/human-vue'
-import ProgressBlock from '../Blocks/ProgressBlock.vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
 const { CInputExpression, CInputSelect } = components
@@ -369,33 +359,6 @@ function moduleFields(moduleID) {
 }
 
 const block = inject('blockDraft')
-
-const previewBlock = computed(() => ({
-  ...block.value,
-  options: { ...block.value?.options, magnifyOption: '' },
-  fetch: block.value?.fetch?.bind(block.value),
-}))
-
-// Key encodes all options that affect the fetch — changes here remount the preview
-// and guarantee a fresh onMounted → refresh() regardless of watcher subtleties.
-const previewFetchKey = computed(() => {
-  const o = block.value?.options
-  if (!o) return ''
-  return [
-    o.value?.moduleID,
-    o.value?.field,
-    o.value?.operation,
-    o.value?.filter,
-    o.minValue?.moduleID,
-    o.minValue?.field,
-    o.minValue?.operation,
-    o.minValue?.filter,
-    o.maxValue?.moduleID,
-    o.maxValue?.field,
-    o.maxValue?.operation,
-    o.maxValue?.filter,
-  ].join('\0')
-})
 
 const operationOptions = [
   { value: 'sum', label: t('block.progress.operation.sum') },

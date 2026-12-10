@@ -269,9 +269,23 @@
     size="lg"
     position="top"
     :pt="{
+      mask: { class: 'block-configurator-mask' },
       content: { class: 'p-0 flex flex-col !overflow-hidden' },
     }"
+    @show="onConfiguratorShow"
+    @hide="configuratorMask = null"
   >
+    <BlockPreview
+      v-if="editingBlock && !previewBeside"
+      :key="previewKey"
+      :block="editingBlock"
+      :is-new="isNewBlock"
+      :namespace="namespace"
+      :page="page"
+      :blocks="blocks"
+      strip
+      class="shrink-0 max-h-72"
+    />
     <Tabs v-if="editingBlock" v-model:value="configuratorTab" class="flex flex-col flex-1 min-h-0">
       <TabList class="shrink-0 z-10">
         <Tab value="general">{{ $t('block.general.label.general') }}</Tab>
@@ -504,10 +518,36 @@
       </div>
     </template>
   </CDialog>
+
+  <!-- The block being configured, as its own card beside the dialog -->
+  <Teleport
+    v-if="showConfigurator && editingBlock && previewBeside && configuratorMask"
+    :to="configuratorMask"
+  >
+    <BlockPreview
+      :key="previewKey"
+      :block="editingBlock"
+      :is-new="isNewBlock"
+      :namespace="namespace"
+      :page="page"
+      :blocks="blocks"
+      class="block-preview-beside"
+    />
+  </Teleport>
 </template>
 
 <script setup>
-import { ref, computed, watch, inject, provide, markRaw, toRaw, nextTick } from 'vue'
+import {
+  ref,
+  computed,
+  watch,
+  inject,
+  provide,
+  markRaw,
+  toRaw,
+  nextTick,
+  onBeforeUnmount,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { useRoute, useRouter } from 'vue-router'
@@ -520,6 +560,7 @@ import { useHistoryBack } from '@planetcrust/human-vue'
 import { components, useDraftGuard, useSaveConflict, usePresence } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
+import BlockPreview from './BlockPreview.vue'
 
 // Block configurators — lazy imported
 import ChartConfigurator from '@/sections/compose/components/PageBlocks/Configurators/ChartConfigurator.vue'
@@ -591,6 +632,27 @@ provide('$pageBuilder', {
 })
 const isNewBlock = ref(false)
 const gridRef = ref(null)
+
+// The preview card stands beside the configurator where both fit, and above
+// its tabs where they do not.
+const PREVIEW_BESIDE_QUERY = '(min-width: 1360px)'
+const previewMedia =
+  typeof window !== 'undefined' ? window.matchMedia?.(PREVIEW_BESIDE_QUERY) : null
+const previewBeside = ref(!!previewMedia?.matches)
+const onPreviewMedia = e => (previewBeside.value = e.matches)
+previewMedia?.addEventListener?.('change', onPreviewMedia)
+onBeforeUnmount(() => previewMedia?.removeEventListener?.('change', onPreviewMedia))
+
+const configuratorMask = ref(null)
+function onConfiguratorShow() {
+  configuratorMask.value = document.querySelector('.block-configurator-mask')
+}
+
+// A new card for each block the configurator opens.
+const previewKey = ref(0)
+watch(editingBlock, (next, prev) => {
+  if (next && next !== prev) previewKey.value++
+})
 const configuratorTab = ref('block')
 const pendingTabBlockIndex = ref(null)
 
@@ -1728,5 +1790,13 @@ watch(
 .block-drag-tab:hover {
   opacity: 1;
   color: var(--p-primary-color);
+}
+
+/* Beside a 56rem configurator in the dialog's mask, which lays them out in a row. */
+.block-preview-beside {
+  flex: none;
+  width: min(30rem, calc(100vw - 59rem));
+  max-height: 90%;
+  margin-block: 1rem;
 }
 </style>

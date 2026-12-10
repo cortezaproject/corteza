@@ -874,7 +874,6 @@ progress:
     max: Max
     min: Min
     sum: Sum
-  preview: Live example
   show:
     progress: Show progress
     relative: Show relative

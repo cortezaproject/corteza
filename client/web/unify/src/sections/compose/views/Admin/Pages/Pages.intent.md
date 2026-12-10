@@ -10,7 +10,9 @@ depends-on:
   - client/web/unify/src/sections/compose/components/Admin/Page/PageTranslator.vue
 touched-by:
   - client/web/unify/src/sections/compose/routes.js
-tests: []
+tests:
+  - client/web/unify/src/sections/compose/views/Admin/Pages/BlockPreview.test.js
+  - client/web/unify/e2e/sections/compose/block-preview.spec.ts
 ---
 
 # Pages admin
@@ -38,6 +40,14 @@ here is what `../../Pages/` renders for end users.
 - `Edit.vue` — page metadata, icon, and layout list/config.
 - `Builder.vue` — per-layout visual block builder (the core contract — see its
   sidecar).
+- `BlockPreview.vue` — the builder's preview card: the block being configured,
+  drawn through `resolveBlock` from a copy of the unsaved draft, redrawn from
+  scratch 300ms after the last change (so a block that loads on mount loads
+  again), laid out at the card's own width with its page width named beneath.
+  Unsaved changes shows for a new block, and for a placed one once the draft
+  differs from how it stood after the dialog opened (configurators fill in
+  defaults on mount). On a record page it offers View and Edit, provided to the
+  drawn block as `blockPreviewMode`, starting on View.
 
 ## When changing this
 

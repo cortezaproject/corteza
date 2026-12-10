@@ -385,6 +385,11 @@ function addRelatedRecord(field) {
 // Builder mode detection
 const isBuilder = computed(() => route.name === 'admin.pages.builder')
 
+// The builder's preview card shows the block as viewed or as edited; on the
+// canvas, where nothing provides it, the block always edits.
+const builderPreviewMode = inject('blockPreviewMode', null)
+const isBuilderEditing = computed(() => builderPreviewMode?.value !== 'view')
+
 // Dummy record for builder preview
 const builderRecord = ref(null)
 
@@ -393,7 +398,7 @@ const isOnEditPage = computed(() => !!ctx && ctx.mode.value !== 'view')
 
 // Whether we're in page-level edit or create mode
 const isEditing = computed(() => {
-  if (isBuilder.value) return true
+  if (isBuilder.value) return isBuilderEditing.value
   return isOnEditPage.value
 })
 
@@ -570,7 +575,7 @@ function isFieldEditable(field) {
     return activeEditFieldNames.value.includes(field.name)
   }
 
-  if (isBuilder.value) return true
+  if (isBuilder.value) return isBuilderEditing.value
 
   if (isOnEditPage.value) {
     return canFieldBeEdited(field)
@@ -873,7 +878,7 @@ function evaluateExpressions({ immediate = false } = {}) {
 async function hiddenFieldsFor({ record, mode }) {
   const fieldConditions = options.value.fieldConditions || []
   if (!fieldConditions.length) return null
-  if (route.name === 'admin.pages.builder') return null
+  if (route.name === 'admin.pages.builder' && !builderPreviewMode) return null
   if (!$SystemAPI) return null
 
   const expressions = {}
@@ -918,6 +923,7 @@ function applyHiddenFields(hidden) {
 }
 
 function currentMode() {
+  if (isBuilder.value && builderPreviewMode) return builderPreviewMode.value
   if (!ctx) return 'view'
   if (ctx.isNew?.value) return 'create'
   return ctx.mode.value
