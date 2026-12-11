@@ -95,6 +95,11 @@ picker in the top bar. The draft opens on the section you were on. It starts
 as a copy of the live version without its records; publishing carries the
 live data over.
 
+Records can be added and changed in the live version and in the draft. In a
+version that a publish replaced, and in an archived project, they can be read
+but not changed. A page that was opened before the publish refuses the save
+and asks you to reload it and work in the current version.
+
 The action is offered to people who may create a revision of the project, and
 only while the project has no draft. Once a draft exists, the band offers
 **Open draft v…** instead.
