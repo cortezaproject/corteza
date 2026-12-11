@@ -55,6 +55,9 @@ auth: schema.#optionsGroup & {
 				====
 				If secret is not set, system auto-generates one from DB_DSN and HOSTNAME environment variables.
 				Generated secret will change if you change any of these variables.
+
+				The server refuses to start when the secret is a value published in an example.
+				Make one of your own with `openssl rand -hex 64`.
 				====
 				"""
 			env: "AUTH_JWT_SECRET"

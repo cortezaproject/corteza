@@ -32,3 +32,16 @@ func TestAuthOpt_GetDefaultRedirectURIs(t *testing.T) {
 		require.Equal(t, []string{"https://app.example.com"}, o.GetDefaultRedirectURIs())
 	})
 }
+
+func TestAuthOpt_CheckSecret(t *testing.T) {
+	for _, secret := range []string{
+		"replace-me-with-a-long-random-string",
+		"  Replace-Me-With-A-Long-Random-String\n",
+	} {
+		require.ErrorContains(t, AuthOpt{Secret: secret}.CheckSecret(), "openssl rand -hex 64", "%q", secret)
+	}
+
+	for _, secret := range []string{"", "federation-e2e-a", getSecretFromEnv("jwt secret")} {
+		require.NoError(t, AuthOpt{Secret: secret}.CheckSecret(), "%q", secret)
+	}
+}

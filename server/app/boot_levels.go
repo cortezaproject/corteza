@@ -95,6 +95,11 @@ func (app *HumanApp) Setup() (err error) {
 			log.Warn("You may experience instability and data loss")
 		}
 
+		if err = app.Opt.Auth.CheckSecret(); err != nil {
+			log.Error(err.Error())
+			return err
+		}
+
 		if _, is := os.LookupEnv("MINIO_BUCKET_SEP"); is {
 			log.Warn("Found MINIO_BUCKET_SEP in environment variables, it has been removed")
 

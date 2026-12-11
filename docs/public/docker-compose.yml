@@ -26,8 +26,9 @@ services:
     environment:
       DB_DSN: postgres://human:human@db:5432/human?sslmode=disable
       DOMAIN: localhost:8080
-      # Any long random string. Keeps sessions valid when the container is recreated.
-      AUTH_JWT_SECRET: replace-me-with-a-long-random-string
+      # Signs every sign-in token. Make it once, in a .env file next to this one:
+      #   echo "AUTH_JWT_SECRET=$(openssl rand -hex 64)" > .env
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?set AUTH_JWT_SECRET in a .env file next to docker-compose.yml, made with openssl rand -hex 64}
       CORREDOR_ENABLED: 'true'
     volumes:
       - data:/data
