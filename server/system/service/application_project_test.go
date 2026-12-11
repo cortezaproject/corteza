@@ -309,6 +309,58 @@ func TestCustomApplicationsFollowBranchAndPublish(t *testing.T) {
 	require.True(t, loadApp(t, s, shared.ID).Enabled, "an application outside the project is left alone")
 }
 
+// Publishing closes every public link of the retired version, also those of
+// applications the draft renamed or removed.
+func TestPublishClosesTheRetiredVersionsPublicLinks(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	svc.services.dalSvc = fakeProjectPublishDeps{}
+	svc.services.dalConns = fakeProjectPublishDeps{}
+	svc.services.recordSvc = fakeProjectPublishDeps{}
+	withRecordingTAQRuntime(t, s)
+	withRecordingWorkflowRuntime(t, s)
+	ctx := context.Background()
+
+	root := seedRevisionProject(t, s, "apps-links")
+	setNamespaceSlug(t, s, root.Config.NamespaceID, root.Handle)
+
+	public := func(name, key string) *types.Application {
+		app := seedProjectApp(t, s, root.ID, name, root.Config.NamespaceID, root.Handle, nil)
+		app.Public = &types.ApplicationPublic{Enabled: true, RunAs: 7}
+		app.PublicKey = key
+		require.NoError(t, store.UpdateApplication(ctx, s, app))
+		return app
+	}
+	renamed := public("Board", "renamed-board-link")
+	removed := public("Intake", "removed-intake-link")
+
+	draft, err := svc.CreateRevision(ctx, root.ID)
+	require.NoError(t, err)
+
+	copies, _, err := store.SearchApplications(ctx, s, types.ApplicationFilter{ProjectID: draft.ID})
+	require.NoError(t, err)
+	require.Len(t, copies, 2)
+	for _, cp := range copies {
+		switch cp.Name {
+		case "Board":
+			cp.Name = "Board v2"
+			require.NoError(t, store.UpdateApplication(ctx, s, cp))
+		case "Intake":
+			cp.DeletedAt = now()
+			require.NoError(t, store.UpdateApplication(ctx, s, cp))
+		}
+	}
+
+	approveDraft(t, svc, s, draft)
+	_, err = svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true, DiscardRecords: true})
+	require.NoError(t, err)
+
+	for _, app := range []*types.Application{renamed, removed} {
+		out := loadApp(t, s, app.ID)
+		require.Empty(t, out.PublicKey, "%s: the retired version's link is closed", app.Name)
+		require.False(t, out.Enabled, "%s: the retired version's application is retired", app.Name)
+	}
+}
+
 func TestProjectGraphHasCustomApplications(t *testing.T) {
 	ctx := context.Background()
 	s := newGuardStore(t)

@@ -317,7 +317,8 @@ func (svc *project) cloneProjectApplications(ctx context.Context, s store.Storer
 // swapApplications hands the live custom applications over to the revision
 // going live: each incoming application's declaration takes the live slug,
 // and one matched by name to an outgoing application takes its enabled state,
-// order, home flag and public link key while the outgoing one is disabled.
+// order, home flag and public link key. Every outgoing application is
+// disabled and closes its public link, matched or not.
 func (svc *project) swapApplications(ctx context.Context, s store.Storer, parent, draft *types.Project, live *composeTypes.Namespace) error {
 	outgoing, _, err := store.SearchApplications(ctx, s, types.ApplicationFilter{
 		ProjectID: parent.ID,
@@ -367,6 +368,18 @@ func (svc *project) swapApplications(ctx context.Context, s store.Storer, parent
 
 		in.UpdatedAt = now()
 		if err = store.UpdateApplication(ctx, s, in); err != nil {
+			return err
+		}
+	}
+
+	// An outgoing application the draft renamed or removed has no match above.
+	for _, out := range outgoing {
+		if !out.Enabled && out.PublicKey == "" {
+			continue
+		}
+		out.Enabled, out.PublicKey = false, ""
+		out.UpdatedAt = now()
+		if err = store.UpdateApplication(ctx, s, out); err != nil {
 			return err
 		}
 	}
