@@ -101,6 +101,9 @@ function makeRecord(recordID, moduleID, values) {
     serialize() {
       return { recordID, values: this.values }
     },
+    clone() {
+      return makeRecord(recordID, moduleID, { ...this.values })
+    },
   }
 }
 

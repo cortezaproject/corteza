@@ -64,7 +64,12 @@ let expressionEvaluate
 let deferred
 
 function makeRecord(values) {
-  return { recordID: 'R1', values, serialize: () => ({ recordID: 'R1', values }) }
+  return {
+    recordID: 'R1',
+    values,
+    serialize: () => ({ recordID: 'R1', values }),
+    clone: () => makeRecord({ ...values }),
+  }
 }
 
 beforeEach(() => {

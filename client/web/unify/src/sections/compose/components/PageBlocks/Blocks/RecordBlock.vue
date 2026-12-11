@@ -678,15 +678,20 @@ async function copyFieldValue(field) {
   }
 }
 
+// The record an inline save sends: a copy of the shown one with the edited
+// values in it. The shown record takes them only from a save that succeeded.
+let inlineDraft = null
+
 async function saveInlineEdits() {
   const record = activeRecord.value
   if (!record || showsBlankReference.value) return
 
   localSaving.value = true
   try {
+    inlineDraft = record.clone()
     Object.entries(localDirtyValues).forEach(([fieldName, value]) => {
       const field = visibleFields.value.find(f => f.name === fieldName)
-      if (field) writeField(record, field, value)
+      if (field) writeField(inlineDraft, field, value)
     })
     const saved = await conflict.run()
     if (!saved) return
@@ -726,6 +731,7 @@ async function saveInlineEdits() {
       )(e)
     }
   } finally {
+    inlineDraft = null
     localSaving.value = false
   }
 }
@@ -737,7 +743,7 @@ let overwriting = false
 const conflict = useSaveConflict({
   stamp: () => activeRecord.value?.updatedAt ?? activeRecord.value?.createdAt,
   save: updatedAt =>
-    recordStore.update(activeRecord.value, { updatedAt: overwriting ? undefined : updatedAt }),
+    recordStore.update(inlineDraft, { updatedAt: overwriting ? undefined : updatedAt }),
   reload: () => {
     if (options.value.referenceField) return loadReferenceRecord({ force: true })
     return ctx?.reload ? ctx.reload() : loadRecord()
