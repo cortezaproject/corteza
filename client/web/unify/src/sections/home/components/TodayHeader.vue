@@ -20,7 +20,7 @@
         <template v-else>
           <template v-for="(piece, i) in pieces" :key="i">
             <RouterLink
-              v-if="piece.part"
+              v-if="piece.part && itemRoute(piece.part.to)"
               :to="itemRoute(piece.part.to)"
               class="today-link no-underline"
               :class="
