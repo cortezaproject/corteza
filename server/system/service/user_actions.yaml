@@ -216,3 +216,7 @@ errors:
   - error: notAllowedToDeleteAvatar
     message: 'not allowed to delete avatar for this user'
     log: "failed to delete {{user.handle}}'s avatar; insufficient permissions"
+
+  - error: ownAvatarUploadDisabled
+    message: 'uploading your own profile picture is turned off'
+    log: "failed to upload {{user.handle}}'s own avatar; profile avatars are turned off"

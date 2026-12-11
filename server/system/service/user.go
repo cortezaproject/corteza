@@ -1349,6 +1349,8 @@ func (svc *user) onUploadAvatar(ctx context.Context, aProps *userActionProps, us
 		if !svc.ac.CanUpdateUser(ctx, u) {
 			return UserErrNotAllowedToUpdate()
 		}
+	} else if !svc.services.settings.Auth.Internal.ProfileAvatar.Enabled {
+		return UserErrOwnAvatarUploadDisabled()
 	}
 
 	if u.Meta.AvatarID != 0 {

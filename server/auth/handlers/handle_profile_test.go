@@ -1,9 +1,12 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"mime/multipart"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 
@@ -477,4 +480,42 @@ func Test_profileFormAvatarPicture(t *testing.T) {
 			require.Equal(t, "AL", authReq.Data["form"].(map[string]string)["initials"])
 		})
 	}
+}
+
+// An avatar upload the user service refuses, with profile avatars turned off,
+// comes back to the profile form as its error.
+func Test_profileFormProcOwnAvatarRefused(t *testing.T) {
+	body := &bytes.Buffer{}
+	mw := multipart.NewWriter(body)
+	require.NoError(t, mw.WriteField("handle", "handle"))
+	require.NoError(t, mw.WriteField("name", "name"))
+	fw, err := mw.CreateFormFile("avatar", "me.png")
+	require.NoError(t, err)
+	_, err = fw.Write([]byte("png"))
+	require.NoError(t, err)
+	require.NoError(t, mw.Close())
+
+	r := httptest.NewRequest(http.MethodPost, "/auth/profile", body)
+	r.Header.Set("Content-Type", mw.FormDataContentType())
+
+	uploaded := false
+	h := prepareClientAuthHandlers(&authServiceMocked{}, &settings.Settings{})
+	h.UserService = &userServiceMocked{
+		update: func(_ context.Context, u *types.User) (*types.User, error) { return u, nil },
+		findByAny: func(_ context.Context, i interface{}) (*types.User, error) {
+			u := makeMockUser()
+			u.ID = i.(uint64)
+			return u, nil
+		},
+		uploadAvatar: func(context.Context, uint64, *multipart.FileHeader) error {
+			uploaded = true
+			return service.UserErrOwnAvatarUploadDisabled()
+		},
+	}
+	authReq := prepareClientAuthReq(h, r, makeMockUser())
+
+	require.NoError(t, h.profileProc(authReq))
+	require.True(t, uploaded)
+	require.Equal(t, "uploading your own profile picture is turned off", authReq.GetKV()["error"])
+	require.Equal(t, []request.Alert{{Type: "danger", Text: "profile.alerts.profile-update-fail"}}, authReq.NewAlerts)
 }

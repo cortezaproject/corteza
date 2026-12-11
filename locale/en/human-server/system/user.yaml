@@ -23,6 +23,7 @@ errors:
   notAllowedToUpdate: not allowed to update this user
   notAllowedToUpdateSystem: not allowed to update system users
   notFound: user not found
+  ownAvatarUploadDisabled: Uploading your own profile picture is turned off. Ask an administrator if you need a picture on your profile.
   passwordNotSecure: provided password is not secure; use longer password with more special characters
   staleData: Someone else, or a workflow, changed this user after you opened it. Refresh to see the latest version.
   usernameNotUnique: username not unique

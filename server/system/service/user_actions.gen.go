@@ -1740,6 +1740,41 @@ func UserErrNotAllowedToDeleteAvatar(mm ...*userActionProps) *errors.Error {
 	return e
 }
 
+// UserErrOwnAvatarUploadDisabled returns "system:user.ownAvatarUploadDisabled" as *errors.Error
+//
+// This function is auto-generated.
+func UserErrOwnAvatarUploadDisabled(mm ...*userActionProps) *errors.Error {
+	var p = &userActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("uploading your own profile picture is turned off", nil),
+
+		errors.Meta("type", "ownAvatarUploadDisabled"),
+		errors.Meta("resource", "system:user"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(userLogMetaKey{}, "failed to upload {{user.handle}}'s own avatar; profile avatars are turned off"),
+		errors.Meta(userPropsMetaKey{}, p),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "user.errors.ownAvatarUploadDisabled"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

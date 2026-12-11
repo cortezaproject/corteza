@@ -166,6 +166,7 @@ func (h *AuthHandlers) profileProc(req *request.AuthReq) error {
 		service.UserErrInvalidEmail().Is(err),
 		service.UserErrHandleNotUnique().Is(err),
 		service.UserErrNotAllowedToUpdate().Is(err),
+		service.UserErrOwnAvatarUploadDisabled().Is(err),
 		service.AttachmentErrInvalidAvatarFileType().Is(err),
 		service.AttachmentErrInvalidAvatarFileSize().Is(err):
 		req.SetKV(map[string]string{
