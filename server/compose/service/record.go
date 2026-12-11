@@ -133,6 +133,7 @@ type (
 		SearchRevisions(ctx context.Context, namespaceID, moduleID, recordID uint64, sorting filter.Sorting) (dal.Iterator, error)
 		RecordExport(context.Context, *types.Module, types.RecordFilter) error
 		RecordImport(context.Context, *types.Module, error) error
+		RecordsWritable(context.Context, *types.Namespace) error
 
 		Create(ctx context.Context, record *types.Record) (*types.Record, *types.RecordValueErrorSet, error)
 		Update(ctx context.Context, record *types.Record) (*types.Record, *types.RecordValueErrorSet, error)
@@ -813,6 +814,9 @@ func (svc record) BulkModifyByFilter(ctx context.Context, f types.RecordFilter, 
 		if ns, m, err = loadModuleCombo(ctx, s, f.NamespaceID, f.ModuleID); err != nil {
 			return err
 		}
+		if err = guardRecordsWritable(ctx, s, ns); err != nil {
+			return err
+		}
 
 		aProps.setNamespace(ns)
 		aProps.setModule(m)
@@ -925,6 +929,10 @@ func (svc record) create(ctx context.Context, new *types.Record) (rec *types.Rec
 
 	aProps.setNamespace(ns)
 	aProps.setModule(m)
+
+	if err = guardRecordsWritable(ctx, svc.store, ns); err != nil {
+		return
+	}
 
 	// A record is only ever addressed via namespace+module, so its owning project
 	// cannot come from the request payload; inherit it from the namespace.
@@ -1287,6 +1295,10 @@ func (svc record) update(ctx context.Context, upd *types.Record) (rec *types.Rec
 	aProps.setNamespace(ns)
 	aProps.setModule(m)
 	aProps.setRecord(old)
+
+	if err = guardRecordsWritable(ctx, svc.store, ns); err != nil {
+		return
+	}
 
 	// Re-derive the owning project from the namespace (in-memory only, see create)
 	// so the update event is attributed; neither the payload nor the stored record
@@ -1679,6 +1691,9 @@ func (svc record) delete(ctx context.Context, namespaceID, moduleID, recordID ui
 	if err != nil {
 		return nil, err
 	}
+	if err = guardRecordsWritable(ctx, svc.store, ns); err != nil {
+		return nil, err
+	}
 
 	return svc.processDelete(ctx, del, ns, m)
 }
@@ -1744,6 +1759,9 @@ func (svc record) undelete(ctx context.Context, namespaceID, moduleID, recordID 
 
 	ns, m, undel, err = loadRecordCombo(ctx, svc.store, svc.dal, namespaceID, moduleID, recordID)
 	if err != nil {
+		return nil, err
+	}
+	if err = guardRecordsWritable(ctx, svc.store, ns); err != nil {
 		return nil, err
 	}
 
@@ -1831,7 +1849,7 @@ func (svc record) DeleteByID(ctx context.Context, namespaceID, moduleID uint64, 
 		aProps.setNamespace(ns)
 		aProps.setModule(m)
 
-		return nil
+		return guardRecordsWritable(ctx, svc.store, ns)
 	}()
 
 	if err != nil {
@@ -1891,7 +1909,7 @@ func (svc record) UndeleteByID(ctx context.Context, namespaceID, moduleID uint64
 		aProps.setNamespace(ns)
 		aProps.setModule(m)
 
-		return nil
+		return guardRecordsWritable(ctx, svc.store, ns)
 	}()
 
 	if err != nil {
@@ -1945,6 +1963,10 @@ func (svc record) Organize(ctx context.Context, namespaceID, moduleID, recordID 
 		aProps.setNamespace(ns)
 		aProps.setModule(m)
 		aProps.setRecord(r)
+
+		if err = guardRecordsWritable(ctx, svc.store, ns); err != nil {
+			return err
+		}
 
 		if !svc.ac.CanUpdateRecord(ctx, r) {
 			return RecordErrNotAllowedToUpdate()
@@ -2308,6 +2330,13 @@ func (svc record) Iterator(ctx context.Context, f types.RecordFilter, fn eventbu
 			return RecordErrNotAllowedToSearch()
 		}
 
+		switch action {
+		case "clone", "update", "delete", "undelete":
+			if err = guardRecordsWritable(ctx, svc.store, ns); err != nil {
+				return err
+			}
+		}
+
 		if f.Query, err = svc.prepareQuery(ctx, m, f.Query, f.Sort, f.PageCursor); err != nil {
 			return err
 		}
@@ -2474,6 +2503,9 @@ func (svc record) DupDetection(ctx context.Context, m *types.Module, rec *types.
 func (svc record) CreateSynthetic(ctx context.Context, src synteticRecordDataGen, mod *types.Module, total uint) error {
 	if !svc.ac.CanCreateRecordOnModule(ctx, mod) {
 		return RecordErrNotAllowedToCreate()
+	}
+	if err := svc.guardModuleRecordsWritable(ctx, mod); err != nil {
+		return err
 	}
 
 	const (
@@ -2686,6 +2718,9 @@ func (svc record) RemoveSynthetic(ctx context.Context, mod *types.Module) (err e
 	if !svc.ac.CanCreateRecordOnModule(ctx, mod) {
 		return RecordErrNotAllowedToCreate()
 	}
+	if err = svc.guardModuleRecordsWritable(ctx, mod); err != nil {
+		return err
+	}
 
 	var (
 		f  = types.RecordFilter{Meta: map[string]any{"synthetic": true}}
@@ -2704,6 +2739,20 @@ func (svc record) RemoveSynthetic(ctx context.Context, mod *types.Module) (err e
 			return
 		}
 	}
+}
+
+// RecordsWritable refuses record writes on a version that is out of service.
+func (svc record) RecordsWritable(ctx context.Context, ns *types.Namespace) error {
+	return guardRecordsWritable(ctx, svc.store, ns)
+}
+
+// guardModuleRecordsWritable is guardRecordsWritable for the namespace of mod.
+func (svc record) guardModuleRecordsWritable(ctx context.Context, mod *types.Module) error {
+	ns, err := loadNamespace(ctx, svc.store, mod.NamespaceID)
+	if err != nil {
+		return err
+	}
+	return guardRecordsWritable(ctx, svc.store, ns)
 }
 
 func ComposeRecordFilterChecker(ctx context.Context, ac recordAccessController, m *types.Module) func(*types.Record) (bool, error) {

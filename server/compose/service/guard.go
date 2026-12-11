@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 
+	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/store"
 	systemService "github.com/crusttech/human/server/system/service"
@@ -40,6 +41,32 @@ func guardProjectWritable(ctx context.Context, s store.Storer, projectID uint64)
 
 	if p.Status != systemTypes.ProjectStatusDraft {
 		return systemService.ProjectLockedErr(ctx, s, p, "compose:project", "compose")
+	}
+
+	return nil
+}
+
+// guardRecordsWritable refuses a record write on a project version that is out
+// of service: one a publish replaced, or an archived one. A draft and the live
+// version take record writes, and so does a namespace outside a project.
+func guardRecordsWritable(ctx context.Context, s store.Storer, ns *types.Namespace) error {
+	if ns == nil || ns.ProjectID == 0 {
+		return nil
+	}
+
+	p, err := store.LookupProjectByID(ctx, s, ns.ProjectID)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	switch {
+	case p.Status == systemTypes.ProjectStatusDeprecated:
+		return RecordErrVersionReplaced()
+	case p.ArchivedAt != nil, p.Status == systemTypes.ProjectStatusArchived:
+		return RecordErrProjectArchived()
 	}
 
 	return nil

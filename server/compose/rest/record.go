@@ -466,6 +466,9 @@ func (ctrl *Record) ImportRun(ctx context.Context, r *request.RecordImportRun) (
 	if ns, err = ctrl.namespace.FindByID(ctx, r.NamespaceID); err != nil {
 		return nil, err
 	}
+	if err = ctrl.record.RecordsWritable(ctx, ns); err != nil {
+		return nil, err
+	}
 
 	var importSession *service.RecordImportSession
 	err = func() (err error) {

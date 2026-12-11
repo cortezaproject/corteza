@@ -152,6 +152,14 @@ errors:
     message: "record was modified by someone else or by a workflow after you've opened it. Please refresh to see the latest updated version"
     severity: warning
 
+  - error: versionReplaced
+    message: 'this version of the project has been replaced by a newer one; reload the page to work in the current version'
+    severity: warning
+
+  - error: projectArchived
+    message: 'this project is archived, so its records cannot be changed'
+    severity: warning
+
   - error: notAllowedToFilterByField
     message: 'not allowed to filter by field {{field}}; you do not have permission to read its values'
     log: 'failed to filter by field {{field}}; insufficient permissions to read field values'

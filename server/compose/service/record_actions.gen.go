@@ -1184,6 +1184,72 @@ func RecordErrStaleData(mm ...*recordActionProps) *errors.Error {
 	return e
 }
 
+// RecordErrVersionReplaced returns "compose:record.versionReplaced" as *errors.Error
+//
+// This function is auto-generated.
+func RecordErrVersionReplaced(mm ...*recordActionProps) *errors.Error {
+	var p = &recordActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this version of the project has been replaced by a newer one; reload the page to work in the current version", nil),
+
+		errors.Meta("type", "versionReplaced"),
+		errors.Meta("resource", "compose:record"),
+
+		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "record.errors.versionReplaced"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// RecordErrProjectArchived returns "compose:record.projectArchived" as *errors.Error
+//
+// This function is auto-generated.
+func RecordErrProjectArchived(mm ...*recordActionProps) *errors.Error {
+	var p = &recordActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this project is archived, so its records cannot be changed", nil),
+
+		errors.Meta("type", "projectArchived"),
+		errors.Meta("resource", "compose:record"),
+
+		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "record.errors.projectArchived"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // RecordErrNotAllowedToFilterByField returns "compose:record.notAllowedToFilterByField" as *errors.Error
 //
 // This function is auto-generated.
