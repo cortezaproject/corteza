@@ -112,7 +112,9 @@ func (svc authNotification) send(ctx context.Context, name, sendTo string, paylo
 		return err
 	}
 
-	content, err := svc.ts.Render(suCtx, ct.ID, "text/plain", payload, nil, types.TemplateRenderAux{})
+	// The body is sent as HTML, so it is asked for as HTML: the renderer
+	// escapes its values whatever the stored template's own type
+	content, err := svc.ts.Render(suCtx, ct.ID, "text/html", payload, nil, types.TemplateRenderAux{})
 	if err != nil {
 		return err
 	}

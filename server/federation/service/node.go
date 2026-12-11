@@ -339,13 +339,13 @@ func (svc *node) renderInvitation(ctx context.Context, payload map[string]interf
 	}
 
 	suCtx := auth.SetIdentityToContext(ctx, auth.ServiceUser())
-	render := func(handle string, payload map[string]interface{}) (string, error) {
+	render := func(handle, dst string) (string, error) {
 		t, err := r.FindByHandle(suCtx, handle)
 		if err != nil {
 			return "", fmt.Errorf("template %s: %w", handle, err)
 		}
 
-		out, err := r.Render(suCtx, t.ID, "text/plain", payload, nil, sysTypes.TemplateRenderAux{})
+		out, err := r.Render(suCtx, t.ID, dst, payload, nil, sysTypes.TemplateRenderAux{})
 		if err != nil {
 			return "", fmt.Errorf("template %s: %w", handle, err)
 		}
@@ -354,11 +354,13 @@ func (svc *node) renderInvitation(ctx context.Context, payload map[string]interf
 		return string(b), err
 	}
 
-	if subject, err = render(inviteTemplate+"_subject", payload); err != nil {
+	if subject, err = render(inviteTemplate+"_subject", "text/plain"); err != nil {
 		return
 	}
 
-	html, err = render(inviteTemplate+"_content", payload)
+	// The body is sent as HTML, so it is asked for as HTML: the renderer
+	// escapes its values whatever the stored template's own type
+	html, err = render(inviteTemplate+"_content", "text/html")
 	return strings.TrimSpace(subject), html, err
 }
 

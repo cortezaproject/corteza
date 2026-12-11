@@ -176,7 +176,9 @@ func (svc smtpConfigurationChecker) procEmailTemplate(ctx context.Context, stId 
 		return nil, nil, err
 	}
 
-	content, err := svc.ts.Render(ctx, ctId, "text/plain", payload, nil, types.TemplateRenderAux{})
+	// The body is sent as HTML, so it is asked for as HTML: the renderer
+	// escapes its values whatever the stored template's own type
+	content, err := svc.ts.Render(ctx, ctId, "text/html", payload, nil, types.TemplateRenderAux{})
 	if err != nil {
 		return nil, nil, err
 	}

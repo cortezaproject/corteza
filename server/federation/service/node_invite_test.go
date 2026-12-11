@@ -28,7 +28,8 @@ func (inviteAC) CanCreateNode(context.Context) bool                { return true
 func (a inviteAC) CanManageNode(context.Context, *types.Node) bool { return a.manage }
 
 // inviteRendering renders a template as its handle followed by the payload it
-// was given, so a test reads what each part received.
+// was given, so a test reads what each part received. It refuses a subject
+// not asked for as plain text and a body not asked for as HTML.
 type inviteRendering struct{}
 
 func (inviteRendering) FindByHandle(_ context.Context, handle string) (*sysTypes.Template, error) {
@@ -39,10 +40,13 @@ func (inviteRendering) FindByHandle(_ context.Context, handle string) (*sysTypes
 	return &sysTypes.Template{Handle: handle, ID: id}, nil
 }
 
-func (inviteRendering) Render(_ context.Context, id uint64, _ string, vars map[string]interface{}, _ map[string]string, _ sysTypes.TemplateRenderAux) (io.ReadSeeker, error) {
-	part := "subject"
+func (inviteRendering) Render(_ context.Context, id uint64, dst string, vars map[string]interface{}, _ map[string]string, _ sysTypes.TemplateRenderAux) (io.ReadSeeker, error) {
+	part, want := "subject", "text/plain"
 	if id == 2 {
-		part = "content"
+		part, want = "content", "text/html"
+	}
+	if dst != want {
+		return nil, fmt.Errorf("the %s was asked for as %s, not %s", part, dst, want)
 	}
 	return bytes.NewReader([]byte(fmt.Sprintf("%s|%s|%s|%s|%s", part, vars["SenderName"], vars["ServerName"], vars["NodeName"], vars["URL"]))), nil
 }

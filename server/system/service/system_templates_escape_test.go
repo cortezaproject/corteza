@@ -1,12 +1,15 @@
 package service
 
 import (
+	"context"
+	"errors"
 	"io"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
@@ -132,4 +135,46 @@ func TestNotification_MentionEmailEscapesOnce(t *testing.T) {
 		require.Equal(t, "Bo & Ana "+hostileText, subject, typ)
 		require.Equal(t, "ours: "+escaped, content, typ)
 	}
+}
+
+// bodyAsked is a template service that records the output type each template
+// was asked for and stops at the body, before anything is sent.
+type bodyAsked struct {
+	TemplateService
+	asked map[string]string
+}
+
+func (b bodyAsked) FindByHandle(_ context.Context, handle string) (*types.Template, error) {
+	id := uint64(1)
+	if strings.HasSuffix(handle, "_content") {
+		id = 2
+	}
+	return &types.Template{ID: id, Handle: handle}, nil
+}
+
+func (b bodyAsked) Render(_ context.Context, id uint64, dst string, _ map[string]interface{}, _ map[string]string, _ types.TemplateRenderAux) (io.ReadSeeker, error) {
+	if id == 2 {
+		b.asked["content"] = dst
+		return nil, errors.New("stop before sending")
+	}
+	b.asked["subject"] = dst
+	return strings.NewReader("subject"), nil
+}
+
+// TL;DR: the sign-in emails and the SMTP test email are sent as HTML, so their
+// body is asked for as HTML and the renderer escapes its values even when the
+// stored template was retyped as plain text; the subject stays plain text.
+func TestEmailSenders_AskForAnHTMLBody(t *testing.T) {
+	ctx := context.Background()
+	want := map[string]string{"subject": "text/plain", "content": "text/html"}
+
+	ts := bodyAsked{asked: map[string]string{}}
+	auth := authNotification{logger: zap.NewNop(), settings: &types.AppSettings{}, ts: ts}
+	require.Error(t, auth.send(ctx, "auth_email_password_reset", "ana@acme.test", map[string]interface{}{}))
+	require.Equal(t, want, ts.asked, "sign-in email")
+
+	ts = bodyAsked{asked: map[string]string{}}
+	_, _, err := smtpConfigurationChecker{ts: ts}.procEmailTemplate(ctx, 1, 2)
+	require.Error(t, err)
+	require.Equal(t, want, ts.asked, "SMTP test email")
 }
