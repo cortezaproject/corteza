@@ -6,6 +6,7 @@ import (
 	"github.com/crusttech/human/server/pkg/apigw"
 	agtypes "github.com/crusttech/human/server/pkg/apigw/types"
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
@@ -114,6 +115,10 @@ func (svc *apigwFilter) onCreate(ctx context.Context, new *types.ApigwFilter) er
 		}
 	}
 
+	if err = svc.validateParams(new); err != nil {
+		return err
+	}
+
 	if err = store.CreateApigwFilter(ctx, svc.store, new); err != nil {
 		return err
 	}
@@ -135,6 +140,10 @@ func (svc *apigwFilter) onUpdate(ctx context.Context, s store.Storer, upd *types
 
 	if !svc.ac.CanUpdateApigwRoute(ctx, r) {
 		return ApigwRouteErrNotAllowedToUpdate()
+	}
+
+	if err = svc.validateParams(upd); err != nil {
+		return err
 	}
 
 	if err = before(); err != nil {
@@ -229,6 +238,16 @@ func (svc *apigwFilter) validateAsyncRoute(ctx context.Context, r *types.ApigwRo
 	}
 
 	return
+}
+
+// validateParams refuses a filter whose params would not load when its route
+// is reloaded
+func (svc *apigwFilter) validateParams(f *types.ApigwFilter) error {
+	if err := apigw.Service().ValidateFilter(f); err != nil {
+		return errors.InvalidData("invalid params for filter %q: %v", f.Ref, err)
+	}
+
+	return nil
 }
 
 func (svc *apigwFilter) UndeleteByID(ctx context.Context, ID uint64) (err error) {

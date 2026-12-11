@@ -36,6 +36,10 @@ func (svc *apigwRoute) onCreate(ctx context.Context, new *types.ApigwRoute) erro
 	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
 	new.Group = 0
 
+	if err := apigw.ValidateRoute(new.Method, new.Endpoint); err != nil {
+		return ApigwRouteErrInvalidEndpoint(&apigwRouteActionProps{route: new}).Wrap(err)
+	}
+
 	if err := store.CreateApigwRoute(ctx, svc.store, new); err != nil {
 		return err
 	}
@@ -50,6 +54,10 @@ func (svc *apigwRoute) onCreate(ctx context.Context, new *types.ApigwRoute) erro
 func (svc *apigwRoute) onUpdate(ctx context.Context, s store.Storer, upd *types.ApigwRoute, res *types.ApigwRoute, aProps *apigwRouteActionProps, before func() error, after func() error) error {
 	if !svc.ac.CanUpdateApigwRoute(ctx, res) {
 		return ApigwRouteErrNotAllowedToUpdate(aProps)
+	}
+
+	if err := apigw.ValidateRoute(upd.Method, upd.Endpoint); err != nil {
+		return ApigwRouteErrInvalidEndpoint(aProps).Wrap(err)
 	}
 
 	// res still holds the stored values here; the generated Update copies upd onto it afterwards.

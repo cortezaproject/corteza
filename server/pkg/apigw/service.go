@@ -149,11 +149,40 @@ func (s *apigw) reloadLocked(ctx context.Context) error {
 func (s *apigw) buildMux(routes []*route) *chi.Mux {
 	mx := chi.NewMux()
 	for _, r := range routes {
-		mx.Method(r.method, r.endpoint, r)
+		if err := ValidateRoute(r.method, r.endpoint); err != nil {
+			s.log.Error("skipping Integration Gateway route that cannot be routed",
+				zap.String("route", r.String()), zap.Error(err))
+			continue
+		}
+
+		if err := registerRoute(mx, r.method, r.endpoint, r); err != nil {
+			s.log.Error("skipping Integration Gateway route that cannot be routed",
+				zap.String("route", r.String()), zap.Error(err))
+		}
 	}
 	mx.NotFound(helperDefaultResponse(s.cfg, s.pr, s.log))
 	mx.MethodNotAllowed(helperMethodNotAllowed(s.cfg, s.pr, s.log))
 	return mx
+}
+
+// ValidateRoute reports why a method and endpoint cannot be routed: an
+// endpoint without a leading '/', an unclosed '{', a '*' before the end, a
+// bad param regexp or a repeated param, or a method that is not an HTTP one
+func ValidateRoute(method, endpoint string) error {
+	return registerRoute(chi.NewMux(), method, endpoint, http.NotFoundHandler())
+}
+
+// registerRoute adds the handler to the mux and returns chi's panic on a
+// pattern or method it refuses as an error
+func registerRoute(mx *chi.Mux, method, endpoint string, h http.Handler) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("%v", p)
+		}
+	}()
+
+	mx.Method(method, endpoint, h)
+	return nil
 }
 
 // publish swaps in a freshly built mux and its route set under the field lock.
@@ -275,10 +304,12 @@ func (s *apigw) PrepRoutes(ctx context.Context, routes ...*route) {
 
 		regFilters, err = s.loadFilters(ctx, r.ID)
 		if err != nil {
-			log.Error("could not load filters for route", zap.Error(err))
+			log.Error("could not load filters for route; the route refuses every call", zap.Error(err))
+			s.refuseRoute(r, log)
 			continue
 		}
 
+		broken := false
 		for _, rf := range regFilters {
 			flog := log.With(zap.String("ref", rf.Ref))
 
@@ -292,13 +323,19 @@ func (s *apigw) PrepRoutes(ctx context.Context, routes ...*route) {
 			var ff *pipeline.Worker
 			ff, err = s.registerFilter(rf, r)
 			if err != nil {
-				flog.Error("could not register filter", zap.Error(err))
-				continue
+				flog.Error("could not register filter; the route refuses every call", zap.Error(err))
+				broken = true
+				break
 			}
 
 			pipe.Add(ff)
 
 			flog.Debug("registered filter")
+		}
+
+		if broken {
+			s.refuseRoute(r, log)
+			continue
 		}
 
 		// In case of webhooks, check if webhookAuth prefilter is defined
@@ -344,6 +381,23 @@ func (s *apigw) PrepRoutes(ctx context.Context, routes ...*route) {
 
 		log.Debug("successfully registered route")
 	}
+}
+
+// refuseRoute makes the route answer every call with an error, for a route
+// whose filters could not all be loaded
+func (s *apigw) refuseRoute(r *route, log *zap.Logger) {
+	pipe := pipeline.NewPipeline(log, chain.NewDefault())
+	pipe.Add(&pipeline.Worker{
+		Handler: func(http.ResponseWriter, *http.Request) error {
+			return errors.Internal("this Integration Gateway route is unavailable: one of its filters could not be loaded")
+		},
+		Name:   "routeFilterFailed",
+		Type:   types.PreFilter,
+		Weight: filter.FilterWeight(0, types.PreFilter),
+	})
+
+	r.handler = pipe.Handler()
+	r.errHandler = pipe.Error()
 }
 
 func (s *apigw) AppendRoutes(routes ...*route) {
@@ -396,28 +450,51 @@ func (s *apigw) NotFound(_ context.Context, method, endpoint string) {
 	// default 404 handler, and publish — never mutate the live mux in place.
 	routes := withoutRoute(s.currentRoutes(), method, endpoint)
 	mx := s.buildMux(routes)
-	mx.Method(method, endpoint, helperDefaultResponse(s.cfg, s.pr, s.log))
+	if err := ValidateRoute(method, endpoint); err == nil {
+		_ = registerRoute(mx, method, endpoint, helperDefaultResponse(s.cfg, s.pr, s.log))
+	}
 	s.publish(mx, routes)
 }
 
-func (s *apigw) registerFilter(f *st.ApigwFilter, r *route) (ff *pipeline.Worker, err error) {
-	handler, err := s.reg.Get(f.Ref)
+// ValidateFilter loads the filter's params the way a route reload does and
+// returns why they do not load
+func (s *apigw) ValidateFilter(f *st.ApigwFilter) error {
+	s.reloadMu.Lock()
+	reg, cfg := s.reg, s.cfg
+	s.reloadMu.Unlock()
 
-	if err != nil {
-		return
+	_, err := mergeFilter(reg, cfg, f)
+	return err
+}
+
+// mergeFilter returns the registered handler for the filter's ref with the
+// filter's params loaded into it
+func mergeFilter(reg *registry.Registry, cfg types.Config, f *st.ApigwFilter) (handler types.Handler, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			handler, err = nil, fmt.Errorf("could not merge params to handler: %v", p)
+		}
+	}()
+
+	if handler, err = reg.Get(f.Ref); err != nil {
+		return nil, err
 	}
 
 	enc, err := json.Marshal(f.Params)
-
 	if err != nil {
-		err = fmt.Errorf("could not load params for filter: %s", err)
-		return
+		return nil, fmt.Errorf("could not load params for filter: %s", err)
 	}
 
-	handler, err = s.reg.Merge(handler, enc, s.cfg)
+	if handler, err = reg.Merge(handler, enc, cfg); err != nil {
+		return nil, fmt.Errorf("could not merge params to handler: %s", err)
+	}
 
+	return handler, nil
+}
+
+func (s *apigw) registerFilter(f *st.ApigwFilter, r *route) (ff *pipeline.Worker, err error) {
+	handler, err := mergeFilter(s.reg, s.cfg, f)
 	if err != nil {
-		err = fmt.Errorf("could not merge params to handler: %s", err)
 		return
 	}
 

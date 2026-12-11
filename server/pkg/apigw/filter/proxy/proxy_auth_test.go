@@ -122,3 +122,21 @@ func Test_authDo(t *testing.T) {
 		})
 	}
 }
+
+// An oauth2 auth without a token_url is refused with an error, not a panic.
+func Test_oauth2WithoutTokenURL(t *testing.T) {
+	for name, params := range map[string]map[string]interface{}{
+		"missing": {"client": "c", "secret": "s"},
+		"empty":   {"client": "c", "secret": "s", "token_url": ""},
+		"number":  {"client": "c", "secret": "s", "token_url": 42},
+	} {
+		t.Run(name, func(t *testing.T) {
+			req := require.New(t)
+
+			req.NotPanics(func() {
+				_, err := NewProxyAuthServicer(http.DefaultClient, ProxyAuthParams{Type: proxyAuthTypeOauth2, Params: params}, struct{}{})
+				req.EqualError(err, "invalid param token_url")
+			})
+		})
+	}
+}

@@ -158,7 +158,12 @@ func newProxyAuthOauth2(p ProxyAuthParams, c *http.Client, s types.SecureStorage
 		scope = strings.Fields(scopes)
 	}
 
-	if u, err = url.Parse(p.Params["token_url"].(string)); err != nil {
+	if tokenUrl, ok = p.Params["token_url"].(string); !ok || tokenUrl == "" {
+		err = fmt.Errorf("invalid param token_url")
+		return
+	}
+
+	if u, err = url.Parse(tokenUrl); err != nil {
 		err = fmt.Errorf("invalid param token url: %s", err)
 		return
 	}

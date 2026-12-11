@@ -205,6 +205,28 @@ func TestApigwRouteCreate(t *testing.T) {
 		End()
 }
 
+func TestApigwRouteCreate_invalidEndpoint(t *testing.T) {
+	h := newHelper(t)
+	h.clearRoutes()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "apigw-route.create")
+
+	h.apiInit().
+		Post(fmt.Sprintf("/apigw/route")).
+		Header("Accept", "application/json").
+		FormData("endpoint", "api/hook").
+		FormData("method", "POST").
+		FormData("enabled", "true").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("apigw-route.errors.invalidEndpoint")).
+		End()
+
+	rr, _, err := store.SearchApigwRoutes(context.Background(), service.DefaultStore, types.ApigwRouteFilter{})
+	h.noError(err)
+	h.a.Empty(rr)
+}
+
 func TestApigwRouteCreate_forbidden(t *testing.T) {
 	h := newHelper(t)
 	h.clearRoutes()
@@ -234,6 +256,7 @@ func TestApigwRouteUpdate(t *testing.T) {
 		Put(fmt.Sprintf("/apigw/route/%d", r.ID)).
 		Header("Accept", "application/json").
 		FormData("endpoint", "/test-edited").
+		FormData("method", "GET").
 		FormData("enabled", "false").
 		Expect(t).
 		Status(http.StatusOK).
@@ -261,6 +284,7 @@ func TestApigwRouteUpdateDeleted(t *testing.T) {
 		Put(fmt.Sprintf("/apigw/route/%d", r.ID)).
 		Header("Accept", "application/json").
 		FormData("endpoint", "/deleted-and-updated").
+		FormData("method", "GET").
 		FormData("enabled", "false").
 		Expect(t).
 		Status(http.StatusOK).
@@ -282,6 +306,7 @@ func TestApigwRouteUpdate_forbidden(t *testing.T) {
 		Put(fmt.Sprintf("/apigw/route/%d", r.ID)).
 		Header("Accept", "application/json").
 		FormData("endpoint", "/test-edited").
+		FormData("method", "GET").
 		FormData("enabled", "false").
 		Expect(t).
 		Status(http.StatusOK).
@@ -462,6 +487,8 @@ func TestApigwFilterCreate(t *testing.T) {
 		Put(fmt.Sprintf("/apigw/filter")).
 		Header("Accept", "application/json").
 		FormData("routeID", strconv.FormatUint(r.ID, 10)).
+		FormData("ref", "profiler").
+		FormData("kind", "prefilter").
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
@@ -482,6 +509,8 @@ func TestApigwFilterCreate_enabled(t *testing.T) {
 		Put(fmt.Sprintf("/apigw/filter")).
 		Header("Accept", "application/json").
 		FormData("routeID", strconv.FormatUint(r.ID, 10)).
+		FormData("ref", "profiler").
+		FormData("kind", "prefilter").
 		FormData("enabled", strconv.FormatBool(true)).
 		Expect(t).
 		Status(http.StatusOK).
@@ -504,6 +533,8 @@ func TestApigwFilterCreate_disabled(t *testing.T) {
 		Put(fmt.Sprintf("/apigw/filter")).
 		Header("Accept", "application/json").
 		FormData("routeID", strconv.FormatUint(r.ID, 10)).
+		FormData("ref", "profiler").
+		FormData("kind", "prefilter").
 		FormData("enabled", strconv.FormatBool(false)).
 		Expect(t).
 		Status(http.StatusOK).
@@ -512,6 +543,29 @@ func TestApigwFilterCreate_disabled(t *testing.T) {
 		Assert(jsonpath.Equal(`$.response.routeID`, strconv.FormatUint(r.ID, 10))).
 		Assert(jsonpath.NotPresent(`$.response.enabled`)).
 		End()
+}
+
+func TestApigwFilterCreate_paramsDoNotLoad(t *testing.T) {
+	h := newHelper(t)
+	h.clearRoutes()
+
+	r := h.createRoute(&types.ApigwRoute{Endpoint: "/hook", Method: "POST", Enabled: true})
+	helpers.AllowMe(h, types.ApigwRouteRbacResource(r.ID), "read")
+	helpers.AllowMe(h, types.ApigwRouteRbacResource(r.ID), "update")
+
+	h.apiInit().
+		Put(fmt.Sprintf("/apigw/filter")).
+		Header("Accept", "application/json").
+		Header("Content-Type", "application/json").
+		Body(fmt.Sprintf(`{"routeID":"%d","ref":"webhookAuth","kind":"prefilter","enabled":true,"params":{"type":"bearer","bearer":{"secret":"s"}}}`, r.ID)).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertErrorP("invalid params for filter")).
+		End()
+
+	ff, _, err := store.SearchApigwFilters(context.Background(), service.DefaultStore, types.ApigwFilterFilter{RouteID: r.ID})
+	h.noError(err)
+	h.a.Empty(ff)
 }
 
 func TestApigwFilterCreate_forbidden(t *testing.T) {
@@ -525,6 +579,8 @@ func TestApigwFilterCreate_forbidden(t *testing.T) {
 		Put(fmt.Sprintf("/apigw/filter")).
 		Header("Accept", "application/json").
 		FormData("routeID", strconv.FormatUint(r.ID, 10)).
+		FormData("ref", "profiler").
+		FormData("kind", "prefilter").
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertError("apigw-route.errors.notAllowedToUpdate")).
@@ -543,6 +599,8 @@ func TestApigwFilterUpdate(t *testing.T) {
 		Post(fmt.Sprintf("/apigw/filter/%d", f.ID)).
 		Header("Accept", "application/json").
 		FormData("routeID", strconv.FormatUint(r.ID, 10)).
+		FormData("ref", "profiler").
+		FormData("kind", "prefilter").
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
@@ -563,7 +621,7 @@ func TestApigwFilterUpdate_params(t *testing.T) {
 		Post(fmt.Sprintf("/apigw/filter/%d", f.ID)).
 		Header("Accept", "application/json").
 		Header("Content-Type", "application/json").
-		Body(fmt.Sprintf(`{"routeID":"%d","params":{"header":"X-Edited"}}`, r.ID)).
+		Body(fmt.Sprintf(`{"routeID":"%d","ref":"profiler","kind":"prefilter","params":{"header":"X-Edited"}}`, r.ID)).
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
@@ -588,6 +646,8 @@ func TestApigwFilterUpdate_enabled(t *testing.T) {
 		Post(fmt.Sprintf("/apigw/filter/%d", f.ID)).
 		Header("Accept", "application/json").
 		FormData("routeID", strconv.FormatUint(r.ID, 10)).
+		FormData("ref", "profiler").
+		FormData("kind", "prefilter").
 		FormData("enabled", strconv.FormatBool(true)).
 		Expect(t).
 		Status(http.StatusOK).
@@ -610,6 +670,8 @@ func TestApigwFilterUpdate_disabled(t *testing.T) {
 		Post(fmt.Sprintf("/apigw/filter/%d", f.ID)).
 		Header("Accept", "application/json").
 		FormData("routeID", strconv.FormatUint(r.ID, 10)).
+		FormData("ref", "profiler").
+		FormData("kind", "prefilter").
 		FormData("enabled", strconv.FormatBool(false)).
 		Expect(t).
 		Status(http.StatusOK).
@@ -631,6 +693,8 @@ func TestApigwFilterUpdate_forbidden(t *testing.T) {
 		Post(fmt.Sprintf("/apigw/filter/%d", f.ID)).
 		Header("Accept", "application/json").
 		FormData("routeID", strconv.FormatUint(r.ID, 10)).
+		FormData("ref", "profiler").
+		FormData("kind", "prefilter").
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertError("apigw-route.errors.notAllowedToUpdate")).
