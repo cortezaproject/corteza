@@ -18,6 +18,7 @@ change here runs into are in `dev/gotchas/project.md`.
 - `PUT /projects/{id}` cannot change status. Create forces `draft`, and archiving goes through `/archive` and `/unarchive`.
 - One draft per chain. An archived draft still counts against the gate.
 - Publishing over a deleted parent revision is refused.
+- One publish runs per chain at a time, claimed in the server process by the root project (`beginPublish`, `system/service/project_revision.go`). A second publish, and a delete, draft discard or archive on the chain while it runs, is refused with `publishRunning`. The swap transaction reads the draft again and refuses one that is no longer a draft.
 - Publish fills every module the request leaves unmapped from the plan's suggested mappings (`resolveMappings`). `discardRecords: true` is the explicit opt-out.
 - Record migration runs as one `dml.Migration` across all mappings. Record links are remapped in a second pass through an old-to-new id map. Each migrated row is stamped with its source id, so a retry clears only migrated rows and hand-typed draft records survive. `ownedBy`, `createdBy`, `createdAt` and `updatedAt` are written straight to the DAL.
 - Value-level rejections land in `ValueError`, not `Error`. A run that only checks `Error` counts rejected rows as processed.
