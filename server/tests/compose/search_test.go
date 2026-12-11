@@ -11,6 +11,7 @@ import (
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
 	systemService "github.com/crusttech/human/server/system/service"
+	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
 )
 
@@ -107,8 +108,10 @@ func TestSearchLinksAProjectNamespaceIntoItsProjectAndShowsWhyAPageMatched(t *te
 
 	word := "Whinchat" + rs()
 	loose := h.makeNamespace(word + "-loose")
+	project := &sysTypes.Project{ID: id.Next(), Handle: "whinchat_" + rs(), Status: sysTypes.ProjectStatusDraft, CreatedAt: time.Now()}
+	h.noError(store.CreateProject(context.Background(), service.DefaultStore, project))
 	owned := h.makeNamespace(word + "-owned")
-	owned.ProjectID = id.Next()
+	owned.ProjectID = project.ID
 	h.noError(store.UpdateComposeNamespace(context.Background(), service.DefaultStore, owned))
 
 	h.a.ElementsMatch([]string{

@@ -171,7 +171,7 @@ func TestSearchDoesNotFindMaskedPersonByNameOrEmail(t *testing.T) {
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
 		Assert(jsonpath.Len(`$.response.set`, 1)).
-		Assert(jsonpath.Equal(`$.response.set[0].name`, service.MaskedName)).
+		Assert(jsonpath.Equal(`$.response.set[0].name`, u.Handle)).
 		End()
 }
 

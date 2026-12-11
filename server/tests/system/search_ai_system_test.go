@@ -21,9 +21,12 @@ func TestSearchFindsAiSystemByItsName(t *testing.T) {
 	helpers.AllowMe(h, types.ComponentRbacResource(), "project-ai-systems.search")
 	helpers.AllowMe(h, types.ProjectAiSystemRbacResource(0), "read")
 
+	project := &types.Project{ID: id.Next(), Handle: "ai_" + rs(), Status: types.ProjectStatusDraft, CreatedAt: time.Now()}
+	h.a.NoError(store.CreateProject(context.Background(), service.DefaultStore, project))
+
 	res := &types.ProjectAiSystem{
 		ID:        id.Next(),
-		ProjectID: id.Next(),
+		ProjectID: project.ID,
 		Handle:    "h_" + rs(),
 		Meta:      types.ProjectAiSystemMeta{Short: "Spotlight scoring " + rs()},
 		CreatedAt: time.Now(),
