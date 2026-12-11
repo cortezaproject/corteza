@@ -128,6 +128,13 @@ triggered it, which the **Run as** setting shows as **Default (invoker)**. Set
 user's permissions instead. Either way, a TAQ can never do more than the user
 it runs as is allowed to.
 
+Some triggers have nobody behind them: **Interval**, **Timestamp**, and a
+connection's events, whether @Human polls for them or the provider calls a
+webhook. A TAQ with one of these triggers enabled must have **Run as** set to a
+user. Until it has, the builder lists the problem, the TAQ does not fire, and a
+run the system starts for it is refused with a message saying a **Run as** user
+must be set.
+
 A TAQ or workflow left on **Default (invoker)** runs with the permissions of
 whoever triggers it, including an administrator who changes a record it
 watches. Whoever may build automations in a namespace or project therefore

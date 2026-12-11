@@ -48,7 +48,8 @@ records, and prompting an agent. Each step can use the results of the steps
 before it.
 
 A TAQ runs as the person who triggered it, unless you set **Run as** to a
-specific user.
+specific user. A TAQ started by a schedule or by a connection's event has
+nobody who triggered it, so it runs only once **Run as** is set.
 
 ## AI: agents that work with your data
 

@@ -338,7 +338,8 @@ records, and prompting an agent. Each step can use the results of the steps
 before it.
 
 A TAQ runs as the person who triggered it, unless you set **Run as** to a
-specific user.
+specific user. A TAQ started by a schedule or by a connection's event has
+nobody who triggered it, so it runs only once **Run as** is set.
 
 ## AI: agents that work with your data
 
@@ -1350,6 +1351,13 @@ triggered it, which the **Run as** setting shows as **Default (invoker)**. Set
 **Run as** to a specific user, typically a service account, to run it with that
 user's permissions instead. Either way, a TAQ can never do more than the user
 it runs as is allowed to.
+
+Some triggers have nobody behind them: **Interval**, **Timestamp**, and a
+connection's events, whether @Human polls for them or the provider calls a
+webhook. A TAQ with one of these triggers enabled must have **Run as** set to a
+user. Until it has, the builder lists the problem, the TAQ does not fire, and a
+run the system starts for it is refused with a message saying a **Run as** user
+must be set.
 
 A TAQ or workflow left on **Default (invoker)** runs with the permissions of
 whoever triggers it, including an administrator who changes a record it
