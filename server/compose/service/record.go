@@ -823,10 +823,8 @@ func (svc record) BulkModifyByFilter(ctx context.Context, f types.RecordFilter, 
 
 		f.Limit = 500
 
-		if operation == types.OperationTypePatch {
-			if err = svc.patchable(ctx, f); err != nil {
-				return err
-			}
+		if err = svc.namedAllowed(ctx, f, operation); err != nil {
+			return err
 		}
 
 		// performing a batched search for IDs, processing them in batches of 500 for update.
@@ -875,9 +873,25 @@ func (svc record) BulkModifyByFilter(ctx context.Context, f types.RecordFilter, 
 	})
 }
 
-// patchable refuses a patch that names a record the caller can not read or
-// update, before any record is changed
-func (svc record) patchable(ctx context.Context, f types.RecordFilter) error {
+// namedAllowed refuses a patch, delete or undelete that names a record the
+// caller can not read, or may not change that way, before any record is changed
+func (svc record) namedAllowed(ctx context.Context, f types.RecordFilter, operation types.OperationType) error {
+	var (
+		can    func(context.Context, *types.Record) bool
+		denied func(...*recordActionProps) *errors.Error
+	)
+
+	switch operation {
+	case types.OperationTypePatch:
+		can, denied = svc.ac.CanUpdateRecord, RecordErrNotAllowedToUpdate
+	case types.OperationTypeDelete:
+		can, denied = svc.ac.CanDeleteRecord, RecordErrNotAllowedToDelete
+	case types.OperationTypeUndelete:
+		can, denied = svc.ac.CanUndeleteRecord, RecordErrNotAllowedToUndelete
+	default:
+		return nil
+	}
+
 	if len(f.RecordID) == 0 {
 		return nil
 	}
@@ -893,8 +907,8 @@ func (svc record) patchable(ctx context.Context, f types.RecordFilter) error {
 			return err
 		}
 		for _, r := range records {
-			if !svc.ac.CanUpdateRecord(ctx, r) {
-				return RecordErrNotAllowedToUpdate()
+			if !can(ctx, r) {
+				return denied()
 			}
 			delete(unseen, r.ID)
 		}

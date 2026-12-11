@@ -889,6 +889,58 @@ func TestRecordDelete(t *testing.T) {
 	h.a.NotNil(r.DeletedAt)
 }
 
+// A bulk delete or undelete naming a record the caller can not read is
+// refused and changes none of the records it names.
+func TestRecordBulkDeleteNamingUnreadableRecord(t *testing.T) {
+	h := newHelper(t)
+	h.clearRecords()
+
+	module := h.repoMakeRecordModuleWithFields("record testing module")
+	open := h.makeRecord(module)
+	hidden := h.makeRecord(module)
+
+	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "records.search")
+	helpers.AllowMe(h, types.RecordRbacResource(0, 0, 0), "read", "delete", "undelete")
+
+	ids := fmt.Sprintf(`{"recordID": ["%d", "%d"]}`, open.ID, hidden.ID)
+	bulkDelete := func() *apitest.Response {
+		return h.apiInit().
+			Delete(fmt.Sprintf("/namespace/%d/module/%d/record/", module.NamespaceID, module.ID)).
+			JSON(ids).
+			Header("Accept", "application/json").
+			Expect(t).
+			Status(http.StatusOK)
+	}
+	bulkUndelete := func() *apitest.Response {
+		return h.apiInit().
+			Patch(fmt.Sprintf("/namespace/%d/module/%d/record/undelete", module.NamespaceID, module.ID)).
+			JSON(ids).
+			Header("Accept", "application/json").
+			Expect(t).
+			Status(http.StatusOK)
+	}
+
+	helpers.DenyMe(h, hidden.RbacResource(), "read")
+	bulkDelete().Assert(helpers.AssertError("record.errors.notFound")).End()
+	h.a.Nil(h.lookupRecordByID(module, open.ID).DeletedAt)
+	h.a.Nil(h.lookupRecordByID(module, hidden.ID).DeletedAt)
+
+	helpers.AllowMe(h, hidden.RbacResource(), "read")
+	bulkDelete().Assert(helpers.AssertNoErrors).End()
+	h.a.NotNil(h.lookupRecordByID(module, open.ID).DeletedAt)
+	h.a.NotNil(h.lookupRecordByID(module, hidden.ID).DeletedAt)
+
+	helpers.DenyMe(h, hidden.RbacResource(), "read")
+	bulkUndelete().Assert(helpers.AssertError("record.errors.notFound")).End()
+	h.a.NotNil(h.lookupRecordByID(module, open.ID).DeletedAt)
+	h.a.NotNil(h.lookupRecordByID(module, hidden.ID).DeletedAt)
+
+	helpers.AllowMe(h, hidden.RbacResource(), "read")
+	bulkUndelete().Assert(helpers.AssertNoErrors).End()
+	h.a.Nil(h.lookupRecordByID(module, open.ID).DeletedAt)
+	h.a.Nil(h.lookupRecordByID(module, hidden.ID).DeletedAt)
+}
+
 func TestRecordAttachment(t *testing.T) {
 	h := newHelper(t)
 	h.clearRecords()

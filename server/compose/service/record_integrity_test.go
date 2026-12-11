@@ -9,6 +9,7 @@ import (
 
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/rbac"
 	sysTypes "github.com/crusttech/human/server/system/types"
 )
@@ -21,6 +22,7 @@ type integrityFixture struct {
 	ns              *types.Namespace
 	mod             *types.Module
 	writer, limited context.Context
+	writerRole      uint64
 	limitedRole     uint64
 }
 
@@ -68,6 +70,7 @@ func newIntegrityFixture(t *testing.T) *integrityFixture {
 		mod:         mod,
 		writer:      auth.SetIdentityToContext(ctx, auth.Authenticated(u.ID, writerRole)),
 		limited:     auth.SetIdentityToContext(ctx, auth.Authenticated(u.ID, limitedRole)),
+		writerRole:  writerRole,
 		limitedRole: limitedRole,
 	}
 }
@@ -151,4 +154,57 @@ func TestRecordBulkPatchByIDChangesAllOrNone(t *testing.T) {
 
 	req.NoError(patch(open.ID))
 	req.Equal("patched", value(x.stored(t, open.ID), "name"))
+}
+
+// A delete or undelete naming records changes every one of them or none.
+func TestRecordBulkDeleteByIDChangesAllOrNone(t *testing.T) {
+	var (
+		req = require.New(t)
+		x   = newIntegrityFixture(t)
+
+		open   = x.create(t, "open", "")
+		hidden = x.create(t, "hidden", "")
+		kept   = x.create(t, "kept", "")
+		ctx    = context.Background()
+	)
+	req.NoError(x.grant(ctx,
+		rbac.AllowRule(x.limitedRole, types.RecordRbacResource(0, 0, 0), "delete"),
+		rbac.AllowRule(x.limitedRole, types.RecordRbacResource(0, 0, 0), "undelete"),
+		rbac.DenyRule(x.limitedRole, hidden.RbacResource(), "read"),
+		rbac.DenyRule(x.limitedRole, kept.RbacResource(), "delete"),
+		rbac.DenyRule(x.limitedRole, kept.RbacResource(), "undelete"),
+	))
+
+	bulk := func(op types.OperationType, deleted filter.State, ids ...uint64) error {
+		return x.svc.BulkModifyByFilter(x.limited, types.RecordFilter{NamespaceID: x.ns.ID, ModuleID: x.mod.ID, RecordID: ids, Deleted: deleted}, nil, op)
+	}
+	isDeleted := func(r *types.Record) bool { return x.stored(t, r.ID).DeletedAt != nil }
+
+	req.ErrorIs(bulk(types.OperationTypeDelete, filter.StateExcluded, open.ID, hidden.ID), RecordErrNotFound(), "a record the caller can not read")
+	req.False(isDeleted(open))
+	req.False(isDeleted(hidden))
+
+	req.ErrorIs(bulk(types.OperationTypeDelete, filter.StateExcluded, open.ID, kept.ID), RecordErrNotAllowedToDelete(), "a record the caller can not delete")
+	req.False(isDeleted(open))
+
+	req.NoError(bulk(types.OperationTypeDelete, filter.StateExcluded, open.ID))
+	req.True(isDeleted(open))
+
+	req.NoError(x.grant(ctx,
+		rbac.AllowRule(x.writerRole, types.RecordRbacResource(0, 0, 0), "delete"),
+		rbac.AllowRule(x.writerRole, types.RecordRbacResource(0, 0, 0), "undelete"),
+	))
+	req.NoError(x.svc.BulkModifyByFilter(x.writer, types.RecordFilter{NamespaceID: x.ns.ID, ModuleID: x.mod.ID, RecordID: []uint64{hidden.ID, kept.ID}}, nil, types.OperationTypeDelete))
+	req.True(isDeleted(hidden))
+	req.True(isDeleted(kept))
+
+	req.ErrorIs(bulk(types.OperationTypeUndelete, filter.StateInclusive, open.ID, hidden.ID), RecordErrNotFound(), "a record the caller can not read")
+	req.True(isDeleted(open))
+	req.True(isDeleted(hidden))
+
+	req.ErrorIs(bulk(types.OperationTypeUndelete, filter.StateInclusive, open.ID, kept.ID), RecordErrNotAllowedToUndelete(), "a record the caller can not undelete")
+	req.True(isDeleted(open))
+
+	req.NoError(bulk(types.OperationTypeUndelete, filter.StateInclusive, open.ID))
+	req.False(isDeleted(open))
 }
