@@ -30,38 +30,47 @@ describe('useOnboarding', () => {
     expect(o.onboarding.value).toEqual({ wizardClosedAt: 'then' })
   })
 
-  it('saves a new moment next to the stored ones', async () => {
-    const $Auth = { user: { userID: '7', meta: {} } }
+  it("saves only the moment it closes, as the person's own setting", async () => {
+    const $Auth = { user: { userID: '7', userGroupID: '0', labels: {}, meta: {} } }
     const userUpdate = vi.fn(async () => ({}))
+    const userPartialUpdate = vi.fn(async () => ({}))
     const o = withSetup($Auth, {
       userRead: async () => ({ meta: { onboarding: { wizardClosedAt: 'then' } } }),
       userUpdate,
+      userPartialUpdate,
     })
     await o.load()
     await o.mark('welcomeDismissedAt')
 
-    const sent = userUpdate.mock.calls[0][0].meta.onboarding
-    expect(sent.wizardClosedAt).toBe('then')
-    expect(typeof sent.welcomeDismissedAt).toBe('string')
+    expect(userUpdate).not.toHaveBeenCalled()
+    const [args, { data }] = userPartialUpdate.mock.calls[0]
+    expect(args).toEqual({ userID: '7' })
+    expect(data).toEqual([
+      { op: 'replace', path: '/meta/onboarding/welcomeDismissedAt', value: expect.any(String) },
+    ])
+    expect(o.onboarding.value.wizardClosedAt).toBe('then')
+    expect(o.onboarding.value.welcomeDismissedAt).toBe(data[0].value)
   })
 
   it('saves a moment again with the new time', async () => {
     const $Auth = { user: { userID: '7', meta: {} } }
-    const userUpdate = vi.fn(async () => ({}))
+    const userPartialUpdate = vi.fn(async () => ({}))
     const o = withSetup($Auth, {
       userRead: async () => ({ meta: { onboarding: { checklistShownAt: 'then' } } }),
-      userUpdate,
+      userPartialUpdate,
     })
     await o.load()
     await o.mark('checklistShownAt')
-    expect(userUpdate.mock.calls[0][0].meta.onboarding.checklistShownAt).not.toBe('then')
+    const { data } = userPartialUpdate.mock.calls[0][1]
+    expect(data[0].path).toBe('/meta/onboarding/checklistShownAt')
+    expect(data[0].value).not.toBe('then')
   })
 
   it('puts the state back when the save fails', async () => {
     const $Auth = { user: { userID: '7', meta: {} } }
     const o = withSetup($Auth, {
       userRead: async () => ({ meta: {} }),
-      userUpdate: async () => {
+      userPartialUpdate: async () => {
         throw new Error('nope')
       },
     })

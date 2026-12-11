@@ -217,16 +217,18 @@ type (
 	}
 )
 
-// PartialUpdate
-//
-// experimental resource management with partial updates (patching) using
-// JavaScript Object Notation (JSON) Patch standard (RFC 6902)
-//
-// If this proves useful, we'll use it on other resources & fields
+// PartialUpdate applies JSON Patch (RFC 6902) replace operations to the stored
+// user and saves it through the normal update, so a field no operation names
+// keeps its stored value. The paths it takes are a person's own settings and
+// the multi-factor and email-confirmed flags.
 func (ctrl User) PartialUpdate(ctx context.Context, r *request.UserPartialUpdate) (interface{}, error) {
 	u, err := ctrl.user.FindByID(ctx, r.UserID)
 	if err != nil {
 		return nil, err
+	}
+
+	if u.Meta == nil {
+		u.Meta = &types.UserMeta{}
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -245,11 +247,28 @@ func (ctrl User) PartialUpdate(ctx context.Context, r *request.UserPartialUpdate
 				}
 
 				var aux interface{}
-				err = json.Unmarshal(p.Value, &aux)
+				if err = json.Unmarshal(p.Value, &aux); err != nil {
+					return fmt.Errorf("could not replace value of %s: %w", p.Path, err)
+				}
 
 				switch p.Path {
 				case "/meta/preferredLanguage":
 					u.Meta.PreferredLanguage, err = cast.ToStringE(aux)
+
+				case "/meta/theme":
+					u.Meta.Theme, err = cast.ToStringE(aux)
+
+				case "/meta/textDirection":
+					u.Meta.TextDirection, err = cast.ToStringE(aux)
+
+				case "/meta/homeApplicationID":
+					u.Meta.HomeApplicationID, err = patchID(p.Value)
+
+				case "/meta/onboarding/welcomeDismissedAt",
+					"/meta/onboarding/wizardClosedAt",
+					"/meta/onboarding/checklistHiddenAt",
+					"/meta/onboarding/checklistShownAt":
+					err = patchOnboarding(u.Meta, strings.TrimPrefix(p.Path, "/meta/onboarding/"), p.Value)
 
 				case "/meta/securityPolicy/mfa/enforcedEmailOTP":
 					u.Meta.SecurityPolicy.MFA.EnforcedEmailOTP, err = cast.ToBoolE(aux)
@@ -258,17 +277,21 @@ func (ctrl User) PartialUpdate(ctx context.Context, r *request.UserPartialUpdate
 					u.Meta.SecurityPolicy.MFA.EnforcedTOTP, err = cast.ToBoolE(aux)
 
 				case "/emailConfirmed":
-					// unfortunately, this cannot be passed to update right now
-					// internal limitations
-					u.EmailConfirmed, err = cast.ToBoolE(aux)
-					err = ctrl.user.ToggleEmailConfirmation(ctx, u.ID, u.EmailConfirmed)
+					// saved on its own, the update does not write it
+					if u.EmailConfirmed, err = cast.ToBoolE(aux); err != nil {
+						break
+					}
+
+					if err = ctrl.user.ToggleEmailConfirmation(ctx, u.ID, u.EmailConfirmed); err != nil {
+						return err
+					}
 
 				default:
 					return fmt.Errorf("unknown path: %s", p.Path)
 				}
 
 				if err != nil {
-					return fmt.Errorf("could not replace falue of %s: %w", p.Path, err)
+					return fmt.Errorf("could not replace value of %s: %w", p.Path, err)
 				}
 			}
 
@@ -278,10 +301,48 @@ func (ctrl User) PartialUpdate(ctx context.Context, r *request.UserPartialUpdate
 
 		if err != nil {
 			api.Send(w, r, err)
+			return
 		}
 
 		api.Send(w, r, u)
 	}, nil
+}
+
+// patchID reads an ID sent as a string, as the API writes them, or a number
+func patchID(raw json.RawMessage) (uint64, error) {
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return strconv.ParseUint(s, 10, 64)
+	}
+
+	var n uint64
+	return n, json.Unmarshal(raw, &n)
+}
+
+// patchOnboarding sets one home-page moment to the time sent
+func patchOnboarding(meta *types.UserMeta, moment string, raw json.RawMessage) error {
+	var at time.Time
+	if err := json.Unmarshal(raw, &at); err != nil {
+		return err
+	}
+
+	if meta.Onboarding == nil {
+		meta.Onboarding = &types.UserOnboarding{}
+	}
+
+	o := meta.Onboarding
+	switch moment {
+	case "welcomeDismissedAt":
+		o.WelcomeDismissedAt = &at
+	case "wizardClosedAt":
+		o.WizardClosedAt = &at
+	case "checklistHiddenAt":
+		o.ChecklistHiddenAt = &at
+	case "checklistShownAt":
+		o.ChecklistShownAt = &at
+	}
+
+	return nil
 }
 
 func (ctrl User) Suspend(ctx context.Context, r *request.UserSuspend) (interface{}, error) {

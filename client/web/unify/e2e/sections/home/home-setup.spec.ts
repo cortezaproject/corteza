@@ -39,10 +39,10 @@ async function freshSetup(page: Page) {
 
   await page.route(/\/api\/system\/users\/\d+$/, async route => {
     const method = route.request().method()
-    if (method === 'PUT') {
-      const user = route.request().postDataJSON()
-      saved.push(user)
-      return json(route, { response: user })
+    if (method === 'PATCH') {
+      const ops = route.request().postDataJSON()
+      saved.push(...ops.map((op: any) => op.path))
+      return json(route, { response: {} })
     }
     if (method !== 'GET') return route.continue()
     const res = await route.fetch()
@@ -84,7 +84,7 @@ test('the setup guide opens for an administrator with essential steps open', asy
   // Finishing later records the guide as closed and leaves the checklist.
   await byTestId(page, 'home-wizard-later').click()
   await expect(firstStep).toBeHidden()
-  await expect.poll(() => saved.at(-1)?.meta?.onboarding?.wizardClosedAt).toBeTruthy()
+  await expect.poll(() => saved).toContain('/meta/onboarding/wizardClosedAt')
   await expect(byTestId(page, 'home-setup-checklist')).toBeVisible()
   await expect(byTestId(page, 'home-setup-step-email')).toBeVisible()
 

@@ -65,6 +65,7 @@ async function mountList({ canPick, ownHome = '' }: { canPick: boolean; ownHome?
           : [],
       ),
     userUpdate: vi.fn().mockResolvedValue({}),
+    userPartialUpdate: vi.fn().mockResolvedValue({}),
   }
 
   const wrapper = mount(CAppList, {
@@ -135,7 +136,11 @@ describe('CAppList home menu', () => {
     expect(badged()).toEqual([true, false])
 
     expect(await pick(wrapper, 1)).toBe('Set as Home')
-    expect($SystemAPI.userUpdate).toHaveBeenCalledWith(user)
+    expect($SystemAPI.userUpdate).not.toHaveBeenCalled()
+    expect($SystemAPI.userPartialUpdate).toHaveBeenCalledWith(
+      { userID: user.userID },
+      { data: [{ op: 'replace', path: '/meta/homeApplicationID', value: '2' }] },
+    )
     expect(user.meta.homeApplicationID).toBe('2')
     expect(useApplicationsStore().ownHomeID).toBe('2')
     expect(badged()).toEqual([false, true])

@@ -1,9 +1,10 @@
 import { computed, inject, ref } from 'vue'
+import { saveOwnSettings } from '@planetcrust/human-vue'
 
 // What the signed-in person has closed on the home page (user.meta.onboarding),
 // and closing more. The session's user does not carry it, so it is read from
-// the person's own user record; each close saves the user and a failed save
-// puts it back.
+// the person's own user record; each close saves the moments it closes as the
+// person's own settings, and a failed save puts them back.
 export function useOnboarding() {
   const $Auth = inject('$Auth')
   const $SystemAPI = inject('$SystemAPI')
@@ -27,18 +28,13 @@ export function useOnboarding() {
   }
 
   async function mark(...fields) {
-    const user = $Auth.user
-    user.meta = user.meta || {}
     const was = { ...state.value }
     const at = new Date().toISOString()
-    const next = { ...was }
-    fields.forEach(f => (next[f] = at))
-    user.meta.onboarding = next
-    state.value = next
+    const closed = Object.fromEntries(fields.map(f => [f, at]))
+    state.value = { ...was, ...closed }
     try {
-      await $SystemAPI.userUpdate(user)
+      await saveOwnSettings($SystemAPI, $Auth.user.userID, { onboarding: closed })
     } catch (error) {
-      user.meta.onboarding = was
       state.value = was
       throw error
     }

@@ -208,9 +208,8 @@ func TestUserSelfUpdateKeepsSecurityPolicy(t *testing.T) {
 	h.a.False(stored().Meta.SecurityPolicy.MFA.EnforcedEmailOTP)
 }
 
-// A save from the webapp's session copy of the user, as the theme toggle,
-// onboarding and the own-home pick send it, changes what it carries and keeps
-// the meta it leaves out, for an admin as for anyone
+// A whole-user save that carries part of the meta changes what it carries and
+// keeps the meta it leaves out, for an admin as for anyone
 func TestUserSelfUpdateFromSessionKeepsMeta(t *testing.T) {
 	for name, admin := range map[string]bool{"self": false, "admin": true} {
 		t.Run(name, func(t *testing.T) {
@@ -269,4 +268,147 @@ func TestUserUpdateAppliesSentMeta(t *testing.T) {
 	h.a.False(u.Meta.SecurityPolicy.MFA.EnforcedTOTP, "the admin turned TOTP off")
 	h.a.False(u.Meta.MentionEmailsOff, "mention emails are back on")
 	h.a.Equal("light", u.Meta.Theme, "and the theme, not sent, stays")
+}
+
+// storeAdminInGroup stores the requesting user as an administrator in a user
+// group, with a label, and returns the group
+func (h helper) storeAdminInGroup() uint64 {
+	ctx := context.Background()
+	groupID := id.Next()
+
+	h.noError(store.TruncateUserGroups(ctx, service.DefaultStore))
+	h.noError(store.CreateUserGroup(ctx, service.DefaultStore, &types.UserGroup{
+		ID:        groupID,
+		Handle:    "admins_" + rs(),
+		CreatedAt: time.Now(),
+	}))
+
+	h.cUser.UserGroupID = groupID
+	h.storeCurrentUser()
+	h.setLabel(h.cUser, "team", "finance")
+
+	helpers.AllowMe(h, types.UserRbacResource(0), "update")
+	helpers.AllowMe(h, types.UserGroupRbacResource(0), "members.manage")
+	return groupID
+}
+
+// A whole-user update applies every field it sends, an administrator's own
+// included: a user group of 0 is no group and empty labels are none
+func TestUserUpdateIsWholeUser(t *testing.T) {
+	h := newHelper(t)
+	h.clearUsers()
+	h.storeAdminInGroup()
+
+	h.apiInit().
+		Put(fmt.Sprintf("/users/%d", h.cUser.ID)).
+		Header("Accept", "application/json").
+		JSON(fmt.Sprintf(`{"userID":"%d","userGroupID":"0","kind":"","labels":{},"email":%q,"handle":%q,"name":"Old name","meta":{"theme":"dark"}}`, h.cUser.ID, h.cUser.Email, h.cUser.Handle)).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	u, err := store.LookupUserByID(context.Background(), service.DefaultStore, h.cUser.ID)
+	h.noError(err)
+	h.a.Zero(u.UserGroupID, "no group")
+	h.a.Empty(helpers.LoadLabelsFromStore(t, service.DefaultStore, u.LabelResourceKind(), u.ID), "no labels")
+	h.a.Equal("Old name", u.Name)
+	h.a.Equal("dark", u.Meta.Theme)
+}
+
+// selfSettingsPatch is what the webapp's shell sends when a person changes
+// their own settings: the theme, direction and language from the top bar, the
+// home page's closes and Set as home
+const selfSettingsPatch = `[
+	{"op":"replace","path":"/meta/theme","value":"dark"},
+	{"op":"replace","path":"/meta/textDirection","value":"rtl"},
+	{"op":"replace","path":"/meta/preferredLanguage","value":"de"},
+	{"op":"replace","path":"/meta/onboarding/welcomeDismissedAt","value":"2026-12-11T10:00:00.000Z"},
+	{"op":"replace","path":"/meta/onboarding/wizardClosedAt","value":"2026-12-11T10:00:00.000Z"},
+	{"op":"replace","path":"/meta/homeApplicationID","value":"%d"}
+]`
+
+// A person's own settings save changes those settings and nothing else: an
+// administrator in a user group stays in it, keeps their labels and name, and
+// the meta it leaves out stays as stored
+func TestUserSelfSettingsSave(t *testing.T) {
+	for name, admin := range map[string]bool{"self": false, "admin": true} {
+		t.Run(name, func(t *testing.T) {
+			h := newHelper(t)
+			h.clearUsers()
+			h.cUser.Meta = &types.UserMeta{AvatarColor: "#123456", MentionEmailsOff: true, Theme: "light"}
+			h.cUser.Meta.SecurityPolicy.MFA.EnforcedTOTP = true
+			h.cUser.Kind = types.NormalUser
+
+			var groupID uint64
+			if admin {
+				groupID = h.storeAdminInGroup()
+			} else {
+				h.storeCurrentUser()
+				h.setLabel(h.cUser, "team", "finance")
+			}
+			helpers.AllowMe(h, types.ComponentRbacResource(), "application.flag.self")
+
+			homeID := id.Next()
+			h.apiInit().
+				Patch(fmt.Sprintf("/users/%d", h.cUser.ID)).
+				Header("Accept", "application/json").
+				JSON(fmt.Sprintf(selfSettingsPatch, homeID)).
+				Expect(t).
+				Status(http.StatusOK).
+				Assert(helpers.AssertNoErrors).
+				End()
+
+			u, err := store.LookupUserByID(context.Background(), service.DefaultStore, h.cUser.ID)
+			h.noError(err)
+
+			h.a.Equal("dark", u.Meta.Theme)
+			h.a.Equal("rtl", u.Meta.TextDirection)
+			h.a.Equal("de", u.Meta.PreferredLanguage)
+			h.a.Equal(homeID, u.Meta.HomeApplicationID)
+			h.a.NotNil(u.Meta.Onboarding.WelcomeDismissedAt)
+			h.a.NotNil(u.Meta.Onboarding.WizardClosedAt)
+
+			h.a.Equal(groupID, u.UserGroupID, "the user group stays")
+			h.a.Equal("finance", helpers.LoadLabelsFromStore(t, service.DefaultStore, u.LabelResourceKind(), u.ID)["team"].Val, "the labels stay")
+			h.a.Equal("Self", u.Name, "the name stays")
+			h.a.Equal(h.cUser.Handle, u.Handle, "the handle stays")
+			h.a.Equal(h.cUser.Email, u.Email, "the email stays")
+			h.a.Equal(types.NormalUser, u.Kind, "the kind stays")
+			h.a.True(u.Meta.SecurityPolicy.MFA.EnforcedTOTP, "TOTP stays enforced")
+			h.a.True(u.Meta.MentionEmailsOff, "mention emails stay off")
+			h.a.Equal("#123456", u.Meta.AvatarColor, "the avatar colour stays")
+		})
+	}
+}
+
+// A settings patch keeps the self-update rules: no home pick without the
+// permission to pick one, and no confirming one's own email
+func TestUserSelfSettingsSaveRules(t *testing.T) {
+	h := newHelper(t)
+	h.clearUsers()
+	h.storeCurrentUser()
+
+	h.apiInit().
+		Patch(fmt.Sprintf("/users/%d", h.cUser.ID)).
+		Header("Accept", "application/json").
+		JSON(fmt.Sprintf(`[{"op":"replace","path":"/meta/homeApplicationID","value":"%d"}]`, id.Next())).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	h.apiInit().
+		Patch(fmt.Sprintf("/users/%d", h.cUser.ID)).
+		Header("Accept", "application/json").
+		JSON(`[{"op":"replace","path":"/emailConfirmed","value":true}]`).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("user.errors.notAllowedToUpdate")).
+		End()
+
+	u, err := store.LookupUserByID(context.Background(), service.DefaultStore, h.cUser.ID)
+	h.noError(err)
+	h.a.Zero(u.Meta.HomeApplicationID, "no home without the permission to pick one")
+	h.a.False(u.EmailConfirmed, "the email stays unconfirmed")
 }

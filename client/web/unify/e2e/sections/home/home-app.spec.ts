@@ -52,7 +52,7 @@ test('own home application opens on entry', async ({ page }) => {
     await tile.hover()
     await tile.getByRole('button', { name: 'Application options' }).click()
     const saved = page.waitForResponse(
-      r => r.request().method() === 'PUT' && /\/system\/users\/\d+$/.test(r.url()),
+      r => r.request().method() === 'PATCH' && /\/system\/users\/\d+$/.test(r.url()),
     )
     await page.getByRole('menuitem', { name: label }).click()
     expect((await saved).ok()).toBe(true)

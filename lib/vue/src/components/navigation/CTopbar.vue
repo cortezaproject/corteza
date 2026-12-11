@@ -163,6 +163,7 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useInternalLink } from '../../composables/useInternalLink'
 import { useBrandLogo } from '../../composables/useBrandLogo'
 import { userAvatarColors, userAvatarSrc, userDisplayName } from '../../utils/avatars'
+import { saveOwnSettings } from '../../utils/ownSettings'
 import CAvatar from '../avatar/CAvatar.vue'
 import { useUserStore } from '../../stores/useUserStore'
 import CNotificationButton from '../notifications/CNotificationButton.vue'
@@ -553,8 +554,8 @@ const toggleProfileMenu = event => {
   profileMenu.value.toggle(event)
 }
 
-// Saves only the settings named, so the rest of the meta stays as stored.
-const saveMeta = meta => $SystemAPI.userUpdate({ ...$Auth.user, meta })
+// Saves only the settings named; the rest of the user stays as stored.
+const saveMeta = meta => saveOwnSettings($SystemAPI, $Auth.user.userID, meta)
 
 const changeTheme = theme => {
   $Auth.user.meta.theme = theme

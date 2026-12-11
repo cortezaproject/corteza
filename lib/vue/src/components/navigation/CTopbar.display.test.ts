@@ -15,7 +15,8 @@ const { topbarToolsShown } = await import('./topbarTools')
 
 // Theme, Language and Text direction each sit in a submenu of the profile
 // menu: the row shows the value in force, System names what it resolves to,
-// the choice in force carries a check, and picking one saves only that setting.
+// the choice in force carries a check, and picking one saves only that setting:
+// a patch of the person's own settings, never the session's copy of the user.
 
 beforeAll(() => {
   window.matchMedia = (q: string) =>
@@ -44,6 +45,7 @@ async function mountTopbar(meta: Record<string, string>) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const userUpdate = vi.fn(() => Promise.resolve({}))
+  const userPartialUpdate = vi.fn(() => Promise.resolve({}))
 
   const wrapper = mount(CTopbar, {
     attachTo: document.body,
@@ -70,6 +72,7 @@ async function mountTopbar(meta: Record<string, string>) {
         $SystemAPI: {
           baseURL: '',
           userUpdate,
+          userPartialUpdate,
           localeList: () =>
             Promise.resolve({
               set: [
@@ -95,7 +98,14 @@ async function mountTopbar(meta: Record<string, string>) {
   await flushPromises()
   await wrapper.find('[data-test-id="dropdown-profile"]').trigger('click')
   await flushPromises()
-  return { wrapper, userUpdate }
+  const saved = (path: string, value: string) => {
+    expect(userUpdate).not.toHaveBeenCalled()
+    expect(userPartialUpdate).toHaveBeenCalledWith(
+      { userID: '1' },
+      { data: [{ op: 'replace', path, value }] },
+    )
+  }
+  return { wrapper, saved }
 }
 
 const row = (label: string) =>
@@ -141,41 +151,37 @@ describe('CTopbar display settings', () => {
   })
 
   it('applies a picked direction at once and saves only it', async () => {
-    const { wrapper, userUpdate } = await mountTopbar({ textDirection: '' })
+    const { wrapper, saved } = await mountTopbar({ textDirection: '' })
     await open('Text direction')
     row('Right to left').click()
     await flushPromises()
 
     expect(document.documentElement.dir).toBe('rtl')
-    expect(userUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ userID: '1', meta: { textDirection: 'rtl' } }),
-    )
+    saved('/meta/textDirection', 'rtl')
     wrapper.unmount()
   })
 
   it("puts the theme back to the system's and saves only it", async () => {
-    const { wrapper, userUpdate } = await mountTopbar({ theme: 'dark' })
+    const { wrapper, saved } = await mountTopbar({ theme: 'dark' })
     await open('Theme')
     row('System (Light)').click()
     await flushPromises()
 
     expect(theme.followTheme).toHaveBeenLastCalledWith('')
-    expect(userUpdate).toHaveBeenCalledWith(expect.objectContaining({ meta: { theme: '' } }))
+    saved('/meta/theme', '')
     wrapper.unmount()
   })
 
   it('lists the languages on offer, and saves a picked one before reloading', async () => {
     const reload = vi.fn()
     vi.stubGlobal('location', { ...window.location, reload })
-    const { wrapper, userUpdate } = await mountTopbar({ languageSetting: 'en' })
+    const { wrapper, saved } = await mountTopbar({ languageSetting: 'en' })
     await open('Language')
     expect(checked('English')).toBe(true)
     row('Slovenian (slovenščina)').click()
     await flushPromises()
 
-    expect(userUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ meta: { preferredLanguage: 'sl' } }),
-    )
+    saved('/meta/preferredLanguage', 'sl')
     expect(reload).toHaveBeenCalled()
     vi.unstubAllGlobals()
     vi.stubGlobal('VERSION', '2026.9.0-test')
