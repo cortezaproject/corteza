@@ -331,6 +331,14 @@ func TestAdvanceStepPassesNoConsentOrFormAndRefusesClosedSession(t *testing.T) {
 		assert.Len(t, runner.calls, 2)
 		assert.Equal(t, "closed", status())
 	})
+
+	t.Run("closing a closed session again runs no hook again", func(t *testing.T) {
+		for i := 0; i < 3; i++ {
+			assert.NoError(t, svc.CloseSession(ctx, cb, sessionID, convID))
+		}
+		assert.Len(t, runner.calls, 2)
+		assert.Equal(t, "closed", status())
+	})
 }
 
 // An operator's force-advance passes any step of a session that is not

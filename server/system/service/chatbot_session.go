@@ -982,9 +982,15 @@ func (svc *chatbotSession) advanceStep(ctx context.Context, cb *types.Chatbot, s
 	return nil
 }
 
-// CloseSession finalizes the current step (if any) and marks the session closed.
+// CloseSession finalizes the current step (if any) and marks the session
+// closed. A session already closed is left as it is, its step hooks not run
+// again.
 func (svc *chatbotSession) CloseSession(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64) error {
 	svcCtx := pkgAuth.SetIdentityToContext(ctx, pkgAuth.ServiceUser())
+
+	if session, err := svc.FindByID(svcCtx, sessionID); err == nil && session != nil && session.Status == "closed" {
+		return nil
+	}
 
 	if step, err := svc.FindStepBySession(svcCtx, sessionID); err == nil && step != nil {
 		if step.ScenarioIndex >= 0 && step.ScenarioIndex < len(cb.Scenarios) {

@@ -336,8 +336,12 @@ func (s *chatbotPreview) advanceStep(ps *ChatbotPreviewSession, force bool) erro
 	return nil
 }
 
-// CloseSession finalizes any active step and closes the session.
+// CloseSession finalizes any active step and closes the session. A session
+// already closed is left as it is.
 func (s *chatbotPreview) CloseSession(ps *ChatbotPreviewSession) error {
+	if ps.Status == "closed" {
+		return nil
+	}
 	if step := s.CurrentStep(ps); step != nil {
 		s.FinalizeStep(ps)
 	}
