@@ -308,7 +308,7 @@
                       @keyup="onEditCaret"
                       @click="editMentions.update"
                     />
-                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span class="text-caption">{{ t('messaging.thread.editHint') }}</span>
                       <span v-if="editFailed" class="text-xs text-red-600" role="alert">
                         {{ t('messaging.thread.changeFailed') }}
