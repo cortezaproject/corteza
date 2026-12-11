@@ -144,6 +144,9 @@ application's access.
   rules, multi-factor authentication and external identity providers.
 - **Integration Gateway** defines custom API endpoints on @Human, each a chain
   of filters that process the request, with a profiler to inspect traffic.
+  An endpoint that cannot be routed, or a filter whose settings do not load,
+  is refused when saved; a stored route with a filter that does not load
+  answers every call with an error, and one that cannot be routed is skipped.
 - **Messaging Queues** configures the message queues used by @Human's event
   bus and automation.
 
