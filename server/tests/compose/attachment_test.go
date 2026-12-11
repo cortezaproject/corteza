@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"github.com/crusttech/human/server/compose/service"
@@ -12,6 +13,7 @@ import (
 	"github.com/steinfletcher/apitest"
 	jsonpath "github.com/steinfletcher/apitest-jsonpath"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 )
@@ -115,14 +117,21 @@ func TestAttachmentServedOnlyUnderItsOwnKind(t *testing.T) {
 		JSON(&uploaded)
 
 	a := h.lookupAttachmentByID(uploaded.Response.ID)
-	unsigned := fmt.Sprintf("/namespace/%d/attachment/%s/%d/original/private.txt", ns.ID, types.PageAttachment, a.ID)
+	pageURL := fmt.Sprintf("/namespace/%d/attachment/%s/%d/original/private.txt", ns.ID, types.PageAttachment, a.ID)
 
-	h.apiInit().Get(unsigned).Expect(t).Status(http.StatusOK).Body("private").End()
+	h.apiInit().
+		Get(pageURL).
+		Query("sign", auth.DefaultSigner.Sign(h.cUser.ID, ns.ID, a.ID)).
+		Query("userID", fmt.Sprintf("%d", h.cUser.ID)).
+		Expect(t).
+		Status(http.StatusOK).
+		Body("private").
+		End()
 
 	a.Kind = types.RecordAttachment
 	h.noError(store.UpdateComposeAttachment(context.Background(), service.DefaultStore, a))
 
-	h.apiInit().Get(unsigned).Expect(t).Status(http.StatusNotFound).End()
+	h.apiInit().Get(pageURL).Expect(t).Status(http.StatusNotFound).End()
 
 	h.apiInit().
 		Get(fmt.Sprintf("/namespace/%d/attachment/%s/%d/original/private.txt", ns.ID, types.RecordAttachment, a.ID)).
@@ -131,6 +140,121 @@ func TestAttachmentServedOnlyUnderItsOwnKind(t *testing.T) {
 		Expect(t).
 		Status(http.StatusOK).
 		Body("private").
+		End()
+}
+
+// A page file is served only through a signed link, to a signed-in caller too
+func TestAttachmentPageFileNeedsSignature(t *testing.T) {
+	h := newHelper(t)
+	h.clearAttachment()
+
+	ns := h.makeNamespace("page file signature")
+	page := h.repoMakePage(ns, "some-page")
+
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "read")
+	helpers.AllowMe(h, types.PageRbacResource(0, 0), "read", "update")
+
+	var uploaded struct {
+		Response struct {
+			ID  uint64 `json:"attachmentID,string"`
+			URL string `json:"url"`
+		} `json:"response"`
+	}
+
+	helpers.InitFileUpload(t, h.apiInit(),
+		fmt.Sprintf("/namespace/%d/page/%d/attachment", ns.ID, page.ID),
+		nil,
+		[]byte("salaries"),
+		"salaries.txt",
+		"text/plain",
+	).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End().
+		JSON(&uploaded)
+
+	unsigned := fmt.Sprintf("/namespace/%d/attachment/%s/%d/original/salaries.txt", ns.ID, types.PageAttachment, uploaded.Response.ID)
+
+	apitest.New().Handler(r).
+		Get(unsigned).
+		Header("Accept", "application/json").
+		Expect(t).
+		Assert(helpers.AssertError("missing signature")).
+		End()
+
+	h.apiInit().
+		Get(unsigned).
+		Header("Accept", "application/json").
+		Expect(t).
+		Assert(helpers.AssertError("missing signature")).
+		End()
+
+	apitest.New().Handler(r).
+		Get(fmt.Sprintf("/namespace/%d/attachment/%s/%d/original/salaries.txt", ns.ID, types.PageAttachment, uploaded.Response.ID)).
+		Query("sign", auth.DefaultSigner.Sign(h.cUser.ID+1, ns.ID, uploaded.Response.ID)).
+		Query("userID", fmt.Sprintf("%d", h.cUser.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Assert(helpers.AssertError("missing or invalid signature")).
+		End()
+
+	// The link the upload answers with is signed
+	signed, err := url.Parse(uploaded.Response.URL)
+	h.noError(err)
+	h.a.NotEmpty(signed.Query().Get("sign"))
+
+	apitest.New().Handler(r).
+		Get(signed.Path).
+		Query("sign", signed.Query().Get("sign")).
+		Query("userID", signed.Query().Get("userID")).
+		Expect(t).
+		Status(http.StatusOK).
+		Body("salaries").
+		End()
+
+	h.apiInit().
+		Get(fmt.Sprintf("/namespace/%d/attachment/%s/%d", ns.ID, types.PageAttachment, uploaded.Response.ID)).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Contains(`$.response.url`, "sign=")).
+		End()
+}
+
+// A file workflows and connectors make (namespace kind) is served to a
+// signed-in caller or through a signed link, never to an anonymous one by ID
+func TestAttachmentNamespaceFileNeedsSignInOrSignature(t *testing.T) {
+	h := newHelper(t)
+	h.clearAttachment()
+	InitTestApp()
+
+	a, err := service.DefaultAttachment.CreateAutomationAttachment(h.secCtx(), "invoice.txt", int64(len("invoice")), bytes.NewReader([]byte("invoice")))
+	h.noError(err)
+	h.a.Equal(types.NamespaceAttachment, a.Kind)
+
+	path := fmt.Sprintf("/namespace/0/attachment/%s/%d/original/invoice.txt", types.NamespaceAttachment, a.ID)
+
+	apitest.New().Handler(r).
+		Get(path).
+		Header("Accept", "application/json").
+		Expect(t).
+		Assert(helpers.AssertError("missing signature")).
+		End()
+
+	h.apiInit().
+		Get(path).
+		Expect(t).
+		Status(http.StatusOK).
+		Body("invoice").
+		End()
+
+	apitest.New().Handler(r).
+		Get(path).
+		Query("sign", auth.DefaultSigner.Sign(h.cUser.ID, uint64(0), a.ID)).
+		Query("userID", fmt.Sprintf("%d", h.cUser.ID)).
+		Expect(t).
+		Status(http.StatusOK).
+		Body("invoice").
 		End()
 }
 
@@ -293,6 +417,8 @@ func TestAttachmentOriginalMissingFile(t *testing.T) {
 	started := time.Now()
 	h.apiInit().
 		Get(fmt.Sprintf("/namespace/%d/attachment/%s/%d/original/gone.txt", ns.ID, a.Kind, a.ID)).
+		Query("sign", auth.DefaultSigner.Sign(h.cUser.ID, ns.ID, a.ID)).
+		Query("userID", fmt.Sprintf("%d", h.cUser.ID)).
 		Expect(t).
 		Status(http.StatusNotFound).
 		End()

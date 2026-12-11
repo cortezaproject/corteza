@@ -89,7 +89,7 @@ func (ctrl Attachment) Original(ctx context.Context, r *request.AttachmentOrigin
 		return ctrl.notFound(), nil
 	}
 
-	if err = ctrl.isAccessible(att, r.UserID, r.Sign); err != nil {
+	if err = ctrl.isAccessible(ctx, att, r.UserID, r.Sign); err != nil {
 		return nil, err
 	}
 
@@ -102,20 +102,26 @@ func (ctrl Attachment) Preview(ctx context.Context, r *request.AttachmentPreview
 		return ctrl.notFound(), nil
 	}
 
-	if err = ctrl.isAccessible(att, r.UserID, r.Sign); err != nil {
+	if err = ctrl.isAccessible(ctx, att, r.UserID, r.Sign); err != nil {
 		return nil, err
 	}
 
 	return ctrl.serve(att, true, false)
 }
 
-// isAccessible verifies the signature for non-public kinds
+// isAccessible lets icons through to anyone, a namespace-kind file (made by a
+// workflow or a connector, or a namespace logo) to a signed-in caller who may
+// read it, and everything else only with a valid signature.
 //
 // Kind of the stored attachment decides, not the one from the request
-func (ctrl Attachment) isAccessible(att *types.Attachment, userID uint64, signature string) error {
-	if att.Kind == types.PageAttachment || att.Kind == types.IconAttachment || att.Kind == types.NamespaceAttachment {
-		// Public Attachments
+func (ctrl Attachment) isAccessible(ctx context.Context, att *types.Attachment, userID uint64, signature string) error {
+	if att.Kind == types.IconAttachment {
 		return nil
+	}
+
+	if att.Kind == types.NamespaceAttachment && signature == "" && auth.GetIdentityFromContext(ctx).Valid() {
+		_, err := ctrl.attachment.FindByID(ctx, att.NamespaceID, att.ID)
+		return err
 	}
 
 	if signature == "" {
