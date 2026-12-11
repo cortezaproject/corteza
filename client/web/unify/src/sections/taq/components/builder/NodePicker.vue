@@ -24,7 +24,6 @@
         role="group"
         :aria-label="$t('builder.nodePicker.pinned')"
       >
-        <span class="text-xs text-muted-color">{{ $t('builder.nodePicker.pinned') }}</span>
         <button
           v-for="node in pinnedNodes"
           :key="node.id"
@@ -114,82 +113,83 @@
 
       <!-- Right Pane: Items -->
       <div class="node-pane flex-1 flex flex-col p-4 overflow-hidden">
-        <!-- The open group, or the search, with its count -->
-        <div
-          v-if="visibleNodes.length > 0"
-          class="node-heading shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1 mb-3"
-        >
-          <TaqTile
-            v-if="!isSearching && activeCategory"
-            :icon="activeCategory.icon"
-            :hue="activeCategory.hue"
-            :connector="activeCategory.connector"
-            size="sm"
-            solid
-          />
-          <h3 class="node-heading-title font-semibold text-color whitespace-normal break-words">
-            {{
-              isSearching
-                ? $t('builder.nodePicker.count.matches', visibleNodes.length)
-                : activeCategory?.label
-            }}
-          </h3>
-          <span class="node-heading-count text-sm text-muted-color">
-            {{ headingCount }}
-          </span>
-        </div>
-
-        <!-- Items Grid -->
         <div class="flex-1 overflow-y-auto pe-2">
-          <div v-if="visibleNodes.length > 0" class="node-grid grid gap-2" role="listbox">
-            <div
-              v-for="({ key, groupLabel, node }, index) in visibleNodes"
-              :key="key"
-              :ref="el => (rowEls[index] = el)"
-              role="option"
-              class="node-item group px-4 py-3 rounded-xl border border-surface transition-colors"
-              :class="[
-                node.disabled
-                  ? 'opacity-60 cursor-not-allowed'
-                  : 'cursor-pointer hover:bg-emphasis',
-                index === highlighted ? 'bg-emphasis' : '',
-              ]"
-              :aria-disabled="node.disabled"
-              :aria-selected="index === highlighted ? 'true' : 'false'"
-              @mousemove="!node.disabled && (highlighted = index)"
-              @click="selectNode(node)"
+          <!-- The open group, or every group holding a match, each under its heading -->
+          <div v-if="visibleNodes.length > 0" class="space-y-6" role="listbox">
+            <section
+              v-for="section in sections"
+              :key="section.id"
+              class="node-section"
+              role="group"
+              :aria-labelledby="`node-heading-${section.id}`"
             >
-              <div class="flex items-start gap-3">
-                <TaqTile
-                  :icon="node.icon"
-                  :hue="node.hue"
-                  :connector="node.connector"
-                  :solid="index === highlighted"
-                  :lift="!node.disabled"
-                />
-                <div class="flex-1 min-w-0 min-h-10 flex flex-col justify-center">
-                  <div
-                    class="node-title font-medium leading-tight text-color whitespace-normal break-words"
+              <!-- The group's name and count, then a rule to the cards' edge -->
+              <div class="node-heading flex items-center gap-2 mb-3">
+                <!-- Title and count share one baseline -->
+                <div class="min-w-0 flex flex-wrap items-baseline gap-x-2">
+                  <h3
+                    :id="`node-heading-${section.id}`"
+                    class="node-heading-title font-semibold leading-tight text-color whitespace-normal break-words"
                   >
-                    {{ node.label }}
-                  </div>
-                  <div v-if="node.description" class="text-description mt-0.5">
-                    {{ node.description }}
-                  </div>
-                  <div
-                    v-if="node.disabled"
-                    class="node-disabled-hint text-xs text-muted-color mt-0.5"
-                  >
-                    {{ disabledHint(node) }}
-                  </div>
+                    {{ section.label }}
+                  </h3>
+                  <span class="text-sm leading-tight text-muted-color" aria-hidden="true">·</span>
+                  <span class="node-heading-count text-sm leading-tight text-muted-color">
+                    {{ section.count }}
+                  </span>
                 </div>
-                <CTypeChip
-                  v-if="isSearching"
-                  class="node-group-chip shrink-0"
-                  :label="groupLabel"
+                <div
+                  class="node-heading-rule flex-1 min-w-4 border-t border-surface"
+                  aria-hidden="true"
                 />
               </div>
-            </div>
+
+              <div class="node-grid grid gap-2">
+                <div
+                  v-for="{ key, node, index } in section.rows"
+                  :key="key"
+                  :ref="el => (rowEls[index] = el)"
+                  role="option"
+                  class="node-item group px-4 py-3 rounded-xl border border-surface transition-colors"
+                  :class="[
+                    node.disabled
+                      ? 'opacity-60 cursor-not-allowed'
+                      : 'cursor-pointer hover:bg-emphasis',
+                    index === highlighted ? 'bg-emphasis' : '',
+                  ]"
+                  :aria-disabled="node.disabled"
+                  :aria-selected="index === highlighted ? 'true' : 'false'"
+                  @mousemove="!node.disabled && (highlighted = index)"
+                  @click="selectNode(node)"
+                >
+                  <div class="flex items-start gap-3">
+                    <TaqTile
+                      :icon="node.icon"
+                      :hue="node.hue"
+                      :connector="node.connector"
+                      :solid="index === highlighted"
+                      :lift="!node.disabled"
+                    />
+                    <div class="flex-1 min-w-0 min-h-10 flex flex-col justify-center">
+                      <div
+                        class="node-title font-medium leading-tight text-color whitespace-normal break-words"
+                      >
+                        {{ node.label }}
+                      </div>
+                      <div v-if="node.description" class="text-description mt-0.5">
+                        {{ node.description }}
+                      </div>
+                      <div
+                        v-if="node.disabled"
+                        class="node-disabled-hint text-xs text-muted-color mt-0.5"
+                      >
+                        {{ disabledHint(node) }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
 
           <!-- Empty state for search -->
@@ -213,7 +213,6 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TaqTile from '../common/TaqTile.vue'
 import { HEADINGS, byUsage, categoryKey, categoryTile } from '../../config/categories'
-import CTypeChip from '@planetcrust/human-vue/src/components/chip/CTypeChip.vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 import {
   DEFAULT_ACTION_ICON,
@@ -415,28 +414,41 @@ function sortNodes(nodes) {
   })
 }
 
-function rowsOf(category) {
-  return sortNodes(category.nodes).map(node => ({
-    key: `${category.id}:${node.id}`,
-    groupLabel: category.label,
-    node,
-  }))
+// The count beside a group's heading: its matches while searching, else its triggers or steps
+function countLabel(n) {
+  if (isSearching.value) return t('builder.nodePicker.count.matches', n)
+  return t(
+    `builder.nodePicker.count.${props.filterCategory === 'trigger' ? 'triggers' : 'steps'}`,
+    n,
+  )
 }
 
-// The listed rows ({ key, groupLabel, node }): every match across all groups while searching, else the active group's nodes
-const visibleNodes = computed(() => {
-  if (isSearching.value) return orderedCategories.value.flatMap(rowsOf)
-  return activeCategory.value ? rowsOf(activeCategory.value) : []
+// The listed groups, each with its heading and rows ({ key, node, index }): every group
+// holding a match while searching, else the active group; index runs across all of them
+const sections = computed(() => {
+  const categories = isSearching.value
+    ? orderedCategories.value
+    : activeCategory.value
+      ? [activeCategory.value]
+      : []
+  let index = 0
+  return categories.map(category => {
+    const rows = sortNodes(category.nodes).map(node => ({
+      key: `${category.id}:${node.id}`,
+      node,
+      index: index++,
+    }))
+    return {
+      id: category.id,
+      label: category.label,
+      count: countLabel(rows.length),
+      rows,
+    }
+  })
 })
 
-// The count beside the heading: the open group's triggers or steps, or the query matched
-const headingCount = computed(() => {
-  if (isSearching.value) {
-    return t('builder.nodePicker.count.forQuery', { query: searchQuery.value.trim() })
-  }
-  const kind = props.filterCategory === 'trigger' ? 'triggers' : 'steps'
-  return t(`builder.nodePicker.count.${kind}`, visibleNodes.value.length)
-})
+// Every listed row, in the order the arrow keys walk them
+const visibleNodes = computed(() => sections.value.flatMap(section => section.rows))
 
 // Highlighted row index into visibleNodes, -1 for none: a browsed category
 // starts with none, a search with its first enabled match so Enter picks it

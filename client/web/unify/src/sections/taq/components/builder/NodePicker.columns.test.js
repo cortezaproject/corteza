@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // The picker lays its cards out in a grid, two to a row once its pane has the
-// room, under a heading: the open group's tile, name and count of triggers or
-// steps, or, while searching, the count of matches for the query.
+// room, under a heading of name, count and rule: the open group's triggers or
+// steps, or, while searching, one heading per group with its matches.
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const store = { functions: [], triggers: [] }
@@ -74,8 +74,8 @@ afterEach(() => {
 describe('NodePicker — card grid and heading', () => {
   it('lays the cards out in the grid', () => {
     mountPicker()
-    const grid = wrapper.find('[role="listbox"]')
-    expect(grid.classes()).toContain('node-grid')
+    const grid = wrapper.find('.node-grid')
+    expect(grid.classes()).toContain('grid')
     expect(grid.findAll('.node-item').length).toBe(3)
   })
 
@@ -89,11 +89,12 @@ describe('NodePicker — card grid and heading', () => {
     )
   })
 
-  it('heads the open group with its tile, name and count of steps', () => {
+  it('heads the open group with its name, count of steps and a rule, no tile', () => {
     mountPicker()
-    expect(heading().find('[data-taq-tile]').exists()).toBe(true)
+    expect(heading().find('[data-taq-tile]').exists()).toBe(false)
     expect(heading().find('.node-heading-title').text()).toBe('Records')
     expect(heading().find('.node-heading-count').text()).toBe('builder.nodePicker.count.steps(3)')
+    expect(heading().find('.node-heading-rule').exists()).toBe(true)
   })
 
   it('counts triggers in the trigger picker', () => {
@@ -104,19 +105,44 @@ describe('NodePicker — card grid and heading', () => {
     )
   })
 
-  it('heads a search with its match count and query, without a tile', async () => {
+  it('heads each group holding a match the same way, with its match count', async () => {
     mountPicker()
     await wrapper.find('.search-input').setValue('  create ')
-    expect(heading().find('[data-taq-tile]').exists()).toBe(false)
-    expect(heading().find('.node-heading-title').text()).toBe('builder.nodePicker.count.matches(2)')
-    expect(heading().find('.node-heading-count').text()).toBe(
-      'builder.nodePicker.count.forQuery({"query":"create"})',
-    )
+    const headings = wrapper.findAll('.node-heading')
+    expect(headings.map(h => h.find('.node-heading-title').text())).toEqual(['Records', 'Users'])
+    expect(headings.map(h => h.find('.node-heading-count').text())).toEqual([
+      'builder.nodePicker.count.matches(1)',
+      'builder.nodePicker.count.matches(1)',
+    ])
+    expect(headings.every(h => !h.find('[data-taq-tile]').exists())).toBe(true)
+    expect(headings.every(h => h.find('.node-heading-rule').exists())).toBe(true)
+  })
+
+  it('walks the arrow keys across the groups of a search', async () => {
+    mountPicker()
+    const input = wrapper.find('.search-input')
+    await input.setValue('create')
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    const selected = wrapper.find('[aria-selected="true"]')
+    expect(selected.find('.node-title').text()).toBe('Create user')
+    expect(
+      selected.element
+        .closest('.node-section')
+        .querySelector('.node-heading-title')
+        .textContent.trim(),
+    ).toBe('Users')
   })
 
   it('shows no heading when nothing matches', async () => {
     mountPicker()
     await wrapper.find('.search-input').setValue('nothing like this')
     expect(heading().exists()).toBe(false)
+  })
+
+  it('names the quick-pick row for screen readers only', () => {
+    mountPicker()
+    const row = wrapper.find('[role="group"][aria-label="builder.nodePicker.pinned"]')
+    expect(row.exists()).toBe(true)
+    expect(row.text()).not.toContain('builder.nodePicker.pinned')
   })
 })

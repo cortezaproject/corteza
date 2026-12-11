@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 
-// Searching lists every match across all groups at once, the arrow keys and Enter
-// pick from that list, and branches and loops sit pinned under the search box.
+// Searching lists every match across all groups at once, each group under its own
+// heading, the arrow keys and Enter pick from that list across the groups, and
+// branches and loops sit pinned under the search box.
 
 const store = { functions: [], triggers: [] }
 
@@ -89,14 +90,19 @@ afterEach(() => {
 })
 
 describe('NodePicker — search across groups', () => {
-  it('lists matches from two groups at once, each with its group chip', async () => {
+  it('lists matches from two groups at once, each under its group heading', async () => {
     mountPicker([sendEmail, recordCreate, loopEach])
 
     await search('email')
 
     // Groups follow their headings: Data (Records) before Interface (Email).
     expect(rowLabels()).toEqual(['Create record', 'Send email'])
-    expect(wrapper.findAll('.node-group-chip').map(c => c.text())).toEqual(['Records', 'Email'])
+    const sections = wrapper.findAll('.node-section')
+    expect(sections.map(s => s.find('.node-heading-title').text())).toEqual(['Records', 'Email'])
+    expect(sections.map(s => s.findAll('.node-title').map(t => t.text()))).toEqual([
+      ['Create record'],
+      ['Send email'],
+    ])
     expect(wrapper.findAll('.search-group').map(g => g.text())).toEqual(['Records1', 'Email1'])
   })
 

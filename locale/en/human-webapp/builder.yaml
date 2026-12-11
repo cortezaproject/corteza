@@ -182,7 +182,6 @@ nodePicker:
     triggersGeneral: General
     triggersRecord: Record
   count:
-    forQuery: for “{query}”
     matches: '{count} match | {count} matches'
     steps: '{count} step | {count} steps'
     triggers: '{count} trigger | {count} triggers'
