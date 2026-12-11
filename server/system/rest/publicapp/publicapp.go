@@ -144,6 +144,13 @@ func (c *Controller) resolve(r *http.Request) (*types.Application, context.Conte
 		return nil, nil, errUnavailable
 	}
 
+	if app.ProjectID != 0 {
+		p, err := store.LookupProjectByID(svcCtx, c.store, app.ProjectID)
+		if err != nil || !projectOpen(p) {
+			return nil, nil, errUnavailable
+		}
+	}
+
 	u, err := store.LookupUserByID(svcCtx, c.store, app.Public.RunAs)
 	if err != nil || u == nil || u.DeletedAt != nil || u.SuspendedAt != nil {
 		return nil, nil, errUnavailable
@@ -160,6 +167,12 @@ func IsOpen(app *types.Application) bool {
 		app.Unify != nil && app.Unify.Kind == sysService.ApplicationKindCustom &&
 		app.Public != nil && app.Public.Enabled && app.Public.RunAs != 0 &&
 		app.PublicKey != ""
+}
+
+// projectOpen tells whether an application's project version is in service:
+// neither archived nor deleted.
+func projectOpen(p *types.Project) bool {
+	return p != nil && p.ArchivedAt == nil && p.DeletedAt == nil
 }
 
 // clientAddress is the request's client IP, without a port.
