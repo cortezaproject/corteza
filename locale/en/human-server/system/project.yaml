@@ -59,3 +59,4 @@ errors:
   privacyNoticeTitleMissing: Give the privacy notice a title.
   ruleOutsideProject: A project role's permissions can only name this project version's own modules, pages, agents, chatbots and automations, or resources every project shares. A permission on another project's resources, or on every resource of a kind, is refused.
   staleData: Someone else changed this project after you opened it. Refresh to see the latest version.
+  versionNotDeletable: Only a draft version, or the only version of a project, can be deleted.

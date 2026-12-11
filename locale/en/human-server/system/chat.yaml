@@ -37,3 +37,13 @@ errors:
   roomNameFixed: Rooms on this instance keep the name and icon they were started with.
   roomPeopleFixed: Rooms on this instance keep the people they were started with.
   replyNotFound: The message being replied to isn't in this room.
+  notAllowedToManage: Your access does not include managing every room on this instance.
+  topicTooLong: A room's topic can be at most 500 characters.
+  notDeleted: Only a deleted conversation can be erased. Delete it first.
+  invalidNotify: A room reaches a person with all its messages, with mentions only, or not at all.
+  notAllowedToRead: Your access does not include reading messages.
+  notAllowedToSend: Your access does not include sending messages or reactions.
+  notAllowedToEdit: Your access does not include editing your messages.
+  notAllowedToDelete: Your access does not include deleting your messages.
+  notAllowedToChangeRoom: Your access does not include changing rooms.
+  roomNotClosable: Only a private conversation can be closed. Leave a room instead.

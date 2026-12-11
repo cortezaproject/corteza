@@ -4,6 +4,7 @@ errors:
   handleNotUnique: role handle not unique
   invalidHandle: invalid handle
   invalidID: invalid ID
+  invalidName: A role needs a name.
   nameNotUnique: role name not unique
   notAllowedToArchive: not allowed to archive this role
   notAllowedToCloneRules: You don't have permission to copy this role's permissions.
