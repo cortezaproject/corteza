@@ -64,8 +64,10 @@ func (h *userHandler) register() {
 				"Create a user account. Only the email address is required; when you omit 'handle' one is "+
 					"derived from the name and email. The account is created with its email marked confirmed "+
 					"and with no password, so the person cannot sign in until a credential exists — setting "+
-					"one is deliberately not available through this tool surface, so send them through the "+
-					"normal sign-in or password-reset flow. "+
+					"one is deliberately not available through this tool surface. When the organisation's "+
+					"Invite email setting (Admin › Security) is on, the person is emailed a link to set a "+
+					"password and the result's 'invite' reads 'sent' or 'failed'; a result with no 'invite' "+
+					"means no email went out, so send them through the password-reset flow. "+
 					"To put the new user in a user group afterwards call system_user_group_member_add rather "+
 					"than system_user_update: only that call also refreshes the permission graph.",
 			),

@@ -53,6 +53,10 @@ type (
 		CanUnsuspendUser bool `json:"canUnsuspendUser"`
 
 		CanImpersonateUser bool `json:"canImpersonateUser"`
+
+		// On the answer to a creation only: what became of the invitation
+		// email, when one was due.
+		Invite types.UserInvite `json:"invite,omitempty"`
 	}
 
 	userSetPayload struct {
@@ -167,7 +171,12 @@ func (ctrl User) Create(ctx context.Context, r *request.UserCreate) (interface{}
 	}
 
 	res, err := ctrl.user.Create(ctx, user)
-	return ctrl.makePayload(ctx, res, err)
+	pl, err := ctrl.makePayload(ctx, res, err)
+	if pl != nil {
+		pl.Invite = res.Invite()
+	}
+
+	return pl, err
 }
 
 func (ctrl User) Update(ctx context.Context, r *request.UserUpdate) (interface{}, error) {

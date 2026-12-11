@@ -256,7 +256,10 @@ func (h *userHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	if err != nil {
 		return nil, toolkit.Errf("user creation", err)
 	}
-	return toolkit.JSONResultWith(u, userLinks(u))
+
+	extra := userLinks(u)
+	extra["invite"] = string(u.Invite())
+	return toolkit.JSONResultWith(u, extra)
 }
 
 func (h *userHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

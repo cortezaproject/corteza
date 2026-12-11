@@ -155,8 +155,10 @@ instance up for someone who can, a once-only welcome for everyone else.
   - `SignupStep` — invite only writes `auth.internal.signup.enabled: false`;
     keeping sign-up open writes `auth.internal.signup.decided: true`.
   - `TeamStep` — per person `userCreate`, then the chosen role
-    (`roleMemberAdd`), then `userSendInvite` when email is set up; the roles
-    offered leave out system, bypass, context, project and archived ones.
+    (`roleMemberAdd`), then `userSendInvite` when email is set up, unless
+    the create answer says `invite: sent` (the Invite email setting already
+    sent it); the roles offered leave out system, bypass, context, project
+    and archived ones.
   - `ProjectStep` — creates a draft project and links to it.
 
 ## Data touched

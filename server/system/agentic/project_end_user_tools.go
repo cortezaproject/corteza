@@ -56,8 +56,10 @@ func (h *projectHandler) registerEndUsers() {
 					"an email, optionally recording on their behalf that they accepted the current privacy notice "+
 					"version. They get roles by being put in one of the project's user groups "+
 					"(system_user_group_member_add), whose roles they then hold. "+
-					"The user goes into the default group for new sign-ups and can sign in once they set a password "+
-					"through the usual reset; creating them takes the permission to create users. For a person who "+
+					"The user goes into the default group for new sign-ups and can sign in once they set a password: "+
+					"through the link emailed to them when the organisation's Invite email setting (Admin › "+
+					"Security) is on, otherwise through the usual reset. Creating them takes the permission to "+
+					"create users. For a person who "+
 					"already has an account, use system_project_end_user_add instead — this refuses an email that "+
 					"is taken. Works on any version.",
 			),

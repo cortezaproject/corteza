@@ -227,7 +227,8 @@ type (
 					Enabled bool `json:"enabled"`
 				} `json:"passwordReset" kv:"password-reset"`
 
-				// When enabled, users added via CLI will receive an email with a link to reset their password.
+				// Enabled emails every account added for a person a link to set a
+				// password and sign in; Expires is how many hours any such link lasts.
 				SendUserInviteEmail struct {
 					Enabled bool
 					Expires uint

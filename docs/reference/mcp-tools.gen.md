@@ -2714,7 +2714,7 @@ Add a person who already has a platform account to a project's end-users, with n
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a new platform user and add them to a project's end-users, with no access yet: a name and an email, optionally recording on their behalf that they accepted the current privacy notice version. They get roles by being put in one of the project's user groups (system_user_group_member_add), whose roles they then hold. The user goes into the default group for new sign-ups and can sign in once they set a password through the usual reset; creating them takes the permission to create users. For a person who already has an account, use system_project_end_user_add instead — this refuses an email that is taken. Works on any version.
+Create a new platform user and add them to a project's end-users, with no access yet: a name and an email, optionally recording on their behalf that they accepted the current privacy notice version. They get roles by being put in one of the project's user groups (system_user_group_member_add), whose roles they then hold. The user goes into the default group for new sign-ups and can sign in once they set a password: through the link emailed to them when the organisation's Invite email setting (Admin › Security) is on, otherwise through the usual reset. Creating them takes the permission to create users. For a person who already has an account, use system_project_end_user_add instead — this refuses an email that is taken. Works on any version.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5463,7 +5463,7 @@ Change what the bar across the top of the webapp shows. Instance-wide: it change
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Create a user account. Only the email address is required; when you omit 'handle' one is derived from the name and email. The account is created with its email marked confirmed and with no password, so the person cannot sign in until a credential exists — setting one is deliberately not available through this tool surface, so send them through the normal sign-in or password-reset flow. To put the new user in a user group afterwards call system_user_group_member_add rather than system_user_update: only that call also refreshes the permission graph.
+Create a user account. Only the email address is required; when you omit 'handle' one is derived from the name and email. The account is created with its email marked confirmed and with no password, so the person cannot sign in until a credential exists — setting one is deliberately not available through this tool surface. When the organisation's Invite email setting (Admin › Security) is on, the person is emailed a link to set a password and the result's 'invite' reads 'sent' or 'failed'; a result with no 'invite' means no email went out, so send them through the password-reset flow. To put the new user in a user group afterwards call system_user_group_member_add rather than system_user_update: only that call also refreshes the permission graph.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

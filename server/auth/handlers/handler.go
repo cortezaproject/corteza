@@ -56,7 +56,6 @@ type (
 		SendEmailOTP(ctx context.Context) (err error)
 		ConfigureEmailOTP(ctx context.Context, userID uint64, enable bool) (u *types.User, err error)
 		ValidateEmailOTP(ctx context.Context, code string) (err error)
-		SendInviteEmail(ctx context.Context, email string) (err error)
 		ValidateInviteEmailToken(ctx context.Context, token string) (user *types.User, err error)
 	}
 

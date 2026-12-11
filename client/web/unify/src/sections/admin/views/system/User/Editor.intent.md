@@ -36,8 +36,12 @@ memberships, avatar, external auth links, and lifecycle.
   suspend (danger) or unsuspend (success), permissions.
 - Send invitation email calls `userSendInvite` (`POST /users/{id}/invite`,
   which takes the permission to update the user): an email with a link to set
-  a password and sign in, whatever the CLI's invite-on-create setting says.
+  a password and sign in, whatever the Invite email setting says.
   Shown where Set password is.
+- Create's toast says what became of the invitation the server sends when
+  the Invite email setting is on, read from `invite` on the create answer:
+  `sent` names the address (success), `failed` points at Admin › Email and
+  the Send invitation email button (warning); without it, the plain success.
 - Set password opens `UserPasswordDialog`: write-only, both entries must
   match, and it is stored at once through `userSetPassword`, outside the
   form's Save and the unsaved-changes guard. Hidden for system users and for

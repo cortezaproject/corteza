@@ -40,6 +40,10 @@ type (
 		// we're using this for auth/identifier purposes, to support Roles() func
 		// that satisfies Identifiable interface
 		roles []uint64
+
+		// What became of the invitation email sent when the user was created.
+		// Set by the creation only, never stored.
+		invite UserInvite
 	}
 
 	UserMeta struct {
@@ -126,11 +130,20 @@ type (
 	}
 
 	UserKind string
+
+	// UserInvite is the outcome of a new user's invitation email; empty when
+	// none was due.
+	UserInvite string
 )
 
 const (
 	NormalUser UserKind = ""
 	SystemUser UserKind = "sys"
+)
+
+const (
+	UserInviteSent   UserInvite = "sent"
+	UserInviteFailed UserInvite = "failed"
 )
 
 func (u User) String() string {
@@ -151,6 +164,14 @@ func (u User) Roles() []uint64 {
 
 func (u *User) SetRoles(rr ...uint64) {
 	u.roles = rr
+}
+
+func (u User) Invite() UserInvite {
+	return u.invite
+}
+
+func (u *User) SetInvite(i UserInvite) {
+	u.invite = i
 }
 
 func (u *User) Clone() *User {

@@ -605,7 +605,8 @@ func (svc node) fetchFederatedUser(ctx context.Context, n *types.Node) (*sysType
 
 		ctxfed := auth.SetIdentityToContext(ctx, auth.FederationUser())
 
-		u, err = svc.services.sysUser.Create(ctxfed, user)
+		// The node's account has a made-up address: nobody to invite.
+		u, err = svc.services.sysUser.Create(service.WithoutInvite(ctxfed), user)
 		if err != nil {
 			return nil, err
 		}

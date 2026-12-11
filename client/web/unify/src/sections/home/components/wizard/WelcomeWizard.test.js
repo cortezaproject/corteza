@@ -341,6 +341,19 @@ describe('TeamStep', () => {
     expect(byTest(w, 'home-wizard-team-status').text()).toBe('home.wizard.team.status.created')
   })
 
+  it('sends no second invitation to a person their creation already invited', async () => {
+    const a = api()
+    a.userCreate = vi.fn(async ({ email }) => ({ userID: 'U-' + email, email, invite: 'sent' }))
+    const w = await mountTeam({ emailReady: true }, a)
+    await addPerson(w, 'dee@example.com')
+    await w.vm.action.run()
+    await flushPromises()
+
+    expect(a.userCreate).toHaveBeenCalledTimes(1)
+    expect(a.userSendInvite).not.toHaveBeenCalled()
+    expect(byTest(w, 'home-wizard-team-status').text()).toBe('home.wizard.team.status.invited')
+  })
+
   it('keeps a failed person with the reason and lets them be removed', async () => {
     const a = api()
     a.userCreate.mockRejectedValueOnce(new Error('email taken'))

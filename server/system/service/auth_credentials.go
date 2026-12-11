@@ -1223,34 +1223,10 @@ func checkPasswordStrength(password string, pc types.PasswordConstraints) bool {
 	return true
 }
 
-func (svc *auth) SendInviteEmail(ctx context.Context, email string) (err error) {
-	var (
-		u *types.User
-
-		aam = &authActionProps{
-			user:  u,
-			email: email,
-		}
-	)
-
-	err = func() error {
-		if !svc.settings.Auth.Internal.SendUserInviteEmail.Enabled {
-			return AuthErrDisabledSendUserInviteEmail(aam)
-		}
-
-		if u, err = store.LookupUserByEmail(ctx, svc.store, email); err != nil {
-			return err
-		}
-
-		return svc.inviteEmail(ctx, u)
-	}()
-
-	return svc.recordAction(ctx, aam, AuthActionSendInviteEMail, err)
-}
-
-// SendInvite emails the user a link to set a password and sign in, at the
-// request of someone allowed to update them. Unlike SendInviteEmail it does not
-// wait for the setting that sends one on every user the CLI creates.
+// SendInvite emails the user a link to set a password and sign in. It is the
+// one way an invitation goes out: at a user's creation when the setting asks
+// for one on every new account, or at the request of someone allowed to
+// update the user, whatever the setting says.
 func (svc *auth) SendInvite(ctx context.Context, u *types.User) (err error) {
 	aam := &authActionProps{user: u, email: u.Email}
 

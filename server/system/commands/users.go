@@ -138,7 +138,14 @@ func Users(ctx context.Context, app serviceInitializer) *cobra.Command {
 			// Update current settings to be sure we do not have outdated values
 			cli.HandleError(service.DefaultSettings.UpdateCurrent(ctx))
 
-			if user, err = service.DefaultUser.Create(ctx, user); err != nil {
+			// An account that gets its password here is due no invitation
+			// from the setting that sends one to every new account.
+			createCtx := ctx
+			if len(password) > 0 || flagMakePasswordLink {
+				createCtx = service.WithoutInvite(ctx)
+			}
+
+			if user, err = service.DefaultUser.Create(createCtx, user); err != nil {
 				cli.HandleError(err)
 			}
 
@@ -150,13 +157,23 @@ func Users(ctx context.Context, app serviceInitializer) *cobra.Command {
 				}
 			}
 
-			if flagSendEmail {
-				if err = authSvc.SendInviteEmail(ctx, user.Email); err != nil {
+			// Asked for by flag: sent whatever the setting says, once.
+			if flagSendEmail && user.Invite() != types.UserInviteSent {
+				if err = authSvc.SendInvite(ctx, user); err != nil {
 					cli.HandleError(err)
 				}
+
+				user.SetInvite(types.UserInviteSent)
 			}
 
 			fmt.Fprintf(cmd.OutOrStdout(), "User created [%d].\n", user.ID)
+
+			switch user.Invite() {
+			case types.UserInviteSent:
+				fmt.Fprintf(cmd.OutOrStdout(), "Invitation sent to %s.\n", user.Email)
+			case types.UserInviteFailed:
+				fmt.Fprintln(cmd.OutOrStdout(), "The invitation email could not be sent; the action log holds the reason.")
+			}
 
 			if flagMakePasswordLink && len(url) > 0 {
 				fmt.Fprintf(cmd.OutOrStdout(), "Set password by clicking here:\n%s\n", url)

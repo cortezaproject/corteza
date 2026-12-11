@@ -405,6 +405,51 @@ func TestUserCreate(t *testing.T) {
 	h.a.Empty(u.Meta.TextDirection, "and the system locale's direction")
 }
 
+// With the setting on, a user created over the API is invited: the invite
+// token is issued and the answer says what became of the email. This
+// environment provisions no invite template, so the email fails, and the
+// account stays as created.
+func TestUserCreateInvites(t *testing.T) {
+	h := newHelper(t)
+	h.clearUsers()
+	h.defaultUserGroup()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "user.create")
+
+	setting := &service.CurrentSettings.Auth.Internal.SendUserInviteEmail
+	was := setting.Enabled
+	t.Cleanup(func() { setting.Enabled = was })
+
+	create := func(email string) *apitest.Response {
+		return h.apiInit().
+			Post("/users/").
+			Header("Accept", "application/json").
+			FormData("email", email).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors)
+	}
+
+	inviteTokens := func(email string) int {
+		cc, _, err := store.SearchCredentials(context.Background(), service.DefaultStore, types.CredentialFilter{
+			OwnerID: h.lookupUserByEmail(email).ID,
+			Kind:    "invite-email-token",
+		})
+		h.noError(err)
+		return len(cc)
+	}
+
+	setting.Enabled = false
+	quiet := h.randEmail()
+	create(quiet).Assert(jsonpath.NotPresent(`$.response.invite`)).End()
+	h.a.Zero(inviteTokens(quiet), "no invitation while the setting is off")
+
+	setting.Enabled = true
+	invited := h.randEmail()
+	create(invited).Assert(jsonpath.Equal(`$.response.invite`, "failed")).End()
+	h.a.Equal(1, inviteTokens(invited), "the new account got its invite token")
+}
+
 func TestUserUpdateForbidden(t *testing.T) {
 	h := newHelper(t)
 	h.clearUsers()

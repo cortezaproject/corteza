@@ -147,7 +147,13 @@ func (h usersHandler) save(ctx context.Context, req *userResourceRequest, existi
 			}
 		}
 	} else {
-		res, err = svc.Create(ctx, res)
+		createCtx := ctx
+		if req.Password != nil && *req.Password != "" {
+			// It gets its password below: no invitation to set one.
+			createCtx = service.WithoutInvite(ctx)
+		}
+
+		res, err = svc.Create(createCtx, res)
 	}
 
 	if err != nil {

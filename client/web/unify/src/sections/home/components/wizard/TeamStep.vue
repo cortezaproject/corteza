@@ -219,8 +219,14 @@ async function invite() {
       if (person.roleID) {
         await $SystemAPI.roleMemberAdd({ roleID: person.roleID, userID: user.userID })
       }
-      if (props.emailReady) await $SystemAPI.userSendInvite({ userID: user.userID })
-      person.result = { status: props.emailReady ? 'invited' : 'created' }
+      // The creation has invited them already when the settings send every
+      // new account an invitation.
+      let invited = user.invite === 'sent'
+      if (!invited && props.emailReady) {
+        await $SystemAPI.userSendInvite({ userID: user.userID })
+        invited = true
+      }
+      person.result = { status: invited ? 'invited' : 'created' }
     } catch (e) {
       failed++
       person.result = { status: 'failed', reason: e?.message || String(e) }

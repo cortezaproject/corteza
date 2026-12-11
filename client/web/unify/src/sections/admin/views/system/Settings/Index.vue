@@ -280,6 +280,15 @@
           $t('system.settings.editor.auth.internal.send-user-invite-email.sectionDescription')
         "
       >
+        <CNotice v-if="!emailReady" tone="attention" class="mb-4" data-testid="invite-no-email">
+          <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {{ $t('system.settings.editor.auth.internal.send-user-invite-email.no-email') }}
+            <RouterLink :to="{ name: 'system.email' }" class="font-semibold underline">
+              {{ $t('system.settings.editor.auth.internal.send-user-invite-email.no-email-link') }}
+            </RouterLink>
+          </span>
+        </CNotice>
+
         <CFormSection :columns="2">
           <CInputToggleCard
             v-model="settings['auth.internal.send-user-invite-email.enabled']"
@@ -287,17 +296,23 @@
             :description="
               $t('system.settings.editor.auth.internal.send-user-invite-email.description')
             "
+            :hint="$t('system.settings.editor.auth.internal.send-user-invite-email.hint')"
           />
 
           <CFormGroup
-            v-if="settings['auth.internal.send-user-invite-email.enabled']"
             :label="$t('system.settings.editor.auth.internal.send-user-invite-email.expires.label')"
             :description="
-              $t('system.settings.editor.auth.internal.send-user-invite-email.expires.description')
+              $t(
+                'system.settings.editor.auth.internal.send-user-invite-email.expires.description',
+                { hours: INVITE_HOURS },
+              )
             "
           >
             <InputGroup>
-              <InputNumber v-model="settings['auth.internal.send-user-invite-email.expires']" />
+              <InputNumber
+                v-model="settings['auth.internal.send-user-invite-email.expires']"
+                :placeholder="String(INVITE_HOURS)"
+              />
               <InputGroupAddon>{{ $t('general.label.hours') }}</InputGroupAddon>
             </InputGroup>
           </CFormGroup>
@@ -461,6 +476,7 @@ import ExternalStd from './auth/ExternalStd.vue'
 import ExternalOIDC from './auth/ExternalOIDC.vue'
 import ExternalSAML from './auth/ExternalSAML.vue'
 import { missingProviderFields, providerNotConfigured } from './providerReady'
+import { INVITE_HOURS } from '../../../../project/config/authPolicy'
 
 const {
   CEditorSection,
@@ -492,6 +508,10 @@ const saving = ref(false)
 const settings = reactive({})
 
 const passwordSecurityEnabled = ref(true)
+
+// Whether an outgoing mail server is saved; one that cannot be read counts as
+// set up.
+const emailReady = ref(true)
 
 function onEmailOtpToggle(v) {
   if (!v) settings['auth.multi-factor.email-otp.enforced'] = false
@@ -868,6 +888,11 @@ async function loadSettings() {
 
     // Check password security from settings
     passwordSecurityEnabled.value = !!settings['auth.internal.passwordConstraints.passwordSecurity']
+
+    emailReady.value = await $SystemAPI
+      .settingsList({ prefix: 'smtp.' })
+      .then(r => !!(r || []).find(s => s.name === 'smtp.servers')?.value?.[0]?.host)
+      .catch(() => true)
 
     // Parse external auth into structured data
     const parsed = prepareExternal(allSettings)

@@ -572,7 +572,7 @@ async function handleSubmit({ valid }) {
       // during the router transition.
       user.value = new system.User(created)
       userStore.storeUsers([user.value])
-      $toast.toastSuccess(t('notification.user.create.success'))
+      toastCreated(created)
       markSaved()
       router.push({
         name: 'system.users.edit',
@@ -586,6 +586,19 @@ async function handleSubmit({ valid }) {
     )(e)
   } finally {
     saving.value = false
+  }
+}
+
+// A new user's toast says what became of the invitation email, when the
+// creation sent one.
+function toastCreated(created) {
+  const title = t('notification.user.create.success')
+  if (created.invite === 'sent') {
+    $toast.toastSuccess(t('notification.user.invite.success', { email: created.email }), title)
+  } else if (created.invite === 'failed') {
+    $toast.toastWarning(t('notification.user.invite.createdNotSent'), title)
+  } else {
+    $toast.toastSuccess(title)
   }
 }
 

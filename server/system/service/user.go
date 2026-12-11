@@ -73,7 +73,10 @@ type (
 		SetPasswordCredentials(context.Context, uint64, string) error
 		RemovePasswordCredentials(context.Context, uint64) error
 		RemoveAccessTokens(context.Context, *types.User) error
+		SendInvite(context.Context, *types.User) error
 	}
+
+	withoutInviteKey struct{}
 
 	userAccessController interface {
 		CanSearchUsers(context.Context) bool
@@ -645,7 +648,36 @@ func (svc *user) onCreate(ctx context.Context, new *types.User) error {
 	placeInGroup(ctx, svc.services.groups, new.ID, 0, new.UserGroupID)
 
 	_ = svc.services.eventbus.WaitForEach(ctx, event.UserAfterCreate(new, nil))
+
+	svc.inviteCreated(ctx, new)
 	return nil
+}
+
+// WithoutInvite marks a creation whose account is due no invitation email:
+// one that gets its password where it is created, or one no person signs in
+// to.
+func WithoutInvite(ctx context.Context) context.Context {
+	return context.WithValue(ctx, withoutInviteKey{}, true)
+}
+
+// inviteCreated emails a new user their invitation when the settings ask for
+// one on every new account, and notes on the user what became of it. A failed
+// email leaves the account as created; the auth service logs the failure.
+func (svc *user) inviteCreated(ctx context.Context, u *types.User) {
+	if svc.services.auth == nil || !svc.services.settings.Auth.Internal.SendUserInviteEmail.Enabled {
+		return
+	}
+
+	if skip, _ := ctx.Value(withoutInviteKey{}).(bool); skip {
+		return
+	}
+
+	if err := svc.services.auth.SendInvite(ctx, u); err != nil {
+		u.SetInvite(types.UserInviteFailed)
+		return
+	}
+
+	u.SetInvite(types.UserInviteSent)
 }
 
 func (svc *user) onUpdate(ctx context.Context, s store.Storer, upd, res *types.User, aProps *userActionProps, before, after func() error) error {

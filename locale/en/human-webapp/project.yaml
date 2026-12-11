@@ -7858,8 +7858,8 @@ console:
         'off': The sign-in page offers no password reset.
       invite:
         label: New users get an invitation email
-        'on': 'A user added from the command line gets a link to set their password, valid for {hours}.'
-        'off': A user added from the command line gets no email.
+        'on': 'A person whose account is added for them gets a link to set their password, valid for {hours}.'
+        'off': A person whose account is added for them gets no email, unless an administrator sends the invitation by hand.
       avatar:
         label: Profile pictures
         'on': People may upload a picture to their profile.

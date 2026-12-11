@@ -1565,12 +1565,15 @@ settings:
           description: Lets people upload their own profile picture.
           enabled: Profile avatar enabled
         send-user-invite-email:
-          description: When enabled, this configuration sends an invite email to a newly created user via the CLI
-          enabled: Send invite email on user creation
+          description: Each person whose account is added for them is emailed a link to set a password and sign in.
+          enabled: Send an invitation email to every new account
           expires:
-            description: How long will the invite token be valid before it expires
+            description: How long an invitation link works, also one sent by hand from a user's page. Empty means {hours} hours.
             label: Valid for
-          sectionDescription: Whether newly created users receive an invite email, and how long the link in that email stays valid.
+          hint: Sent when an account is added in Admin › Users, in a project, or through the API, a workflow, SCIM, the assistant or the command line. Not sent to people who sign up themselves or arrive through single sign-on, nor to accounts brought in by an import.
+          no-email: Outgoing email is not set up, so no invitation can be sent.
+          no-email-link: Set it up in Admin › Email
+          sectionDescription: Whether every new account is emailed an invitation, and how long an invitation link stays valid.
           title: Invite email
         signup:
           email-confirmation-required: Signup email confirmation required
