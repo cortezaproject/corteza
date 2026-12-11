@@ -155,11 +155,8 @@ describe('CMessagingThread layout', () => {
   it('offers @Human, then @room, then the people', async () => {
     const w = thread('10')
     await settle()
-    const box = w.find('[data-testid="messaging-thread"] textarea, textarea')
-    const el = box.element as HTMLTextAreaElement
-    el.value = '@'
-    el.setSelectionRange(1, 1)
-    await box.trigger('input')
+    const box = w.findComponent({ name: 'CMentionBox' }).vm as any
+    box.editor.commands.insertContent('@')
     await settle()
     const ids = w.findAll('[role="listbox"] [data-user-id]').map(r => r.attributes('data-user-id'))
     expect(ids.slice(0, 2)).toEqual(['human', '0'])

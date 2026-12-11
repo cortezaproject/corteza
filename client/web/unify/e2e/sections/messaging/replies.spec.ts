@@ -16,7 +16,8 @@ const row = (page: Page, text: string) =>
   page.locator('[data-testid="messaging-message"]', {
     has: page.locator('.message-body', { hasText: text }),
   })
-const box = (page: Page) => page.locator('[data-testid="chat-composer-box"] textarea')
+const box = (page: Page) =>
+  page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
 
 test.describe.serial('messaging replies', () => {
   let roomID: string

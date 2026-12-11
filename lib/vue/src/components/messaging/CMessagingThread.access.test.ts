@@ -54,7 +54,7 @@ describe('CMessagingThread, by what the person may do', () => {
   it('lets someone who may send, edit and delete do all of it', async () => {
     const w = await thread({ canSend: true, canEdit: true, canDelete: true })
     expect(w.find('[data-testid="messaging-read-only"]').exists()).toBe(false)
-    expect(w.find('textarea').exists()).toBe(true)
+    expect(w.find('[data-testid="mention-box-input"]').exists()).toBe(true)
     expect(own(w).find('[data-testid="messaging-message-react"]').exists()).toBe(true)
     expect(own(w).find('[data-testid="messaging-message-edit"]').exists()).toBe(true)
     expect(own(w).find('[data-testid="messaging-message-delete"]').exists()).toBe(true)

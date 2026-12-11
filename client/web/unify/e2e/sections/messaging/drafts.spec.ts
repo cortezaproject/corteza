@@ -9,7 +9,8 @@ const FIRST = `e2e-drafts-a-${STAMP}`
 const SECOND = `e2e-drafts-b-${STAMP}`
 const DRAFT = `half a thought ${STAMP}`
 
-const box = (page: Page) => page.locator('[data-testid="chat-composer-box"] textarea')
+const box = (page: Page) =>
+  page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
 const roomRow = (page: Page, name: string) =>
   page.locator('[data-testid="messaging-room"]', { hasText: name })
 
@@ -43,23 +44,23 @@ test.describe.serial('messaging drafts', () => {
     await roomRow(page, SECOND).click()
     await expect(page).toHaveURL(new RegExp(`/messaging/${rooms[1]}$`))
     await expect(box(page)).toBeEnabled()
-    await expect(box(page)).toHaveValue('')
+    await expect(box(page)).toHaveText('')
 
     await roomRow(page, FIRST).click()
-    await expect(box(page)).toHaveValue(DRAFT)
+    await expect(box(page)).toHaveText(DRAFT)
 
     await page.reload()
     await appReady(page)
-    await expect(box(page)).toHaveValue(DRAFT)
+    await expect(box(page)).toHaveText(DRAFT)
 
     await box(page).press('Enter')
     await expect(
       page.locator('[data-testid="messaging-message"]', { hasText: DRAFT }),
     ).toBeVisible()
-    await expect(box(page)).toHaveValue('')
+    await expect(box(page)).toHaveText('')
     await page.reload()
     await appReady(page)
     await expect(box(page)).toBeEnabled()
-    await expect(box(page)).toHaveValue('')
+    await expect(box(page)).toHaveText('')
   })
 })

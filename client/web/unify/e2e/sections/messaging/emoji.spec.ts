@@ -7,7 +7,8 @@ import { closeToastsInTheWay, expect, test } from '../../fixtures'
 const STAMP = Date.now().toString(36)
 const ROOM = `e2e-emoji-${STAMP}`
 
-const box = (page: Page) => page.locator('[data-testid="chat-composer-box"] textarea')
+const box = (page: Page) =>
+  page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
 const message = (page: Page, text: string) =>
   page.locator('[data-testid="messaging-message"] .message-body', { hasText: text })
 
@@ -37,7 +38,7 @@ test.describe.serial('messaging emoji', () => {
     const first = page.locator('[data-testid="chat-emoji-option"]').first()
     await expect(first).toHaveAttribute('data-emoji', '👍')
     await box(page).press('Enter')
-    await expect(box(page)).toHaveValue('👍 ')
+    await expect(box(page)).toHaveText('👍 ')
     await box(page).press('Enter')
 
     const big = message(page, '👍')
@@ -48,7 +49,7 @@ test.describe.serial('messaging emoji', () => {
         .first()
         .evaluate(el => parseFloat(getComputedStyle(el).fontSize))
     // Polled: the sent message is redrawn once the server stores it.
-    const text = await size('[data-testid="chat-composer-box"] textarea')
+    const text = await size('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
     await expect.poll(() => size('.message-body.is-emoji-only')).toBeGreaterThanOrEqual(2 * text)
   })
 
@@ -64,7 +65,7 @@ test.describe.serial('messaging emoji', () => {
     await picker.locator('.c-emoji-picker-search-input').fill('tada')
     await picker.locator('.epi[data-emoji="tada"]').first().click()
     await expect(picker).toBeHidden()
-    await expect(box(page)).toHaveValue(`Ship it ${STAMP}🎉`)
+    await expect(box(page)).toHaveText(`Ship it ${STAMP}🎉`)
     await expect(box(page)).toBeFocused()
     await box(page).press('Enter')
 

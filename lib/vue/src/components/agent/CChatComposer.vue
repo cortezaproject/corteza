@@ -81,9 +81,29 @@
         @pick="mentions.pick"
         @hover="i => (mentions.active.value = i)"
       />
-      <!-- At least 35px tall, the size writing assistants (Grammarly) need;
-           a negative margin keeps the padding out of the layout. -->
+      <!-- Messaging's box draws picked mentions as chips; the others are a
+           plain textarea. Either is at least 35px tall, the size writing
+           assistants (Grammarly) need. -->
+      <CMentionBox
+        v-if="mentionChips"
+        ref="boxRef"
+        v-model="text"
+        :picks="mentions.picks.value"
+        :placeholder="placeholder"
+        :disabled="disabled"
+        :faceOf="mentionFace"
+        :maxRows="maxRows"
+        :controls="openList?.id || ''"
+        :activeDescendant="openList ? `${openList.id}-${openList.active}` : ''"
+        :class="inline ? '-my-1 min-w-0 flex-1' : '-my-2'"
+        @keydown.capture="onKeydown"
+        @caret="onInput"
+        @blur="onBlur"
+        @paste-files="files => props.attachable && emit('attach', files)"
+      />
+      <!-- A negative margin keeps the padding out of the layout. -->
       <Textarea
+        v-else
         ref="taRef"
         v-model="text"
         :placeholder="placeholder"
@@ -196,12 +216,13 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, nextTick, watch, type PropType } from 'vue'
 import CMentionList from '../input/CMentionList.vue'
+import CMentionBox from '../input/CMentionBox.vue'
 import CEmojiShortcodeList from '../input/CEmojiShortcodeList.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CFileList from '../card/CFileList.vue'
 import { useMentionPicker, type Mentionable } from '../../composables/useMentionPicker'
 import { useEmojiShortcodes } from '../../composables/useEmojiShortcodes'
-import { type MentionPick } from '../../utils/mentions'
+import { type MentionAvatar, type MentionPick } from '../../utils/mentions'
 import { insertEmoji, loadEmojiData, type EmojiEntry } from '../../utils/emoji'
 import { readDraft, writeDraft } from '../../utils/chatDrafts'
 
@@ -299,6 +320,15 @@ const props = defineProps({
     type: String,
     default: 'Mention someone',
   },
+  // Picked mentions drawn as chips in the box, faced by `mentionFace`.
+  mentionChips: {
+    type: Boolean,
+    default: false,
+  },
+  mentionFace: {
+    type: Function as PropType<(_userID: string) => MentionAvatar | null | undefined>,
+    default: () => null,
+  },
   emojiPicker: {
     type: Boolean,
     default: false,
@@ -333,10 +363,15 @@ const emit = defineEmits<{
 
 const text = ref('')
 
+// The text field: the textarea, or the mention box's stand-in for one.
+const boxRef = ref<any>(null)
+const field = (): HTMLTextAreaElement | undefined =>
+  props.mentionChips ? boxRef.value?.field : (taRef.value?.$el as HTMLTextAreaElement | undefined)
+
 const listID = `chat-mentions-${Math.random().toString(36).slice(2, 9)}`
 const mentions = useMentionPicker({
   text,
-  textarea: () => taRef.value?.$el as HTMLTextAreaElement | undefined,
+  textarea: field,
   candidates: () => props.mentionable,
 })
 
@@ -376,7 +411,7 @@ watch(
 const emojiListID = `chat-emoji-${Math.random().toString(36).slice(2, 9)}`
 const shortcodes = useEmojiShortcodes({
   text,
-  textarea: () => taRef.value?.$el as HTMLTextAreaElement | undefined,
+  textarea: field,
   emojis: emojiData,
   enabled: () => props.emojiShortcodes,
 })
@@ -413,7 +448,7 @@ const emojiPickerRef = ref<any>(null)
 const emojiAt = ref({ start: 0, end: 0 })
 
 function openEmoji(e: Event) {
-  const el = taRef.value?.$el as HTMLTextAreaElement | undefined
+  const el = field()
   emojiAt.value = {
     start: el?.selectionStart ?? text.value.length,
     end: el?.selectionEnd ?? text.value.length,
@@ -434,7 +469,7 @@ function putEmoji(picked: { emoji?: string }) {
   emojiAt.value = { start: done.caret, end: done.caret }
   emojiPop.value?.hide()
   nextTick(() => {
-    const box = taRef.value?.$el as HTMLTextAreaElement | undefined
+    const box = field()
     if (!box) return
     box.focus()
     box.setSelectionRange(done.caret, done.caret)
@@ -448,6 +483,7 @@ function onKeydown(e: KeyboardEvent) {
   if (!mentions.open.value && shortcodes.onKeydown(e)) return
   if (e.key === 'Enter' && plain(e)) {
     e.preventDefault()
+    e.stopPropagation()
     submit()
   } else if (e.key === 'ArrowUp' && plain(e)) {
     onUp(e)
@@ -490,6 +526,7 @@ const scrollable = ref(false)
 function updateScrollable() {
   nextTick(() => {
     const el = taRef.value?.$el
+    if (props.mentionChips) return
     if (!el) return
     scrollable.value = el.scrollHeight > el.clientHeight + 1
   })
@@ -500,12 +537,13 @@ watch(text, updateScrollable)
 function onUp(e: KeyboardEvent) {
   if (text.value) return
   e.preventDefault()
+  e.stopPropagation()
   emit('up')
 }
 
 // Puts the caret at the end of the box, without scrolling the page to it.
 function focus() {
-  const box = taRef.value?.$el as HTMLTextAreaElement | undefined
+  const box = field()
   if (!box || props.disabled) return
   box.focus({ preventScroll: true })
   box.setSelectionRange(text.value.length, text.value.length)

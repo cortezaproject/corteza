@@ -7,7 +7,11 @@ import { appReady, closeToastsInTheWay, expect, test } from '../../fixtures'
 // lib/vue/src/components/agent/agent.intent.md).
 const ROOM = `e2e-writing-${Date.now().toString(36)}`
 
-const box = (page: Page) => page.locator('[data-testid="chat-composer-box"] textarea')
+// A room's box is the mention box, the Assistant's a textarea.
+const box = (page: Page) =>
+  page.locator(
+    '[data-testid="chat-composer-box"] [data-testid="mention-box-input"], [data-testid="chat-composer-box"] textarea',
+  )
 const size = (field: Locator) =>
   field.evaluate(el => ({ height: el.clientHeight, width: el.clientWidth }))
 

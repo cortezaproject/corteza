@@ -230,14 +230,14 @@ test.describe.serial('messaging @Human', () => {
 
     // The admin picks @Human from the @ list and asks.
     await page.goto(`/messaging/${roomID}`)
-    const box = page.locator('[data-testid="chat-composer-box"] textarea')
+    const box = page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
     await expect(box).toBeEnabled()
     await box.pressSequentially('@Hum')
     await expect(
       page.locator('[data-testid="chat-mention-option"][data-user-id="human"]'),
     ).toBeVisible()
     await box.press('Enter')
-    await expect(box).toHaveValue('@Human ')
+    await expect(box.locator('.mention[data-id="human"]')).toBeVisible()
     await box.pressSequentially(ASK)
     await box.press('Enter')
     // The chip is the answering agent's face and the name, without its "@".
@@ -287,7 +287,7 @@ test.describe.serial('messaging @Human', () => {
     await answered.locator('[data-testid="messaging-message-reply"]').click()
     await expect(page.locator('[data-testid="messaging-replying-quote"]')).toContainText(AGENT)
 
-    const box = page.locator('[data-testid="chat-composer-box"] textarea')
+    const box = page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
     await box.fill(FOLLOW_UP)
     await box.press('Enter')
 
@@ -309,7 +309,7 @@ test.describe.serial('messaging @Human', () => {
     await expect(cards).toHaveCount(2)
 
     await page.goto(`/messaging/${roomID}`)
-    const box = page.locator('[data-testid="chat-composer-box"] textarea')
+    const box = page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
     await expect(box).toBeEnabled()
     await box.pressSequentially('@Hum')
     await box.press('Enter')

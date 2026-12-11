@@ -7,7 +7,8 @@ import { closeToastsInTheWay, expect, test } from '../../fixtures'
 const STAMP = Date.now().toString(36)
 const ROOM = `e2e-markdown-${STAMP}`
 
-const box = (page: Page) => page.locator('[data-testid="chat-composer-box"] textarea')
+const box = (page: Page) =>
+  page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
 const message = (page: Page, text: string) =>
   page.locator('[data-testid="messaging-message"] .message-body', { hasText: text })
 
@@ -61,7 +62,8 @@ test.describe.serial('messaging markdown', () => {
       .locator('[data-testid="messaging-message"]', { hasText: `Release ${STAMP}?` })
       .locator('[data-testid="messaging-message-edit"]')
       .click()
-    const edit = page.locator('[data-testid="messaging-edit-text"]')
-    await expect(edit).toHaveValue(typed)
+    const edit = page.locator('[data-testid="messaging-edit"] [data-testid="mention-box-input"]')
+    // the box draws line breaks as <br>, which only innerText reads
+    await expect.poll(() => edit.innerText()).toBe(typed)
   })
 })

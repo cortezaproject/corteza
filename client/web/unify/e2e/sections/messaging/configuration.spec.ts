@@ -108,7 +108,9 @@ test.describe.serial('messaging configuration', () => {
       'Your access lets you read this conversation, but not send messages in it.',
       { timeout: 30000 },
     )
-    await expect(boPage.locator('[data-testid="messaging"] textarea')).toHaveCount(0)
+    await expect(
+      boPage.locator('[data-testid="messaging"] [data-testid="chat-composer-box"]'),
+    ).toHaveCount(0)
     await boContext.close()
   })
 

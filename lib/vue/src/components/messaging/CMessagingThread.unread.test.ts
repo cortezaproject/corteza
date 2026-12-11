@@ -124,7 +124,8 @@ describe('CMessagingThread opened with unread messages', () => {
 })
 
 describe('CMessagingThread focus', () => {
-  const box = (w: any) => w.find('[data-testid="chat-composer-box"] textarea').element
+  const box = (w: any) =>
+    w.find('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]').element
 
   it('puts the caret in the message box as it opens, with a mouse', async () => {
     const { w } = thread('10')

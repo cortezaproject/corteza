@@ -13,7 +13,8 @@ const line = (i: number) => `update ${i} of ${COUNT} ${STAMP}`
 
 const message = (page: Page, text: string) =>
   page.locator('[data-testid="messaging-message"]', { hasText: text })
-const box = (page: Page) => page.locator('[data-testid="chat-composer-box"] textarea')
+const box = (page: Page) =>
+  page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
 
 test.describe.serial('messaging unread', () => {
   let roomID: string

@@ -287,26 +287,21 @@
                       @pick="editMentions.pick"
                       @hover="i => (editMentions.active.value = i)"
                     />
-                    <Textarea
+                    <CMentionBox
                       :ref="setEditBox"
                       v-model="editText"
-                      rows="1"
-                      autoResize
-                      class="w-full resize-none text-base"
+                      :picks="editMentions.picks.value"
                       :disabled="editSaving"
-                      :aria-label="t('messaging.thread.edit')"
-                      aria-autocomplete="list"
-                      :aria-controls="editMentions.open.value ? editListID : undefined"
-                      :aria-activedescendant="
-                        editMentions.open.value
-                          ? `${editListID}-${editMentions.active.value}`
-                          : undefined
+                      :faceOf="chipFace"
+                      :label="t('messaging.thread.edit')"
+                      :controls="editMentions.open.value ? editListID : ''"
+                      :activeDescendant="
+                        editMentions.open.value ? `${editListID}-${editMentions.active.value}` : ''
                       "
+                      class="message-edit-box text-base"
                       data-testid="messaging-edit-text"
-                      @keydown="onEditKeydown"
-                      @input="editMentions.update"
-                      @keyup="onEditCaret"
-                      @click="editMentions.update"
+                      @keydown.capture="onEditKeydown"
+                      @caret="editMentions.update"
                     />
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <CKeysText class="text-caption" :text="t('messaging.thread.editHint')" />
@@ -585,6 +580,8 @@
           :disabled="!th?.loaded"
           :mentionable="mentionable"
           :mentionLabel="t('messaging.mentions.list')"
+          mentionChips
+          :mentionFace="chipFace"
           emojiPicker
           emojiShortcodes
           :emojiLabel="t('messaging.thread.emoji')"
@@ -727,6 +724,7 @@ import { useMentionPicker, type Mentionable } from '../../composables/useMention
 import CChatComposer from '../agent/CChatComposer.vue'
 import CMentionList from '../input/CMentionList.vue'
 import CKeysText from '../keys/CKeysText.vue'
+import CMentionBox from '../input/CMentionBox.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CIconTile from '../card/CIconTile.vue'
@@ -1147,15 +1145,18 @@ function roomAvatar(): MentionAvatar {
   return { initials: initialsOf(room.value?.name || '').toUpperCase(), square: true }
 }
 
+// What a mention chip shows in front of the name, in a message or the box.
+function chipFace(id: string): MentionAvatar | null {
+  if (id === ASSISTANT) return assistantAvatar()
+  if (id === EVERYONE) return roomAvatar()
+  const user = users.findByID(id)
+  return user ? mentionAvatarOf($SystemAPI?.baseURL || '', user) : null
+}
+
 // A mention chip drawn as its face and name, and the reader's own marked.
 function withFaces(html: string): string {
   if (!html.includes('data-type="mention"')) return html
-  const faced = decorateMentions(html, id => {
-    if (id === ASSISTANT) return assistantAvatar()
-    if (id === EVERYONE) return roomAvatar()
-    const user = users.findByID(id)
-    return user ? mentionAvatarOf($SystemAPI?.baseURL || '', user) : null
-  })
+  const faced = decorateMentions(html, chipFace)
   const doc = new DOMParser().parseFromString(faced, 'text/html')
   if (me.value) {
     doc
@@ -1458,7 +1459,7 @@ function startReply(row: any) {
   const stay = atEnd
   replying.value = q
   if (stay) toEnd()
-  nextTick(() => composer.value?.$el?.querySelector('textarea')?.focus())
+  nextTick(() => composer.value?.focus?.())
 }
 
 // Scrolls to a message, reading older pages to reach it, and lights it up.
@@ -1545,7 +1546,7 @@ function setEditBox(el: any) {
 const editListID = `messaging-edit-mentions-${Math.random().toString(36).slice(2, 9)}`
 const editMentions = useMentionPicker({
   text: editText,
-  textarea: () => editBox?.$el,
+  textarea: () => editBox?.field,
   candidates: mentionable,
 })
 
@@ -1554,15 +1555,13 @@ function onEditKeydown(e: KeyboardEvent) {
   const plain = !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
   if (e.key === 'Enter' && plain) {
     e.preventDefault()
+    e.stopPropagation()
     saveEdit()
   } else if (e.key === 'Escape') {
     e.preventDefault()
+    e.stopPropagation()
     cancelEdit()
   }
-}
-
-function onEditCaret(e: KeyboardEvent) {
-  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) editMentions.update()
 }
 
 function startEdit(row: { key: string; body: string }) {
@@ -1571,12 +1570,12 @@ function startEdit(row: { key: string; body: string }) {
   editMentions.reset(mentionPicks(row.body))
   editFailed.value = false
   nextTick(() => {
-    const el: HTMLTextAreaElement | undefined = editBox?.$el
-    if (!el) return
-    el.focus({ preventScroll: true })
-    el.setSelectionRange(el.value.length, el.value.length)
+    const field = editBox?.field
+    if (!field) return
+    field.focus({ preventScroll: true })
+    field.setSelectionRange(field.value.length, field.value.length)
     // the box and its buttons in full, the last message's included
-    el.closest('[data-testid="messaging-edit"]')?.scrollIntoView({ block: 'nearest' })
+    editBox.$el?.closest?.('[data-testid="messaging-edit"]')?.scrollIntoView({ block: 'nearest' })
   })
 }
 
@@ -1917,6 +1916,19 @@ watch(
 .message-row.mentions-me:has(:focus-visible),
 .message-row.mentions-me.is-active {
   background: color-mix(in srgb, var(--p-amber-400) 18%, transparent);
+}
+/* The edit box, drawn as a text field. */
+.message-edit-box {
+  border: 1px solid var(--p-form-field-border-color);
+  border-radius: var(--p-form-field-border-radius);
+  background: var(--p-form-field-background);
+  padding-inline: var(--p-form-field-padding-x);
+}
+.message-edit-box:hover {
+  border-color: var(--p-form-field-hover-border-color);
+}
+.message-edit-box:focus-within {
+  border-color: var(--p-form-field-focus-border-color);
 }
 /* The shipped assistant's @ wears the logo's edge. */
 .message-body :deep(.mention[data-id='human'] img.mention-avatar) {

@@ -67,13 +67,13 @@ test.describe.serial('messaging mentions', () => {
 
     // The admin types "@" and a word of Bo's name, picks Bo and finishes.
     await page.goto(`/messaging/${roomID}`)
-    const box = page.locator('[data-testid="chat-composer-box"] textarea')
+    const box = page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
     await expect(box).toBeEnabled()
     await box.pressSequentially('@' + STAMP.slice(0, 4))
     const option = page.locator(`[data-testid="chat-mention-option"][data-user-id="${boID}"]`)
     await expect(option).toBeVisible()
     await box.press('Enter')
-    await expect(box).toHaveValue(`@${BO.name} `)
+    await expect(box.locator(`.mention[data-id="${boID}"]`)).toContainText(BO.name)
     await box.pressSequentially(TEXT)
     await box.press('Enter')
 

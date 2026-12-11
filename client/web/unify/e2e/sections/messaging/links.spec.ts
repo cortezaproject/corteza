@@ -103,7 +103,7 @@ test.describe.serial('messaging link chips', () => {
 
   test('a record link names the record only to who may read it', async ({ page, browser }) => {
     await page.goto(`/messaging/${roomID}`)
-    const box = page.locator('[data-testid="chat-composer-box"] textarea')
+    const box = page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
     await expect(box).toBeEnabled()
     await box.fill(`the export ${STAMP}: ${link}, can you look?`)
     await box.press('Enter')
@@ -133,7 +133,7 @@ test.describe.serial('messaging link chips', () => {
 
   test('a TAQ link names the TAQ', async ({ page }) => {
     await page.goto(`/messaging/${roomID}`)
-    const box = page.locator('[data-testid="chat-composer-box"] textarea')
+    const box = page.locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
     await expect(box).toBeEnabled()
     await box.fill(`the taq ${STAMP}: ${BASE_URL}/taq/builder/${automationID}`)
     await box.press('Enter')

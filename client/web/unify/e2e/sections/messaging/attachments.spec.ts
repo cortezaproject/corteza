@@ -78,8 +78,12 @@ test.describe.serial('messaging attachments', () => {
     await expect(tray).toHaveCount(2)
     await expect(page.locator('[data-testid="chat-composer-send"]')).toBeEnabled({ timeout: 15000 })
 
-    await page.locator('[data-testid="chat-composer-box"] textarea').fill(CAPTION)
-    await page.locator('[data-testid="chat-composer-box"] textarea').press('Enter')
+    await page
+      .locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
+      .fill(CAPTION)
+    await page
+      .locator('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
+      .press('Enter')
     await expect(tray).toHaveCount(0)
 
     // Both screens show the picture and the file chip; Bo's arrives live.

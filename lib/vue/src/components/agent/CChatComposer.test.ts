@@ -179,6 +179,37 @@ describe('CChatComposer', () => {
       ])
     })
 
+    it('draws the pick as a chip in a chip box, and sends it on Enter', async () => {
+      const w = mount(CChatComposer, {
+        props: { mentionable: people, mentionChips: true },
+        global: {
+          stubs: {
+            Button: ButtonStub,
+            CUserAvatar: true,
+            Popover: PopoverStub,
+            CEmojiPicker: PickerStub,
+          },
+          directives: { tooltip: {} },
+        },
+        attachTo: document.body,
+      })
+      await flushPromises()
+      const box = w.findComponent({ name: 'CMentionBox' }).vm as any
+      box.editor.commands.insertContent('hi @a')
+      await flushPromises()
+      const input = w.find('[data-testid="mention-box-input"]')
+      await input.trigger('keydown', { key: 'Enter' })
+      expect(w.emitted('send')).toBeUndefined()
+      expect(input.findAll('.mention').map(c => c.attributes('data-id'))).toEqual(['11'])
+
+      await input.trigger('keydown', { key: 'Enter' })
+      expect(w.emitted('send')?.[0]).toEqual([
+        'hi @Ana Novak ',
+        [{ userID: '11', label: 'Ana Novak' }],
+      ])
+      w.unmount()
+    })
+
     it('closes on Esc, and a click picks', async () => {
       const w = render({ mentionable: people })
       await type(w, '@r')

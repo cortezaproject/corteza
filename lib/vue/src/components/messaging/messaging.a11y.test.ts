@@ -358,12 +358,13 @@ describe('the thread', () => {
     await mine.find('[data-testid="messaging-message-edit"]').trigger('click')
     await settle()
 
-    const box = w.find('textarea[data-testid="messaging-edit-text"]')
+    const editBox = w.findComponent('[data-testid="messaging-edit-text"]').vm as any
+    const box = w.find('[data-testid="messaging-edit-text"] [data-testid="mention-box-input"]')
     expect(box.attributes('aria-autocomplete')).toBe('list')
     expect(box.attributes('aria-activedescendant')).toBeUndefined()
 
-    await box.setValue('Ping @')
-    await box.trigger('input')
+    editBox.editor.commands.setContent('<p>Ping @</p>')
+    editBox.field.setSelectionRange(6, 6)
     await settle()
     const list = w.find('[data-testid="messaging-edit"] [role="listbox"]')
     expect(list.exists()).toBe(true)
@@ -387,7 +388,9 @@ describe('the thread', () => {
     const notice = w.find('[data-testid="messaging-inactive"]')
     expect(notice.text()).toBe("Luka Novak's account is no longer active.")
     expect(
-      w.find('[data-testid="chat-composer-box"] textarea').attributes('disabled'),
+      w
+        .find('[data-testid="chat-composer-box"] [data-testid="mention-box-input"]')
+        .attributes('aria-disabled'),
     ).toBeUndefined()
   })
 
