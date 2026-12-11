@@ -586,8 +586,9 @@ func unresolvedIssues(atm *types.NgAutomation) error {
 // injectIdentities resolves the invoker (from ctx) and runner (from runAsID, defaulting
 // to invoker) to full *system/types.User values and injects them as typed expr vars
 // into the execution input scope; a run-as user is looked up for every run, and
-// the run is refused when that user is suspended or deleted. The runner is nil
-// when the run runs as its invoker.
+// the run is refused when that user is suspended or deleted, or when there is
+// none and the system started the run. The runner is nil when the run runs as
+// its invoker.
 func (svc *ngAutomation) injectIdentities(ctx context.Context, runAsID uint64, input *expr.Vars) (_ *expr.Vars, runner intAuth.Identifiable, err error) {
 	sysCtx := intAuth.SetIdentityToContext(ctx, intAuth.ServiceUser())
 
@@ -596,6 +597,13 @@ func (svc *ngAutomation) injectIdentities(ctx context.Context, runAsID uint64, i
 	}
 
 	invokerIdentity := intAuth.GetIdentityFromContext(ctx)
+
+	// a run the system starts (a schedule, a connector poll, a webhook) has
+	// nobody's rights to run with but a run-as user's
+	if runAsID == 0 && intAuth.IsSystemUser(invokerIdentity) {
+		return nil, nil, NgAutomationErrRunAsRequired()
+	}
+
 	invokerUser, err := DefaultUser.FindByAny(sysCtx, invokerIdentity.Identity())
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to resolve invoker user: %w", err)

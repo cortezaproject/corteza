@@ -178,6 +178,10 @@ errors:
     message: 'the user this TAQ runs as is suspended or deleted'
     log: 'failed to run {{ngAutomation}}; its run-as user is suspended or deleted'
 
+  - error: runAsRequired
+    message: 'this TAQ was started by the system (a schedule, a connector or a webhook), not by a person who is signed in, and has no run-as user: set Run as before it can run'
+    log: 'failed to run {{ngAutomation}}; started by the system and has no run-as user'
+
   - error: notAllowedToSetRunAs
     message: 'not allowed to run this TAQ as the selected user'
     log: 'failed to set run-as user on {{ngAutomation}}; insufficient permissions'

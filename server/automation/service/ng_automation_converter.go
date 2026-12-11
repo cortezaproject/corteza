@@ -16,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/scheduler"
+	sysEvent "github.com/crusttech/human/server/system/service/event"
 )
 
 // ConvertNgAutomation converts service lvl structs into pkg/automation_exec
@@ -34,6 +35,7 @@ func ConvertNgAutomation(ctx context.Context, svc *ngAutomation, a *automationTy
 	issues = append(issues, triggerIssues...)
 	issues = append(issues, unknownTriggers(ConstructLibrary().Triggers(), a.Triggers)...)
 	issues = append(issues, scheduledTriggers(a)...)
+	issues = append(issues, systemFiredTriggers(a)...)
 	issues = append(issues, requiredConstraints(ConstructLibrary().Triggers(), a)...)
 	issues = append(issues, unusableConstraints(a)...)
 	issues = append(issues, requiredArguments(a)...)
@@ -592,8 +594,7 @@ func detectCycle(exByID map[id.ID]*execTypes.Step) (ring []id.ID, err error) {
 }
 
 // scheduledTriggers checks the interval and timestamp triggers: each value
-// parses, an enabled one has a value, and an enabled one has a run-as user,
-// since nobody is signed in when the scheduler fires it
+// parses, and an enabled one has a value
 func scheduledTriggers(a *automationTypes.NgAutomation) (issues automationTypes.NgAutomationIssueSet) {
 	for i, t := range a.Triggers {
 		if t == nil || (t.EventType != "onInterval" && t.EventType != "onTimestamp") {
@@ -632,13 +633,35 @@ func scheduledTriggers(a *automationTypes.NgAutomation) (issues automationTypes.
 		if !hasValue {
 			issues = append(issues, issue(automationTypes.IssueCodeTriggerValueRequired, automationTypes.NgAutomationSeverityError, ref))
 		}
-
-		if a.RunAs == 0 {
-			issues = append(issues, issue(automationTypes.IssueCodeTriggerRunAsRequired, automationTypes.NgAutomationSeverityError, ref))
-		}
 	}
 
 	return issues
+}
+
+// systemFiredTriggers flags each enabled trigger the system fires, with nobody
+// signed in, on a TAQ without a run-as user: a schedule, and a connector's
+// event, which its poll or its webhook delivers as the service user
+func systemFiredTriggers(a *automationTypes.NgAutomation) (issues automationTypes.NgAutomationIssueSet) {
+	if a.RunAs != 0 {
+		return nil
+	}
+
+	for i, t := range a.Triggers {
+		if t == nil || !t.Enabled || !systemFired(t) {
+			continue
+		}
+
+		issues = append(issues, issue(automationTypes.IssueCodeTriggerRunAsRequired, automationTypes.NgAutomationSeverityError,
+			automationTypes.NewDetailResourceRef("trigger", t.ID, i)))
+	}
+
+	return issues
+}
+
+// systemFired reports whether the system fires t rather than a person
+func systemFired(t *automationTypes.NgAutomationTrigger) bool {
+	return t.EventType == "onInterval" || t.EventType == "onTimestamp" ||
+		strings.HasPrefix(t.ResourceType, sysEvent.ConnectionWebhookResourceTypePrefix)
 }
 
 func invalidScheduleIssue(code string, ref *automationTypes.NgAutomationIssueDetail, value string, err error) *automationTypes.NgAutomationIssue {

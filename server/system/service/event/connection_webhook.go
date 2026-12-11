@@ -8,6 +8,10 @@ import (
 	"github.com/crusttech/human/server/pkg/expr"
 )
 
+// ConnectionWebhookResourceTypePrefix starts the resource type of every
+// connector event; the connection's ID follows it
+const ConnectionWebhookResourceTypePrefix = "corteza::system:connection-webhook/"
+
 type (
 	connectionWebhookEvent struct {
 		resourceType           string
@@ -23,7 +27,7 @@ type (
 // configuredConnectionID identifies which instance fired and is passed as a var.
 func ConnectionWebhookEvent(connectionID, configuredConnectionID uint64, eventType string, vars map[string]any) *connectionWebhookEvent {
 	return &connectionWebhookEvent{
-		resourceType:           fmt.Sprintf("corteza::system:connection-webhook/%d", connectionID),
+		resourceType:           fmt.Sprintf("%s%d", ConnectionWebhookResourceTypePrefix, connectionID),
 		connectionID:           connectionID,
 		configuredConnectionID: configuredConnectionID,
 		eventType:              eventType,

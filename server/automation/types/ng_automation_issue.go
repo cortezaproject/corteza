@@ -272,7 +272,11 @@ func issueMessage(code string, details []*NgAutomationIssueDetail) string {
 		return "unknown trigger"
 
 	case IssueCodeTriggerRunAsRequired:
-		return fmt.Sprintf("%s needs the TAQ to run as a user: set run-as", triggerName(d))
+		trigger := "trigger"
+		if d != nil && d.ResourceRef != nil {
+			trigger = fmt.Sprintf("trigger %d", d.ResourceRef.ID)
+		}
+		return fmt.Sprintf("%s is fired by the system (a schedule, a connector or a webhook), not by a person who is signed in, so the TAQ needs a run-as user whose rights it runs with: set Run as", trigger)
 	case IssueCodeTriggerValueRequired:
 		return fmt.Sprintf("%s has no interval or timestamp to fire on", triggerName(d))
 	case IssueCodeTriggerConstraintRequired:

@@ -1489,6 +1489,41 @@ func NgAutomationErrRunAsInvalid(mm ...*ngAutomationActionProps) *errors.Error {
 	return e
 }
 
+// NgAutomationErrRunAsRequired returns "automation:ng-automation.runAsRequired" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrRunAsRequired(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this TAQ was started by the system (a schedule, a connector or a webhook), not by a person who is signed in, and has no run-as user: set Run as before it can run", nil),
+
+		errors.Meta("type", "runAsRequired"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(ngAutomationLogMetaKey{}, "failed to run {{ngAutomation}}; started by the system and has no run-as user"),
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.runAsRequired"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // NgAutomationErrNotAllowedToSetRunAs returns "automation:ng-automation.notAllowedToSetRunAs" as *errors.Error
 //
 // This function is auto-generated.

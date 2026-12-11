@@ -134,7 +134,7 @@ generalConfig:
   apply: Apply
   header: General Configuration
   runAs: Run as
-  runAsHint: When not set, the automation runs as whoever triggered it.
+  runAsHint: When not set, the automation runs as whoever triggered it. An automation started by a schedule, a connector or a webhook has nobody signed in, so it does not run until a user is set here.
   runAsPlaceholder: Default (invoker)
 inputSchema:
   addParam: Add parameter

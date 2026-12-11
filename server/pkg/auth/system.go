@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"reflect"
+
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -106,4 +108,23 @@ func ServiceUser() *types.User {
 // FederationUser returns clone of system federation user
 func FederationUser() *types.User {
 	return federationUser.Clone()
+}
+
+// IsSystemUser reports whether i is the provision, service or federation user:
+// the system acting with the bypass role, nobody who signed in
+func IsSystemUser(i Identifiable) bool {
+	if i == nil {
+		return false
+	}
+	if v := reflect.ValueOf(i); v.Kind() == reflect.Ptr && v.IsNil() {
+		return false
+	}
+
+	for _, u := range []*types.User{provisionUser, serviceUser, federationUser} {
+		if u != nil && u.ID != 0 && u.ID == i.Identity() {
+			return true
+		}
+	}
+
+	return false
 }

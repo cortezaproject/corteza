@@ -36,3 +36,24 @@ func TestSetSystemRolesReplaces(t *testing.T) {
 
 	require.Equal(t, []uint64{9}, AuthenticatedRoles().IDs())
 }
+
+func TestIsSystemUser(t *testing.T) {
+	SetSystemUsers(
+		types.UserSet{
+			{ID: 101, Handle: ProvisionUserHandle},
+			{ID: 102, Handle: ServiceUserHandle},
+			{ID: 103, Handle: FederationUserHandle},
+		},
+		types.RoleSet{{ID: 9, Handle: BypassRoleHandle}},
+	)
+
+	require.True(t, IsSystemUser(ServiceUser()))
+	require.True(t, IsSystemUser(ProvisionUser()))
+	require.True(t, IsSystemUser(FederationUser()))
+	require.False(t, IsSystemUser(Authenticated(104, 9)), "a person holding the bypass role is still a person")
+	require.False(t, IsSystemUser(Anonymous()))
+	require.False(t, IsSystemUser(nil))
+
+	var none *types.User
+	require.False(t, IsSystemUser(none))
+}

@@ -438,7 +438,7 @@ func guideHowTo(g *connectionGuide, gc guideContext, polled, pushed bool) []stri
 		add("Use a step in an automation (%s): its ref from 'steps', the argument configurationID set to the connection's configuredConnectionID, and the step's own arguments. %s with the ref%s returns the exact arguments and the connections a step may use.", t.taqCreate, t.constructs, t.constructArg)
 	}
 	if len(g.Triggers) > 0 {
-		step := fmt.Sprintf("Start an automation on one of its events with a trigger in the 'triggers' of %s (a connector's events start TAQs, not workflows): the trigger's resourceType and eventType, and its 'constraints' as typed values, such as {\"name\":\"configurationID\",\"values\":[{\"@type\":\"ID\",\"@value\":\"<configuredConnectionID>\"}]}. Give every constraint marked required: configurationID keeps the trigger to this connection, and a polled event whose trigger leaves a required one out is never polled.", t.taqCreate)
+		step := fmt.Sprintf("Start an automation on one of its events with a trigger in the 'triggers' of %s (a connector's events start TAQs, not workflows): the trigger's resourceType and eventType, and its 'constraints' as typed values, such as {\"name\":\"configurationID\",\"values\":[{\"@type\":\"ID\",\"@value\":\"<configuredConnectionID>\"}]}. Give every constraint marked required: configurationID keeps the trigger to this connection, and a polled event whose trigger leaves a required one out is never polled. Set the TAQ's runAs to the person whose rights it runs with: nobody is signed in when a connector's event arrives, so a TAQ on one without runAs is not run.", t.taqCreate)
 		switch {
 		case polled && !pushed:
 			step += " Its events are polled by @Human every minute: nothing is set up at the provider for them."

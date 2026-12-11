@@ -23,6 +23,7 @@ errors:
   notAllowedToUpdate: You don't have permission to change this TAQ.
   notFound: This TAQ doesn't exist or has been deleted.
   runAsInvalid: The user this TAQ runs as is suspended or deleted. Choose another user under Run as, or restore that user.
+  runAsRequired: This TAQ was started by the system (a schedule, a connector or a webhook), not by a person who is signed in, so it has nobody's rights to run with. Choose a user under Run as; until then it does not run.
   staleData: Someone else, or a TAQ, changed this TAQ after you opened it. Refresh to see the latest version.
   unknownEntryPoint: This TAQ has no trigger {{entry}} to start the run from. Pick one of its triggers.
   unknownNgAutomationStep: This TAQ has a step the server doesn't recognise.

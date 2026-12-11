@@ -46,7 +46,7 @@ func TestScheduledTriggers(t *testing.T) {
 	}
 
 	codes := func(a *types.NgAutomation) (out []string) {
-		for _, i := range scheduledTriggers(a) {
+		for _, i := range append(scheduledTriggers(a), systemFiredTriggers(a)...) {
 			out = append(out, i.Code)
 		}
 		return
