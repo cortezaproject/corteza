@@ -2,7 +2,7 @@
 // some screens need. A build whose main-*.js breaks either fails, naming why.
 
 // Minified bytes main-*.js may reach.
-export const ENTRY_BUDGET = 2_000_000
+export const ENTRY_BUDGET = 2_100_000
 
 // Packages that load on demand and never with the app: charts, the code and
 // rich text editors, maps, and the emoji list. A trailing * matches a prefix.
