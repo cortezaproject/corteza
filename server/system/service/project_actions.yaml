@@ -275,6 +275,10 @@ errors:
     message: 'every approval gate on this version has to be signed before it can be published'
     severity: warning
 
+  - error: publishRunning
+    message: 'a publish of this project is already running; reload once it has finished'
+    severity: warning
+
   - error: invalidRole
     message: 'unknown project role'
     severity: warning

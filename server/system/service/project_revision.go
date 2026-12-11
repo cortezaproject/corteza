@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
@@ -566,6 +567,17 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 		return nil, ProjectErrNotAllowedToPublish()
 	}
 
+	rootID := draft.RootProjectID()
+	if !beginPublish(rootID) {
+		return nil, ProjectErrPublishRunning()
+	}
+	defer endPublish(rootID)
+
+	// Read again under the claim: a publish that finished meanwhile changed it.
+	if draft, err = loadProject(ctx, svc.store, projectID); err != nil {
+		return nil, err
+	}
+
 	// loadProject returns deleted rows by design (see project.cue's lookup),
 	// and deleting a project soft-deletes its namespace with it. Publishing a
 	// discarded draft therefore swapped a deleted namespace into place and
@@ -599,6 +611,9 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 	if draft.ParentRevisionID == 0 {
 		var cleared types.ProjectRequestSet
 		err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (e error) {
+			if e = requireUnpublishedDraft(ctx, s, draft.ID); e != nil {
+				return e
+			}
 			draft.Status = types.ProjectStatusActive
 			draft.UpdatedAt = now()
 			draft.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
@@ -661,6 +676,10 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 	// Flip statuses and namespaces in a single transaction.
 	var carried, cleared types.ProjectRequestSet
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+		if e := requireUnpublishedDraft(ctx, s, draft.ID); e != nil {
+			return e
+		}
+
 		// Rename old namespace to mark it as a deprecated revision. This is the
 		// first half of a two-step that must stay a two-step: the canonical slug
 		// is unique, so it has to be vacated here before the incoming namespace
@@ -758,6 +777,53 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 	revokeRetiredRoleTokens(ctx, svc.store, parent.ID)
 
 	return draft, nil
+}
+
+// publishing is the chains, by root project, that a publish is running on in
+// this process.
+var publishing = struct {
+	sync.Mutex
+	roots map[uint64]bool
+}{roots: map[uint64]bool{}}
+
+// beginPublish claims the chain for one publish; false while another runs.
+func beginPublish(rootID uint64) bool {
+	publishing.Lock()
+	defer publishing.Unlock()
+	if publishing.roots[rootID] {
+		return false
+	}
+	publishing.roots[rootID] = true
+	return true
+}
+
+func endPublish(rootID uint64) {
+	publishing.Lock()
+	defer publishing.Unlock()
+	delete(publishing.roots, rootID)
+}
+
+// publishRunning reports whether a publish of the chain is running.
+func publishRunning(rootID uint64) bool {
+	publishing.Lock()
+	defer publishing.Unlock()
+	return publishing.roots[rootID]
+}
+
+// requireUnpublishedDraft refuses a version that is no longer a draft or has
+// been deleted, as read inside the publish's own transaction.
+func requireUnpublishedDraft(ctx context.Context, s store.Storer, id uint64) error {
+	cur, err := store.LookupProjectByID(ctx, s, id)
+	if err != nil {
+		return err
+	}
+	if cur.DeletedAt != nil {
+		return fmt.Errorf("cannot publish a deleted revision; restore it first")
+	}
+	if cur.Status != types.ProjectStatusDraft {
+		return fmt.Errorf("only draft projects can be published")
+	}
+	return nil
 }
 
 // swapChatbotWidgetKeys hands each chatbot's public embed id over to the

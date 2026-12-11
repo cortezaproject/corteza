@@ -1951,6 +1951,39 @@ func ProjectErrGatesUnsigned(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
+// ProjectErrPublishRunning returns "system:project.publishRunning" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrPublishRunning(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a publish of this project is already running; reload once it has finished", nil),
+
+		errors.Meta("type", "publishRunning"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.publishRunning"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectErrInvalidRole returns "system:project.invalidRole" as *errors.Error
 //
 // This function is auto-generated.

@@ -458,6 +458,9 @@ func (svc *project) onDelete(ctx context.Context, s store.Storer, p *types.Proje
 	if !svc.ac.CanDeleteProject(ctx, p) {
 		return ProjectErrNotAllowedToDelete()
 	}
+	if publishRunning(p.RootProjectID()) {
+		return ProjectErrPublishRunning()
+	}
 	defer forgetProjectAccess(p.ID)
 
 	// The whole chain goes, with everything its versions own; the members of
@@ -512,6 +515,9 @@ func (svc *project) DeleteVersion(ctx context.Context, projectID uint64) (next *
 		}
 		if p.Status != types.ProjectStatusDraft || p.ID == p.RootProjectID() {
 			return ProjectErrVersionNotDeletable()
+		}
+		if publishRunning(p.RootProjectID()) {
+			return ProjectErrPublishRunning()
 		}
 		defer forgetProjectAccess(p.ID)
 
@@ -673,6 +679,9 @@ func (svc *project) setArchived(ctx context.Context, projectID uint64, at *time.
 
 		if !svc.ac.CanUpdateProject(ctx, p) {
 			return ProjectErrNotAllowedToUpdate()
+		}
+		if publishRunning(p.RootProjectID()) {
+			return ProjectErrPublishRunning()
 		}
 
 		// Idempotent on purpose: archiving an archived project is a no-op rather
