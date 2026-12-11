@@ -10,15 +10,25 @@ import (
 	"github.com/crusttech/human/server/auth/settings"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
+	"github.com/markbates/goth"
 	"github.com/stretchr/testify/require"
 )
 
 type (
+	// namedGothProvider is a provider goth knows by its handle; only its
+	// name is ever read
+	namedGothProvider struct {
+		goth.Provider
+		name string
+	}
+
 	expectPayload struct {
 		kv    map[string]string
 		alert []request.Alert
 	}
 )
+
+func (p *namedGothProvider) Name() string { return p.name }
 
 func Test_loginForm_setValues(t *testing.T) {
 	var (
@@ -68,6 +78,12 @@ func Test_loginProc(t *testing.T) {
 	)
 
 	service.CurrentSettings = &types.AppSettings{}
+
+	goth.UseProviders(
+		&namedGothProvider{name: "test-idp"},
+		&namedGothProvider{name: "test-api"},
+	)
+	t.Cleanup(goth.ClearProviders)
 
 	tcc := []testingExpect{
 		{
@@ -167,16 +183,124 @@ func Test_loginProc(t *testing.T) {
 			},
 		},
 		{
-			name:    "split credentials check with providers",
+			name:    "split credentials check with one identity provider",
 			payload: map[string]string{"email": "mockuser@example.tld"},
 			alerts:  []request.Alert(nil),
 			link:    GetLinks().External + "/test-idp",
 			fn: func(authSettings *settings.Settings) {
 				req.PostForm.Add("email", "mockuser@example.tld")
 				authSettings.SplitCredentialsCheck = true
-				authSettings.Providers = []settings.Provider{
-					{Handle: "test-idp"},
+				authSettings.ExternalEnabled = true
+				authSettings.Providers = []settings.Provider{{Handle: "test-idp", Usage: []string{types.ExternalProviderUsageIdentity}}}
+
+				authService = &authServiceMocked{
+					passwordSet: func(ctx context.Context, email string) bool {
+						return false
+					},
 				}
+			},
+		},
+		{
+			name:    "split credentials check with external sign-in off",
+			payload: map[string]string{"email": "mockuser@example.tld"},
+			alerts:  []request.Alert(nil),
+			link:    GetLinks().Login,
+			fn: func(authSettings *settings.Settings) {
+				req.PostForm.Add("email", "mockuser@example.tld")
+				authSettings.SplitCredentialsCheck = true
+				authSettings.Providers = []settings.Provider{{Handle: "test-idp", Usage: []string{types.ExternalProviderUsageIdentity}}}
+				authSettings.Saml.Enabled = true
+
+				authService = &authServiceMocked{
+					passwordSet: func(ctx context.Context, email string) bool {
+						return false
+					},
+				}
+			},
+		},
+		{
+			name:    "split credentials check with only SAML",
+			payload: map[string]string{"email": "mockuser@example.tld"},
+			alerts:  []request.Alert(nil),
+			link:    GetLinks().SamlInit,
+			fn: func(authSettings *settings.Settings) {
+				req.PostForm.Add("email", "mockuser@example.tld")
+				authSettings.SplitCredentialsCheck = true
+				authSettings.ExternalEnabled = true
+				authSettings.Saml.Enabled = true
+
+				authService = &authServiceMocked{
+					passwordSet: func(ctx context.Context, email string) bool {
+						return false
+					},
+				}
+			},
+		},
+		{
+			name:    "split credentials check with an identity and an API provider",
+			payload: map[string]string{"email": "mockuser@example.tld"},
+			alerts:  []request.Alert(nil),
+			link:    GetLinks().External + "/test-idp",
+			fn: func(authSettings *settings.Settings) {
+				req.PostForm.Add("email", "mockuser@example.tld")
+				authSettings.SplitCredentialsCheck = true
+				authSettings.ExternalEnabled = true
+				authSettings.Providers = []settings.Provider{{Handle: "test-idp", Usage: []string{types.ExternalProviderUsageIdentity}}, {Handle: "test-api", Usage: []string{types.ExternalProviderUsageAPI}}}
+
+				authService = &authServiceMocked{
+					passwordSet: func(ctx context.Context, email string) bool {
+						return false
+					},
+				}
+			},
+		},
+		{
+			name:    "split credentials check with only an API provider",
+			payload: map[string]string{"email": "mockuser@example.tld"},
+			alerts:  []request.Alert(nil),
+			link:    GetLinks().Login,
+			fn: func(authSettings *settings.Settings) {
+				req.PostForm.Add("email", "mockuser@example.tld")
+				authSettings.SplitCredentialsCheck = true
+				authSettings.ExternalEnabled = true
+				authSettings.Providers = []settings.Provider{{Handle: "test-api", Usage: []string{types.ExternalProviderUsageAPI}}}
+
+				authService = &authServiceMocked{
+					passwordSet: func(ctx context.Context, email string) bool {
+						return false
+					},
+				}
+			},
+		},
+		{
+			name:    "split credentials check with SAML and an identity provider",
+			payload: map[string]string{"email": "mockuser@example.tld"},
+			alerts:  []request.Alert(nil),
+			link:    GetLinks().Login,
+			fn: func(authSettings *settings.Settings) {
+				req.PostForm.Add("email", "mockuser@example.tld")
+				authSettings.SplitCredentialsCheck = true
+				authSettings.ExternalEnabled = true
+				authSettings.Saml.Enabled = true
+				authSettings.Providers = []settings.Provider{{Handle: "test-idp", Usage: []string{types.ExternalProviderUsageIdentity}}}
+
+				authService = &authServiceMocked{
+					passwordSet: func(ctx context.Context, email string) bool {
+						return false
+					},
+				}
+			},
+		},
+		{
+			name:    "split credentials check with an unregistered provider",
+			payload: map[string]string{"email": "mockuser@example.tld"},
+			alerts:  []request.Alert(nil),
+			link:    GetLinks().Login,
+			fn: func(authSettings *settings.Settings) {
+				req.PostForm.Add("email", "mockuser@example.tld")
+				authSettings.SplitCredentialsCheck = true
+				authSettings.ExternalEnabled = true
+				authSettings.Providers = []settings.Provider{{Handle: "test-unknown", Usage: []string{types.ExternalProviderUsageIdentity}}}
 
 				authService = &authServiceMocked{
 					passwordSet: func(ctx context.Context, email string) bool {

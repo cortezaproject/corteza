@@ -408,35 +408,7 @@ func (h *AuthHandlers) enrichTmplData(req *request.AuthReq) interface{} {
 
 	dSettings := *h.Settings
 
-	var pp = make([]provider, 0, len(dSettings.Providers))
-
-	if h.Settings.Saml.Enabled {
-		pp = append(pp, provider(saml.TemplateProvider(h.Settings.Saml.IDP.URL, h.Settings.Saml.Name)))
-	}
-
-	for _, p := range dSettings.Providers {
-		if _, err := goth.GetProvider(p.Handle); err != nil {
-			continue
-		}
-		// Skipping the ones we don't use for identity
-		if !p.HasUsage(types.ExternalProviderUsageIdentity) {
-			continue
-		}
-
-		out := provider{
-			Label:  p.Label,
-			Handle: p.Handle,
-			Icon:   p.Handle,
-		}
-
-		if strings.HasPrefix(out.Icon, external.OIDC_PROVIDER_PREFIX) {
-			out.Icon = "key"
-		}
-
-		pp = append(pp, out)
-	}
-
-	d["providers"] = pp
+	d["providers"] = h.signInProviders()
 
 	dSettings.Providers = nil
 	d["settings"] = dSettings
@@ -635,4 +607,43 @@ func pageDirection(dir string) string {
 	}
 
 	return ""
+}
+
+// signInProviders are the external identity providers the sign-in page
+// offers: none while external sign-in is off, else SAML when enabled and the
+// registered providers used for identity.
+func (h *AuthHandlers) signInProviders() []provider {
+	if !h.Settings.ExternalEnabled {
+		return nil
+	}
+
+	var pp = make([]provider, 0, len(h.Settings.Providers)+1)
+
+	if h.Settings.Saml.Enabled {
+		pp = append(pp, provider(saml.TemplateProvider(h.Settings.Saml.IDP.URL, h.Settings.Saml.Name)))
+	}
+
+	for _, p := range h.Settings.Providers {
+		if _, err := goth.GetProvider(p.Handle); err != nil {
+			continue
+		}
+		// Skipping the ones we don't use for identity
+		if !p.HasUsage(types.ExternalProviderUsageIdentity) {
+			continue
+		}
+
+		out := provider{
+			Label:  p.Label,
+			Handle: p.Handle,
+			Icon:   p.Handle,
+		}
+
+		if strings.HasPrefix(out.Icon, external.OIDC_PROVIDER_PREFIX) {
+			out.Icon = "key"
+		}
+
+		pp = append(pp, out)
+	}
+
+	return pp
 }

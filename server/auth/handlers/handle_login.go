@@ -56,11 +56,11 @@ func (h *AuthHandlers) loginProc(req *request.AuthReq) (err error) {
 			req.SetKV(map[string]string{"email": email})
 
 			// If user does not have password set (or in case there is no user with such email)
-			// and there is exactly one IdP we redirect user to that IdP
-			if !h.AuthService.PasswordSet(req.Context(), email) && len(h.Settings.Providers) == 1 {
+			// and the sign-in page offers exactly one IdP we redirect user to that IdP
+			if pp := h.signInProviders(); !h.AuthService.PasswordSet(req.Context(), email) && len(pp) == 1 {
 				// User w/o the password
 				// In case there is one single IdP automatically redirect user there
-				req.RedirectTo = fmt.Sprintf("%s/%s", GetLinks().External, h.Settings.Providers[0].Handle)
+				req.RedirectTo = fmt.Sprintf("%s/%s", GetLinks().External, pp[0].Handle)
 
 				// for the clarity of the flow
 				// keeping this optional return here
