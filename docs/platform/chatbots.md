@@ -105,7 +105,10 @@ production. A disabled chatbot refuses every request, whatever its origins.
 
 One address can open 10 new sessions a minute on a chatbot; further ones are
 refused until the minute is over. `AGENTIC_WIDGET_SESSIONS_PER_MINUTE` sets the
-number, and `0` removes the limit.
+number, and `0` removes the limit. Behind a reverse proxy, the address is the
+visitor's only once the proxy is named in
+[`HTTP_TRUSTED_PROXIES`](/get-started/quickstart#behind-a-reverse-proxy);
+until then every visitor has the proxy's address and shares one count.
 
 ## Permissions
 

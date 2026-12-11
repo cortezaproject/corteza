@@ -185,6 +185,35 @@ instance lists these apps:
 
 [The platform](/platform/) describes each of them.
 
+## Behind a reverse proxy
+
+The setup above has no proxy: @Human sees each visitor's own address. When
+you put a reverse proxy in front of it (nginx, Caddy, Traefik, a load
+balancer), every request reaches @Human from the proxy, so name the proxy in
+`HTTP_TRUSTED_PROXIES`, as IP addresses or CIDR ranges separated by commas:
+
+```yaml
+human:
+  environment:
+    # The proxy's address; on a Compose network, the network's range
+    HTTP_TRUSTED_PROXIES: 172.16.0.0/12
+```
+
+On a request from a named proxy, @Human reads the visitor's address from the
+`X-Forwarded-For` header: the right-most entry that is not itself a named
+proxy, so an address the visitor wrote into the header is never used. The
+proxy has to add the visitor's address to that header. Caddy and Traefik do it
+on their own; nginx needs
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+`X-Real-IP`, `True-Client-IP` and `Forwarded` are not read.
+
+Until the proxy is named, no forwarded header is believed and every visitor has
+the proxy's address. The per-address limits on
+[chatbot widget sessions](/platform/chatbots) and public application links then
+count all visitors as one, and the event log records the proxy's address for
+every action. The server says which it is doing in a line it logs as it
+starts.
+
 ## Stop or reset
 
 ```sh
@@ -1955,7 +1984,10 @@ production. A disabled chatbot refuses every request, whatever its origins.
 
 One address can open 10 new sessions a minute on a chatbot; further ones are
 refused until the minute is over. `AGENTIC_WIDGET_SESSIONS_PER_MINUTE` sets the
-number, and `0` removes the limit.
+number, and `0` removes the limit. Behind a reverse proxy, the address is the
+visitor's only once the proxy is named in
+[`HTTP_TRUSTED_PROXIES`](/get-started/quickstart#behind-a-reverse-proxy);
+until then every visitor has the proxy's address and shares one count.
 
 ## Permissions
 
