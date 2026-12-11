@@ -37,6 +37,7 @@ function thread(roomID: string, before?: () => void, messages: any[] = []) {
 }
 
 const settle = async () => {
+  await vi.dynamicImportSettled()
   for (let i = 0; i < 3; i++) {
     await flushPromises()
     await nextTick()

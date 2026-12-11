@@ -216,7 +216,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, nextTick, watch, type PropType } from 'vue'
 import CMentionList from '../input/CMentionList.vue'
-import CMentionBox from '../input/CMentionBox.vue'
+import { CMentionBoxAsync as CMentionBox, mentionBoxReady } from '../input/mentionBoxAsync'
 import CEmojiShortcodeList from '../input/CEmojiShortcodeList.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CFileList from '../card/CFileList.vue'
@@ -542,7 +542,8 @@ function onUp(e: KeyboardEvent) {
 }
 
 // Puts the caret at the end of the box, without scrolling the page to it.
-function focus() {
+async function focus() {
+  if (props.mentionChips) await mentionBoxReady()
   const box = field()
   if (!box || props.disabled) return
   box.focus({ preventScroll: true })

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import CChatComposer from './CChatComposer.vue'
 import { forgetDrafts, readDraft, writeDraft } from '../../utils/chatDrafts'
@@ -193,6 +193,7 @@ describe('CChatComposer', () => {
         },
         attachTo: document.body,
       })
+      await vi.dynamicImportSettled()
       await flushPromises()
       const box = w.findComponent({ name: 'CMentionBox' }).vm as any
       box.editor.commands.insertContent('hi @a')

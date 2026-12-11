@@ -97,6 +97,7 @@ const arrived = (seq: number, createdBy: string, body: string, roomID = '10') =>
 })
 
 const settle = async () => {
+  await vi.dynamicImportSettled()
   await flushPromises()
   await nextTick()
   await nextTick()
@@ -358,7 +359,9 @@ describe('the thread', () => {
     await mine.find('[data-testid="messaging-message-edit"]').trigger('click')
     await settle()
 
-    const editBox = w.findComponent('[data-testid="messaging-edit-text"]').vm as any
+    const editBox = w
+      .findAllComponents({ name: 'CMentionBox' })
+      .find(c => c.attributes('data-testid') === 'messaging-edit-text')!.vm as any
     const box = w.find('[data-testid="messaging-edit-text"] [data-testid="mention-box-input"]')
     expect(box.attributes('aria-autocomplete')).toBe('list')
     expect(box.attributes('aria-activedescendant')).toBeUndefined()

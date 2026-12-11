@@ -723,9 +723,9 @@ import {
 import { useMentionPicker, type Mentionable } from '../../composables/useMentionPicker'
 import CChatComposer from '../agent/CChatComposer.vue'
 import CMentionList from '../input/CMentionList.vue'
-import CKeysText from '../keys/CKeysText.vue'
-import CMentionBox from '../input/CMentionBox.vue'
+import { CMentionBoxAsync as CMentionBox, mentionBoxReady } from '../input/mentionBoxAsync'
 import CEmojiPicker from '../CEmojiPicker.vue'
+import CKeysText from '../keys/CKeysText.vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CIconTile from '../card/CIconTile.vue'
 import CAgentFace from '../agent/CAgentFace.vue'
@@ -1569,7 +1569,7 @@ function startEdit(row: { key: string; body: string }) {
   editText.value = htmlToMarkdown(row.body)
   editMentions.reset(mentionPicks(row.body))
   editFailed.value = false
-  nextTick(() => {
+  mentionBoxReady().then(() => {
     const field = editBox?.field
     if (!field) return
     field.focus({ preventScroll: true })

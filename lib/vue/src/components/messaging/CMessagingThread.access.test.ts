@@ -42,6 +42,7 @@ async function thread(may: { canSend?: boolean; canEdit?: boolean; canDelete?: b
       },
     },
   })
+  await vi.dynamicImportSettled()
   await flushPromises()
   await nextTick()
   return wrapper
