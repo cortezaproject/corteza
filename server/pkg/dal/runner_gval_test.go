@@ -57,7 +57,7 @@ func TestRowEvaluatorTest(t *testing.T) {
 func TestHandlers(t *testing.T) {
 	yr := time.Now().Year()
 	mnt := int(time.Now().Month())
-	qtr := mnt / 4
+	qtr := (mnt-1)/3 + 1
 	dy := time.Now().Day()
 
 	// @todo some of the tests were omitted because they would be too flaky
