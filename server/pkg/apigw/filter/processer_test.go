@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	atypes "github.com/crusttech/human/server/automation/types"
 	agctx "github.com/crusttech/human/server/pkg/apigw/ctx"
@@ -241,4 +242,39 @@ func must(v *expr.Vars, err error) *expr.Vars {
 	}
 
 	return v
+}
+
+func Test_processerPayloadStopsEndlessLoop(t *testing.T) {
+	var (
+		req = require.New(t)
+		cfg = types.Config{}
+		rc  = httptest.NewRecorder()
+
+		ctx, cancel = context.WithTimeout(context.Background(), 500*time.Millisecond)
+		done        = make(chan error, 1)
+	)
+	defer cancel()
+
+	rq, err := http.NewRequest("POST", "/foo", strings.NewReader(`{}`))
+	req.NoError(err)
+
+	ar, err := h.NewRequest(rq)
+	req.NoError(err)
+
+	pp := NewPayload(cfg, zap.NewNop())
+	_, err = pp.Merge([]byte(prepareFuncPayload(t, `while(true){}`)), cfg)
+	req.NoError(err)
+
+	scope := &types.Scp{"opts": options.Apigw(), "request": ar}
+	rq = rq.WithContext(agctx.ScopeToContext(ctx, scope))
+
+	go func() { done <- pp.Handler()(rc, rq) }()
+
+	select {
+	case err := <-done:
+		req.Error(err)
+		req.Contains(err.Error(), "the run was cancelled before the script finished")
+	case <-time.After(3 * time.Second):
+		t.Fatal("the request still runs 3s after its 500ms context ended")
+	}
 }

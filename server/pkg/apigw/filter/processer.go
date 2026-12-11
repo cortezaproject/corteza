@@ -257,7 +257,7 @@ func (h processerPayload) Handler() types.HandlerFunc {
 		// need to find a consistent approach to the workflow jsenv function
 		// wf: input expr Var and the resulting variable in the jsenv is `input`
 		// apigw: input types.Scope and the resulting variable in the jsenv is `input['some_var']`
-		out, err := h.fn.Exec(h.vm.New(scp))
+		out, err := h.fn.Exec(ctx, h.vm.New(scp))
 
 		if err != nil {
 			return pe.Internal("could not exec payload function: %v", err)

@@ -1,6 +1,7 @@
 package jsenv
 
 import (
+	"context"
 	"crypto/md5"
 	"encoding/hex"
 	"fmt"
@@ -77,12 +78,13 @@ func (ss Vm) RegisterFunction(s string, wrapperFn ...func() string) (f *Fn, err 
 	}
 
 	return &Fn{
-		f: fnn,
+		f:  fnn,
+		rt: ss.g,
 	}, nil
 }
 
 // Eval transforms the input js to the specified
-// version and evals in vm
+// version and evals in vm, stopping it after ScriptDefaultTimeout
 func (ss Vm) Eval(p string) (err error) {
 	tr, err := ss.t.Transform(p)
 
@@ -90,7 +92,9 @@ func (ss Vm) Eval(p string) (err error) {
 		return
 	}
 
-	_, err = ss.g.RunString(string(tr))
+	_, err = runLimited(context.Background(), ss.g, func() (goja.Value, error) {
+		return ss.g.RunString(string(tr))
+	})
 	return
 }
 

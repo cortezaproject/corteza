@@ -56,7 +56,7 @@ func (h jsenvHandler) execute(ctx context.Context, args *jsenvExecuteArgs) (res 
 		return
 	}
 
-	out, err := fn.Exec(vm.New(expr.UntypedValue(args.Scope)))
+	out, err := fn.Exec(ctx, vm.New(expr.UntypedValue(args.Scope)))
 
 	if err != nil {
 		err = fmt.Errorf("could not exec jsenv function: %s", err)

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/expr"
 	h "github.com/crusttech/human/server/pkg/http"
@@ -196,4 +197,32 @@ func mustAny(v *expr.Any, err error) *expr.Any {
 		panic(err)
 	}
 	return v
+}
+
+func Test_jsenvHandlerStopsEndlessLoop(t *testing.T) {
+	var (
+		req = require.New(t)
+
+		ctx, cancel = context.WithTimeout(context.Background(), 500*time.Millisecond)
+		done        = make(chan error, 1)
+	)
+	defer cancel()
+
+	go func() {
+		_, err := (&jsenvHandler{}).execute(ctx, &jsenvExecuteArgs{
+			hasScope:  true,
+			hasSource: true,
+			Scope:     mustAny(expr.NewAny(42)),
+			Source:    `while(true){}`,
+		})
+		done <- err
+	}()
+
+	select {
+	case err := <-done:
+		req.Error(err)
+		req.Contains(err.Error(), "the run was cancelled before the script finished")
+	case <-time.After(3 * time.Second):
+		t.Fatal("the step still runs 3s after its 500ms context ended")
+	}
 }
