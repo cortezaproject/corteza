@@ -487,3 +487,11 @@ Exports take `export` on each kind, never read or update; `commands.CallerExport
 ## A spotlight hit with a project needs that project's row, or it is dropped
 
 `search.Find` keeps a hit that carries a `ProjectID` only when that ID is the shown version of its chain (`shownVersions`: the live row, or the head of a chain with none), so a test that sets `ProjectID: id.Next()` on a namespace, AI system or other project-owned item gets an empty result with no error: create a `types.Project` row (a draft will do) and use its ID. A masked person's hit is named by their handle, the placeholder only when they have none (`searchPerson`).
+
+## An emptied mail server list keeps sending until the server restarts
+
+`setupSmtpDialer` (`app/boot_levels.go`) returns early on an empty `smtp.servers`, logging that email sending is disabled, and leaves the previous dialer in place: mail keeps going out through the removed server until a restart. To see a send fail in a live check, point `smtp.servers` at a port nothing listens on instead of emptying it. Backlog b00ef1d51.
+
+## A new user's invitation depends on the dev database's Invite email switch
+
+With `auth.internal.send-user-invite-email.enabled` on, every `DefaultUser.Create` (REST, MCP, workflows, SCIM, project end users, the CLI) ends in `auth.SendInvite`, and the create answer carries `invite: sent | failed`; `service.WithoutInvite(ctx)` opts a creation out. The new user then holds an `invite-email-token` credential, which the Users editor lists under Sign-in methods with its own Remove button, so `e2e/sections/admin/user-password.spec.ts:154` matches two buttons and fails (backlog ba1f5e51e). Leave the switch off in a database e2e runs against.

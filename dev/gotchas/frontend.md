@@ -416,3 +416,7 @@ PrimeVue's `InputNumber` emits `blur` first and only then writes the parsed text
 ## A native event dispatched under fake timers can miss a Vue listener
 
 Vue's DOM listener skips an event whose `timeStamp` is earlier than the moment the listener was attached, and under `vi.useFakeTimers()` the attach time comes from the faked clock, which a test that advanced it has pushed ahead of the event's real timestamp. The listener silently does not run: `dispatchEvent` returns, `defaultPrevented` is set by a listener attached before the clock moved, and a counter in the handler stays 0. A test that dispatches clicks or submits and asserts a handler ran mounts on real timers (`vi.useRealTimers()` before `mount`), as the page builder's `BlockPreview.test.js` does.
+
+## A toggle card's description is capped at 100 characters, mockups included
+
+`toggle-descriptions.test.js` reads every `CInputToggleCard` `:description` key from the English bundle and fails one over 100 characters; anything longer goes in the card's `hint`, shown on hovering its question mark (`input.intent.md`). A mockup drawn with a paragraph on a toggle cannot be built as drawn: draw the toggle with one sentence and the rest as its hint.
