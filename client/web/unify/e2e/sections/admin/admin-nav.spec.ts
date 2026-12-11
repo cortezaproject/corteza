@@ -425,7 +425,10 @@ test('Security neither shows nor writes the sign-in screen or encryption setting
   )
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   const written = await body
-  expect(written).toContain('auth.internal.enabled')
+  expect(
+    (JSON.parse(written).values as { name: string }[]).map(v => v.name),
+    'Save writes only the setting that changed',
+  ).toEqual(['auth.internal.profile-avatar.enabled'])
   expect(written).not.toContain('auth.ui.')
   expect(written).not.toContain('encryption.')
 })

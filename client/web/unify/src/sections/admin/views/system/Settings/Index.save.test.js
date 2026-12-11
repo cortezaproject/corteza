@@ -1,0 +1,148 @@
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import PrimeVue from 'primevue/config'
+import ConfirmationService from 'primevue/confirmationservice'
+
+// Admin › Sign-in: the page opens clean, Save writes only the settings that
+// changed, and a provider's role rules are always written as an object.
+
+vi.mock('@planetcrust/human-vue', async importOriginal => {
+  const { useDraftGuard } = await importOriginal()
+  const slot = name => ({ name, template: '<div><slot /></div>' })
+  return {
+    useDraftGuard,
+    IDLE_MIN_SECONDS: 60,
+    components: {
+      CEditorSection: slot('CEditorSection'),
+      CEditorSections: { template: '<div><slot name="toolbar" /><slot /></div>' },
+      CPageHeader: { template: '<div><slot name="actions" /></div>' },
+      CSavedAt: { template: '<span />' },
+      CLoadingState: { template: '<div data-testid="loading" />' },
+      CNotice: slot('CNotice'),
+      CPill: slot('CPill'),
+      CResourceTable: slot('CResourceTable'),
+    },
+  }
+})
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
+
+import Index from './Index.vue'
+
+const toggle = {
+  name: 'CInputToggleCard',
+  props: ['modelValue', 'label'],
+  emits: ['update:modelValue'],
+  template: '<div />',
+}
+
+const ROLES = 'auth.external.providers.github.security'
+
+const stored = (security = { permittedRoles: ['1'], prohibitedRoles: [], forcedRoles: ['2'] }) => [
+  { name: 'auth.internal.enabled', value: true },
+  { name: 'auth.internal.password-reset.enabled', value: false },
+  { name: 'auth.mail.from-name', value: 'Support desk' },
+  { name: 'auth.multi-factor.email-otp.expires', value: { '@value': 60 } },
+  { name: 'auth.external.enabled', value: true },
+  { name: 'auth.external.providers.github.enabled', value: true },
+  { name: 'auth.external.providers.github.key', value: 'the-key' },
+  { name: ROLES, value: security },
+]
+
+async function mountPage(settings = stored()) {
+  const api = {
+    settingsList: vi.fn(async ({ prefix }) => (prefix === 'auth.' ? settings : [])),
+    settingsUpdate: vi.fn(async () => true),
+  }
+  const toast = { toastSuccess: vi.fn(), toastErrorHandler: () => vi.fn() }
+  const wrapper = mount(Index, {
+    global: {
+      plugins: [[PrimeVue, { unstyled: true }], ConfirmationService],
+      provide: { $SystemAPI: api, $toast: toast },
+      mocks: { $t: k => k },
+      directives: { tooltip: {} },
+      stubs: {
+        Teleport: true,
+        RouterLink: true,
+        CInputToggleCard: toggle,
+        CFormSection: { template: '<div><slot /></div>' },
+        CFormGroup: { template: '<div><slot /></div>' },
+        CDialog: true,
+        Divider: true,
+        InputGroup: { template: '<div><slot /></div>' },
+        InputGroupAddon: true,
+        InputNumber: true,
+        InputText: true,
+        ToggleSwitch: true,
+        Button: {
+          props: ['disabled', 'label'],
+          emits: ['click'],
+          template: '<button :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button>',
+        },
+      },
+    },
+  })
+  await flushPromises()
+  return { wrapper, api, vm: wrapper.vm }
+}
+
+const save = w => w.find('[data-test-id="editor-save"]')
+const switchFor = (w, label) => w.findAllComponents(toggle).find(c => c.props('label') === label)
+
+describe('Sign-in settings Save', () => {
+  it('opens clean', async () => {
+    const { wrapper } = await mountPage()
+
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('writes only the switch that changed, leaving the role rules alone', async () => {
+    const { wrapper, api } = await mountPage()
+
+    switchFor(wrapper, 'system.settings.editor.auth.internal.password-reset.enabled').vm.$emit(
+      'update:modelValue',
+      true,
+    )
+    await flushPromises()
+    await save(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(api.settingsUpdate).toHaveBeenCalledTimes(1)
+    expect(api.settingsUpdate.mock.calls[0][0].values).toEqual([
+      { name: 'auth.internal.password-reset.enabled', value: true },
+    ])
+  })
+
+  it('writes changed role rules as an object', async () => {
+    const { wrapper, api, vm } = await mountPage()
+
+    const github = vm.$.setupState.external.standard.find(p => p.handle === 'github')
+    github.security = { ...github.security, prohibitedRoles: ['3'] }
+    await flushPromises()
+    await save(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(api.settingsUpdate.mock.calls[0][0].values).toEqual([
+      {
+        name: ROLES,
+        value: { permittedRoles: ['1'], prohibitedRoles: ['3'], forcedRoles: ['2'] },
+      },
+    ])
+  })
+
+  it('shows role rules a save stored as a string as empty, and stores new ones as an object', async () => {
+    const asString = JSON.stringify({ permittedRoles: ['1'], prohibitedRoles: [], forcedRoles: [] })
+    const { wrapper, api, vm } = await mountPage(stored(asString))
+
+    const github = vm.$.setupState.external.standard.find(p => p.handle === 'github')
+    expect(github.security).toEqual({ permittedRoles: [], prohibitedRoles: [], forcedRoles: [] })
+
+    github.security = { ...github.security, forcedRoles: ['2'] }
+    await flushPromises()
+    await save(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(api.settingsUpdate.mock.calls[0][0].values).toEqual([
+      { name: ROLES, value: { permittedRoles: [], prohibitedRoles: [], forcedRoles: ['2'] } },
+    ])
+  })
+})

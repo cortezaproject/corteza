@@ -470,7 +470,7 @@
 <script setup>
 import { computed, inject, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isEqual } from 'lodash-es'
+import { cloneDeep, isEqual, isPlainObject } from 'lodash-es'
 import { components, IDLE_MIN_SECONDS, useDraftGuard } from '@planetcrust/human-vue'
 import ExternalStd from './auth/ExternalStd.vue'
 import ExternalOIDC from './auth/ExternalOIDC.vue'
@@ -506,6 +506,8 @@ const $SystemAPI = inject('$SystemAPI')
 const loading = ref(false)
 const saving = ref(false)
 const settings = reactive({})
+// `settings` as last loaded; Save writes only the keys that differ from it.
+let loadedSettings = {}
 
 const passwordSecurityEnabled = ref(true)
 
@@ -744,8 +746,10 @@ function prepareExternal(allSettings) {
     return out
   }
 
+  // A provider's role rules; a stored value that is not an object reads as none.
   const extractSec = prefix => {
-    return { ...idpSecurity, ...(extractKey(`${prefix}.security`, undefined) || {}) }
+    const v = extractKey(`${prefix}.security`, undefined)
+    return { ...idpSecurity, ...(isPlainObject(v) ? v : {}) }
   }
 
   const data = {
@@ -882,9 +886,11 @@ async function loadSettings() {
     // The sign-in screen's auth.ui.* settings are Appearance's to load and write.
     const authResult = await $SystemAPI.settingsList({ prefix: 'auth.' })
     const allSettings = (authResult || []).filter(s => !s.name.startsWith('auth.ui.'))
-    for (const s of allSettings) {
+    // auth.external.* is the single sign-on editor's, read and written through `external`.
+    for (const s of allSettings.filter(s => !s.name.startsWith('auth.external.'))) {
       settings[s.name] = parseValue(s.value)
     }
+    loadedSettings = cloneDeep(settings)
 
     // Check password security from settings
     passwordSecurityEnabled.value = !!settings['auth.internal.passwordConstraints.passwordSecurity']
@@ -910,26 +916,20 @@ function parseValue(raw) {
   if (raw === null || raw === undefined) return ''
   if (typeof raw === 'boolean') return raw
   if (typeof raw === 'number') return raw
-  if (typeof raw === 'object') {
-    if ('@value' in raw) return raw['@value']
-    return JSON.stringify(raw)
-  }
+  if (typeof raw === 'object' && '@value' in raw) return raw['@value']
   return raw
 }
 
 async function handleSave() {
   saving.value = true
   try {
-    const values = Object.entries(settings).map(([name, value]) => ({
-      name,
-      value,
-    }))
+    const values = Object.entries(settings)
+      .filter(([name, value]) => !isEqual(value, loadedSettings[name]))
+      .map(([name, value]) => ({ name, value }))
 
-    // Add external auth changes
-    const externalChanges = getExternalChanges()
-    values.push(...externalChanges)
+    values.push(...getExternalChanges())
 
-    await $SystemAPI.settingsUpdate({ values })
+    if (values.length) await $SystemAPI.settingsUpdate({ values })
     $toast.toastSuccess(t('notification.settings.update.success'))
     savedAt.value = new Date()
 
