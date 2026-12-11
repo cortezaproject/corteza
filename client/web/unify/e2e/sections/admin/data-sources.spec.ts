@@ -43,7 +43,7 @@ test.describe.serial('data source editor', () => {
       await page.waitForURL(/\/admin\/system\/data-sources\/\d+$/, { timeout: 20000 })
       connectionID = page.url().split('/').pop() as string
 
-      await expect(page.locator('input#dalType')).toHaveValue('corteza::dal:connection:dsn')
+      await expect(page.locator('input#dalType')).toHaveValue('dal:connection:dsn')
     })
 
     await test.step('DSN, ownership and name survive a save and a reload', async () => {
@@ -56,12 +56,14 @@ test.describe.serial('data source editor', () => {
         r => r.request().method() === 'PUT' && r.url().includes(`/dal/connections/${connectionID}`),
       )
       await save(page)
-      await updated
+      expect((await updated).request().postDataJSON().config.dal.type).toBe(
+        'corteza::dal:connection:dsn',
+      )
 
       await page.reload()
       await expect(page.locator('input#name')).toHaveValue(`${NAME} edited`)
       await expect(page.locator('input#ownership')).toHaveValue('E2E Ops')
-      await expect(page.locator('input#dalType')).toHaveValue('corteza::dal:connection:dsn')
+      await expect(page.locator('input#dalType')).toHaveValue('dal:connection:dsn')
       await expect(page.locator('textarea#dalParams')).toHaveValue(
         new RegExp(DSN.replace(/[?]/g, '\\?')),
       )
