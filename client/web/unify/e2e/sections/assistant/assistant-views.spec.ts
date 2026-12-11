@@ -592,7 +592,8 @@ test('records holding a location open on a map that switches to a table', async 
 
   const view = reply(page).locator('[data-test-id="chat-view-table"]')
   const map = view.locator('[data-test-id="chat-view-map"]')
-  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(7, { timeout: 20000 })
+  // 7 points, each drawn on the map's three copies of the world
+  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(21, { timeout: 20000 })
   await expect(view.locator('[data-test-id="chat-view-map-legend"]')).toHaveText(/Open\s*Waiting/)
   await expect(view.locator('[data-test-id="chat-view-source"]')).toContainText(
     '8 records · 1 without a location',
@@ -606,7 +607,7 @@ test('records holding a location open on a map that switches to a table', async 
   await page.reload()
   await expect(
     reply(page).locator('[data-test-id="chat-view-map"] .leaflet-marker-icon'),
-  ).toHaveCount(7, { timeout: 20000 })
+  ).toHaveCount(21, { timeout: 20000 })
 })
 
 test('a run trace draws each step with the error under the one that failed', async ({ page }) => {
