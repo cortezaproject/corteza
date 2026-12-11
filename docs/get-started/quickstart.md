@@ -17,6 +17,18 @@ Save this as `docker-compose.yml` in an empty folder, or
 
 <<< @/public/docker-compose.yml{yaml}
 
+In the same folder, make the secret that signs everyone's sign-in tokens. It
+goes in a `.env` file, which Compose reads on its own:
+
+```sh
+echo "AUTH_JWT_SECRET=$(openssl rand -hex 64)" > .env
+```
+
+Keep the file: the same secret keeps people signed in when the container is
+recreated. Without it Compose stops with
+`required variable AUTH_JWT_SECRET is missing a value`, and the server refuses
+to start on a secret copied from an example.
+
 Then start it:
 
 ```sh
