@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
@@ -16,6 +17,7 @@ type (
 	server struct {
 		log       *zap.Logger
 		opts      *options.Options
+		trusted   api.TrustedProxies
 		endpoints []func(r chi.Router)
 
 		// last error
@@ -49,6 +51,7 @@ func New(log *zap.Logger, opts *options.Options) *server {
 	}
 
 	logCorsAllowedOrigins(s.log, opts.HTTPServer.GetCorsAllowedOrigins())
+	s.trusted = trustedProxies(s.log, opts.HTTPServer.TrustedProxies)
 
 	s.demux = Demux(waiting, waitingRoutes(s.log.Named("waiting"), s.opts.HTTPServer))
 	s.demux.Router(shutdown, shutdownRoutes())
@@ -71,6 +74,30 @@ func logCorsAllowedOrigins(log *zap.Logger, origins []string) {
 	}
 }
 
+// trustedProxies reads HTTP_TRUSTED_PROXIES and logs whose forwarded client
+// address is believed
+func trustedProxies(log *zap.Logger, list string) api.TrustedProxies {
+	tp, invalid := api.ParseTrustedProxies(list)
+	for _, entry := range invalid {
+		log.Warn("trusted proxy is not an IP address or a CIDR range and is left out (HTTP_TRUSTED_PROXIES)", zap.String("entry", entry))
+	}
+
+	if len(tp) == 0 {
+		log.Info("forwarded client addresses are not believed: every client address is the connection's own. " +
+			"Behind a reverse proxy, set HTTP_TRUSTED_PROXIES to the proxy's address, or every visitor shares the proxy's " +
+			"address: the per-address limits then count all visitors as one and the event log records the proxy")
+		return nil
+	}
+
+	proxies := make([]string, len(tp))
+	for i, p := range tp {
+		proxies[i] = p.String()
+	}
+
+	log.Info("client addresses are read from X-Forwarded-For on requests from trusted proxies (HTTP_TRUSTED_PROXIES)", zap.Strings("proxies", proxies))
+	return tp
+}
+
 func (s *server) LastError() error {
 	return s.err
 }
@@ -90,7 +117,7 @@ func Test(o *options.Options) error {
 
 // Activate reconfigures server to use active routes
 func (s *server) Activate(mm ...func(chi.Router)) {
-	s.demux.Router(active, activeRoutes(s.log, mm, s.opts))
+	s.demux.Router(active, activeRoutes(s.log, mm, s.opts, s.trusted))
 
 	s.log.Debug("entering active state")
 	s.demux.State(active)

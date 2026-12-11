@@ -131,6 +131,14 @@ HTTPServer: schema.#optionsGroup & {
 				"""
 			env: "HTTP_SSL_TERMINATED"
 		}
+		trustedProxies: {
+			description: """
+				Comma separated list of the reverse proxies in front of @Human, as IP addresses or CIDR ranges (10.0.0.0/8, 172.16.0.0/12, ::1).
+				A request that comes through one of them has its client address read from the right-most X-Forwarded-For entry that is not itself a listed proxy, so the proxy must add the client's address to that header.
+				When empty (default value), no forwarded header is believed and the client address is the connection's own: behind a proxy every visitor then shares the proxy's address, the per-address limits of public applications and chatbot widgets count them all as one, and the event log records the proxy.
+				"""
+			env: "HTTP_TRUSTED_PROXIES"
+		}
 		corsAllowedOrigins: {
 			defaultValue: "http://*,https://*"
 			description: """

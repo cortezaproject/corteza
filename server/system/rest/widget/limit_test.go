@@ -36,5 +36,5 @@ func TestClientAddress(t *testing.T) {
 	require.Equal(t, "203.0.113.7", clientAddress(r))
 
 	r.RemoteAddr = "203.0.113.7"
-	require.Equal(t, "203.0.113.7", clientAddress(r), "as RealIP leaves it")
+	require.Equal(t, "203.0.113.7", clientAddress(r), "as a forwarded address is left on the request")
 }

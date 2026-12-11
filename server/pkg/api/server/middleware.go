@@ -16,10 +16,13 @@ import (
 	"go.uber.org/zap"
 )
 
-func BaseMiddleware(isProduction bool, log *zap.Logger) []func(http.Handler) http.Handler {
+// BaseMiddleware runs first on every API request. The client address it puts
+// on the request is read from X-Forwarded-For only when the connection comes
+// from one of the trusted proxies.
+func BaseMiddleware(isProduction bool, log *zap.Logger, trusted api.TrustedProxies) []func(http.Handler) http.Handler {
 	return []func(http.Handler) http.Handler{
 		locale.DetectLanguage(locale.Global()),
-		middleware.RealIP,
+		api.ClientAddress(trusted, log),
 		api.RemoteAddrToContext,
 		middleware.RequestID,
 		actionlog.TraceRequests,

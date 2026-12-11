@@ -11452,6 +11452,14 @@ This DOES NOT enable SSL termination in @Human!
 
 **Type** `bool`
 
+### `HTTP_TRUSTED_PROXIES` {#HTTP\_TRUSTED\_PROXIES}
+
+**Type** `string`
+
+Comma separated list of the reverse proxies in front of @Human, as IP addresses or CIDR ranges (10.0.0.0/8, 172.16.0.0/12, ::1).
+A request that comes through one of them has its client address read from the right-most X-Forwarded-For entry that is not itself a listed proxy, so the proxy must add the client's address to that header.
+When empty (default value), no forwarded header is believed and the client address is the connection's own: behind a proxy every visitor then shares the proxy's address, the per-address limits of public applications and chatbot widgets count them all as one, and the event log records the proxy.
+
 ### `HTTP_SERVER_WEB_CONSOLE_ENABLED` {#HTTP\_SERVER\_WEB\_CONSOLE\_ENABLED}
 
 **Type** `bool` · **Default** `false` · **Default** false, and true when ENVIRONMENT names a development environment

@@ -85,7 +85,7 @@ func shutdownRoutes() (r chi.Router) {
 }
 
 // routes used when in active mode
-func activeRoutes(log *zap.Logger, mountable []func(r chi.Router), opts *options.Options) (r chi.Router) {
+func activeRoutes(log *zap.Logger, mountable []func(r chi.Router), opts *options.Options, trusted api.TrustedProxies) (r chi.Router) {
 	r = chi.NewRouter()
 
 	// chatbot widget routes enforce their own per-chatbot allowed origins
@@ -112,8 +112,8 @@ func activeRoutes(log *zap.Logger, mountable []func(r chi.Router), opts *options
 		// Handle panic (sets 500 server error headers)
 		//r.Use(handlePanic)
 
-		// Base middleware, RealIP, RequestID, context-logger
-		r.Use(BaseMiddleware(envOpt.IsProduction(), log)...)
+		// Base middleware, client address, RequestID, context-logger
+		r.Use(BaseMiddleware(envOpt.IsProduction(), log, trusted)...)
 
 		// Logging request if enabled
 		if httpOpt.LogRequest {

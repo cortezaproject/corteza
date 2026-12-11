@@ -4,8 +4,8 @@ import (
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/go-chi/chi/v5/middleware"
 	"go.uber.org/zap"
+	"net"
 	"net/http"
-	"strings"
 	"time"
 )
 
@@ -36,8 +36,8 @@ func contextLogger(log *zap.Logger) func(next http.Handler) http.Handler {
 func LogRequest(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		var remote = req.RemoteAddr
-		if l := strings.LastIndex(remote, ":"); l > -1 {
-			remote = remote[:l]
+		if host, _, err := net.SplitHostPort(remote); err == nil {
+			remote = host
 		}
 
 		logger.ContextValue(req.Context()).Info(
