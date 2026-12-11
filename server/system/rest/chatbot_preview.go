@@ -273,6 +273,7 @@ func (c *ChatbotPreviewController) writePreviewError(w http.ResponseWriter, err 
 	case errors.Is(err, service.ChatbotSessionErrSessionNotActive()),
 		errors.Is(err, service.ChatbotSessionErrScenarioNotForm()),
 		errors.Is(err, service.ChatbotSessionErrScenarioNotConsent()),
+		errors.Is(err, service.ChatbotSessionErrScenarioNeedsSubmit()),
 		errors.Is(err, service.ChatbotSessionErrHandoffNotRequested()),
 		errors.Is(err, service.ChatbotSessionErrHandoffNotActive()):
 		http.Error(w, "preview: "+err.Error(), http.StatusConflict)

@@ -265,3 +265,87 @@ func TestHandoffRunAsIsTheHandoffScenarios(t *testing.T) {
 	assert.Equal(t, uint64(22), svc.handoffRunAs(ctx, cb, sessionID, h))
 	assert.Equal(t, uint64(22), svc.handoffRunAs(ctx, cb, sessionID, nil), "without the handoff, the session's current step decides")
 }
+
+// A visitor's advance-step moves past a static or conversation step only: a
+// consent step waits for its decision, a form step for its required fields,
+// and a closed session refuses it without running any step hook again.
+func TestAdvanceStepPassesNoConsentOrFormAndRefusesClosedSession(t *testing.T) {
+	ctx := context.Background()
+	svc, s, sessionID := newTestChatbotSession(t)
+	pkgAuth.SetSystemUsers(types.UserSet{{ID: nextID(), Handle: pkgAuth.ServiceUserHandle}}, types.RoleSet{{ID: nextID(), Handle: pkgAuth.BypassRoleHandle}})
+	runner := &hookRunnerStub{}
+	svc.hooks = runner
+	convID := nextID()
+	runAs, _, _ := runAsPeople(t, s)
+
+	cb := &types.Chatbot{Scenarios: []types.ChatbotScenario{
+		{ID: "consent", Type: "consent", RunAs: runAs, Automation: types.ChatbotScenarioAutomation{After: storeHookTaq(t, s, 0)}},
+		{ID: "form", Type: "form", Config: []byte(`{"fields":[{"name":"email","required":true}]}`)},
+		{ID: "bye", Type: "static_message", RunAs: runAs, Automation: types.ChatbotScenarioAutomation{After: storeHookTaq(t, s, 0)}},
+	}}
+
+	current := func() *types.ChatbotSessionStep {
+		step, err := svc.FindStepBySession(ctx, sessionID)
+		require.NoError(t, err)
+		return step
+	}
+	status := func() string {
+		session, err := svc.FindByID(ctx, sessionID)
+		require.NoError(t, err)
+		return session.Status
+	}
+
+	svc.Start(ctx, cb, sessionID, convID, 0)
+
+	t.Run("a consent step is not passed without a decision", func(t *testing.T) {
+		assert.ErrorIs(t, svc.AdvanceStep(ctx, cb, sessionID, convID), ChatbotSessionErrScenarioNeedsSubmit())
+		assert.Equal(t, 0, current().ScenarioIndex)
+		assert.Equal(t, "active", current().Status)
+	})
+
+	require.NoError(t, svc.SubmitConsent(ctx, cb, sessionID, convID, true))
+
+	t.Run("a form step is not passed without its required fields", func(t *testing.T) {
+		assert.ErrorIs(t, svc.AdvanceStep(ctx, cb, sessionID, convID), ChatbotSessionErrScenarioNeedsSubmit())
+		assert.Equal(t, 1, current().ScenarioIndex)
+		assert.Equal(t, "active", current().Status)
+		assert.Equal(t, "active", status())
+	})
+
+	errs, err := svc.SubmitForm(ctx, cb, sessionID, convID, map[string]string{"email": "a@b.c"})
+	require.NoError(t, err)
+	require.Empty(t, errs)
+	require.Equal(t, 2, current().ScenarioIndex)
+
+	t.Run("a static step is passed and runs its after hook once", func(t *testing.T) {
+		require.Len(t, runner.calls, 1, "the consent step's after hook ran on its decision")
+		require.NoError(t, svc.AdvanceStep(ctx, cb, sessionID, convID))
+		assert.Equal(t, "closed", status())
+		assert.Len(t, runner.calls, 2)
+	})
+
+	t.Run("a closed session refuses it and runs no hook again", func(t *testing.T) {
+		for i := 0; i < 3; i++ {
+			assert.ErrorIs(t, svc.AdvanceStep(ctx, cb, sessionID, convID), ChatbotSessionErrSessionNotActive())
+		}
+		assert.Len(t, runner.calls, 2)
+		assert.Equal(t, "closed", status())
+	})
+}
+
+// An operator's force-advance passes any step of a session that is not
+// closed.
+func TestForceAdvanceStepPassesAnyStepOfAnOpenSession(t *testing.T) {
+	ctx := context.Background()
+	svc, _, sessionID := newTestChatbotSession(t)
+	convID := nextID()
+	cb := &types.Chatbot{Scenarios: []types.ChatbotScenario{{ID: "consent", Type: "consent"}}}
+
+	svc.Start(ctx, cb, sessionID, convID, 0)
+	require.NoError(t, svc.ForceAdvanceStep(ctx, cb, sessionID, convID))
+
+	session, err := svc.FindByID(ctx, sessionID)
+	require.NoError(t, err)
+	assert.Equal(t, "closed", session.Status)
+	assert.ErrorIs(t, svc.ForceAdvanceStep(ctx, cb, sessionID, convID), ChatbotSessionErrSessionNotActive())
+}

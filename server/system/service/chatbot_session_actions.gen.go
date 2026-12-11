@@ -712,6 +712,39 @@ func ChatbotSessionErrScenarioNotConsent(mm ...*chatbotSessionActionProps) *erro
 	return e
 }
 
+// ChatbotSessionErrScenarioNeedsSubmit returns "system:chatbot-session.scenarioNeedsSubmit" as *errors.Error
+//
+// This function is auto-generated.
+func ChatbotSessionErrScenarioNeedsSubmit(mm ...*chatbotSessionActionProps) *errors.Error {
+	var p = &chatbotSessionActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("current step moves on only once it is submitted", nil),
+
+		errors.Meta("type", "scenarioNeedsSubmit"),
+		errors.Meta("resource", "system:chatbot-session"),
+
+		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chatbot-session.errors.scenarioNeedsSubmit"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatbotSessionErrAgentUnavailable returns "system:chatbot-session.agentUnavailable" as *errors.Error
 //
 // This function is auto-generated.

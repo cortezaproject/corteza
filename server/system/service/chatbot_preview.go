@@ -302,15 +302,34 @@ func (s *chatbotPreview) SubmitConsent(ps *ChatbotPreviewSession, accepted bool)
 	return nil
 }
 
-// AdvanceStep finalizes the current step and starts the next. Closes any
-// open handoff first.
+// AdvanceStep is the visitor's move to the next scenario, as the widget's: a
+// consent or form step moves on only through its submit, and a closed session
+// is refused.
 func (s *chatbotPreview) AdvanceStep(ps *ChatbotPreviewSession) error {
-	if ps.Handoff != nil && ps.Handoff.Status != "closed" {
-		s.CloseHandoff(ps)
+	return s.advanceStep(ps, false)
+}
+
+// ForceAdvanceStep is an operator's advance: it passes any step type of a
+// session that is not closed.
+func (s *chatbotPreview) ForceAdvanceStep(ps *ChatbotPreviewSession) error {
+	return s.advanceStep(ps, true)
+}
+
+// advanceStep finalizes the current step and starts the next, closing any
+// open handoff first.
+func (s *chatbotPreview) advanceStep(ps *ChatbotPreviewSession, force bool) error {
+	if ps.Status == "closed" {
+		return ChatbotSessionErrSessionNotActive()
 	}
 	step := s.CurrentStep(ps)
 	if step == nil {
 		return ChatbotSessionErrNoActiveStep()
+	}
+	if scenario := s.scenarioAt(ps, step.ScenarioIndex); !force && scenario != nil && (scenario.Type == "consent" || scenario.Type == "form") {
+		return ChatbotSessionErrScenarioNeedsSubmit()
+	}
+	if ps.Handoff != nil && ps.Handoff.Status != "closed" {
+		s.CloseHandoff(ps)
 	}
 	s.FinalizeStep(ps)
 	s.StartStep(ps, step.ScenarioIndex+1)

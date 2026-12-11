@@ -113,3 +113,27 @@ func TestChatbotPreview_HooksLogged(t *testing.T) {
 	s.FinalizeStep(ps)
 	assert.Len(t, step.HookLog, 2, "after hook should be logged but not executed")
 }
+
+func TestChatbotPreview_AdvanceStepPassesNoConsentOrFormAndRefusesClosed(t *testing.T) {
+	s := newTestPreview(t, 8)
+	cb := minimalChatbot()
+	cb.Scenarios = append(types.ChatbotScenarios{{ID: "consent", Type: "consent"}}, cb.Scenarios...)
+	ps := s.Open(cb, 500)
+	s.StartStep(ps, 0)
+
+	assert.ErrorIs(t, s.AdvanceStep(ps), ChatbotSessionErrScenarioNeedsSubmit())
+	assert.Equal(t, 0, s.CurrentStep(ps).ScenarioIndex)
+
+	assert.NoError(t, s.SubmitConsent(ps, true))
+	assert.ErrorIs(t, s.AdvanceStep(ps), ChatbotSessionErrScenarioNeedsSubmit(), "a form step waits for its submit")
+	assert.Equal(t, 1, s.CurrentStep(ps).ScenarioIndex)
+
+	assert.NoError(t, s.ForceAdvanceStep(ps), "an operator passes the form")
+	assert.Equal(t, 2, s.CurrentStep(ps).ScenarioIndex)
+	assert.NoError(t, s.AdvanceStep(ps))
+	assert.NoError(t, s.AdvanceStep(ps))
+	assert.Equal(t, "closed", ps.Status)
+
+	assert.ErrorIs(t, s.AdvanceStep(ps), ChatbotSessionErrSessionNotActive())
+	assert.ErrorIs(t, s.ForceAdvanceStep(ps), ChatbotSessionErrSessionNotActive())
+}

@@ -101,7 +101,7 @@ type (
 		FindStepBySession(ctx context.Context, sessionID uint64) (*types.ChatbotSessionStep, error)
 		FindHandoffBySession(ctx context.Context, sessionID uint64) (*types.ChatbotSessionHandoff, error)
 
-		AdvanceStep(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64) error
+		ForceAdvanceStep(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64) error
 		CloseSession(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64) error
 		AcceptHandoffByID(ctx context.Context, cb *types.Chatbot, sessionID, convID, handoffID uint64, operatorID uint64, operatorName string) error
 		SendOperatorMessage(ctx context.Context, cb *types.Chatbot, sessionID, convID, handoffID uint64, msg, operator string) error
@@ -112,7 +112,7 @@ type (
 		List(chatbotID uint64, status []string) []*service.ChatbotPreviewSession
 		Find(id string) *service.ChatbotPreviewSession
 		Accessible(ctx context.Context, ps *service.ChatbotPreviewSession) bool
-		AdvanceStep(ps *service.ChatbotPreviewSession) error
+		ForceAdvanceStep(ps *service.ChatbotPreviewSession) error
 		CloseSession(ps *service.ChatbotPreviewSession) error
 		AcceptHandoff(ps *service.ChatbotPreviewSession, operator string) error
 		SendOperatorMessage(ctx context.Context, ps *service.ChatbotPreviewSession, msg, operator string) error
@@ -256,13 +256,13 @@ func (ctrl *ChatbotSession) AdvanceStep(ctx context.Context, r *request.ChatbotS
 		if err != nil {
 			return nil, err
 		}
-		if err := ctrl.sessionSvc.AdvanceStep(ctx, ref.chatbot, ref.widgetSession.ID, convID); err != nil {
+		if err := ctrl.sessionSvc.ForceAdvanceStep(ctx, ref.chatbot, ref.widgetSession.ID, convID); err != nil {
 			return nil, err
 		}
 		return api.OK(), nil
 	}
 
-	if err := ctrl.previewSvc.AdvanceStep(ref.previewPS); err != nil {
+	if err := ctrl.previewSvc.ForceAdvanceStep(ref.previewPS); err != nil {
 		return nil, err
 	}
 	return api.OK(), nil

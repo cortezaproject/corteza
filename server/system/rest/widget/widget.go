@@ -435,6 +435,7 @@ func (c *Controller) writeWidgetError(w http.ResponseWriter, err error) {
 	case errors.Is(err, service.ChatbotSessionErrSessionNotActive()),
 		errors.Is(err, service.ChatbotSessionErrScenarioNotForm()),
 		errors.Is(err, service.ChatbotSessionErrScenarioNotConsent()),
+		errors.Is(err, service.ChatbotSessionErrScenarioNeedsSubmit()),
 		errors.Is(err, service.ChatbotSessionErrHandoffNotRequested()),
 		errors.Is(err, service.ChatbotSessionErrHandoffNotActive()):
 		http.Error(w, "widget: "+err.Error(), http.StatusConflict)

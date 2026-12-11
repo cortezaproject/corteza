@@ -81,6 +81,10 @@ errors:
     message: "current step is not a consent step"
     severity: warning
 
+  - error: scenarioNeedsSubmit
+    message: "current step moves on only once it is submitted"
+    severity: warning
+
   - error: agentUnavailable
     message: "agent unavailable"
     severity: warning

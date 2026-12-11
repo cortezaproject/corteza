@@ -9,6 +9,7 @@ errors:
   handoffNotRequested: This handoff hasn't been requested, so it can't be taken over.
   hookWithoutRunAs: The hook's TAQ has no run-as user, and neither has its scenario, so the hook did not run.
   noActiveStep: This conversation has no active step.
+  scenarioNeedsSubmit: The current step moves on only once it is answered. A consent step needs a decision, and a form needs its required fields.
   scenarioNotConsent: The current step isn't a consent step.
   scenarioNotForm: The current step isn't a form.
   scenarioNotMessage: The current step doesn't accept messages.

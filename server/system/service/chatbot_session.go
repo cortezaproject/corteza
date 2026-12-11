@@ -924,16 +924,31 @@ func (svc *chatbotSession) SubmitConsent(ctx context.Context, cb *types.Chatbot,
 	return nil
 }
 
-// AdvanceStep finalizes the current step (after-automation) and starts the
-// next scenario. Closes any open handoff first.
+// AdvanceStep is the visitor's move to the next scenario: it finalizes the
+// current step (after-automation) and starts the next one. A consent or form
+// step moves on only through SubmitConsent or SubmitForm, and a closed
+// session is refused.
 func (svc *chatbotSession) AdvanceStep(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64) error {
+	return svc.advanceStep(ctx, cb, sessionID, convID, false)
+}
+
+// ForceAdvanceStep is an operator's advance: it passes any step type of a
+// session that is not closed.
+func (svc *chatbotSession) ForceAdvanceStep(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64) error {
+	return svc.advanceStep(ctx, cb, sessionID, convID, true)
+}
+
+// advanceStep finalizes the current step and starts the next scenario, closing
+// any open handoff first.
+func (svc *chatbotSession) advanceStep(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64, force bool) error {
 	svcCtx := pkgAuth.SetIdentityToContext(ctx, pkgAuth.ServiceUser())
 
-	if h, _ := svc.FindHandoffBySession(svcCtx, sessionID); h != nil && h.ClosedAt == nil {
-		_ = svc.CloseHandoff(svcCtx, h.ID)
-		svc.emit(convID, "handoff_complete", map[string]any{
-			"handoffID": strconv.FormatUint(h.ID, 10),
-		})
+	session, err := svc.FindByID(svcCtx, sessionID)
+	if err != nil || session == nil {
+		return ChatbotSessionErrSessionNotFound()
+	}
+	if session.Status == "closed" {
+		return ChatbotSessionErrSessionNotActive()
 	}
 
 	step, err := svc.FindStepBySession(svcCtx, sessionID)
@@ -944,6 +959,16 @@ func (svc *chatbotSession) AdvanceStep(ctx context.Context, cb *types.Chatbot, s
 		return ChatbotSessionErrScenarioOutOfRange()
 	}
 	scenario := &cb.Scenarios[step.ScenarioIndex]
+	if !force && (scenario.Type == "consent" || scenario.Type == "form") {
+		return ChatbotSessionErrScenarioNeedsSubmit()
+	}
+
+	if h, _ := svc.FindHandoffBySession(svcCtx, sessionID); h != nil && h.ClosedAt == nil {
+		_ = svc.CloseHandoff(svcCtx, h.ID)
+		svc.emit(convID, "handoff_complete", map[string]any{
+			"handoffID": strconv.FormatUint(h.ID, 10),
+		})
+	}
 
 	if err := svc.FinalizeStep(svcCtx, step.ID, sessionID, scenario); err != nil {
 		return err
