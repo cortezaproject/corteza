@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -276,5 +277,52 @@ func Test_processerPayloadStopsEndlessLoop(t *testing.T) {
 		req.Contains(err.Error(), "the run was cancelled before the script finished")
 	case <-time.After(3 * time.Second):
 		t.Fatal("the request still runs 3s after its 500ms context ended")
+	}
+}
+
+func Test_processerPayloadServesConcurrentRequests(t *testing.T) {
+	var (
+		req = require.New(t)
+		cfg = types.Config{}
+		pp  = NewPayload(cfg, zap.NewNop())
+		wg  sync.WaitGroup
+	)
+
+	_, err := pp.Merge([]byte(prepareFuncPayload(t, `let s = 0; for (let i = 0; i < 2000; i++) { s += i }; return {"sum": s};`)), cfg)
+	req.NoError(err)
+
+	errs := make(chan error, 20)
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+
+			rq, err := http.NewRequest("POST", "/foo", strings.NewReader(`{}`))
+			if err != nil {
+				errs <- err
+				return
+			}
+
+			ar, err := h.NewRequest(rq)
+			if err != nil {
+				errs <- err
+				return
+			}
+
+			rc := httptest.NewRecorder()
+			scope := &types.Scp{"opts": options.Apigw(), "request": ar}
+			rq = rq.WithContext(agctx.ScopeToContext(context.Background(), scope))
+
+			if err = pp.Handler()(rc, rq); err == nil && rc.Body.String() != "{\"sum\":1999000}\n" {
+				err = fmt.Errorf("unexpected body %q", rc.Body.String())
+			}
+			errs <- err
+		}()
+	}
+
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		req.NoError(err)
 	}
 }

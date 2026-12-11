@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"sync"
 
 	"github.com/crusttech/human/server/automation/automation"
 	atypes "github.com/crusttech/human/server/automation/types"
@@ -42,6 +43,9 @@ type (
 		vm  jsenv.Vm
 		fn  *jsenv.Fn
 		log *zap.Logger
+
+		// mu holds the route's one JavaScript runtime for a single request at a time
+		mu  *sync.Mutex
 		cfg types.Config
 
 		params struct {
@@ -179,7 +183,7 @@ func (h workflow) Handler() types.HandlerFunc {
 }
 
 func NewPayload(cfg types.Config, l *zap.Logger) (p *processerPayload) {
-	p = &processerPayload{}
+	p = &processerPayload{mu: &sync.Mutex{}}
 
 	p.vm = jsenv.New(jsenv.NewTransformer(jsenv.LoaderJS, jsenv.TargetES2016))
 	p.log = l
@@ -257,7 +261,9 @@ func (h processerPayload) Handler() types.HandlerFunc {
 		// need to find a consistent approach to the workflow jsenv function
 		// wf: input expr Var and the resulting variable in the jsenv is `input`
 		// apigw: input types.Scope and the resulting variable in the jsenv is `input['some_var']`
+		h.mu.Lock()
 		out, err := h.fn.Exec(ctx, h.vm.New(scp))
+		h.mu.Unlock()
 
 		if err != nil {
 			return pe.Internal("could not exec payload function: %v", err)
