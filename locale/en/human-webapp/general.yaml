@@ -205,6 +205,22 @@ idleSignOut:
     minutes: '{count} minute | {count} minute | {count} minutes'
     hours: '{count} hour | {count} hour | {count} hours'
 including: Including
+keys:
+  alt: Alt
+  backspace: Backspace
+  cmd: Cmd
+  ctrl: Ctrl
+  delete: Delete
+  down: Down
+  enter: Enter
+  esc: Esc
+  left: Left
+  option: Option
+  right: Right
+  shift: Shift
+  space: Space
+  tab: Tab
+  up: Up
 label:
   'no': 'No'
   'yes': 'Yes'
