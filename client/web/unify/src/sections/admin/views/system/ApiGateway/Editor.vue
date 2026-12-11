@@ -364,6 +364,19 @@ function newRoute() {
   }
 }
 
+// The stored route with the meta the form edits filled in; the rest of the
+// meta (labels, debug) is sent back as loaded.
+function editableRoute(raw) {
+  return {
+    ...raw,
+    meta: {
+      ...raw.meta,
+      description: raw.meta?.description || '',
+      async: raw.meta?.async || false,
+    },
+  }
+}
+
 async function loadRoute() {
   const routeID = vueRoute.params.routeID
   if (!routeID) {
@@ -374,11 +387,7 @@ async function loadRoute() {
 
   loading.value = true
   try {
-    const raw = await $SystemAPI.apigwRouteRead({ routeID })
-    route_.value = {
-      ...raw,
-      meta: { description: raw.meta?.description || '', async: raw.meta?.async || false },
-    }
+    route_.value = editableRoute(await $SystemAPI.apigwRouteRead({ routeID }))
     capture()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.gateway.fetch.error'))(e)
@@ -411,11 +420,13 @@ async function fetchFilters() {
 
     // Map route filters to their definitions: definition wins for kind/label/params shape,
     // only stored fields (params values, weight, filterID, enabled) carry over from the route filter.
+    // storedParams holds every stored param; the declared ones the form shows are written over it on save.
     filters.value = routeFilters.map(filter => {
       const def = availableFilters.value.find(af => af.ref === filter.ref) || {}
       return {
         ...def,
         params: decodeParams(def, filter.params || {}),
+        storedParams: filter.params || {},
         weight: parseInt(filter.weight) || 0,
         filterID: filter.filterID,
         enabled: !!filter.enabled,
@@ -569,7 +580,7 @@ async function saveFilters(routeID) {
           kind: filter.kind,
           weight: String(filter.weight || 0),
           enabled: filter.enabled,
-          params: encodeParams(filter.params || []),
+          params: { ...filter.storedParams, ...encodeParams(filter.params || []) },
         }
 
         if (filter.filterID && filter.filterID !== NoID) {
@@ -612,11 +623,7 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.routeID = route_.value.routeID
-      const raw = await $SystemAPI.apigwRouteUpdate(payload)
-      route_.value = {
-        ...raw,
-        meta: { description: raw.meta?.description || '', async: raw.meta?.async || false },
-      }
+      route_.value = editableRoute(await $SystemAPI.apigwRouteUpdate(payload))
       if (hasFilterChanges.value) {
         await saveFilters(route_.value.routeID)
       }
