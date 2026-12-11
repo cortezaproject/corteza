@@ -323,15 +323,20 @@ func (svc *service) UpdateSettings(s *settings.Settings) {
 
 		log.Debug("setting updated")
 		switch true {
+		case !s.Saml.Enabled:
+			log.Info("service disabled")
+			svc.handlers.SamlSPService = nil
+
 		case s.Saml.Cert == "", s.Saml.Key == "":
-			log.Warn("certificate private/public keys empty (see 'auth.external.saml' settings)")
-			break
+			log.Warn("certificate private/public keys empty, service disabled (see 'auth.external.saml' settings)")
+			svc.handlers.SamlSPService = nil
 
 		case s.Saml.IDP.URL == "":
-			log.Warn("could not get IDP url (see 'auth.external.saml.idp')")
-			break
+			log.Warn("could not get IDP url, service disabled (see 'auth.external.saml.idp')")
+			svc.handlers.SamlSPService = nil
 
 		default:
+			// a reload that fails keeps the running service
 			ss, err = svc.LoadSamlService(context.Background(), s)
 
 			if err != nil {
