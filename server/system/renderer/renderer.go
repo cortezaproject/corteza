@@ -34,13 +34,14 @@ func (r *renderer) Render(ctx context.Context, pl *RendererPayload) (io.ReadSeek
 				pp[prt.Handle] = prt.Template
 			}
 			dpl := &driverPayload{
-				Template:    pl.Template,
-				Variables:   pl.Variables,
-				Options:     pl.Options,
-				Partials:    pp,
-				Attachments: pl.Attachments,
-				Header:      pl.Header,
-				Footer:      pl.Footer,
+				Template:     pl.Template,
+				TemplateType: pl.TemplateType,
+				Variables:    pl.Variables,
+				Options:      pl.Options,
+				Partials:     pp,
+				Attachments:  pl.Attachments,
+				Header:       pl.Header,
+				Footer:       pl.Footer,
 			}
 
 			return f.Driver().Render(ctx, dpl)

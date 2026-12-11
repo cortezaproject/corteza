@@ -3,11 +3,11 @@ package service
 import (
 	"context"
 	"fmt"
-	"html"
 	htpl "html/template"
 	"io"
 	"strconv"
 	"strings"
+	txtpl "text/template"
 	"time"
 
 	intAuth "github.com/crusttech/human/server/pkg/auth"
@@ -34,7 +34,7 @@ var (
 	// mentionMailSend sends a mention email
 	mentionMailSend = func(m *gomail.Message) error { return mail.Send(m) }
 
-	mentionEmailSubjectFallback = htpl.Must(htpl.New("subject").Parse(`{{ .Headline }}`))
+	mentionEmailSubjectFallback = txtpl.Must(txtpl.New("subject").Parse(`{{ .Headline }}`))
 	mentionEmailContentFallback = htpl.Must(htpl.New("content").Parse(
 		`<div style="font-family: Helvetica Neue, Helvetica, Arial, sans-serif; color: #3a393c; font-size: 14px; line-height: 20px; max-width: 640px; margin: 0 auto; padding: 24px;">` +
 			`<h2 style="color: {{ .System.PrimaryColor }}; text-align: center;">You were mentioned</h2>` +
@@ -268,18 +268,10 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 
 	suCtx := intAuth.SetIdentityToContext(ctx, intAuth.ServiceUser())
 
-	// The renderer prints values as they are: the HTML body gets them escaped,
-	// so text a user typed stays text; the subject is plain text already.
-	escaped := make(map[string]interface{}, len(payload))
-	for k, v := range payload {
-		if str, ok := v.(string); ok {
-			v = html.EscapeString(str)
-		}
-		escaped[k] = v
-	}
-
-	renderID := func(id uint64) (string, bool) {
-		r, err := DefaultRenderer.Render(suCtx, id, "text/plain", escaped, nil, types.TemplateRenderAux{})
+	// The body is sent as HTML, so it is asked for as HTML: the renderer
+	// escapes its values whatever the picked template's own type
+	renderID := func(id uint64, dst string) (string, bool) {
+		r, err := DefaultRenderer.Render(suCtx, id, dst, payload, nil, types.TemplateRenderAux{})
 		if err != nil {
 			return "", false
 		}
@@ -287,33 +279,28 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 		return string(b), err == nil
 	}
 
-	render := func(handle string, vars map[string]interface{}) (string, bool) {
+	render := func(handle, dst string) (string, bool) {
 		t, err := DefaultRenderer.FindByHandle(suCtx, handle)
 		if err != nil || t == nil {
 			return "", false
 		}
-		r, err := DefaultRenderer.Render(suCtx, t.ID, "text/plain", vars, nil, types.TemplateRenderAux{})
-		if err != nil {
-			return "", false
-		}
-		b, err := io.ReadAll(r)
-		return string(b), err == nil
+		return renderID(t.ID, dst)
 	}
 
-	subject, ok := render(mentionEmailTemplate+"_subject", payload)
+	subject, ok := render(mentionEmailTemplate+"_subject", "text/plain")
 	if !ok {
 		return "", "", false
 	}
 
 	if id := templateID; id != 0 {
 		if picked, err := store.LookupTemplateByID(suCtx, svc.store, id); err == nil && picked.DeletedAt == nil {
-			if content, ok := renderID(picked.ID); ok {
+			if content, ok := renderID(picked.ID, "text/html"); ok {
 				return subject, content, true
 			}
 		}
 	}
 
-	content, ok := render(mentionEmailTemplate+"_content", escaped)
+	content, ok := render(mentionEmailTemplate+"_content", "text/html")
 	return subject, content, ok
 }
 

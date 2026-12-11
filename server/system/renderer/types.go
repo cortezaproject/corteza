@@ -29,11 +29,12 @@ type (
 	}
 
 	driverPayload struct {
-		Template    io.Reader
-		Variables   map[string]interface{}
-		Options     map[string]string
-		Partials    map[string]io.Reader
-		Attachments AttachmentIndex
+		Template     io.Reader
+		TemplateType types.DocumentType
+		Variables    map[string]interface{}
+		Options      map[string]string
+		Partials     map[string]io.Reader
+		Attachments  AttachmentIndex
 
 		Header io.Reader
 		Footer io.Reader

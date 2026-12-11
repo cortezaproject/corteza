@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/subtle"
 	"fmt"
-	stdhtml "html"
 	"io"
 	"net/http"
 	netmail "net/mail"
@@ -359,16 +358,7 @@ func (svc *node) renderInvitation(ctx context.Context, payload map[string]interf
 		return
 	}
 
-	// The renderer prints values as they are, so the body gets them escaped.
-	escaped := make(map[string]interface{}, len(payload))
-	for k, v := range payload {
-		if str, ok := v.(string); ok {
-			v = stdhtml.EscapeString(str)
-		}
-		escaped[k] = v
-	}
-
-	html, err = render(inviteTemplate+"_content", escaped)
+	html, err = render(inviteTemplate+"_content", payload)
 	return strings.TrimSpace(subject), html, err
 }
 

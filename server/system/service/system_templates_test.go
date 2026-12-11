@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"html"
 	"io"
 	"os"
 	"path/filepath"
@@ -130,7 +131,7 @@ func TestSystemTemplates_FederationInvite(t *testing.T) {
 
 	out := renderShipped(ctx, t, r, ids["federation_node_invite_content"], vars)
 	require.Contains(t, out, "Pair your server with Acme Hub")
-	require.Contains(t, out, ">"+link+"</div>", "the link sits in its own box")
+	require.Contains(t, html.UnescapeString(out), ">"+link+"</div>", "the link sits in its own box")
 	require.Contains(t, out, "Ana invites you to pair your server with Acme Hub")
 	require.Contains(t, out, `src="http://h.test/assets/logo.png"`, "the shared layout wraps it")
 

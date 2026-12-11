@@ -61,7 +61,13 @@ func (d *genericText) Driver() driver {
 	return &genericTextDriver{}
 }
 
+// Render prints the template's values as they are; an HTML template is
+// rendered by the HTML driver, which escapes them, and comes out as its text
 func (d *genericTextDriver) Render(ctx context.Context, pl *driverPayload) (io.ReadSeeker, error) {
+	if pl.TemplateType == types.DocumentTypeHTML {
+		return (&genericHTMLDriver{}).Render(ctx, pl)
+	}
+
 	t, err := preprocPlainTemplate(pl.Template, pl.Partials)
 	if err != nil {
 		return nil, err

@@ -98,8 +98,8 @@ func TestNode_Invite(t *testing.T) {
 		require.Len(t, sent, 1)
 		require.Equal(t, []string{"admin@partner.test"}, sent[0].GetHeader("To"))
 		require.Equal(t, []string{"subject|Ana <b>|Acme Hub|Partner & Co|https://100:tok100@hub.test/api/federation?name=Acme+Hub"}, sent[0].GetHeader("Subject"))
-		require.Contains(t, body(sent[0]), "content|Ana &lt;b&gt;|Acme Hub|Partner &amp; Co|https://100:tok100@hub.test",
-			"the body gets every value escaped")
+		require.Contains(t, body(sent[0]), "content|Ana <b>|Acme Hub|Partner & Co|https://100:tok100@hub.test",
+			"the body gets the values as they are; the renderer escapes them")
 	})
 
 	t.Run("previews what it would send", func(t *testing.T) {
@@ -107,7 +107,7 @@ func TestNode_Invite(t *testing.T) {
 		subject, html, err := svc(true, nil).onInvitation(as, &nodeActionProps{}, 200)
 		require.NoError(t, err)
 		require.True(t, strings.HasPrefix(subject, "subject|Ana <b>|"))
-		require.Contains(t, html, "content|Ana &lt;b&gt;|")
+		require.Contains(t, html, "content|Ana <b>|")
 		require.Empty(t, sent)
 	})
 

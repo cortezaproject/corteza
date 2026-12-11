@@ -1,6 +1,7 @@
 package renderer
 
 import (
+	"fmt"
 	"io"
 	"io/ioutil"
 	"text/template"
@@ -18,6 +19,15 @@ func preprocPlainTemplate(tpl io.Reader, pp map[string]io.Reader) (*template.Tem
 		Funcs(sprig.TxtFuncMap()).
 		Funcs(template.FuncMap{
 			"env": envGetter(),
+			// nothing is escaped in plain text; defined so a template or an
+			// HTML partial that marks markup with it parses here too
+			"safeHTML": func(v any) string {
+				if v == nil {
+					return ""
+				}
+
+				return fmt.Sprintf("%v", v)
+			},
 		})
 
 	// Partials first, so a template the rendered one defines (say, the
