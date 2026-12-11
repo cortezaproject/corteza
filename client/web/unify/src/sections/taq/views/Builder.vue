@@ -470,10 +470,12 @@
       enter-from-class="translate-x-[300px] rtl:-translate-x-[300px]"
       enter-to-class="translate-x-0"
     >
+      <!-- It slides out from under the config sidebar; on a phone, where both
+           fill the screen, it sits over it. -->
       <div
         v-if="selectedNode && showReferencePanel"
-        class="right-sidebar"
-        :style="{ insetInlineEnd: `calc(${drawerWidth}px + 1.75rem)`, width: '300px', zIndex: 51 }"
+        class="right-sidebar max-sm:!z-[51]"
+        :style="{ insetInlineEnd: `calc(${drawerWidth}px + 1.75rem)`, width: '300px' }"
       >
         <ReferencePanel
           :upstream-results="upstreamResults"
