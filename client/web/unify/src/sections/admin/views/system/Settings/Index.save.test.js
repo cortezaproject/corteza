@@ -4,7 +4,8 @@ import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
 
 // Admin › Sign-in: the page opens clean, Save writes only the settings that
-// changed, and a provider's role rules are always written as an object.
+// changed, and a provider's role rules are always written as an object. The
+// password constraints notice follows the server's AUTH_PASSWORD_SECURITY.
 
 vi.mock('@planetcrust/human-vue', async importOriginal => {
   const { useDraftGuard } = await importOriginal()
@@ -48,9 +49,12 @@ const stored = (security = { permittedRoles: ['1'], prohibitedRoles: [], forcedR
   { name: ROLES, value: security },
 ]
 
-async function mountPage(settings = stored()) {
+const enforced = { auth: { internal: { passwordConstraints: { passwordSecurity: true } } } }
+
+async function mountPage(settings = stored(), current = async () => enforced) {
   const api = {
     settingsList: vi.fn(async ({ prefix }) => (prefix === 'auth.' ? settings : [])),
+    settingsCurrent: vi.fn(current),
     settingsUpdate: vi.fn(async () => true),
   }
   const toast = { toastSuccess: vi.fn(), toastErrorHandler: () => vi.fn() }
@@ -144,5 +148,46 @@ describe('Sign-in settings Save', () => {
     expect(api.settingsUpdate.mock.calls[0][0].values).toEqual([
       { name: ROLES, value: { permittedRoles: [], prohibitedRoles: [], forcedRoles: ['2'] } },
     ])
+  })
+})
+
+const IGNORED = 'system.settings.editor.auth.internal.password-constraints.ignored-security'
+
+describe('Password constraints notice', () => {
+  it('is absent where the server enforces the constraints', async () => {
+    const { wrapper } = await mountPage()
+
+    expect(wrapper.text()).not.toContain(IGNORED)
+  })
+
+  it('shows where the server ignores the constraints', async () => {
+    const ignored = { auth: { internal: { passwordConstraints: { passwordSecurity: false } } } }
+    const { wrapper } = await mountPage(stored(), async () => ignored)
+
+    expect(wrapper.text()).toContain(IGNORED)
+  })
+
+  it('is absent when the server setting cannot be read', async () => {
+    const { wrapper } = await mountPage(stored(), async () => {
+      throw new Error('unreachable')
+    })
+
+    expect(wrapper.text()).not.toContain(IGNORED)
+  })
+
+  it('is never written back by Save', async () => {
+    const ignored = { auth: { internal: { passwordConstraints: { passwordSecurity: false } } } }
+    const { wrapper, api } = await mountPage(stored(), async () => ignored)
+
+    switchFor(wrapper, 'system.settings.editor.auth.internal.password-reset.enabled').vm.$emit(
+      'update:modelValue',
+      true,
+    )
+    await flushPromises()
+    await save(wrapper).trigger('click')
+    await flushPromises()
+
+    const names = api.settingsUpdate.mock.calls[0][0].values.map(v => v.name)
+    expect(names.some(n => /password-?security/i.test(n))).toBe(false)
   })
 })

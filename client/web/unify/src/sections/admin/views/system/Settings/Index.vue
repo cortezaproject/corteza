@@ -94,7 +94,7 @@
         :title="$t('system.settings.editor.auth.internal.password-constraints.title')"
         :description="$t('system.settings.editor.auth.internal.password-constraints.description')"
       >
-        <CNotice v-if="!passwordSecurityEnabled" tone="attention" class="mb-4">
+        <CNotice v-if="passwordSecurityIgnored" tone="attention" class="mb-4">
           {{ $t('system.settings.editor.auth.internal.password-constraints.ignored-security') }}
         </CNotice>
 
@@ -509,7 +509,9 @@ const settings = reactive({})
 // `settings` as last loaded; Save writes only the keys that differ from it.
 let loadedSettings = {}
 
-const passwordSecurityEnabled = ref(true)
+// Whether the server skips the password constraints (AUTH_PASSWORD_SECURITY
+// off); a flag that cannot be read counts as enforced.
+const passwordSecurityIgnored = ref(false)
 
 // Whether an outgoing mail server is saved; one that cannot be read counts as
 // set up.
@@ -892,8 +894,10 @@ async function loadSettings() {
     }
     loadedSettings = cloneDeep(settings)
 
-    // Check password security from settings
-    passwordSecurityEnabled.value = !!settings['auth.internal.passwordConstraints.passwordSecurity']
+    passwordSecurityIgnored.value = await $SystemAPI
+      .settingsCurrent()
+      .then(c => c?.auth?.internal?.passwordConstraints?.passwordSecurity === false)
+      .catch(() => false)
 
     emailReady.value = await $SystemAPI
       .settingsList({ prefix: 'smtp.' })
