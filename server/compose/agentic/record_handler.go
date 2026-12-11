@@ -746,7 +746,7 @@ func (h *recordHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 		if err != nil {
 			return nil, toolkit.Errf("module lookup for update", err)
 		}
-		return updatePreview(ctx, mod, cur, rec), nil
+		return updatePreview(ctx, mod, cur, rec)
 	}
 
 	if rec.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {

@@ -7,6 +7,7 @@ import (
 
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -31,9 +32,12 @@ type (
 
 // updatePreview is the result of an update called for a preview: nothing is
 // written, and the change from cur to next is its view data.
-func updatePreview(ctx context.Context, mod *cmpTypes.Module, cur, next *cmpTypes.Record) *mcp.CallToolResult {
-	res := mcp.NewToolResultText("Preview of the update; nothing was written.")
-	return hmcp.WithViewData(res, recordChangeOf(ctx, mod, cur, next))
+func updatePreview(ctx context.Context, mod *cmpTypes.Module, cur, next *cmpTypes.Record) (*mcp.CallToolResult, error) {
+	res, err := toolkit.JSONResult(map[string]any{"preview": true, "message": "Preview of the update; nothing was written."})
+	if err != nil {
+		return nil, err
+	}
+	return hmcp.WithViewData(res, recordChangeOf(ctx, mod, cur, next)), nil
 }
 
 func recordChangeOf(ctx context.Context, mod *cmpTypes.Module, cur, next *cmpTypes.Record) recordChangeView {
