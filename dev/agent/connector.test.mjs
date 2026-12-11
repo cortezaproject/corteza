@@ -16,6 +16,7 @@ const fakeAPI = `#!/usr/bin/env bash
 echo "$1 $2" >>"$FAKE_LOG"
 case "$1 $2" in
 "GET /system/configured-connections/"*) echo '{"response":{"connectionID":"7"}}' ;;
+"GET /system/connections/7") echo '{"response":{"operations":[{"handle":"get-tasks-by-list","input":[{"name":"tasklist","type":"String"}]}]}}' ;;
 "POST /automation/ng-automation/")
   if [[ -n "\${FAKE_REFUSE:-}" ]]; then
     echo '{"response":{"automationID":"42","issues":[{"severity":"error","message":"unknown parameter tasklist is used"}]}}'
