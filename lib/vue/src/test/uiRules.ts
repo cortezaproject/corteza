@@ -134,6 +134,13 @@ export const UI_RULES: Rule[] = [
     wrappers: ['chip/CStepNumber.vue'],
   },
   {
+    id: 'kbd',
+    what: 'hand-written <kbd> key',
+    use: 'CKeys for a combination, CKeysText for a sentence that names keys',
+    find: tag('kbd'),
+    wrappers: ['keys/CKeys.vue'],
+  },
+  {
     id: 'count-pill',
     what: 'hand-built count pill',
     use: 'CCount',

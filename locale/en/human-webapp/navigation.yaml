@@ -85,7 +85,7 @@ search:
   all: All
   clearHistory: Clear
   disabled: Disabled
-  elsewhere: 'Found under All: {count}. Press Tab to change the kind.'
+  elsewhere: 'Found under All: {count}. Press [Tab] to change the kind.'
   filters: Kinds of result
   groups:
     apps: Apps & pages
@@ -103,10 +103,6 @@ search:
     move: move
     newTab: open in a new tab
     open: open
-  keys:
-    ctrl: Ctrl
-    esc: Esc
-    tab: Tab
   kinds:
     agent: Agent
     aiSystem: AI system
@@ -218,7 +214,7 @@ search:
   recordRedirectError: Error navigating to record
   recordsUnavailable: Record search is unavailable right now
   resultCount: 'Results found: {count}'
-  retryHint: Press Enter to try again.
+  retryHint: Press [Enter] to try again.
   searchRecords: Search inside records for "{query}"
   searching: Searching
   unavailable: Search is unavailable right now

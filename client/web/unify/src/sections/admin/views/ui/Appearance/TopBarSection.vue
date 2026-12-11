@@ -24,8 +24,11 @@
         <CInputToggleCard
           v-model="enableSearch"
           :label="$t('ui.settings.editor.topbar.search.enable')"
-          :description="$t('ui.settings.editor.topbar.search.enableDescription')"
-        />
+        >
+          <template #description>
+            <CKeysText :text="$t('ui.settings.editor.topbar.search.enableDescription')" />
+          </template>
+        </CInputToggleCard>
 
         <CInputToggleCard
           v-model="topbar.hideProfile"
@@ -167,7 +170,7 @@ import { useSectionBaseline } from './sectionBaseline'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEditorSection, CLoadingState } = components
+const { CEditorSection, CKeysText, CLoadingState } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

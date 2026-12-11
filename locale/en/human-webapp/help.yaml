@@ -11,7 +11,7 @@ basic-controls:
       drag: Left click & drag
       label: Left click
     pan: Scroll, Middle click & drag, or Right click & drag
-    zoom: Ctrl + Scroll
+    zoom: '[Ctrl] + scroll'
 basic-controls-label: Basic controls
 keyboard-shortcuts:
   action:
@@ -29,9 +29,17 @@ keyboard-shortcuts:
     show-help: Show help
     undo: Undo
   shortcut:
-    adjust-distance: to adjust distance
-    arrow-keys: Arrow keys - Use
-    hold: Hold
-    left-mouse-button: left mouse button
+    add-selection: '[Ctrl] + left click'
+    copy: '[Ctrl+C]'
+    cut: '[Ctrl+X]'
+    delete-selected-elements: '[Delete] or [Backspace]'
+    hide-guides: Hold [Alt]
+    nudge: '[↑] [↓] [←] [→], with [Shift] to change the distance'
+    paste: '[Ctrl+V]'
+    redo: '[Ctrl+Shift+Z]'
+    reset-view-to-start-point: '[Ctrl+Space]'
+    save: '[Ctrl+S]'
+    select-all: '[Ctrl+A]'
+    show-help: '[Shift+?]'
+    undo: '[Ctrl+Z]'
 keyboard-shortcuts-label: Keyboard shortcuts
-mac-users: If using a MAC keyboard, replace Ctrl with the CMD key

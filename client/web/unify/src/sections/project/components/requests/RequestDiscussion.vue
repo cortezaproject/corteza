@@ -75,7 +75,7 @@
           data-test-id="request-discussion-post"
           @click="post"
         />
-        <span class="text-caption">{{ $t(`${D}.postHint`) }}</span>
+        <CKeysText class="text-caption" :text="$t(`${D}.postHint`)" />
       </div>
     </div>
   </section>
@@ -112,7 +112,7 @@ const props = defineProps({
 // `stored` when a message was posted or edited, which saves on its own.
 const emit = defineEmits(['use-as-resolution', 'backlog-made', 'stored'])
 
-const { CPill, CRichTextInput } = components
+const { CKeysText, CPill, CRichTextInput } = components
 const D = 'project.console.requests.discussion'
 const BACKLOG = 'issue_backlog'
 const TEAL = hue('teal')

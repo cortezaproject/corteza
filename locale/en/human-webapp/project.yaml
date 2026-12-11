@@ -2821,7 +2821,7 @@ console:
       empty: No discussion yet.
       placeholder: "Ask the team — type {'@'} to mention someone"
       post: Post to team
-      postHint: Enter to post, Shift+Enter for a new line
+      postHint: '[Enter] to post · [Shift+Enter] for a new line'
       edit: Edit
       save: Save
       cancel: Cancel

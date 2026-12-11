@@ -5,7 +5,6 @@ import { defineComponent, h, inject, nextTick } from 'vue'
 import {
   SEARCH_GROUPS,
   SEARCH_HINTS,
-  SEARCH_KEYS,
   SEARCH_KINDS,
   accountPages,
   searchLabelsOf,
@@ -110,11 +109,10 @@ describe('useShellSearch', () => {
 describe('searchLabelsOf', () => {
   const labels = searchLabelsOf(t)
 
-  it('names every group, kind, hint and key', () => {
+  it('names every group, kind and hint', () => {
     expect(Object.keys(labels.groups)).toEqual(SEARCH_GROUPS)
     expect(Object.keys(labels.kinds)).toEqual(SEARCH_KINDS)
     expect(Object.keys(labels.hints)).toEqual(SEARCH_HINTS)
-    expect(Object.keys(labels.keys)).toEqual(SEARCH_KEYS)
     expect(labels.groups.places).toBe('navigation.search.groups.places')
     expect(labels.kinds.aiSystem).toBe('navigation.search.kinds.aiSystem')
   })

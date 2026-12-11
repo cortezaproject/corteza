@@ -35,7 +35,6 @@ export const SEARCH_KINDS = [
   'record',
 ]
 export const SEARCH_HINTS = ['kind', 'move', 'open', 'newTab', 'close']
-export const SEARCH_KEYS = ['tab', 'ctrl', 'esc']
 
 // Every text the topbar search shows, in the person's language.
 export function searchLabelsOf(t) {
@@ -64,7 +63,6 @@ export function searchLabelsOf(t) {
     kindsFailed: kinds => t('navigation.search.kindsFailed', { kinds }),
     noResultsHint: t('navigation.search.noResultsHint'),
     hints: each(SEARCH_HINTS, 'hints'),
-    keys: each(SEARCH_KEYS, 'keys'),
     notFoundNamespace: t('navigation.search.notFoundNamespace'),
     notFoundPage: t('navigation.search.notFoundPage'),
     recordRedirectError: t('navigation.search.recordRedirectError'),

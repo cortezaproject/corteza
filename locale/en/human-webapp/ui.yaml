@@ -125,5 +125,5 @@ settings:
         title: Profile
       search:
         enable: Enable search
-        enableDescription: Shows the search in the top bar and on Home, and opens it with Ctrl+K or ⌘K.
+        enableDescription: Shows the search in the top bar and on Home, and opens it with [Ctrl+K].
       title: Topbar

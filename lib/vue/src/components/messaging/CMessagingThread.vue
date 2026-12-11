@@ -309,7 +309,7 @@
                       @click="editMentions.update"
                     />
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span class="text-caption">{{ t('messaging.thread.editHint') }}</span>
+                      <CKeysText class="text-caption" :text="t('messaging.thread.editHint')" />
                       <span v-if="editFailed" class="text-xs text-red-600" role="alert">
                         {{ t('messaging.thread.changeFailed') }}
                       </span>
@@ -726,6 +726,7 @@ import {
 import { useMentionPicker, type Mentionable } from '../../composables/useMentionPicker'
 import CChatComposer from '../agent/CChatComposer.vue'
 import CMentionList from '../input/CMentionList.vue'
+import CKeysText from '../keys/CKeysText.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CIconTile from '../card/CIconTile.vue'

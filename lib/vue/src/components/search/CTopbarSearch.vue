@@ -160,12 +160,7 @@
                 {{ labels.disabled }}
               </CPill>
               <CTypeChip v-if="row.chip" :label="row.chip" class="flex-none" />
-              <kbd
-                v-if="row.index === activeIndex"
-                class="flex-none text-xs text-muted-color border border-surface rounded px-1"
-              >
-                ↵
-              </kbd>
+              <CKeys v-if="row.index === activeIndex" keys="Enter" class="flex-none" />
             </div>
           </div>
         </div>
@@ -176,7 +171,7 @@
           data-testid="spotlight-empty"
         >
           <strong class="block text-color mb-1">{{ emptyMessage }}</strong>
-          {{ emptyHint }}
+          <CKeysText :text="emptyHint" />
         </div>
       </div>
 
@@ -198,26 +193,25 @@
         class="c-spotlight-keys flex flex-wrap gap-x-4 gap-y-1 px-4 py-2 border-t border-surface text-xs text-muted-color"
         data-testid="spotlight-keys"
       >
-        <span v-if="showing">
-          <kbd>{{ labels.keys.tab }}</kbd>
+        <span v-if="showing" class="inline-flex items-center gap-1">
+          <CKeys keys="Tab" />
           {{ labels.hints.kind }}
         </span>
-        <span>
-          <kbd>↑</kbd>
-          <kbd>↓</kbd>
+        <span class="inline-flex items-center gap-1">
+          <CKeys keys="↑" />
+          <CKeys keys="↓" />
           {{ labels.hints.move }}
         </span>
-        <span>
-          <kbd>↵</kbd>
+        <span class="inline-flex items-center gap-1">
+          <CKeys keys="Enter" />
           {{ labels.hints.open }}
         </span>
-        <span>
-          <kbd>{{ IS_MAC ? '⌘' : labels.keys.ctrl }}</kbd>
-          <kbd>↵</kbd>
+        <span class="inline-flex items-center gap-1">
+          <CKeys keys="Ctrl+Enter" />
           {{ labels.hints.newTab }}
         </span>
-        <span>
-          <kbd>{{ labels.keys.esc }}</kbd>
+        <span class="inline-flex items-center gap-1">
+          <CKeys keys="Esc" />
           {{ labels.hints.close }}
         </span>
       </div>
@@ -232,6 +226,9 @@ import axios from 'axios'
 import CIconTile from '../card/CIconTile.vue'
 import CPill from '../chip/CPill.vue'
 import CTypeChip from '../chip/CTypeChip.vue'
+import CKeys from '../keys/CKeys.vue'
+import CKeysText from '../keys/CKeysText.vue'
+import { keysAsText } from '../keys/keys'
 import { isHue } from '../../utils/hues'
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import {
@@ -254,7 +251,6 @@ const MIN_QUERY = 2
 const TYPING_PAUSE = 250
 const MAX_QUERY = 100
 const LIMIT_ALL = 5
-const IS_MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || '')
 const LIMIT_GROUP = 25
 
 const props = defineProps({
@@ -312,21 +308,16 @@ const props = defineProps({
       searchRecords: q => `Search inside records for "${q}"`,
       noResults: q => `Nothing you can open is named "${q}"`,
       noResultsIn: (group, q) => `Nothing under ${group} is named "${q}"`,
-      elsewhere: count => `Found under All: ${count}. Press Tab to change the kind.`,
+      elsewhere: count => `Found under All: ${count}. Press [Tab] to change the kind.`,
       searching: 'Searching',
       resultCount: count => `Results found: ${count}`,
       noRecords: q => `No record holds "${q}"`,
       recordsUnavailable: 'Record search is unavailable right now',
       unavailable: 'Search is unavailable right now',
-      retryHint: 'Press Enter to try again.',
+      retryHint: 'Press [Enter] to try again.',
       kindsFailed: kinds => `Could not be searched just now, so results may be missing: ${kinds}`,
       noResultsHint:
         'Names of screens, applications, native apps, projects, modules, pages, charts, automations, agents, chatbots, people, roles, policies, AI systems and requests are searched.',
-      keys: {
-        tab: 'Tab',
-        ctrl: 'Ctrl',
-        esc: 'Esc',
-      },
       hints: {
         kind: 'next kind',
         move: 'move',
@@ -552,7 +543,7 @@ const emptyHint = computed(() => {
 const announcement = computed(() => {
   if (!showing.value) return ''
   if (loading.value) return props.labels.searching
-  if (emptyMessage.value) return `${emptyMessage.value} ${emptyHint.value}`.trim()
+  if (emptyMessage.value) return `${emptyMessage.value} ${keysAsText(emptyHint.value)}`.trim()
   const tab = tabs.value.find(t => t.id === activeGroup.value)
   if (!tab || tab.count === undefined) return ''
   return props.labels.resultCount(countLabel(tab.count, tab.more))

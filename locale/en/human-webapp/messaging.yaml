@@ -165,7 +165,7 @@ thread:
   edit: Edit message
   edited: (edited)
   editedAt: Edited {time}
-  editHint: Enter to save · Esc to cancel
+  editHint: '[Enter] to save · [Esc] to cancel'
   emoji: Add an emoji
   emojiList: Emoji matching what you type
   empty: No messages yet. Write the first one below.
