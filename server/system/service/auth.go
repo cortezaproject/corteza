@@ -116,6 +116,10 @@ func (svc *auth) External(ctx context.Context, profile types.ExternalAuthUser) (
 			return AuthErrExternalDisabledByConfig(aam)
 		}
 
+		if profile.Provider == "saml" && !svc.settings.Auth.External.Saml.Enabled {
+			return AuthErrExternalDisabledByConfig(aam)
+		}
+
 		if err = svc.providerValidator(profile.Provider); err != nil {
 			return err
 		}

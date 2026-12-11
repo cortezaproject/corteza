@@ -420,3 +420,29 @@ func TestAuth_multiCreateUserTokenForPasswordReset(t *testing.T) {
 	}
 
 }
+
+func TestAuth_ExternalSamlDisabled(t *testing.T) {
+	var (
+		req = require.New(t)
+		ctx = context.Background()
+		svc = makeMockAuthService()
+
+		profile = types.ExternalAuthUser{User: goth.User{
+			Provider: "saml",
+			UserID:   "saml-profile-id",
+			Email:    "saml@test.example.com",
+		}}
+	)
+
+	svc.settings.Auth.External.Enabled = true
+
+	u, err := svc.External(ctx, profile)
+	req.Nil(u)
+	req.EqualError(unwrapGeneric(err), AuthErrExternalDisabledByConfig().Error())
+
+	svc.settings.Auth.External.Saml.Enabled = true
+
+	u, err = svc.External(ctx, profile)
+	req.NoError(unwrapGeneric(err))
+	req.Equal("saml@test.example.com", u.Email)
+}

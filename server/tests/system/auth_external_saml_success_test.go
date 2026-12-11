@@ -95,6 +95,9 @@ func TestAuthExternalSAMLSuccess(t *testing.T) {
 		}
 	)
 
+	service.CurrentSettings.Auth.External.Saml.Enabled = true
+	defer func() { service.CurrentSettings.Auth.External.Saml.Enabled = false }()
+
 	s.MaxClockSkew = time.Hour
 	s.MaxIssueDelay = time.Hour
 
