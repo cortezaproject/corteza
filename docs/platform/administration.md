@@ -193,6 +193,18 @@ again. See the [environment variables](/reference/environment).
   the header and footer it is laid out with if you choose, and **Import**
   loads one on another instance; see
   [Moving a namespace to another instance](./namespaces.md#exporting-one-thing).
+  In an HTML template every value is printed as text: a name holding `<b>`
+  shows the characters, not bold type. A value that is markup on purpose,
+  such as a rich-text field, is printed with `safeHTML`:
+
+  ```
+  {{ .description | safeHTML }}
+  ```
+
+  Use it only for markup the template can trust, never for text a person
+  typed. A plain-text template, such as an email subject, prints its values as
+  they are.
+
 - **Code Snippets** are pieces of code, such as scripts or markup, injected
   into the web app.
 
