@@ -240,9 +240,14 @@ func (svc *apigwFilter) validateAsyncRoute(ctx context.Context, r *types.ApigwRo
 	return
 }
 
-// validateParams refuses a filter whose params would not load when its route
-// is reloaded
+// validateParams refuses an enabled filter whose params would not load when
+// its route is reloaded
 func (svc *apigwFilter) validateParams(f *types.ApigwFilter) error {
+	// a disabled filter is not loaded
+	if !f.Enabled {
+		return nil
+	}
+
 	if err := apigw.Service().ValidateFilter(f); err != nil {
 		return errors.InvalidData("invalid params for filter %q: %v", f.Ref, err)
 	}

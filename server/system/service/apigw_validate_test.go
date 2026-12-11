@@ -132,4 +132,13 @@ func TestApigwFilterSaveRefusesParamsThatDoNotLoad(t *testing.T) {
 	req.NoError(err)
 	req.Equal("header", stored.Ref)
 	req.Equal(`headers["X-Key"] == "s"`, stored.Params["expr"])
+
+	// a filter stored with broken params can still be switched off
+	broken := good.Clone()
+	broken.Params = types.ApigwFilterParams{"expr": `headers["X-Key"] == ("s"`}
+	req.NoError(store.UpdateApigwFilter(ctx, s, broken))
+
+	broken.Enabled = false
+	_, err = flt.Update(ctx, broken)
+	req.NoError(err)
 }
