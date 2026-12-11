@@ -113,10 +113,35 @@
       </div>
 
       <!-- Right Pane: Items -->
-      <div class="flex-1 flex flex-col p-4 overflow-hidden">
-        <!-- Items Grid/List -->
+      <div class="node-pane flex-1 flex flex-col p-4 overflow-hidden">
+        <!-- The open group, or the search, with its count -->
+        <div
+          v-if="visibleNodes.length > 0"
+          class="node-heading shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1 mb-3"
+        >
+          <TaqTile
+            v-if="!isSearching && activeCategory"
+            :icon="activeCategory.icon"
+            :hue="activeCategory.hue"
+            :connector="activeCategory.connector"
+            size="sm"
+            solid
+          />
+          <h3 class="node-heading-title font-semibold text-color whitespace-normal break-words">
+            {{
+              isSearching
+                ? $t('builder.nodePicker.count.matches', visibleNodes.length)
+                : activeCategory?.label
+            }}
+          </h3>
+          <span class="node-heading-count text-sm text-muted-color">
+            {{ headingCount }}
+          </span>
+        </div>
+
+        <!-- Items Grid -->
         <div class="flex-1 overflow-y-auto pe-2">
-          <div v-if="visibleNodes.length > 0" class="space-y-2" role="listbox">
+          <div v-if="visibleNodes.length > 0" class="node-grid grid gap-2" role="listbox">
             <div
               v-for="({ key, groupLabel, node }, index) in visibleNodes"
               :key="key"
@@ -404,6 +429,15 @@ const visibleNodes = computed(() => {
   return activeCategory.value ? rowsOf(activeCategory.value) : []
 })
 
+// The count beside the heading: the open group's triggers or steps, or the query matched
+const headingCount = computed(() => {
+  if (isSearching.value) {
+    return t('builder.nodePicker.count.forQuery', { query: searchQuery.value.trim() })
+  }
+  const kind = props.filterCategory === 'trigger' ? 'triggers' : 'steps'
+  return t(`builder.nodePicker.count.${kind}`, visibleNodes.value.length)
+})
+
 // Highlighted row index into visibleNodes, -1 for none: a browsed category
 // starts with none, a search with its first enabled match so Enter picks it
 const highlighted = ref(-1)
@@ -463,3 +497,20 @@ function selectNode(node) {
   emit('close')
 }
 </script>
+
+<style scoped>
+/* One card per row, two once the pane has room for both */
+.node-pane {
+  container-type: inline-size;
+}
+
+.node-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 36rem) {
+  .node-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>

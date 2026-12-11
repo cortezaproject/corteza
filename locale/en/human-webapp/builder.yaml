@@ -181,6 +181,11 @@ nodePicker:
     triggers: Triggers
     triggersGeneral: General
     triggersRecord: Record
+  count:
+    forQuery: for “{query}”
+    matches: '{count} match | {count} matches'
+    steps: '{count} step | {count} steps'
+    triggers: '{count} trigger | {count} triggers'
   disabled:
     corredor: Corredor is turned off on this server (CORREDOR_ENABLED), so this step cannot run
     generic: This step is turned off on this server, so it cannot be added to an automation
