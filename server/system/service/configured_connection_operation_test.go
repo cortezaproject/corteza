@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -21,8 +22,10 @@ import (
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/expr"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/api/cred_registry"
 	"github.com/crusttech/human/server/store/adapters/api/drivers/google"
+	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/system/service/appstore"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
@@ -229,6 +232,7 @@ func runCatalogOperationVars(t *testing.T, conn *types.Connection, op types.Conn
 	}
 
 	fakeSignIn(t, cc.ID)
+	storeConnections(t, cc)
 
 	fn := operationToFunction(*conn, []types.ConfiguredConnection{cc}, op)
 
@@ -248,6 +252,28 @@ func fakeSignIn(t *testing.T, ccID uint64) {
 	t.Helper()
 	newTestRegistry(t)
 	require.NoError(t, cred_registry.Default().Store(cred_registry.NewBearerCredential(ccID, "test-token"), nil))
+}
+
+// storeConnections makes a store holding configured connections ccs the
+// default for the rest of the test. A row keeps no connector ID: a catalog
+// snapshot's does not fit the store, and the step reads the row only for
+// whether it is still there and active.
+func storeConnections(t *testing.T, ccs ...types.ConfiguredConnection) {
+	t.Helper()
+
+	ctx := context.Background()
+	s, closeStore, err := sqlite.ConnectScratch(ctx, fmt.Sprintf("connections-%d", nextID()))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = closeStore() })
+	require.NoError(t, store.Upgrade(ctx, zap.NewNop(), s))
+	for _, cc := range ccs {
+		cc.ConnectionID = 0
+		require.NoError(t, store.CreateConfiguredConnection(ctx, s, &cc))
+	}
+
+	prev := DefaultStore
+	DefaultStore = s
+	t.Cleanup(func() { DefaultStore = prev })
 }
 
 // newTestRegistry makes an empty credential registry the default for the rest
@@ -355,6 +381,7 @@ func TestCatalogOperation_GmailServiceAccountActsAsSubject(t *testing.T) {
 	cc := serviceAccountConnection(t, conn, "google_service_account", "robot@acme.iam.gserviceaccount.com",
 		map[string]string{"subject": "ana@acme.example"})
 	newTestRegistry(t)
+	storeConnections(t, cc)
 
 	fn := operationToFunction(*conn, []types.ConfiguredConnection{cc}, catalogOperation(t, conn, "send-email"))
 	in, err := expr.NewVars(map[string]any{
@@ -390,6 +417,7 @@ func runGmailAsServiceAccount(t *testing.T, g *fakeGoogle, conn *types.Connectio
 		map[string]string{"subject": "boss@acme.example"})
 	cc.Config.Params = append(cc.Config.Params, types.ConfiguredConnectionParam{Scope: []string{"service"}, Name: "mailbox", Value: "ana@acme.example"})
 	newTestRegistry(t)
+	storeConnections(t, cc)
 
 	vars := map[string]any{"configurationID": cc.ID}
 	for k, v := range args {

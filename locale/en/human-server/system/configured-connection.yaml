@@ -13,3 +13,4 @@ errors:
   notPermittedInProject: This project doesn't permit that connector. Permit it in Setup › Connections first.
   otherProject: This connection belongs to another project. An automation can only use the connections of its own project.
   projectNotFound: The project this connection is for doesn't exist or has been deleted.
+  unavailable: 'The connection "{{connection.name}}" doesn''t exist or isn''t active, so nothing was sent through it. Choose another connection in the step.'

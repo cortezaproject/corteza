@@ -252,6 +252,11 @@ func (svc *configuredConnection) DeleteByID(ctx context.Context, ID uint64) (err
 		// for any sibling configured connections that still use it.
 		_ = cred_registry.Default().Delete(cc.ID)
 
+		// Rebuild the connector's steps and triggers from the connections left.
+		if cc.Status == "active" {
+			svc.ReRegisterConnection(ctx, cc.ConnectionID)
+		}
+
 		return nil
 	}()
 
@@ -740,6 +745,16 @@ func loadConfiguredConnection(ctx context.Context, s store.ConfiguredConnections
 	return
 }
 
+// usableConnection refuses configured connection cc unless the store still
+// holds it, active.
+func usableConnection(ctx context.Context, s store.ConfiguredConnections, cc *types.ConfiguredConnection) error {
+	stored, err := store.LookupConfiguredConnectionByID(ctx, s, cc.ID)
+	if errors.IsNotFound(err) || (err == nil && (stored.DeletedAt != nil || stored.Status != "active")) {
+		return ConfiguredConnectionErrUnavailable(&configuredConnectionActionProps{connection: cc})
+	}
+	return err
+}
+
 // liveConnection replaces cc.Connection with the current live connection definition
 // fetched from the store. This is a temporary measure to avoid stale snapshots
 // until a proper sync/versioning flow is implemented.
@@ -1169,7 +1184,12 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			}
 
 			dalConnectionID, ok := dalByConfig[configID]
-			if !ok {
+			if !ok && configID != 0 {
+				// Named by its ID: a connection deleted before the step was built
+				// has left no name behind.
+				id := strconv.FormatUint(configID, 10)
+				return nil, ConfiguredConnectionErrUnavailable(&configuredConnectionActionProps{connection: &types.ConfiguredConnection{ID: configID, Name: id}})
+			} else if !ok {
 				return nil, fmt.Errorf("unknown configurationID: %d", configID)
 			}
 
@@ -1185,6 +1205,10 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			}
 
 			if err = runnableInProject(ctx, cc); err != nil {
+				return nil, err
+			}
+
+			if err = usableConnection(ctx, DefaultStore, cc); err != nil {
 				return nil, err
 			}
 

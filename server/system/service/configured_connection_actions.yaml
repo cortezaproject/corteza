@@ -111,3 +111,6 @@ errors:
 
   - error: projectNotFound
     message: 'the project this connection is for does not exist'
+
+  - error: unavailable
+    message: 'the connection "{{connection.name}}" does not exist or is not active, so nothing was sent through it; choose another connection in the step'

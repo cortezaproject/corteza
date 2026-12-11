@@ -950,6 +950,39 @@ func ConfiguredConnectionErrProjectNotFound(mm ...*configuredConnectionActionPro
 	return e
 }
 
+// ConfiguredConnectionErrUnavailable returns "system:configured-connection.unavailable" as *errors.Error
+//
+// This function is auto-generated.
+func ConfiguredConnectionErrUnavailable(mm ...*configuredConnectionActionProps) *errors.Error {
+	var p = &configuredConnectionActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the connection \"{{connection.name}}\" does not exist or is not active, so nothing was sent through it; choose another connection in the step", nil),
+
+		errors.Meta("type", "unavailable"),
+		errors.Meta("resource", "system:configured-connection"),
+
+		errors.Meta(configuredConnectionPropsMetaKey{}, p),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "configured-connection.errors.unavailable"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 
