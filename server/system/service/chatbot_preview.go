@@ -202,6 +202,10 @@ func (s *chatbotPreview) SubmitMessage(ctx context.Context, ps *ChatbotPreviewSe
 	if scenario.RunAs == 0 {
 		return ChatbotSessionErrAgentNotConfigured()
 	}
+	saCtx, err := ImpersonateServiceAccount(context.Background(), s.store, scenario.RunAs)
+	if err != nil {
+		return ChatbotSessionErrAgentUnavailable().Wrap(err)
+	}
 
 	if conv, err := s.conv.FindByID(svcCtx, ps.ConversationID); err == nil && conv != nil && conv.AgentID == 0 {
 		conv.AgentID = agent.ID
@@ -213,7 +217,6 @@ func (s *chatbotPreview) SubmitMessage(ctx context.Context, ps *ChatbotPreviewSe
 	// Mirrors the widget-side behavior in chatbot_session.SubmitMessage.
 	s.EmitUserMessage(ps, input)
 
-	saCtx := ImpersonateServiceAccount(context.Background(), s.store, scenario.RunAs)
 	cid := ps.ConversationID
 	agentID := agent.ID
 	chatbotID := ps.Chatbot.ID

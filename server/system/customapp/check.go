@@ -144,5 +144,9 @@ func CheckFor(ctx context.Context, app *types.Application, runAs uint64) ([]Modu
 		}
 	}
 
-	return Check(sysService.ImpersonateServiceAccount(ctx, sysService.DefaultStore, runAs), app.SourceMeta), nil
+	asRunAs, err := sysService.ImpersonateServiceAccount(ctx, sysService.DefaultStore, runAs)
+	if err != nil {
+		return nil, sysService.ApplicationErrPublicRunAsInvalid()
+	}
+	return Check(asRunAs, app.SourceMeta), nil
 }

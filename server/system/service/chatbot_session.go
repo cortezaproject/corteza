@@ -579,7 +579,12 @@ func (svc *chatbotSession) invokeAutomation(ctx context.Context, projectID, runA
 		return ChatbotSessionErrHookWithoutRunAs()
 	}
 
-	out, err := runner.ExecAndWait(ImpersonateServiceAccount(ctx, svc.store, runAs), automationID, p)
+	runCtx, err := ImpersonateServiceAccount(ctx, svc.store, runAs)
+	if err != nil {
+		return err
+	}
+
+	out, err := runner.ExecAndWait(runCtx, automationID, p)
 	if err != nil {
 		return err
 	}
@@ -767,6 +772,10 @@ func (svc *chatbotSession) SubmitMessage(ctx context.Context, cb *types.Chatbot,
 	if scenario.RunAs == 0 {
 		return ChatbotSessionErrAgentNotConfigured()
 	}
+	saCtx, err := ImpersonateServiceAccount(context.Background(), svc.store, scenario.RunAs)
+	if err != nil {
+		return ChatbotSessionErrAgentUnavailable().Wrap(err)
+	}
 
 	// The service user opens the conversation before any scenario runs; it is
 	// held by the account the agent answers as, which reads and continues it.
@@ -790,7 +799,6 @@ func (svc *chatbotSession) SubmitMessage(ctx context.Context, cb *types.Chatbot,
 	// already run.
 	svc.emit(convID, "user_message", map[string]any{"content": input})
 
-	saCtx := ImpersonateServiceAccount(context.Background(), svc.store, scenario.RunAs)
 	agentID := agent.ID
 	chatbotID := cb.ID
 	scenarioID := scenario.ID

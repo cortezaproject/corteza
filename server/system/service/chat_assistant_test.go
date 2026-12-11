@@ -391,6 +391,30 @@ func TestChatAssistant_RunsAsTheRunAsPersonOrTheAsker(t *testing.T) {
 	r.Equal(bor, run.runs[3].as)
 }
 
+// TL;DR: a run-as person who is suspended or deleted answers nothing, as a
+// workflow's run-as does not run.
+// Example: Ana is the run-as and is suspended; Bor's question reads "denied"
+// and nothing runs with Ana's roles.
+func TestChatAssistant_ASuspendedRunAsAnswersNothing(t *testing.T) {
+	svc, run, _, _, as, room, _, ana, bor, _ := newChatAssistantTest(t)
+	r := require.New(t)
+	ctx := context.Background()
+
+	u, err := store.LookupUserByID(ctx, svc.store, ana)
+	r.NoError(err)
+	u.SuspendedAt = now()
+	r.NoError(store.UpdateUser(ctx, svc.store, u))
+
+	svc.settings.Messaging.Assistant.RunAs = strconv.FormatUint(ana, 10)
+	_, err = svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" one</p>")
+	r.NoError(err)
+	answers := chatAnswers(t, svc, as(bor), room.ID)
+	r.Len(answers, 1)
+	r.Equal(ChatAssistantFailed, answers[0].Meta.Assistant.Status)
+	r.Equal(ChatAssistantReasonDenied, answers[0].Meta.Assistant.Reason)
+	r.Empty(run.runs)
+}
+
 // TL;DR: a room's own agent and message count beat the instance's while the
 // instance lets rooms choose, and the agent is given exactly that many
 // earlier messages, deleted ones left out.

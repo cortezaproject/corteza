@@ -243,6 +243,9 @@ func (svc *chat) roomContext(r *types.ChatRoom) int {
 func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types.ChatMessage) {
 	agent := svc.roomAgent(ctx, r)
 	runAs := svc.runAs()
+	// the run outlives the request, with the asker's sign-in unless the
+	// instance names whose access answers are read with
+	runCtx := context.WithoutCancel(ctx)
 	reply := &types.ChatAssistantReply{
 		Name:    chatAssistantName,
 		AskedBy: strconv.FormatUint(ask.CreatedBy, 10),
@@ -260,6 +263,11 @@ func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types
 		// without a run-as person the run itself is refused
 		if runAs != 0 && !svc.ac.CanRunAgent(ctx, agent) {
 			reply.Status, reply.Reason = ChatAssistantFailed, ChatAssistantReasonDenied
+		} else if runAs != 0 {
+			var err error
+			if runCtx, err = ImpersonateServiceAccount(runCtx, svc.store, runAs); err != nil {
+				reply.Status, reply.Reason = ChatAssistantFailed, ChatAssistantReasonDenied
+			}
 		}
 	}
 
@@ -295,13 +303,6 @@ func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types
 	}, svc.roomUserIDs(ctx, r.ID)...)
 	if !running {
 		return
-	}
-
-	// the run outlives the request, with the asker's sign-in unless the
-	// instance names whose access answers are read with
-	runCtx := context.WithoutCancel(ctx)
-	if runAs != 0 {
-		runCtx = ImpersonateServiceAccount(runCtx, svc.store, runAs)
 	}
 
 	go func() {

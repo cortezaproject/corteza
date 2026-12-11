@@ -151,12 +151,12 @@ func (c *Controller) resolve(r *http.Request) (*types.Application, context.Conte
 		}
 	}
 
-	u, err := store.LookupUserByID(svcCtx, c.store, app.Public.RunAs)
-	if err != nil || u == nil || u.DeletedAt != nil || u.SuspendedAt != nil {
+	ctx, err := sysService.ImpersonateServiceAccount(r.Context(), c.store, app.Public.RunAs)
+	if err != nil {
 		return nil, nil, errUnavailable
 	}
 
-	return app, sysService.ImpersonateServiceAccount(r.Context(), c.store, u.ID), nil
+	return app, ctx, nil
 }
 
 // IsOpen tells whether an application may be opened by its public link.

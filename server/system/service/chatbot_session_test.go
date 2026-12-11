@@ -204,8 +204,10 @@ func TestStepHookFailedRunIsRecorded(t *testing.T) {
 	svc.actionlog = log
 	svc.hooks = &hookRunnerStub{result: &execTypes.ExecutionResult{Status: execTypes.StatusFailed, Error: "crm is down"}}
 
+	runAs, _, _ := runAsPeople(t, s)
+
 	hook := storeHookTaq(t, s, 0)
-	require.NoError(t, svc.runStepHook(ctx, hook, &types.ChatbotScenario{ID: "s", RunAs: 4242}, sessionID, nextID(), "before"))
+	require.NoError(t, svc.runStepHook(ctx, hook, &types.ChatbotScenario{ID: "s", RunAs: runAs}, sessionID, nextID(), "before"))
 
 	require.Len(t, log.recorded, 1)
 	assert.Equal(t, "automation-error", log.recorded[0].Action)
@@ -216,7 +218,8 @@ func TestStepHooksRunAs(t *testing.T) {
 	ctx := context.Background()
 	svc, s, sessionID := newTestChatbotSession(t)
 	pkgAuth.SetSystemUsers(types.UserSet{{ID: nextID(), Handle: pkgAuth.ServiceUserHandle}}, types.RoleSet{{ID: nextID(), Handle: pkgAuth.BypassRoleHandle}})
-	const scenarioRunAs, taqRunAs = 4242, 4343
+	scenarioRunAs, suspended, _ := runAsPeople(t, s)
+	taqRunAs, _, _ := runAsPeople(t, s)
 
 	t.Run("a scenario with a run-as user invokes the hook as that user", func(t *testing.T) {
 		runner := &hookRunnerStub{}
@@ -230,6 +233,14 @@ func TestStepHooksRunAs(t *testing.T) {
 		svc.hooks = runner
 		require.NoError(t, svc.runStepHook(ctx, storeHookTaq(t, s, taqRunAs), &types.ChatbotScenario{ID: "s"}, sessionID, nextID(), "before"))
 		assert.Equal(t, []string{fmt.Sprintf("checked as %d", taqRunAs)}, runner.calls)
+	})
+
+	t.Run("a scenario whose run-as user is suspended does not invoke it", func(t *testing.T) {
+		runner := &hookRunnerStub{}
+		svc.hooks = runner
+		err := svc.runStepHook(ctx, storeHookTaq(t, s, taqRunAs), &types.ChatbotScenario{ID: "s", RunAs: suspended}, sessionID, nextID(), "before")
+		assert.Error(t, err)
+		assert.Empty(t, runner.calls)
 	})
 
 	t.Run("a hook with neither does not run", func(t *testing.T) {

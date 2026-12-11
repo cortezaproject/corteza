@@ -1587,7 +1587,8 @@ func (svc *chat) reachable(ctx context.Context, ids []uint64) ([]uint64, error) 
 
 // mayRead is whether userID's roles let them read messages.
 func (svc *chat) mayRead(ctx context.Context, userID uint64) bool {
-	return svc.ac.CanReadMessagingMessages(ImpersonateServiceAccount(ctx, svc.store, userID))
+	asUser, err := ImpersonateServiceAccount(ctx, svc.store, userID)
+	return err == nil && svc.ac.CanReadMessagingMessages(asUser)
 }
 
 // activePeople are which of ids are people who can sign in.
