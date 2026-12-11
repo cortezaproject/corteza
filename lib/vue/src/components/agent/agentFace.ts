@@ -12,6 +12,14 @@ export const ASSISTANT_LOGO_URL =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#FBF7F4"/><path transform="translate(8 8) scale(.72) translate(-8 -8)" d="${AT}" fill="#E56B5B"/></svg>`,
   )
 
+// The shipped assistant in a mention chip: the same @, larger on its tile, so
+// beside the name it reads as the "@" of @Human.
+export const ASSISTANT_CHIP_URL =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#FBF7F4"/><path transform="translate(8 8.4) scale(1.1) translate(-8 -8)" d="${AT}" fill="#E56B5B"/></svg>`,
+  )
+
 // How an agent is drawn: the release's marker on a shipped agent, else its
 // own icon and colour.
 export interface AgentFace {

@@ -5,9 +5,11 @@ import {
   linkMentions,
   matchMentions,
   mentionAvatarOf,
+  mentionChip,
   mentionIDs,
   mentionPicks,
   mentionQueryAt,
+  mentionText,
 } from './mentions'
 
 const chip = (id: string, label: string) =>
@@ -24,13 +26,13 @@ describe('mentionIDs', () => {
 })
 
 describe('decorateMentions', () => {
-  it("puts the user's picture in front of the name", () => {
+  it("draws the user's picture and the name, without the stored @", () => {
     const out = decorateMentions(`<p>hi ${chip('1', 'Ann Lee')}</p>`, () => ({
       src: '/api/system/attachment/avatar/42/original/profile-photo-avatar',
       initials: 'AL',
     }))
     expect(out).toBe(
-      '<p>hi <span data-type="mention" class="mention" data-id="1" data-label="Ann Lee" data-mention-suggestion-char="@"><img src="/api/system/attachment/avatar/42/original/profile-photo-avatar" alt="" class="mention-avatar">@Ann Lee</span></p>',
+      '<p>hi <span data-type="mention" class="mention" data-id="1" data-label="Ann Lee" data-mention-suggestion-char="@"><img src="/api/system/attachment/avatar/42/original/profile-photo-avatar" alt="" class="mention-avatar" aria-hidden="true">Ann Lee</span></p>',
     )
   })
 
@@ -48,11 +50,59 @@ describe('decorateMentions', () => {
     expect(avatar.getAttribute('style')).toBe('color: rgb(255, 255, 255);')
   })
 
+  it('draws a name that starts with @ with that one @, and an old @@ chip with one', () => {
+    const face = () => ({ initials: 'HT' })
+    const name = (html: string) =>
+      new DOMParser().parseFromString(html, 'text/html').querySelector('.mention')!.textContent
+    expect(name(decorateMentions(chip('1', '@Human Test'), face))).toBe('HT@Human Test')
+    const old = '<span data-type="mention" class="mention" data-id="1">@@Human Test</span>'
+    expect(name(decorateMentions(old, face))).toBe('HT@Human Test')
+  })
+
+  it('draws an icon on a square tile, taking only class lists', () => {
+    const out = decorateMentions(chip('0', 'room'), () => ({
+      initials: '',
+      icon: 'pi pi-flag',
+      tone: 'bg-amber-100 text-amber-700',
+      square: true,
+    }))
+    const avatar = new DOMParser()
+      .parseFromString(out, 'text/html')
+      .querySelector('.mention-avatar')!
+    expect(avatar.className).toBe('mention-avatar is-square bg-amber-100 text-amber-700')
+    expect(avatar.querySelector('i')!.className).toBe('pi pi-flag')
+    const bad = decorateMentions(chip('0', 'room'), () => ({
+      initials: 'R',
+      icon: 'x" onclick="alert(1)',
+      tone: '<b>',
+    }))
+    const plain = new DOMParser()
+      .parseFromString(bad, 'text/html')
+      .querySelector('.mention-avatar')!
+    expect(plain.className).toBe('mention-avatar')
+    expect(plain.textContent).toBe('R')
+  })
+
   it('leaves a chip alone for a user it cannot picture, and text without mentions untouched', () => {
     expect(decorateMentions(chip('1', 'Ann'), () => null)).toBe(chip('1', 'Ann'))
     expect(decorateMentions('<p>plain <b>text</b></p>', () => ({ initials: 'X' }))).toBe(
       '<p>plain <b>text</b></p>',
     )
+  })
+})
+
+describe('mentionText', () => {
+  it('writes one @ before a name, none more when the name has its own', () => {
+    expect(mentionText('Ann')).toBe('@Ann')
+    expect(mentionText('@Human Test')).toBe('@Human Test')
+  })
+
+  it('stores, inserts and links a name that starts with @ with one @', () => {
+    const pick = { userID: '1', label: '@Human Test' }
+    expect(insertMention('hi @Hum', 3, 7, '@Human Test').text).toBe('hi @Human Test ')
+    expect(mentionChip(pick)).toContain('>@Human Test</span>')
+    expect(linkMentions('hi @Human Test', [pick])).toBe(`hi ${mentionChip(pick)}`)
+    expect(linkMentions('hi @@Human Test', [pick])).toBe(`hi @${mentionChip(pick)}`)
   })
 })
 

@@ -365,6 +365,7 @@ import Emoji, { emojis as emojiData } from '@tiptap/extension-emoji'
 import emojiSuggestion from './CRichTextInput/emoji/suggestion.js'
 import Mention from '@tiptap/extension-mention'
 import mentionSuggestion from './CRichTextInput/mention/suggestion.js'
+import { mentionText } from '../../utils/mentions'
 import MentionNode from './CRichTextInput/mention/MentionNode.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CInputColorPicker from './CInputColorPicker.vue'
@@ -494,6 +495,12 @@ function mentionExtensions() {
       },
     }).configure({
       HTMLAttributes: { class: 'mention' },
+      renderText: ({ node }) => mentionText(String(node.attrs.label ?? node.attrs.id ?? '')),
+      renderHTML: ({ options, node }) => [
+        'span',
+        options.HTMLAttributes,
+        mentionText(String(node.attrs.label ?? node.attrs.id ?? '')),
+      ],
       suggestion: mentionSuggestion({
         source: query => props.mentionSource(query),
         onActive: open => {

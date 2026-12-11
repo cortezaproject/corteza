@@ -46,7 +46,7 @@ describe('CFieldStringViewer mentions', () => {
     expect(w.find('.mention img.mention-avatar').attributes('src')).toBe(
       '/api/system/attachment/avatar/42/original/profile-photo-avatar',
     )
-    expect(w.find('.mention').text()).toBe('@Ann Lee')
+    expect(w.find('.mention').text()).toBe('Ann Lee')
   })
 
   it('asks for a mentioned user it does not know and draws their initials once they arrive', async () => {

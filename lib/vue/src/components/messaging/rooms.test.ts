@@ -101,6 +101,14 @@ describe('textToHTML', () => {
     expect(textToHTML('# Head')).toBe('<p># Head</p>')
   })
 
+  it('links a picked name that starts with @ with one @, and edits it back the same', () => {
+    const ht = { userID: '9', label: '@Human Test' }
+    const html = textToHTML('hi @Human Test', [ht])
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    expect(doc.querySelector('span[data-id="9"]')?.textContent).toBe('@Human Test')
+    expect(htmlToMarkdown(html)).toBe('hi @Human Test')
+  })
+
   it('links addresses and picked names outside code only', () => {
     const ana = { userID: '42', label: 'Ana Bo' }
     const html = textToHTML('@Ana Bo see https://x.test/a_b_\n\n`@Ana Bo https://x.test`', [ana])

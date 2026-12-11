@@ -315,6 +315,15 @@
   color: var(--p-text-color);
 }
 
+/* A room's tile is square; an icon in front of a name sits at its size. */
+.rt-content .mention-avatar.is-square {
+  border-radius: 0.3rem;
+}
+
+.rt-content .mention-avatar i {
+  font-size: 1.25em;
+}
+
 /* ---- Link chip ---- */
 
 /* Something in @Human drawn as its kind's tile, its name, where it lives and

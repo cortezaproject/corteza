@@ -701,6 +701,7 @@ import { sanitizeHtml } from '@planetcrust/human-js'
 import { quoteOf, useChatStore } from '../../stores/useChatStore'
 import { useUserStore } from '../../stores/useUserStore'
 import {
+  initialsOf,
   userAvatarColors,
   userAvatarPerson,
   userDisplayName,
@@ -719,6 +720,7 @@ import {
   mentionAvatarOf,
   mentionIDs,
   mentionPicks,
+  type MentionAvatar,
   type MentionPick,
 } from '../../utils/mentions'
 import { useMentionPicker, type Mentionable } from '../../composables/useMentionPicker'
@@ -733,6 +735,8 @@ import CNotice from '../CNotice.vue'
 import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingAssistantCard from './CMessagingAssistantCard.vue'
+import { ASSISTANT_CHIP_URL, isShippedFace } from '../agent/agentFace'
+import { hue, isHue } from '../../utils/hues'
 import CMessagingAttachments from './CMessagingAttachments.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomPanel from './CMessagingRoomPanel.vue'
@@ -1120,18 +1124,38 @@ watch(
   { immediate: true },
 )
 
-// A mention chip with its person's picture or initials, and the reader's
-// own marked.
+// What stands in front of @Human: the answering agent's face, the shipped
+// one's @ logo or the agent's own icon in its colour.
+function assistantAvatar(): MentionAvatar {
+  const face = room.value?.assistantFace || {}
+  if (isShippedFace(face)) return { src: ASSISTANT_CHIP_URL, initials: '@' }
+  return {
+    initials: '',
+    icon: face.icon || RESOURCE_KINDS['system:agent'].icon,
+    tone: hue(isHue(face.color) ? face.color : RESOURCE_KINDS['system:agent'].hue).tint,
+  }
+}
+
+// What stands in front of @room: the room's tile, its icon or its name's
+// initials on a square; a private conversation's people as one icon.
+function roomAvatar(): MentionAvatar {
+  if (direct.value) return { initials: '', icon: 'pi pi-users' }
+  const icon = String(room.value?.meta?.icon || '')
+  const color = String(room.value?.meta?.color || '')
+  if (icon) return { initials: '', icon, tone: isHue(color) ? hue(color).tint : '', square: true }
+  return { initials: initialsOf(room.value?.name || '').toUpperCase(), square: true }
+}
+
+// A mention chip drawn as its face and name, and the reader's own marked.
 function withFaces(html: string): string {
   if (!html.includes('data-type="mention"')) return html
   const faced = decorateMentions(html, id => {
-    const user = id === EVERYONE || id === ASSISTANT ? null : users.findByID(id)
+    if (id === ASSISTANT) return assistantAvatar()
+    if (id === EVERYONE) return roomAvatar()
+    const user = users.findByID(id)
     return user ? mentionAvatarOf($SystemAPI?.baseURL || '', user) : null
   })
   const doc = new DOMParser().parseFromString(faced, 'text/html')
-  doc
-    .querySelectorAll(`span[data-type="mention"][data-id="${ASSISTANT}"]`)
-    .forEach(el => el.classList.add('mention-assistant'))
   if (me.value) {
     doc
       .querySelectorAll(`span[data-type="mention"][data-id="${CSS.escape(me.value)}"]`)
@@ -1893,15 +1917,14 @@ watch(
 .message-row.mentions-me.is-active {
   background: color-mix(in srgb, var(--p-amber-400) 18%, transparent);
 }
+/* The shipped assistant's @ wears the logo's edge. */
+.message-body :deep(.mention[data-id='human'] img.mention-avatar) {
+  outline: 1px solid #eadfd8;
+  outline-offset: -1px;
+}
 .message-body :deep(.mention.mention-me) {
   background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
   border-color: color-mix(in srgb, var(--p-primary-color) 40%, transparent);
-}
-/* @Human in the assistant's violet. */
-.message-body :deep(.mention.mention-assistant) {
-  background: color-mix(in srgb, var(--p-violet-500, #8b5cf6) 14%, transparent);
-  border-color: color-mix(in srgb, var(--p-violet-500, #8b5cf6) 40%, transparent);
-  color: var(--p-violet-600, #7c3aed);
 }
 /* An emoji on a message: a rounded pill with its count, the person's own
    tinted with the primary colour. */

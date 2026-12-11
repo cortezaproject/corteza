@@ -77,9 +77,11 @@ test.describe.serial('messaging mentions', () => {
     await box.pressSequentially(TEXT)
     await box.press('Enter')
 
-    // The admin's message holds Bo's chip; it does not call on the admin.
+    // The admin's message holds Bo's chip, drawn as Bo's face and name; it
+    // does not call on the admin.
     const chip = `span.mention[data-id="${boID}"]`
-    await expect(message(page).locator(chip)).toHaveText(new RegExp(`@${BO.name}`))
+    await expect(message(page).locator(chip)).toHaveText(new RegExp(`^[A-Z]{1,2}${BO.name}$`))
+    await expect(message(page).locator(`${chip} .mention-avatar`)).toBeVisible()
     await expect(message(page)).not.toHaveAttribute('data-mentions-me')
 
     // Bo's list marks the room, and the bell says who mentioned them where.

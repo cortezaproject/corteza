@@ -190,7 +190,18 @@ describe('CRichTextInput mentions', () => {
     expect(editor.getText()).toBe('hi @Ann Lee')
   })
 
-  it("shows the mentioned user's avatar on the chip in the editor, and never in what it stores", async () => {
+  it('stores a name that starts with @ with that one @', async () => {
+    const { editor } = await mountWith({ modelValue: '', mentionSource: async () => [] })
+
+    editor.commands.insertContent({
+      type: 'mention',
+      attrs: { id: '9', label: '@Human Test', mentionSuggestionChar: '@' },
+    })
+    expect(mentionsIn(editor.getHTML())[0].text).toBe('@Human Test')
+    expect(editor.getText()).toBe('@Human Test')
+  })
+
+  it("shows the mentioned user's avatar and name on the chip in the editor, and never in what it stores", async () => {
     const { w, editor } = await mountWith({
       modelValue: `<p>hi ${mentionHTML}</p>`,
       mentionSource: async () => [],
@@ -199,7 +210,7 @@ describe('CRichTextInput mentions', () => {
     await flushPromises()
 
     expect(w.find('.mention .mention-avatar').text()).toBe('AL')
-    expect(w.find('.mention').element.textContent).toBe('AL@Ann Lee')
+    expect(w.find('.mention').element.textContent).toBe('ALAnn Lee')
     expect(mentionsIn(editor.getHTML())).toEqual([expected])
   })
 

@@ -43,7 +43,11 @@
         class="min-w-0 flex-1 whitespace-normal break-words"
         :class="item.hint ? 'min-w-fit' : ''"
       >
-        {{ item.userID === EVERYONE || item.userID === ASSISTANT ? `@${item.label}` : item.label }}
+        {{
+          item.userID === EVERYONE || item.userID === ASSISTANT
+            ? mentionText(item.label)
+            : item.label
+        }}
       </span>
       <span v-if="item.hint" class="min-w-0 text-end text-caption">{{ item.hint }}</span>
     </li>
@@ -57,7 +61,7 @@ import CAgentFace from '../agent/CAgentFace.vue'
 import CMessagingRoomTile from '../messaging/CMessagingRoomTile.vue'
 import { isDirect } from '../messaging/rooms'
 import type { Mentionable } from '../../composables/useMentionPicker'
-import { ASSISTANT, EVERYONE } from '../../utils/mentions'
+import { ASSISTANT, EVERYONE, mentionText } from '../../utils/mentions'
 
 // The @ list over a plain-text box: who can be mentioned, the active one
 // highlighted. A click picks without taking focus from the box.

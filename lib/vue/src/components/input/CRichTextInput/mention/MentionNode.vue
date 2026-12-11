@@ -7,15 +7,16 @@
     :data-label="node.attrs.label"
     data-mention-suggestion-char="@"
   >
-    <img v-if="avatar?.src" class="mention-avatar" :src="avatar.src" alt="" />
+    <img v-if="avatar?.src" class="mention-avatar" :src="avatar.src" alt="" aria-hidden="true" />
     <span
       v-else-if="avatar"
       class="mention-avatar"
+      aria-hidden="true"
       :style="{ color: avatar.color, backgroundColor: avatar.bgColor }"
     >
       {{ avatar.initials }}
     </span>
-    <span>{{ text }}</span>
+    <span>{{ avatar ? label : mentionText(label) }}</span>
   </NodeViewWrapper>
 </template>
 
@@ -23,18 +24,19 @@
 import { computed, inject, watch } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { useUserStore } from '../../../../stores/useUserStore'
-import { mentionAvatarOf } from '../../../../utils/mentions'
+import { mentionAvatarOf, mentionText } from '../../../../utils/mentions'
 
-// A mention chip while the comment is being written: the same avatar and
-// `@Name` the posted comment shows. Only the editor's view; what is stored
-// stays the extension's own span.
+// A mention chip while the comment is being written, drawn as the posted
+// comment draws it: the person's avatar and name, or "@Name" until the person
+// is known. Only the editor's view; what is stored stays the extension's own
+// span.
 const props = defineProps(nodeViewProps)
 
 const $SystemAPI = inject('$SystemAPI', null)
 const userStore = useUserStore()
 
 const id = computed(() => String(props.node.attrs.id ?? ''))
-const text = computed(() => `@${props.node.attrs.label ?? props.node.attrs.id}`)
+const label = computed(() => String(props.node.attrs.label ?? props.node.attrs.id ?? ''))
 
 watch(
   id,

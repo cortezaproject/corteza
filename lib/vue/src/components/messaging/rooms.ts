@@ -1,5 +1,11 @@
 import { renderChatMarkdown } from '@planetcrust/human-js'
-import { EVERYONE, linkMentions, mentionIDs, type MentionPick } from '../../utils/mentions'
+import {
+  EVERYONE,
+  linkMentions,
+  mentionIDs,
+  mentionText,
+  type MentionPick,
+} from '../../utils/mentions'
 import { userDisplayName } from '../../utils/avatars'
 import { linkifyEscaped } from '../../utils/links'
 
@@ -92,12 +98,12 @@ export function textToHTML(text: string, mentions: MentionPick[] = []): string {
   const source = text.trim()
   if (!source) return ''
   // a picked name stands in as a private-use token, so Markdown cannot split it
-  const picks = mentions.filter(m => m.label && source.includes(`@${m.label}`))
+  const picks = mentions.filter(m => m.label && source.includes(mentionText(m.label)))
   const token = (i: number) => `\uE000${i}\uE001`
   let marked = source
-  picks.forEach((p, i) => (marked = marked.split(`@${p.label}`).join(token(i))))
+  picks.forEach((p, i) => (marked = marked.split(mentionText(p.label)).join(token(i))))
   const unmark = (s: string) =>
-    s.replace(/\uE000(\d+)\uE001/g, (_, i) => `@${picks[Number(i)].label}`)
+    s.replace(/\uE000(\d+)\uE001/g, (_, i) => mentionText(picks[Number(i)].label))
 
   const doc = new DOMParser().parseFromString(renderChatMarkdown(marked), 'text/html')
   const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
@@ -247,7 +253,7 @@ function inline(nodes: Node[]): string {
       }
       case 'SPAN':
         out += el.matches('[data-type="mention"]')
-          ? `@${el.getAttribute('data-label') || (el.textContent || '').replace(/^@/, '')}`
+          ? mentionText(el.getAttribute('data-label') || (el.textContent || '').replace(/^@/, ''))
           : inner()
         break
       default:

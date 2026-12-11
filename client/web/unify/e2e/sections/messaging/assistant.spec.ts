@@ -240,7 +240,10 @@ test.describe.serial('messaging @Human', () => {
     await expect(box).toHaveValue('@Human ')
     await box.pressSequentially(ASK)
     await box.press('Enter')
-    await expect(page.locator('span.mention[data-id="human"]').last()).toHaveText('@Human')
+    // The chip is the answering agent's face and the name, without its "@".
+    const asked = page.locator('span.mention[data-id="human"]').last()
+    await expect(asked.locator('.mention-avatar')).toBeVisible()
+    await expect(asked).toHaveText('@Human'.slice(1))
 
     // Bo sees the card at once, working, with the step it is on in one line.
     await expect(card(boPage)).toHaveAttribute('data-status', 'working')
