@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"strconv"
 	"strings"
 
 	atypes "github.com/crusttech/human/server/automation/types"
@@ -29,8 +30,8 @@ type (
 		cfg types.Config
 
 		params struct {
-			HTTPStatus int    `json:"status,string"`
-			Location   string `json:"location"`
+			HTTPStatus httpStatus `json:"status"`
+			Location   string     `json:"location"`
 		}
 	}
 
@@ -54,7 +55,30 @@ type (
 		types.FilterMeta
 		cfg types.Config
 	}
+
+	// httpStatus is a status code given as a number or as a quoted number
+	httpStatus int
 )
+
+func (s *httpStatus) UnmarshalJSON(b []byte) error {
+	var n json.Number
+	if err := json.Unmarshal(b, &n); err != nil {
+		return fmt.Errorf("invalid status %s", b)
+	}
+
+	if n == "" {
+		*s = 0
+		return nil
+	}
+
+	v, err := strconv.Atoi(n.String())
+	if err != nil {
+		return fmt.Errorf("invalid status %s", b)
+	}
+
+	*s = httpStatus(v)
+	return nil
+}
 
 func NewRedirection(cfg types.Config) (e *redirection) {
 	e = &redirection{}
@@ -113,12 +137,12 @@ func (h *redirection) Merge(params []byte, cfg types.Config) (types.Handler, err
 		return nil, fmt.Errorf("could not validate parameters, invalid URL: %s", err)
 	}
 
-	if !checkStatus("redirect", h.params.HTTPStatus) {
+	if !checkStatus("redirect", int(h.params.HTTPStatus)) {
 		return nil, fmt.Errorf("could not validate parameters, wrong status %d", h.params.HTTPStatus)
 	}
 
 	h.location = loc
-	h.status = h.params.HTTPStatus
+	h.status = int(h.params.HTTPStatus)
 	h.cfg = cfg
 
 	return h, err

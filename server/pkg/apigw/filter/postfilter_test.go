@@ -30,6 +30,21 @@ func Test_redirectionMerge(t *testing.T) {
 				expr: `{"status":"400", "location": "http://redire.ct/to"}`,
 				err:  "could not validate parameters, wrong status 400",
 			},
+			{
+				name: "no redirection status",
+				expr: `{"status":null, "location": "http://redire.ct/to"}`,
+				err:  "could not validate parameters, wrong status 0",
+			},
+			{
+				name: "redirection status that is not a number",
+				expr: `{"status":"moved", "location": "http://redire.ct/to"}`,
+				err:  `invalid status "moved"`,
+			},
+			{
+				name: "invalid redirection status as a number",
+				expr: `{"status":400, "location": "http://redire.ct/to"}`,
+				err:  "could not validate parameters, wrong status 400",
+			},
 		}
 	)
 
@@ -62,6 +77,12 @@ func Test_redirection(t *testing.T) {
 				expr: `{"status":"301", "location": "http://redire.ct/to"}`,
 				loc:  "http://redire.ct/to",
 				code: 301,
+			},
+			{
+				name: "status as a number",
+				expr: `{"status":307, "location": "http://redire.ct/to"}`,
+				loc:  "http://redire.ct/to",
+				code: 307,
 			},
 		}
 	)

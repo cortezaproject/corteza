@@ -41,7 +41,8 @@
       <!-- HTTP Status -->
       <CInputSelect
         v-else-if="param.label === 'status'"
-        v-model="param.value"
+        :model-value="statusValue(param.value)"
+        @update:model-value="v => (param.value = v)"
         :options="httpStatusOptions"
         option-label="label"
         option-value="value"
@@ -141,6 +142,12 @@ const httpStatusOptions = [
   { value: 307, label: t('system.apigw.editor.filters.httpStatus.307') },
   { value: 308, label: t('system.apigw.editor.filters.httpStatus.308') },
 ]
+
+// A stored status is a number or a quoted number
+function statusValue(value) {
+  const n = Number(value)
+  return value === '' || value == null || Number.isNaN(n) ? value : n
+}
 
 const inputTypeOptions = [
   'String',
