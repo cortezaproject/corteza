@@ -66,7 +66,7 @@ async function mountPage(settings = stored(), current = async () => enforced) {
     settingsCurrent: vi.fn(current),
     settingsUpdate: vi.fn(async () => true),
   }
-  const toast = { toastSuccess: vi.fn(), toastErrorHandler: () => vi.fn() }
+  const toast = { toastSuccess: vi.fn(), toastWarning: vi.fn(), toastErrorHandler: () => vi.fn() }
   const wrapper = mount(Index, {
     global: {
       plugins: [[PrimeVue, { unstyled: true }], ConfirmationService],
@@ -95,7 +95,7 @@ async function mountPage(settings = stored(), current = async () => enforced) {
     },
   })
   await flushPromises()
-  return { wrapper, api, vm: wrapper.vm }
+  return { wrapper, api, toast, vm: wrapper.vm }
 }
 
 const save = w => w.find('[data-test-id="editor-save"]')
@@ -311,7 +311,7 @@ describe('Auto logout timeout', () => {
     ['empty', null],
     ['under 120 seconds', 119],
   ])('refuses Save while Enabled is on and the Timeout is %s', async (_, value) => {
-    const { wrapper, api, vm } = await mountPage()
+    const { wrapper, api, toast, vm } = await mountPage()
 
     switchFor(wrapper, AUTO_LOGOUT).vm.$emit('update:modelValue', true)
     vm.$.setupState.settings[TIMEOUT] = value
@@ -320,10 +320,11 @@ describe('Auto logout timeout', () => {
     expect(wrapper.find(TIMEOUT_ERROR).text()).toBe(
       'system.settings.editor.auth.auto-logout.timeout.too-short',
     )
+    expect(save(wrapper).attributes('disabled')).toBeUndefined()
     await save(wrapper).trigger('click')
-    await vm.$.setupState.handleSave()
     await flushPromises()
     expect(api.settingsUpdate).not.toHaveBeenCalled()
+    expect(toast.toastWarning).toHaveBeenCalledWith('general.notification.formErrors')
   })
 
   it('saves at 120 seconds', async () => {

@@ -22,7 +22,7 @@
               icon="pi pi-check"
               :loading="saving"
               @click="handleSave"
-              :disabled="!isDirty() || autoLogoutTimeoutInvalid"
+              :disabled="!isDirty()"
               data-test-id="editor-save"
             />
           </template>
@@ -491,7 +491,7 @@
 </template>
 
 <script setup>
-import { computed, inject, onMounted, reactive, ref, shallowRef } from 'vue'
+import { computed, inject, nextTick, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cloneDeep, isEqual, isPlainObject } from 'lodash-es'
 import { components, IDLE_MIN_SECONDS, useDraftGuard } from '@planetcrust/human-vue'
@@ -562,7 +562,7 @@ function onAutoLogoutToggle(v) {
 }
 
 // Whether auto logout is on with a timeout the sign-out watch ignores (empty
-// or under IDLE_MIN_SECONDS); Save is refused while it is.
+// or under IDLE_MIN_SECONDS); Save warns and saves nothing while it is.
 const autoLogoutTimeoutInvalid = computed(
   () =>
     !!settings['auth.auto-logout.enabled'] &&
@@ -969,7 +969,16 @@ function parseValue(raw) {
 }
 
 async function handleSave() {
-  if (autoLogoutTimeoutInvalid.value) return
+  if (autoLogoutTimeoutInvalid.value) {
+    $toast.toastWarning(t('general.notification.formErrors'))
+    nextTick(() => {
+      document
+        .querySelector('[data-testid="auto-logout-timeout-error"]')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+    return
+  }
+
   saving.value = true
   try {
     const values = Object.entries(settings)
