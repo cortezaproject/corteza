@@ -32,12 +32,14 @@
     <Divider />
 
     <CInputToggleCard
-      v-model="model['sign-requests']"
+      :model-value="model['sign-requests']"
       :label="$t('system.settings.editor.external.saml.requests.sign-requests')"
       :description="$t('system.settings.editor.external.saml.desc.requests.sign-requests')"
+      @update:model-value="setSignRequests"
     />
 
     <CFormGroup
+      v-if="model['sign-requests']"
       :label="$t('system.settings.editor.external.saml.requests.sign-method')"
       :description="$t('system.settings.editor.external.saml.desc.requests.sign-method')"
     >
@@ -110,11 +112,22 @@ const { t } = useI18n()
 
 const model = defineModel({ type: Object, required: true })
 
+const RSA_SHA256 = 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256'
+
 const signMethods = [
   { value: 'http://www.w3.org/2000/09/xmldsig#rsa-sha1', text: 'SHA1' },
-  { value: 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256', text: 'SHA256' },
+  { value: RSA_SHA256, text: 'SHA256' },
   { value: 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha512', text: 'SHA512' },
 ]
+
+// Switching signing on with no method picked starts the select at RSA-SHA256,
+// the method the server signs with when none is stored.
+function setSignRequests(on) {
+  model.value['sign-requests'] = on
+  if (on && !model.value['sign-method']) {
+    model.value['sign-method'] = RSA_SHA256
+  }
+}
 
 const httpBindings = [
   {

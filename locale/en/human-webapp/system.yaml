@@ -1655,12 +1655,12 @@ settings:
       saml:
         cert:
           private: Private key
-          public: Public key
+          public: Certificate
         certificate: Certificate
         desc:
           cert:
-            private: Content will be minimized
-            public: Content will be minimized
+            private: The certificate's private key, in PEM format.
+            public: The service provider's X.509 certificate, in PEM format.
           idp:
             ident-handle: Name of the IdP field used for filling user handle or nickname
             ident-identifier: Name of the IdP field used for filling and matching user email
@@ -1670,7 +1670,7 @@ settings:
           requests:
             binding: The type of HTTP binding to use on AuthNRequest, defaults to HTTP Redirect (GET)
             sign-method: Method to use on signed requests
-            sign-requests: Sign AuthNRequest and assertion
+            sign-requests: Signs the sign-in request (AuthnRequest) sent to the identity provider.
         enabled: Enabled
         enabledDescription: Shows a SAML sign-in button on the sign-in page.
         idp:
