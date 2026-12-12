@@ -14,7 +14,7 @@
 #   worktree.sh down [NAME]              stop them
 #   worktree.sh list                     every slot, with what is running
 #   worktree.sh info [NAME]              ports, DB and paths for one worktree
-#   worktree.sh land NAME [--keep]       rebase onto main, run ci.sh, merge, remove
+#   worktree.sh land NAME [--keep]       rebase onto main, run ci.sh + go-gate.sh, merge, remove
 #   worktree.sh gc   [--reap]            find abandoned worktrees and databases
 #   worktree.sh rm   NAME [--keep-branch]  stop, drop DB, remove checkout
 #
@@ -653,6 +653,12 @@ cmd_land() {
   bash "$AGENT_DIR/ci.sh" "$path" ||
     die "'$name' fails the checks main must pass — fix it in $path, then re-run land"
   step checked "checks.yml"
+
+  # The Go packages the branch changes and server/tests/; the whole set runs
+  # on the pull request.
+  bash "$AGENT_DIR/go-gate.sh" "$path" main ||
+    die "'$name' fails the Go tests of what it changes — fix it in $path, then re-run land"
+  step checked "Go tests"
 
   git -C "$primary" merge --ff-only "$name" >/dev/null ||
     die "fast-forward refused — main moved again; re-run land"

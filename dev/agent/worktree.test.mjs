@@ -20,6 +20,7 @@ import {
   copyFileSync,
   readFileSync,
   existsSync,
+  chmodSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -296,7 +297,7 @@ function landFixture(t, file) {
   mkdirSync(join(primary, 'server'), { recursive: true })
   mkdirSync(join(primary, 'client', 'web', 'unify'), { recursive: true })
   mkdirSync(join(primary, '.github', 'workflows'), { recursive: true })
-  for (const f of ['worktree.sh', 'common.sh', 'stack.sh', 'tty.sh', 'ci.sh'])
+  for (const f of ['worktree.sh', 'common.sh', 'stack.sh', 'tty.sh', 'ci.sh', 'go-gate.sh'])
     copyFileSync(join(HERE, f), join(primary, 'dev', 'agent', f))
   writeFileSync(join(primary, 'dev', 'agent', '.gitignore'), '.state\n')
   writeFileSync(join(primary, 'server', '.env'), `HTTP_ADDR=:${api}\n`)
@@ -335,11 +336,12 @@ function landFixture(t, file) {
     JSON.stringify({ name: 'feat', path: wt, slot: 7, branch: 'feat', api, vite, db: 'x_wt7' }),
   )
 
+  mkdirSync(dirname(join(wt, file)), { recursive: true })
   writeFileSync(join(wt, file), 'x\n')
   git(wt, 'add', file)
   git(wt, 'commit', '-qm', `add ${file}`)
 
-  const land = () => {
+  const land = (env = {}) => {
     try {
       const out = execFileSync(
         'bash',
@@ -349,6 +351,7 @@ function landFixture(t, file) {
           encoding: 'utf8',
           stdio: 'pipe',
           timeout: 60000,
+          env: { ...process.env, ...env },
         },
       )
       return { code: 0, out }
@@ -370,6 +373,24 @@ test('land refuses a branch that fails checks.yml and leaves main where it was',
   assert.notEqual(code, 0, out)
   assert.match(out, /Libraries — Nothing broken/)
   assert.match(out, /fails the checks main must pass/)
+  assert.equal(fx.main(), before, 'main moved for a failing branch')
+})
+
+test('land refuses a branch whose changed Go package fails its tests', t => {
+  const fx = landFixture(t, 'server/pkg/a/a.go')
+  const before = fx.main()
+  // A stub go that fails one test, so no Go is compiled.
+  const bin = mkdtempSync(join(tmpdir(), 'wt-land-go-'))
+  t.after(() => rmSync(bin, { recursive: true, force: true }))
+  writeFileSync(
+    join(bin, 'go'),
+    `#!/usr/bin/env bash\necho "--- FAIL: TestA (0.00s)"\nprintf 'FAIL\\tpkg/a\\t0.01s\\n'\nexit 1\n`,
+  )
+  chmodSync(join(bin, 'go'), 0o755)
+  const { code, out } = fx.land({ PATH: `${bin}:${process.env.PATH}` })
+  assert.notEqual(code, 0, out)
+  assert.match(out, /--- FAIL: TestA/)
+  assert.match(out, /fails the Go tests of what it changes/)
   assert.equal(fx.main(), before, 'main moved for a failing branch')
 })
 
