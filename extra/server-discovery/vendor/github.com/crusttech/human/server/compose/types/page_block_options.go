@@ -335,18 +335,28 @@ type (
 	}
 
 	GeometryFeed struct {
-		Resource       string              `json:"resource"` // "compose:record"
-		TitleField     string              `json:"titleField"`
-		GeometryField  string              `json:"geometryField"`
-		DisplayMarker  bool                `json:"displayMarker"`
-		DisplayPolygon bool                `json:"displayPolygon"`
-		Options        GeometryFeedOptions `json:"options"`
+		Resource   string `json:"resource"` // "compose:record"
+		TitleField string `json:"titleField"`
+		// The hover label of the feed's line or polygon; empty uses the module's name
+		Label         string `json:"label"`
+		GeometryField string `json:"geometryField"`
+		DisplayMarker bool   `json:"displayMarker"`
+		// pin, circle, square, triangle or star
+		MarkerShape string `json:"markerShape"`
+		// How the points are joined: none, line or polygon
+		Shape  string `json:"shape"`
+		Dashed bool   `json:"dashed"`
+		// The field a line's or polygon's points are ordered by; empty keeps the records' order
+		SortField string              `json:"sortField"`
+		Options   GeometryFeedOptions `json:"options"`
 	}
 
 	GeometryFeedOptions struct {
 		ModuleID  string `json:"moduleID"`
 		Color     string `json:"color"`
 		Prefilter string `json:"prefilter"`
+		// Polygon fill, alpha included; empty fills with the line colour
+		FillColor string `json:"fillColor"`
 	}
 
 	AgentChatBlockOptions struct {

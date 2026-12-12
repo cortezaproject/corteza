@@ -18,6 +18,32 @@ func getSecretFromEnv(salt string) string {
 	return fmt.Sprintf("%x", md5.Sum([]byte(gen)))
 }
 
+// PublishedJwtSecrets are AUTH_JWT_SECRET values that appeared in published
+// examples; anyone can sign a token with one of them.
+var PublishedJwtSecrets = []string{
+	"replace-me-with-a-long-random-string",
+}
+
+// CheckSecret refuses an AUTH_JWT_SECRET that is a published example value.
+// An empty secret passes: whether one is needed is the signer's concern.
+func (o AuthOpt) CheckSecret() error {
+	secret := strings.TrimSpace(o.Secret)
+
+	for _, published := range PublishedJwtSecrets {
+		if strings.EqualFold(secret, published) {
+			return fmt.Errorf(
+				"AUTH_JWT_SECRET is set to %q, an example value published in the documentation: "+
+					"anyone who knows it can sign tokens for any user and role. "+
+					"Set AUTH_JWT_SECRET to a long random string of your own, "+
+					"for example the output of `openssl rand -hex 64`, and start the server again",
+				published,
+			)
+		}
+	}
+
+	return nil
+}
+
 // GetDefaultRedirectURIs returns redirect URIs allowed for auth clients without their own
 //
 // Origins of auth base URL and webapp are always on the list

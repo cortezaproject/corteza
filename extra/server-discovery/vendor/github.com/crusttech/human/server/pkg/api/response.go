@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/filter"
 	"net/http"
 )
 
@@ -96,6 +97,12 @@ func encode(w http.ResponseWriter, r *http.Request, payload interface{}) {
 		if err, is := err.(*errors.Error); is {
 			// trim out the base stack we don't care about...
 			_ = err.Apply(errors.StackTrimAtFn("http.HandlerFunc.ServeHTTP"))
+		}
+
+		// a refused page cursor is the caller's mistake
+		if errors.Is(err, filter.ErrInvalidCursor) || errors.Is(err, filter.ErrIncompatibleSort) {
+			errors.ServeHTTPWithCode(w, r, http.StatusBadRequest, err, !DebugFromContext(r.Context()))
+			return
 		}
 
 		errors.ServeHTTP(w, r, err, !DebugFromContext(r.Context()))

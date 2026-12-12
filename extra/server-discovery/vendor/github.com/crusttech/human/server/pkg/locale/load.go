@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -209,7 +210,10 @@ func procInternal(ns map[string]string, prefix string, f io.Reader) (err error) 
 		flatten func(prefix string, sub map[string]interface{})
 	)
 
-	if err = yaml.NewDecoder(f).Decode(&aux); err != nil {
+	if err = yaml.NewDecoder(f).Decode(&aux); errors.Is(err, io.EOF) {
+		// file without content, nothing to translate
+		return nil
+	} else if err != nil {
 		return
 	}
 
@@ -244,5 +248,10 @@ func procExternal(kv map[string]interface{}, prefix string, f io.Reader) error {
 		}
 	}
 
-	return yaml.NewDecoder(f).Decode(&kv)
+	if err := yaml.NewDecoder(f).Decode(&kv); err != nil && !errors.Is(err, io.EOF) {
+		return err
+	}
+
+	// file without content (EOF) has nothing to translate
+	return nil
 }
