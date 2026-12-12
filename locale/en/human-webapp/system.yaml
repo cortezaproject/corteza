@@ -1589,7 +1589,9 @@ settings:
       mail:
         description: The sender address and name used on authentication emails such as password resets, confirmations and invites.
         from-address: Sender's address
+        from-address-description: Must be an address the mail server may send as. Empty uses the sender from Admin › Email.
         from-name: Sender's name
+        from-name-description: Shown beside the address.
         title: Authentication email sender
         validate-email: Please enter valid email address
       mfa:

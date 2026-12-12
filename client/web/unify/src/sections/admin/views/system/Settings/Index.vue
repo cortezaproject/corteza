@@ -261,11 +261,17 @@
         :description="$t('system.settings.editor.auth.mail.description')"
       >
         <CFormSection :columns="2">
-          <CFormGroup :label="$t('system.settings.editor.auth.mail.from-address')">
+          <CFormGroup
+            :label="$t('system.settings.editor.auth.mail.from-address')"
+            :description="$t('system.settings.editor.auth.mail.from-address-description')"
+          >
             <InputText v-model="settings['auth.mail.from-address']" type="email" class="w-full" />
           </CFormGroup>
 
-          <CFormGroup :label="$t('system.settings.editor.auth.mail.from-name')">
+          <CFormGroup
+            :label="$t('system.settings.editor.auth.mail.from-name')"
+            :description="$t('system.settings.editor.auth.mail.from-name-description')"
+          >
             <InputText v-model="settings['auth.mail.from-name']" class="w-full" />
           </CFormGroup>
         </CFormSection>

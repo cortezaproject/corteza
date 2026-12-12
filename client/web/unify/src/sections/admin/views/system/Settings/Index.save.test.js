@@ -37,6 +37,12 @@ const toggle = {
   template: '<div />',
 }
 
+const formGroup = {
+  name: 'CFormGroup',
+  props: ['label', 'description'],
+  template: '<div><slot /></div>',
+}
+
 const ROLES = 'auth.external.providers.github.security'
 
 const stored = (security = { permittedRoles: ['1'], prohibitedRoles: [], forcedRoles: ['2'] }) => [
@@ -70,7 +76,7 @@ async function mountPage(settings = stored(), current = async () => enforced) {
         RouterLink: true,
         CInputToggleCard: toggle,
         CFormSection: { template: '<div><slot /></div>' },
-        CFormGroup: { template: '<div><slot /></div>' },
+        CFormGroup: formGroup,
         CDialog: true,
         Divider: true,
         InputGroup: { template: '<div><slot /></div>' },
@@ -251,5 +257,21 @@ describe('Invite email notes', () => {
 
     expect(wrapper.find('[data-testid="invite-no-email"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="invite-no-password-sign-in"]').exists()).toBe(true)
+  })
+})
+
+const MAIL = 'system.settings.editor.auth.mail'
+const groupFor = (w, label) => w.findAllComponents(formGroup).find(c => c.props('label') === label)
+
+describe('Authentication email sender', () => {
+  it('says the address falls back to the Admin › Email sender and the name sits beside it', async () => {
+    const { wrapper } = await mountPage()
+
+    expect(groupFor(wrapper, `${MAIL}.from-address`).props('description')).toBe(
+      `${MAIL}.from-address-description`,
+    )
+    expect(groupFor(wrapper, `${MAIL}.from-name`).props('description')).toBe(
+      `${MAIL}.from-name-description`,
+    )
   })
 })
