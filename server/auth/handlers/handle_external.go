@@ -80,6 +80,7 @@ func (h *AuthHandlers) handleSuccessfulExternalSAMLAuth(w http.ResponseWriter, r
 			// external logins are never permanent!
 			false,
 		)
+		req.AuthUser.Provider = cred.Provider
 
 		req.AuthUser.Save(req.Session)
 
@@ -131,6 +132,7 @@ func (h *AuthHandlers) handleSuccessfulExternalGenericAuth(w http.ResponseWriter
 			// external logins are never permanent!
 			false,
 		)
+		au.Provider = cred.Provider
 
 		// If that's that, cut the flow here
 		if !p.HasUsage(types.ExternalProviderUsageAPI) {

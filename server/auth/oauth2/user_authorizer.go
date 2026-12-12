@@ -59,19 +59,24 @@ func NewUserAuthorizer(sm *request.SessionManager, loginURL, clientAuthURL strin
 		// make sure session is saved!
 		sm.Save(w, r)
 
-		return UserIDSerializer(au.User.ID, roles...), nil
+		return UserIDSerializer(au.User.ID, au.Provider, roles...), nil
 	}
 }
 
-// UserIDSerializer packs user ID and IDs of all roles
-// into space delimited string
+// UserIDSerializer packs user ID, IDs of all roles and the identity provider
+// the user signed in through (none for a password sign-in) into space
+// delimited string
 //
 // Main reason to do this is to simplify JWT claims encoding;
 // we do not have  access to user's membership info from there)
-func UserIDSerializer(userID uint64, rr ...uint64) string {
+func UserIDSerializer(userID uint64, provider string, rr ...uint64) string {
 	identity := fmt.Sprintf("%d", userID)
 	for _, r := range rr {
 		identity += fmt.Sprintf(" %d", r)
+	}
+
+	if provider != "" {
+		identity += " " + internalAuth.SubClaimProvider(provider)
 	}
 
 	return identity

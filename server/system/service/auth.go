@@ -620,38 +620,10 @@ func (svc *auth) procLogin(ctx context.Context, s store.Storer, u *types.User, c
 		return
 	}
 
-	{
-		var eapSec *types.ExternalAuthProviderSecurity
-
-		switch p.Provider {
-		case credentialsTypePassword:
-			// nothing to do with password provider
-
-		case "saml":
-			// we need to fetch SAML security settings from different part of settings
-			eapSec = &CurrentSettings.Auth.External.Saml.Security
-
-		default:
-			eap := CurrentSettings.Auth.External.Providers.FindByHandle(p.Provider)
-
-			if eap != nil {
-				eapSec = &eap.Security
-			}
-
-		}
-
-		if eapSec != nil {
-			// if authenticated with external auth provider
-			// there might be additional roles that need to be
-			// set to this security session
-			u.SetRoles(internalAuth.ApplyRoleSecurity(
-				payload.ParseUint64s(eapSec.PermittedRoles),
-				payload.ParseUint64s(eapSec.ProhibitedRoles),
-				payload.ParseUint64s(eapSec.ForcedRoles),
-				u.Roles()...,
-			)...)
-		}
-	}
+	// if authenticated with external auth provider
+	// there might be additional roles that need to be
+	// set to this security session
+	u.SetRoles(ApplyProviderRoleSecurity(p.Provider, u.Roles()...)...)
 
 	if c != nil {
 		c.LastUsedAt = now()
@@ -662,6 +634,48 @@ func (svc *auth) procLogin(ctx context.Context, s store.Storer, u *types.User, c
 
 	_ = svc.eventbus.WaitForEach(ctx, event.AuthAfterLogin(u, p))
 	return nil
+}
+
+// providerRoleSecurity is the role security of the identity provider a user
+// signed in through; nil for a password sign-in and a provider the settings
+// do not hold
+func providerRoleSecurity(provider string) *types.ExternalAuthProviderSecurity {
+	if CurrentSettings == nil {
+		return nil
+	}
+
+	switch provider {
+	case "", credentialsTypePassword:
+		return nil
+
+	case "saml":
+		// we need to fetch SAML security settings from different part of settings
+		return &CurrentSettings.Auth.External.Saml.Security
+
+	default:
+		if eap := CurrentSettings.Auth.External.Providers.FindByHandle(provider); eap != nil {
+			return &eap.Security
+		}
+
+		return nil
+	}
+}
+
+// ApplyProviderRoleSecurity applies the current permitted, prohibited and
+// forced roles of the identity provider to the roles; the roles are returned
+// as they are when the provider has no role security
+func ApplyProviderRoleSecurity(provider string, rr ...uint64) []uint64 {
+	sec := providerRoleSecurity(provider)
+	if sec == nil {
+		return rr
+	}
+
+	return internalAuth.ApplyRoleSecurity(
+		payload.ParseUint64s(sec.PermittedRoles),
+		payload.ParseUint64s(sec.ProhibitedRoles),
+		payload.ParseUint64s(sec.ForcedRoles),
+		rr...,
+	)
 }
 
 // Automatically promotes user to super-administrator if it is the first non-system user in the database

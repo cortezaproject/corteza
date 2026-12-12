@@ -460,6 +460,11 @@ func (h *AuthHandlers) handleTokenRequest(req *request.AuthReq, client *types.Au
 			}
 		}
 
+		if user != nil {
+			// roles as the identity provider the user signed in through allows them now
+			user.SetRoles(systemService.ApplyProviderRoleSecurity(auth.ExtractProviderFromSubClaim(ti.GetUserID()), user.Roles()...)...)
+		}
+
 		if sessionUserExists && req.AuthUser.User.ID == cast.ToUint64(userID) {
 			req.AuthUser.User = user
 			req.AuthUser.Save(req.Session)
@@ -614,7 +619,14 @@ func SubSplit(ti oauth2def.TokenInfo, data map[string]interface{}) {
 	data["sub"] = userIdWithRoles[0]
 
 	if len(userIdWithRoles) > 1 {
-		data["roles"] = strings.Split(userIdWithRoles[1], " ")
+		roles := make([]string, 0)
+		for _, r := range strings.Split(userIdWithRoles[1], " ") {
+			if !strings.HasPrefix(r, auth.SubClaimProviderPrefix) {
+				roles = append(roles, r)
+			}
+		}
+
+		data["roles"] = roles
 	}
 }
 

@@ -17,6 +17,9 @@ type (
 		// is user logged-in with "remember-me"?
 		PermSession bool
 
+		// identity provider the user signed in through; empty for a password sign-in
+		Provider string
+
 		MFAStatus map[authType]authStatus
 	}
 

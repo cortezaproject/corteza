@@ -2,6 +2,7 @@ package auth
 
 import (
 	"fmt"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -102,17 +103,44 @@ func (i identity) String() string {
 	return fmt.Sprintf("%d", i.Identity())
 }
 
+// SubClaimProviderPrefix starts the part of a serialised user ID that names the
+// identity provider the user signed in through
+const SubClaimProviderPrefix = "provider:"
+
+// SubClaimProvider is the part of a serialised user ID naming the identity provider
+func SubClaimProvider(provider string) string {
+	return SubClaimProviderPrefix + url.QueryEscape(provider)
+}
+
+// ExtractFromSubClaim returns the user and role IDs of a serialised user ID
 func ExtractFromSubClaim(sub string) (userID uint64, rr []uint64) {
 	parts := strings.Split(sub, " ")
-	rr = make([]uint64, len(parts)-1)
+	rr = make([]uint64, 0, len(parts)-1)
 	for p := range parts {
+		if strings.HasPrefix(parts[p], SubClaimProviderPrefix) {
+			continue
+		}
+
 		id, _ := strconv.ParseUint(parts[p], 10, 64)
 		if p == 0 {
 			userID = id
 		} else {
-			rr[p-1] = id
+			rr = append(rr, id)
 		}
 	}
 
 	return
+}
+
+// ExtractProviderFromSubClaim returns the identity provider a serialised user ID
+// names; empty when it names none
+func ExtractProviderFromSubClaim(sub string) string {
+	for _, part := range strings.Split(sub, " ") {
+		if enc, ok := strings.CutPrefix(part, SubClaimProviderPrefix); ok {
+			provider, _ := url.QueryUnescape(enc)
+			return provider
+		}
+	}
+
+	return ""
 }

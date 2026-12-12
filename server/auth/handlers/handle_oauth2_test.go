@@ -427,6 +427,8 @@ func Test_SubSplitRoles(t *testing.T) {
 			{id: "1", i: "1", ii: []string{}},
 			{id: "1 2", i: "1", ii: []string{"2"}},
 			{id: "1 2 33 444", i: "1", ii: []string{"2", "33", "444"}},
+			{id: "1 2 33 provider:openid-connect.corp", i: "1", ii: []string{"2", "33"}},
+			{id: "1 provider:saml", i: "1", ii: []string{}},
 		}
 	)
 

@@ -1,10 +1,12 @@
 package system
 
 import (
+	"bytes"
 	"context"
 	"crypto/rsa"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/gob"
 	"net/http"
 	"net/url"
 	"strings"
@@ -14,10 +16,12 @@ import (
 	s "github.com/crewjam/saml"
 	"github.com/crewjam/saml/samlsp"
 	"github.com/crusttech/human/server/auth/handlers"
+	"github.com/crusttech/human/server/auth/request"
 	"github.com/crusttech/human/server/auth/saml"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/gorilla/sessions"
 	"github.com/steinfletcher/apitest"
 	"go.uber.org/zap"
 )
@@ -169,6 +173,13 @@ func TestAuthExternalSAMLSuccess(t *testing.T) {
 			ss, _, err := service.DefaultStore.SearchAuthSessions(context.Background(), types.AuthSessionFilter{})
 			h.a.NoError(err)
 			h.a.Len(ss, 1)
+
+			// the session names the provider, for the tokens issued from it
+			values := make(map[interface{}]interface{})
+			h.a.NoError(gob.NewDecoder(bytes.NewReader(ss[0].Data)).Decode(&values))
+			au := request.GetAuthUser(&sessions.Session{Values: values})
+			h.a.NotNil(au)
+			h.a.Equal("saml", au.Provider)
 
 			h.a.NotNil(getSessionCookie("session", res.Cookies()...))
 			h.a.Equal(http.StatusSeeOther, res.StatusCode)
