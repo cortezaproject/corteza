@@ -56,6 +56,9 @@ func NewWebhookAuth(cfg types.Config) *webhookAuth {
 
 	f.Args = []*types.FilterMetaArg{
 		{Type: "type", Label: "type", Options: map[string]interface{}{}},
+		{Type: "object", Label: "hmac", Options: map[string]interface{}{}},
+		{Type: "object", Label: "bearer", Options: map[string]interface{}{}},
+		{Type: "object", Label: "query", Options: map[string]interface{}{}},
 	}
 
 	return f

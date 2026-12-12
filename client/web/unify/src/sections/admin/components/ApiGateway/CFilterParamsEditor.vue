@@ -1,5 +1,7 @@
 <template>
-  <div v-if="filter.params && filter.params.length" class="flex flex-col gap-4">
+  <CWebhookAuthParams v-if="filter.ref === 'webhookAuth'" :filter="filter" />
+
+  <div v-else-if="filter.params && filter.params.length" class="flex flex-col gap-4">
     <CFormGroup v-for="(param, index) in filter.params" :key="index">
       <template #label>
         {{ getParamLabel(param.label) }}
@@ -117,6 +119,7 @@
 import { components } from '@planetcrust/human-vue'
 import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CWebhookAuthParams from './CWebhookAuthParams.vue'
 
 const { CInputSelect } = components
 

@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/apigw/types"
@@ -217,4 +219,21 @@ func TestWebhookAuth_HMAC(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, body, got)
 	})
+}
+
+func TestWebhookAuth_declaresEveryParam(t *testing.T) {
+	h := NewWebhookAuth(types.Config{})
+
+	var declared []string
+	for _, a := range h.Args {
+		declared = append(declared, a.Label)
+	}
+
+	var accepted []string
+	pt := reflect.TypeOf(h.params)
+	for i := 0; i < pt.NumField(); i++ {
+		accepted = append(accepted, strings.Split(pt.Field(i).Tag.Get("json"), ",")[0])
+	}
+
+	require.Equal(t, accepted, declared)
 }

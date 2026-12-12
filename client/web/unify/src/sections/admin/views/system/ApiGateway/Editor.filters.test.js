@@ -129,4 +129,35 @@ describe('API Gateway route editor filters', () => {
       { label: 'eventType', type: 'eventType', value: 'issue.created' },
     ])
   })
+
+  it.each([
+    ['hmac', { secret: 's3cret', header: 'X-Hub-Signature-256' }],
+    ['bearer', { secret: 's3cret', header: 'Authorization' }],
+    ['query', { secret: 's3cret', param: 'token' }],
+    ['noop', null],
+  ])('saves a new Webhook auth set to %s with the params it accepts', async (type, settings) => {
+    const w = mountEditor(api)
+    await flushPromises()
+    const s = w.vm.$.setupState
+
+    s.addFilterMenuItems.find(i => i.label === 'Webhook auth').command()
+    const param = label => s.modalFilter.params.find(p => p.label === label)
+    expect(param('type').value).toBe('hmac')
+
+    // what was typed under another method first is not saved
+    param('hmac').value.secret = 'typed first'
+    param('type').value = type
+    if (settings) Object.assign(param(type).value, settings)
+    s.onFilterModalSave()
+
+    await s.handleSubmit({ valid: true })
+    await flushPromises()
+
+    expect(api.apigwFilterCreate).toHaveBeenCalledTimes(1)
+    const [sent] = api.apigwFilterCreate.mock.calls[0]
+    expect(sent.ref).toBe('webhookAuth')
+    expect(JSON.parse(JSON.stringify(sent.params))).toEqual(
+      settings ? { type, [type]: settings } : { type },
+    )
+  })
 })

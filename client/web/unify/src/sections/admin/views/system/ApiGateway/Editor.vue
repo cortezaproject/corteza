@@ -265,6 +265,10 @@ import { useI18n } from 'vue-i18n'
 import { components, useConfirmDelete, useDraftGuard } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 import CFilterParamsEditor from '@/sections/admin/components/ApiGateway/CFilterParamsEditor.vue'
+import {
+  webhookAuthFormParams,
+  webhookAuthSavedParams,
+} from '@/sections/admin/components/ApiGateway/webhookAuth'
 
 const {
   CEditorSection,
@@ -522,6 +526,12 @@ function onAddFilter(filterDef) {
 }
 
 function openFilterModal(filter) {
+  if (filter.ref === 'webhookAuth') {
+    modalFilter.value = { ...filter, params: webhookAuthFormParams(filter) }
+    filterModalVisible.value = true
+    return
+  }
+
   // Convert response filter params for FE structure
   const modalData = {
     ...filter,
@@ -548,10 +558,15 @@ function openFilterModal(filter) {
 }
 
 function onFilterModalSave() {
+  const params =
+    modalFilter.value.ref === 'webhookAuth'
+      ? webhookAuthSavedParams(modalFilter.value.params)
+      : modalFilter.value.params || []
+
   // Convert response filter params back to BE structure
   const filter = {
     ...modalFilter.value,
-    params: (modalFilter.value.params || []).map(p => {
+    params: params.map(p => {
       if (modalFilter.value.ref === 'response' && p.type === 'header' && Array.isArray(p.value)) {
         return {
           ...p,

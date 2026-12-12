@@ -139,6 +139,22 @@ apigw:
         prefilter: Prefiltering
         processer: Processing
       title: Filter list
+      webhookAuth:
+        description: Checks that a request comes from the sender before the route runs it.
+        header: Header
+        headerHelp:
+          bearer: The header that carries the token.
+          hmac: The header that carries the signature.
+        method: Method
+        methodHelp: HMAC signature, bearer token or secret in the query. None lets every request through.
+        methods:
+          bearer: Bearer token
+          hmac: HMAC signature
+          noop: None
+          query: Secret in the query
+        param: Parameter
+        paramHelp: The query parameter that carries the secret.
+        secret: Secret
       weight: Weight
     info:
       async: Async
