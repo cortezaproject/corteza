@@ -9,7 +9,7 @@ is `server/devdocs/projects.md`.
 
 ## A migrated row can be rejected in `ValueError`
 
-Publish's record migration reports value-level rejections in `ValueError`, not `Error`; a run that checks only `Error` counts rejected rows as processed. Record IDs change on migration, and record revisions are not carried. A File value is pointed at a new attachment row in the target namespace on the same stored file (`Migration.carryFiles`); one naming a missing or deleted attachment is kept as it was. No other attachment kind is carried.
+Publish's record migration reports value-level rejections in `ValueError`, not `Error`; a run that checks only `Error` counts rejected rows as processed. Record IDs change on migration, and record revisions are not carried. A File value is pointed at a new attachment row in the target namespace on the same stored file (`Migration.carryFiles`); one naming a missing or deleted attachment is kept as it was. No other attachment kind is carried. Record links are left out of the create and written through the DAL by `Migration.Finalize`; the create's required check passes a link the source record fills (`values.WithHeldBackLinks`, set only by the copy) and refuses one empty in the source. A copy that fails removes every record it copied (`Migration.Abort`), so the draft keeps none.
 
 ## `can*` flags do not know the status lock
 
