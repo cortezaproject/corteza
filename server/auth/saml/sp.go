@@ -10,6 +10,7 @@ import (
 
 	"github.com/crewjam/saml"
 	"github.com/crewjam/saml/samlsp"
+	dsig "github.com/russellhaering/goxmldsig"
 	"go.uber.org/zap"
 )
 
@@ -72,6 +73,9 @@ func NewSamlSPService(log *zap.Logger, args SamlSPArgs) (s *SamlSPService, err e
 
 	if args.SignRequests {
 		sp.SignatureMethod = args.SignatureMethod
+		if sp.SignatureMethod == "" {
+			sp.SignatureMethod = dsig.RSASHA256SignatureMethod
+		}
 	}
 
 	// default to GET

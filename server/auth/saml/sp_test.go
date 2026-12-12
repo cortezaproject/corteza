@@ -1,8 +1,11 @@
 package saml
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
 	"testing"
 
+	dsig "github.com/russellhaering/goxmldsig"
 	"github.com/stretchr/testify/require"
 )
 
@@ -66,6 +69,34 @@ func Test_guessIdentifier(t *testing.T) {
 			)
 
 			req.Equal(tc.expect, sp.GuessIdentifier(tc.payload))
+		})
+	}
+}
+
+func Test_NewSamlSPService_signatureMethod(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	tcc := []struct {
+		name   string
+		sign   bool
+		method string
+		expect string
+	}{
+		{"sign requests off", false, dsig.RSASHA512SignatureMethod, ""},
+		{"sign requests on, no method", true, "", dsig.RSASHA256SignatureMethod},
+		{"sign requests on, method chosen", true, dsig.RSASHA512SignatureMethod, dsig.RSASHA512SignatureMethod},
+	}
+
+	for _, tc := range tcc {
+		t.Run(tc.name, func(t *testing.T) {
+			s, err := NewSamlSPService(nil, SamlSPArgs{
+				SignRequests:    tc.sign,
+				SignatureMethod: tc.method,
+				PrivateKey:      key,
+			})
+			require.NoError(t, err)
+			require.Equal(t, tc.expect, s.Handler().ServiceProvider.SignatureMethod)
 		})
 	}
 }
