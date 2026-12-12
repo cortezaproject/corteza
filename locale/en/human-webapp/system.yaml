@@ -1573,6 +1573,7 @@ settings:
           hint: Sent when an account is added in Admin › Users, in a project, or through the API, a workflow, SCIM, the assistant or the command line. Not sent to people who sign up themselves or arrive through single sign-on, nor to accounts brought in by an import.
           no-email: Outgoing email is not set up, so no invitation can be sent.
           no-email-link: Set it up in Admin › Email
+          no-password-sign-in: 'Password sign-in is off, so no invitation is sent: an invitation link sets a password.'
           sectionDescription: Whether every new account is emailed an invitation, and how long an invitation link stays valid.
           title: Invite email
         signup:

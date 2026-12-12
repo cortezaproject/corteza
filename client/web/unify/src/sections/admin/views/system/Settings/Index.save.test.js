@@ -212,3 +212,44 @@ describe('Signup enabled switch', () => {
     expect(switchFor(wrapper, PASSWORD_RESET)).toBeTruthy()
   })
 })
+
+const NO_PASSWORD =
+  'system.settings.editor.auth.internal.send-user-invite-email.no-password-sign-in'
+const INVITE = 'system.settings.editor.auth.internal.send-user-invite-email.enabled'
+const internalOff = () =>
+  stored().map(s => (s.name === 'auth.internal.enabled' ? { ...s, value: false } : s))
+
+describe('Invite email notes', () => {
+  it('says nothing about password sign-in while it is on', async () => {
+    const { wrapper } = await mountPage()
+
+    expect(wrapper.find('[data-testid="invite-no-password-sign-in"]').exists()).toBe(false)
+  })
+
+  it('says no invitation is sent while password sign-in is off, and leaves the switch editable', async () => {
+    const { wrapper } = await mountPage(internalOff())
+
+    expect(wrapper.find('[data-testid="invite-no-password-sign-in"]').text()).toBe(NO_PASSWORD)
+    expect(switchFor(wrapper, INVITE).exists()).toBe(true)
+  })
+
+  it('follows the password sign-in switch on the page', async () => {
+    const { wrapper } = await mountPage()
+
+    switchFor(wrapper, 'system.settings.editor.auth.internal.enabled').vm.$emit(
+      'update:modelValue',
+      false,
+    )
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="invite-no-password-sign-in"]').exists()).toBe(true)
+  })
+
+  it('shows both notes together when outgoing email is not set up either', async () => {
+    // mountPage stores no mail server
+    const { wrapper } = await mountPage(internalOff())
+
+    expect(wrapper.find('[data-testid="invite-no-email"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="invite-no-password-sign-in"]').exists()).toBe(true)
+  })
+})

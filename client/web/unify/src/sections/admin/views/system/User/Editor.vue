@@ -79,7 +79,7 @@
                 @click="handleConfirmEmail"
               />
               <Button
-                v-if="canSetPassword"
+                v-if="canSendInvite"
                 :label="$t('system.users.editor.info.sendInvite')"
                 icon="pi pi-send"
                 severity="secondary"
@@ -327,6 +327,7 @@ import {
   userAvatarSrc,
 } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
+import { authPolicy } from '../../../../project/config/authPolicy'
 
 const {
   CAvatar,
@@ -409,6 +410,14 @@ const canEdit = computed(() => !isEdit.value || !!user.value?.canUpdateUser)
 const canSetPassword = computed(
   () => isEdit.value && !!user.value?.canUpdateUser && user.value?.kind !== 'sys',
 )
+
+// Whether password sign-in is on, from the current settings; one that cannot
+// be read counts as on.
+const passwordSignIn = ref(false)
+
+// An invitation link sets a password, so the server sends none while password
+// sign-in is off.
+const canSendInvite = computed(() => canSetPassword.value && passwordSignIn.value)
 
 const canConfirmEmail = computed(
   () => isEdit.value && !!user.value?.canUpdateUser && !user.value?.emailConfirmed,
@@ -874,6 +883,10 @@ watch(
 
 onMounted(() => {
   loadUser()
+  $SystemAPI
+    .settingsCurrent()
+    .then(c => (passwordSignIn.value = authPolicy(c).password))
+    .catch(() => (passwordSignIn.value = true))
 })
 
 // A new one's handle follows its name until the handle is typed by hand.

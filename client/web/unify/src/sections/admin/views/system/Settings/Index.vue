@@ -280,12 +280,21 @@
           $t('system.settings.editor.auth.internal.send-user-invite-email.sectionDescription')
         "
       >
-        <CNotice v-if="!emailReady" tone="attention" class="mb-4" data-testid="invite-no-email">
-          <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <CNotice v-if="!emailReady || passwordSignInOff" tone="attention" class="mb-4">
+          <span
+            v-if="!emailReady"
+            class="flex flex-wrap items-center gap-x-3 gap-y-1"
+            data-testid="invite-no-email"
+          >
             {{ $t('system.settings.editor.auth.internal.send-user-invite-email.no-email') }}
             <RouterLink :to="{ name: 'system.email' }" class="font-semibold underline">
               {{ $t('system.settings.editor.auth.internal.send-user-invite-email.no-email-link') }}
             </RouterLink>
+          </span>
+          <span v-if="passwordSignInOff" class="block" data-testid="invite-no-password-sign-in">
+            {{
+              $t('system.settings.editor.auth.internal.send-user-invite-email.no-password-sign-in')
+            }}
           </span>
         </CNotice>
 
@@ -516,6 +525,8 @@ const passwordSecurityIgnored = ref(false)
 // Whether an outgoing mail server is saved; one that cannot be read counts as
 // set up.
 const emailReady = ref(true)
+// Whether password sign-in is off, as its switch on this page stands.
+const passwordSignInOff = computed(() => settings['auth.internal.enabled'] === false)
 
 function onEmailOtpToggle(v) {
   if (!v) settings['auth.multi-factor.email-otp.enforced'] = false
