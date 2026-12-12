@@ -206,7 +206,7 @@ apigw:
       count: Count
       http_method: Method
       http_status_code: Status Code
-      path: Route
+      path: Path
       sizeAvg: Size (avg)
       sizeMax: Size (max)
       sizeMin: Size (min)
@@ -252,16 +252,16 @@ apigw:
         started: Started
         title: Request
       title: Request Details
-    intro: 'Every request the integration gateway recorded, grouped by route: how many came in, how large they were and how long they took.'
+    intro: 'Every request the integration gateway recorded, grouped by the address called: how many came in, how large they were and how long they took.'
     label: Profiler
     purge:
       all: Purge requests for all routes
       allConfirm: Delete every request the profiler recorded, on all routes? This cannot be undone.
-      this: Purge requests for this route
+      this: Purge requests for this path
       thisConfirm: Delete every request the profiler recorded on {route}? This cannot be undone.
     purgeAll: Purge all
     refreshingIn: Refreshing in {seconds}s
-    routeIntro: Each request recorded on this route, with its status and timing. Open one to see its headers and body.
+    routeIntro: Each request recorded on this path, with its status and timing. Open one to see its headers and body.
     title: Integration Gateway Profiler
   settings:
     description: Whether the integration gateway profiler records requests, and whether the proxy follows redirects.

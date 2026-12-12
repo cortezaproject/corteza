@@ -36,7 +36,7 @@
             @click="$router.push({ name: 'system.apiGateway.profiler' })"
           />
           <Button
-            v-if="routeIDs.length"
+            v-if="items.length"
             :label="$t('system.apigw.profiler.purge.this')"
             icon="pi pi-trash"
             severity="danger"
@@ -53,13 +53,14 @@
         {{ data.ts ? new Date(data.ts).toLocaleString() : '' }}
       </template>
 
-      <template v-if="items.length && hasMore" #footer>
+      <template v-if="items.length && next" #footer>
         <div class="flex justify-center px-3 py-2">
           <Button
             :label="$t('general.label.loadOlder')"
             :loading="loading"
             severity="secondary"
             size="small"
+            data-testid="profiler-load-older"
             @click="loadOlder"
           />
         </div>
@@ -88,14 +89,9 @@ const PAGE_LIMIT = 50
 
 const items = ref([])
 const loading = ref(false)
-const hasMore = ref(true)
+// The server's cursor to the next older page; empty when there is none.
+const next = ref('')
 const purging = ref(false)
-
-// The gateway routes these hits were recorded on; a path profiled globally,
-// outside any route, has none and cannot be purged on its own.
-const routeIDs = computed(() => [
-  ...new Set(items.value.map(h => h.route).filter(id => id && id !== '0')),
-])
 
 const filter = ref({})
 const sorting = ref({ sortBy: 'ts', sortDesc: true })
@@ -113,16 +109,15 @@ async function load(reset = false) {
   if (loading.value) return
   loading.value = true
   try {
-    const before =
-      reset || items.value.length === 0 ? undefined : items.value[items.value.length - 1].hitID
     const result = await $SystemAPI.apigwProfilerRoute({
       routeID: route.params.routeID,
-      before,
+      before: reset ? undefined : next.value || undefined,
+      sort: 'time_start DESC',
       limit: PAGE_LIMIT,
     })
     const set = (result?.set || []).map(normalizeHit)
     items.value = reset ? set : [...items.value, ...set]
-    hasMore.value = set.length >= PAGE_LIMIT
+    next.value = result?.filter?.next || ''
     pagination.value.total = items.value.length
   } catch (e) {
     $toast.toastErrorHandler(t('notification.gateway.profiler.fetch.error'))(e)
@@ -185,7 +180,7 @@ function confirmPurge() {
 async function purge() {
   purging.value = true
   try {
-    await Promise.all(routeIDs.value.map(routeID => $SystemAPI.apigwProfilerPurge({ routeID })))
+    await $SystemAPI.apigwProfilerPurgePath({ path: decodedRoute.value })
     $toast.toastSuccess(t('notification.gateway.profiler.purge.success'))
     await load(true)
   } catch (e) {

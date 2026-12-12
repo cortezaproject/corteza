@@ -23,6 +23,7 @@
       hide-search
       hide-pagination
       clickable
+      @sort="handleSort"
       @row-click="handleRowClick"
     >
       <template #header>
@@ -99,7 +100,10 @@ async function loadData() {
   clearTimer()
   loading.value = true
   try {
-    const result = await $SystemAPI.apigwProfilerAggregation({})
+    const { sortBy, sortDesc } = sorting.value
+    const result = await $SystemAPI.apigwProfilerAggregation({
+      sort: `${sortBy} ${sortDesc ? 'DESC' : 'ASC'}`,
+    })
     items.value = (result?.set || []).map(i => ({ ...i, routeID: btoa(i.path) }))
     pagination.value.total = items.value.length
   } catch (e) {
@@ -108,6 +112,16 @@ async function loadData() {
     loading.value = false
     startTimer()
   }
+}
+
+// A header click sorts by its column; the same column again flips the order.
+function handleSort({ sortField, sortOrder }) {
+  if (!sortField) return
+  sorting.value =
+    sorting.value.sortBy === sortField
+      ? { sortBy: sortField, sortDesc: !sorting.value.sortDesc }
+      : { sortBy: sortField, sortDesc: sortOrder === -1 }
+  loadData()
 }
 
 function confirmPurgeAll() {
