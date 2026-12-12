@@ -143,6 +143,7 @@ apigw:
     info:
       async: Async
       asyncDescription: Acknowledge incoming requests immediately and process them in the background.
+      calledAt: Called at {address}
       createdAt: Created at
       createdBy: Created by
       delete: Delete
@@ -173,7 +174,7 @@ apigw:
       edit: Edit route
   list:
     async: Async
-    asyncHint: Answers the caller straight away and goes on processing the request in the background.
+    asyncHint: Answers 202 with an empty body straight away and runs the request in the background. Postfilters do not run.
     columns:
       actions: ''
       endpoint: Endpoint

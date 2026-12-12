@@ -86,9 +86,26 @@
                 id="endpoint"
                 name="endpoint"
                 v-model="route_.endpoint"
-                placeholder="/api/v1/..."
+                placeholder="/orders/{id}"
                 :disabled="!canEdit"
               />
+              <template #description>
+                <span class="flex flex-wrap items-center gap-2" data-test-id="endpoint-address">
+                  <span class="whitespace-normal break-words">
+                    {{ $t('system.apigw.editor.info.calledAt', { address: endpointAddress }) }}
+                  </span>
+                  <Button
+                    v-if="route_.endpoint"
+                    data-test-id="endpoint-address-copy"
+                    :label="$t('general.label.copy')"
+                    icon="pi pi-copy"
+                    severity="secondary"
+                    text
+                    size="small"
+                    @click="copyEndpointAddress"
+                  />
+                </span>
+              </template>
             </CFormGroup>
 
             <CFormGroup :label="$t('system.apigw.editor.info.method')" input-id="method">
@@ -147,7 +164,7 @@
             <!-- Step tabs: Prefilter / Processer / Postfilter -->
             <Tabs v-model:value="activeStep">
               <TabList>
-                <Tab v-for="step in steps" :key="step" :value="step">
+                <Tab v-for="step in visibleSteps" :key="step" :value="step">
                   {{ $t(`system.apigw.editor.filters.step_title.${step}`) }}
                 </Tab>
               </TabList>
@@ -284,6 +301,13 @@ const savedAt = ref(null)
 // Filter state
 const steps = ['prefilter', 'processer', 'postfilter']
 const activeStep = ref(steps[0])
+// An async route runs no postfilters; those it has are kept, out of sight.
+const visibleSteps = computed(() =>
+  route_.value?.meta?.async ? steps.filter(s => s !== 'postfilter') : steps,
+)
+watch(visibleSteps, visible => {
+  if (!visible.includes(activeStep.value)) activeStep.value = steps[0]
+})
 const filtersLoading = ref(false)
 const filters = ref([])
 const availableFilters = ref([])
@@ -309,6 +333,23 @@ const canEdit = computed(() => !isEdit.value || !!route_.value?.canUpdateApigwRo
 const pageTitle = computed(() =>
   isEdit.value ? t('system.apigw.editor.title.edit') : t('system.apigw.editor.title.create'),
 )
+
+// The gateway's mount point under the API base the webapp calls.
+const gatewayBase = computed(() => {
+  const api = String(window.HumanAPI || '').replace(/\/$/, '')
+  return new URL(`${api}/gateway`, window.location.href).href
+})
+
+const endpointAddress = computed(() => `${gatewayBase.value}${route_.value?.endpoint || '/…'}`)
+
+async function copyEndpointAddress() {
+  try {
+    await navigator.clipboard.writeText(endpointAddress.value)
+    $toast.toastSuccess(t('general.label.copied'))
+  } catch {
+    // Clipboard may be blocked; the address is selectable as a fallback.
+  }
+}
 
 const initialValues = computed(() => ({
   endpoint: route_.value?.endpoint || '',
