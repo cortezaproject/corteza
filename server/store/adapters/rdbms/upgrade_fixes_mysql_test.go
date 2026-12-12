@@ -2,7 +2,6 @@ package rdbms_test
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -13,16 +12,17 @@ import (
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/mysql"
 	systemModel "github.com/crusttech/human/server/system/model"
 	"github.com/crusttech/human/server/system/types"
+	"github.com/crusttech/human/server/tests/testdb"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
 
 // applications.source is created as TEXT on MySQL and widened to LONGTEXT;
-// runs only when RDBMS_MYSQL_DSN names a database it may drop the table in.
+// runs only when the test database (testdb) is MySQL.
 func TestFixWidenSourceOnApplicationsForMysql(t *testing.T) {
-	dsn := os.Getenv("RDBMS_MYSQL_DSN")
-	if dsn == "" {
-		t.Skip("no RDBMS_MYSQL_DSN found, skipping")
+	dsn := testdb.DSN()
+	if !strings.HasPrefix(dsn, mysql.SCHEMA) {
+		t.Skip("MySQL only, and INTEGRATION_DSN names none")
 	}
 
 	var (

@@ -2,7 +2,7 @@ package rdbms_test
 
 import (
 	"context"
-	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,21 +12,22 @@ import (
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/postgres"
 	systemModel "github.com/crusttech/human/server/system/model"
 	"github.com/crusttech/human/server/system/types"
+	"github.com/crusttech/human/server/tests/testdb"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
 
 // TL;DR: on Postgres, a database whose llm_usages table predates rel_chat_room
 // gains the column on upgrade; its existing calls name no room, and new calls
-// keep theirs. Runs only when RDBMS_PGSQL_DSN names a database it may drop the
-// table in; drivers/sqlite has the same check through a whole upgrade.
+// keep theirs. Runs only when the test database (testdb) is PostgreSQL;
+// drivers/sqlite has the same check through a whole upgrade.
 // Example: a call stored before the column existed reads back with room 0
 // after the fix; a call recorded for room 77 afterwards reads back with 77; a
 // second run of the fix changes nothing.
 func TestFixAddRelChatRoomOnLlmUsages(t *testing.T) {
-	dsn := os.Getenv("RDBMS_PGSQL_DSN")
-	if dsn == "" {
-		t.Skip("no RDBMS_PGSQL_DSN found, skipping")
+	dsn := testdb.DSN()
+	if !strings.HasPrefix(dsn, postgres.SCHEMA) {
+		t.Skip("PostgreSQL only, and INTEGRATION_DSN names none")
 	}
 
 	ctx := context.Background()

@@ -15,6 +15,7 @@ import (
 	_ "github.com/crusttech/human/server/store/adapters/rdbms/drivers/mysql"
 	_ "github.com/crusttech/human/server/store/adapters/rdbms/drivers/postgres"
 	_ "github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
+	"github.com/crusttech/human/server/tests/testdb"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
@@ -27,45 +28,24 @@ type testResource struct {
 
 func TestMain(m *testing.M) {
 	id.Init(context.Background())
-	m.Run()
+	code := m.Run()
+	testdb.Drop()
+	os.Exit(code)
 }
 
+// One store for the run, on the test database (testdb).
 func setupStore(t *testing.T) store.Storer {
 	t.Helper()
 
-	dsn, ok := os.LookupEnv("ACTIONLOG_DB_DSN")
-
-	{
-		// @todo this should not be hard coded
-		ok = true
-		dsn = "postgres://corteza:corteza@127.0.0.1:3402/action_log_testing?sslmode=disable"
-	}
-
-	if !ok || dsn == "" {
-		t.Skip("ACTIONLOG_DB_DSN not set")
-	}
-
-	// Bounded, and a failure to reach the store skips rather than fails. The
-	// DSN above is hard-coded, so on any machine without that database the
-	// connect retried until the 10-minute test binary timeout and took the
-	// whole `go test ./...` run down with a panic — which reads as a broken
-	// suite rather than a missing dependency. Resolved once per run: the answer
-	// is the same for every test here, and paying the timeout per test is most
-	// of the wait.
 	storeOnce.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-
-		if sharedStore, storeErr = store.Connect(ctx, zap.NewNop(), dsn, false); storeErr != nil {
+		ctx := context.Background()
+		if sharedStore, storeErr = store.Connect(ctx, zap.NewNop(), testdb.DSN(), false); storeErr != nil {
 			return
 		}
 		storeErr = store.UpgradeActionlog(ctx, zap.NewNop(), sharedStore)
 	})
 
-	if storeErr != nil {
-		t.Skipf("actionlog store unusable at %s: %v", dsn, storeErr)
-	}
-
+	require.NoError(t, storeErr)
 	return sharedStore
 }
 

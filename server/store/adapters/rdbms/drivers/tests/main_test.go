@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/crusttech/human/server/pkg/cli"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms"
@@ -12,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/postgres"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/crusttech/human/server/tests/testdb"
 	"github.com/jmoiron/sqlx"
 	_ "github.com/joho/godotenv/autoload"
 	"os"
@@ -38,10 +40,6 @@ type (
 	}
 )
 
-const (
-	DB_DSN_DEFAULT = "sqlite3://file::memory:?cache=shared&mode=memory"
-)
-
 var (
 	// all connections, preloaded
 	conn *connectionInfo
@@ -58,8 +56,11 @@ func init() {
 }
 
 func TestMain(m *testing.M) {
+	id.Init(ctx)
 	cli.HandleError(connect())
-	os.Exit(m.Run())
+	code := m.Run()
+	testdb.Drop()
+	os.Exit(code)
 }
 
 func connect() (err error) {
@@ -69,11 +70,7 @@ func connect() (err error) {
 		s store.Storer
 	)
 
-	conn = &connectionInfo{}
-
-	if conn.dsn, is = os.LookupEnv("DB_DSN"); !is {
-		conn.dsn = DB_DSN_DEFAULT
-	}
+	conn = &connectionInfo{dsn: testdb.DSN()}
 
 	switch {
 	case strings.HasPrefix(conn.dsn, sqlite.SCHEMA):

@@ -79,7 +79,7 @@ func InitTestApp() {
 
 func TestMain(m *testing.M) {
 	InitTestApp()
-	os.Exit(m.Run())
+	os.Exit(helpers.RunSuite(m))
 }
 
 func newHelper(t *testing.T) helper {

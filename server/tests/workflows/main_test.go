@@ -3,6 +3,7 @@ package workflows
 import (
 	"context"
 	"fmt"
+	"os"
 
 	// "fmt"
 	"path"
@@ -67,7 +68,7 @@ func TestMain(m *testing.M) {
 		panic(fmt.Errorf("could not init expressions: %v", err))
 	}
 
-	m.Run()
+	os.Exit(helpers.RunSuite(m))
 }
 
 func cleanup(t *testing.T) {

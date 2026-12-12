@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/postgres"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/system/types"
+	"github.com/crusttech/human/server/tests/testdb"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
@@ -22,9 +24,14 @@ import (
 // way: the page that runs out of refills hands back a cursor from the last row
 // it scanned.
 //
-// It runs on in-memory SQLite, and on PostgreSQL when
-// RDBMS_PGSQL_REFILL_DSN names a database of its own: the test writes and
-// deletes users there.
+// It runs on in-memory SQLite, and on PostgreSQL when the test database
+// (testdb) is one.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	testdb.Drop()
+	os.Exit(code)
+}
+
 func TestSearchCrossesARunOfRowsTheCheckRejects(t *testing.T) {
 	ctx := context.Background()
 
@@ -40,9 +47,9 @@ func TestSearchCrossesARunOfRowsTheCheckRejects(t *testing.T) {
 	})
 
 	t.Run("postgres", func(t *testing.T) {
-		dsn := os.Getenv("RDBMS_PGSQL_REFILL_DSN")
-		if dsn == "" {
-			t.Skip("RDBMS_PGSQL_REFILL_DSN not set")
+		dsn := testdb.DSN()
+		if !strings.HasPrefix(dsn, postgres.SCHEMA) {
+			t.Skip("INTEGRATION_DSN names no PostgreSQL database")
 		}
 
 		s, err := postgres.Connect(ctx, dsn)

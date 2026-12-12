@@ -3,8 +3,6 @@ package dal_test
 import (
 	"context"
 	"fmt"
-	"os"
-	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +11,7 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/logger"
 	. "github.com/crusttech/human/server/store/adapters/rdbms/dal"
+	"github.com/crusttech/human/server/tests/testdb"
 	"github.com/spf13/cast"
 	"github.com/stretchr/testify/require"
 )
@@ -936,7 +935,7 @@ func TestModel_SearchSortNonCanonicalTimestamps(t *testing.T) {
 // A query that fails midway reports the failure instead of ending as if the
 // rows had run out
 func TestModel_SearchReportsInterruptedRows(t *testing.T) {
-	if dsn := os.Getenv("DB_DSN"); dsn != "" && !strings.HasPrefix(dsn, "sqlite") {
+	if !testdb.IsSQLite() {
 		t.Skip("only SQLite reports a cancelled query through rows.Err midway")
 	}
 

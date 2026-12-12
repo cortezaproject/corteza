@@ -17,6 +17,7 @@ import (
 	_ "github.com/crusttech/human/server/store/adapters/rdbms/drivers/mysql"
 	_ "github.com/crusttech/human/server/store/adapters/rdbms/drivers/postgres"
 	_ "github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
+	"github.com/crusttech/human/server/tests/testdb"
 )
 
 type (
@@ -35,19 +36,13 @@ var (
 // @todo new ENV var for enabling(def)/disabling temp. model (table) creation (DB_PERSIST_MODELS=true)
 func TestMain(m *testing.M) {
 	var (
-		dsn = os.Getenv("DB_DSN")
 		log = logger.MakeDebugLogger()
 		ctx = context.Background()
 		err error
 		aux store.Storer
 	)
 
-	if len(dsn) == 0 {
-		dsn = "sqlite3+debug://file::memory:?cache=shared&mode=memory"
-	}
-
-	// ctx = logger.ContextWithValue(context.Background(), log)
-	aux, err = store.Connect(ctx, log, dsn, true)
+	aux, err = store.Connect(ctx, log, testdb.DSN(), true)
 	if err != nil {
 		fmt.Fprintf(os.Stdout, "could not connect: %v", err)
 		os.Exit(1)
@@ -55,7 +50,9 @@ func TestMain(m *testing.M) {
 
 	s = aux.(*rdbms.Store)
 
-	m.Run()
+	code := m.Run()
+	testdb.Drop()
+	os.Exit(code)
 }
 
 // truncates table

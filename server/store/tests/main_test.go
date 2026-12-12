@@ -3,6 +3,7 @@ package tests
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/postgres"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/crusttech/human/server/tests/testdb"
 	_ "github.com/joho/godotenv/autoload"
 	"go.uber.org/zap"
 )
@@ -31,6 +33,20 @@ func init() {
 	// the generator is initialized. Nothing else in this package does it, so
 	// the suite paniced on its first create. It is idempotent.
 	id.Init(context.Background())
+}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	testdb.Drop()
+	os.Exit(code)
+}
+
+// The drivers that run on the test database (testdb) when their own variable
+// is unset.
+var testdbSchemes = map[string]string{
+	"RDBMS_SQLITE_DSN": sqlite.SCHEMA,
+	"RDBMS_PGSQL_DSN":  postgres.SCHEMA,
+	"RDBMS_MYSQL_DSN":  mysql.SCHEMA,
 }
 
 func Test_RDBMS_SQLITE(t *testing.T) {
@@ -87,6 +103,12 @@ func setup(t *testing.T, connect store.ConnectorFn) (s store.Storer) {
 		dsn, has = os.LookupEnv(env)
 		ctx      = context.Background()
 	)
+
+	// without a DSN of its own, a driver runs on the test database when that
+	// is one of its kind
+	if scheme, ok := testdbSchemes[env]; ok && (!has || dsn == "") && strings.HasPrefix(testdb.DSN(), scheme) {
+		dsn, has = testdb.DSN(), true
+	}
 
 	if !has || len(dsn) == 0 {
 		t.Skipf("no %s found, skipping tests", env)
