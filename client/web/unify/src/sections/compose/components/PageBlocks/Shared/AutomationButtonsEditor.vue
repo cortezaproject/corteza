@@ -515,7 +515,10 @@ async function fetchAllTaqs() {
     const result = await response()
     const set = Array.isArray(result) ? result : result?.set || []
     all.push(...set)
-    pageCursor = (!Array.isArray(result) && set.length && result?.filter?.nextPage) || ''
+    // a page may hold none of the rows the caller can read and still hand on a cursor;
+    // one that does not move would ask for the same page for ever
+    const next = (!Array.isArray(result) && result?.filter?.nextPage) || ''
+    pageCursor = next !== pageCursor ? next : ''
   } while (pageCursor)
 
   return all

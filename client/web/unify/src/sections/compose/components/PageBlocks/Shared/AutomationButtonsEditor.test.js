@@ -97,7 +97,12 @@ const listDetail = {
 
 let automationList
 
-function mountEditor(buttons = [], props = {}, { taqs = [], scripts = { set: SCRIPTS } } = {}) {
+// taqPages, when given, answers the TAQ list per page cursor
+function mountEditor(
+  buttons = [],
+  props = {},
+  { taqs = [], taqPages, scripts = { set: SCRIPTS } } = {},
+) {
   automationList = vi.fn(() => Promise.resolve(scripts))
 
   return mount(AutomationButtonsEditor, {
@@ -128,7 +133,9 @@ function mountEditor(buttons = [], props = {}, { taqs = [], scripts = { set: SCR
       provide: {
         $AutomationAPI: {
           triggerList: () => Promise.resolve({ set: [] }),
-          ngAutomationListCancellable: () => ({ response: () => Promise.resolve({ set: taqs }) }),
+          ngAutomationListCancellable: ({ pageCursor = '' } = {}) => ({
+            response: () => Promise.resolve(taqPages ? taqPages[pageCursor] : { set: taqs }),
+          }),
         },
         $ComposeAPI: { automationList },
       },
@@ -389,6 +396,26 @@ describe('AutomationButtonsEditor placeholder', () => {
     await flushPromises()
 
     expect(wrapper.text()).not.toContain('block.automation.unconfiguredButton')
+  })
+
+  it('reads the TAQs past a page holding none the author may read', async () => {
+    const wrapper = mountEditor(
+      [placeholder],
+      {},
+      {
+        taqPages: {
+          '': { set: [], filter: { nextPage: 'past-unreadable' } },
+          'past-unreadable': { set: TAQS, filter: {} },
+        },
+      },
+    )
+    await flushPromises()
+
+    expect(
+      taqsTab(wrapper)
+        .props('items')
+        .map(i => i.triggerHandle),
+    ).toEqual(['approve', 'reject'])
   })
 
   it('writes the picked TAQ trigger into the selected button that runs nothing', async () => {
