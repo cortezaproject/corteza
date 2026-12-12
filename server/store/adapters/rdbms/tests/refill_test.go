@@ -81,6 +81,10 @@ func testRefillCrossesRejectedRun(t *testing.T, s *rdbms.Store, fill string) {
 		kept = append(kept, base+before+rejected+i)
 	}
 
+	// users the database already holds are read, and rejected, too
+	var existing int
+	req.NoError(s.DB.QueryRowxContext(ctx, "SELECT COUNT(*) FROM users").Scan(&existing))
+
 	total := before + rejected + after
 	_, err := s.DB.ExecContext(ctx, fill, base, time.Now().UTC(), total-1)
 	req.NoError(err)
@@ -112,7 +116,7 @@ func testRefillCrossesRejectedRun(t *testing.T, s *rdbms.Store, fill string) {
 	// a walk reads each row about once: a page goes on from where the one
 	// before it stopped, so no page crosses the run again
 	readOnce := func(msg string) {
-		req.LessOrEqual(checked, int(total)+50, msg)
+		req.LessOrEqual(checked, int(total)+existing+50, msg)
 		checked = 0
 	}
 
@@ -131,6 +135,17 @@ func testRefillCrossesRejectedRun(t *testing.T, s *rdbms.Store, fill string) {
 	seen, _, _ := forward(10)
 	req.Equal(kept, seen, "a walk forward reaches every kept row once")
 	readOnce("a walk forward reads the run once")
+
+	// the first page runs out of refills holding three rows, and still counts
+	// every kept row
+	first := types.UserFilter{Check: check}
+	first.Limit = 10
+	first.IncTotal = true
+	_, first, err = s.SearchUsers(ctx, first)
+	req.NoError(err)
+	req.NotNil(first.NextPage)
+	req.Equal(uint(len(kept)), first.Total, "the total of a page that ran out of refills counts every kept row")
+	checked = 0
 
 	// pages of three end on a page holding the last row alone; the page
 	// before it holds the other three after the run, and runs out of refills

@@ -232,8 +232,8 @@ func (s *Store) Search{{ .expIdentPlural }}(ctx context.Context, {{ template "ex
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOf{{ .expIdentPlural }}(ctx, f); err != nil {
 				return nil, f, err
 			}

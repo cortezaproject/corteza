@@ -625,8 +625,8 @@ func (s *Store) SearchAgents(ctx context.Context, f systemType.AgentFilter) (set
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAgents(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -1412,8 +1412,8 @@ func (s *Store) SearchAiConversations(ctx context.Context, f systemType.AiConver
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAiConversations(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -2111,8 +2111,8 @@ func (s *Store) SearchApigwFilters(ctx context.Context, f systemType.ApigwFilter
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfApigwFilters(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -2859,8 +2859,8 @@ func (s *Store) SearchApigwRoutes(ctx context.Context, f systemType.ApigwRouteFi
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfApigwRoutes(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -3611,8 +3611,8 @@ func (s *Store) SearchApplications(ctx context.Context, f systemType.Application
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfApplications(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -4391,8 +4391,8 @@ func (s *Store) SearchAttachments(ctx context.Context, f systemType.AttachmentFi
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAttachments(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -5091,8 +5091,8 @@ func (s *Store) SearchAuthClients(ctx context.Context, f systemType.AuthClientFi
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAuthClients(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -7034,8 +7034,8 @@ func (s *Store) SearchAutomationNgAutomations(ctx context.Context, f automationT
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAutomationNgAutomations(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -7824,8 +7824,8 @@ func (s *Store) SearchAutomationNgExecutions(ctx context.Context, f automationTy
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAutomationNgExecutions(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -8537,8 +8537,8 @@ func (s *Store) SearchAutomationScriptRuns(ctx context.Context, f automationType
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAutomationScriptRuns(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -9248,8 +9248,8 @@ func (s *Store) SearchAutomationSessions(ctx context.Context, f automationType.S
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAutomationSessions(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -9963,8 +9963,8 @@ func (s *Store) SearchAutomationTriggers(ctx context.Context, f automationType.T
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAutomationTriggers(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -10674,8 +10674,8 @@ func (s *Store) SearchAutomationWorkflows(ctx context.Context, f automationType.
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfAutomationWorkflows(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -11816,8 +11816,8 @@ func (s *Store) SearchChatMessages(ctx context.Context, f systemType.ChatMessage
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfChatMessages(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -12769,8 +12769,8 @@ func (s *Store) SearchChatRooms(ctx context.Context, f systemType.ChatRoomFilter
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfChatRooms(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -13414,8 +13414,8 @@ func (s *Store) SearchChatbots(ctx context.Context, f systemType.ChatbotFilter) 
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfChatbots(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -14273,8 +14273,8 @@ func (s *Store) SearchChatbotSessions(ctx context.Context, f systemType.ChatbotS
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfChatbotSessions(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -15018,8 +15018,8 @@ func (s *Store) SearchChatbotSessionHandoffs(ctx context.Context, f systemType.C
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfChatbotSessionHandoffs(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -15817,8 +15817,8 @@ func (s *Store) SearchChatbotSessionSteps(ctx context.Context, f systemType.Chat
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfChatbotSessionSteps(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -16608,8 +16608,8 @@ func (s *Store) SearchComposeAttachments(ctx context.Context, f composeType.Atta
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfComposeAttachments(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -17312,8 +17312,8 @@ func (s *Store) SearchComposeCharts(ctx context.Context, f composeType.ChartFilt
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfComposeCharts(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -18059,8 +18059,8 @@ func (s *Store) SearchComposeModules(ctx context.Context, f composeType.ModuleFi
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfComposeModules(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -19318,8 +19318,8 @@ func (s *Store) SearchComposeNamespaces(ctx context.Context, f composeType.Names
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfComposeNamespaces(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -20093,8 +20093,8 @@ func (s *Store) SearchComposePages(ctx context.Context, f composeType.PageFilter
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfComposePages(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -20891,8 +20891,8 @@ func (s *Store) SearchComposePageLayouts(ctx context.Context, f composeType.Page
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfComposePageLayouts(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -21691,8 +21691,8 @@ func (s *Store) SearchConfiguredConnections(ctx context.Context, f systemType.Co
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfConfiguredConnections(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -22397,8 +22397,8 @@ func (s *Store) SearchConnections(ctx context.Context, f systemType.ConnectionFi
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfConnections(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -23536,8 +23536,8 @@ func (s *Store) SearchDalConnections(ctx context.Context, f systemType.DalConnec
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfDalConnections(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -24317,8 +24317,8 @@ func (s *Store) SearchDalSchemaAlterations(ctx context.Context, f systemType.Dal
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfDalSchemaAlterations(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -24964,8 +24964,8 @@ func (s *Store) SearchDmlConnections(ctx context.Context, f systemType.DmlConnec
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfDmlConnections(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -25735,8 +25735,8 @@ func (s *Store) SearchDmlImportRuns(ctx context.Context, f systemType.DmlImportR
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfDmlImportRuns(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -26462,8 +26462,8 @@ func (s *Store) SearchDmlMappings(ctx context.Context, f systemType.DmlMappingFi
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfDmlMappings(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -27208,8 +27208,8 @@ func (s *Store) SearchFederationExposedModules(ctx context.Context, f federation
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfFederationExposedModules(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -27915,8 +27915,8 @@ func (s *Store) SearchFederationModuleMappings(ctx context.Context, f federation
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfFederationModuleMappings(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -28659,8 +28659,8 @@ func (s *Store) SearchFederationNodes(ctx context.Context, f federationType.Node
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfFederationNodes(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -29448,8 +29448,8 @@ func (s *Store) SearchFederationNodeSyncs(ctx context.Context, f federationType.
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfFederationNodeSyncs(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -30190,8 +30190,8 @@ func (s *Store) SearchFederationSharedModules(ctx context.Context, f federationT
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfFederationSharedModules(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -31263,8 +31263,8 @@ func (s *Store) SearchKnowledgeBases(ctx context.Context, f systemType.Knowledge
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfKnowledgeBases(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -32044,8 +32044,8 @@ func (s *Store) SearchKnowledgePassages(ctx context.Context, f systemType.Knowle
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfKnowledgePassages(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -32670,8 +32670,8 @@ func (s *Store) SearchKnowledgeSources(ctx context.Context, f systemType.Knowled
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfKnowledgeSources(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -33659,8 +33659,8 @@ func (s *Store) SearchLabelDefinitions(ctx context.Context, f systemType.LabelDe
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfLabelDefinitions(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -34361,8 +34361,8 @@ func (s *Store) SearchLlmProviders(ctx context.Context, f systemType.LlmProvider
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfLlmProviders(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -35145,8 +35145,8 @@ func (s *Store) SearchLlmUsages(ctx context.Context, f systemType.LlmUsageFilter
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfLlmUsages(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -35775,8 +35775,8 @@ func (s *Store) SearchMcpSessions(ctx context.Context, f systemType.McpSessionFi
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfMcpSessions(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -36409,8 +36409,8 @@ func (s *Store) SearchMcpToolCalls(ctx context.Context, f systemType.McpToolCall
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfMcpToolCalls(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -37039,8 +37039,8 @@ func (s *Store) SearchNotifications(ctx context.Context, f systemType.Notificati
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfNotifications(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -37744,8 +37744,8 @@ func (s *Store) SearchProjects(ctx context.Context, f systemType.ProjectFilter) 
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjects(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -38529,8 +38529,8 @@ func (s *Store) SearchProjectAiSystems(ctx context.Context, f systemType.Project
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectAiSystems(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -39652,8 +39652,8 @@ func (s *Store) SearchProjectCdns(ctx context.Context, f systemType.ProjectCdnFi
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectCdns(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -40354,8 +40354,8 @@ func (s *Store) SearchProjectDpias(ctx context.Context, f systemType.ProjectDpia
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectDpias(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -41059,8 +41059,8 @@ func (s *Store) SearchProjectEndUsers(ctx context.Context, f systemType.ProjectE
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectEndUsers(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -41817,8 +41817,8 @@ func (s *Store) SearchProjectExternalForms(ctx context.Context, f systemType.Pro
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectExternalForms(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -42519,8 +42519,8 @@ func (s *Store) SearchProjectFriaScenarios(ctx context.Context, f systemType.Pro
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectFriaScenarios(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -43221,8 +43221,8 @@ func (s *Store) SearchProjectKnowledgeRegisters(ctx context.Context, f systemTyp
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectKnowledgeRegisters(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -43935,8 +43935,8 @@ func (s *Store) SearchProjectMembers(ctx context.Context, f systemType.ProjectMe
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectMembers(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -44716,8 +44716,8 @@ func (s *Store) SearchProjectMonitoringRules(ctx context.Context, f systemType.P
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectMonitoringRules(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -45426,8 +45426,8 @@ func (s *Store) SearchProjectMonitoringRuleFirings(ctx context.Context, f system
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectMonitoringRuleFirings(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -46344,8 +46344,8 @@ func (s *Store) SearchProjectPolicys(ctx context.Context, f systemType.ProjectPo
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectPolicys(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -47053,8 +47053,8 @@ func (s *Store) SearchProjectPrivacyNotices(ctx context.Context, f systemType.Pr
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectPrivacyNotices(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -47825,8 +47825,8 @@ func (s *Store) SearchProjectPrivacyNoticeVersions(ctx context.Context, f system
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectPrivacyNoticeVersions(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -48565,8 +48565,8 @@ func (s *Store) SearchProjectPwas(ctx context.Context, f systemType.ProjectPwaFi
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectPwas(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -49267,8 +49267,8 @@ func (s *Store) SearchProjectRequests(ctx context.Context, f systemType.ProjectR
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectRequests(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -50018,8 +50018,8 @@ func (s *Store) SearchProjectRequestMessages(ctx context.Context, f systemType.P
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectRequestMessages(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -50955,8 +50955,8 @@ func (s *Store) SearchProjectRiskFrameworks(ctx context.Context, f systemType.Pr
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectRiskFrameworks(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -51737,8 +51737,8 @@ func (s *Store) SearchProjectRuntimeEnforcements(ctx context.Context, f systemTy
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectRuntimeEnforcements(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -52451,8 +52451,8 @@ func (s *Store) SearchProjectSensitiveDatas(ctx context.Context, f systemType.Pr
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectSensitiveDatas(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -53163,8 +53163,8 @@ func (s *Store) SearchProjectSubmissions(ctx context.Context, f systemType.Proje
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfProjectSubmissions(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -53888,8 +53888,8 @@ func (s *Store) SearchQueues(ctx context.Context, f systemType.QueueFilter) (set
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfQueues(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -54630,8 +54630,8 @@ func (s *Store) SearchQueueMessages(ctx context.Context, f systemType.QueueMessa
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfQueueMessages(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -55530,8 +55530,8 @@ func (s *Store) SearchReminders(ctx context.Context, f systemType.ReminderFilter
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfReminders(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -56530,8 +56530,8 @@ func (s *Store) SearchResourceTranslations(ctx context.Context, f systemType.Res
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfResourceTranslations(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -57169,8 +57169,8 @@ func (s *Store) SearchRoles(ctx context.Context, f systemType.RoleFilter) (set s
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfRoles(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -58782,8 +58782,8 @@ func (s *Store) SearchTemplates(ctx context.Context, f systemType.TemplateFilter
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfTemplates(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -59573,8 +59573,8 @@ func (s *Store) SearchTenants(ctx context.Context, f systemType.TenantFilter) (s
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfTenants(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -60355,8 +60355,8 @@ func (s *Store) SearchTenantMemberships(ctx context.Context, f systemType.Tenant
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfTenantMemberships(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -61135,8 +61135,8 @@ func (s *Store) SearchUsers(ctx context.Context, f systemType.UserFilter) (set s
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfUsers(ctx, f); err != nil {
 				return nil, f, err
 			}
@@ -62078,8 +62078,8 @@ func (s *Store) SearchUserGroups(ctx context.Context, f systemType.UserGroupFilt
 		// even if we do build the page navigation
 		f.Total = uint(len(set))
 
-		if f.Limit > 0 && uint(len(set)) == f.Limit {
-			// page is full, so there may be more; count the rest
+		if f.Limit > 0 && (uint(len(set)) == f.Limit || f.NextPage != nil) {
+			// page is full or hands on a cursor, so there may be more; count the rest
 			if f.Total, err = s.countOfUserGroups(ctx, f); err != nil {
 				return nil, f, err
 			}
