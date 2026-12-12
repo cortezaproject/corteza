@@ -420,6 +420,11 @@ func TestUserCreateInvites(t *testing.T) {
 	was := setting.Enabled
 	t.Cleanup(func() { setting.Enabled = was })
 
+	internal := &service.CurrentSettings.Auth.Internal.Enabled
+	wasInternal := *internal
+	t.Cleanup(func() { *internal = wasInternal })
+	*internal = true
+
 	create := func(email string) *apitest.Response {
 		return h.apiInit().
 			Post("/users/").
@@ -448,6 +453,11 @@ func TestUserCreateInvites(t *testing.T) {
 	invited := h.randEmail()
 	create(invited).Assert(jsonpath.Equal(`$.response.invite`, "failed")).End()
 	h.a.Equal(1, inviteTokens(invited), "the new account got its invite token")
+
+	*internal = false
+	noPassword := h.randEmail()
+	create(noPassword).Assert(jsonpath.NotPresent(`$.response.invite`)).End()
+	h.a.Zero(inviteTokens(noPassword), "no invitation while password sign-in is off")
 }
 
 func TestUserUpdateForbidden(t *testing.T) {
@@ -809,6 +819,11 @@ func TestUserSendInvite(t *testing.T) {
 	h := newHelper(t)
 	h.clearUsers()
 
+	internal := &service.CurrentSettings.Auth.Internal.Enabled
+	wasInternal := *internal
+	t.Cleanup(func() { *internal = wasInternal })
+	*internal = true
+
 	u := h.createUserWithEmail(h.randEmail())
 	helpers.AllowMe(h, types.UserRbacResource(0), "read")
 	invite := func() *apitest.Response {
@@ -827,6 +842,12 @@ func TestUserSendInvite(t *testing.T) {
 	// Past the permission it issues the token and renders the invite email,
 	// whose template this environment does not provision.
 	invite().Assert(helpers.AssertErrorP("auth_email_user_invite")).End()
+
+	// While password sign-in is off no invitation goes out: its link sets a
+	// password.
+	*internal = false
+	invite().Assert(helpers.AssertError("auth.errors.inviteWithoutPasswordSignIn")).End()
+	*internal = true
 
 	// A suspended user is not invited at all.
 	now := time.Now()

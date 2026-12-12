@@ -661,10 +661,12 @@ func WithoutInvite(ctx context.Context) context.Context {
 }
 
 // inviteCreated emails a new user their invitation when the settings ask for
-// one on every new account, and notes on the user what became of it. A failed
-// email leaves the account as created; the auth service logs the failure.
+// one on every new account and password sign-in is on, and notes on the user
+// what became of it. A failed email leaves the account as created; the auth
+// service logs the failure.
 func (svc *user) inviteCreated(ctx context.Context, u *types.User) {
-	if svc.services.auth == nil || !svc.services.settings.Auth.Internal.SendUserInviteEmail.Enabled {
+	internal := svc.services.settings.Auth.Internal
+	if svc.services.auth == nil || !internal.Enabled || !internal.SendUserInviteEmail.Enabled {
 		return
 	}
 

@@ -1344,6 +1344,39 @@ func AuthErrPasswordCreateDisabledByConfig(mm ...*authActionProps) *errors.Error
 	return e
 }
 
+// AuthErrInviteWithoutPasswordSignIn returns "system:auth.inviteWithoutPasswordSignIn" as *errors.Error
+//
+// This function is auto-generated.
+func AuthErrInviteWithoutPasswordSignIn(mm ...*authActionProps) *errors.Error {
+	var p = &authActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an invitation is not sent while password sign-in is off", nil),
+
+		errors.Meta("type", "inviteWithoutPasswordSignIn"),
+		errors.Meta("resource", "system:auth"),
+
+		errors.Meta(authPropsMetaKey{}, p),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "auth.errors.inviteWithoutPasswordSignIn"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // AuthErrPasswordNotSecure returns "system:auth.passwordNotSecure" as *errors.Error
 //
 // This function is auto-generated.

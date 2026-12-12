@@ -1226,11 +1226,16 @@ func checkPasswordStrength(password string, pc types.PasswordConstraints) bool {
 // SendInvite emails the user a link to set a password and sign in. It is the
 // one way an invitation goes out: at a user's creation when the setting asks
 // for one on every new account, or at the request of someone allowed to
-// update the user, whatever the setting says.
+// update the user, whatever the setting says. None goes out while password
+// sign-in is off.
 func (svc *auth) SendInvite(ctx context.Context, u *types.User) (err error) {
 	aam := &authActionProps{user: u, email: u.Email}
 
 	err = func() error {
+		if !svc.settings.Auth.Internal.Enabled {
+			return AuthErrInviteWithoutPasswordSignIn(aam)
+		}
+
 		if u.Kind == types.SystemUser || u.DeletedAt != nil || u.SuspendedAt != nil {
 			return errors.InvalidData("a system, deleted or suspended user cannot be invited")
 		}

@@ -47,6 +47,7 @@ func TestUser_CreateInvitesWhenTheSettingAsks(t *testing.T) {
 	req.Empty(spy.invited, "no invitation while the setting is off")
 	req.Empty(u.Invite())
 
+	svc.services.settings.Auth.Internal.Enabled = true
 	svc.services.settings.Auth.Internal.SendUserInviteEmail.Enabled = true
 
 	u = create(ctx, "on")
@@ -63,4 +64,25 @@ func TestUser_CreateInvitesWhenTheSettingAsks(t *testing.T) {
 
 	_, err := store.LookupUserByEmail(ctx, s, "unreachable@us.er")
 	req.NoError(err, "a failed invitation leaves the account as created")
+}
+
+// An invitation link sets a password, so none goes out while password sign-in
+// is off, and the account reads as neither invited nor failed.
+func TestUser_CreateInvitesNoneWithoutPasswordSignIn(t *testing.T) {
+	svc, _, s, ctx := newUserTreeTestService(t)
+
+	var (
+		req   = require.New(t)
+		group = seedUserGroup(t, s, false)
+		spy   = &inviterSpy{}
+	)
+
+	svc.services.auth = spy
+	svc.services.settings.Auth.Internal.Enabled = false
+	svc.services.settings.Auth.Internal.SendUserInviteEmail.Enabled = true
+
+	u, err := svc.Create(ctx, &types.User{Email: "nopassword@us.er", Handle: "nopassword", UserGroupID: group})
+	req.NoError(err)
+	req.Empty(spy.invited, "no invitation while password sign-in is off")
+	req.Empty(u.Invite())
 }

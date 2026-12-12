@@ -21,6 +21,7 @@ errors:
   invalidHandle: invalid handle
   invalidTOTP: invalid code
   invalidToken: invalid token
+  inviteWithoutPasswordSignIn: 'Password sign-in is off, so no invitation is sent: an invitation link sets a password.'
   maxUserLimitReached: This server has reached its user limit. Contact your administrator.
   notAllowedToConfigureTOTP: not allowed to configure TOTP
   notAllowedToImpersonate: not allowed to impersonate this user
