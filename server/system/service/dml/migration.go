@@ -11,6 +11,7 @@ import (
 
 	"github.com/crusttech/human/server/compose/dalutils"
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
@@ -51,6 +52,10 @@ type (
 		// the target namespace.
 		idMap map[uint64]uint64
 
+		// files maps an attachment a copied File value named to the attachment
+		// made for it in the target namespace, on the same stored file.
+		files map[uint64]uint64
+
 		// modules in import order; only those a mapping actually imported into
 		modules []*migratedModule
 	}
@@ -88,6 +93,7 @@ func (im *Importer) NewMigration() *Migration {
 	return &Migration{
 		im:    im,
 		idMap: make(map[uint64]uint64),
+		files: make(map[uint64]uint64),
 	}
 }
 
@@ -293,7 +299,8 @@ func isMigrated(r *composeTypes.Record) bool {
 }
 
 // Finalize runs the second pass: it rewrites the record links every module held
-// back and restores the provenance the create overwrote.
+// back, points File values at attachments of the target namespace and
+// restores the provenance the create overwrote.
 //
 // Both are done with one DAL-level write per record rather than through the
 // record service. The service is the right door for a create -- it validates,
@@ -329,6 +336,10 @@ func (m *Migration) Finalize(ctx context.Context) error {
 			byID[r.ID] = r
 		}
 
+		if err = m.carryFiles(ctx, mm, byID); err != nil {
+			return err
+		}
+
 		upd, uu := m.fixup(mm, byID)
 		unresolved = append(unresolved, uu...)
 
@@ -351,20 +362,102 @@ func (m *Migration) Finalize(ctx context.Context) error {
 	return nil
 }
 
-// fixup patches the freshly re-read records of one module: links remapped
-// through the migration's id map, provenance put back. Records the migration
-// did not create are left alone -- someone may have typed a record into the
-// draft namespace, and it is not ours to rewrite.
-func (m *Migration) fixup(
+// fileFields names the File fields of a module.
+func fileFields(module *composeTypes.Module) map[string]bool {
+	out := make(map[string]bool)
+	for _, f := range module.Fields {
+		if f.Kind == "File" {
+			out[f.Name] = true
+		}
+	}
+	return out
+}
+
+// carryFiles gives every record file a migrated record of mm names an
+// attachment row in the target namespace, pointing at the same stored file,
+// and notes it in m.files for fixup. A value naming an attachment that is
+// missing, deleted, not a record file or already in the target namespace is
+// left as it is.
+func (m *Migration) carryFiles(
+	ctx context.Context,
 	mm *migratedModule,
 	byID map[uint64]*composeTypes.Record,
-) (upd composeTypes.RecordSet, unresolved []string) {
-	upd = make(composeTypes.RecordSet, 0, len(mm.records))
+) error {
+	fields := fileFields(mm.module)
+	if len(fields) == 0 {
+		return nil
+	}
 
 	for _, mr := range mm.records {
 		rec, ok := byID[mr.newID]
 		if !ok {
 			continue
+		}
+
+		for _, v := range rec.Values {
+			if !fields[v.Name] {
+				continue
+			}
+			src := cast.ToUint64(v.Value)
+			if _, done := m.files[src]; done || src == 0 {
+				continue
+			}
+
+			att, err := store.LookupComposeAttachmentByID(ctx, m.im.store, src)
+			if errors.IsNotFound(err) {
+				continue
+			} else if err != nil {
+				return fmt.Errorf("read file %d of module %q: %w", src, mm.module.Handle, err)
+			}
+			if att.DeletedAt != nil || att.Kind != composeTypes.RecordAttachment || att.NamespaceID == mm.ns.ID {
+				continue
+			}
+
+			cp := *att
+			cp.ID = id.Next()
+			cp.NamespaceID = mm.ns.ID
+			cp.ProjectID = mm.ns.ProjectID
+			cp.UpdatedAt = nil
+			if err = store.CreateComposeAttachment(ctx, m.im.store, &cp); err != nil {
+				return fmt.Errorf("copy file %d of module %q: %w", src, mm.module.Handle, err)
+			}
+			m.files[src] = cp.ID
+		}
+	}
+
+	return nil
+}
+
+// fixup patches the freshly re-read records of one module: links remapped
+// through the migration's id map, File values through its file map,
+// provenance put back. Records the migration did not create are left alone --
+// someone may have typed a record into the draft namespace, and it is not ours
+// to rewrite.
+func (m *Migration) fixup(
+	mm *migratedModule,
+	byID map[uint64]*composeTypes.Record,
+) (upd composeTypes.RecordSet, unresolved []string) {
+	upd = make(composeTypes.RecordSet, 0, len(mm.records))
+	files := fileFields(mm.module)
+
+	for _, mr := range mm.records {
+		rec, ok := byID[mr.newID]
+		if !ok {
+			continue
+		}
+
+		for _, v := range rec.Values {
+			if !files[v.Name] {
+				continue
+			}
+			if to, ok := m.files[cast.ToUint64(v.Value)]; ok {
+				rec.Values = rec.Values.Set(&composeTypes.RecordValue{
+					Name:  v.Name,
+					Value: strconv.FormatUint(to, 10),
+					Ref:   to,
+					Place: v.Place,
+				})
+			}
 		}
 
 		for _, lv := range mr.links {

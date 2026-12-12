@@ -185,3 +185,56 @@ func TestFixupLeavesForeignRecordsAlone(t *testing.T) {
 	req.Empty(unresolved)
 	req.Empty(upd)
 }
+
+// A File value names an attachment of the namespace it was uploaded in; the
+// copied record has to name the attachment made for it in the new one, at
+// every place of a multi-value field. A value with no copy is kept, and a
+// number in a field of another kind is not a file.
+func TestFixupPointsFilesAtTheirCopies(t *testing.T) {
+	var (
+		req = require.New(t)
+
+		mig = &Migration{
+			idMap: map[uint64]uint64{},
+			files: map[uint64]uint64{
+				// attachment in the previous namespace -> its copy in the new one
+				300: 800,
+				301: 801,
+				302: 802,
+			},
+		}
+
+		mm = &migratedModule{
+			module: &composeTypes.Module{ID: 7, Handle: "docs", Fields: composeTypes.ModuleFieldSet{
+				{Name: "one", Kind: "File"},
+				{Name: "many", Kind: "File", Multi: true},
+				{Name: "count", Kind: "Number"},
+			}},
+			records: []*migratedRecord{{srcID: 100, newID: 200}},
+		}
+
+		rec = &composeTypes.Record{
+			ID: 200,
+			Values: composeTypes.RecordValueSet{
+				{Name: "one", Value: "300", Ref: 300},
+				{Name: "many", Value: "301", Ref: 301, Place: 0},
+				{Name: "many", Value: "999", Ref: 999, Place: 1},
+				{Name: "many", Value: "302", Ref: 302, Place: 2},
+				{Name: "count", Value: "300"},
+			},
+		}
+	)
+
+	upd, unresolved := mig.fixup(mm, map[uint64]*composeTypes.Record{200: rec})
+
+	req.Empty(unresolved)
+	req.Len(upd, 1)
+
+	req.Equal("800", upd[0].Values.Get("one", 0).Value)
+	req.Equal(uint64(800), upd[0].Values.Get("one", 0).Ref)
+	req.Equal("801", upd[0].Values.Get("many", 0).Value)
+	req.Equal("999", upd[0].Values.Get("many", 1).Value, "a file with no copy is kept")
+	req.Equal("802", upd[0].Values.Get("many", 2).Value)
+	req.Equal(uint64(802), upd[0].Values.Get("many", 2).Ref)
+	req.Equal("300", upd[0].Values.Get("count", 0).Value)
+}
