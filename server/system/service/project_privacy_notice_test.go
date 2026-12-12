@@ -460,6 +460,24 @@ func TestProject_PrivacyNoticeGateGroupRole(t *testing.T) {
 		}))
 	})
 
+	t.Run("a notification of the project can be sent to them", func(t *testing.T) {
+		for name, u := range map[string]*types.User{"the group's member": teamUser, "a member of the group above it": deptUser} {
+			ok, err := projectRecipient(admin, s, live.ID, u.ID)
+			require.NoError(t, err, name)
+			require.True(t, ok, name)
+		}
+		for name, u := range map[string]*types.User{
+			"a member of a group below it":              subUser,
+			"a member of a deleted group":               goneUser,
+			"a member of a group with an archived role": retiredUser,
+			"someone in no group holding no role":       loner,
+		} {
+			ok, err := projectRecipient(admin, s, live.ID, u.ID)
+			require.NoError(t, err, name)
+			require.False(t, ok, name)
+		}
+	})
+
 	t.Run("an acceptance recorded on their behalf lets them through", func(t *testing.T) {
 		_, err := svc.SetPrivacyNotice(admin, live.ID, deptUser.ID, true, "signed paper copy", v1.ID)
 		require.NoError(t, err)

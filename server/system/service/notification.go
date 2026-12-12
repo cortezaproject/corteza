@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	intAuth "github.com/crusttech/human/server/pkg/auth"
@@ -424,7 +423,7 @@ func (svc *notification) checkAssignee(ctx context.Context, n *types.Notificatio
 
 // projectRecipient reports whether userID belongs to the project chain of
 // projectID: a member of it, or the holder of an end-user role of any of its
-// versions.
+// versions, themselves or through their user group.
 func projectRecipient(ctx context.Context, s store.Storer, projectID, userID uint64) (bool, error) {
 	p, err := store.LookupProjectByID(ctx, s, projectID)
 	if err != nil {
@@ -440,13 +439,13 @@ func projectRecipient(ctx context.Context, s store.Storer, projectID, userID uin
 		return len(members) > 0, err
 	}
 
-	held, _, err := store.SearchRoleMembers(ctx, s, types.RoleMemberFilter{Resource: fmt.Sprintf("corteza::system:user/%d", userID)})
+	held, err := heldRoleIDs(ctx, s, userID)
 	if err != nil {
 		return false, err
 	}
-	for _, m := range held {
-		r, err := store.LookupRoleByID(ctx, s, m.RoleID)
-		if err != nil || r.ProjectID == 0 || r.DeletedAt != nil {
+	for _, roleID := range held {
+		r, err := store.LookupRoleByID(ctx, s, roleID)
+		if err != nil || r.ProjectID == 0 || r.DeletedAt != nil || r.ArchivedAt != nil {
 			continue
 		}
 		rp, err := store.LookupProjectByID(ctx, s, r.ProjectID)
