@@ -1065,7 +1065,11 @@ func (r *runtime) runExecutionLoop(
 		hooks.flush()
 		hooks.enforce.dropNote(conversation)
 		if llmErr != nil {
-			return &executionResult{InitialTokens: initialTokenCount, Usage: usage, ExecutedTools: executedTools, Decisions: decisions}, errLLM(llmErr, config.Model)
+			err := errLLM(llmErr, config.Model)
+			if ctx.Err() != nil {
+				err = ctxErr(ctx, limits.Timeout)
+			}
+			return &executionResult{InitialTokens: initialTokenCount, Usage: usage, ExecutedTools: executedTools, Decisions: decisions}, err
 		} else {
 			r.recordCall(ctx, conversation, types.LlmUsageKindTurn, llmResp)
 			usage.accumulate(llmResp.Usage)
