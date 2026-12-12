@@ -35,8 +35,10 @@ type (
 		// How passwords are stored
 		PasswordHash string `json:"passwordHash"`
 
-		// Stored credentials (OAuth tokens, API keys, MFA secrets) are
-		// encrypted with CREDENTIALS_ENCRYPTION_KEY
+		// The credentials table (a connection's OAuth tokens, AI provider API
+		// keys, MFA secrets, external sign-in links) is encrypted with
+		// CREDENTIALS_ENCRYPTION_KEY; a connection's own params, the data
+		// connection it provisions and secrets kept in settings are not
 		CredentialsEncrypted bool `json:"credentialsEncrypted"`
 
 		// When the server read its configuration
