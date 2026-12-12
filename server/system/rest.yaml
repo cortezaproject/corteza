@@ -3353,6 +3353,13 @@ endpoints:
         title: Purge route profiler hits
         path: '/purge/{routeID}'
         parameters: { path: [{ name: routeID, type: 'uint64', title: 'Route ID', required: true }] }
+      - name: purge path
+        method: POST
+        title: Purge profiler hits on one request path
+        path: '/purge-path'
+        parameters:
+          post:
+            - { name: path, type: 'string', title: 'Request path', required: true }
 
   - title: Locale
     entrypoint: locale

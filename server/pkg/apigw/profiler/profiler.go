@@ -103,19 +103,22 @@ func (p *Profiler) Purge(f *PurgeFilter) {
 	p.mux.Lock()
 	defer p.mux.Unlock()
 
-	if f.RouteID == 0 {
+	switch {
+	case f.Path != "":
+		delete(p.l, f.Path)
+	case f.RouteID != 0:
+		p.l = p.l.Filter(func(k string, v *Hit) bool {
+			return v.Route != f.RouteID
+		})
+	default:
 		p.l = make(Hits, 0)
 		p.order = nil
 		return
 	}
 
-	p.l = p.l.Filter(func(k string, v *Hit) bool {
-		return v.Route != f.RouteID
-	})
-
 	kept := make([]*Hit, 0, len(p.order))
 	for _, h := range p.order {
-		if h.Route != f.RouteID {
+		if f.Path != "" && p.id(h.R) != f.Path || f.Path == "" && h.Route != f.RouteID {
 			kept = append(kept, h)
 		}
 	}

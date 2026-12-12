@@ -132,6 +132,15 @@ func (ctrl *ApigwProfiler) Purge(ctx context.Context, r *request.ApigwProfilerPu
 	return nil, ctrl.svc.Purge(ctx, f)
 }
 
+func (ctrl *ApigwProfiler) PurgePath(ctx context.Context, r *request.ApigwProfilerPurgePath) (interface{}, error) {
+	// an empty path would purge all hits
+	if r.Path == "" {
+		return nil, service.ApigwRouteErrInvalidEndpoint()
+	}
+
+	return nil, ctrl.svc.Purge(ctx, &profiler.PurgeFilter{Path: r.Path})
+}
+
 func (ctrl *ApigwProfiler) makePayload(ctx context.Context, q *types.ApigwProfilerAggregation, err error) (*profilerHitPayload, error) {
 	if err != nil || q == nil {
 		return nil, err

@@ -223,3 +223,25 @@ func Test_ApigwProfiler_keepsLatestAfterPurge(t *testing.T) {
 	req.NotContains(list, "/foo")
 	req.Len(list["/bar"], MaxHits)
 }
+
+func Test_ApigwProfiler_purgePath(t *testing.T) {
+	var (
+		pp  = New()
+		req = require.New(t)
+
+		now = time.Date(2022, time.March, 1, 1, 1, 1, 0, time.UTC)
+
+		hr, _  = h.NewRequest(httptest.NewRequest("POST", "/foo", strings.NewReader(`foo`)))
+		hr2, _ = h.NewRequest(httptest.NewRequest("GET", "/bar", strings.NewReader(`foo`)))
+	)
+
+	pp.Push(&Hit{Route: 1, R: hr, Ts: &now})
+	pp.Push(&Hit{Route: 0, R: hr, Ts: &now})
+	pp.Push(&Hit{Route: 1, R: hr2, Ts: &now})
+
+	pp.Purge(&PurgeFilter{Path: "/foo"})
+
+	req.Len(pp.l, 1)
+	req.Len(pp.l["/bar"], 1)
+	req.Len(pp.order, 1)
+}

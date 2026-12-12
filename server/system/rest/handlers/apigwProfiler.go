@@ -24,6 +24,7 @@ type (
 		Hit(context.Context, *request.ApigwProfilerHit) (interface{}, error)
 		PurgeAll(context.Context, *request.ApigwProfilerPurgeAll) (interface{}, error)
 		Purge(context.Context, *request.ApigwProfilerPurge) (interface{}, error)
+		PurgePath(context.Context, *request.ApigwProfilerPurgePath) (interface{}, error)
 	}
 
 	// HTTP API interface
@@ -33,6 +34,7 @@ type (
 		Hit         func(http.ResponseWriter, *http.Request)
 		PurgeAll    func(http.ResponseWriter, *http.Request)
 		Purge       func(http.ResponseWriter, *http.Request)
+		PurgePath   func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -118,6 +120,22 @@ func NewApigwProfiler(h ApigwProfilerAPI) *ApigwProfiler {
 
 			api.Send(w, r, value)
 		},
+		PurgePath: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewApigwProfilerPurgePath()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.PurgePath(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -129,5 +147,6 @@ func (h ApigwProfiler) MountRoutes(r chi.Router, middlewares ...func(http.Handle
 		r.Get("/apigw/profiler/hit/{hitID}", h.Hit)
 		r.Post("/apigw/profiler/purge", h.PurgeAll)
 		r.Post("/apigw/profiler/purge/{routeID}", h.Purge)
+		r.Post("/apigw/profiler/purge-path", h.PurgePath)
 	})
 }

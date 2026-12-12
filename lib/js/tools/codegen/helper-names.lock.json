@@ -505,7 +505,8 @@
       "agent fileUpload": "agentFileUpload",
       "agent fileDiscard": "agentFileDiscard",
       "aiConversation fileOriginal": "aiConversationFileOriginal",
-      "chat close": "chatClose"
+      "chat close": "chatClose",
+      "apigwProfiler purge path": "apigwProfilerPurgePath"
     },
     "compose": {
       "namespace list": "findNamespaces",

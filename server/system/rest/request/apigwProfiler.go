@@ -98,6 +98,13 @@ type (
 		// Route ID
 		RouteID uint64 `json:",string"`
 	}
+
+	ApigwProfilerPurgePath struct {
+		// Path POST parameter
+		//
+		// Request path
+		Path string
+	}
 )
 
 // NewApigwProfilerAggregation request
@@ -341,6 +348,71 @@ func (r *ApigwProfilerPurge) Fill(req *http.Request) (err error) {
 			return err
 		}
 
+	}
+
+	return err
+}
+
+// NewApigwProfilerPurgePath request
+func NewApigwProfilerPurgePath() *ApigwProfilerPurgePath {
+	return &ApigwProfilerPurgePath{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApigwProfilerPurgePath) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"path": r.Path,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApigwProfilerPurgePath) GetPath() string {
+	return r.Path
+}
+
+// Fill processes request and fills internal variables
+func (r *ApigwProfilerPurgePath) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["path"]; ok && len(val) > 0 {
+				r.Path, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["path"]; ok && len(val) > 0 {
+			r.Path, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	return err

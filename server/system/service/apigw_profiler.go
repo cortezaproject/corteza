@@ -1,12 +1,14 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"fmt"
 	"io/ioutil"
 	"math"
-	"sort"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/apigw"
@@ -27,9 +29,6 @@ var (
 const (
 	// default fallback on amount of items
 	FILTER_NUM_ITEMS = 20
-
-	// default fallback on amount of aggregated items
-	FILTER_NUM_AGG_ITEMS = 10
 )
 
 type (
@@ -234,7 +233,11 @@ func (svc *apigwProfiler) HitsAggregated(ctx context.Context, filter types.Apigw
 }
 
 func (svc *apigwProfiler) Purge(ctx context.Context, f *profiler.PurgeFilter) error {
-	if f.RouteID == 0 {
+	if f.Path != "" {
+		if err := svc.canPurgePath(ctx, f.Path); err != nil {
+			return err
+		}
+	} else if f.RouteID == 0 {
 		if !svc.ac.CanSearchApigwRoutes(ctx) {
 			return ApigwRouteErrNotAllowedToSearch()
 		}
@@ -250,6 +253,31 @@ func (svc *apigwProfiler) Purge(ctx context.Context, f *profiler.PurgeFilter) er
 	}
 
 	apigw.Service().Profiler().Purge(f)
+	return nil
+}
+
+// canPurgePath checks the rights to purge the hits on a request path:
+// update on every route among them, and routes search for hits not
+// bound to a route
+func (svc *apigwProfiler) canPurgePath(ctx context.Context, path string) error {
+	checked := make(map[uint64]bool)
+
+	for _, h := range apigw.Service().Profiler().Hits(profiler.Sort{Path: path})[path] {
+		if checked[h.Route] {
+			continue
+		}
+
+		checked[h.Route] = true
+
+		if h.Route == 0 {
+			if !svc.ac.CanSearchApigwRoutes(ctx) {
+				return ApigwRouteErrNotAllowedToSearch()
+			}
+		} else if !svc.ac.CanUpdateApigwRoute(ctx, &types.ApigwRoute{ID: h.Route}) {
+			return ApigwRouteErrNotAllowedToUpdate()
+		}
+	}
+
 	return nil
 }
 
@@ -310,39 +338,90 @@ func (svc *apigwProfiler) hitReadChecker(ctx context.Context) func(*profiler.Hit
 	}
 }
 
+// sortAggregation sorts by the first sort field given, path when none,
+// with path breaking ties
 func sortAggregation(list *types.ApigwProfilerAggregationSet, filter *types.ApigwProfilerFilter) {
-	for _, ff := range sortAggFields {
-		fe := filter.Sort.Get(ff)
+	field, desc := sortField(filter, sortAggFields, "path", false)
 
-		if fe == nil {
-			continue
+	slices.SortStableFunc(*list, func(a, b *types.ApigwProfilerAggregation) int {
+		c := compareAggregation(field, a, b)
+		if desc {
+			c = -c
 		}
 
-		if filter.Sort.Get(ff).Descending {
-			sort.Sort(sort.Reverse(getSortType(ff, list)))
-			break
+		if c == 0 {
+			c = strings.Compare(a.Path, b.Path)
 		}
 
-		sort.Sort(getSortType(ff, list))
-		break
+		return c
+	})
+}
+
+// sortHits sorts by the first sort field given, newest first when none,
+// with the newer hit first on ties
+func sortHits(list *types.ApigwProfilerHitSet, filter *types.ApigwProfilerFilter) {
+	field, desc := sortField(filter, sortRouteFields, "time_start", true)
+
+	slices.SortStableFunc(*list, func(a, b *types.ApigwProfilerHit) int {
+		c := compareHit(field, a, b)
+		if desc {
+			c = -c
+		}
+
+		if c == 0 {
+			c = b.Ts.Compare(*a.Ts)
+		}
+
+		return c
+	})
+}
+
+// sortField returns the first of the accepted fields the filter sorts by
+func sortField(filter *types.ApigwProfilerFilter, accepted []string, def string, defDesc bool) (string, bool) {
+	for _, ff := range accepted {
+		if fe := filter.Sort.Get(ff); fe != nil {
+			return ff, fe.Descending
+		}
+	}
+
+	return def, defDesc
+}
+
+func compareAggregation(field string, a, b *types.ApigwProfilerAggregation) int {
+	switch field {
+	case "count":
+		return cmp.Compare(a.Count, b.Count)
+	case "size_min":
+		return cmp.Compare(a.Smin, b.Smin)
+	case "size_max":
+		return cmp.Compare(a.Smax, b.Smax)
+	case "size_avg":
+		return cmp.Compare(a.Savg, b.Savg)
+	case "time_min":
+		return cmp.Compare(a.Tmin, b.Tmin)
+	case "time_max":
+		return cmp.Compare(a.Tmax, b.Tmax)
+	case "time_avg":
+		return cmp.Compare(a.Tavg, b.Tavg)
+	default:
+		return strings.Compare(a.Path, b.Path)
 	}
 }
 
-func sortHits(list *types.ApigwProfilerHitSet, filter *types.ApigwProfilerFilter) {
-	for _, ff := range sortRouteFields {
-		fe := filter.Sort.Get(ff)
-
-		if fe == nil {
-			continue
-		}
-
-		if filter.Sort.Get(ff).Descending {
-			sort.Sort(sort.Reverse(getSortTypeHit(ff, list)))
-			break
-		}
-
-		sort.Sort(getSortTypeHit(ff, list))
-		break
+func compareHit(field string, a, b *types.ApigwProfilerHit) int {
+	switch field {
+	case "time_finish":
+		return a.Tf.Compare(*b.Tf)
+	case "time_duration":
+		return cmp.Compare(*a.D, *b.D)
+	case "content_length":
+		return cmp.Compare(a.Request.ContentLength, b.Request.ContentLength)
+	case "http_status_code":
+		return cmp.Compare(a.Status, b.Status)
+	case "http_method":
+		return strings.Compare(a.Request.Method, b.Request.Method)
+	default:
+		return a.Ts.Compare(*b.Ts)
 	}
 }
 
@@ -353,20 +432,22 @@ func filterAggregation(list *types.ApigwProfilerAggregationSet, filter *types.Ap
 		start        = filter.Before == ""
 	)
 
-	if filter.Limit == 0 {
-		filter.Limit = FILTER_NUM_AGG_ITEMS
+	// without a limit every path is listed
+	limit := filter.Limit
+	if limit == 0 {
+		limit = math.MaxUint
 	}
 
 	dec, _ = decodeRoutePath(filter.Before)
 
 	*list, _ = list.Filter(func(apa *types.ApigwProfilerAggregation) (bool, error) {
 		if start {
-			if i < filter.Limit {
+			if i < limit {
 				i++
 				return true, nil
 			}
 
-			if i == filter.Limit {
+			if i == limit {
 				filter.Next = encodeRoutePath(apa.Path)
 				i++
 				return false, nil
@@ -433,46 +514,4 @@ func decodeRoutePath(p string) (s string, err error) {
 	s = string(b)
 
 	return
-}
-
-func getSortType(s string, list *types.ApigwProfilerAggregationSet) sort.Interface {
-	switch s {
-	case "path":
-		return types.ByPath(*list)
-	case "count":
-		return types.ByCount(*list)
-	case "size_min":
-		return types.BySizeMin(*list)
-	case "size_max":
-		return types.BySizeMax(*list)
-	case "size_avg":
-		return types.BySizeAvg(*list)
-	case "time_min":
-		return types.ByTimeMin(*list)
-	case "time_max":
-		return types.ByTimeMax(*list)
-	case "time_avg":
-		return types.ByTimeAvg(*list)
-	default:
-		return types.ByCount(*list)
-	}
-}
-
-func getSortTypeHit(s string, list *types.ApigwProfilerHitSet) sort.Interface {
-	switch s {
-	case "time_start":
-		return types.BySTime(*list)
-	case "time_finish":
-		return types.ByFTime(*list)
-	case "time_duration":
-		return types.ByDuration(*list)
-	case "content_length":
-		return types.ByContentLength(*list)
-	case "http_status_code":
-		return types.ByStatus(*list)
-	case "http_method":
-		return types.ByMethod(*list)
-	default:
-		return types.BySTime(*list)
-	}
 }

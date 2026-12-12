@@ -1417,6 +1417,31 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/apigw/profiler/purge-path:
+        post:
+            operationId: apigwProfiler.purge path
+            summary: Purge profiler hits on one request path
+            tags:
+                - Integration gateway profiler
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                path:
+                                    type: string
+                                    description: Request path
+                            required:
+                                - path
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/apigw/profiler/purge/{routeID}:
         post:
             operationId: apigwProfiler.purge

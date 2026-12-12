@@ -1344,6 +1344,12 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.apigwProfilerPurge(args, extra)
   }
 
+  // Purge profiler hits on one request path
+  apigwProfilerPurgePath(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.apigwProfilerPurgePath(args, extra)
+  }
+
   // List resources translations
   localeListResource(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

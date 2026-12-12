@@ -7718,6 +7718,44 @@ export default class System {
     return `/apigw/profiler/purge/${routeID}`
   }
 
+  // Purge profiler hits on one request path
+  async apigwProfilerPurgePath(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { path } = (a as KV) || {}
+    if (!path) {
+      throw Error('field path is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.apigwProfilerPurgePathEndpoint(),
+    }
+    cfg.data = {
+      path,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  apigwProfilerPurgePathCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.apigwProfilerPurgePath(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  apigwProfilerPurgePathEndpoint(): string {
+    return '/apigw/profiler/purge-path'
+  }
+
   // List resources translations
   async localeListResource(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { lang, resource, resourceType, ownerID, deleted, limit, pageCursor, sort } =
