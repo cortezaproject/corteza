@@ -10,22 +10,28 @@ import (
 )
 
 // ceilingUserRoles finds the roles of a person acted on for the role
-// ceiling: the ones they hold themselves, as a session is built at sign-in,
-// and the ones their user group branch gives
+// ceiling: every role they hold
 func ceilingUserRoles(s store.Roles) rbac.UserRoles {
 	return func(ctx context.Context, userID uint64) ([]uint64, error) {
-		rr, _, err := store.SearchRoles(ctx, s, types.RoleFilter{Resource: fmt.Sprintf("corteza::system:user/%d", userID)})
-		if err != nil {
-			return nil, err
-		}
-
-		out := rr.IDs()
-		if g := rbac.Global(); g != nil {
-			out = append(out, g.BranchRolesOfUser(userID)...)
-		}
-
-		return out, nil
+		return heldRoleIDs(ctx, s, userID)
 	}
+}
+
+// heldRoleIDs is every role a person holds: the ones they hold themselves, as
+// a session is built at sign-in, and the ones their user group branch gives,
+// as a permission check counts them
+func heldRoleIDs(ctx context.Context, s store.Roles, userID uint64) ([]uint64, error) {
+	rr, _, err := store.SearchRoles(ctx, s, types.RoleFilter{Resource: fmt.Sprintf("corteza::system:user/%d", userID)})
+	if err != nil {
+		return nil, err
+	}
+
+	out := rr.IDs()
+	if g := rbac.Global(); g != nil {
+		out = append(out, g.BranchRolesOfUser(userID)...)
+	}
+
+	return out, nil
 }
 
 // groupCeiling refuses placing someone in a user group whose roles, its own

@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"sort"
 	"strings"
 	"time"
@@ -293,7 +292,7 @@ func recordAcceptance(ctx context.Context, s store.Storer, p *types.Project, use
 }
 
 // holdsEndUserRole reports whether the user holds one of the version's
-// end-user roles.
+// end-user roles, themselves or through their user group.
 func holdsEndUserRole(ctx context.Context, s store.Storer, projectID, userID uint64) (bool, error) {
 	if userID == 0 {
 		return false, nil
@@ -304,14 +303,14 @@ func holdsEndUserRole(ctx context.Context, s store.Storer, projectID, userID uin
 		return false, err
 	}
 
-	mm, _, err := store.SearchRoleMembers(ctx, s, types.RoleMemberFilter{Resource: fmt.Sprintf("corteza::system:user/%d", userID)})
+	ids, err := heldRoleIDs(ctx, s, userID)
 	if err != nil {
 		return false, err
 	}
 
-	held := make(map[uint64]bool, len(mm))
-	for _, m := range mm {
-		held[m.RoleID] = true
+	held := make(map[uint64]bool, len(ids))
+	for _, id := range ids {
+		held[id] = true
 	}
 	for _, r := range rr {
 		if r.ProjectID == projectID && r.DeletedAt == nil && r.ArchivedAt == nil && held[r.ID] {

@@ -8,7 +8,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 
+	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -350,4 +353,116 @@ type noticeEditorAccess struct{ projectMemberAccess }
 
 func (noticeEditorAccess) CanEditChainSection(_ context.Context, _ uint64, areas ...string) bool {
 	return slices.Equal(areas, types.ProjectPrivacyNoticeSections)
+}
+
+// TL;DR: an end-user role given to a user group makes its people end-users
+// for the notice by the rule a permission check uses: the group's own
+// members and the members of every group above it hold it; the members of a
+// group below it, of a deleted group, of a group holding only an archived
+// role, or of no group do not.
+func TestProject_PrivacyNoticeGateGroupRole(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	admin := asUser(4242)
+
+	root := seedAgentProject(t, s, types.ProjectStatusDeprecated)
+	live := seedAgentProject(t, s, types.ProjectStatusActive)
+	live.ProjectID = root.ID
+	require.NoError(t, store.UpdateProject(admin, s, live))
+	role := seedRoleIn(t, s, live.ID)
+	archived := seedRoleIn(t, s, live.ID, func(r *types.Role) { r.ArchivedAt = now() })
+
+	var (
+		top     = seedRoleGroup(t, s)
+		dept    = seedRoleGroup(t, s, root.ID)
+		team    = seedRoleGroup(t, s, root.ID)
+		sub     = seedRoleGroup(t, s, root.ID)
+		retired = seedRoleGroup(t, s, root.ID)
+		gone    = seedRoleGroup(t, s, root.ID)
+
+		teamUser, deptUser, subUser  = seedRoleUser(t, s), seedRoleUser(t, s), seedRoleUser(t, s)
+		retiredUser, goneUser, loner = seedRoleUser(t, s), seedRoleUser(t, s), seedRoleUser(t, s)
+	)
+
+	gone.DeletedAt = now()
+	require.NoError(t, store.UpdateUserGroup(admin, s, gone))
+
+	for g, r := range map[*types.UserGroup]*types.Role{team: role, gone: role, retired: archived} {
+		require.NoError(t, store.CreateRoleMember(admin, s, &types.RoleMember{
+			RoleID:   r.ID,
+			Resource: fmt.Sprintf("corteza::system:user-group/%d", g.ID),
+		}))
+	}
+	for u, g := range map[*types.User]*types.UserGroup{teamUser: team, deptUser: dept, subUser: sub, retiredUser: retired, goneUser: gone} {
+		u.UserGroupID = g.ID
+		require.NoError(t, store.UpdateUser(admin, s, u))
+	}
+
+	// The live tree as the user group service builds it: the deleted group
+	// is not in it.
+	nid := id.MustNumID
+	rb := rbac.NewService(zap.NewNop(), nil)
+	rb.UpdateRoles(rbac.CommonRole.Make(role.ID, role.Handle), rbac.CommonRole.Make(archived.ID, archived.Handle))
+	require.NoError(t, rb.UpdateUserGroups(
+		rbac.ConvUserGroup(nid(top.ID), top.Handle, nil, nil, nil),
+		rbac.ConvUserGroup(nid(dept.ID), dept.Handle, []id.ID{nid(deptUser.ID)}, nil, []rbac.GroupNodePath{{SelfID: nid(top.ID)}}),
+		rbac.ConvUserGroup(nid(team.ID), team.Handle, []id.ID{nid(teamUser.ID)}, []id.ID{nid(role.ID)}, []rbac.GroupNodePath{{SelfID: nid(dept.ID)}}),
+		rbac.ConvUserGroup(nid(sub.ID), sub.Handle, []id.ID{nid(subUser.ID)}, nil, []rbac.GroupNodePath{{SelfID: nid(team.ID)}}),
+		rbac.ConvUserGroup(nid(retired.ID), retired.Handle, []id.ID{nid(retiredUser.ID)}, []id.ID{nid(archived.ID)}, []rbac.GroupNodePath{{SelfID: nid(top.ID)}}),
+	))
+	prev := rbac.Global()
+	rbac.SetGlobal(rb)
+	t.Cleanup(func() { rbac.SetGlobal(prev) })
+
+	v1 := publishNotice(t, svc, admin, live.ID, "v1 text")
+
+	gate := func(u *types.User) *types.ProjectPrivacyNoticeGate {
+		t.Helper()
+		g, err := svc.PrivacyNoticeGate(asUser(u.ID), live.ID)
+		require.NoError(t, err)
+		return g
+	}
+
+	t.Run("the people a group's role reaches are asked", func(t *testing.T) {
+		for name, u := range map[string]*types.User{"the group's member": teamUser, "a member of the group above it": deptUser} {
+			g := gate(u)
+			require.True(t, g.EndUser, name)
+			require.True(t, g.Required, name)
+			require.Equal(t, v1.ID, g.Notice.ID, name)
+		}
+	})
+
+	t.Run("the people it does not reach are not", func(t *testing.T) {
+		for name, u := range map[string]*types.User{
+			"a member of a group below it":              subUser,
+			"a member of a deleted group":               goneUser,
+			"a member of a group with an archived role": retiredUser,
+			"someone in no group holding no role":       loner,
+		} {
+			g := gate(u)
+			require.False(t, g.EndUser, name)
+			require.False(t, g.Required, name)
+
+			_, err := svc.AcceptPrivacyNotice(asUser(u.ID), live.ID, v1.ID)
+			require.ErrorContains(t, err, "only an end-user", name)
+		}
+	})
+
+	t.Run("they accept it themselves and the register shows it", func(t *testing.T) {
+		n, err := svc.AcceptPrivacyNotice(asUser(teamUser.ID), live.ID, v1.ID)
+		require.NoError(t, err)
+		require.Equal(t, types.PrivacyNoticeMethodSelf, n.Method)
+		require.False(t, gate(teamUser).Required)
+
+		set, err := svc.ListPrivacyNotices(admin, live.ID)
+		require.NoError(t, err)
+		require.True(t, slices.ContainsFunc(set, func(a *types.ProjectPrivacyNotice) bool {
+			return a.UserID == teamUser.ID && a.VersionID == v1.ID
+		}))
+	})
+
+	t.Run("an acceptance recorded on their behalf lets them through", func(t *testing.T) {
+		_, err := svc.SetPrivacyNotice(admin, live.ID, deptUser.ID, true, "signed paper copy", v1.ID)
+		require.NoError(t, err)
+		require.False(t, gate(deptUser).Required)
+	})
 }
