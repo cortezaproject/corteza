@@ -199,6 +199,10 @@ Outside compose, `getScopeNodes` is a stub, so a scoped decode reads every row, 
 
 An access token carries the person's direct roles in its `roles` claim. `setMember` writes each removal into the `data` of every `auth_oa2tokens` row the person holds (`rbacRevokedRoles`, beside the OAuth library's own keys), the per-request token lookup reads it back, and `IdentityFromToken` leaves those roles out; adding the person back takes it off again. Roles through a user group are never in the token; the org tree answers them on every check. A membership written straight to the store (`store.DeleteRoleMember`) skips the record.
 
+### A token's roles are the stored ones, filtered at every issue
+
+The token endpoint reloads the person's stored roles at each code exchange and refresh; the roles serialised into the OAuth code are never read back. The identity provider the person signed in through rides in that serialised user ID instead (`<user> <roles…> provider:<escaped>`: `UserIDSerializer`, `ExtractProviderFromSubClaim`), and the endpoint applies the provider's current Permitted, Prohibited and Forced roles (`ApplyProviderRoleSecurity`), then the auth client's. Every parser of that string skips the `provider:` part; a value without one is a password sign-in.
+
 ### A project role is given only by who holds it, unless they own the project
 
 Adding a project member, taking one away, widening a role's matrix and resetting it to a wider default pass `projectRoleCeiling`: every capability the role gives that it did not before must be one the caller holds on that version. A bypass holder and the project's owners are exempt, since an owner's own matrix leaves out capabilities other roles hold (the Data Protection Officer edits Comply, the owner does not) and an owner appoints them. RBAC `members.manage` on the project alone no longer lets a non-member add people. A unit test calling as `context.Background()` is a non-member; `adminCtx(t)` in `project_member_role_test.go` is an administrator.
