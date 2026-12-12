@@ -271,9 +271,14 @@ func (i *reminderSetIterator) Start(context.Context, *expr.Vars) error {
 	return nil
 }
 func (i *reminderSetIterator) Next(context.Context, *expr.Vars) (out *expr.Vars, err error) {
-	if len(i.buffer)-int(i.ptr) <= 0 {
+	// a page holding none of the rows the caller may read still hands on a cursor
+	for len(i.buffer)-int(i.ptr) <= 0 {
 		if err = i.loader(); err != nil {
 			return nil, err
+		}
+
+		if len(i.buffer) > 0 || i.filter.NextPage == nil {
+			break
 		}
 	}
 

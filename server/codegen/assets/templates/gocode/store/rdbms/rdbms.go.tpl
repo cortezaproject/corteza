@@ -300,7 +300,10 @@ func (s *Store) fetchFullPageOf{{ .expIdentPlural }}(
 
 	set = make([]*{{ .goType }}, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -376,9 +379,17 @@ func (s *Store) fetchFullPageOf{{ .expIdentPlural }}(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *{{ .goType }}
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -392,14 +403,30 @@ func (s *Store) fetchFullPageOf{{ .expIdentPlural }}(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.{{ .api.collectCursorValues.fnIdent }}(set[0], filter.Sort...)
+		prev = s.{{ .api.collectCursorValues.fnIdent }}(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.{{ .api.collectCursorValues.fnIdent }}(set[collected-1], filter.Sort...)
+		next = s.{{ .api.collectCursorValues.fnIdent }}(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 

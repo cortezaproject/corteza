@@ -685,7 +685,10 @@ func (s *Store) fetchFullPageOfAgents(
 
 	set = make([]*systemType.Agent, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -751,9 +754,17 @@ func (s *Store) fetchFullPageOfAgents(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Agent
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -767,14 +778,30 @@ func (s *Store) fetchFullPageOfAgents(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAgentCursorValues(set[0], filter.Sort...)
+		prev = s.collectAgentCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAgentCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAgentCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -1445,7 +1472,10 @@ func (s *Store) fetchFullPageOfAiConversations(
 
 	set = make([]*systemType.AiConversation, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -1511,9 +1541,17 @@ func (s *Store) fetchFullPageOfAiConversations(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.AiConversation
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -1527,14 +1565,30 @@ func (s *Store) fetchFullPageOfAiConversations(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAiConversationCursorValues(set[0], filter.Sort...)
+		prev = s.collectAiConversationCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAiConversationCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAiConversationCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -2117,7 +2171,10 @@ func (s *Store) fetchFullPageOfApigwFilters(
 
 	set = make([]*systemType.ApigwFilter, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -2183,9 +2240,17 @@ func (s *Store) fetchFullPageOfApigwFilters(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ApigwFilter
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -2199,14 +2264,30 @@ func (s *Store) fetchFullPageOfApigwFilters(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectApigwFilterCursorValues(set[0], filter.Sort...)
+		prev = s.collectApigwFilterCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectApigwFilterCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectApigwFilterCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -2838,7 +2919,10 @@ func (s *Store) fetchFullPageOfApigwRoutes(
 
 	set = make([]*systemType.ApigwRoute, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -2904,9 +2988,17 @@ func (s *Store) fetchFullPageOfApigwRoutes(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ApigwRoute
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -2920,14 +3012,30 @@ func (s *Store) fetchFullPageOfApigwRoutes(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectApigwRouteCursorValues(set[0], filter.Sort...)
+		prev = s.collectApigwRouteCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectApigwRouteCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectApigwRouteCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -3563,7 +3671,10 @@ func (s *Store) fetchFullPageOfApplications(
 
 	set = make([]*systemType.Application, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -3629,9 +3740,17 @@ func (s *Store) fetchFullPageOfApplications(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Application
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -3645,14 +3764,30 @@ func (s *Store) fetchFullPageOfApplications(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectApplicationCursorValues(set[0], filter.Sort...)
+		prev = s.collectApplicationCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectApplicationCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectApplicationCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -4316,7 +4451,10 @@ func (s *Store) fetchFullPageOfAttachments(
 
 	set = make([]*systemType.Attachment, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -4382,9 +4520,17 @@ func (s *Store) fetchFullPageOfAttachments(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Attachment
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -4398,14 +4544,30 @@ func (s *Store) fetchFullPageOfAttachments(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAttachmentCursorValues(set[0], filter.Sort...)
+		prev = s.collectAttachmentCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAttachmentCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAttachmentCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -4989,7 +5151,10 @@ func (s *Store) fetchFullPageOfAuthClients(
 
 	set = make([]*systemType.AuthClient, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -5055,9 +5220,17 @@ func (s *Store) fetchFullPageOfAuthClients(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.AuthClient
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -5071,14 +5244,30 @@ func (s *Store) fetchFullPageOfAuthClients(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAuthClientCursorValues(set[0], filter.Sort...)
+		prev = s.collectAuthClientCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAuthClientCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAuthClientCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -6905,7 +7094,10 @@ func (s *Store) fetchFullPageOfAutomationNgAutomations(
 
 	set = make([]*automationType.NgAutomation, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -6971,9 +7163,17 @@ func (s *Store) fetchFullPageOfAutomationNgAutomations(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *automationType.NgAutomation
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -6987,14 +7187,30 @@ func (s *Store) fetchFullPageOfAutomationNgAutomations(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAutomationNgAutomationCursorValues(set[0], filter.Sort...)
+		prev = s.collectAutomationNgAutomationCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAutomationNgAutomationCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAutomationNgAutomationCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -7668,7 +7884,10 @@ func (s *Store) fetchFullPageOfAutomationNgExecutions(
 
 	set = make([]*automationType.NgExecution, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -7734,9 +7953,17 @@ func (s *Store) fetchFullPageOfAutomationNgExecutions(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *automationType.NgExecution
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -7750,14 +7977,30 @@ func (s *Store) fetchFullPageOfAutomationNgExecutions(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAutomationNgExecutionCursorValues(set[0], filter.Sort...)
+		prev = s.collectAutomationNgExecutionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAutomationNgExecutionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAutomationNgExecutionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -8354,7 +8597,10 @@ func (s *Store) fetchFullPageOfAutomationScriptRuns(
 
 	set = make([]*automationType.ScriptRun, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -8420,9 +8666,17 @@ func (s *Store) fetchFullPageOfAutomationScriptRuns(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *automationType.ScriptRun
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -8436,14 +8690,30 @@ func (s *Store) fetchFullPageOfAutomationScriptRuns(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAutomationScriptRunCursorValues(set[0], filter.Sort...)
+		prev = s.collectAutomationScriptRunCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAutomationScriptRunCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAutomationScriptRunCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -9038,7 +9308,10 @@ func (s *Store) fetchFullPageOfAutomationSessions(
 
 	set = make([]*automationType.Session, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -9104,9 +9377,17 @@ func (s *Store) fetchFullPageOfAutomationSessions(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *automationType.Session
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -9120,14 +9401,30 @@ func (s *Store) fetchFullPageOfAutomationSessions(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAutomationSessionCursorValues(set[0], filter.Sort...)
+		prev = s.collectAutomationSessionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAutomationSessionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAutomationSessionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -9726,7 +10023,10 @@ func (s *Store) fetchFullPageOfAutomationTriggers(
 
 	set = make([]*automationType.Trigger, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -9792,9 +10092,17 @@ func (s *Store) fetchFullPageOfAutomationTriggers(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *automationType.Trigger
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -9808,14 +10116,30 @@ func (s *Store) fetchFullPageOfAutomationTriggers(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAutomationTriggerCursorValues(set[0], filter.Sort...)
+		prev = s.collectAutomationTriggerCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAutomationTriggerCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAutomationTriggerCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -10410,7 +10734,10 @@ func (s *Store) fetchFullPageOfAutomationWorkflows(
 
 	set = make([]*automationType.Workflow, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -10476,9 +10803,17 @@ func (s *Store) fetchFullPageOfAutomationWorkflows(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *automationType.Workflow
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -10492,14 +10827,30 @@ func (s *Store) fetchFullPageOfAutomationWorkflows(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectAutomationWorkflowCursorValues(set[0], filter.Sort...)
+		prev = s.collectAutomationWorkflowCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectAutomationWorkflowCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectAutomationWorkflowCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -11525,7 +11876,10 @@ func (s *Store) fetchFullPageOfChatMessages(
 
 	set = make([]*systemType.ChatMessage, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -11591,9 +11945,17 @@ func (s *Store) fetchFullPageOfChatMessages(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ChatMessage
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -11607,14 +11969,30 @@ func (s *Store) fetchFullPageOfChatMessages(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectChatMessageCursorValues(set[0], filter.Sort...)
+		prev = s.collectChatMessageCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectChatMessageCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectChatMessageCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -12451,7 +12829,10 @@ func (s *Store) fetchFullPageOfChatRooms(
 
 	set = make([]*systemType.ChatRoom, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -12517,9 +12898,17 @@ func (s *Store) fetchFullPageOfChatRooms(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ChatRoom
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -12533,14 +12922,30 @@ func (s *Store) fetchFullPageOfChatRooms(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectChatRoomCursorValues(set[0], filter.Sort...)
+		prev = s.collectChatRoomCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectChatRoomCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectChatRoomCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -13069,7 +13474,10 @@ func (s *Store) fetchFullPageOfChatbots(
 
 	set = make([]*systemType.Chatbot, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -13135,9 +13543,17 @@ func (s *Store) fetchFullPageOfChatbots(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Chatbot
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -13151,14 +13567,30 @@ func (s *Store) fetchFullPageOfChatbots(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectChatbotCursorValues(set[0], filter.Sort...)
+		prev = s.collectChatbotCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectChatbotCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectChatbotCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -13901,7 +14333,10 @@ func (s *Store) fetchFullPageOfChatbotSessions(
 
 	set = make([]*systemType.ChatbotSession, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -13967,9 +14402,17 @@ func (s *Store) fetchFullPageOfChatbotSessions(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ChatbotSession
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -13983,14 +14426,30 @@ func (s *Store) fetchFullPageOfChatbotSessions(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectChatbotSessionCursorValues(set[0], filter.Sort...)
+		prev = s.collectChatbotSessionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectChatbotSessionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectChatbotSessionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -14619,7 +15078,10 @@ func (s *Store) fetchFullPageOfChatbotSessionHandoffs(
 
 	set = make([]*systemType.ChatbotSessionHandoff, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -14685,9 +15147,17 @@ func (s *Store) fetchFullPageOfChatbotSessionHandoffs(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ChatbotSessionHandoff
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -14701,14 +15171,30 @@ func (s *Store) fetchFullPageOfChatbotSessionHandoffs(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectChatbotSessionHandoffCursorValues(set[0], filter.Sort...)
+		prev = s.collectChatbotSessionHandoffCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectChatbotSessionHandoffCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectChatbotSessionHandoffCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -15391,7 +15877,10 @@ func (s *Store) fetchFullPageOfChatbotSessionSteps(
 
 	set = make([]*systemType.ChatbotSessionStep, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -15457,9 +15946,17 @@ func (s *Store) fetchFullPageOfChatbotSessionSteps(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ChatbotSessionStep
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -15473,14 +15970,30 @@ func (s *Store) fetchFullPageOfChatbotSessionSteps(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectChatbotSessionStepCursorValues(set[0], filter.Sort...)
+		prev = s.collectChatbotSessionStepCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectChatbotSessionStepCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectChatbotSessionStepCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -16155,7 +16668,10 @@ func (s *Store) fetchFullPageOfComposeAttachments(
 
 	set = make([]*composeType.Attachment, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -16221,9 +16737,17 @@ func (s *Store) fetchFullPageOfComposeAttachments(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *composeType.Attachment
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -16237,14 +16761,30 @@ func (s *Store) fetchFullPageOfComposeAttachments(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectComposeAttachmentCursorValues(set[0], filter.Sort...)
+		prev = s.collectComposeAttachmentCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectComposeAttachmentCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectComposeAttachmentCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -16832,7 +17372,10 @@ func (s *Store) fetchFullPageOfComposeCharts(
 
 	set = make([]*composeType.Chart, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -16898,9 +17441,17 @@ func (s *Store) fetchFullPageOfComposeCharts(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *composeType.Chart
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -16914,14 +17465,30 @@ func (s *Store) fetchFullPageOfComposeCharts(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectComposeChartCursorValues(set[0], filter.Sort...)
+		prev = s.collectComposeChartCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectComposeChartCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectComposeChartCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -17552,7 +18119,10 @@ func (s *Store) fetchFullPageOfComposeModules(
 
 	set = make([]*composeType.Module, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -17618,9 +18188,17 @@ func (s *Store) fetchFullPageOfComposeModules(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *composeType.Module
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -17634,14 +18212,30 @@ func (s *Store) fetchFullPageOfComposeModules(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectComposeModuleCursorValues(set[0], filter.Sort...)
+		prev = s.collectComposeModuleCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectComposeModuleCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectComposeModuleCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -18784,7 +19378,10 @@ func (s *Store) fetchFullPageOfComposeNamespaces(
 
 	set = make([]*composeType.Namespace, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -18850,9 +19447,17 @@ func (s *Store) fetchFullPageOfComposeNamespaces(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *composeType.Namespace
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -18866,14 +19471,30 @@ func (s *Store) fetchFullPageOfComposeNamespaces(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectComposeNamespaceCursorValues(set[0], filter.Sort...)
+		prev = s.collectComposeNamespaceCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectComposeNamespaceCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectComposeNamespaceCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -19532,7 +20153,10 @@ func (s *Store) fetchFullPageOfComposePages(
 
 	set = make([]*composeType.Page, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -19598,9 +20222,17 @@ func (s *Store) fetchFullPageOfComposePages(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *composeType.Page
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -19614,14 +20246,30 @@ func (s *Store) fetchFullPageOfComposePages(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectComposePageCursorValues(set[0], filter.Sort...)
+		prev = s.collectComposePageCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectComposePageCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectComposePageCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -20303,7 +20951,10 @@ func (s *Store) fetchFullPageOfComposePageLayouts(
 
 	set = make([]*composeType.PageLayout, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -20369,9 +21020,17 @@ func (s *Store) fetchFullPageOfComposePageLayouts(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *composeType.PageLayout
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -20385,14 +21044,30 @@ func (s *Store) fetchFullPageOfComposePageLayouts(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectComposePageLayoutCursorValues(set[0], filter.Sort...)
+		prev = s.collectComposePageLayoutCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectComposePageLayoutCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectComposePageLayoutCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -21076,7 +21751,10 @@ func (s *Store) fetchFullPageOfConfiguredConnections(
 
 	set = make([]*systemType.ConfiguredConnection, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -21142,9 +21820,17 @@ func (s *Store) fetchFullPageOfConfiguredConnections(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ConfiguredConnection
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -21158,14 +21844,30 @@ func (s *Store) fetchFullPageOfConfiguredConnections(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectConfiguredConnectionCursorValues(set[0], filter.Sort...)
+		prev = s.collectConfiguredConnectionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectConfiguredConnectionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectConfiguredConnectionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -21755,7 +22457,10 @@ func (s *Store) fetchFullPageOfConnections(
 
 	set = make([]*systemType.Connection, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -21821,9 +22526,17 @@ func (s *Store) fetchFullPageOfConnections(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Connection
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -21837,14 +22550,30 @@ func (s *Store) fetchFullPageOfConnections(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectConnectionCursorValues(set[0], filter.Sort...)
+		prev = s.collectConnectionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectConnectionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectConnectionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -22867,7 +23596,10 @@ func (s *Store) fetchFullPageOfDalConnections(
 
 	set = make([]*systemType.DalConnection, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -22933,9 +23665,17 @@ func (s *Store) fetchFullPageOfDalConnections(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.DalConnection
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -22949,14 +23689,30 @@ func (s *Store) fetchFullPageOfDalConnections(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectDalConnectionCursorValues(set[0], filter.Sort...)
+		prev = s.collectDalConnectionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectDalConnectionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectDalConnectionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -23621,7 +24377,10 @@ func (s *Store) fetchFullPageOfDalSchemaAlterations(
 
 	set = make([]*systemType.DalSchemaAlteration, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -23687,9 +24446,17 @@ func (s *Store) fetchFullPageOfDalSchemaAlterations(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.DalSchemaAlteration
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -23703,14 +24470,30 @@ func (s *Store) fetchFullPageOfDalSchemaAlterations(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectDalSchemaAlterationCursorValues(set[0], filter.Sort...)
+		prev = s.collectDalSchemaAlterationCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectDalSchemaAlterationCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectDalSchemaAlterationCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -24241,7 +25024,10 @@ func (s *Store) fetchFullPageOfDmlConnections(
 
 	set = make([]*systemType.DmlConnection, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -24307,9 +25093,17 @@ func (s *Store) fetchFullPageOfDmlConnections(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.DmlConnection
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -24323,14 +25117,30 @@ func (s *Store) fetchFullPageOfDmlConnections(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectDmlConnectionCursorValues(set[0], filter.Sort...)
+		prev = s.collectDmlConnectionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectDmlConnectionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectDmlConnectionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -24985,7 +25795,10 @@ func (s *Store) fetchFullPageOfDmlImportRuns(
 
 	set = make([]*systemType.DmlImportRun, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -25051,9 +25864,17 @@ func (s *Store) fetchFullPageOfDmlImportRuns(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.DmlImportRun
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -25067,14 +25888,30 @@ func (s *Store) fetchFullPageOfDmlImportRuns(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectDmlImportRunCursorValues(set[0], filter.Sort...)
+		prev = s.collectDmlImportRunCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectDmlImportRunCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectDmlImportRunCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -25685,7 +26522,10 @@ func (s *Store) fetchFullPageOfDmlMappings(
 
 	set = make([]*systemType.DmlMapping, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -25751,9 +26591,17 @@ func (s *Store) fetchFullPageOfDmlMappings(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.DmlMapping
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -25767,14 +26615,30 @@ func (s *Store) fetchFullPageOfDmlMappings(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectDmlMappingCursorValues(set[0], filter.Sort...)
+		prev = s.collectDmlMappingCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectDmlMappingCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectDmlMappingCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -26404,7 +27268,10 @@ func (s *Store) fetchFullPageOfFederationExposedModules(
 
 	set = make([]*federationType.ExposedModule, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -26470,9 +27337,17 @@ func (s *Store) fetchFullPageOfFederationExposedModules(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *federationType.ExposedModule
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -26486,14 +27361,30 @@ func (s *Store) fetchFullPageOfFederationExposedModules(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectFederationExposedModuleCursorValues(set[0], filter.Sort...)
+		prev = s.collectFederationExposedModuleCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectFederationExposedModuleCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectFederationExposedModuleCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -27084,7 +27975,10 @@ func (s *Store) fetchFullPageOfFederationModuleMappings(
 
 	set = make([]*federationType.ModuleMapping, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -27150,9 +28044,17 @@ func (s *Store) fetchFullPageOfFederationModuleMappings(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *federationType.ModuleMapping
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -27166,14 +28068,30 @@ func (s *Store) fetchFullPageOfFederationModuleMappings(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectFederationModuleMappingCursorValues(set[0], filter.Sort...)
+		prev = s.collectFederationModuleMappingCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectFederationModuleMappingCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectFederationModuleMappingCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -27801,7 +28719,10 @@ func (s *Store) fetchFullPageOfFederationNodes(
 
 	set = make([]*federationType.Node, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -27867,9 +28788,17 @@ func (s *Store) fetchFullPageOfFederationNodes(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *federationType.Node
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -27883,14 +28812,30 @@ func (s *Store) fetchFullPageOfFederationNodes(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectFederationNodeCursorValues(set[0], filter.Sort...)
+		prev = s.collectFederationNodeCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectFederationNodeCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectFederationNodeCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -28563,7 +29508,10 @@ func (s *Store) fetchFullPageOfFederationNodeSyncs(
 
 	set = make([]*federationType.NodeSync, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -28629,9 +29577,17 @@ func (s *Store) fetchFullPageOfFederationNodeSyncs(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *federationType.NodeSync
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -28645,14 +29601,30 @@ func (s *Store) fetchFullPageOfFederationNodeSyncs(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectFederationNodeSyncCursorValues(set[0], filter.Sort...)
+		prev = s.collectFederationNodeSyncCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectFederationNodeSyncCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectFederationNodeSyncCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -29278,7 +30250,10 @@ func (s *Store) fetchFullPageOfFederationSharedModules(
 
 	set = make([]*federationType.SharedModule, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -29344,9 +30319,17 @@ func (s *Store) fetchFullPageOfFederationSharedModules(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *federationType.SharedModule
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -29360,14 +30343,30 @@ func (s *Store) fetchFullPageOfFederationSharedModules(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectFederationSharedModuleCursorValues(set[0], filter.Sort...)
+		prev = s.collectFederationSharedModuleCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectFederationSharedModuleCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectFederationSharedModuleCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -30324,7 +31323,10 @@ func (s *Store) fetchFullPageOfKnowledgeBases(
 
 	set = make([]*systemType.KnowledgeBase, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -30390,9 +31392,17 @@ func (s *Store) fetchFullPageOfKnowledgeBases(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.KnowledgeBase
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -30406,14 +31416,30 @@ func (s *Store) fetchFullPageOfKnowledgeBases(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectKnowledgeBaseCursorValues(set[0], filter.Sort...)
+		prev = s.collectKnowledgeBaseCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectKnowledgeBaseCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectKnowledgeBaseCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -31078,7 +32104,10 @@ func (s *Store) fetchFullPageOfKnowledgePassages(
 
 	set = make([]*systemType.KnowledgePassage, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -31144,9 +32173,17 @@ func (s *Store) fetchFullPageOfKnowledgePassages(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.KnowledgePassage
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -31160,14 +32197,30 @@ func (s *Store) fetchFullPageOfKnowledgePassages(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectKnowledgePassageCursorValues(set[0], filter.Sort...)
+		prev = s.collectKnowledgePassageCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectKnowledgePassageCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectKnowledgePassageCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -31677,7 +32730,10 @@ func (s *Store) fetchFullPageOfKnowledgeSources(
 
 	set = make([]*systemType.KnowledgeSource, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -31743,9 +32799,17 @@ func (s *Store) fetchFullPageOfKnowledgeSources(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.KnowledgeSource
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -31759,14 +32823,30 @@ func (s *Store) fetchFullPageOfKnowledgeSources(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectKnowledgeSourceCursorValues(set[0], filter.Sort...)
+		prev = s.collectKnowledgeSourceCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectKnowledgeSourceCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectKnowledgeSourceCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -32639,7 +33719,10 @@ func (s *Store) fetchFullPageOfLabelDefinitions(
 
 	set = make([]*systemType.LabelDefinition, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -32705,9 +33788,17 @@ func (s *Store) fetchFullPageOfLabelDefinitions(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.LabelDefinition
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -32721,14 +33812,30 @@ func (s *Store) fetchFullPageOfLabelDefinitions(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectLabelDefinitionCursorValues(set[0], filter.Sort...)
+		prev = s.collectLabelDefinitionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectLabelDefinitionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectLabelDefinitionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -33314,7 +34421,10 @@ func (s *Store) fetchFullPageOfLlmProviders(
 
 	set = make([]*systemType.LlmProvider, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -33380,9 +34490,17 @@ func (s *Store) fetchFullPageOfLlmProviders(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.LlmProvider
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -33396,14 +34514,30 @@ func (s *Store) fetchFullPageOfLlmProviders(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectLlmProviderCursorValues(set[0], filter.Sort...)
+		prev = s.collectLlmProviderCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectLlmProviderCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectLlmProviderCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -34071,7 +35205,10 @@ func (s *Store) fetchFullPageOfLlmUsages(
 
 	set = make([]*systemType.LlmUsage, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -34137,9 +35274,17 @@ func (s *Store) fetchFullPageOfLlmUsages(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.LlmUsage
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -34153,14 +35298,30 @@ func (s *Store) fetchFullPageOfLlmUsages(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectLlmUsageCursorValues(set[0], filter.Sort...)
+		prev = s.collectLlmUsageCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectLlmUsageCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectLlmUsageCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -34674,7 +35835,10 @@ func (s *Store) fetchFullPageOfMcpSessions(
 
 	set = make([]*systemType.McpSession, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -34740,9 +35904,17 @@ func (s *Store) fetchFullPageOfMcpSessions(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.McpSession
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -34756,14 +35928,30 @@ func (s *Store) fetchFullPageOfMcpSessions(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectMcpSessionCursorValues(set[0], filter.Sort...)
+		prev = s.collectMcpSessionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectMcpSessionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectMcpSessionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -35281,7 +36469,10 @@ func (s *Store) fetchFullPageOfMcpToolCalls(
 
 	set = make([]*systemType.McpToolCall, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -35347,9 +36538,17 @@ func (s *Store) fetchFullPageOfMcpToolCalls(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.McpToolCall
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -35363,14 +36562,30 @@ func (s *Store) fetchFullPageOfMcpToolCalls(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectMcpToolCallCursorValues(set[0], filter.Sort...)
+		prev = s.collectMcpToolCallCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectMcpToolCallCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectMcpToolCallCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -35884,7 +37099,10 @@ func (s *Store) fetchFullPageOfNotifications(
 
 	set = make([]*systemType.Notification, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -35950,9 +37168,17 @@ func (s *Store) fetchFullPageOfNotifications(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Notification
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -35966,14 +37192,30 @@ func (s *Store) fetchFullPageOfNotifications(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectNotificationCursorValues(set[0], filter.Sort...)
+		prev = s.collectNotificationCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectNotificationCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectNotificationCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -36562,7 +37804,10 @@ func (s *Store) fetchFullPageOfProjects(
 
 	set = make([]*systemType.Project, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -36628,9 +37873,17 @@ func (s *Store) fetchFullPageOfProjects(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Project
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -36644,14 +37897,30 @@ func (s *Store) fetchFullPageOfProjects(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -37320,7 +38589,10 @@ func (s *Store) fetchFullPageOfProjectAiSystems(
 
 	set = make([]*systemType.ProjectAiSystem, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -37386,9 +38658,17 @@ func (s *Store) fetchFullPageOfProjectAiSystems(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectAiSystem
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -37402,14 +38682,30 @@ func (s *Store) fetchFullPageOfProjectAiSystems(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectAiSystemCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectAiSystemCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectAiSystemCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectAiSystemCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -38416,7 +39712,10 @@ func (s *Store) fetchFullPageOfProjectCdns(
 
 	set = make([]*systemType.ProjectCdn, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -38482,9 +39781,17 @@ func (s *Store) fetchFullPageOfProjectCdns(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectCdn
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -38498,14 +39805,30 @@ func (s *Store) fetchFullPageOfProjectCdns(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectCdnCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectCdnCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectCdnCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectCdnCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -39091,7 +40414,10 @@ func (s *Store) fetchFullPageOfProjectDpias(
 
 	set = make([]*systemType.ProjectDpia, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -39157,9 +40483,17 @@ func (s *Store) fetchFullPageOfProjectDpias(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectDpia
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -39173,14 +40507,30 @@ func (s *Store) fetchFullPageOfProjectDpias(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectDpiaCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectDpiaCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectDpiaCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectDpiaCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -39769,7 +41119,10 @@ func (s *Store) fetchFullPageOfProjectEndUsers(
 
 	set = make([]*systemType.ProjectEndUser, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -39835,9 +41188,17 @@ func (s *Store) fetchFullPageOfProjectEndUsers(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectEndUser
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -39851,14 +41212,30 @@ func (s *Store) fetchFullPageOfProjectEndUsers(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectEndUserCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectEndUserCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectEndUserCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectEndUserCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -40500,7 +41877,10 @@ func (s *Store) fetchFullPageOfProjectExternalForms(
 
 	set = make([]*systemType.ProjectExternalForm, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -40566,9 +41946,17 @@ func (s *Store) fetchFullPageOfProjectExternalForms(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectExternalForm
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -40582,14 +41970,30 @@ func (s *Store) fetchFullPageOfProjectExternalForms(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectExternalFormCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectExternalFormCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectExternalFormCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectExternalFormCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -41175,7 +42579,10 @@ func (s *Store) fetchFullPageOfProjectFriaScenarios(
 
 	set = make([]*systemType.ProjectFriaScenario, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -41241,9 +42648,17 @@ func (s *Store) fetchFullPageOfProjectFriaScenarios(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectFriaScenario
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -41257,14 +42672,30 @@ func (s *Store) fetchFullPageOfProjectFriaScenarios(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectFriaScenarioCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectFriaScenarioCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectFriaScenarioCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectFriaScenarioCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -41850,7 +43281,10 @@ func (s *Store) fetchFullPageOfProjectKnowledgeRegisters(
 
 	set = make([]*systemType.ProjectKnowledgeRegister, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -41916,9 +43350,17 @@ func (s *Store) fetchFullPageOfProjectKnowledgeRegisters(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectKnowledgeRegister
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -41932,14 +43374,30 @@ func (s *Store) fetchFullPageOfProjectKnowledgeRegisters(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectKnowledgeRegisterCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectKnowledgeRegisterCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectKnowledgeRegisterCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectKnowledgeRegisterCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -42537,7 +43995,10 @@ func (s *Store) fetchFullPageOfProjectMembers(
 
 	set = make([]*systemType.ProjectMember, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -42603,9 +44064,17 @@ func (s *Store) fetchFullPageOfProjectMembers(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectMember
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -42619,14 +44088,30 @@ func (s *Store) fetchFullPageOfProjectMembers(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectMemberCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectMemberCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectMemberCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectMemberCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -43291,7 +44776,10 @@ func (s *Store) fetchFullPageOfProjectMonitoringRules(
 
 	set = make([]*systemType.ProjectMonitoringRule, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -43357,9 +44845,17 @@ func (s *Store) fetchFullPageOfProjectMonitoringRules(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectMonitoringRule
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -43373,14 +44869,30 @@ func (s *Store) fetchFullPageOfProjectMonitoringRules(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectMonitoringRuleCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectMonitoringRuleCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectMonitoringRuleCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectMonitoringRuleCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -43974,7 +45486,10 @@ func (s *Store) fetchFullPageOfProjectMonitoringRuleFirings(
 
 	set = make([]*systemType.ProjectMonitoringRuleFiring, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -44040,9 +45555,17 @@ func (s *Store) fetchFullPageOfProjectMonitoringRuleFirings(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectMonitoringRuleFiring
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -44056,14 +45579,30 @@ func (s *Store) fetchFullPageOfProjectMonitoringRuleFirings(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectMonitoringRuleFiringCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectMonitoringRuleFiringCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectMonitoringRuleFiringCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectMonitoringRuleFiringCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -44865,7 +46404,10 @@ func (s *Store) fetchFullPageOfProjectPolicys(
 
 	set = make([]*systemType.ProjectPolicy, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -44931,9 +46473,17 @@ func (s *Store) fetchFullPageOfProjectPolicys(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectPolicy
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -44947,14 +46497,30 @@ func (s *Store) fetchFullPageOfProjectPolicys(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectPolicyCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectPolicyCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectPolicyCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectPolicyCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -45547,7 +47113,10 @@ func (s *Store) fetchFullPageOfProjectPrivacyNotices(
 
 	set = make([]*systemType.ProjectPrivacyNotice, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -45613,9 +47182,17 @@ func (s *Store) fetchFullPageOfProjectPrivacyNotices(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectPrivacyNotice
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -45629,14 +47206,30 @@ func (s *Store) fetchFullPageOfProjectPrivacyNotices(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectPrivacyNoticeCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectPrivacyNoticeCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectPrivacyNoticeCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectPrivacyNoticeCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -46292,7 +47885,10 @@ func (s *Store) fetchFullPageOfProjectPrivacyNoticeVersions(
 
 	set = make([]*systemType.ProjectPrivacyNoticeVersion, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -46358,9 +47954,17 @@ func (s *Store) fetchFullPageOfProjectPrivacyNoticeVersions(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectPrivacyNoticeVersion
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -46374,14 +47978,30 @@ func (s *Store) fetchFullPageOfProjectPrivacyNoticeVersions(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectPrivacyNoticeVersionCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectPrivacyNoticeVersionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectPrivacyNoticeVersionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectPrivacyNoticeVersionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -47005,7 +48625,10 @@ func (s *Store) fetchFullPageOfProjectPwas(
 
 	set = make([]*systemType.ProjectPwa, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -47071,9 +48694,17 @@ func (s *Store) fetchFullPageOfProjectPwas(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectPwa
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -47087,14 +48718,30 @@ func (s *Store) fetchFullPageOfProjectPwas(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectPwaCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectPwaCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectPwaCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectPwaCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -47680,7 +49327,10 @@ func (s *Store) fetchFullPageOfProjectRequests(
 
 	set = make([]*systemType.ProjectRequest, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -47746,9 +49396,17 @@ func (s *Store) fetchFullPageOfProjectRequests(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectRequest
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -47762,14 +49420,30 @@ func (s *Store) fetchFullPageOfProjectRequests(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectRequestCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectRequestCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectRequestCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectRequestCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -48404,7 +50078,10 @@ func (s *Store) fetchFullPageOfProjectRequestMessages(
 
 	set = make([]*systemType.ProjectRequestMessage, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -48470,9 +50147,17 @@ func (s *Store) fetchFullPageOfProjectRequestMessages(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectRequestMessage
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -48486,14 +50171,30 @@ func (s *Store) fetchFullPageOfProjectRequestMessages(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectRequestMessageCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectRequestMessageCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectRequestMessageCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectRequestMessageCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -49314,7 +51015,10 @@ func (s *Store) fetchFullPageOfProjectRiskFrameworks(
 
 	set = make([]*systemType.ProjectRiskFramework, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -49380,9 +51084,17 @@ func (s *Store) fetchFullPageOfProjectRiskFrameworks(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectRiskFramework
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -49396,14 +51108,30 @@ func (s *Store) fetchFullPageOfProjectRiskFrameworks(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectRiskFrameworkCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectRiskFrameworkCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectRiskFrameworkCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectRiskFrameworkCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -50069,7 +51797,10 @@ func (s *Store) fetchFullPageOfProjectRuntimeEnforcements(
 
 	set = make([]*systemType.ProjectRuntimeEnforcement, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -50135,9 +51866,17 @@ func (s *Store) fetchFullPageOfProjectRuntimeEnforcements(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectRuntimeEnforcement
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -50151,14 +51890,30 @@ func (s *Store) fetchFullPageOfProjectRuntimeEnforcements(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectRuntimeEnforcementCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectRuntimeEnforcementCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectRuntimeEnforcementCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectRuntimeEnforcementCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -50756,7 +52511,10 @@ func (s *Store) fetchFullPageOfProjectSensitiveDatas(
 
 	set = make([]*systemType.ProjectSensitiveData, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -50822,9 +52580,17 @@ func (s *Store) fetchFullPageOfProjectSensitiveDatas(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectSensitiveData
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -50838,14 +52604,30 @@ func (s *Store) fetchFullPageOfProjectSensitiveDatas(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectSensitiveDataCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectSensitiveDataCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectSensitiveDataCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectSensitiveDataCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -51441,7 +53223,10 @@ func (s *Store) fetchFullPageOfProjectSubmissions(
 
 	set = make([]*systemType.ProjectSubmission, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -51507,9 +53292,17 @@ func (s *Store) fetchFullPageOfProjectSubmissions(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ProjectSubmission
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -51523,14 +53316,30 @@ func (s *Store) fetchFullPageOfProjectSubmissions(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectProjectSubmissionCursorValues(set[0], filter.Sort...)
+		prev = s.collectProjectSubmissionCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectProjectSubmissionCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectProjectSubmissionCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -52139,7 +53948,10 @@ func (s *Store) fetchFullPageOfQueues(
 
 	set = make([]*systemType.Queue, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -52205,9 +54017,17 @@ func (s *Store) fetchFullPageOfQueues(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Queue
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -52221,14 +54041,30 @@ func (s *Store) fetchFullPageOfQueues(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectQueueCursorValues(set[0], filter.Sort...)
+		prev = s.collectQueueCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectQueueCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectQueueCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -52854,7 +54690,10 @@ func (s *Store) fetchFullPageOfQueueMessages(
 
 	set = make([]*systemType.QueueMessage, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -52920,9 +54759,17 @@ func (s *Store) fetchFullPageOfQueueMessages(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.QueueMessage
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -52936,14 +54783,30 @@ func (s *Store) fetchFullPageOfQueueMessages(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectQueueMessageCursorValues(set[0], filter.Sort...)
+		prev = s.collectQueueMessageCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectQueueMessageCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectQueueMessageCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -53727,7 +55590,10 @@ func (s *Store) fetchFullPageOfReminders(
 
 	set = make([]*systemType.Reminder, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -53793,9 +55659,17 @@ func (s *Store) fetchFullPageOfReminders(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Reminder
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -53809,14 +55683,30 @@ func (s *Store) fetchFullPageOfReminders(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectReminderCursorValues(set[0], filter.Sort...)
+		prev = s.collectReminderCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectReminderCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectReminderCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -54700,7 +56590,10 @@ func (s *Store) fetchFullPageOfResourceTranslations(
 
 	set = make([]*systemType.ResourceTranslation, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -54766,9 +56659,17 @@ func (s *Store) fetchFullPageOfResourceTranslations(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.ResourceTranslation
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -54782,14 +56683,30 @@ func (s *Store) fetchFullPageOfResourceTranslations(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectResourceTranslationCursorValues(set[0], filter.Sort...)
+		prev = s.collectResourceTranslationCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectResourceTranslationCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectResourceTranslationCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -55312,7 +57229,10 @@ func (s *Store) fetchFullPageOfRoles(
 
 	set = make([]*systemType.Role, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -55385,9 +57305,17 @@ func (s *Store) fetchFullPageOfRoles(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Role
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -55401,14 +57329,30 @@ func (s *Store) fetchFullPageOfRoles(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectRoleCursorValues(set[0], filter.Sort...)
+		prev = s.collectRoleCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectRoleCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectRoleCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -56898,7 +58842,10 @@ func (s *Store) fetchFullPageOfTemplates(
 
 	set = make([]*systemType.Template, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -56964,9 +58911,17 @@ func (s *Store) fetchFullPageOfTemplates(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Template
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -56980,14 +58935,30 @@ func (s *Store) fetchFullPageOfTemplates(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectTemplateCursorValues(set[0], filter.Sort...)
+		prev = s.collectTemplateCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectTemplateCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectTemplateCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -57662,7 +59633,10 @@ func (s *Store) fetchFullPageOfTenants(
 
 	set = make([]*systemType.Tenant, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -57728,9 +59702,17 @@ func (s *Store) fetchFullPageOfTenants(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.Tenant
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -57744,14 +59726,30 @@ func (s *Store) fetchFullPageOfTenants(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectTenantCursorValues(set[0], filter.Sort...)
+		prev = s.collectTenantCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectTenantCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectTenantCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -58417,7 +60415,10 @@ func (s *Store) fetchFullPageOfTenantMemberships(
 
 	set = make([]*systemType.TenantMembership, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -58483,9 +60484,17 @@ func (s *Store) fetchFullPageOfTenantMemberships(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.TenantMembership
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -58499,14 +60508,30 @@ func (s *Store) fetchFullPageOfTenantMemberships(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectTenantMembershipCursorValues(set[0], filter.Sort...)
+		prev = s.collectTenantMembershipCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectTenantMembershipCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectTenantMembershipCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -59170,7 +61195,10 @@ func (s *Store) fetchFullPageOfUsers(
 
 	set = make([]*systemType.User, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -59236,9 +61264,17 @@ func (s *Store) fetchFullPageOfUsers(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.User
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -59252,14 +61288,30 @@ func (s *Store) fetchFullPageOfUsers(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectUserCursorValues(set[0], filter.Sort...)
+		prev = s.collectUserCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectUserCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectUserCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 
@@ -60086,7 +62138,10 @@ func (s *Store) fetchFullPageOfUserGroups(
 
 	set = make([]*systemType.UserGroup, 0, DefaultSliceCapacity)
 
-	for try := 0; try < MaxRefetches; try++ {
+	// only a try that is not filled refetches, so reaching MaxRefetches
+	// means rows remain past the last one scanned
+	var try int
+	for try = 0; try < MaxRefetches; try++ {
 		// Copy filter & apply custom sorting that might be affected by cursor
 		tryFilter = filter
 		tryFilter.Sort = sort
@@ -60159,9 +62214,17 @@ func (s *Store) fetchFullPageOfUserGroups(
 		hasNext = true
 	}
 
-	collected := len(set)
+	var (
+		collected = len(set)
 
-	if collected == 0 {
+		// the tries ran out before the page filled, with rows left to read
+		ranOut = try == MaxRefetches
+
+		// rows the page's cursors are built from
+		first, last *systemType.UserGroup
+	)
+
+	if collected == 0 && !ranOut {
 		return nil, nil, nil, nil
 	}
 
@@ -60175,14 +62238,30 @@ func (s *Store) fetchFullPageOfUserGroups(
 		hasPrev, hasNext = hasNext, hasPrev
 	}
 
+	if collected > 0 {
+		first, last = set[0], set[collected-1]
+	} else {
+		// an empty page has no row of its own; both ways start where it stopped
+		first, last = lastScanned, lastScanned
+	}
+
+	if ranOut {
+		// the page reads on from the last row scanned, past the rows the check rejected
+		if reversedOrder {
+			first = lastScanned
+		} else {
+			last = lastScanned
+		}
+	}
+
 	if hasPrev {
-		prev = s.collectUserGroupCursorValues(set[0], filter.Sort...)
+		prev = s.collectUserGroupCursorValues(first, filter.Sort...)
 		prev.ROrder = true
 		prev.LThen = !filter.Sort.Reversed()
 	}
 
 	if hasNext {
-		next = s.collectUserGroupCursorValues(set[collected-1], filter.Sort...)
+		next = s.collectUserGroupCursorValues(last, filter.Sort...)
 		next.LThen = filter.Sort.Reversed()
 	}
 

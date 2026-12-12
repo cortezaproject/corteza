@@ -272,9 +272,14 @@ func (i *templateSetIterator) More(context.Context, *Vars) (bool, error) {
 func (i *templateSetIterator) Start(context.Context, *Vars) error { i.ptr = 0; return nil }
 
 func (i *templateSetIterator) Next(context.Context, *Vars) (out *Vars, err error) {
-	if len(i.buffer)-int(i.ptr) <= 0 {
+	// a page holding none of the rows the caller may read still hands on a cursor
+	for len(i.buffer)-int(i.ptr) <= 0 {
 		if err = i.loader(); err != nil {
 			return nil, err
+		}
+
+		if len(i.buffer) > 0 || i.filter.NextPage == nil {
+			break
 		}
 	}
 
