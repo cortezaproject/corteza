@@ -11,8 +11,9 @@ credentials: schema.#optionsGroup & {
 	options: {
 		encryption_key: {
 			description: """
-				Key that stored credentials (OAuth tokens, API keys, service account keys, MFA secrets) are encrypted with: 32 random bytes, base64 encoded (`openssl rand -base64 32`).
+				Key that stored credentials (a connection's OAuth tokens, AI provider API keys, MFA secrets, external sign-in links) are encrypted with: 32 random bytes, base64 encoded (`openssl rand -base64 32`).
 				Unset, credentials are stored unencrypted. Once set, existing credentials are encrypted on the next start; keep the key safe, credentials cannot be read without it.
+				A secret typed into a connection's own settings (an API key, a service account key, a password) is not covered: it is stored unencrypted, with or without the key.
 				"""
 		}
 		encryption_key_previous: {
