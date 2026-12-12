@@ -1579,7 +1579,7 @@ settings:
           email-confirmation-required: Signup email confirmation required
           emailConfirmationDescription: New accounts must confirm their email address before they can sign in.
           enabled: Signup enabled
-          enabledDescription: Lets anyone create their own account from the sign-in page.
+          enabledDescription: Lets anyone create their own account from the sign-in page, with a password or through a provider.
           split-credentials-check:
             description: Ask for the email first and the password on a second screen.
             hint: A user with no password set goes straight to the external identity provider when only one is configured.

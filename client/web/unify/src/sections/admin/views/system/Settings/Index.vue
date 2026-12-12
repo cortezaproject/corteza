@@ -49,13 +49,13 @@
             :description="$t('system.settings.editor.auth.internal.profile-avatar.description')"
           />
 
-          <template v-if="settings['auth.internal.enabled']">
-            <CInputToggleCard
-              v-model="settings['auth.internal.signup.enabled']"
-              :label="$t('system.settings.editor.auth.internal.signup.enabled')"
-              :description="$t('system.settings.editor.auth.internal.signup.enabledDescription')"
-            />
+          <CInputToggleCard
+            v-model="settings['auth.internal.signup.enabled']"
+            :label="$t('system.settings.editor.auth.internal.signup.enabled')"
+            :description="$t('system.settings.editor.auth.internal.signup.enabledDescription')"
+          />
 
+          <template v-if="settings['auth.internal.enabled']">
             <CInputToggleCard
               v-model="settings['auth.internal.signup.email-confirmation-required']"
               :label="$t('system.settings.editor.auth.internal.signup.email-confirmation-required')"

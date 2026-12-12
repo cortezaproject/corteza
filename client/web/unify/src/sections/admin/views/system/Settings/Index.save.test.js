@@ -5,7 +5,8 @@ import ConfirmationService from 'primevue/confirmationservice'
 
 // Admin › Sign-in: the page opens clean, Save writes only the settings that
 // changed, and a provider's role rules are always written as an object. The
-// password constraints notice follows the server's AUTH_PASSWORD_SECURITY.
+// password constraints notice follows the server's AUTH_PASSWORD_SECURITY, and
+// Signup enabled shows whatever password sign-in is.
 
 vi.mock('@planetcrust/human-vue', async importOriginal => {
   const { useDraftGuard } = await importOriginal()
@@ -189,5 +190,25 @@ describe('Password constraints notice', () => {
 
     const names = api.settingsUpdate.mock.calls[0][0].values.map(v => v.name)
     expect(names.some(n => /password-?security/i.test(n))).toBe(false)
+  })
+})
+
+const SIGNUP = 'system.settings.editor.auth.internal.signup.enabled'
+const PASSWORD_RESET = 'system.settings.editor.auth.internal.password-reset.enabled'
+
+describe('Signup enabled switch', () => {
+  it('shows while password sign-in is off, with the password switches hidden', async () => {
+    const off = stored().map(s => (s.name === 'auth.internal.enabled' ? { ...s, value: false } : s))
+    const { wrapper } = await mountPage(off)
+
+    expect(switchFor(wrapper, SIGNUP)).toBeTruthy()
+    expect(switchFor(wrapper, PASSWORD_RESET)).toBeUndefined()
+  })
+
+  it('shows while password sign-in is on', async () => {
+    const { wrapper } = await mountPage()
+
+    expect(switchFor(wrapper, SIGNUP)).toBeTruthy()
+    expect(switchFor(wrapper, PASSWORD_RESET)).toBeTruthy()
   })
 })
