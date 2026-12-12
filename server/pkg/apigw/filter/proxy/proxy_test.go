@@ -13,6 +13,7 @@ import (
 
 	agctx "github.com/crusttech/human/server/pkg/apigw/ctx"
 	"github.com/crusttech/human/server/pkg/apigw/types"
+	pkgHttp "github.com/crusttech/human/server/pkg/http"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -53,7 +54,7 @@ func Test_proxy(t *testing.T) {
 				params: `{"location": "/foo", "auth": {"type": "header", "params": {"access-token": "123", "client": "456"}}}`,
 				exp: exp{
 					Status: http.StatusOK,
-					Header: http.Header{"Content-Type": []string{"text/plain; charset=utf-8"}},
+					Header: http.Header{},
 					Body:   bytes.NewBufferString("default response"),
 				},
 			},
@@ -61,7 +62,7 @@ func Test_proxy(t *testing.T) {
 				name: "proxy processer with auth query params",
 				fn: func(req *require.Assertions) types.MockRoundTripper {
 					return func(r *http.Request) (rs *http.Response, err error) {
-						rs = &http.Response{}
+						rs = &http.Response{StatusCode: http.StatusOK}
 						req.Equal("access-param=123%2B456", r.URL.RawQuery)
 						return
 					}
@@ -69,7 +70,7 @@ func Test_proxy(t *testing.T) {
 				params: `{"location": "/foo", "auth": {"type": "query", "params": {"access-param": "123+456"}}}`,
 				exp: exp{
 					Status: http.StatusOK,
-					Header: http.Header{"Content-Type": []string{"text/plain; charset=utf-8"}},
+					Header: http.Header{},
 					Body:   bytes.NewBuffer(nil),
 				},
 			},
@@ -88,7 +89,7 @@ func Test_proxy(t *testing.T) {
 				params: `{"location": "/foo", "auth": {"type": "header", "params": {"access-token": "123", "client": "456"}}}`,
 				exp: exp{
 					Status: http.StatusUnauthorized,
-					Header: http.Header{"Content-Type": []string{"text/plain; charset=utf-8"}},
+					Header: http.Header{},
 					Body:   bytes.NewBufferString("unauthorized response"),
 				},
 			},
@@ -126,7 +127,7 @@ func Test_proxy(t *testing.T) {
 				},
 				params: `{"location": "https://example.com", "auth": {"type": "header", "params": {}}}`,
 				exp: exp{
-					Status: http.StatusUnauthorized,
+					Status: http.StatusOK,
 					Header: http.Header{"Content-Type": []string{"application/json; charset=utf-8"}},
 					Body:   bytes.NewBufferString("default response"),
 				},
@@ -135,15 +136,15 @@ func Test_proxy(t *testing.T) {
 				name: "proxy processer query parameters merged",
 				fn: func(req *require.Assertions) types.MockRoundTripper {
 					return func(r *http.Request) (rs *http.Response, err error) {
-						rs = &http.Response{}
+						rs = &http.Response{StatusCode: http.StatusOK}
 						req.Equal("access-param=123%2B456&addedCustomQueryParam=true", r.URL.RawQuery)
 						return
 					}
 				},
 				params: `{"location": "https://example.com", "auth": {"type": "query", "params": {"access-param": "123+456"}}}`,
 				exp: exp{
-					Status: http.StatusUnauthorized,
-					Header: http.Header{"Content-Type": []string{"text/plain; charset=utf-8"}},
+					Status: http.StatusOK,
+					Header: http.Header{},
 					Body:   bytes.NewBuffer(nil),
 				},
 				rq: &http.Request{
@@ -193,9 +194,69 @@ func Test_proxy(t *testing.T) {
 				req.EqualError(err, tc.err)
 			} else {
 				req.NoError(err)
+				req.Equal(tc.exp.Status, rc.Code)
 				req.Equal(tc.exp.Header, rc.Header())
 				req.Equal(tc.exp.Body, rc.Body)
 			}
 		})
 	}
+}
+
+func Test_proxyFollowRedirects(t *testing.T) {
+	upstream := http.NewServeMux()
+	upstream.HandleFunc("/start", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", "/final")
+		w.Header().Set("X-Upstream", "redirect")
+		w.WriteHeader(http.StatusFound)
+		w.Write([]byte("moved"))
+	})
+	upstream.HandleFunc("/final", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Upstream", "final")
+		w.Write([]byte("final response"))
+	})
+
+	srv := httptest.NewServer(upstream)
+	defer srv.Close()
+
+	call := func(t *testing.T, follow bool) *httptest.ResponseRecorder {
+		var (
+			req = require.New(t)
+			rc  = httptest.NewRecorder()
+			cfg = types.Config{}
+			c   = pkgHttp.RestrictedClient()
+		)
+
+		proxy := New(cfg, zap.NewNop(), c, struct{}{})
+		_, err := proxy.Merge([]byte(`{"location": "`+srv.URL+`/start", "auth": {"type": "header", "params": {}}}`), cfg)
+		req.NoError(err)
+
+		opts := options.Apigw()
+		opts.ProxyFollowRedirects = follow
+
+		rq := httptest.NewRequest("GET", "/foo", nil)
+		rq = rq.WithContext(agctx.ScopeToContext(context.Background(), &types.Scp{"opts": opts}))
+
+		req.NoError(proxy.Handler()(rc, rq))
+		req.Nil(c.CheckRedirect, "shared client must stay untouched")
+
+		return rc
+	}
+
+	t.Run("follow redirects off returns the redirect", func(t *testing.T) {
+		rc := call(t, false)
+
+		require.Equal(t, http.StatusFound, rc.Code)
+		require.Equal(t, "/final", rc.Header().Get("Location"))
+		require.Equal(t, "redirect", rc.Header().Get("X-Upstream"))
+		require.Equal(t, "moved", rc.Body.String())
+	})
+
+	t.Run("follow redirects on follows the redirect", func(t *testing.T) {
+		rc := call(t, true)
+
+		require.Equal(t, http.StatusOK, rc.Code)
+		require.Empty(t, rc.Header().Get("Location"))
+		require.Equal(t, "final", rc.Header().Get("X-Upstream"))
+		require.Equal(t, "final response", rc.Body.String())
+	})
 }

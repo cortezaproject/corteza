@@ -151,9 +151,7 @@ func (h proxy) Handler() types.HandlerFunc {
 		// temporary metrics before the proper functionality
 		startTime := time.Now()
 
-		// todo - disable / enable follow redirects, already
-		// added to options
-		resp, err := h.c.Do(outreq)
+		resp, err := h.client(scope.Opts().ProxyFollowRedirects).Do(outreq)
 
 		if err != nil {
 			return pe.Internal("could not proxy request: (%v)", err)
@@ -171,12 +169,28 @@ func (h proxy) Handler() types.HandlerFunc {
 		}
 
 		mergeHeaders(resp.Header, rw.Header())
+		rw.WriteHeader(resp.StatusCode)
 
 		// add to writer
 		rw.Write(b)
 
 		return nil
 	}
+}
+
+// client returns the shared client, or a copy of it that hands back
+// the upstream redirect answer instead of following it
+func (h proxy) client(followRedirects bool) *http.Client {
+	if followRedirects {
+		return h.c
+	}
+
+	c := *h.c
+	c.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
+
+	return &c
 }
 
 func mergeHeaders(orig, dest http.Header) {
