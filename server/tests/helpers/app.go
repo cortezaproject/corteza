@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/crusttech/human/server/app"
 	"github.com/crusttech/human/server/pkg/cli"
@@ -67,6 +68,12 @@ func NewIntegrationTestApp(ctx context.Context, initTestServices func(*app.Human
 	a.Opt = options.Init()
 	a.Opt.DB.DSN = integrationDSN()
 
+	// The repository's own translations, unless LOCALE_PATH names others: the
+	// suites assert English messages, and a clean checkout embeds none.
+	if os.Getenv("LOCALE_PATH") == "" {
+		a.Opt.Locale.Path = repoLocale()
+	}
+
 	// When running integration tests, we want to upgrade the db. Always.
 	a.Opt.Upgrade.Always = true
 
@@ -86,4 +93,25 @@ func NewIntegrationTestApp(ctx context.Context, initTestServices func(*app.Human
 	// one stands in so placing a new user in a group has a tree to land in.
 	cli.HandleError(rbac.Global().UpdateUserGroups())
 	return a
+}
+
+// repoLocale is the repository's locale directory, found from the suite's own
+// directory, where go test runs it.
+func repoLocale() string {
+	dir, err := os.Getwd()
+	if err != nil {
+		return ""
+	}
+
+	for {
+		if fi, err := os.Stat(filepath.Join(dir, "locale", "en")); err == nil && fi.IsDir() {
+			return filepath.Join(dir, "locale")
+		}
+
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
 }
