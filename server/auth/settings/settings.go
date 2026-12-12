@@ -29,7 +29,7 @@ type (
 		// SAML certificate private key
 		Key string
 
-		// Sign AuthNRequest and assertion
+		// Sign the AuthnRequest sent to the identity provider
 		SignRequests bool
 
 		// Signature method for signing

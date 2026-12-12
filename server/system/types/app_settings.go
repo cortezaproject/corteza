@@ -271,7 +271,7 @@ type (
 					// SAML certificate private key
 					Key string `kv:"key" json:"-"`
 
-					// Sign AuthNRequest and assertion
+					// Sign the AuthnRequest sent to the identity provider
 					SignRequests bool `kv:"sign-requests" json:"-"`
 
 					// Signature method for signing
