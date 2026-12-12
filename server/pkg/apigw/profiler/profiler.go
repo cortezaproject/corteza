@@ -8,10 +8,17 @@ import (
 	h "github.com/crusttech/human/server/pkg/http"
 )
 
+// MaxHits is how many recorded requests the profiler keeps, on all paths
+// together; pushing past it drops the oldest
+const MaxHits = 1000
+
 type (
 	Profiler struct {
 		mux sync.RWMutex
 		l   Hits
+
+		// every kept hit, oldest first
+		order []*Hit
 	}
 )
 
@@ -46,8 +53,29 @@ func (p *Profiler) Push(h *Hit) (id string) {
 
 	id = p.id(h.R)
 	p.l[id] = append(p.l[id], h)
+	p.order = append(p.order, h)
+
+	if len(p.order) > MaxHits {
+		p.dropOldest()
+	}
 
 	return
+}
+
+// dropOldest removes the hit pushed first; it is also the first on its path
+func (p *Profiler) dropOldest() {
+	old := p.order[0]
+	p.order[0] = nil
+	p.order = p.order[1:]
+
+	k := p.id(old.R)
+	if len(p.l[k]) <= 1 {
+		delete(p.l, k)
+		return
+	}
+
+	p.l[k][0] = nil
+	p.l[k] = p.l[k][1:]
 }
 
 func (p *Profiler) Hits(s Sort) Hits {
@@ -77,12 +105,22 @@ func (p *Profiler) Purge(f *PurgeFilter) {
 
 	if f.RouteID == 0 {
 		p.l = make(Hits, 0)
+		p.order = nil
 		return
 	}
 
 	p.l = p.l.Filter(func(k string, v *Hit) bool {
 		return v.Route != f.RouteID
 	})
+
+	kept := make([]*Hit, 0, len(p.order))
+	for _, h := range p.order {
+		if h.Route != f.RouteID {
+			kept = append(kept, h)
+		}
+	}
+
+	p.order = kept
 }
 
 func (p *Profiler) id(r *h.Request) string {

@@ -268,7 +268,8 @@ apigw:
     profiler:
       disabled: Disabled
       enabled: Enabled as filter
-      global: Enabled for all routes
+      global: Every request
+      globalHint: Records every request that reaches the gateway, including addresses that match no route, with headers and body. Keeps the latest 1,000 requests; older ones drop out.
       label: Profiler
     proxy:
       follow: Follow redirects

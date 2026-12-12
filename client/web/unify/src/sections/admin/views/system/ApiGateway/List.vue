@@ -13,7 +13,12 @@
       :description="$t('system.apigw.settings.description')"
     >
       <CFormSection :columns="2">
-        <CFormGroup :label="$t('system.apigw.settings.profiler.label')">
+        <CFormGroup
+          :label="$t('system.apigw.settings.profiler.label')"
+          :description="
+            profilerSetting === 'global' ? $t('system.apigw.settings.profiler.globalHint') : ''
+          "
+        >
           <CSegmented
             v-model="profilerSetting"
             :options="profilerOptions"

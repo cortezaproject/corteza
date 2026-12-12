@@ -161,3 +161,65 @@ func Test_ApigwProfiler_purgeRoute(t *testing.T) {
 
 	req.Len(pp.l, 1)
 }
+
+func Test_ApigwProfiler_keepsLatest(t *testing.T) {
+	var (
+		pp  = New()
+		req = require.New(t)
+
+		start = time.Date(2022, time.March, 1, 1, 1, 1, 0, time.UTC)
+
+		foo, _ = h.NewRequest(httptest.NewRequest("POST", "/foo", strings.NewReader(`foo`)))
+		bar, _ = h.NewRequest(httptest.NewRequest("GET", "/bar", nil))
+
+		total = func() (n int) {
+			for _, hh := range pp.Hits(Sort{}) {
+				n += len(hh)
+			}
+			return
+		}
+	)
+
+	// the oldest hit is the only one on /foo, the rest are on /bar
+	ts := start
+	pp.Push(&Hit{R: foo, Ts: &ts})
+
+	for i := 1; i < MaxHits; i++ {
+		ts := start.Add(time.Duration(i) * time.Second)
+		pp.Push(&Hit{R: bar, Ts: &ts})
+	}
+
+	req.Equal(MaxHits, total())
+
+	last := start.Add(time.Duration(MaxHits) * time.Second)
+	pp.Push(&Hit{R: bar, Ts: &last})
+
+	list := pp.Hits(Sort{})
+	req.Equal(MaxHits, total())
+	req.NotContains(list, "/foo")
+	req.Equal(start.Add(time.Second), *list["/bar"][0].Ts)
+	req.Equal(last, *list["/bar"][MaxHits-1].Ts)
+}
+
+func Test_ApigwProfiler_keepsLatestAfterPurge(t *testing.T) {
+	var (
+		pp  = New()
+		req = require.New(t)
+
+		ts     = time.Date(2022, time.March, 1, 1, 1, 1, 0, time.UTC)
+		foo, _ = h.NewRequest(httptest.NewRequest("POST", "/foo", strings.NewReader(`foo`)))
+		bar, _ = h.NewRequest(httptest.NewRequest("GET", "/bar", nil))
+	)
+
+	pp.Push(&Hit{Route: 1, R: foo, Ts: &ts})
+	pp.Push(&Hit{Route: 2, R: bar, Ts: &ts})
+	pp.Purge(&PurgeFilter{RouteID: 1})
+
+	for i := 0; i < MaxHits; i++ {
+		pp.Push(&Hit{Route: 2, R: bar, Ts: &ts})
+	}
+
+	list := pp.Hits(Sort{})
+	req.NotContains(list, "/foo")
+	req.Len(list["/bar"], MaxHits)
+}
