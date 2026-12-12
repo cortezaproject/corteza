@@ -22,7 +22,7 @@
               icon="pi pi-check"
               :loading="saving"
               @click="handleSave"
-              :disabled="!isDirty()"
+              :disabled="!isDirty() || autoLogoutTimeoutInvalid"
               data-test-id="editor-save"
             />
           </template>
@@ -346,6 +346,7 @@
             v-model="settings['auth.auto-logout.enabled']"
             :label="$t('system.settings.editor.auth.auto-logout.enabled.label')"
             :description="$t('system.settings.editor.auth.auto-logout.enabled.description')"
+            @update:modelValue="onAutoLogoutToggle"
           />
 
           <CFormGroup
@@ -357,6 +358,13 @@
               <InputNumber v-model="settings['auth.auto-logout.timeout']" :min="IDLE_MIN_SECONDS" />
               <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
             </InputGroup>
+            <CFieldMessage v-if="autoLogoutTimeoutInvalid" data-testid="auto-logout-timeout-error">
+              {{
+                $t('system.settings.editor.auth.auto-logout.timeout.too-short', {
+                  seconds: IDLE_MIN_SECONDS,
+                })
+              }}
+            </CFieldMessage>
           </CFormGroup>
         </CFormSection>
       </CEditorSection>
@@ -496,6 +504,7 @@ import { INVITE_HOURS } from '../../../../project/config/authPolicy'
 const {
   CEditorSection,
   CEditorSections,
+  CFieldMessage,
   CPageHeader,
   CLoadingState,
   CNotice,
@@ -541,6 +550,24 @@ function onEmailOtpToggle(v) {
 function onTotpToggle(v) {
   if (!v) settings['auth.multi-factor.totp.enforced'] = false
 }
+
+// The timeout auto logout starts with when it is switched on without one.
+const AUTO_LOGOUT_DEFAULT_SECONDS = 900
+
+function onAutoLogoutToggle(v) {
+  const timeout = settings['auth.auto-logout.timeout']
+  if (v && (timeout === '' || timeout == null)) {
+    settings['auth.auto-logout.timeout'] = AUTO_LOGOUT_DEFAULT_SECONDS
+  }
+}
+
+// Whether auto logout is on with a timeout the sign-out watch ignores (empty
+// or under IDLE_MIN_SECONDS); Save is refused while it is.
+const autoLogoutTimeoutInvalid = computed(
+  () =>
+    !!settings['auth.auto-logout.enabled'] &&
+    !(Number(settings['auth.auto-logout.timeout']) >= IDLE_MIN_SECONDS),
+)
 
 // External auth state
 const external = reactive({
@@ -942,6 +969,7 @@ function parseValue(raw) {
 }
 
 async function handleSave() {
+  if (autoLogoutTimeoutInvalid.value) return
   saving.value = true
   try {
     const values = Object.entries(settings)

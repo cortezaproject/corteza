@@ -6,16 +6,18 @@ import ConfirmationService from 'primevue/confirmationservice'
 // Admin › Sign-in: the page opens clean, Save writes only the settings that
 // changed, and a provider's role rules are always written as an object. The
 // password constraints notice follows the server's AUTH_PASSWORD_SECURITY, and
-// Signup enabled shows whatever password sign-in is.
+// Signup enabled shows whatever password sign-in is. Auto logout is never
+// saved on without a timeout of at least IDLE_MIN_SECONDS.
 
 vi.mock('@planetcrust/human-vue', async importOriginal => {
   const { useDraftGuard } = await importOriginal()
   const slot = name => ({ name, template: '<div><slot /></div>' })
   return {
     useDraftGuard,
-    IDLE_MIN_SECONDS: 60,
+    IDLE_MIN_SECONDS: 120,
     components: {
       CEditorSection: slot('CEditorSection'),
+      CFieldMessage: slot('CFieldMessage'),
       CEditorSections: { template: '<div><slot name="toolbar" /><slot /></div>' },
       CPageHeader: { template: '<div><slot name="actions" /></div>' },
       CSavedAt: { template: '<span />' },
@@ -273,5 +275,88 @@ describe('Authentication email sender', () => {
     expect(groupFor(wrapper, `${MAIL}.from-name`).props('description')).toBe(
       `${MAIL}.from-name-description`,
     )
+  })
+})
+
+const AUTO_LOGOUT = 'system.settings.editor.auth.auto-logout.enabled.label'
+const TIMEOUT = 'auth.auto-logout.timeout'
+const TIMEOUT_ERROR = '[data-testid="auto-logout-timeout-error"]'
+const autoLogout = (enabled, timeout) => [
+  ...stored(),
+  { name: 'auth.auto-logout.enabled', value: enabled },
+  { name: TIMEOUT, value: timeout },
+]
+
+describe('Auto logout timeout', () => {
+  it('fills in 900 seconds when Enabled is switched on with an empty Timeout', async () => {
+    const { wrapper, vm } = await mountPage()
+
+    switchFor(wrapper, AUTO_LOGOUT).vm.$emit('update:modelValue', true)
+    await flushPromises()
+
+    expect(vm.$.setupState.settings[TIMEOUT]).toBe(900)
+    expect(wrapper.find(TIMEOUT_ERROR).exists()).toBe(false)
+  })
+
+  it('keeps a Timeout already there when Enabled is switched on', async () => {
+    const { wrapper, vm } = await mountPage(autoLogout(false, 300))
+
+    switchFor(wrapper, AUTO_LOGOUT).vm.$emit('update:modelValue', true)
+    await flushPromises()
+
+    expect(vm.$.setupState.settings[TIMEOUT]).toBe(300)
+  })
+
+  it.each([
+    ['empty', null],
+    ['under 120 seconds', 119],
+  ])('refuses Save while Enabled is on and the Timeout is %s', async (_, value) => {
+    const { wrapper, api, vm } = await mountPage()
+
+    switchFor(wrapper, AUTO_LOGOUT).vm.$emit('update:modelValue', true)
+    vm.$.setupState.settings[TIMEOUT] = value
+    await flushPromises()
+
+    expect(wrapper.find(TIMEOUT_ERROR).text()).toBe(
+      'system.settings.editor.auth.auto-logout.timeout.too-short',
+    )
+    await save(wrapper).trigger('click')
+    await vm.$.setupState.handleSave()
+    await flushPromises()
+    expect(api.settingsUpdate).not.toHaveBeenCalled()
+  })
+
+  it('saves at 120 seconds', async () => {
+    const { wrapper, api, vm } = await mountPage()
+
+    switchFor(wrapper, AUTO_LOGOUT).vm.$emit('update:modelValue', true)
+    vm.$.setupState.settings[TIMEOUT] = 120
+    await flushPromises()
+    await save(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find(TIMEOUT_ERROR).exists()).toBe(false)
+    expect(api.settingsUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not check the Timeout while Enabled is off', async () => {
+    const { wrapper, api } = await mountPage(autoLogout(false, null))
+
+    switchFor(wrapper, PASSWORD_RESET).vm.$emit('update:modelValue', true)
+    await flushPromises()
+    await save(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find(TIMEOUT_ERROR).exists()).toBe(false)
+    expect(api.settingsUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens a stored on-with-empty Timeout clean, with the error line and nothing filled in', async () => {
+    const { wrapper, vm } = await mountPage(autoLogout(true, null))
+
+    expect(vm.$.setupState.settings[TIMEOUT]).toBe('')
+    expect(wrapper.find(TIMEOUT_ERROR).exists()).toBe(true)
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+    expect(vm.$.setupState.isDirty()).toBe(false)
   })
 })

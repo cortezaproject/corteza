@@ -1539,6 +1539,7 @@ settings:
         timeout:
           description: How many seconds of inactivity, in every open tab, before a person is warned and then signed out a minute later. At least 120.
           label: Timeout
+          too-short: Enter at least {seconds} seconds.
         title: Auto logout
       internal:
         description: Whether people can sign in with an email and password, reset their password, sign up on their own and upload a profile picture.
