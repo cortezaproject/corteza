@@ -15,6 +15,10 @@ type (
 		Label string           `json:"label"`
 		Kind  FilterKind       `json:"kind"`
 		Args  []*FilterMetaArg `json:"params,omitempty"`
+
+		// Hidden is a filter that is not offered for adding to a route;
+		// a route that has it still loads and runs it
+		Hidden bool `json:"hidden,omitempty"`
 	}
 
 	FilterMetaList []*FilterMeta

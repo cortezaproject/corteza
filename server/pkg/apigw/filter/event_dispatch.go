@@ -36,6 +36,8 @@ func NewEventDispatch(cfg types.Config) *eventDispatch {
 	f.Name = "eventDispatch"
 	f.Label = "Event dispatch processer"
 	f.Kind = types.Processer
+	// connections add it to the routes they create
+	f.Hidden = true
 
 	f.Args = []*types.FilterMetaArg{
 		{Type: "connectionID", Label: "connectionID", Options: map[string]interface{}{}},

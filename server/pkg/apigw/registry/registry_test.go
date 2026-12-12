@@ -99,3 +99,42 @@ func Test_registryAll(t *testing.T) {
 	req.Len(list, 1)
 	req.NotEmpty(list[0].Name)
 }
+
+func Test_registryAllHidden(t *testing.T) {
+	hidden := func(cfg types.Config) map[string]bool {
+		r := NewRegistry(cfg)
+		r.Preload()
+
+		out := map[string]bool{}
+		for _, m := range r.All() {
+			out[m.Name] = m.Hidden
+		}
+		return out
+	}
+
+	t.Run("profiler as a filter is offered", func(t *testing.T) {
+		var cfg types.Config
+		cfg.Profiler.Enabled = true
+
+		h := hidden(cfg)
+		require.Contains(t, h, "profiler")
+		require.False(t, h["profiler"])
+		require.True(t, h["eventDispatch"])
+		require.False(t, h["webhookAuth"])
+	})
+
+	t.Run("profiler for every request is not offered", func(t *testing.T) {
+		var cfg types.Config
+		cfg.Profiler.Enabled = true
+		cfg.Profiler.Global = true
+
+		h := hidden(cfg)
+		require.Contains(t, h, "profiler")
+		require.True(t, h["profiler"])
+
+		r := NewRegistry(cfg)
+		r.Preload()
+		_, err := r.Get("profiler")
+		require.NoError(t, err)
+	})
+}

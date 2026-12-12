@@ -241,6 +241,8 @@ func NewProfiler(cfg types.Config) (pp *profiler) {
 	pp.Name = "profiler"
 	pp.Label = "Profiler"
 	pp.Kind = types.PreFilter
+	// the gateway profiles every request itself
+	pp.Hidden = cfg.Profiler.Global
 
 	return
 }

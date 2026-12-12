@@ -371,10 +371,10 @@ const filtersForStep = computed(() =>
     .sort((a, b) => (a.weight || 0) - (b.weight || 0)),
 )
 
-// Available filter definitions for the active step, marking already-used ones as disabled
+// Filter definitions offered under Add for the active step, marking already-used ones as disabled
 const availableFiltersForStep = computed(() =>
   availableFilters.value
-    .filter(f => f.kind === activeStep.value)
+    .filter(f => f.kind === activeStep.value && !f.hidden)
     .map(f => ({
       ...f,
       disabled: filters.value.some(ef => ef.ref === f.ref && !ef.deleted),
