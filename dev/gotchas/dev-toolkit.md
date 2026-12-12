@@ -86,6 +86,10 @@ A session that rebases `main` on the primary gives every landed commit a new has
 
 A worktree that adds a package lands its `package.json` and lockfile, but the primary's `node_modules` stays as it was, and its vite answers the importing module with a 500 (`Failed to resolve import`). Run `pnpm install --frozen-lockfile` in the primary after landing new dependencies; it restarts nothing.
 
+### `land` tests only the Go a branch changes
+
+`land` runs `go-gate.sh` after `ci.sh`: `go test` on the packages whose `.go` files the branch changes, plus `./tests/...`, on in-memory SQLite, and only when something under `server/` or `locale/` changed. A change that breaks a package it does not touch (a renamed export used elsewhere, an embedded template, a `go.mod` or `vendor/` bump, a query only Postgres rejects) passes the gate and fails only the pull request's server job, which runs `go test ./...` on PostgreSQL 16. `ci.sh` skips that job (it declares `services:`); run the whole set yourself when the change reaches further (`dev/gotchas/server.md` § Tests).
+
 ### `pnpm add -w` relinks only the root
 
 On a checkout whose `node_modules` lags the lockfile (a dependency bump pulled in, never installed), `pnpm add -w <pkg>` brings the root up to the lockfile but leaves `lib/*` linked to the old versions. With a Vue bump that is two Vues: vitest mounts fail with "Missing ref owner context" and the webapp with "Cannot read properties of null (reading 'ce')". `pnpm install --frozen-lockfile --force` relinks everything (the plain install also drops `@vue/compiler-dom` from the hidden hoist), and vite still needs a restart for its dep cache. `pnpm add` also writes the lockfile unformatted; run prettier on `pnpm-lock.yaml` before diffing it.

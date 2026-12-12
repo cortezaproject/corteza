@@ -187,7 +187,7 @@ worktree.sh new  NAME [--base REF]   checkout + DB clone + ports + env files
 worktree.sh up   [NAME]              start its server and webapp
 worktree.sh down [NAME] [--force]    stop them
 worktree.sh list                     every slot and what is running
-worktree.sh land NAME [--keep]       rebase onto main, run ci.sh, merge, remove
+worktree.sh land NAME [--keep]       rebase onto main, run ci.sh + go-gate.sh, merge, remove
 worktree.sh gc   [--reap]            find abandoned worktrees and databases
 worktree.sh rm   NAME                stop, drop the DB, remove the checkout
 ```
@@ -220,8 +220,8 @@ exists nowhere else.
 ### Getting the work onto main
 
 A worktree commits to its **own branch**, never to main. `land` is the whole
-sequence: rebase onto current main, run `ci.sh` on the rebased branch, merge
-fast-forward, remove the worktree.
+sequence: rebase onto current main, run `ci.sh` and `go-gate.sh` on the
+rebased branch, merge fast-forward, remove the worktree.
 
 It is mostly refusals, and deliberately so — main lives in the primary's
 working tree, which usually holds another session's uncommitted work. `land`
@@ -231,8 +231,16 @@ uncommitted changes in a file the branch also touches**, or **if the rebased
 branch fails `ci.sh`**: every step of `.github/workflows/checks.yml` (lint,
 format, typecheck and unit tests of `lib/js`, `lib/vue` and the webapp), jobs
 side by side as on GitHub, about two and a half minutes. `ci.sh [CHECKOUT]` runs
-the same on its own, logs in `.state/ci/<checkout>/`. `--keep` merges but
-leaves the worktree running, for landing an increment and carrying on.
+the same on its own, logs in `.state/ci/<checkout>/`; it skips a job that
+declares `services:`, the server job, which runs the whole Go set on
+PostgreSQL on GitHub only. It also refuses **if the rebased branch fails
+`go-gate.sh`**: `go test` on the Go packages whose `.go` files the branch
+changes, plus `./tests/...`, on in-memory SQLite with the Go test cache kept;
+a branch that changes nothing under `server/` or `locale/` skips it.
+`go-gate.sh CHECKOUT [BASE]` runs it on its own and names the failing packages
+and tests, log in `.state/go-gate/<checkout>.log`; `go-gate.sh --packages ROOT`
+prints the packages for a file list on stdin. `--keep` merges but leaves the
+worktree running, for landing an increment and carrying on.
 
 An agent lands verified, committed work itself when it judges it ready, and
 says so. A refusal is always reported, never worked around.
