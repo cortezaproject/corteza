@@ -341,6 +341,19 @@ describe('TeamStep', () => {
     expect(byTest(w, 'home-wizard-team-status').text()).toBe('home.wizard.team.status.created')
   })
 
+  it('creates the account without an invitation while password sign-in is off', async () => {
+    const a = api()
+    const w = await mountTeam({ emailReady: true, passwordSignIn: false }, a)
+    await addPerson(w, 'di@example.com')
+    expect(w.vm.action.label).toBe('home.wizard.team.createContinue')
+    expect(await w.vm.action.run()).toBe(true)
+    await flushPromises()
+
+    expect(a.userCreate).toHaveBeenCalledTimes(1)
+    expect(a.userSendInvite).not.toHaveBeenCalled()
+    expect(byTest(w, 'home-wizard-team-status').text()).toBe('home.wizard.team.status.created')
+  })
+
   it('sends no second invitation to a person their creation already invited', async () => {
     const a = api()
     a.userCreate = vi.fn(async ({ email }) => ({ userID: 'U-' + email, email, invite: 'sent' }))

@@ -78,6 +78,7 @@
           ref="stepRef"
           :done="current.done"
           :email-ready="!!instance.smtp"
+          :password-sign-in="instance.passwordSignIn !== false"
         />
         <ProjectStep v-else-if="current.key === 'project'" ref="stepRef" :done="current.done" />
       </section>

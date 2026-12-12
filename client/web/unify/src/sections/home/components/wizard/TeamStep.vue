@@ -144,6 +144,7 @@ const { CInputSelect, CNotice, CPill } = components
 // first.
 const props = defineProps({
   emailReady: { type: Boolean, default: false },
+  passwordSignIn: { type: Boolean, default: true },
   done: { type: Boolean, default: false },
 })
 
@@ -203,6 +204,9 @@ onMounted(async () => {
   }
 })
 
+// Whether an invitation can go out: it is emailed, and its link sets a password.
+const invites = computed(() => props.emailReady && props.passwordSignIn)
+
 // true when every person got an account
 async function invite() {
   add()
@@ -222,7 +226,7 @@ async function invite() {
       // The creation has invited them already when the settings send every
       // new account an invitation.
       let invited = user.invite === 'sent'
-      if (!invited && props.emailReady) {
+      if (!invited && invites.value) {
         await $SystemAPI.userSendInvite({ userID: user.userID })
         invited = true
       }
@@ -236,7 +240,7 @@ async function invite() {
   return failed === 0
 }
 
-const mode = computed(() => (props.emailReady ? 'invite' : 'create'))
+const mode = computed(() => (invites.value ? 'invite' : 'create'))
 defineExpose({
   action: computed(() => ({
     offered: !props.done || pending.value.length > 0 || canAdd.value,

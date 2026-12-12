@@ -25,6 +25,8 @@ export function useInstanceSetup({ $SystemAPI, can }) {
           const set = Array.isArray(r) ? r : r?.set || []
           const value = name => set.find(s => s.name === name)?.value
           instance.smtp = !!value('smtp.servers')?.[0]?.host
+          // Never stored reads as the server's default, which is off.
+          instance.passwordSignIn = value('auth.internal.enabled') === true
           // Never stored reads as the server's default, which is closed.
           instance.signupOpen = value('auth.internal.signup.enabled') === true
           // An administrator chose to keep sign-up open.
