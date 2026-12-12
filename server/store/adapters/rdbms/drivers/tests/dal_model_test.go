@@ -42,7 +42,9 @@ func TestModelManagement(t *testing.T) {
 	req.NoError(err)
 	req.NoError(svc.ReplaceConnection(ctx, cw, true))
 
-	_, err = svc.ReplaceModel(ctx, nil, &dal.Model{
+	// a model without its table asks for the alterations that create it,
+	// which are applied once approved
+	alts, err := svc.ReplaceModel(ctx, nil, &dal.Model{
 		Ident:        dalTableName,
 		ConnectionID: dalConnID,
 		Attributes: dal.AttributeSet{
@@ -62,6 +64,13 @@ func TestModelManagement(t *testing.T) {
 		},
 	})
 	req.NoError(err)
+	req.NotEmpty(alts)
+
+	errs, err := svc.ApplyAlteration(ctx, alts...)
+	req.NoError(err)
+	for _, err = range errs {
+		req.NoError(err)
+	}
 
 	_, err = conn.db.Exec("DROP TABLE " + dalTableName)
 	req.NoError(err)
