@@ -145,7 +145,16 @@ describe('API Gateway route editor: async and the endpoint address', () => {
 
   it('says in the route list that an async route answers 202 at once and runs no postfilters', () => {
     expect(messages['system.apigw.list.asyncHint']).toBe(
-      'Answers 202 with an empty body straight away and runs the request in the background. Postfilters do not run.',
+      'Answers 202 with an empty JSON object straight away and runs the request in the background. Postfilters do not run.',
+    )
+  })
+
+  it('says on the Async switch that it answers 202 at once, and in its hint that postfilters do not run', () => {
+    expect(messages['system.apigw.editor.info.asyncDescription']).toBe(
+      'Answers 202 straight away and runs the request in the background.',
+    )
+    expect(messages['system.apigw.editor.info.asyncHint']).toBe(
+      'Postfilters do not run on an async route, and the caller always gets 202 with an empty JSON object.',
     )
   })
 

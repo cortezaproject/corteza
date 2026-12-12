@@ -142,7 +142,8 @@ apigw:
       weight: Weight
     info:
       async: Async
-      asyncDescription: Acknowledge incoming requests immediately and process them in the background.
+      asyncDescription: Answers 202 straight away and runs the request in the background.
+      asyncHint: Postfilters do not run on an async route, and the caller always gets 202 with an empty JSON object.
       calledAt: Called at {address}
       createdAt: Created at
       createdBy: Created by
@@ -174,7 +175,7 @@ apigw:
       edit: Edit route
   list:
     async: Async
-    asyncHint: Answers 202 with an empty body straight away and runs the request in the background. Postfilters do not run.
+    asyncHint: Answers 202 with an empty JSON object straight away and runs the request in the background. Postfilters do not run.
     columns:
       actions: ''
       endpoint: Endpoint

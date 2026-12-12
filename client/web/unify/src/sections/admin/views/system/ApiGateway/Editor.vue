@@ -145,6 +145,7 @@
               v-model="route_.meta.async"
               :label="$t('system.apigw.editor.info.async')"
               :description="$t('system.apigw.editor.info.asyncDescription')"
+              :hint="$t('system.apigw.editor.info.asyncHint')"
               class="self-start"
               :disabled="!canEdit"
             />
