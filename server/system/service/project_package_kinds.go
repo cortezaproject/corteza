@@ -38,6 +38,9 @@ var packageKinds = []packageKind{
 		return store.CreateComposeChart(ctx, s, res)
 	}),
 	kindOf("connections", readPackageConnections, func(ctx context.Context, s store.Storer, res *types.ConfiguredConnection) error {
+		connectionWithoutSignIn(res)
+		// The ID enabling stamped is the source's
+		delete(res.Labels, configuredConnectionIDLabel)
 		return store.CreateConfiguredConnection(ctx, s, res)
 	}),
 	kindOf("workflows", func(ctx context.Context, s store.Storer, x *packageRead) ([]*automationTypes.Workflow, error) {
@@ -323,6 +326,14 @@ func loadPackageModule(ctx context.Context, s store.Storer, res *composeTypes.Mo
 	return nil
 }
 
+// connectionWithoutSignIn is the connection as it stands before it is signed
+// in and enabled: a draft with no credential, data connection or discovered
+// resources, which belong to the instance it was enabled on.
+func connectionWithoutSignIn(c *types.ConfiguredConnection) {
+	c.Status = "draft"
+	keepServerOwnedConfig(&c.Config, types.ConfiguredConnectionConfig{})
+}
+
 // readPackageConnections reads the project's connections without their
 // credentials, and notes which each one needs.
 func readPackageConnections(ctx context.Context, s store.Storer, x *packageRead) (out []*types.ConfiguredConnection, err error) {
@@ -343,6 +354,7 @@ func readPackageConnections(ctx context.Context, s store.Storer, x *packageRead)
 				masked.Config.Params[i].Value = ""
 			}
 		}
+		connectionWithoutSignIn(masked)
 		out = append(out, masked)
 		x.connections = append(x.connections, ProjectPackageConnection{Name: c.Name, Credentials: credentials})
 

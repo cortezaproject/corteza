@@ -36,6 +36,9 @@ import (
 	"go.uber.org/zap"
 )
 
+// configuredConnectionIDLabel is the label enabling stamps on a connection.
+const configuredConnectionIDLabel = "human/configured-connection-id"
+
 // The Create CRUD skeleton is generated in configured_connection.gen.go from
 // system/configured_connection.cue (style "old", value receiver, labels).
 //
@@ -305,7 +308,7 @@ func (svc *configuredConnection) onEnable(ctx context.Context, aProps *configure
 		res.Labels = make(map[string]labelTypes.LabelValue)
 	}
 
-	res.Labels["human/configured-connection-id"] = labelTypes.LabelValue{Val: strconv.FormatUint(res.ID, 10)}
+	res.Labels[configuredConnectionIDLabel] = labelTypes.LabelValue{Val: strconv.FormatUint(res.ID, 10)}
 
 	n := now()
 	res.UpdatedAt = n

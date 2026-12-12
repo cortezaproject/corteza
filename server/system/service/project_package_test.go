@@ -22,6 +22,8 @@ import (
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/bundle"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/label"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
@@ -127,7 +129,14 @@ func seedPackageSource(t *testing.T, s store.Storer) (everyKindFixture, []byte) 
 
 	fx.conn.Connection = types.Connection{ID: connectorID, Handle: "warehouse-api", Meta: types.ConnectionMeta{Short: "Warehouse API"}}
 	fx.conn.Config.Params = []types.ConfiguredConnectionParam{{Name: "token", Value: "package-secret-token"}}
+	// Enabled and signed in on this instance
+	fx.conn.Status = "active"
+	fx.conn.Config.CredentialID = nextID()
+	fx.conn.Config.DalConnectionID = nextID()
+	fx.conn.Config.Discovery = map[string]json.RawMessage{"spreadsheets": json.RawMessage(`[{"id":"source-sheet"}]`)}
 	require.NoError(t, store.UpdateConfiguredConnection(ctx, s, fx.conn))
+	fx.conn.Labels["human/configured-connection-id"] = labelTypes.LabelValue{Val: strconv.FormatUint(fx.conn.ID, 10)}
+	require.NoError(t, label.Update(ctx, s, fx.conn))
 
 	provider := &types.LlmProvider{ID: nextID(), Handle: "pkg-llm-" + strconv.FormatUint(nextID(), 36), Provider: "anthropic", Status: "active", CreatedAt: *now()}
 	provider.Meta.Short = "Package model"
@@ -1071,6 +1080,86 @@ func TestProjectPackage_LeavesStepCredentials(t *testing.T) {
 		wf, taq := installed(ts, res.Project.ID)
 		require.Nil(t, wf)
 		require.Nil(t, taq)
+	})
+}
+
+// A connection travels without the sign-in it was enabled with: the package
+// holds no credential link, data connection, discovered resources or active
+// status, and an install takes none of them from a package that does, on
+// this instance or on another
+func TestProjectPackage_ConnectionArrivesAsADraftWithoutItsSignIn(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	fx, doc := seedPackageSource(t, s)
+
+	const enabledLabel = "human/configured-connection-id"
+
+	exported := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, exported))
+	var carried []*types.ConfiguredConnection
+	require.NoError(t, json.Unmarshal(exported.Resources["connections"], &carried))
+	require.Len(t, carried, 1)
+	require.Equal(t, "draft", carried[0].Status)
+	require.Zero(t, carried[0].Config.CredentialID)
+	require.Zero(t, carried[0].Config.DalConnectionID)
+	require.Empty(t, carried[0].Config.Discovery)
+	require.Equal(t, "Warehouse", carried[0].Name)
+	require.Equal(t, []ProjectPackageConnection{{Name: "Warehouse", Credentials: []string{"token"}}}, exported.Requires.Connections)
+	require.NotContains(t, string(doc), strconv.FormatUint(fx.conn.Config.CredentialID, 10))
+	require.NotContains(t, string(doc), strconv.FormatUint(fx.conn.Config.DalConnectionID, 10))
+	require.NotContains(t, string(doc), "source-sheet")
+
+	// A package written before, or by hand, holding all of them
+	handWritten := func() *ProjectPackage {
+		pkg := &ProjectPackage{}
+		require.NoError(t, json.Unmarshal(doc, pkg))
+		var set []*types.ConfiguredConnection
+		require.NoError(t, json.Unmarshal(pkg.Resources["connections"], &set))
+		for _, c := range set {
+			c.Status = "active"
+			c.Config.CredentialID = fx.conn.Config.CredentialID
+			c.Config.DalConnectionID = fx.conn.Config.DalConnectionID
+			c.Config.Discovery = fx.conn.Config.Discovery
+			if c.Labels == nil {
+				c.Labels = map[string]labelTypes.LabelValue{}
+			}
+			c.Labels[enabledLabel] = labelTypes.LabelValue{Val: strconv.FormatUint(fx.conn.ID, 10)}
+		}
+		raw, err := json.Marshal(set)
+		require.NoError(t, err)
+		pkg.Resources["connections"] = raw
+		return pkg
+	}
+
+	draftWithoutSignIn := func(t *testing.T, ts store.Storer, projectID uint64) {
+		conns, _, err := store.SearchConfiguredConnections(ctx, ts, types.ConfiguredConnectionFilter{ProjectID: projectID})
+		require.NoError(t, err)
+		require.Len(t, conns, 1)
+		require.NoError(t, label.Load(ctx, ts, toLabeledConfiguredConnections(conns)...))
+		c := conns[0]
+		require.NotEqual(t, fx.conn.ID, c.ID)
+		require.Equal(t, "draft", c.Status, "a draft is what can be edited, signed in and enabled")
+		require.Zero(t, c.Config.CredentialID, "the source's sign-in stays there")
+		require.Zero(t, c.Config.DalConnectionID)
+		require.Empty(t, c.Config.Discovery)
+		require.NotContains(t, c.Labels, enabledLabel)
+		require.Equal(t, "", c.Config.Params[0].Value)
+	}
+
+	t.Run("on another instance", func(t *testing.T) {
+		target, ts := newPackageTargetService(t)
+		seedPackageTarget(t, ts, doc)
+		res, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(nextID())), ProjectPackageInstall{Package: handWritten(), Name: "Elsewhere"})
+		require.NoError(t, err)
+		draftWithoutSignIn(t, ts, res.Project.ID)
+	})
+
+	t.Run("on this instance", func(t *testing.T) {
+		require.NoError(t, store.CreateConnection(ctx, s, &types.Connection{ID: nextID(), Handle: "warehouse-api", Status: "active", CreatedAt: *now()}))
+		same := &project{store: s, ac: permissiveProjectAccess{}, services: &projectServices{nsSvc: sourceCopyingCloner{fakeProjectNamespaceCloner{s: s}}}}
+		res, err := same.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(nextID())), ProjectPackageInstall{Package: handWritten(), Name: "Copy here"})
+		require.NoError(t, err)
+		draftWithoutSignIn(t, s, res.Project.ID)
 	})
 }
 
