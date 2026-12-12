@@ -168,5 +168,5 @@ func (h *AuthHandlers) localDisabledAlert(req *request.AuthReq) {
 
 	t := translator(req, "auth")
 
-	req.PushDangerAlert(t("login.alert.local-disabled"))
+	req.PushDangerAlert(t("login.alerts.local-disabled"))
 }

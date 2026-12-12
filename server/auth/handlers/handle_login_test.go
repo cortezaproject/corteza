@@ -107,7 +107,7 @@ func Test_loginProc(t *testing.T) {
 		{
 			name:    "internal login is not enabled",
 			payload: map[string]string(nil),
-			alerts:  []request.Alert{{Type: "danger", Text: "login.alert.local-disabled", Html: ""}},
+			alerts:  []request.Alert{{Type: "danger", Text: "login.alerts.local-disabled", Html: ""}},
 			link:    GetLinks().Profile,
 			fn: func(_ *settings.Settings) {
 				authService = &authServiceMocked{
