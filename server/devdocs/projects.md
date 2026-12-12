@@ -33,7 +33,7 @@ change here runs into are in `dev/gotchas/project.md`.
 4. Chain identity belongs to the root: the live namespace slug is always the root's handle and its name the project's name; a draft's handle carries `-revN` and its namespace name ` (revision N)`, neither compounding.
 5. Migration stays outside the flip transaction. Retries are made safe by idempotent import, not by locking the revision.
 6. Archiving disables the project's namespace. Unarchiving re-enables it only if archiving was what disabled it (`Config.RestoreNamespaceOnUnarchive`), so a draft's namespace stays off. Both write an action-log entry.
-7. Record ids change on migration. Record revisions and attachments are not carried.
+7. Record ids change on migration. Record revisions are not carried. Each record file gets an attachment row in the new namespace on the same stored file, so both versions serve it; nothing removes a stored record file.
 
 ## Publish approval
 
