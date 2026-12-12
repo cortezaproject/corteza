@@ -297,6 +297,40 @@ describe('CAgentChat streaming', () => {
     expect(w.text()).not.toContain('Working on it.')
   })
 
+  // A run whose model fell silent after a tool result stops showing as
+  // working once the server gives up on the call, and says the provider
+  // did not answer, with the reason under Details.
+  it('replaces the working run with the silent provider notice', async () => {
+    const s = controlledStream()
+    const w = mountChat()
+    await flushPromises()
+    const vm = w.vm as any
+    vm.$.setupState.agentStore.setActiveAgentID('1')
+    const running = vm.$.setupState.onSend('who am I?')
+    await flushPromises()
+    s.push('conversation', { conversationID: '9' })
+    s.push('tool', { phase: 'start', tool: 'system_user_lookup', title: 'Lookup user' })
+    s.push('tool', { phase: 'end', tool: 'system_user_lookup', title: 'Lookup user' })
+    await flushPromises()
+    expect(w.find('[data-test-id="chat-live"]').exists()).toBe(true)
+    expect(w.find('button[aria-label="x.run.stop"]').exists()).toBe(true)
+
+    s.push('error', {
+      message: 'LLM request failed: LLM provider sent nothing for 10m0s (provider timeout)',
+      code: 'provider_failed',
+    })
+    s.end()
+    await running
+    await flushPromises()
+
+    expect(w.find('[data-test-id="chat-live"]').exists()).toBe(false)
+    expect(w.find('button[aria-label="x.run.stop"]').exists()).toBe(false)
+    expect(notices(vm).map((m: any) => m.code)).toEqual(['provider_failed'])
+    const card = w.find('[data-test-id="chat-failure"]')
+    expect(card.find('span').text()).toBe('x.failure.providerFailed')
+    expect(card.find('details').text()).toContain('sent nothing for 10m0s')
+  })
+
   // A run that found no AI provider says what is missing in plain words.
   it('explains a missing AI provider instead of showing the error', async () => {
     const cases: [unknown, string][] = [
