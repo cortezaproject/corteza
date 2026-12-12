@@ -30,13 +30,13 @@ apigw: schema.#optionsGroup & {
 			type:          "bool"
 			defaultGoExpr: "true"
 			defaultValue:  "true"
-			description:   "Enable profiler"
+			description:   "Enable profiler. Copied into the Integration gateway settings on first start and whenever its value changes."
 		}
 		profiler_global: {
 			type:          "bool"
 			defaultGoExpr: "false"
 			defaultValue:  "false"
-			description:   "Profiler enabled for all routes"
+			description:   "Profiler enabled for all routes. Copied into the Integration gateway settings on first start and whenever its value changes."
 		}
 		log_request_body: {
 			type:        "bool"
@@ -50,7 +50,7 @@ apigw: schema.#optionsGroup & {
 			type:          "bool"
 			defaultGoExpr: "true"
 			defaultValue:  "true"
-			description:   "Follow redirects on proxy requests"
+			description:   "Follow redirects on proxy requests. Copied into the Integration gateway settings on first start and whenever its value changes."
 		}
 		proxy_outbound_timeout: {
 			type:          "time.Duration"

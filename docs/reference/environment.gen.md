@@ -644,7 +644,7 @@ Enable incoming request body output in logs
 
 </div>
 
-Enable profiler
+Enable profiler. Copied into the Integration gateway settings on first start and whenever its value changes.
 
 ### `APIGW_PROFILER_GLOBAL` {#APIGW_PROFILER_GLOBAL}
 
@@ -654,7 +654,7 @@ Enable profiler
 
 </div>
 
-Profiler enabled for all routes
+Profiler enabled for all routes. Copied into the Integration gateway settings on first start and whenever its value changes.
 
 ### `APIGW_PROXY_ENABLE_DEBUG_LOG` {#APIGW_PROXY_ENABLE_DEBUG_LOG}
 
@@ -674,7 +674,7 @@ Enable full debug log on requests / responses - warning, includes sensitive data
 
 </div>
 
-Follow redirects on proxy requests
+Follow redirects on proxy requests. Copied into the Integration gateway settings on first start and whenever its value changes.
 
 ### `APIGW_PROXY_OUTBOUND_TIMEOUT` {#APIGW_PROXY_OUTBOUND_TIMEOUT}
 
