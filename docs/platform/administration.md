@@ -144,6 +144,9 @@ application's access.
   rules, multi-factor authentication and external identity providers.
 - **Integration Gateway** defines custom API endpoints on @Human, each a chain
   of filters that process the request, with a profiler to inspect traffic.
+  The profiler records the status each request was answered with and keeps
+  the latest 1,000 requests; set to Every request, it also records addresses
+  that match no route, with their headers and body.
   An endpoint that cannot be routed, or a filter whose settings do not load,
   is refused when saved; a stored route with a filter that does not load
   answers every call with an error, and one that cannot be routed is skipped.
