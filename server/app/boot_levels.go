@@ -1131,42 +1131,27 @@ func applySmtpOptionsToSettings(ctx context.Context, log *zap.Logger, opt option
 	return
 }
 
+// apigwEnvAppliedSetting holds the APIGW_* values last copied into the
+// settings the Integration gateway screen saves, by setting name.
+const apigwEnvAppliedSetting = "apigw.env-applied"
+
+// applyApigwOptionsToSettings copies the APIGW_* options into the settings.
+// apigw.enabled and apigw.proxy.outbound-timeout follow the options at every
+// start. The settings the Integration gateway screen saves take their option's
+// value when none is stored, or when the option differs from the value copied
+// at an earlier start; otherwise the stored value stays.
 func applyApigwOptionsToSettings(ctx context.Context, log *zap.Logger, opt options.ApigwOpt, current *types.AppSettings) (err error) {
-	optApigw := &types.ApigwSettings{Enabled: opt.Enabled}
-	optApigw.Profiler.Enabled = opt.ProfilerEnabled
-	optApigw.Profiler.Global = opt.ProfilerGlobal
-	optApigw.Proxy.FollowRedirects = opt.ProxyFollowRedirects
-	optApigw.Proxy.OutboundTimeout = opt.ProxyOutboundTimeout
-
-	if current.Apigw != *optApigw {
-		log.Warn(
-			"Environmental variables (APIGW_*) and integration gateway settings " +
-				"(most likely changed via admin console) are not the same. " +
-				"When server was restarted, values from environmental " +
-				"variables were copied to settings for easier management. " +
-				"To avoid confusion and potential issues, we suggest you to " +
-				"remove all APIGW_* variables")
-	}
-
 	ctx = auth.SetIdentityToContext(ctx, auth.ServiceUser())
 
-	if updateSetting(ctx, "apigw.enabled", optApigw.Enabled) != nil {
+	if updateSetting(ctx, "apigw.enabled", opt.Enabled) != nil {
 		return
 	}
 
-	if updateSetting(ctx, "apigw.profiler.enabled", optApigw.Profiler.Enabled) != nil {
+	if updateSetting(ctx, "apigw.proxy.outbound-timeout", opt.ProxyOutboundTimeout) != nil {
 		return
 	}
 
-	if updateSetting(ctx, "apigw.profiler.global", optApigw.Profiler.Global) != nil {
-		return
-	}
-
-	if updateSetting(ctx, "apigw.proxy.follow-redirects", optApigw.Proxy.FollowRedirects) != nil {
-		return
-	}
-
-	if updateSetting(ctx, "apigw.proxy.outbound-timeout", optApigw.Proxy.OutboundTimeout) != nil {
+	if err = seedApigwScreenSettings(ctx, log, opt); err != nil {
 		return
 	}
 
@@ -1175,6 +1160,68 @@ func applyApigwOptionsToSettings(ctx context.Context, log *zap.Logger, opt optio
 	}
 
 	return
+}
+
+func seedApigwScreenSettings(ctx context.Context, log *zap.Logger, opt options.ApigwOpt) (err error) {
+	var (
+		env = []struct {
+			setting string
+			option  string
+			value   bool
+		}{
+			{"apigw.profiler.enabled", "APIGW_PROFILER_ENABLED", opt.ProfilerEnabled},
+			{"apigw.profiler.global", "APIGW_PROFILER_GLOBAL", opt.ProfilerGlobal},
+			{"apigw.proxy.follow-redirects", "APIGW_PROXY_FOLLOW_REDIRECTS", opt.ProxyFollowRedirects},
+		}
+
+		applied = map[string]bool{}
+		next    = map[string]bool{}
+		kept    []string
+
+		stored *types.SettingValue
+	)
+
+	if stored, err = sysService.DefaultSettings.Get(ctx, apigwEnvAppliedSetting, 0); err != nil {
+		return
+	}
+
+	if stored != nil && !stored.IsNull() {
+		if err = stored.Value.Unmarshal(&applied); err != nil {
+			return fmt.Errorf("could not decode %s: %w", apigwEnvAppliedSetting, err)
+		}
+	}
+
+	for _, e := range env {
+		next[e.setting] = e.value
+
+		if stored, err = sysService.DefaultSettings.Get(ctx, e.setting, 0); err != nil {
+			return
+		}
+
+		last, known := applied[e.setting]
+		if stored != nil && !stored.IsNull() && (!known || last == e.value) {
+			if stored.Bool() != e.value {
+				kept = append(kept, e.option)
+			}
+
+			continue
+		}
+
+		if err = updateSetting(ctx, e.setting, e.value); err != nil {
+			return
+		}
+	}
+
+	if len(kept) > 0 {
+		log.Warn(
+			"Integration gateway settings saved in the administration console "+
+				"differ from their environmental variables and are kept. "+
+				"An APIGW_* value is copied into these settings on first start "+
+				"and whenever it changes.",
+			zap.Strings("variables", kept))
+	}
+
+	return updateSetting(ctx, apigwEnvAppliedSetting, next)
 }
 
 func updateSetting(ctx context.Context, path string, val interface{}) (err error) {
