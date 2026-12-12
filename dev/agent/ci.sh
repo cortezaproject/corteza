@@ -9,7 +9,9 @@
 # steps of a job one after another, and a job stops at its first failing step.
 # CI's dependency install is not run (it reinstalls without scripts, which
 # would rebuild a working node_modules): the checkout is brought up to its
-# lockfile instead.
+# lockfile instead. A job that declares services: (the server job's
+# PostgreSQL, the whole Go set) runs on GitHub only and is skipped here; what
+# a landing runs of Go is go-gate.sh.
 #
 # Logs: dev/agent/.state/ci/<checkout name>/<job>-<step>.log
 
@@ -35,10 +37,14 @@ export CI=true
 # One line per step: job id, job name, step number, step name, working
 # directory, and the command base64-encoded so it stays on one line.
 plan="$(
-  python3 - "$workflow" <<'PY'
+  python3 - "$workflow" "$logs/skipped" <<'PY'
 import base64, sys, yaml
 wf = yaml.safe_load(open(sys.argv[1]))
+skipped = open(sys.argv[2], "w")
 for job_id, job in (wf.get("jobs") or {}).items():
+    if job.get("services"):
+        print(job.get("name", job_id), file=skipped)
+        continue
     for n, s in enumerate(job.get("steps") or [], 1):
         run = s.get("run")
         if not run or run.lstrip().startswith("pnpm install"):
@@ -96,6 +102,9 @@ for id in $jobs; do
     tail -15 "$log" | sed 's/^/      /' >&2
   fi
 done
+while IFS= read -r name; do
+  note "$name skipped: its services run on GitHub only"
+done <"$logs/skipped"
 note "$((SECONDS - start))s"
 
 exit "$failed"
