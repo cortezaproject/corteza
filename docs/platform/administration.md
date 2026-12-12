@@ -153,9 +153,10 @@ application's access.
 ### Stored credentials
 
 @Human keeps the credentials it uses on someone's behalf in its database:
-connection tokens, AI provider API keys, service account keys, two-factor
-secrets and links to external sign-in accounts. Passwords are stored as
-bcrypt hashes and cannot be read back either way.
+the tokens a connection keeps after someone signs it in, AI provider API
+keys, two-factor secrets, links to external sign-in accounts, and the links
+in invitation and password reset emails. Passwords are stored as bcrypt
+hashes and cannot be read back either way.
 
 These credentials are stored unencrypted unless the server is given a key,
 and each start logs a warning while it is not. To encrypt them:
@@ -165,7 +166,18 @@ and each start logs a warning while it is not. To encrypt them:
 2. Set it as `CREDENTIALS_ENCRYPTION_KEY` on every server that uses the
    database, and restart them together, not one by one.
 3. On start, @Human encrypts every stored credential. The project's
-   **Setup → Encryption** report then shows them as encrypted.
+   **Setup → Encryption** report then shows stored credentials as
+   encrypted, and names what the key does not cover.
+
+The key does not cover a secret typed into a connection's own settings,
+such as an API key, a service account key, a password or a token: @Human
+stores it unencrypted, with or without the key. Nor does it cover the other
+secrets set in Admin, such as the mail server password, the client secret
+of a sign-in provider (for people signing in, or for connections), a data
+source's connection string, or a value written into an Integration Gateway
+filter. Protect the database and its backups on their own: encrypt the
+disk or storage they live on, and limit who can read the database and its
+dumps.
 
 To **change the key**, set the new one as `CREDENTIALS_ENCRYPTION_KEY` and
 the old one as `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS`, and restart: the
