@@ -58,7 +58,23 @@ func parseEnvExample(t *testing.T) map[string]exOpt {
 	return out
 }
 
+// unsetOptionEnv clears every variable an option reads for the rest of the
+// test, so the options come out at their defaults whatever the run exports.
+func unsetOptionEnv(t *testing.T) {
+	for _, o := range allOpts() {
+		v := reflect.ValueOf(o).Elem()
+		for i := 0; i < v.NumField(); i++ {
+			tag := v.Type().Field(i).Tag.Get("env")
+			if val, set := os.LookupEnv(tag); tag != "" && set {
+				os.Unsetenv(tag)
+				t.Cleanup(func() { os.Setenv(tag, val) })
+			}
+		}
+	}
+}
+
 func TestEnvExampleMatchesDefaults(t *testing.T) {
+	unsetOptionEnv(t)
 	ex := parseEnvExample(t)
 	seen := map[string]bool{}
 	noted := make([]string, 0, 16)
