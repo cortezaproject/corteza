@@ -30,6 +30,7 @@ type (
 	// between requests the way a browser keeps them.
 	authPages struct {
 		t       *testing.T
+		h       *AuthHandlers
 		router  http.Handler
 		cookies map[string]*http.Cookie
 
@@ -140,6 +141,7 @@ func newAuthPages(t *testing.T, s *settings.Settings, user *types.User) *authPag
 
 	h.MountHttpRoutes(r)
 	p.router = r
+	p.h = h
 
 	return p
 }

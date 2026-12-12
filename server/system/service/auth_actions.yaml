@@ -182,6 +182,11 @@ errors:
     log: 'external authentication is disabled'
     severity: warning
 
+  - error: externalSignupDisabledByConfig
+    message: 'Sign-up is switched off, so no account was created for this email address.'
+    log: 'unknown user {{email}} tried to sign up with {{provider}} while sign-up is disabled'
+    severity: warning
+
   - error: profileWithoutValidEmail
     message: 'external authentication provider returned profile without valid email'
     log: 'external authentication provider {{credentials.kind}} returned profile without valid email'

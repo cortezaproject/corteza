@@ -6,6 +6,7 @@ errors:
   enforcedMFAWithEmailOTP: OTP over email is enforced and cannot be disabled
   enforcedMFAWithTOTP: TOTP is enforced and cannot be disabled
   externalDisabledByConfig: external authentication (using external authentication provider) is disabled
+  externalSignupDisabledByConfig: Sign-up is switched off, so no account was created for this email address.
   failedForDeletedUser: invalid username and password combination
   failedForSuspendedUser: invalid username and password combination
   failedForSystemUser: invalid username and password combination

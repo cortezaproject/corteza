@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
@@ -108,6 +109,7 @@ func TestAuth_External(t *testing.T) {
 
 	svc := makeMockAuthService()
 	svc.settings.Auth.External.Enabled = true
+	svc.settings.Auth.Internal.Signup.Enabled = true
 	req.NoError(store.TruncateUsers(ctx, svc.store))
 	req.NoError(store.TruncateCredentials(ctx, svc.store))
 	req.NoError(store.CreateUser(ctx, svc.store, validUser, suspendedUser))
@@ -441,8 +443,50 @@ func TestAuth_ExternalSamlDisabled(t *testing.T) {
 	req.EqualError(unwrapGeneric(err), AuthErrExternalDisabledByConfig().Error())
 
 	svc.settings.Auth.External.Saml.Enabled = true
+	svc.settings.Auth.Internal.Signup.Enabled = true
 
 	u, err = svc.External(ctx, profile)
 	req.NoError(unwrapGeneric(err))
 	req.Equal("saml@test.example.com", u.Email)
+}
+
+func TestAuth_ExternalSignupDisabled(t *testing.T) {
+	var (
+		req = require.New(t)
+		ctx = context.Background()
+		svc = makeMockAuthService()
+
+		existing = &types.User{Email: "existing@signup-off.example.com", ID: nextID(), CreatedAt: *now()}
+
+		profile = func(email string) types.ExternalAuthUser {
+			return types.ExternalAuthUser{User: goth.User{
+				Provider: "google",
+				UserID:   fmt.Sprintf("profile-%d", nextID()),
+				Email:    email,
+			}}
+		}
+	)
+
+	svc.settings.Auth.External.Enabled = true
+	svc.settings.Auth.Internal.Enabled = true
+	req.NoError(store.TruncateUsers(ctx, svc.store))
+	req.NoError(store.CreateUser(ctx, svc.store, existing))
+
+	u, err := svc.External(ctx, profile("fresh@signup-off.example.com"))
+	req.Nil(u)
+	req.EqualError(unwrapGeneric(err), AuthErrExternalSignupDisabledByConfig().Error())
+	_, err = store.LookupUserByEmail(ctx, svc.store, "fresh@signup-off.example.com")
+	req.True(errors.IsNotFound(err), "no account is created while sign-up is off")
+
+	u, err = svc.External(ctx, profile(existing.Email))
+	req.NoError(unwrapGeneric(err))
+	req.Equal(existing.ID, u.ID)
+
+	svc.settings.Auth.Internal.Signup.Enabled = true
+	svc.settings.Auth.Internal.Enabled = false
+
+	u, err = svc.External(ctx, profile("fresh@signup-off.example.com"))
+	req.NoError(unwrapGeneric(err))
+	req.Equal("fresh@signup-off.example.com", u.Email)
+	req.NotZero(u.ID)
 }

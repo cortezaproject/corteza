@@ -1412,6 +1412,41 @@ func AuthErrExternalDisabledByConfig(mm ...*authActionProps) *errors.Error {
 	return e
 }
 
+// AuthErrExternalSignupDisabledByConfig returns "system:auth.externalSignupDisabledByConfig" as *errors.Error
+//
+// This function is auto-generated.
+func AuthErrExternalSignupDisabledByConfig(mm ...*authActionProps) *errors.Error {
+	var p = &authActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("Sign-up is switched off, so no account was created for this email address.", nil),
+
+		errors.Meta("type", "externalSignupDisabledByConfig"),
+		errors.Meta("resource", "system:auth"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(authLogMetaKey{}, "unknown user {{email}} tried to sign up with {{provider}} while sign-up is disabled"),
+		errors.Meta(authPropsMetaKey{}, p),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "auth.errors.externalSignupDisabledByConfig"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // AuthErrProfileWithoutValidEmail returns "system:auth.profileWithoutValidEmail" as *errors.Error
 //
 // This function is auto-generated.

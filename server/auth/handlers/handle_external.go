@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/crusttech/human/server/auth/settings"
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
@@ -64,7 +66,9 @@ func (h *AuthHandlers) handleSuccessfulExternalSAMLAuth(w http.ResponseWriter, r
 
 	// Try to login/sign-up external user
 	if user, err = h.AuthService.External(ctx, cred); err != nil {
-		api.Send(w, r, err)
+		if !h.handleExternalSignupDisabled(w, r, err) {
+			api.Send(w, r, err)
+		}
 		return
 	}
 
@@ -211,7 +215,25 @@ func (h *AuthHandlers) getProviderConfig(handle string, set []settings.Provider)
 	return nil
 }
 
-func (h *AuthHandlers) handleFailedExternalAuth(w http.ResponseWriter, _ *http.Request, err error) {
+// handleExternalSignupDisabled takes a provider sign-in refused because sign-up is off
+// back to the sign-in page with the sign-up-disabled alert; false for any other error
+func (h *AuthHandlers) handleExternalSignupDisabled(w http.ResponseWriter, r *http.Request, err error) bool {
+	if !errors.Is(err, service.AuthErrExternalSignupDisabledByConfig()) {
+		return false
+	}
+
+	h.handle(func(req *request.AuthReq) error {
+		h.signupDisabledAlert(req)
+		return nil
+	})(w, r)
+	return true
+}
+
+func (h *AuthHandlers) handleFailedExternalAuth(w http.ResponseWriter, r *http.Request, err error) {
+	if h.handleExternalSignupDisabled(w, r, err) {
+		return
+	}
+
 	if strings.Contains(err.Error(), "Error processing your OAuth request: Invalid oauth_verifier parameter") {
 		// Just take user through the same loop again
 		w.Header().Set("Location", GetLinks().Profile)

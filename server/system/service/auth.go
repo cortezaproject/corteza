@@ -199,8 +199,12 @@ func (svc *auth) External(ctx context.Context, profile types.ExternalAuthUser) (
 
 		// Find user via his email
 		if u, err = store.LookupUserByEmail(ctx, svc.store, profile.Email); errors.IsNotFound(err) {
-			// @todo check if it is ok to auto-create a user here
-			// In case we do not have this email, create a new user
+			// An unknown email is a sign-up, which the Signup enabled switch closes for every provider
+			if !svc.settings.Auth.Internal.Signup.Enabled {
+				u = nil
+				return AuthErrExternalSignupDisabledByConfig(aam)
+			}
+
 			u = &types.User{
 				Email:          profile.Email,
 				Name:           profile.Name,
