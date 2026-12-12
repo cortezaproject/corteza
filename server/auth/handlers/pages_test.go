@@ -30,12 +30,18 @@ type (
 	// between requests the way a browser keeps them.
 	authPages struct {
 		t       *testing.T
-		h       *AuthHandlers
 		router  http.Handler
 		cookies map[string]*http.Cookie
 
+		// handlers and router behind the pages, for routes a test mounts
+		h   *AuthHandlers
+		mux chi.Router
+
 		// reads of the person refused because the request carried no identity
 		refusedReads int
+
+		// email codes sent to the person
+		emailCodes int
 	}
 
 	// authSessionRows keeps the auth sessions in memory.
@@ -105,9 +111,11 @@ func newAuthPages(t *testing.T, s *settings.Settings, user *types.User) *authPag
 			Opt:            opt,
 
 			AuthService: &authServiceMocked{
-				internalLogin: func(context.Context, string, string) (*types.User, error) { return user, nil },
-				sendEmailOTP:  func(context.Context) error { return nil },
-				validateTOTP:  func(context.Context, string) error { return nil },
+				internalLogin:    func(context.Context, string, string) (*types.User, error) { return user, nil },
+				external:         func(context.Context, types.ExternalAuthUser) (*types.User, error) { return user, nil },
+				sendEmailOTP:     func(context.Context) error { p.emailCodes++; return nil },
+				validateTOTP:     func(context.Context, string) error { return nil },
+				validateEmailOTP: func(context.Context, string) error { return nil },
 			},
 
 			UserService: userServiceMocked{
@@ -142,6 +150,7 @@ func newAuthPages(t *testing.T, s *settings.Settings, user *types.User) *authPag
 	h.MountHttpRoutes(r)
 	p.router = r
 	p.h = h
+	p.mux = r
 
 	return p
 }

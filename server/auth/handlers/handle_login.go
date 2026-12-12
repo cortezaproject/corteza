@@ -100,13 +100,8 @@ func (h *AuthHandlers) loginProc(req *request.AuthReq) (err error) {
 			zap.Duration("lifetime", lifetime),
 		)
 
-		if req.AuthUser.PendingEmailOTP() {
-			// Email OTP enforced (globally or by user sec. policy)
-			//
-			// @todo this should probably be part of login in auth service?
-			if err = h.AuthService.SendEmailOTP(auth.SetIdentityToContext(req.Context(), req.AuthUser.User)); err != nil {
-				return errors.Internal("could not send OTP via email, contact your administrator").Wrap(err)
-			}
+		if err = h.sendPendingEmailOTP(req); err != nil {
+			return
 		}
 
 		handleSuccessfulAuth(req)
@@ -137,6 +132,20 @@ func (h *AuthHandlers) loginProc(req *request.AuthReq) (err error) {
 		h.Log.Error("unhandled error", zap.Error(err))
 		return err
 	}
+}
+
+// sendPendingEmailOTP emails the code to a person whose sign-in waits for it
+// (email OTP enforced globally or by the person's own security policy).
+func (h *AuthHandlers) sendPendingEmailOTP(req *request.AuthReq) error {
+	if !req.AuthUser.PendingEmailOTP() {
+		return nil
+	}
+
+	if err := h.AuthService.SendEmailOTP(auth.SetIdentityToContext(req.Context(), req.AuthUser.User)); err != nil {
+		return errors.Internal("could not send OTP via email, contact your administrator").Wrap(err)
+	}
+
+	return nil
 }
 
 func (h *AuthHandlers) onlyIfLocalEnabled(fn handlerFn) handlerFn {

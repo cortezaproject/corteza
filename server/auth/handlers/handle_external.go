@@ -81,11 +81,11 @@ func (h *AuthHandlers) handleSuccessfulExternalSAMLAuth(w http.ResponseWriter, r
 			false,
 		)
 
-		// auto-complete EmailOTP and TOTP when authenticating via external identity provider
-		req.AuthUser.CompleteEmailOTP()
-		req.AuthUser.CompleteTOTP()
-
 		req.AuthUser.Save(req.Session)
+
+		if err := h.sendPendingEmailOTP(req); err != nil {
+			return err
+		}
 
 		handleSuccessfulAuth(req)
 		return nil
@@ -136,12 +136,11 @@ func (h *AuthHandlers) handleSuccessfulExternalGenericAuth(w http.ResponseWriter
 		if !p.HasUsage(types.ExternalProviderUsageAPI) {
 			h.handle(func(req *request.AuthReq) error {
 				req.AuthUser = au
-
-				// auto-complete EmailOTP and TOTP when authenticating via external identity provider
-				req.AuthUser.CompleteEmailOTP()
-				req.AuthUser.CompleteTOTP()
-
 				req.AuthUser.Save(req.Session)
+
+				if err := h.sendPendingEmailOTP(req); err != nil {
+					return err
+				}
 
 				handleSuccessfulAuth(req)
 				return nil
