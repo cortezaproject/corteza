@@ -7896,8 +7896,8 @@ console:
       https: HTTPS
       noHttps: No HTTPS declared
       filesEncrypted: Files encrypted
-      filesAndCredentialsEncrypted: Files and credentials encrypted
-      credentialsEncrypted: Credentials encrypted
+      filesAndCredentialsEncrypted: Files and stored credentials encrypted
+      credentialsEncrypted: Stored credentials encrypted
       notEncrypted: "Not encrypted by {'@'}Human"
     rows:
       protocol:
@@ -7977,8 +7977,8 @@ console:
           encrypted: "Encrypted by {'@'}Human with the credentials key"
           notEncrypted: "Not encrypted by {'@'}Human"
         notes:
-          encrypted: Connection tokens, AI provider keys and two-factor secrets are unreadable without the key.
-          notEncrypted: Connection tokens, AI provider keys and two-factor secrets are only as protected as the database. Ask your administrator to set a credentials encryption key.
+          encrypted: "The tokens a connection keeps after someone signs it in, AI provider keys and two-factor secrets are unreadable without the key. A secret typed into a connection's own settings, such as an API key, a service account key or a password, is not covered: it is stored unencrypted and is only as protected as the database."
+          notEncrypted: "The tokens a connection keeps after someone signs it in, AI provider keys and two-factor secrets are only as protected as the database. Ask your administrator to set a credentials encryption key. A secret typed into a connection's own settings, such as an API key, a service account key or a password, stays unencrypted even with the key."
       deletion:
         label: Deletion
   infraProviders:

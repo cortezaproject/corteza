@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import yaml from 'js-yaml'
 import { DECLARED, encryption } from './encryption'
+import { encryptionText } from '../components/encryption/encryptionText'
+
+const messages = yaml.load(
+  readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../../../../../../locale/en/human-webapp/project.yaml',
+    ),
+    'utf8',
+  ),
+)
+const message = key => key.split('.').reduce((node, k) => node?.[k], { project: messages })
+const { value, note } = encryptionText(
+  key => message(key),
+  key => typeof message(key) === 'string',
+)
 
 const report = {
   https: true,
@@ -119,5 +139,20 @@ describe('the encryption report', () => {
       'filesEncrypted',
       'notEncrypted',
     ])
+  })
+
+  it("says a connection's own secrets are not encrypted, with the key and without it", () => {
+    const chip = r => message(`project.console.encryption.chips.${encryption(r)[1].chip}`)
+    for (const r of [{ credentialsEncrypted: true }, {}]) {
+      const row = rows(encryption(r)).credentials
+      expect(note(row)).toMatch(
+        /secret typed into a connection's own settings, such as an API key, a service account key or a password, .*unencrypted/,
+      )
+      expect(value(row)).not.toMatch(/connection/i)
+    }
+    expect(chip({ credentialsEncrypted: true })).toBe('Stored credentials encrypted')
+    expect(chip({ ...report, credentialsEncrypted: true })).toBe(
+      'Files and stored credentials encrypted',
+    )
   })
 })
