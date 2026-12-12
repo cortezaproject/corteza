@@ -74,7 +74,8 @@ func (r route) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	req = req.WithContext(actx.ScopeToContext(ctx, &scope))
 	req = req.WithContext(actx.ProfilerToContext(req.Context(), hit))
 
-	r.handler.ServeHTTP(w, req)
+	sw := newStatusWriter(w)
+	r.handler.ServeHTTP(sw, req)
 
 	r.log.Debug("finished serving route",
 		zap.Duration("duration", time.Since(start)),
@@ -85,6 +86,7 @@ func (r route) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	}
 
 	if r.cfg.Profiler.Global {
+		hit.Status = sw.Status()
 		r.pr.Push(hit)
 		return
 	}
@@ -93,7 +95,7 @@ func (r route) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		// updated hit from a possible prefilter
 		// we need to push route ID even if the profiler is disabled
 		hit.Route = r.ID
-		hit.Status = http.StatusOK
+		hit.Status = sw.Status()
 
 		r.pr.Push(hit)
 		r.log.Debug("pushing request to profiler")
