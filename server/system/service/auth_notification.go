@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io/ioutil"
+	netmail "net/mail"
 	"net/url"
+	"strings"
 
 	intAuth "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/logger"
@@ -74,15 +76,57 @@ func (svc authNotification) InviteEmail(ctx context.Context, emailAddress string
 	})
 }
 
-func (svc authNotification) newMail() *gomail.Message {
-	return mail.New()
+func (svc authNotification) newMail(ctx context.Context) *gomail.Message {
+	ntf := mail.New()
+	svc.setFrom(ctx, ntf)
+	return ntf
+}
+
+// setFrom sends from the Authentication email sender: its address, else the
+// Admin › Email sender's, with its name beside it, else that sender's name.
+func (svc authNotification) setFrom(ctx context.Context, ntf *gomail.Message) {
+	address := strings.TrimSpace(svc.settings.Auth.Mail.FromAddress)
+	name := strings.TrimSpace(svc.settings.Auth.Mail.FromName)
+
+	if address != "" && !mail.IsValidAddress(address) {
+		svc.log(ctx).Warn(
+			"invalid authentication email sender address, sending from the email server's sender",
+			zap.String("address", address),
+		)
+		address = ""
+	}
+
+	if address == "" && name == "" {
+		return
+	}
+
+	from := &netmail.Address{}
+	if hh := ntf.GetHeader("From"); len(hh) > 0 {
+		if parsed, err := netmail.ParseAddress(hh[0]); err == nil {
+			from = parsed
+		}
+	}
+
+	if address != "" {
+		from.Address = address
+	}
+
+	if name != "" {
+		from.Name = name
+	}
+
+	if from.Address == "" {
+		return
+	}
+
+	ntf.SetAddressHeader("From", from.Address, from.Name)
 }
 
 func (svc authNotification) send(ctx context.Context, name, sendTo string, payload map[string]interface{}) error {
 	var (
 		err error
 		tmp []byte
-		ntf = svc.newMail()
+		ntf = svc.newMail(ctx)
 		hdl string
 
 		// context with service user
