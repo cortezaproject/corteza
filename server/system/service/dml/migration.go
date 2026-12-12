@@ -188,6 +188,17 @@ func (m *Migration) clear(ctx context.Context, ns *composeTypes.Namespace, modul
 	return nil
 }
 
+// Abort removes every record this migration copied, so a publish that stops
+// leaves none behind in the draft, a held-back link still empty included.
+func (m *Migration) Abort(ctx context.Context) error {
+	for _, mm := range m.modules {
+		if err := m.clear(ctx, mm.ns, mm.module); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // track registers a module this migration is importing into and returns the
 // bucket its records are collected in.
 func (m *Migration) track(ns *composeTypes.Namespace, module *composeTypes.Module) *migratedModule {

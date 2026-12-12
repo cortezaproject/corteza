@@ -996,7 +996,23 @@ func (svc *project) migrateRecords(
 	// they can only be rewritten once all of them have imported. Finalize is
 	// what writes them, together with the provenance the create overwrites.
 	mig := svc.services.dalSvc.NewMigration()
+	if err := svc.runMigration(ctx, mig, connID, newNs, mappings); err != nil {
+		if aerr := mig.Abort(ctx); aerr != nil {
+			return fmt.Errorf("%w; removing the records copied so far failed too: %v", err, aerr)
+		}
+		return err
+	}
+	return nil
+}
 
+// runMigration copies the records of every mapping and writes their links.
+func (svc *project) runMigration(
+	ctx context.Context,
+	mig *dml.Migration,
+	connID uint64,
+	newNs *composeTypes.Namespace,
+	mappings []types.ModuleMapping,
+) error {
 	for _, m := range mappings {
 		// A mapping with nothing to copy from is a module the revision ADDED:
 		// diffModules emits one for every new module so the caller sees it in

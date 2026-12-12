@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cast"
 
+	composeValues "github.com/crusttech/human/server/compose/service/values"
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/dal"
@@ -208,7 +209,9 @@ func (im *Importer) importTable(
 	// Record-link columns are held back from the create and written by the
 	// migration's second pass, once every module has an old->new id for its
 	// targets. Sending them now would have the row rejected outright: the id
-	// they carry belongs to the previous namespace.
+	// they carry belongs to the previous namespace. A required link the
+	// source record fills is let through the create's required check for
+	// that reason; one empty in the source too is refused as on any create.
 	//
 	// A Select field's option moves say where the values of options the
 	// revision removed go; they move as the records are copied, or the
@@ -252,12 +255,13 @@ func (im *Importer) importTable(
 	batch := make([]*composeTypes.RecordBulkOperation, 0, importBatchSize)
 	// pending is index-aligned with batch; Bulk answers in request order.
 	pending := make([]*migratedRecord, 0, importBatchSize)
+	held := make(composeValues.HeldBackLinks)
 
 	flush := func() error {
 		if len(batch) == 0 {
 			return nil
 		}
-		results, err := im.recordSvc.Bulk(ctx, true, batch...)
+		results, err := im.recordSvc.Bulk(composeValues.WithHeldBackLinks(ctx, held), true, batch...)
 		if err != nil {
 			return err
 		}
@@ -291,6 +295,7 @@ func (im *Importer) importTable(
 		}
 		batch = batch[:0]
 		pending = pending[:0]
+		clear(held)
 		return nil
 	}
 
@@ -353,6 +358,12 @@ func (im *Importer) importTable(
 			mr := readRow(row)
 			mr.links = links
 			op.Record.Meta = mr.meta()
+			if len(links) > 0 {
+				held[op.Record] = make(map[string]bool, len(links))
+				for _, lv := range links {
+					held[op.Record][lv.Name] = true
+				}
+			}
 			pending = append(pending, mr)
 		}
 		batch = append(batch, op)

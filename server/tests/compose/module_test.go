@@ -44,7 +44,9 @@ func (h helper) makeModule(ns *types.Namespace, name string, ff ...*types.Module
 }
 
 func (h helper) createModule(ns *types.Namespace, res *types.Module) *types.Module {
-	res.ID = id.Next()
+	if res.ID == 0 {
+		res.ID = id.Next()
+	}
 	res.CreatedAt = time.Now()
 	h.noError(store.CreateComposeModule(context.Background(), service.DefaultStore, res))
 
