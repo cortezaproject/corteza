@@ -9,7 +9,7 @@ env:
   BUILD_OS: linux
   BUILD_ARCH: amd64
 
-  GO_VERSION: 1.26.11
+  GO_VERSION: 1.26.12
   GOFLAGS: -mod=readonly
 
   NODE_VERSION: 22

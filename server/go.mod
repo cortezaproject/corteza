@@ -2,7 +2,7 @@ module github.com/crusttech/human/server
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 // This is useful when testing changes on human-locale
 // and you do not want to push on every change in the locale repo
