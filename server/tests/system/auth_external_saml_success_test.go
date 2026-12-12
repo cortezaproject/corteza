@@ -98,6 +98,10 @@ func TestAuthExternalSAMLSuccess(t *testing.T) {
 	service.CurrentSettings.Auth.External.Saml.Enabled = true
 	defer func() { service.CurrentSettings.Auth.External.Saml.Enabled = false }()
 
+	// the person signing in has no account yet
+	service.CurrentSettings.Auth.Internal.Signup.Enabled = true
+	defer func() { service.CurrentSettings.Auth.Internal.Signup.Enabled = false }()
+
 	s.MaxClockSkew = time.Hour
 	s.MaxIssueDelay = time.Hour
 
