@@ -463,11 +463,13 @@ func (svc *chat) setDeleted(ctx context.Context, roomID uint64, deleted bool) (*
 }
 
 // PurgeRoom erases a deleted room or private conversation for good: its
-// messages, their emoji, its people and the files sent or uploaded there.
+// messages, their emoji, its people, the files sent or uploaded there and
+// the bells its messages rang.
 func (svc *chat) PurgeRoom(ctx context.Context, roomID uint64) error {
 	var (
 		aProps = (&chatActionProps{}).setRoom(chatAskedFor(roomID))
 		files  []*types.Attachment
+		bells  types.NotificationSet
 		err    error
 	)
 
@@ -516,11 +518,25 @@ func (svc *chat) PurgeRoom(ctx context.Context, roomID uint64) error {
 					return err
 				}
 			}
+			if bells, err = roomBells(ctx, s, r.ID); err != nil {
+				return err
+			}
+			if len(bells) > 0 {
+				if err = store.DeleteNotification(ctx, s, bells...); err != nil {
+					return err
+				}
+			}
 			return store.DeleteChatRoomByID(ctx, s, r.ID)
 		})
 	}()
 	if err = svc.record(ctx, aProps, ChatActionPurgeRoom, err); err != nil {
 		return err
+	}
+
+	for _, n := range bells {
+		if n.DeletedAt == nil {
+			svc.send(ctx, "notification.delete", n, n.Recipient)
+		}
 	}
 
 	// the rows are gone; what is stored for them goes after

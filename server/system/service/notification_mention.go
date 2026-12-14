@@ -208,8 +208,15 @@ func (svc *notification) sendMentionEmail(ctx context.Context, n *types.Notifica
 }
 
 // chatMentionStands is whether a Messaging mention is still the recipient's
-// to read: they are in the room, and the message is there and not deleted.
+// to read: the room is there and not deleted, they are in it, and the
+// message is there and not deleted.
 func (svc *notification) chatMentionStands(ctx context.Context, n *types.Notification) (bool, error) {
+	r, err := store.LookupChatRoomByID(ctx, svc.store, n.Config.Chat.RoomID)
+	if errors.IsNotFound(err) {
+		return false, nil
+	} else if err != nil || r.DeletedAt != nil {
+		return false, err
+	}
 	there, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{n.Config.Chat.RoomID}, UserID: n.Recipient})
 	if err != nil || len(there) == 0 {
 		return false, err
@@ -305,11 +312,15 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 }
 
 // mentionEmailEnabledFor reports whether the instance emails n: a
-// conversation's bell follows Messaging's switch, any other the mention
-// emails' own.
+// conversation's bell only while Messaging, its bells and its emails are all
+// on, any other by the mention emails' own switch.
 func mentionEmailEnabledFor(n *types.Notification) bool {
 	if n.Config.Chat.RoomID != 0 {
-		return CurrentSettings == nil || !CurrentSettings.Messaging.MentionEmailsDisabled
+		if CurrentSettings == nil {
+			return true
+		}
+		m := CurrentSettings.Messaging
+		return !m.Disabled && !m.MentionBellsDisabled && !m.MentionEmailsDisabled
 	}
 	return MentionEmailsEnabled()
 }

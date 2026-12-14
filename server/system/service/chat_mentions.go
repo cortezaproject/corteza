@@ -246,6 +246,18 @@ func blankMentions(ctx context.Context, s store.Storer, messageID uint64) error 
 	return nil
 }
 
+// roomBells are every bell a room's messages rang, read, unread or deleted.
+func roomBells(ctx context.Context, s store.Storer, roomID uint64) (types.NotificationSet, error) {
+	set, _, err := store.SearchNotifications(ctx, s, types.NotificationFilter{
+		Read:    filter.StateInclusive,
+		Deleted: filter.StateInclusive,
+		Check: func(n *types.Notification) (bool, error) {
+			return n.Config.Chat.RoomID == roomID, nil
+		},
+	})
+	return set, err
+}
+
 // logMentionNotice notes a bell that could not be rung; the message itself
 // stands.
 func (svc *chat) logMentionNotice(m *types.ChatMessage, err error) {

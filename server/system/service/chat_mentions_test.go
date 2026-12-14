@@ -305,6 +305,165 @@ func TestChat_MentionEmailNeedsTheRoomAndTheMessage(t *testing.T) {
 	r.Len(sent, 1, "the message is gone")
 }
 
+// queuedChatMention is a room, Launch, in which Ana mentions Bor, with the
+// email it queued and a mailer that notes whom it emails. Cene manages every
+// room; CurrentSettings starts empty and is put back once the test is done.
+type queuedChatMention struct {
+	svc        *chat
+	mailer     *notification
+	as         func(uint64) context.Context
+	cene, bor  uint64
+	room       uint64
+	bell       *types.Notification
+	borAddress string
+	sent       []string
+}
+
+func newQueuedChatMention(t *testing.T) *queuedChatMention {
+	t.Helper()
+	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
+	as = chatTenant(as)
+	dropChatBells(t, svc)
+	svc.ac = chatMay{rooms: true, direct: true, manage: true}
+
+	was := CurrentSettings
+	t.Cleanup(func() { CurrentSettings = was })
+	CurrentSettings = &types.AppSettings{}
+
+	q := &queuedChatMention{
+		svc:    svc,
+		mailer: &notification{store: svc.store, services: &notificationServices{log: zap.NewNop()}},
+		as:     as, cene: cene, bor: bor,
+	}
+	orig := mentionMailSend
+	t.Cleanup(func() { mentionMailSend = orig })
+	mentionMailSend = func(m *gomail.Message) error {
+		q.sent = append(q.sent, m.GetHeader("To")...)
+		return nil
+	}
+
+	u, err := store.LookupUserByID(context.Background(), svc.store, bor)
+	require.NoError(t, err)
+	q.borAddress = u.Email
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	require.NoError(t, err)
+	q.room = room.ID
+	_, err = svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" salary review</p>")
+	require.NoError(t, err)
+	q.bell = chatBells(t, svc, bor, room.ID)[0]
+	require.NotNil(t, q.bell.EmailDueAt)
+	return q
+}
+
+// sendDue runs the mailer once Bor's email is due, and says whether Bor was
+// emailed and whether his bell still has an email due.
+func (q *queuedChatMention) sendDue(t *testing.T) (emailed, stillDue bool) {
+	t.Helper()
+	q.sent = nil
+	q.mailer.sendDueMentionEmails(context.Background(), q.bell.EmailDueAt.Add(time.Second))
+	for _, to := range q.sent {
+		if strings.Contains(to, q.borAddress) {
+			emailed = true
+		}
+	}
+	bells := chatBells(t, q.svc, q.bor, q.room)
+	require.Len(t, bells, 1)
+	return emailed, bells[0].EmailDueAt != nil
+}
+
+// TL;DR: a conversation mention's email still due goes out while its room
+// stands and Messaging, its bells and its emails are on.
+// Example: Ana mentions Bor in Launch; once due, Bor is emailed and nothing
+// is due any more.
+func TestChat_QueuedEmailOfALiveRoomGoesOut(t *testing.T) {
+	q := newQueuedChatMention(t)
+	emailed, stillDue := q.sendDue(t)
+	require.True(t, emailed)
+	require.False(t, stillDue)
+}
+
+// TL;DR: a conversation mention's email still due is called off once its
+// room is deleted, and restoring the room does not send it.
+// Example: Ana mentions Bor in Launch; Cene deletes Launch before the email
+// is due. Bor is not emailed, nothing is due, and after Cene restores Launch
+// he is still not emailed.
+func TestChat_QueuedEmailStopsWithADeletedRoom(t *testing.T) {
+	q := newQueuedChatMention(t)
+	_, err := q.svc.DeleteRoom(q.as(q.cene), q.room)
+	require.NoError(t, err)
+
+	emailed, stillDue := q.sendDue(t)
+	require.False(t, emailed)
+	require.False(t, stillDue)
+
+	_, err = q.svc.UndeleteRoom(q.as(q.cene), q.room)
+	require.NoError(t, err)
+	emailed, _ = q.sendDue(t)
+	require.False(t, emailed, "restoring the room sends nothing")
+}
+
+// TL;DR: a conversation mention's email still due is called off once its
+// room no longer exists.
+// Example: Ana mentions Bor in Launch; Launch's row is gone before the email
+// is due. Bor is not emailed and nothing is due.
+func TestChat_QueuedEmailStopsWithAGoneRoom(t *testing.T) {
+	q := newQueuedChatMention(t)
+	require.NoError(t, store.DeleteChatRoomByID(context.Background(), q.svc.store, q.room))
+
+	emailed, stillDue := q.sendDue(t)
+	require.False(t, emailed)
+	require.False(t, stillDue)
+}
+
+// TL;DR: a conversation mention's email still due is called off while
+// Messaging is switched off, and switching it back on does not send it; a
+// comment mention's email still goes out.
+// Example: Ana mentions Bor in Launch, and Dana is mentioned in a comment;
+// Messaging is switched off. Dana is emailed, Bor is not, nothing of his is
+// due, and once Messaging is back on he is still not emailed.
+func TestChat_QueuedEmailStopsWhileMessagingIsOff(t *testing.T) {
+	q := newQueuedChatMention(t)
+	ctx := context.Background()
+
+	dana := &types.User{ID: nextID(), Email: fmt.Sprintf("dana%d@example.test", nextID()), CreatedAt: *now()}
+	dana.Handle = dana.Email
+	require.NoError(t, store.CreateUser(ctx, q.svc.store, dana))
+	due := *q.bell.EmailDueAt
+	comment := &types.Notification{ID: nextID(), Kind: types.NotificationKindRecord, Recipient: dana.ID, CreatedAt: *now(), EmailDueAt: &due}
+	require.NoError(t, store.CreateNotification(ctx, q.svc.store, comment))
+	t.Cleanup(func() { _ = store.DeleteNotification(ctx, q.svc.store, comment) })
+
+	CurrentSettings.Messaging.Disabled = true
+	emailed, stillDue := q.sendDue(t)
+	require.False(t, emailed)
+	require.False(t, stillDue)
+	require.Contains(t, strings.Join(q.sent, ","), dana.Email, "a comment mention is still emailed")
+
+	CurrentSettings.Messaging.Disabled = false
+	emailed, _ = q.sendDue(t)
+	require.False(t, emailed, "switching Messaging back on sends nothing")
+}
+
+// TL;DR: a conversation mention's email still due is called off while
+// conversations' bells are switched off, and switching them back on does not
+// send it.
+// Example: Ana mentions Bor in Launch; bells are switched off before the
+// email is due. Bor is not emailed and nothing is due; once bells are back
+// on he is still not emailed.
+func TestChat_QueuedEmailStopsWhileBellsAreOff(t *testing.T) {
+	q := newQueuedChatMention(t)
+
+	CurrentSettings.Messaging.MentionBellsDisabled = true
+	emailed, stillDue := q.sendDue(t)
+	require.False(t, emailed)
+	require.False(t, stillDue)
+
+	CurrentSettings.Messaging.MentionBellsDisabled = false
+	emailed, _ = q.sendDue(t)
+	require.False(t, emailed, "switching bells back on sends nothing")
+}
+
 // TL;DR: a mention chip says the real name of the person it names, and a chip
 // for someone outside the room, or nobody at all, is plain text that tells
 // nobody; written or edited.

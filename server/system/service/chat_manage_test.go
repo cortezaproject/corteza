@@ -314,6 +314,46 @@ func TestChat_ManagersDeleteRestoreAndEraseRooms(t *testing.T) {
 	r.Error(err, "and what was stored for it")
 }
 
+// TL;DR: erasing a conversation takes every bell its messages rang, read or
+// not, off everyone's list, and their screens hear it; another room's bells
+// stay.
+// Example: in Launch Ana mentions Bor and Bor replies mentioning Ana; Bor
+// reads his. Ana also mentions Bor in Budget. Cene deletes and erases
+// Launch: neither Ana nor Bor has a Launch bell left, both screens hear
+// "notification.delete", and Bor's Budget bell is still there.
+func TestChat_ErasingARoomRemovesItsBells(t *testing.T) {
+	svc, _, wire, as, ana, bor, cene, _ := newChatTest(t)
+	as = chatTenant(as)
+	dropChatBells(t, svc)
+	svc.ac = chatMay{rooms: true, direct: true, manage: true}
+	r := require.New(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	r.NoError(err)
+	other, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Budget", []uint64{bor}, "", "")
+	r.NoError(err)
+	_, err = svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" the launch date</p>")
+	r.NoError(err)
+	reply, err := svc.Post(as(bor), room.ID, "<p>"+mentionOf(ana)+" next week</p>")
+	r.NoError(err)
+	_, err = svc.MarkRead(as(bor), room.ID, reply.Seq)
+	r.NoError(err)
+	_, err = svc.Post(as(ana), other.ID, "<p>"+mentionOf(bor)+" the budget</p>")
+	r.NoError(err)
+	r.NotNil(chatBells(t, svc, bor, room.ID)[0].ReadAt)
+	r.Len(chatBells(t, svc, ana, room.ID), 1)
+
+	_, err = svc.DeleteRoom(as(cene), room.ID)
+	r.NoError(err)
+	r.NoError(svc.PurgeRoom(as(cene), room.ID))
+
+	r.Empty(chatBells(t, svc, bor, room.ID), "Bor's read bell is gone")
+	r.Empty(chatBells(t, svc, ana, room.ID), "Ana's unread bell is gone")
+	r.Len(chatBells(t, svc, bor, other.ID), 1, "another room's bell stays")
+	r.True(wire.heardBy("notification.delete", ana))
+	r.True(wire.heardBy("notification.delete", bor))
+}
+
 // TL;DR: a manager deletes a file; the message it came with keeps its name
 // and says it was removed, the room's people see that at once, and nobody is
 // served the file any more.
