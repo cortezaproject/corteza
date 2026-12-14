@@ -2,27 +2,31 @@
   <div class="icon-color col-span-full min-w-0" data-icon-color>
     <div class="icon-color__groups">
       <CFormGroup :label="iconLabel">
-        <div class="flex flex-wrap gap-1" :data-test-id="`${iconTestId}s`">
+        <div class="flex flex-wrap gap-1 p-0.5 -m-0.5" :data-test-id="`${iconTestId}s`">
           <button
             v-if="allowNoneIcon"
             type="button"
             :disabled="disabled"
-            class="w-8 h-8 grid place-items-center transition-colors disabled:cursor-default"
-            :class="!icon ? 'text-primary' : 'text-muted-color hover:text-color'"
+            class="w-8 h-8 rounded-md text-base grid place-items-center border transition duration-150 motion-safe:hover:scale-110 disabled:cursor-default disabled:hover:scale-100"
+            :class="
+              !icon
+                ? 'border-primary text-primary'
+                : 'border-surface text-muted-color hover:bg-emphasis'
+            "
             :aria-pressed="!icon"
             :aria-label="noneIconLabel"
             :title="noneIconLabel"
             :data-test-id="`${iconTestId}-none`"
             @click="$emit('update:icon', '')"
           >
-            <i class="pi pi-ban !text-2xl !leading-none" />
+            <i class="pi pi-ban" />
           </button>
           <button
             v-for="name in icons"
             :key="name"
             type="button"
             :disabled="disabled"
-            class="w-8 h-8 rounded-md text-base grid place-items-center border transition-colors disabled:cursor-default"
+            class="w-8 h-8 rounded-md text-base grid place-items-center border transition duration-150 motion-safe:hover:scale-110 disabled:cursor-default disabled:hover:scale-100"
             :class="
               name === icon
                 ? isHue(color)
@@ -41,13 +45,16 @@
       </CFormGroup>
 
       <CFormGroup :label="colorLabel" :description="colorDisabled ? colorDisabledHint : ''">
-        <div class="flex flex-wrap items-center gap-1.5" :data-test-id="`${colorTestId}s`">
+        <div
+          class="flex flex-wrap items-center gap-1.5 p-0.5 -m-0.5"
+          :data-test-id="`${colorTestId}s`"
+        >
           <button
             v-for="name in colors"
             :key="name || 'none'"
             type="button"
             :disabled="disabled || colorDisabled"
-            class="w-6 h-6 rounded-full inline-flex items-center justify-center disabled:cursor-default disabled:opacity-40"
+            class="w-6 h-6 rounded-full inline-flex items-center justify-center transition duration-150 motion-safe:hover:scale-110 disabled:cursor-default disabled:opacity-40 disabled:hover:scale-100"
             :class="[
               name
                 ? `${tile(name)} border border-transparent`
@@ -82,8 +89,9 @@ import CFormGroup from './CFormGroup.vue'
 // palette's hues. It spans its parent's grid; picked with no hue, its icon is
 // bare, as tiles draw it.
 // `allowNoneIcon` and `allowNoneColor` add a "none" choice, which reads as '';
-// both "none" choices are the same bare crossed circle, muted, or in the
-// selection's colour while picked.
+// each "none" choice is shaped like its neighbours and marked by a crossed
+// circle: a bordered box among the icons, the circle itself among the swatches;
+// muted, or in the selection's colour while picked.
 const props = defineProps({
   icon: { type: String, default: '' },
   color: { type: String, default: '' },

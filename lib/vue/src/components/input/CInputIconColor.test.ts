@@ -62,13 +62,33 @@ describe('CInputIconColor', () => {
     expect(other).not.toContain('text-primary')
   })
 
-  it('draws the no-icon choice as the same bare crossed circle as the no-colour one', () => {
+  it('draws the no-icon choice as an icon box holding a crossed circle', () => {
     const picked = at(mountDuo({ allowNoneIcon: true }), 'pg-icon-none')
-    expect(picked.classes()).toContain('text-primary')
-    expect(picked.classes().some(c => c.startsWith('border'))).toBe(false)
-    expect(picked.find('i').classes()).toEqual(at(mountDuo(), 'pg-color-none').find('i').classes())
+    expect(picked.classes()).toEqual(
+      expect.arrayContaining(['border', 'border-primary', 'text-primary']),
+    )
+    expect(picked.classes()).not.toContain('border-dashed')
+    expect(picked.find('i').classes()).toEqual(['pi', 'pi-ban'])
     const other = at(mountDuo({ allowNoneIcon: true, icon: 'pi pi-home' }), 'pg-icon-none')
     expect(other.classes()).toContain('text-muted-color')
+  })
+
+  it('lifts icons and swatches on hover only, with room for the lift at the edges', () => {
+    const w = mountDuo({ icon: 'pi pi-home', color: 'teal', allowNoneIcon: true })
+    for (const id of [
+      'pg-icon-none',
+      'pg-icon-home',
+      'pg-icon-file',
+      'pg-color-teal',
+      'pg-color-none',
+    ]) {
+      const c = at(w, id).classes()
+      expect(c).toContain('motion-safe:hover:scale-110')
+      expect(c.some(x => /(^|:)scale-110$/.test(x) && !x.includes('hover'))).toBe(false)
+    }
+    for (const id of ['pg-icons', 'pg-colors']) {
+      expect(at(w, id).classes()).toEqual(expect.arrayContaining(['p-0.5', '-m-0.5']))
+    }
   })
 
   it('leaves the plain swatch out when a hue is required', () => {
