@@ -73,7 +73,7 @@ describe('CInputIconColor', () => {
     expect(other.classes()).toContain('text-muted-color')
   })
 
-  it('lifts icons and swatches on hover only, with room for the lift at the edges', () => {
+  it('lifts icons and swatches 2px with a shadow on hover only, with room for it in the row', () => {
     const w = mountDuo({ icon: 'pi pi-home', color: 'teal', allowNoneIcon: true })
     for (const id of [
       'pg-icon-none',
@@ -83,11 +83,15 @@ describe('CInputIconColor', () => {
       'pg-color-none',
     ]) {
       const c = at(w, id).classes()
-      expect(c).toContain('motion-safe:hover:scale-110')
-      expect(c.some(x => /(^|:)scale-110$/.test(x) && !x.includes('hover'))).toBe(false)
+      expect(c).toEqual(
+        expect.arrayContaining(['motion-safe:hover:-translate-y-0.5', 'hover:shadow-sm']),
+      )
+      expect(c.some(x => x.includes('scale'))).toBe(false)
     }
     for (const id of ['pg-icons', 'pg-colors']) {
-      expect(at(w, id).classes()).toEqual(expect.arrayContaining(['p-0.5', '-m-0.5']))
+      expect(at(w, id).classes()).toContain('p-0.5')
+      // a negative margin would push the row past its column and scroll the pane
+      expect(at(w, id).classes()).not.toContain('-m-0.5')
     }
   })
 

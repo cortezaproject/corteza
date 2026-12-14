@@ -2,12 +2,12 @@
   <div class="icon-color col-span-full min-w-0" data-icon-color>
     <div class="icon-color__groups">
       <CFormGroup :label="iconLabel">
-        <div class="flex flex-wrap gap-1 p-0.5 -m-0.5" :data-test-id="`${iconTestId}s`">
+        <div class="flex flex-wrap gap-1 p-0.5" :data-test-id="`${iconTestId}s`">
           <button
             v-if="allowNoneIcon"
             type="button"
             :disabled="disabled"
-            class="w-8 h-8 rounded-md text-base grid place-items-center border transition duration-150 motion-safe:hover:scale-110 disabled:cursor-default disabled:hover:scale-100"
+            class="w-8 h-8 rounded-md text-base grid place-items-center border transition-[transform,box-shadow] duration-150 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-sm disabled:cursor-default disabled:hover:translate-y-0 disabled:hover:shadow-none"
             :class="
               !icon
                 ? 'border-primary text-primary'
@@ -26,7 +26,7 @@
             :key="name"
             type="button"
             :disabled="disabled"
-            class="w-8 h-8 rounded-md text-base grid place-items-center border transition duration-150 motion-safe:hover:scale-110 disabled:cursor-default disabled:hover:scale-100"
+            class="w-8 h-8 rounded-md text-base grid place-items-center border transition-[transform,box-shadow] duration-150 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-sm disabled:cursor-default disabled:hover:translate-y-0 disabled:hover:shadow-none"
             :class="
               name === icon
                 ? isHue(color)
@@ -45,16 +45,13 @@
       </CFormGroup>
 
       <CFormGroup :label="colorLabel" :description="colorDisabled ? colorDisabledHint : ''">
-        <div
-          class="flex flex-wrap items-center gap-1.5 p-0.5 -m-0.5"
-          :data-test-id="`${colorTestId}s`"
-        >
+        <div class="flex flex-wrap items-center gap-1.5 p-0.5" :data-test-id="`${colorTestId}s`">
           <button
             v-for="name in colors"
             :key="name || 'none'"
             type="button"
             :disabled="disabled || colorDisabled"
-            class="w-6 h-6 rounded-full inline-flex items-center justify-center transition duration-150 motion-safe:hover:scale-110 disabled:cursor-default disabled:opacity-40 disabled:hover:scale-100"
+            class="w-6 h-6 rounded-full inline-flex items-center justify-center transition-[transform,box-shadow] duration-150 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-sm disabled:cursor-default disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:shadow-none"
             :class="[
               name
                 ? `${tile(name)} border border-transparent`

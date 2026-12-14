@@ -228,7 +228,7 @@ tile:
   logo: Logo
   logoDrop: Drop an image here or choose a file
   noColor: 'No colour: icon only'
-  noIcon: The kind's own icon
+  noIcon: No icon
   useIcon: Icon
   useLogo: Logo
 themes:
