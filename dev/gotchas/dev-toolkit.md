@@ -423,7 +423,11 @@ It sends every body as JSON, so a multipart upload (`-F upload=@file`) answers `
 
 ## No toolkit command uploads a file
 
-`api.sh` always sends `Content-Type: application/json`, so a multipart upload through it (`-F upload=@…`) fails with "invalid character … in numeric literal", and `dev_ui_verify`'s steps are only click, fill and wait. To put a file somewhere the UI shows it (a message's attachments, a File field, a block's files), write a throwaway spec under `client/web/unify/e2e/` that calls `setInputFiles` on the screen's own file input, run it with `dev_e2e_run`, and delete it; `page.screenshot` in it captures the result at any viewport size.
+`api.sh` always sends `Content-Type: application/json`, so a multipart upload through it (`-F upload=@…`) fails with "invalid character … in numeric literal", and `dev_ui_verify`'s steps are only click, fill and wait. To put a file somewhere the UI shows it (a message's attachments, a File field, a block's files), write a throwaway spec under `client/web/unify/e2e/` that calls `setInputFiles` on the screen's own file input, run it with `dev_e2e_run`, and delete it; `page.screenshot` in it captures the result at any viewport size. Through the API, raw `curl -F` with `$(dev/agent/token.sh)` as the bearer uploads fine; a `drive.mjs` suite can also call `page.raw.setInputFiles`.
+
+## A `drive.mjs` suite in a worktree's `.state` registers no checks
+
+`dev/agent/.state` is shared across checkouts, so a suite saved there and importing `'../drive.mjs'` loads the primary's runner module while the worktree's runner is the one listening: it prints "No checks registered". Keep the suite in the scratchpad and import the worktree's `drive.mjs` by absolute path. The page a check gets is a wrapper: playwright's own calls (`waitForSelector`, `setInputFiles`, `screenshot`) are on `page.raw`.
 
 ## Taking your files out to attribute a failure on the primary
 

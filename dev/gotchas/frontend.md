@@ -420,3 +420,11 @@ Vue's DOM listener skips an event whose `timeStamp` is earlier than the moment t
 ## A toggle card's description is capped at 100 characters, mockups included
 
 `toggle-descriptions.test.js` reads every `CInputToggleCard` `:description` key from the English bundle and fails one over 100 characters; anything longer goes in the card's `hint`, shown on hovering its question mark (`input.intent.md`). A mockup drawn with a paragraph on a toggle cannot be built as drawn: draw the toggle with one sentence and the rest as its hint.
+
+## A sandboxed attachment PDF shows blank in a frame
+
+The server serves compose, system and messaging attachments inline with `Content-Security-Policy: … sandbox`, and a browser will not show a sandboxed PDF in an `<iframe>` from its address: the frame stays white with no error. Fetch it into a blob first and frame the blob URL, as `useSignedFiles` (compose) and `useChatStore.fileURL` (messaging) do; pictures show fine from their signed address. Headless Chromium never draws a PDF at all, so a white frame in a `drive.mjs` or `dev_ui_verify` screenshot proves nothing either way: check the blob's type (`(await fetch(src)).blob()`).
+
+## A computed over `useSlots()` keeps its first answer
+
+Slots are not reactive, so `computed(() => !!slots.subtitle)` is evaluated once: a slot passed behind a `v-if` that turns true later (a caption that appears once a file's name loads) is never drawn. Read slot presence in the template or a plain function, as `CEntityLabel`'s `hasSubtitle()` does.
