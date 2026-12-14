@@ -50,11 +50,13 @@
             :key="name || 'none'"
             type="button"
             :disabled="disabled || colorDisabled"
-            class="relative w-6 h-6 rounded-full overflow-hidden disabled:cursor-default disabled:opacity-40"
+            class="w-6 h-6 rounded-full grid place-items-center disabled:cursor-default disabled:opacity-40"
             :class="[
               name
                 ? `${tile(name)} border border-transparent`
-                : `border-current ${color ? 'border text-muted-color' : 'border-2 text-primary'}`,
+                : color
+                  ? 'text-muted-color'
+                  : 'text-primary',
               name && name === color ? 'ring-2 ring-primary' : '',
             ]"
             :aria-pressed="name === (color || '')"
@@ -63,12 +65,7 @@
             :data-test-id="`${colorTestId}-${name || 'none'}`"
             @click="$emit('update:color', name)"
           >
-            <span
-              v-if="!name"
-              class="absolute inset-y-0 left-1/2 -translate-x-1/2 rotate-45 bg-current"
-              :class="color ? 'w-px' : 'w-0.5'"
-              data-swatch-strike
-            />
+            <i v-if="!name" class="pi pi-ban !text-2xl !leading-none" data-swatch-strike />
           </button>
         </div>
       </CFormGroup>
@@ -88,9 +85,8 @@ import CFormGroup from './CFormGroup.vue'
 // palette's hues. It spans its parent's grid; picked with no hue, its icon is
 // bare, as tiles draw it.
 // `allowNoneIcon` and `allowNoneColor` add a "none" choice, which reads as '';
-// the no-colour swatch is a circle outlined and struck through in one colour
-// and one thickness: muted and thin, or the selection's and as thick as its
-// ring while it is picked.
+// the no-colour swatch is the no-icon button's own crossed circle, muted, or
+// in the selection's colour while it is picked.
 const props = defineProps({
   icon: { type: String, default: '' },
   color: { type: String, default: '' },

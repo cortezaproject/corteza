@@ -6207,12 +6207,12 @@
       "t": "2026-12-09"
     },
     "lib/vue/src/components/input/CInputIconColor.test.ts": {
-      "h": "12077a2c0a36",
+      "h": "d14036682f3a",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-12-14"
     },
     "lib/vue/src/components/input/CInputIconColor.vue": {
-      "h": "b59e04241c01",
+      "h": "a0362ea4f54c",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-12-14"
     },

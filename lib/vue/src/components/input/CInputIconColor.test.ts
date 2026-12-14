@@ -44,25 +44,22 @@ describe('CInputIconColor', () => {
     expect(w.emitted('update:icon')).toEqual([['']])
   })
 
-  it('draws the no-colour swatch as a struck-through circle, titled with its label', () => {
-    const w = mountDuo({ noneColorLabel: 'No colour: icon only' })
+  it("draws the no-colour swatch as the no-icon button's crossed circle, titled", () => {
+    const w = mountDuo({ noneColorLabel: 'No colour: icon only', allowNoneIcon: true })
     const none = at(w, 'pg-color-none')
-    expect(none.classes()).toContain('border-current')
-    expect(none.classes()).not.toContain('border-dashed')
-    expect(none.find('[data-swatch-strike]').exists()).toBe(true)
+    expect(none.find('i').classes()).toContain('pi-ban')
+    expect(at(w, 'pg-icon-none').find('i').classes()).toContain('pi-ban')
     expect(none.attributes('title')).toBe('No colour: icon only')
-    expect(at(w, 'pg-color-teal').find('[data-swatch-strike]').exists()).toBe(false)
+    expect(at(w, 'pg-color-teal').find('i').exists()).toBe(false)
   })
 
-  it('draws the no-colour swatch outline and slash in one colour and one thickness', () => {
-    const picked = at(mountDuo(), 'pg-color-none')
-    expect(picked.classes()).toEqual(expect.arrayContaining(['text-primary', 'border-2']))
-    expect(picked.classes()).not.toContain('ring-2')
-    expect(picked.find('[data-swatch-strike]').classes()).toContain('w-0.5')
-    const other = at(mountDuo({ color: 'teal' }), 'pg-color-none')
-    expect(other.classes()).toEqual(expect.arrayContaining(['text-muted-color', 'border']))
-    expect(other.classes()).not.toContain('text-primary')
-    expect(other.find('[data-swatch-strike]').classes()).toContain('w-px')
+  it('draws the picked no-colour swatch in the selection colour, else muted', () => {
+    const picked = at(mountDuo(), 'pg-color-none').classes()
+    expect(picked).toContain('text-primary')
+    expect(picked).not.toContain('ring-2')
+    const other = at(mountDuo({ color: 'teal' }), 'pg-color-none').classes()
+    expect(other).toContain('text-muted-color')
+    expect(other).not.toContain('text-primary')
   })
 
   it('leaves the plain swatch out when a hue is required', () => {
