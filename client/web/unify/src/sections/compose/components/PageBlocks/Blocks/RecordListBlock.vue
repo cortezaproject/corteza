@@ -1197,6 +1197,7 @@ watch(
 // What the cell viewers read off the block: where a linked record opens
 const viewerOptions = computed(() => ({
   recordSelectorDisplayOption: options.value.recordSelectorDisplayOption,
+  fileSize: 'compact',
 }))
 
 // A column whose text wraps; textStyles.wrappedFields holds field names or IDs

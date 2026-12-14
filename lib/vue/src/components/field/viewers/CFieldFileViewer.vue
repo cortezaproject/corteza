@@ -1,7 +1,8 @@
 <template>
   <!-- As messaging shows files: a gallery draws pictures in their own shape,
        a list makes every file a row; a picture or PDF opens in the viewer
-       unless the place asks its values not to react to clicks -->
+       unless the place asks its values not to react to clicks;
+       `extraOptions.fileSize` fits them to their place (CAttachments `size`) -->
   <CAttachments
     :attachments="resolvedAttachments"
     :rows="!isGallery"
@@ -10,6 +11,7 @@
     :openable="
       a => !disableClick && isClickToView && !!a.originalUrl && (a.isImage || isPDFFile(a))
     "
+    :size="extraOptions?.fileSize || 'messaging'"
     :isPicture="a => a.isImage"
     :download="isDownloadEnabled ? signed.download : undefined"
     :downloadable="a => !!a.downloadUrl"

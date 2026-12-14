@@ -83,4 +83,35 @@ describe('CAttachments', () => {
     await flushPromises()
     expect(saving.findAll('[data-testid="attachment-download"]')).toHaveLength(2)
   })
+
+  // TL;DR: `fill` spreads the files over their column: the list spans it and
+  // several pictures are squares sharing each row; a lone one keeps its shape.
+  it('spreads files over the column when told to fill', async () => {
+    const w = render({ size: 'fill' })
+    await flushPromises()
+    const pics = w.findAll('[data-testid="attachment-picture"]')
+    expect(pics[0].classes()).toEqual(expect.arrayContaining(['aspect-square', 'w-full']))
+    expect(pics[0].element.parentElement!.classList).toContain('attachment-fill')
+    expect(w.find('[data-file-list]').classes()).toContain('file-list-fill')
+
+    const lone = render({ size: 'fill', attachments: [files[0]] })
+    await flushPromises()
+    expect(lone.find('[data-testid="attachment-picture"]').attributes('style')).toContain(
+      'width: 320px',
+    )
+  })
+
+  // TL;DR: `compact` suits a table cell: every picture a 64px square, a lone
+  // one too, and a list never narrower than 16 rem.
+  it('keeps files small and readable in a table cell when compact', async () => {
+    const w = render({ size: 'compact', attachments: [files[0]] })
+    await flushPromises()
+    const pic = w.find('[data-testid="attachment-picture"]')
+    expect(pic.classes()).toEqual(expect.arrayContaining(['h-16', 'w-16']))
+    expect(pic.attributes('style')).toBeUndefined()
+
+    const list = render({ size: 'compact', rows: true })
+    await flushPromises()
+    expect(list.find('[data-file-list]').classes()).toContain('file-list-compact')
+  })
 })

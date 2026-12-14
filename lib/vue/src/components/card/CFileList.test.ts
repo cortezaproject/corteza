@@ -120,6 +120,20 @@ describe('CFileList', () => {
     expect(w.html()).not.toMatch(/underline/)
   })
 
+  // TL;DR: a name wraps between words, never letter by letter, so a list in
+  // a table cell is as wide as its longest word.
+  it('wraps a name between words only', () => {
+    const w = mount(CFileList, {
+      props: {
+        files,
+        openable: (f: any) => f.key === 1,
+        hrefOf: (f: any) => (f.key === 2 ? '/f/2' : ''),
+      },
+    })
+    expect(w.html()).not.toContain('anywhere')
+    expect(w.findAll('.break-words').length).toBeGreaterThanOrEqual(files.length)
+  })
+
   // TL;DR: a row first drawn without a caption gains one when its file's
   // name or size arrives later.
   // Example: a row named by its ID reads "PDF · 2 kB" once report.pdf loads.

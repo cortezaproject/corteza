@@ -88,10 +88,11 @@ describe('CFieldFileViewer', () => {
   })
 
   // TL;DR: a place that asks its values not to react to clicks (an organizer
-  // card, the change log) gets files that do not open.
+  // card, the change log) gets files that do not open; `fileSize` reaches
+  // the files' look.
   // Example: a PDF's name opens the viewer in a record, and is plain text
-  // with disableClick.
-  it('opens nothing under disableClick', async () => {
+  // with disableClick; a record list's `compact` makes the list compact.
+  it('opens nothing under disableClick and passes the file size on', async () => {
     const pdf = {
       ...attachment('41', 'report.pdf'),
       meta: { original: { size: 10, mimetype: 'application/pdf' } },
@@ -113,10 +114,11 @@ describe('CFieldFileViewer', () => {
     const shut = mountWithContext(
       CFieldFileViewer,
       { composeAPI: { baseURL: '', attachmentRead } },
-      { props: { ...props, disableClick: true } },
+      { props: { ...props, disableClick: true, extraOptions: { fileSize: 'compact' } } },
     )
     await flushPromises()
     expect(shut.text()).toContain('report.pdf')
     expect(shut.find('[data-testid="attachment-open"]').exists()).toBe(false)
+    expect(shut.find('[data-file-list]').classes()).toContain('file-list-compact')
   })
 })

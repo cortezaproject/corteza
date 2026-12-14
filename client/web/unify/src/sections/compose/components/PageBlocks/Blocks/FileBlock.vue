@@ -2,8 +2,9 @@
   <PageBlock :block="block" :record="record" @refreshBlock="resolveAttachments(rawAttachments)">
     <CLoadingState v-if="loading" size="sm" fill />
 
-    <!-- As messaging shows files: a gallery draws pictures in their own
-         shape, a list makes every file a row; a picture or PDF opens in the viewer -->
+    <!-- As messaging shows files, spread over the block's width: a list's
+         rows span it, a gallery's squares share each row; a picture or PDF
+         opens in the viewer -->
     <div v-else-if="resolvedAttachments.length" class="p-2">
       <CAttachments
         :attachments="resolvedAttachments"
@@ -15,6 +16,7 @@
         :download="enableDownload ? signed.download : undefined"
         :downloadable="att => !!att.downloadUrl"
         :locale="locale"
+        size="fill"
       />
     </div>
     <CEmptyState v-else bare class="h-full justify-center">

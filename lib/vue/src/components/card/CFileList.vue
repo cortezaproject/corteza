@@ -2,6 +2,7 @@
   <ul
     v-if="files.length"
     class="file-list m-0 list-none overflow-hidden rounded-border border border-surface bg-surface p-0"
+    :class="{ 'file-list-fill': fill, 'file-list-compact': compact }"
     data-file-list
   >
     <li
@@ -27,7 +28,7 @@
           <button
             v-if="openable?.(f)"
             type="button"
-            class="file-open text-start font-medium [overflow-wrap:anywhere]"
+            class="file-open text-start font-medium break-words"
             :aria-label="openLabel?.(f)"
             v-bind="nameAttrs?.(f)"
             @click="emit('open', f)"
@@ -39,12 +40,12 @@
             :href="hrefOf(f)"
             target="_blank"
             rel="noopener noreferrer"
-            class="file-open font-medium text-color [overflow-wrap:anywhere]"
+            class="file-open font-medium text-color break-words"
             v-bind="nameAttrs?.(f)"
           >
             {{ f.name }}
           </a>
-          <span v-else class="font-medium [overflow-wrap:anywhere]" v-bind="nameAttrs?.(f)">
+          <span v-else class="font-medium break-words" v-bind="nameAttrs?.(f)">
             {{ f.name }}
           </span>
         </template>
@@ -64,7 +65,8 @@ import CEntityLabel from './CEntityLabel.vue'
 import { fileLook, fileSize, fileType, type FileListItem } from '../../utils/files'
 
 // Files as one bordered list, as wide as its longest name needs within
-// 18–40 rem and its column, a row each: the file's family as a soft tile
+// 18–40 rem and its column (`fill`: the column's whole width; `compact`: a
+// table cell's, never under 16 rem), a row each: the file's family as a soft tile
 // (or its picture, given a thumbnail), its whole name, its type and size
 // beneath, and whatever the place offers at the row's end (download, ✕, a
 // status). A name `openable` says yes to is a button that emits `open`; one
@@ -84,6 +86,8 @@ const props = defineProps<{
   // The reader's locale for sizes, and their word for a file of no known type.
   locale?: string
   unknownType?: string
+  fill?: boolean
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{ open: [file: T] }>()
@@ -119,6 +123,13 @@ function captionOf(f: T) {
   width: fit-content;
   min-width: min(100%, 18rem);
   max-width: min(100%, var(--file-list-max, 40rem));
+}
+.file-list-fill {
+  width: 100%;
+  max-width: 100%;
+}
+.file-list-compact {
+  min-width: 16rem;
 }
 .file-row:hover {
   background: color-mix(in srgb, var(--p-text-color) 6%, transparent);

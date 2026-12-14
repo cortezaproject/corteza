@@ -358,11 +358,16 @@ describe('RecordListBlock perPage', () => {
 })
 
 describe('RecordListBlock cell viewers', () => {
-  it('tells the viewers where a linked record opens', async () => {
+  // TL;DR: cell viewers learn where a linked record opens, and that files
+  // are drawn compact for a table cell.
+  it('tells the viewers where a linked record opens and to keep files compact', async () => {
     const w = mountList({ recordSelectorDisplayOption: 'newTab' })
     await flushPromises()
     const viewer = w.findAllComponents({ name: 'CFieldViewer' })[0]
-    expect(viewer.props('extraOptions')).toEqual({ recordSelectorDisplayOption: 'newTab' })
+    expect(viewer.props('extraOptions')).toEqual({
+      recordSelectorDisplayOption: 'newTab',
+      fileSize: 'compact',
+    })
   })
 
   it('wraps the columns textStyles names, by field name or ID', async () => {

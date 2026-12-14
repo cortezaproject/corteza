@@ -73,6 +73,14 @@ describe('FileBlock list', () => {
     expect(w.html()).not.toContain('truncate')
   })
 
+  // TL;DR: the list spans the block's width rather than its longest name.
+  it("spans the block's width", async () => {
+    const w = mountStored({ mode: 'list', attachments: ['A2'] })
+    await flushPromises()
+
+    expect(w.find('[data-file-list]').classes()).toContain('file-list-fill')
+  })
+
   // TL;DR: names are shown in a list even when gallery names are hidden.
   it('shows file names in list mode even when gallery names are hidden', async () => {
     const w = mountStored({ mode: 'list', hideFileName: true, attachments: ['A2'] })
@@ -133,11 +141,11 @@ describe('FileBlock gallery', () => {
     expect(rows(w)[0].text()).toContain(STORED.A2.name)
   })
 
-  // TL;DR: several pictures are squares two to a row; sizes and colours
-  // stored by older settings are not applied.
+  // TL;DR: several pictures are squares sharing each row of the block's
+  // width; sizes and colours stored by older settings are not applied.
   // Example: two pictures with a stored 500px width and red background are
-  // two 128px squares with neither.
-  it('puts several pictures in a grid of squares, ignoring stored sizes', async () => {
+  // two squares of a growing grid with neither.
+  it('spreads several pictures over the block, ignoring stored sizes', async () => {
     const w = mountStored({
       mode: 'gallery',
       width: '500px',
@@ -148,7 +156,9 @@ describe('FileBlock gallery', () => {
 
     const pics = w.findAll('[data-testid="attachment-picture"]')
     expect(pics).toHaveLength(2)
-    for (const p of pics) expect(p.classes()).toEqual(expect.arrayContaining(['h-32', 'w-32']))
+    for (const p of pics)
+      expect(p.classes()).toEqual(expect.arrayContaining(['aspect-square', 'w-full']))
+    expect(pics[0].element.parentElement.classList).toContain('attachment-fill')
     expect(w.html()).not.toContain('500px')
     expect(w.html()).not.toContain('rgb(255, 0, 0)')
   })

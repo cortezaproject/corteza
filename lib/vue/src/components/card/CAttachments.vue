@@ -4,18 +4,15 @@
     class="flex flex-col gap-1.5"
     :data-testid="`${testid}s`"
   >
-    <!-- Pictures in their own shape: one up to 320 × 240, more in a grid -->
-    <div
-      v-if="pictures.length"
-      :class="pictures.length > 1 ? 'grid w-fit grid-cols-2 gap-1.5' : 'flex'"
-    >
+    <!-- Pictures: one in its own shape up to 320 × 240, more as squares -->
+    <div v-if="pictures.length" :class="look.grid">
       <button
         v-for="p in pictures"
         :key="p.attachmentID"
         type="button"
         class="attachment-picture overflow-hidden rounded-border border border-surface bg-emphasis"
-        :class="[pictures.length > 1 ? 'h-32 w-32' : '', { 'can-open': opens(p) }]"
-        :style="pictures.length > 1 ? undefined : boxOf(p)"
+        :class="[look.tile, { 'can-open': opens(p) }]"
+        :style="look.lone ? boxOf(p) : undefined"
         :aria-label="t('general.files.open', { name: p.name })"
         :data-testid="`${testid}-picture`"
         :data-name="p.name"
@@ -26,7 +23,7 @@
           :src="urls[p.attachmentID]"
           :alt="p.name"
           class="block h-full w-full"
-          :class="pictures.length > 1 ? 'object-cover' : 'object-contain'"
+          :class="look.lone ? 'object-contain' : 'object-cover'"
         />
         <span
           v-else-if="failed[p.attachmentID]"
@@ -48,6 +45,8 @@
       :nameAttrs="(f: any) => (opens(f) ? { 'data-testid': `${testid}-open` } : {})"
       :locale="locale"
       :unknownType="unknownType || t('general.files.file')"
+      :fill="size === 'fill'"
+      :compact="size === 'compact'"
       @open="(f: any) => open(others.find(o => o.attachmentID === f.attachmentID))"
     >
       <template v-if="$slots.caption" #caption="{ file, text }">
@@ -98,6 +97,9 @@ import { isPDFFile, isPictureFile } from '../../utils/files'
 // their own shape (one up to 320 × 240, several as squares two to a row),
 // every other file as one list, and a picture or PDF opened in the viewer;
 // `rows` puts the pictures in the list too, each with its small copy.
+// `size` fits them to their place: `fill` spans the column (the list its
+// whole width, squares of 8 rem or more sharing each row), `compact` suits a
+// table cell (64 px squares, a list never under 16 rem).
 // Where the files come from is the caller's: `pictureURL` gives a picture's
 // small copy, `fileURL` the whole file, `download` saves it.
 defineOptions({ name: 'CAttachments' })
@@ -150,6 +152,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  size: {
+    type: String as PropType<'messaging' | 'fill' | 'compact'>,
+    default: 'messaging',
+  },
   testid: {
     type: String,
     default: 'attachment',
@@ -175,6 +181,16 @@ const fileRows = computed(() =>
     thumbnail: props.isPicture(a) ? urls[a.attachmentID] || undefined : undefined,
   })),
 )
+
+const look = computed(() => {
+  const many = pictures.value.length > 1
+  if (props.size === 'compact')
+    return { grid: 'flex flex-wrap gap-1', tile: 'h-16 w-16', lone: false }
+  if (props.size === 'fill' && many)
+    return { grid: 'attachment-fill grid gap-1.5', tile: 'aspect-square w-full', lone: false }
+  if (many) return { grid: 'grid w-fit grid-cols-2 gap-1.5', tile: 'h-32 w-32', lone: false }
+  return { grid: 'flex', tile: '', lone: true }
+})
 
 const opens = (a: any) => (props.openable ? props.openable(a) : props.isPicture(a) || isPDFFile(a))
 const saves = (a: any) => !!props.download && props.downloadable(a)
@@ -227,6 +243,9 @@ function save(a: any) {
 </script>
 
 <style scoped>
+.attachment-fill {
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+}
 .attachment-picture {
   cursor: default;
 }
