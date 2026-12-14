@@ -47,7 +47,8 @@ describe('CInputIconColor', () => {
   it('draws the no-colour swatch as a struck-through circle, titled with its label', () => {
     const w = mountDuo({ noneColorLabel: 'No colour: icon only' })
     const none = at(w, 'pg-color-none')
-    expect(none.classes()).toContain('border-dashed')
+    expect(none.classes()).toContain('border-current')
+    expect(none.classes()).not.toContain('border-dashed')
     expect(none.find('[data-swatch-strike]').exists()).toBe(true)
     expect(none.attributes('title')).toBe('No colour: icon only')
     expect(at(w, 'pg-color-teal').find('[data-swatch-strike]').exists()).toBe(false)

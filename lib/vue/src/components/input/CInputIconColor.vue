@@ -52,9 +52,7 @@
             :disabled="disabled || colorDisabled"
             class="relative w-6 h-6 rounded-full border overflow-hidden disabled:cursor-default disabled:opacity-40"
             :class="[
-              name
-                ? `${tile(name)} border-transparent`
-                : 'border-dashed border-surface text-muted-color',
+              name ? `${tile(name)} border-transparent` : 'border-current text-muted-color',
               name === (color || '') ? 'ring-2 ring-primary' : '',
             ]"
             :aria-pressed="name === (color || '')"
@@ -87,7 +85,7 @@ import CFormGroup from './CFormGroup.vue'
 // palette's hues. It spans its parent's grid; picked with no hue, its icon is
 // bare, as tiles draw it.
 // `allowNoneIcon` and `allowNoneColor` add a "none" choice, which reads as '';
-// the no-colour swatch is a dashed circle struck through.
+// the no-colour swatch is a circle outlined and struck through in one muted colour.
 const props = defineProps({
   icon: { type: String, default: '' },
   color: { type: String, default: '' },
