@@ -342,9 +342,10 @@ hear every message of the conversation get a bell.
   right to impersonate them, and so does changing an agent that answers as
   them. Whoever asks must still be allowed to run the assistant themselves.
 - **Earlier messages it is given** is how much of the conversation the agent
-  reads before the question: 20 by default, 0 for the question alone. A
+  is given to start with: 20 by default, 0 for the question alone. A
   question that replies to a message is also given that message, however far
-  back it is, or told it was deleted. Files are never sent.
+  back it is, or told it was deleted. Files are never sent. An agent that
+  holds a tool for reading conversations can still look up more.
 
 Answers are given one at a time in each conversation. A conversation holds
 at most three questions waiting, and one person asks at most ten times in ten
@@ -355,10 +356,14 @@ A room can have its own assistant and its own number of earlier messages, set
 under **@Human in this room** in Room details by an owner of the room, once
 **Rooms choose their own assistant** is on under **What rooms may change**. It
 is off until you turn it on, and while it is off every room answers with the
-default. A private conversation always uses the default.
+default. While answers use one person's access, only an owner who is that
+person, or may impersonate them, can choose the room's assistant; any owner
+can still set the number of earlier messages. A private conversation always
+uses the default.
 
-An agent answering in a conversation never changes data: nobody is there to
-approve it, so a tool set to ask first is refused. The card shows the agent's
+Nobody is there to approve anything in a conversation, so a tool set to ask
+first is refused there. A tool the agent runs without asking still runs, and
+can change data, with the access the answer is read with. The card shows the agent's
 tool steps unless the agent hides its tool usage, and never its reasoning. A
 run leaves nothing in anyone's Assistant history; the answer in the
 conversation is the record, and the event log and token usage still count

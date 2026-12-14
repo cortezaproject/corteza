@@ -104,8 +104,19 @@ In a room, **@room** mentions everyone in it. A mention reaches only people in
 the conversation, and a name typed without picking it from the list is plain
 text.
 
+Under **Notifications** in a conversation's details, each person chooses what
+it sends them: **All messages**, **Mentions and replies** (where every
+conversation starts) or **Muted**, which sends nothing. Someone who chooses
+**All messages** gets the bell and a desktop notification for every message,
+@Human's answers included, and the email too if the message is still unread
+after the delay. **Also email me** turned off stops that conversation's
+emails for them.
+
 When a message is deleted, the notifications it raised lose its text and the
-pending emails are cancelled.
+pending emails are cancelled. A pending email is also dropped, for good, when
+it falls due while its conversation is deleted, or while Messaging or its
+bells are off. A conversation erased for good takes the notifications it
+raised with it.
 
 ### Links into @Human
 
@@ -134,9 +145,12 @@ notifications or emails. **Room details** marks them **Deactivated**.
 
 - **Messaging is on** — off hides Messaging for everyone and keeps every
   conversation as it is.
-- **Mentions** — whether **@room** calls on everyone in the room (off,
-  `@room` is plain text and notifies nobody), whether mentions and replies
-  ring the bell, and whether one still unread is emailed. Messaging sets its
+- **Notifications** — whether **@room** calls on everyone in the room (off,
+  `@room` is plain text and notifies nobody); whether conversations ring the
+  bell, for mentions, replies and every message to people who chose **All
+  messages**; and whether a bell entry still unread is emailed. With the bell
+  off, conversations send no bell entry, desktop notification or email to
+  anyone, whatever each person chose; unread counts stay. Messaging sets its
   own minutes before that email and the template it is written with,
   separate from the ones **Admin › Email** sets for comment mentions.
 - **Show read receipts** — off, nobody sees how far the others in a
