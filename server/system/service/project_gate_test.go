@@ -898,13 +898,13 @@ func TestGateChangeTypes(t *testing.T) {
 	require.NoError(t, err)
 	normal := gateOf(view, "setup").Request
 	require.Equal(t, types.ChangeTypeNormal, normal.ChangeType, "empty is normal")
-	require.Equal(t, at.Add(3*24*time.Hour), *normal.DecideBy, "a normal change: 3 days by default")
+	require.WithinDuration(t, at.Add(3*24*time.Hour), *normal.DecideBy, 0, "a normal change: 3 days by default")
 
 	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "", types.ChangeTypeEmergency)
 	require.NoError(t, err)
 	emergency := gateOf(view, "comply").Request
 	require.Equal(t, types.ChangeTypeEmergency, emergency.ChangeType)
-	require.Equal(t, at.Add(4*time.Hour), *emergency.DecideBy, "an emergency: 4 hours by default")
+	require.WithinDuration(t, at.Add(4*time.Hour), *emergency.DecideBy, 0, "an emergency: 4 hours by default")
 	require.Equal(t, 3, gateOf(view, "comply").Needed, "an emergency needs every signature the gate needs")
 
 	view, err = svc.SignGateRequest(asUser(p.exec), draft.ID, emergency.ID, "ok")
@@ -914,8 +914,8 @@ func TestGateChangeTypes(t *testing.T) {
 	CurrentSettings.Desk.Approvals = types.DeskApprovalSettings{EmergencyHours: 2, NormalDays: 5}
 	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "govern", "", types.ChangeTypeEmergency)
 	require.NoError(t, err)
-	require.Equal(t, at.Add(2*time.Hour), *gateOf(view, "govern").Request.DecideBy, "a new target applies to requests raised after it")
-	require.Equal(t, at.Add(4*time.Hour), *gateOf(view, "comply").Request.DecideBy, "an open request keeps its decision")
+	require.WithinDuration(t, at.Add(2*time.Hour), *gateOf(view, "govern").Request.DecideBy, 0, "a new target applies to requests raised after it")
+	require.WithinDuration(t, at.Add(4*time.Hour), *gateOf(view, "comply").Request.DecideBy, 0, "an open request keeps its decision")
 
 	later := at.Add(time.Hour)
 	now = func() *time.Time { v := later; return &v }
@@ -924,7 +924,7 @@ func TestGateChangeTypes(t *testing.T) {
 	switched := gateOf(view, "setup").Request
 	require.Equal(t, normal.ID, switched.ID, "the requester's own open request is edited")
 	require.Equal(t, types.ChangeTypeEmergency, switched.ChangeType)
-	require.Equal(t, at.Add(2*time.Hour), *switched.DecideBy, "counted from when it was raised")
+	require.WithinDuration(t, at.Add(2*time.Hour), *switched.DecideBy, 0, "counted from when it was raised")
 	edit := log.recorded[len(log.recorded)-1]
 	require.Equal(t, "editGateRequest", edit.Action)
 	require.Len(t, edit.Delta, 2)
