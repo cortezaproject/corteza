@@ -62,6 +62,15 @@ describe('CInputIconColor', () => {
     expect(other).not.toContain('text-primary')
   })
 
+  it('draws the no-icon choice as the same bare crossed circle as the no-colour one', () => {
+    const picked = at(mountDuo({ allowNoneIcon: true }), 'pg-icon-none')
+    expect(picked.classes()).toContain('text-primary')
+    expect(picked.classes().some(c => c.startsWith('border'))).toBe(false)
+    expect(picked.find('i').classes()).toEqual(at(mountDuo(), 'pg-color-none').find('i').classes())
+    const other = at(mountDuo({ allowNoneIcon: true, icon: 'pi pi-home' }), 'pg-icon-none')
+    expect(other.classes()).toContain('text-muted-color')
+  })
+
   it('leaves the plain swatch out when a hue is required', () => {
     expect(at(mountDuo(), 'pg-color-none').exists()).toBe(true)
     expect(at(mountDuo({ allowNoneColor: false }), 'pg-color-none').exists()).toBe(false)

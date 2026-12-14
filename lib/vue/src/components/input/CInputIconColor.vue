@@ -7,18 +7,15 @@
             v-if="allowNoneIcon"
             type="button"
             :disabled="disabled"
-            class="w-8 h-8 rounded-md text-base grid place-items-center border border-dashed transition-colors disabled:cursor-default"
-            :class="
-              !icon
-                ? 'border-primary bg-emphasis text-color'
-                : 'border-surface text-muted-color hover:bg-emphasis'
-            "
+            class="w-8 h-8 grid place-items-center transition-colors disabled:cursor-default"
+            :class="!icon ? 'text-primary' : 'text-muted-color hover:text-color'"
             :aria-pressed="!icon"
             :aria-label="noneIconLabel"
+            :title="noneIconLabel"
             :data-test-id="`${iconTestId}-none`"
             @click="$emit('update:icon', '')"
           >
-            <i class="pi pi-ban" />
+            <i class="pi pi-ban !text-2xl !leading-none" />
           </button>
           <button
             v-for="name in icons"
@@ -50,7 +47,7 @@
             :key="name || 'none'"
             type="button"
             :disabled="disabled || colorDisabled"
-            class="w-6 h-6 rounded-full grid place-items-center disabled:cursor-default disabled:opacity-40"
+            class="w-6 h-6 rounded-full inline-flex items-center justify-center disabled:cursor-default disabled:opacity-40"
             :class="[
               name
                 ? `${tile(name)} border border-transparent`
@@ -85,8 +82,8 @@ import CFormGroup from './CFormGroup.vue'
 // palette's hues. It spans its parent's grid; picked with no hue, its icon is
 // bare, as tiles draw it.
 // `allowNoneIcon` and `allowNoneColor` add a "none" choice, which reads as '';
-// the no-colour swatch is the no-icon button's own crossed circle, muted, or
-// in the selection's colour while it is picked.
+// both "none" choices are the same bare crossed circle, muted, or in the
+// selection's colour while picked.
 const props = defineProps({
   icon: { type: String, default: '' },
   color: { type: String, default: '' },
