@@ -22,6 +22,14 @@ type (
 		Params map[string]any `json:"params"`
 	}
 
+	// Transactor is a connection that can run several operations as one
+	// transaction, carried by the context
+	Transactor interface {
+		Tx(ctx context.Context, fn func(context.Context) error) error
+	}
+
+	txOpenKey struct{}
+
 	Connection interface {
 		// Meta
 
@@ -467,3 +475,15 @@ func NewRESTriverConnectionConfig() DriverConnectionConfig {
 //		},
 //	}
 //}
+
+// WithTx marks ctx as running, or not, in a transaction a Transactor opened
+func WithTx(ctx context.Context, open bool) context.Context {
+	return context.WithValue(ctx, txOpenKey{}, open)
+}
+
+// InTx says whether ctx runs in a transaction a Transactor opened: what is
+// written with it is undone when that transaction rolls back
+func InTx(ctx context.Context) bool {
+	open, _ := ctx.Value(txOpenKey{}).(bool)
+	return open
+}

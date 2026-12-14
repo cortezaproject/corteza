@@ -809,22 +809,34 @@ func (svc record) BulkModifyByFilter(ctx context.Context, f types.RecordFilter, 
 		valueError *types.RecordValueErrorSet
 	)
 
-	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
-		// load both the namespace and module
-		if ns, m, err = loadModuleCombo(ctx, s, f.NamespaceID, f.ModuleID); err != nil {
-			return err
-		}
-		if err = guardRecordsWritable(ctx, s, ns); err != nil {
-			return err
-		}
+	// load both the namespace and module
+	if ns, m, err = loadModuleCombo(ctx, svc.store, f.NamespaceID, f.ModuleID); err != nil {
+		return err
+	}
+	if err = guardRecordsWritable(ctx, svc.store, ns); err != nil {
+		return err
+	}
 
-		aProps.setNamespace(ns)
-		aProps.setModule(m)
+	aProps.setNamespace(ns)
+	aProps.setModule(m)
 
-		f.Limit = 500
+	f.Limit = 500
 
-		if err = svc.namedAllowed(ctx, f, operation); err != nil {
-			return err
+	if err = svc.namedAllowed(ctx, f, operation); err != nil {
+		return err
+	}
+
+	after, nested := ctx.Value(afterWriteKey{}).(*afterWrites)
+	if !nested {
+		after = &afterWrites{}
+	}
+
+	// every record of the batch is written in one transaction on the module's
+	// connection; what follows a write (after-handlers, the event log) waits
+	// for its commit and is dropped when it rolls back
+	err = svc.dal.Tx(ctx, m.ModelRef(), func(ctx context.Context) error {
+		if !nested && dal.InTx(ctx) {
+			ctx = context.WithValue(ctx, afterWriteKey{}, after)
 		}
 
 		// performing a batched search for IDs, processing them in batches of 500 for update.
@@ -855,11 +867,15 @@ func (svc record) BulkModifyByFilter(ctx context.Context, f types.RecordFilter, 
 					return RecordErrValueInput().Wrap(valueError)
 				}
 
-				_ = svc.recordAction(ctx, aProps, action, err)
-
 				if err != nil {
+					_ = svc.recordAction(ctx, aProps, action, err)
 					return err
 				}
+
+				done, act := *aProps, action
+				afterWrite(ctx, func(ctx context.Context) {
+					_ = svc.recordAction(ctx, &done, act, nil)
+				})
 			}
 
 			if recordFilter.NextPage == nil {
@@ -871,6 +887,37 @@ func (svc record) BulkModifyByFilter(ctx context.Context, f types.RecordFilter, 
 
 		return nil
 	})
+
+	if err != nil || nested {
+		return err
+	}
+
+	for _, fn := range after.fns {
+		fn(ctx)
+	}
+
+	return nil
+}
+
+type (
+	afterWriteKey struct{}
+
+	// afterWrites is what waits for a bulk's transaction to commit
+	afterWrites struct {
+		fns []func(context.Context)
+	}
+)
+
+// afterWrite runs fn with ctx, or, inside a bulk's transaction, once that
+// has committed, with the context the bulk was called with; a bulk that
+// rolls back never runs it
+func afterWrite(ctx context.Context, fn func(context.Context)) {
+	if q, ok := ctx.Value(afterWriteKey{}).(*afterWrites); ok {
+		q.fns = append(q.fns, fn)
+		return
+	}
+
+	fn(ctx)
 }
 
 // namedAllowed refuses a patch, delete or undelete that names a record the
@@ -1418,7 +1465,9 @@ func (svc record) update(ctx context.Context, upd *types.Record) (rec *types.Rec
 	{
 		// Before we pass values to automation scripts, they should be formatted
 		upd.Values = svc.formatter.Run(m, upd.Values)
-		_ = svc.eventbus.WaitForEach(ctx, event.RecordAfterUpdateImmutable(upd, old, m, ns, nil, nil, nil, ""))
+		afterWrite(ctx, func(ctx context.Context) {
+			_ = svc.eventbus.WaitForEach(ctx, event.RecordAfterUpdateImmutable(upd, old, m, ns, nil, nil, nil, ""))
+		})
 	}
 	return
 }
@@ -1759,7 +1808,9 @@ func (svc record) processDelete(ctx context.Context, del *types.Record, namespac
 	del.SetModule(module)
 
 	{
-		_ = svc.eventbus.WaitForEach(ctx, event.RecordAfterDeleteImmutable(nil, del, module, namespace, nil, nil, nil, ""))
+		afterWrite(ctx, func(ctx context.Context) {
+			_ = svc.eventbus.WaitForEach(ctx, event.RecordAfterDeleteImmutable(nil, del, module, namespace, nil, nil, nil, ""))
+		})
 	}
 
 	return del, nil
@@ -1823,7 +1874,9 @@ func (svc record) processUndelete(ctx context.Context, undel *types.Record, name
 	undel.SetModule(module)
 
 	{
-		_ = svc.eventbus.WaitForEach(ctx, event.RecordAfterUndeleteImmutable(nil, undel, module, namespace, nil, nil, nil, ""))
+		afterWrite(ctx, func(ctx context.Context) {
+			_ = svc.eventbus.WaitForEach(ctx, event.RecordAfterUndeleteImmutable(nil, undel, module, namespace, nil, nil, nil, ""))
+		})
 	}
 
 	return undel, nil

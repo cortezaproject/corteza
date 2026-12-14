@@ -17,5 +17,6 @@ type (
 		Lookup(ctx context.Context, m dal.ModelRef, operations dal.OperationSet, lookup dal.ValueGetter, dst dal.ValueSetter) (err error)
 		Delete(ctx context.Context, m dal.ModelRef, operations dal.OperationSet, pkv ...dal.ValueGetter) (err error)
 		Truncate(ctx context.Context, m dal.ModelRef, operations dal.OperationSet) (err error)
+		Tx(ctx context.Context, m dal.ModelRef, fn func(context.Context) error) error
 	}
 )

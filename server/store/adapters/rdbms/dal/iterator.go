@@ -236,7 +236,7 @@ func (i *iterator) fetch(ctx context.Context) (rows *sql.Rows, err error) {
 		return nil, err
 	}
 
-	rows, err = i.src.conn.QueryContext(ctx, query, args...)
+	rows, err = i.src.runner(ctx).QueryContext(ctx, query, args...)
 	if errors.Is(err, sql.ErrNoRows) {
 		// no rows, no error
 		return nil, nil

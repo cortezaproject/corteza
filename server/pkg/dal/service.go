@@ -59,6 +59,7 @@ type (
 		Count(ctx context.Context, mf ModelRef, operations OperationSet, f filter.Filter) (uint, error)
 		Delete(ctx context.Context, mf ModelRef, operations OperationSet, vv ...ValueGetter) (err error)
 		Truncate(ctx context.Context, mf ModelRef, operations OperationSet) (err error)
+		Tx(ctx context.Context, mf ModelRef, fn func(context.Context) error) error
 
 		Run(ctx context.Context, pp Pipeline) (iter Iterator, err error)
 
@@ -491,6 +492,28 @@ func (svc *service) Truncate(ctx context.Context, mf ModelRef, operations Operat
 	}
 
 	return cw.connection.Truncate(ctx, model)
+}
+
+// Tx runs fn in one transaction on the connection the model is stored on:
+// every read and write made with the context fn is given on that connection
+// joins it, and it commits when fn returns nil and rolls back otherwise. A
+// connection that is not a Transactor runs fn as it is.
+func (svc *service) Tx(ctx context.Context, mf ModelRef, fn func(context.Context) error) (err error) {
+	model := svc.getModelByRef(mf)
+	if model == nil {
+		return errModelNotFound(mf.ResourceID)
+	}
+
+	cw, _, err := svc.getConnection(model.ConnectionID)
+	if err != nil {
+		return err
+	}
+
+	if t, ok := cw.connection.(Transactor); ok {
+		return t.Tx(ctx, fn)
+	}
+
+	return fn(WithTx(ctx, false))
 }
 
 func (svc *service) storeOpPrep(ctx context.Context, mf ModelRef, operations OperationSet) (model *Model, cw *ConnectionWrap, err error) {

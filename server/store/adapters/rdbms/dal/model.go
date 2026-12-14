@@ -175,7 +175,7 @@ func (d *model) Truncate(ctx context.Context) error {
 		return err
 	}
 
-	_, err = d.conn.ExecContext(ctx, sql, args...)
+	_, err = d.runner(ctx).ExecContext(ctx, sql, args...)
 	return err
 }
 
@@ -185,7 +185,7 @@ func (d *model) Create(ctx context.Context, rr ...dal.ValueGetter) error {
 		return err
 	}
 
-	_, err = d.conn.ExecContext(ctx, sql, args...)
+	_, err = d.runner(ctx).ExecContext(ctx, sql, args...)
 	return err
 }
 
@@ -195,7 +195,7 @@ func (d *model) Update(ctx context.Context, r dal.ValueGetter) error {
 		return err
 	}
 
-	_, err = d.conn.ExecContext(ctx, sql, args...)
+	_, err = d.runner(ctx).ExecContext(ctx, sql, args...)
 	return err
 }
 
@@ -205,7 +205,7 @@ func (d *model) Delete(ctx context.Context, r dal.ValueGetter) error {
 		return err
 	}
 
-	_, err = d.conn.ExecContext(ctx, sql, args...)
+	_, err = d.runner(ctx).ExecContext(ctx, sql, args...)
 	return err
 }
 
@@ -304,7 +304,7 @@ func (d *model) Count(ctx context.Context, f filter.Filter) (c uint, err error) 
 		return
 	}
 
-	rows, err = d.conn.QueryContext(ctx, query, args...)
+	rows, err = d.runner(ctx).QueryContext(ctx, query, args...)
 	if err != nil {
 		return
 	}
@@ -389,7 +389,7 @@ func (d *model) Lookup(ctx context.Context, pkv dal.ValueGetter, r dal.ValueSett
 	// this gives us more control over closing (the rows resource)
 	// and ability to use sql.RawBytes
 	var rows *sql.Rows
-	rows, err = d.conn.QueryContext(ctx, query, args...)
+	rows, err = d.runner(ctx).QueryContext(ctx, query, args...)
 	if err != nil {
 		return
 	}
