@@ -104,4 +104,14 @@ describe('CFileList', () => {
     expect(rows[0].classes()).toContain('cursor-pointer')
     open.mockRestore()
   })
+
+  // TL;DR: a row first drawn without a caption gains one when its file's
+  // name or size arrives later.
+  // Example: a row named by its ID reads "PDF · 2 kB" once report.pdf loads.
+  it('captions a row whose file is known only later', async () => {
+    const w = mount(CFileList, { props: { files: [{ key: 1, name: '12345' }] } })
+    expect(w.find('[data-entity-part="subtitle"]').exists()).toBe(false)
+    await w.setProps({ files: [{ key: 1, name: 'report.pdf', size: 2000 }] })
+    expect(w.find('[data-entity-part="subtitle"]').text()).toBe('PDF · 2 kB')
+  })
 })

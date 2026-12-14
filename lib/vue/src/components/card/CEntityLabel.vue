@@ -15,7 +15,7 @@
     >
       <slot name="icon"><i :class="icon" aria-hidden="true" /></slot>
     </CIconTile>
-    <div class="flex-1 min-w-0" :class="{ 'self-center': !hasSubtitle }">
+    <div class="flex-1 min-w-0" :class="{ 'self-center': !hasSubtitle() }">
       <div
         class="font-semibold leading-tight text-color whitespace-normal break-words"
         :class="SIZE[size].title"
@@ -23,7 +23,7 @@
       >
         <slot name="title">{{ title }}</slot>
       </div>
-      <div v-if="hasSubtitle" class="text-caption mt-0.5" data-entity-part="subtitle">
+      <div v-if="hasSubtitle()" class="text-caption mt-0.5" data-entity-part="subtitle">
         <slot name="subtitle">{{ subtitle }}</slot>
       </div>
     </div>
@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
+import { useSlots } from 'vue'
 import CIconTile, { type IconTile } from './CIconTile.vue'
 
 // How a thing is named in a row, card, banner or menu: an icon tile in its hue,
@@ -63,5 +63,6 @@ const SIZE = {
   sm: { title: 'text-sm' },
 }
 
-const hasSubtitle = computed(() => !!(props.subtitle || slots.subtitle))
+// Whether there is a caption, read at each render: slots are not reactive.
+const hasSubtitle = () => !!(props.subtitle || slots.subtitle)
 </script>

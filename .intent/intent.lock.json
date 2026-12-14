@@ -5212,9 +5212,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/card/CEntityLabel.vue": {
-      "h": "87832fdcb3c9",
+      "h": "b0dcf2df2b57",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-12-14"
     },
     "lib/vue/src/components/card/CFileList.gallery.ts": {
       "h": "87f85e1c931f",
@@ -5222,9 +5222,9 @@
       "t": "2026-12-09"
     },
     "lib/vue/src/components/card/CFileList.test.ts": {
-      "h": "4bf4c720fcd3",
+      "h": "e7dbe5e3cfa6",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-12-09"
+      "t": "2026-12-14"
     },
     "lib/vue/src/components/card/CFileList.vue": {
       "h": "f5eb09891692",
