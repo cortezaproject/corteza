@@ -101,13 +101,15 @@ func Test_cursorUnmarshal(t *testing.T) {
 		}{
 			{
 				"null",
-				`{"K":["StageName","id"],"V":[null,210277506916442116],"D":[false,false],"R":false,"LT":false}`,
+				`{"K":["StageName","id"],"KK":[["StageName"],["id"]],"V":[null,210277506916442116],"M":["",""],"D":[false,false],"R":false,"LT":false}`,
 				&PagingCursor{
-					keys:   []string{"StageName", "id"},
-					values: []interface{}{nil, uint64(210277506916442116)},
-					desc:   []bool{false, false},
-					ROrder: false,
-					LThen:  false,
+					keys:     []string{"StageName", "id"},
+					kk:       [][]string{{"StageName"}, {"id"}},
+					values:   []interface{}{nil, uint64(210277506916442116)},
+					modifier: []string{"", ""},
+					desc:     []bool{false, false},
+					ROrder:   false,
+					LThen:    false,
 				},
 			},
 		}
@@ -228,15 +230,23 @@ func TestPagingCursor_ToAST(t *testing.T) {
 }
 
 // A cursor whose lists disagree with its keys — one a caller made up or cut
-// short — is refused, not read past its end. Reading it used to panic in Sort
-// and take the server down.
+// short — is refused, not read past its end, and so is one carrying a modifier
+// no sort has.
 func TestPagingCursorRefusesMalformedCursors(t *testing.T) {
 	enc := func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
 
 	for name, cursor := range map[string]string{
-		"columns for fewer keys":  enc(`{"K":["ID","name"],"KK":[["ID"]],"V":[1,"a"],"M":["",""],"D":[false,false]}`),
-		"keys without directions": enc(`{"K":["ID"],"KK":[["ID"]],"V":[1],"M":[""]}`),
-		"keys without values":     enc(`{"K":["ID"],"KK":[["ID"]],"M":[""],"D":[false]}`),
+		"columns for fewer keys":          enc(`{"K":["ID","name"],"KK":[["ID"]],"V":[1,"a"],"M":["",""],"D":[false,false]}`),
+		"keys without directions":         enc(`{"K":["ID"],"KK":[["ID"]],"V":[1],"M":[""]}`),
+		"keys without values":             enc(`{"K":["ID"],"KK":[["ID"]],"M":[""],"D":[false]}`),
+		"keys without columns, modifiers": enc(`{"K":["id"],"V":[1],"D":[false],"R":false,"LT":false}`),
+		"keys without modifiers":          enc(`{"K":["id"],"KK":[["id"]],"V":[1],"D":[false]}`),
+		"keys without columns":            enc(`{"K":["id"],"V":[1],"M":[""],"D":[false]}`),
+		"unknown modifier":                enc(`{"K":["id"],"KK":[["id"]],"V":[1],"M":["lower"],"D":[false]}`),
+		"coalesce without columns":        enc(`{"K":["id"],"KK":[[]],"V":[1],"M":["coalesce"],"D":[false]}`),
+		"isnull, not a modifier here":     enc(`{"K":["id"],"KK":[["id"]],"V":[1],"M":["isnull"],"D":[false]}`),
+		"not JSON":                        enc(`K=id`),
+		"not base64":                      `{"K":["id"]}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := NewPaging(1, cursor)
@@ -250,11 +260,87 @@ func TestPagingCursorRefusesMalformedCursors(t *testing.T) {
 	ok := enc(`{"K":["ID"],"KK":[["ID"]],"V":[510738942318542849],"M":[""],"D":[false],"R":false,"LT":false}`)
 	_, err := NewPaging(1, ok)
 	require.NoError(t, err, "a cursor the server made still reads")
+}
 
-	// One without columns or modifiers reads too, and sorts without panicking.
-	bare := &PagingCursor{}
-	require.NoError(t, bare.UnmarshalJSON([]byte(`{"K":["ID"],"V":[1],"D":[false]}`)))
-	ss, err := bare.Sort(nil)
-	require.NoError(t, err)
-	require.Len(t, ss, 1)
+// A cursor is checked against the sort it pages: the sort's own keys, in its
+// order and direction, with their modifiers and columns, then the primaries
+// the list appends. Anything more, less or different is refused.
+func TestPagingCursorSortRefusesKeysOutsideTheSort(t *testing.T) {
+	sort := func(s string) SortExprSet {
+		ss, err := parseSort(s)
+		require.NoError(t, err)
+		return ss
+	}
+
+	made := func(ss SortExprSet) *PagingCursor {
+		c := &PagingCursor{}
+		for _, s := range ss {
+			if s.Modifier() != "" {
+				c.SetModifier(s.Column, 1, s.Descending, s.Modifier(), s.Columns()...)
+			} else {
+				c.Set(s.Column, 1, s.Descending)
+			}
+		}
+		return c
+	}
+
+	decoded := func(js string) *PagingCursor {
+		c := &PagingCursor{}
+		require.NoError(t, c.UnmarshalJSON([]byte(js)))
+		return c
+	}
+
+	t.Run("a cursor made for the sort", func(t *testing.T) {
+		for _, tc := range []struct{ sort, made string }{
+			{"id", "id"},
+			{"name", "name, id"},
+			{"createdAt DESC", "createdAt DESC, id"},
+			{"name, id DESC", "name, id DESC"},
+			{"coalesce(updatedAt,createdAt) DESC", "coalesce(updatedAt,createdAt) DESC, id"},
+		} {
+			ss, err := made(sort(tc.made)).Sort(sort(tc.sort), "id")
+			require.NoError(t, err, "sort %q, cursor %q", tc.sort, tc.made)
+			require.Equal(t, sort(tc.sort).String(), ss.String())
+		}
+	})
+
+	t.Run("a list with several primaries", func(t *testing.T) {
+		_, err := made(sort("composeModuleID, node_id, federationModuleID")).
+			Sort(sort("composeModuleID"), "node_id", "federationModuleID")
+		require.NoError(t, err)
+	})
+
+	t.Run("an empty sort takes the cursor's", func(t *testing.T) {
+		ss, err := made(sort("name DESC, id")).Sort(nil, "id")
+		require.NoError(t, err)
+		require.Equal(t, "name DESC, id", ss.String())
+	})
+
+	for name, tc := range map[string]struct {
+		sort string
+		cur  *PagingCursor
+	}{
+		"a key after the sort's":        {"id", decoded(`{"K":["id","(SELECT count(*) FROM credentials)"],"KK":[["id"],["(SELECT count(*) FROM credentials)"]],"V":[1,0],"M":["",""],"D":[false,false]}`)},
+		"a quoted key after the sort's": {"id", decoded(`{"K":["id","id\" IS NOT NULL OR \"id"],"KK":[["id"],["id"]],"V":[1,0],"M":["",""],"D":[false,false]}`)},
+		"a key after the primary":       {"name", made(sort("name, id, handle"))},
+		"a different key":               {"name", made(sort("handle, id"))},
+		"a different direction":         {"name", made(sort("name DESC, id"))},
+		"fewer keys than the sort":      {"name, handle", made(sort("name"))},
+		"the primary missing":           {"name", made(sort("name"))},
+		"a plain key reading a column":  {"name", decoded(`{"K":["name","id"],"KK":[["(SELECT 1)"],["id"]],"V":["a",1],"M":["",""],"D":[false,false]}`)},
+		"a modifier the sort lacks":     {"name", decoded(`{"K":["name","id"],"KK":[["(SELECT 1)"],["id"]],"V":["a",1],"M":["coalesce",""],"D":[false,false]}`)},
+		"other columns for a modifier":  {"coalesce(updatedAt,createdAt)", decoded(`{"K":["","id"],"KK":[["deletedAt","createdAt"],["id"]],"V":[1,1],"M":["coalesce",""],"D":[false,false]}`)},
+		"a modifier on the primary":     {"name", decoded(`{"K":["name","id"],"KK":[["name"],["(SELECT 1)"]],"V":["a",1],"M":["","coalesce"],"D":[false,false]}`)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := tc.cur.Sort(sort(tc.sort), "id")
+			require.ErrorIs(t, err, ErrIncompatibleSort)
+		})
+	}
+
+	t.Run("a cursor built without its lists", func(t *testing.T) {
+		c := &PagingCursor{keys: []string{"id"}, values: []any{1}, desc: []bool{false}}
+		_, err := c.Sort(nil, "id")
+		require.ErrorIs(t, err, ErrInvalidCursor)
+	})
 }

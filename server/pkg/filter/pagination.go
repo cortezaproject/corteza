@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/cortezaproject/corteza/server/pkg/expr"
 	"github.com/cortezaproject/corteza/server/pkg/ql"
@@ -253,21 +255,26 @@ func (p *PagingCursor) UnmarshalJSON(in []byte) error {
 		}
 		in, err = base64.StdEncoding.DecodeString(s)
 		if err != nil {
-			return err
+			return fmt.Errorf("%w: %v", ErrInvalidCursor, err)
 		}
 	}
 
 	if err = json.Unmarshal(in, &aux); err != nil {
-		return err
+		return fmt.Errorf("%w: %v", ErrInvalidCursor, err)
 	}
 
-	// Every key carries a direction and a value, and its columns and modifier
-	// when the cursor has them at all; a cursor whose lists disagree was not
-	// made here, and reading it past the shortest list would panic.
+	// Every key carries a direction, a value, its columns and its modifier; a
+	// cursor whose lists disagree was not made here, and reading it past the
+	// shortest list would panic.
 	n := len(aux.K)
-	if len(aux.D) != n || len(aux.V) != n ||
-		(len(aux.KK) != 0 && len(aux.KK) != n) || (len(aux.M) != 0 && len(aux.M) != n) {
+	if len(aux.D) != n || len(aux.V) != n || len(aux.KK) != n || len(aux.M) != n {
 		return ErrInvalidCursor
+	}
+
+	for i := range aux.K {
+		if !knownModifier(aux.M[i], aux.KK[i]) {
+			return ErrInvalidCursor
+		}
 	}
 
 	p.keys = aux.K
@@ -300,40 +307,82 @@ func (p *PagingCursor) Decode(cursor string) error {
 	return err
 }
 
+// knownModifier reports whether a cursor key's modifier is one a sort can
+// carry, with the columns it reads
+func knownModifier(m string, kk []string) bool {
+	switch strings.ToLower(m) {
+	case "":
+		return true
+	case COALESCE:
+		return len(kk) > 0
+	}
+
+	return false
+}
+
 // Sort returns:
 //   - sort if cursor is nil
 //   - sort from cursor when sort is empty
-//   - sort from cursor when sort is compatible with cursor
+//   - sort when the cursor was made for it
 //   - error if sort & cursor are incompatible
-func (p *PagingCursor) Sort(sort SortExprSet) (SortExprSet, error) {
+//
+// A cursor made for a sort holds the sort's keys, in its order and direction,
+// with their modifiers and columns, followed by the primaries the sort lacks:
+// the keys a list appends to every sort, in the order it appends them.
+func (p *PagingCursor) Sort(sort SortExprSet, primaries ...string) (SortExprSet, error) {
 	if p == nil {
 		return sort, nil
+	}
+
+	if len(p.desc) != len(p.keys) || len(p.kk) != len(p.keys) || len(p.modifier) != len(p.keys) {
+		return nil, ErrInvalidCursor
 	}
 
 	if len(sort) == 0 {
 		// sort empty, create it from cursor
 		for k := range p.keys {
-			e := &SortExpr{Column: p.keys[k], Descending: p.desc[k]}
-			if k < len(p.kk) {
-				e.columns = p.kk[k]
-			}
-			if k < len(p.modifier) {
-				e.modifier = p.modifier[k]
-			}
-			sort = append(sort, e)
+			sort = append(sort, &SortExpr{
+				Column:     p.keys[k],
+				columns:    p.kk[k],
+				modifier:   p.modifier[k],
+				Descending: p.desc[k],
+			})
 		}
 		return sort, nil
 	}
 
-	// make sure there are at least as many keys in the sort as they
-	// are in the cursor
-	if len(p.keys) < len(sort) {
+	want := sort.Columns()
+	for _, pk := range primaries {
+		if !slices.Contains(want, pk) {
+			want = append(want, pk)
+		}
+	}
+
+	if !slices.Equal(p.keys, want) {
 		return nil, ErrIncompatibleSort
 	}
 
-	// make sure keys from sort match the ones from cursor
-	for k := range sort {
-		if !(p.keys[k] == sort[k].Column && p.desc[k] == sort[k].Descending) {
+	for k := range p.keys {
+		if k >= len(sort) {
+			// an appended primary is the plain column
+			if p.modifier[k] != "" || !(len(p.kk[k]) == 0 || slices.Equal(p.kk[k], p.keys[k:k+1])) {
+				return nil, ErrIncompatibleSort
+			}
+			continue
+		}
+
+		if p.desc[k] != sort[k].Descending {
+			return nil, ErrIncompatibleSort
+		}
+
+		switch {
+		case p.modifier[k] == "":
+			// a plain key, built by a list that sorts on the column alone
+			if !(len(p.kk[k]) == 0 || slices.Equal(p.kk[k], p.keys[k:k+1])) {
+				return nil, ErrIncompatibleSort
+			}
+
+		case !strings.EqualFold(p.modifier[k], sort[k].Modifier()) || !slices.Equal(p.kk[k], sort[k].Columns()):
 			return nil, ErrIncompatibleSort
 		}
 	}
@@ -526,7 +575,7 @@ func parseCursor(in string) (p *PagingCursor, err error) {
 
 	var buf []byte
 	if buf, err = base64.StdEncoding.DecodeString(in); err != nil {
-		return nil, fmt.Errorf("could not decode cursor: %w", err)
+		return nil, fmt.Errorf("could not decode cursor: %w: %v", ErrInvalidCursor, err)
 	}
 
 	p = &PagingCursor{}

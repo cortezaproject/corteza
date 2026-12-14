@@ -214,7 +214,16 @@ func (d *model) Search(f filter.Filter) (i *iterator, err error) {
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if orderBy, err = f.Cursor().Sort(orderBy); err != nil {
+		//
+		// The cursor ends with the primary keys appended below
+		var primaries []string
+		for _, c := range d.table.Columns() {
+			if c.IsPrimaryKey() {
+				primaries = append(primaries, c.Attribute().Ident)
+			}
+		}
+
+		if orderBy, err = f.Cursor().Sort(orderBy, primaries...); err != nil {
 			return nil, err
 		}
 	}

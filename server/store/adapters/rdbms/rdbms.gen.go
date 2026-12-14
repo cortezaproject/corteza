@@ -531,7 +531,9 @@ func (s *Store) SearchApigwFilters(ctx context.Context, f systemType.ApigwFilter
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -1240,7 +1242,9 @@ func (s *Store) SearchApigwRoutes(ctx context.Context, f systemType.ApigwRouteFi
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -1953,7 +1957,9 @@ func (s *Store) SearchApplications(ctx context.Context, f systemType.Application
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -2621,7 +2627,9 @@ func (s *Store) SearchAttachments(ctx context.Context, f systemType.AttachmentFi
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -3284,7 +3292,9 @@ func (s *Store) SearchAuthClients(ctx context.Context, f systemType.AuthClientFi
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -5149,7 +5159,9 @@ func (s *Store) SearchAutomationSessions(ctx context.Context, f automationType.S
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -5827,7 +5839,9 @@ func (s *Store) SearchAutomationTriggers(ctx context.Context, f automationType.T
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -6501,7 +6515,9 @@ func (s *Store) SearchAutomationWorkflows(ctx context.Context, f automationType.
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -7237,7 +7253,9 @@ func (s *Store) SearchComposeAttachments(ctx context.Context, f composeType.Atta
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -7904,7 +7922,9 @@ func (s *Store) SearchComposeCharts(ctx context.Context, f composeType.ChartFilt
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -8612,7 +8632,9 @@ func (s *Store) SearchComposeModules(ctx context.Context, f composeType.ModuleFi
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -9814,7 +9836,9 @@ func (s *Store) SearchComposeNamespaces(ctx context.Context, f composeType.Names
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -10547,7 +10571,9 @@ func (s *Store) SearchComposePages(ctx context.Context, f composeType.PageFilter
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -11304,7 +11330,9 @@ func (s *Store) SearchComposePageLayouts(ctx context.Context, f composeType.Page
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -12407,7 +12435,9 @@ func (s *Store) SearchDalConnections(ctx context.Context, f systemType.DalConnec
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -13143,7 +13173,9 @@ func (s *Store) SearchDalSchemaAlterations(ctx context.Context, f systemType.Dal
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -13753,7 +13785,9 @@ func (s *Store) SearchDalSensitivityLevels(ctx context.Context, f systemType.Dal
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -14419,7 +14453,9 @@ func (s *Store) SearchDataPrivacyRequests(ctx context.Context, f systemType.Data
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -15092,7 +15128,9 @@ func (s *Store) SearchDataPrivacyRequestComments(ctx context.Context, f systemTy
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -15709,7 +15747,9 @@ func (s *Store) SearchFederationExposedModules(ctx context.Context, f federation
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -16370,7 +16410,9 @@ func (s *Store) SearchFederationModuleMappings(ctx context.Context, f federation
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "node_id"); err != nil {
 			return
 		}
 	}
@@ -17069,7 +17111,9 @@ func (s *Store) SearchFederationNodes(ctx context.Context, f federationType.Node
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -17817,7 +17861,9 @@ func (s *Store) SearchFederationNodeSyncs(ctx context.Context, f federationType.
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "rel_node"); err != nil {
 			return
 		}
 	}
@@ -18520,7 +18566,9 @@ func (s *Store) SearchFederationSharedModules(ctx context.Context, f federationT
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -19891,7 +19939,9 @@ func (s *Store) SearchNotifications(ctx context.Context, f systemType.Notificati
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -20555,7 +20605,9 @@ func (s *Store) SearchQueues(ctx context.Context, f systemType.QueueFilter) (set
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -21258,7 +21310,9 @@ func (s *Store) SearchQueueMessages(ctx context.Context, f systemType.QueueMessa
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -22117,7 +22171,9 @@ func (s *Store) SearchReminders(ctx context.Context, f systemType.ReminderFilter
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -22789,7 +22845,9 @@ func (s *Store) SearchReports(ctx context.Context, f systemType.ReportFilter) (s
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -23807,7 +23865,9 @@ func (s *Store) SearchResourceTranslations(ctx context.Context, f systemType.Res
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -24409,7 +24469,9 @@ func (s *Store) SearchRoles(ctx context.Context, f systemType.RoleFilter) (set s
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -25848,7 +25910,9 @@ func (s *Store) SearchTemplates(ctx context.Context, f systemType.TemplateFilter
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -26594,7 +26658,9 @@ func (s *Store) SearchUsers(ctx context.Context, f systemType.UserFilter) (set s
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
@@ -27485,7 +27551,9 @@ func (s *Store) SearchUserGroups(ctx context.Context, f systemType.UserGroupFilt
 		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
 		// from the cursor.
 		// This (extracted sorting info) is then returned as part of response
-		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+		//
+		// The cursor ends with the keys appended below and by the cursor collector
+		if f.Sort, err = f.PageCursor.Sort(f.Sort, "id"); err != nil {
 			return
 		}
 	}
