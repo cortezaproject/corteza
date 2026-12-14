@@ -92,6 +92,23 @@ instance lists these apps:
 
 [The platform](/platform/) describes each of them.
 
+## Database and server
+
+@Human runs on PostgreSQL, as in the file above. PostgreSQL is the one
+database @Human supports; MySQL and SQL Server are not. Without
+[`DB_DSN`](/reference/environment#DB_DSN) the server starts on an in-memory
+SQLite database, which keeps nothing when the server stops; use it only to try
+@Human out on your own machine.
+
+Run one @Human server per database. Do not start a second `human` container,
+or a second server anywhere else, on the same database, and do not run several
+behind a load balancer. The server does not check for a second one, so keeping
+to one is up to you.
+
+An install is either a new one on an empty database, as on this page, or an
+upgrade of a Corteza installation on PostgreSQL: see
+[Upgrading from Corteza](/upgrading/corteza).
+
 ## Behind a reverse proxy
 
 The setup above has no proxy: @Human sees each visitor's own address. When

@@ -11,8 +11,12 @@ upgrades the database the first time it starts.
 
 ## Before you start
 
-- Corteza **2024.9** or **2026.9**, on **PostgreSQL**. A SQLite database
-  cannot be upgraded.
+- Corteza **2026.9.x**, or **2024.9.x**, on **PostgreSQL**. Other Corteza
+  versions are not supported, and neither is a Corteza on MySQL, SQL Server or
+  SQLite: @Human runs on PostgreSQL only (see
+  [Database and server](/get-started/quickstart#database-and-server)).
+- One server on that database. If several Corteza servers share it, stop them
+  all and start a single @Human server in their place.
 - A backup of the database and of the volume mounted at `/data`, which holds
   uploaded files:
 

@@ -166,8 +166,7 @@ and each start logs a warning while it is not. To encrypt them:
 
 1. Generate a key: `openssl rand -base64 32`. Keep it with your other
    secrets; without it, the stored credentials cannot be read.
-2. Set it as `CREDENTIALS_ENCRYPTION_KEY` on every server that uses the
-   database, and restart them together, not one by one.
+2. Set it as `CREDENTIALS_ENCRYPTION_KEY` on the server and restart it.
 3. On start, @Human encrypts every stored credential. The project's
    **Setup → Encryption** report then shows stored credentials as
    encrypted, and names what the key does not cover.

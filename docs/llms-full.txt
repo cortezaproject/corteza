@@ -185,6 +185,23 @@ instance lists these apps:
 
 [The platform](/platform/) describes each of them.
 
+## Database and server
+
+@Human runs on PostgreSQL, as in the file above. PostgreSQL is the one
+database @Human supports; MySQL and SQL Server are not. Without
+[`DB_DSN`](/reference/environment#DB_DSN) the server starts on an in-memory
+SQLite database, which keeps nothing when the server stops; use it only to try
+@Human out on your own machine.
+
+Run one @Human server per database. Do not start a second `human` container,
+or a second server anywhere else, on the same database, and do not run several
+behind a load balancer. The server does not check for a second one, so keeping
+to one is up to you.
+
+An install is either a new one on an empty database, as on this page, or an
+upgrade of a Corteza installation on PostgreSQL: see
+[Upgrading from Corteza](/upgrading/corteza).
+
 ## Behind a reverse proxy
 
 The setup above has no proxy: @Human sees each visitor's own address. When
@@ -2541,6 +2558,9 @@ application's access.
   rules, multi-factor authentication and external identity providers.
 * **Integration Gateway** defines custom API endpoints on @Human, each a chain
   of filters that process the request, with a profiler to inspect traffic.
+  The profiler records the status each request was answered with and keeps
+  the latest 1,000 requests; set to Every request, it also records addresses
+  that match no route, with their headers and body.
   An endpoint that cannot be routed, or a filter whose settings do not load,
   is refused when saved; a stored route with a filter that does not load
   answers every call with an error, and one that cannot be routed is skipped.
@@ -2560,8 +2580,7 @@ and each start logs a warning while it is not. To encrypt them:
 
 1. Generate a key: `openssl rand -base64 32`. Keep it with your other
    secrets; without it, the stored credentials cannot be read.
-2. Set it as `CREDENTIALS_ENCRYPTION_KEY` on every server that uses the
-   database, and restart them together, not one by one.
+2. Set it as `CREDENTIALS_ENCRYPTION_KEY` on the server and restart it.
 3. On start, @Human encrypts every stored credential. The project's
    **Setup → Encryption** report then shows stored credentials as
    encrypted, and names what the key does not cover.
@@ -11340,6 +11359,9 @@ win.
 
 Database connection string.
 
+@Human supports PostgreSQL (`postgres://…`). MySQL and SQL Server are not supported.
+The default is an in-memory SQLite database, for tests and a local try-out only: nothing in it is kept when the server stops.
+
 Connection pool and retry settings can be added to the query string of the DSN.
 They are read by the server and removed before the DSN is passed to the database driver,
 so they can be combined with the driver's own parameters (for example `postgres://user:pass@host/human?sslmode=disable&*connMaxOpen=50`).
@@ -13345,8 +13367,12 @@ upgrades the database the first time it starts.
 
 ## Before you start
 
-* Corteza **2024.9** or **2026.9**, on **PostgreSQL**. A SQLite database
-  cannot be upgraded.
+* Corteza **2026.9.x**, or **2024.9.x**, on **PostgreSQL**. Other Corteza
+  versions are not supported, and neither is a Corteza on MySQL, SQL Server or
+  SQLite: @Human runs on PostgreSQL only (see
+  [Database and server](/get-started/quickstart#database-and-server)).
+* One server on that database. If several Corteza servers share it, stop them
+  all and start a single @Human server in their place.
 * A backup of the database and of the volume mounted at `/data`, which holds
   uploaded files:
 
