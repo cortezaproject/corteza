@@ -3,11 +3,9 @@
 
 export type KeySymbol =
   | 'enter'
-  | 'esc'
   | 'tab'
   | 'shift'
   | 'backspace'
-  | 'delete'
   | 'cmd'
   | 'option'
   | 'up'
@@ -29,12 +27,12 @@ interface KeyDef {
 const KEYS: Record<string, KeyDef> = {
   enter: { name: 'enter', word: 'Enter', symbol: 'enter' },
   return: { name: 'enter', word: 'Enter', symbol: 'enter' },
-  esc: { name: 'esc', word: 'Esc', symbol: 'esc' },
-  escape: { name: 'esc', word: 'Esc', symbol: 'esc' },
+  esc: { name: 'esc', word: 'Esc' },
+  escape: { name: 'esc', word: 'Esc' },
   tab: { name: 'tab', word: 'Tab', symbol: 'tab' },
   shift: { name: 'shift', word: 'Shift', symbol: 'shift' },
   backspace: { name: 'backspace', word: 'Backspace', symbol: 'backspace' },
-  delete: { name: 'delete', word: 'Delete', symbol: 'delete' },
+  delete: { name: 'delete', word: 'Delete' },
   space: { name: 'space', word: 'Space' },
   ctrl: { name: 'ctrl', word: 'Ctrl', mac: { name: 'cmd', word: 'Cmd', symbol: 'cmd' } },
   alt: { name: 'alt', word: 'Alt', mac: { name: 'option', word: 'Option', symbol: 'option' } },

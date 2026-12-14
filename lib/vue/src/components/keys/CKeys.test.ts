@@ -19,6 +19,15 @@ describe('CKeys', () => {
     ])
   })
 
+  it('draws Esc and Delete as words alone, as their keycaps print them', () => {
+    const w = mount(CKeys, { props: { keys: 'Esc+Delete+Backspace', mac: false } })
+    expect(caps(w)).toEqual([
+      { text: 'Esc', symbol: null },
+      { text: 'Delete', symbol: null },
+      { text: 'Backspace', symbol: 'backspace' },
+    ])
+  })
+
   it('names Ctrl and Alt as a Mac does, with their symbols', () => {
     const w = mount(CKeys, { props: { keys: 'Ctrl+Alt+K', mac: true } })
     expect(caps(w)).toEqual([

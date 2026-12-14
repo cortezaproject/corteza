@@ -12,7 +12,7 @@ export default {
   name: 'CKeys',
   family: 'keys',
   summary:
-    'One keyboard combination as keycaps: a named key shows its symbol beside its name, and a Mac gets Cmd and Option.',
+    'One keyboard combination as keycaps: a key whose keycap prints a symbol shows it beside its name, and a Mac gets Cmd and Option.',
   variants: [
     {
       name: 'Named keys',

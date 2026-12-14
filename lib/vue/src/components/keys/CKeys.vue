@@ -30,8 +30,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isMac, parseKeys, type KeySymbol } from './keys'
 
-// One keyboard combination, a keycap per key: a named key shows its symbol
-// beside its name (↵ Enter), an arrow its symbol alone, and on a Mac Ctrl and
+// One keyboard combination, a keycap per key: a key whose keycap prints a
+// symbol shows it beside its name (↵ Enter), an arrow its symbol alone, and on a Mac Ctrl and
 // Alt are Cmd and Option. `keys` joins the keys with "+": "Ctrl+Shift+Z".
 defineOptions({ name: 'CKeys' })
 
@@ -52,11 +52,9 @@ const shown = computed(() =>
 // name's centre line whatever font the page uses.
 const SYMBOLS: Record<KeySymbol, string> = {
   enter: 'M10 2.5V7H2.5M4.5 5L2.5 7L4.5 9',
-  esc: 'M2.6 5.2A3.8 3.8 0 1 0 5.2 2.6M1.8 1.8L5 5M1.8 4.2V1.8H4.2',
   tab: 'M1.5 6H9M6.5 3.5L9 6L6.5 8.5M10.5 2.5V9.5',
   shift: 'M6 1.5L10.5 6.5H8V10.5H4V6.5H1.5Z',
   backspace: 'M4 2.5H10.5V9.5H4L1 6ZM6 4.5L8.5 7M8.5 4.5L6 7',
-  delete: 'M1.5 2.5H8L11 6L8 9.5H1.5ZM3.5 4.5L6 7M6 4.5L3.5 7',
   cmd: 'M4.5 4.5V3.2A1.3 1.3 0 1 0 3.2 4.5H8.8A1.3 1.3 0 1 0 7.5 3.2V8.8A1.3 1.3 0 1 0 8.8 7.5H3.2A1.3 1.3 0 1 0 4.5 8.8Z',
   option: 'M1 3H4L8 9H11M7.5 3H11',
   up: 'M6 10.5V1.5M2.5 5L6 1.5L9.5 5',
