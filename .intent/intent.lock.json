@@ -5921,8 +5921,13 @@
       "doc": "lib/vue/src/components/field/field.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/components/field/viewers/CFieldFileViewer.test.ts": {
+      "h": "5af094cae33b",
+      "doc": "lib/vue/src/components/field/field.intent.md",
+      "t": "2026-12-14"
+    },
     "lib/vue/src/components/field/viewers/CFieldFileViewer.vue": {
-      "h": "441892d5f592",
+      "h": "01e3091e2ebd",
       "doc": "lib/vue/src/components/field/field.intent.md",
       "t": "2026-12-14"
     },

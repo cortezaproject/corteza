@@ -86,4 +86,37 @@ describe('CFieldFileViewer', () => {
     expect(wrapper.text()).toContain('new.txt')
     expect(wrapper.text()).not.toContain('old.txt')
   })
+
+  // TL;DR: a place that asks its values not to react to clicks (an organizer
+  // card, the change log) gets files that do not open.
+  // Example: a PDF's name opens the viewer in a record, and is plain text
+  // with disableClick.
+  it('opens nothing under disableClick', async () => {
+    const pdf = {
+      ...attachment('41', 'report.pdf'),
+      meta: { original: { size: 10, mimetype: 'application/pdf' } },
+    }
+    const attachmentRead = vi.fn(() => Promise.resolve(pdf))
+    const props = {
+      field: field(),
+      record: { values: { docs: ['41'] } },
+      namespace: { namespaceID: '1' },
+    }
+    const open = mountWithContext(
+      CFieldFileViewer,
+      { composeAPI: { baseURL: '', attachmentRead } },
+      { props },
+    )
+    await flushPromises()
+    expect(open.find('[data-testid="attachment-open"]').exists()).toBe(true)
+
+    const shut = mountWithContext(
+      CFieldFileViewer,
+      { composeAPI: { baseURL: '', attachmentRead } },
+      { props: { ...props, disableClick: true } },
+    )
+    await flushPromises()
+    expect(shut.text()).toContain('report.pdf')
+    expect(shut.find('[data-testid="attachment-open"]').exists()).toBe(false)
+  })
 })
