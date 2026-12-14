@@ -16,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/label"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
@@ -561,7 +562,48 @@ func resolvePackage(ctx context.Context, s store.Storer, in ProjectPackageInstal
 		r.needs.Connectors = append(r.needs.Connectors, need)
 	}
 
+	if in.ProjectID != 0 {
+		r.needs.Connections, err = withoutLiveSignIns(ctx, s, in, r.connectors, r.needs.Connections)
+	}
+
 	return
+}
+
+// withoutLiveSignIns leaves out of needs the connections that take over the
+// sign-in of the project they become the next version of (keepPackageConnections).
+func withoutLiveSignIns(ctx context.Context, s store.Storer, in ProjectPackageInstall, connectors map[uint64]uint64, needs []ProjectPackageConnection) ([]ProjectPackageConnection, error) {
+	raw, ok := in.Package.Resources["connections"]
+	if !ok || len(needs) == 0 {
+		return needs, nil
+	}
+	var incoming []*types.ConfiguredConnection
+	if err := json.Unmarshal(raw, &incoming); err != nil {
+		return nil, fmt.Errorf("read connections: %w", err)
+	}
+	for _, c := range incoming {
+		c.ConnectionID = connectors[c.ConnectionID]
+	}
+
+	pairs, err := liveSignIns(ctx, s, in.ProjectID, incoming)
+	if err != nil {
+		return nil, err
+	}
+	signedIn, toSignIn := map[string]bool{}, map[string]bool{}
+	for _, c := range incoming {
+		if pairs[c] != nil {
+			signedIn[c.Name] = true
+		} else {
+			toSignIn[c.Name] = true
+		}
+	}
+
+	out := make([]ProjectPackageConnection, 0, len(needs))
+	for _, n := range needs {
+		if !signedIn[n.Name] || toSignIn[n.Name] {
+			out = append(out, n)
+		}
+	}
+	return out, nil
 }
 
 // missing lists what has to be supplied before the package can be installed.
@@ -814,6 +856,11 @@ func (svc *project) installPackage(ctx context.Context, in ProjectPackageInstall
 			return nil, fmt.Errorf("load the package's %s: %w", k.key, err)
 		}
 	}
+	if target != nil {
+		if err = keepPackageConnections(ctx, svc.store, mem, target, src.ID, srcNs.ID); err != nil {
+			return nil, err
+		}
+	}
 
 	if target == nil {
 		name := strings.TrimSpace(in.Name)
@@ -946,6 +993,88 @@ func keepPackageSecrets(ctx context.Context, s store.Storer, target *types.Proje
 		}
 	}
 	return nil
+}
+
+// keepPackageConnections makes each connection of the package, once loaded
+// without its own sign-in, the connection liveSignIns pairs it with in the
+// version it follows: that connection's settings, sign-in method,
+// credentials, data connection, discovered resources, status and labels, as
+// a draft branched from that version holds them. The package's own settings
+// for it are left out.
+func keepPackageConnections(ctx context.Context, s, mem store.Storer, target *types.Project, projectID, namespaceID uint64) error {
+	cc, _, err := store.SearchConfiguredConnections(ctx, mem, types.ConfiguredConnectionFilter{ProjectID: projectID, Deleted: filter.StateExcluded})
+	if err != nil {
+		return err
+	}
+
+	pairs, err := liveSignIns(ctx, s, target.ID, cc)
+	if err != nil {
+		return err
+	}
+	for c, live := range pairs {
+		c.Status = live.Status
+		c.Config = *live.Config.Clone()
+		if c.Config.NamespaceID != 0 {
+			// The package's namespace, which the draft's copy is pointed from
+			c.Config.NamespaceID = namespaceID
+		}
+		c.Labels = make(map[string]labelTypes.LabelValue, len(live.Labels))
+		for k, v := range live.Labels {
+			c.Labels[k] = v
+		}
+		if err = store.UpdateConfiguredConnection(ctx, mem, c); err != nil {
+			return err
+		}
+		if err = label.Update(ctx, mem, c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// liveSignIns pairs each incoming connection with the connection of project
+// projectID it takes the sign-in of: the one of the same name, compared
+// without case or surrounding spaces, and the same connector, when it is
+// enabled and the only one of that name and connector on either side.
+func liveSignIns(ctx context.Context, s store.Storer, projectID uint64, incoming []*types.ConfiguredConnection) (map[*types.ConfiguredConnection]*types.ConfiguredConnection, error) {
+	if len(incoming) == 0 {
+		return nil, nil
+	}
+
+	live, _, err := store.SearchConfiguredConnections(ctx, s, types.ConfiguredConnectionFilter{ProjectID: projectID, Deleted: filter.StateExcluded})
+	if err != nil {
+		return nil, err
+	}
+	if err = label.Load(ctx, s, toLabeledConfiguredConnections(live)...); err != nil {
+		return nil, err
+	}
+
+	key := func(c *types.ConfiguredConnection) string {
+		name := strings.ToLower(strings.TrimSpace(c.Name))
+		if name == "" || c.ConnectionID == 0 {
+			return ""
+		}
+		return strconv.FormatUint(c.ConnectionID, 10) + "/" + name
+	}
+
+	byKey := make(map[string][]*types.ConfiguredConnection, len(live))
+	for _, l := range live {
+		byKey[key(l)] = append(byKey[key(l)], l)
+	}
+	arriving := make(map[string]int, len(incoming))
+	for _, c := range incoming {
+		arriving[key(c)]++
+	}
+
+	out := make(map[*types.ConfiguredConnection]*types.ConfiguredConnection)
+	for _, c := range incoming {
+		k := key(c)
+		if k == "" || arriving[k] > 1 || len(byKey[k]) != 1 || byKey[k][0].Status != "active" {
+			continue
+		}
+		out[c] = byKey[k][0]
+	}
+	return out, nil
 }
 
 // newPackageStore opens an empty store in memory that lives until closed.

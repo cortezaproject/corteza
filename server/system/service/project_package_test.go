@@ -1163,6 +1163,236 @@ func TestProjectPackage_ConnectionArrivesAsADraftWithoutItsSignIn(t *testing.T) 
 	})
 }
 
+func TestProjectPackage_NextVersionKeepsTheLiveSignIn(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	fx, doc := seedPackageSource(t, s)
+	tctx := a.SetIdentityToContext(ctx, a.Authenticated(nextID()))
+
+	const enabledLabel = "human/configured-connection-id"
+
+	// The package as exported, with a setting beside its blanked credential;
+	// claimed, it also holds the source's sign-in as a package written before,
+	// or by hand, would
+	pkgOf := func(claimed bool) *ProjectPackage {
+		pkg := &ProjectPackage{}
+		require.NoError(t, json.Unmarshal(doc, pkg))
+		var set []*types.ConfiguredConnection
+		require.NoError(t, json.Unmarshal(pkg.Resources["connections"], &set))
+		require.Len(t, set, 1)
+		set[0].Config.Params = []types.ConfiguredConnectionParam{{Name: "token"}, {Name: "region", Value: "eu-package"}}
+		if claimed {
+			set[0].Status = "active"
+			set[0].Config.CredentialID = fx.conn.Config.CredentialID
+			set[0].Config.DalConnectionID = fx.conn.Config.DalConnectionID
+			set[0].Config.Discovery = fx.conn.Config.Discovery
+			if set[0].Labels == nil {
+				set[0].Labels = map[string]labelTypes.LabelValue{}
+			}
+			set[0].Labels[enabledLabel] = labelTypes.LabelValue{Val: strconv.FormatUint(fx.conn.ID, 10)}
+		}
+		raw, err := json.Marshal(set)
+		require.NoError(t, err)
+		pkg.Resources["connections"] = raw
+		return pkg
+	}
+
+	connectionsOf := func(t *testing.T, ts store.Storer, projectID uint64) types.ConfiguredConnectionSet {
+		cc, _, err := store.SearchConfiguredConnections(ctx, ts, types.ConfiguredConnectionFilter{ProjectID: projectID})
+		require.NoError(t, err)
+		require.NoError(t, label.Load(ctx, ts, toLabeledConfiguredConnections(cc)...))
+		return cc
+	}
+
+	type liveTarget struct {
+		svc       *project
+		s         store.Storer
+		live      *types.Project
+		conn      *types.ConfiguredConnection
+		connector *types.Connection
+	}
+
+	// A target where the package's project is live, its connection signed in
+	// and enabled there; change shapes that connection before it is saved
+	newLive := func(t *testing.T, change func(ts store.Storer, lt *liveTarget)) *liveTarget {
+		target, ts := newPackageTargetService(t)
+		_, connector, _ := seedPackageTarget(t, ts, doc)
+
+		first, err := target.Promote(tctx, ProjectPackageInstall{Package: pkgOf(true)})
+		require.NoError(t, err)
+		live := first.Project
+		live.Status = types.ProjectStatusActive
+		require.NoError(t, store.UpdateProject(ctx, ts, live))
+
+		cc := connectionsOf(t, ts, live.ID)
+		require.Len(t, cc, 1)
+		c := cc[0]
+		require.Equal(t, "draft", c.Status, "a project of its own arrives without a sign-in")
+		require.Zero(t, c.Config.CredentialID)
+
+		c.Status = "active"
+		c.Config.AuthMethod = "service-account"
+		c.Config.CredentialID = nextID()
+		c.Config.DalConnectionID = nextID()
+		c.Config.NamespaceID = live.Config.NamespaceID
+		c.Config.Discovery = map[string]json.RawMessage{"spreadsheets": json.RawMessage(`[{"id":"live-sheet"}]`)}
+		c.Config.Params = []types.ConfiguredConnectionParam{{Name: "token", Value: "live-token"}, {Name: "region", Value: "eu-live"}}
+		if c.Labels == nil {
+			c.Labels = map[string]labelTypes.LabelValue{}
+		}
+		c.Labels[enabledLabel] = labelTypes.LabelValue{Val: strconv.FormatUint(c.ID, 10)}
+
+		lt := &liveTarget{svc: target, s: ts, live: live, conn: c, connector: connector}
+		if change != nil {
+			change(ts, lt)
+		}
+		require.NoError(t, store.UpdateConfiguredConnection(ctx, ts, c))
+		require.NoError(t, label.Update(ctx, ts, c))
+		return lt
+	}
+
+	// The live version's connection is as it was before the install
+	liveUntouched := func(t *testing.T, lt *liveTarget) {
+		cc := connectionsOf(t, lt.s, lt.live.ID)
+		for _, c := range cc {
+			if c.ID != lt.conn.ID {
+				continue
+			}
+			require.Equal(t, lt.conn.Status, c.Status)
+			require.Equal(t, lt.conn.Name, c.Name)
+			require.Equal(t, lt.conn.Config, c.Config)
+			require.Equal(t, lt.conn.Labels[enabledLabel], c.Labels[enabledLabel])
+			return
+		}
+		t.Fatal("the live version's connection is gone")
+	}
+
+	keptSignIn := func(t *testing.T, lt *liveTarget, res *ProjectPackageResult) {
+		cc := connectionsOf(t, lt.s, res.Project.ID)
+		require.Len(t, cc, 1)
+		c := cc[0]
+		require.NotEqual(t, lt.conn.ID, c.ID, "the new version has a connection of its own")
+		require.Equal(t, "active", c.Status)
+		require.Equal(t, lt.conn.Config.CredentialID, c.Config.CredentialID)
+		require.Equal(t, lt.conn.Config.DalConnectionID, c.Config.DalConnectionID)
+		require.Equal(t, lt.conn.Config.Discovery, c.Config.Discovery)
+		require.NotZero(t, res.Project.Config.NamespaceID)
+		require.Equal(t, res.Project.Config.NamespaceID, c.Config.NamespaceID, "its data model is the new version's namespace")
+		require.Equal(t, lt.conn.Config.AuthMethod, c.Config.AuthMethod, "the sign-in method goes with the sign-in")
+		require.Equal(t, lt.conn.Labels[enabledLabel], c.Labels[enabledLabel])
+		require.Equal(t, []types.ConfiguredConnectionParam{{Name: "token", Value: "live-token"}, {Name: "region", Value: "eu-live"}}, c.Config.Params,
+			"the live connection's settings stay, the package's are left out")
+		require.Empty(t, res.Needs.Connections, "nothing is left to sign in")
+		liveUntouched(t, lt)
+	}
+
+	draftWithoutSignIn := func(t *testing.T, lt *liveTarget, res *ProjectPackageResult) {
+		cc := connectionsOf(t, lt.s, res.Project.ID)
+		require.Len(t, cc, 1)
+		c := cc[0]
+		require.Equal(t, "draft", c.Status)
+		require.Zero(t, c.Config.CredentialID)
+		require.Zero(t, c.Config.DalConnectionID)
+		require.Empty(t, c.Config.Discovery)
+		require.Empty(t, c.Config.AuthMethod)
+		require.NotContains(t, c.Labels, enabledLabel)
+		require.Equal(t, "", c.Config.Params[0].Value)
+		require.Equal(t, []ProjectPackageConnection{{Name: "Warehouse", Credentials: []string{"token"}}}, res.Needs.Connections)
+		liveUntouched(t, lt)
+	}
+
+	t.Run("a promotion takes over the live sign-in", func(t *testing.T) {
+		lt := newLive(t, nil)
+
+		plan, err := lt.svc.PlanPromotion(tctx, ProjectPackageInstall{Package: pkgOf(true)})
+		require.NoError(t, err)
+		require.Equal(t, lt.live.ID, plan.Target.ID)
+		require.Empty(t, plan.Check.Requires.Connections, "the plan names no sign-in to make")
+
+		res, err := lt.svc.Promote(tctx, ProjectPackageInstall{Package: pkgOf(true)})
+		require.NoError(t, err)
+		require.Equal(t, lt.live.ID, res.Project.ParentRevisionID)
+		keptSignIn(t, lt, res)
+	})
+
+	t.Run("a package installed as the next version takes over the live sign-in", func(t *testing.T) {
+		lt := newLive(t, nil)
+
+		check, err := lt.svc.CheckPackage(tctx, ProjectPackageInstall{Package: pkgOf(false), ProjectID: lt.live.ID})
+		require.NoError(t, err)
+		require.Empty(t, check.Requires.Connections)
+		check, err = lt.svc.CheckPackage(tctx, ProjectPackageInstall{Package: pkgOf(false)})
+		require.NoError(t, err)
+		require.Len(t, check.Requires.Connections, 1, "a project of its own signs in")
+
+		res, err := lt.svc.InstallPackage(tctx, ProjectPackageInstall{Package: pkgOf(false), ProjectID: lt.live.ID})
+		require.NoError(t, err)
+		keptSignIn(t, lt, res)
+	})
+
+	t.Run("the name is matched without case or surrounding spaces", func(t *testing.T) {
+		lt := newLive(t, func(_ store.Storer, lt *liveTarget) { lt.conn.Name = " warehouse " })
+		res, err := lt.svc.InstallPackage(tctx, ProjectPackageInstall{Package: pkgOf(true), ProjectID: lt.live.ID})
+		require.NoError(t, err)
+		keptSignIn(t, lt, res)
+	})
+
+	t.Run("a connector that names its credentials", func(t *testing.T) {
+		lt := newLive(t, func(ts store.Storer, lt *liveTarget) {
+			lt.connector.Service.Params = []types.ConnectionPlaceholder{{Name: "token", Type: "password"}, {Name: "region", Type: "string"}}
+			require.NoError(t, store.UpdateConnection(ctx, ts, lt.connector))
+		})
+		res, err := lt.svc.InstallPackage(tctx, ProjectPackageInstall{Package: pkgOf(true), ProjectID: lt.live.ID})
+		require.NoError(t, err)
+		keptSignIn(t, lt, res)
+	})
+
+	t.Run("another name arrives as a draft", func(t *testing.T) {
+		lt := newLive(t, func(_ store.Storer, lt *liveTarget) { lt.conn.Name = "Warehouse (old)" })
+		res, err := lt.svc.InstallPackage(tctx, ProjectPackageInstall{Package: pkgOf(true), ProjectID: lt.live.ID})
+		require.NoError(t, err)
+		draftWithoutSignIn(t, lt, res)
+	})
+
+	t.Run("the same name of another connector arrives as a draft", func(t *testing.T) {
+		lt := newLive(t, func(ts store.Storer, lt *liveTarget) {
+			other := &types.Connection{ID: nextID(), Handle: "other-api", Status: "active", CreatedAt: *now()}
+			require.NoError(t, store.CreateConnection(ctx, ts, other))
+			lt.conn.ConnectionID = other.ID
+		})
+		res, err := lt.svc.Promote(tctx, ProjectPackageInstall{Package: pkgOf(true)})
+		require.NoError(t, err)
+		draftWithoutSignIn(t, lt, res)
+	})
+
+	t.Run("a live connection not enabled gives nothing", func(t *testing.T) {
+		lt := newLive(t, func(_ store.Storer, lt *liveTarget) { lt.conn.Status = "draft" })
+		res, err := lt.svc.InstallPackage(tctx, ProjectPackageInstall{Package: pkgOf(true), ProjectID: lt.live.ID})
+		require.NoError(t, err)
+		draftWithoutSignIn(t, lt, res)
+	})
+
+	t.Run("two live connections of that name give nothing", func(t *testing.T) {
+		lt := newLive(t, func(ts store.Storer, lt *liveTarget) {
+			twin := lt.conn.Clone()
+			twin.ID = nextID()
+			twin.Config.CredentialID = nextID()
+			require.NoError(t, store.CreateConfiguredConnection(ctx, ts, twin))
+		})
+		res, err := lt.svc.InstallPackage(tctx, ProjectPackageInstall{Package: pkgOf(true), ProjectID: lt.live.ID})
+		require.NoError(t, err)
+		draftWithoutSignIn(t, lt, res)
+	})
+
+	t.Run("a project of its own arrives without a sign-in", func(t *testing.T) {
+		lt := newLive(t, nil)
+		res, err := lt.svc.InstallPackage(tctx, ProjectPackageInstall{Package: pkgOf(true), Name: "Beside it"})
+		require.NoError(t, err)
+		require.Zero(t, res.Project.ParentRevisionID)
+		draftWithoutSignIn(t, lt, res)
+	})
+}
+
 func TestProjectPackage_ProviderWithoutAHandleIsFoundByNameAndAskedAbout(t *testing.T) {
 	_, s := newTestProjectRevisionService(t)
 	ctx := context.Background()
