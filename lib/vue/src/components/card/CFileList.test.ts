@@ -105,6 +105,21 @@ describe('CFileList', () => {
     open.mockRestore()
   })
 
+  // TL;DR: a file's name is never underlined, not even under the pointer;
+  // the row's tint says it opens.
+  // Example: an openable PDF's button and a linked file's anchor carry no
+  // underline class, hovered or not.
+  it('never underlines a file name', () => {
+    const w = mount(CFileList, {
+      props: {
+        files,
+        openable: (f: any) => f.key === 1,
+        hrefOf: (f: any) => (f.key === 2 ? '/f/2' : ''),
+      },
+    })
+    expect(w.html()).not.toMatch(/underline/)
+  })
+
   // TL;DR: a row first drawn without a caption gains one when its file's
   // name or size arrives later.
   // Example: a row named by its ID reads "PDF · 2 kB" once report.pdf loads.

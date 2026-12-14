@@ -27,7 +27,7 @@
           <button
             v-if="openable?.(f)"
             type="button"
-            class="file-open text-start font-medium [overflow-wrap:anywhere] hover:underline"
+            class="file-open text-start font-medium [overflow-wrap:anywhere]"
             :aria-label="openLabel?.(f)"
             v-bind="nameAttrs?.(f)"
             @click="emit('open', f)"
@@ -39,7 +39,7 @@
             :href="hrefOf(f)"
             target="_blank"
             rel="noopener noreferrer"
-            class="file-open font-medium text-color [overflow-wrap:anywhere] hover:underline"
+            class="file-open font-medium text-color [overflow-wrap:anywhere]"
             v-bind="nameAttrs?.(f)"
           >
             {{ f.name }}

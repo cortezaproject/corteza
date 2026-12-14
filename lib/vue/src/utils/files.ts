@@ -25,6 +25,18 @@ export function fileSize(bytes: number, locale = 'en'): string {
   }).format(value)
 }
 
+// A PDF, by its type or its name.
+export function isPDFFile(f: { name?: string; mimetype?: string } | null | undefined): boolean {
+  return /\/pdf$/i.test(f?.mimetype || '') || /\.pdf$/i.test(f?.name || '')
+}
+
+// A picture a browser draws, by its type, or by its name when the type is
+// not known.
+export function isPictureFile(f: { name?: string; mimetype?: string } | null | undefined): boolean {
+  if (f?.mimetype) return /^image\/(png|jpe?g|gif|webp|bmp|avif|svg\+xml)$/i.test(f.mimetype)
+  return /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(f?.name || '')
+}
+
 // A file as a list draws it.
 export interface FileListItem {
   key: string | number

@@ -49,54 +49,14 @@
           { value: 'clickToView', label: $t('field.kind.file.view.clickToView') },
           { value: 'enableDownload', label: $t('field.kind.file.view.enableDownload') },
           { value: 'enableWebcam', label: $t('field.kind.file.view.webcam.enable.label') },
-          ...(field.options.mode === 'gallery'
-            ? [{ value: 'hideFileName', label: $t('field.kind.file.view.showName') }]
-            : []),
         ]"
       />
-    </CFormSection>
-
-    <!-- Gallery preview styling -->
-    <CFormSection
-      v-if="field.options.mode === 'gallery'"
-      :title="$t('field.kind.file.view.previewStyle')"
-      :description="$t('field.kind.file.view.description')"
-    >
-      <div class="grid grid-cols-2 gap-4">
-        <CFormGroup :label="$t('field.kind.file.view.height')">
-          <InputText v-model="field.options.height" placeholder="200px" class="w-full" />
-        </CFormGroup>
-        <CFormGroup :label="$t('field.kind.file.view.width')">
-          <InputText v-model="field.options.width" placeholder="200px" class="w-full" />
-        </CFormGroup>
-        <CFormGroup :label="$t('field.kind.file.view.maxHeight')">
-          <InputText v-model="field.options.maxHeight" placeholder="300px" class="w-full" />
-        </CFormGroup>
-        <CFormGroup :label="$t('field.kind.file.view.maxWidth')">
-          <InputText v-model="field.options.maxWidth" placeholder="300px" class="w-full" />
-        </CFormGroup>
-        <CFormGroup :label="$t('field.kind.file.view.borderRadius')">
-          <InputText v-model="field.options.borderRadius" placeholder="4px" class="w-full" />
-        </CFormGroup>
-        <CFormGroup :label="$t('field.kind.file.view.margin')">
-          <InputText v-model="field.options.margin" placeholder="auto" class="w-full" />
-        </CFormGroup>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <label class="text-sm text-muted-color">{{ $t('field.kind.file.view.background') }}</label>
-        <CInputColorPicker v-model="field.options.backgroundColor" show-text />
-      </div>
     </CFormSection>
   </div>
 </template>
 
 <script setup>
 import { computed, inject } from 'vue'
-import { components } from '@planetcrust/human-vue'
-
-const { CInputColorPicker } = components
-
 const field = inject('fieldDraft')
 
 // Both options fall back to the system-wide record-attachment settings when left

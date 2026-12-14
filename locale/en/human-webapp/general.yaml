@@ -182,6 +182,15 @@ fieldKinds:
     label: URL
   User:
     label: User
+files:
+  download: Download {name}
+  downloadFailed: The file could not be downloaded. Try again.
+  file: File
+  open: Open {name} at full size
+  openInNewTab: Open in new tab
+  preview: Open a preview of {name}
+  save: Download
+  unavailable: This file cannot be shown.
 filter:
   apply: Apply Filter
   label: Filter

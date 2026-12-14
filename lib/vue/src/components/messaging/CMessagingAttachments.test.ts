@@ -134,7 +134,7 @@ describe('CMessagingAttachments', () => {
         expect(link.getAttribute('href')).toBe('blob:shot')
         expect(link.target).toBe('_blank')
         expect(link.rel).toBe('noopener')
-        expect(link.textContent).toContain('messaging.files.openInNewTab')
+        expect(link.textContent).toContain('general.files.openInNewTab')
         wrapper.unmount()
       }
     })

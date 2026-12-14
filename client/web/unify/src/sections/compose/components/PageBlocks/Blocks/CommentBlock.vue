@@ -149,29 +149,25 @@
             @submit="onComposerSubmit"
           />
 
-          <!-- Attachment previews -->
-          <div
-            v-if="attachmentField && newComment.attachmentIDs.length"
-            class="flex flex-wrap gap-2 px-2 py-1"
-          >
-            <div
-              v-for="(attID, idx) in newComment.attachmentIDs"
-              :key="attID"
-              class="flex items-center gap-1 bg-highlight rounded-lg px-2 py-1 text-sm"
-            >
-              <i class="pi pi-file text-muted-color" />
-              <span class="text-muted-color">
-                {{ $t('block.comment.attachment.file') }} {{ idx + 1 }}
-              </span>
-              <Button
-                icon="pi pi-times"
-                text
-                size="small"
-                severity="secondary"
-                class="p-0 w-5 h-5"
-                @click="removeAttachment(idx)"
-              />
-            </div>
+          <!-- Files waiting to be sent, by name, as the message box shows them -->
+          <div v-if="attachmentField && pendingFiles.length" class="px-2 py-1">
+            <CFileList :files="pendingFiles" :locale="locale" data-test-id="comment-pending-files">
+              <template #actions="{ file }">
+                <Button
+                  icon="pi pi-times"
+                  severity="secondary"
+                  variant="text"
+                  size="small"
+                  class="!h-8 !w-8 shrink-0"
+                  :aria-label="$t('block.comment.attachment.remove', { name: file.name })"
+                  v-tooltip.top="{
+                    value: $t('block.comment.attachment.remove', { name: file.name }),
+                    showDelay: 500,
+                  }"
+                  @click="removeAttachment(file.key)"
+                />
+              </template>
+            </CFileList>
           </div>
 
           <!-- Submit row, with who else is writing -->
@@ -256,7 +252,7 @@ import { evaluatePrefilter, getFieldFilter, usesRecordVariables } from '../../..
 import { apiError, fieldLabeller, partitionSaveErrors } from '../../../lib/record-errors'
 import { useBlockPreview } from '../preview'
 
-const { CLoadingState, CRichTextInput, CTypingLine } = components
+const { CFileList, CLoadingState, CRichTextInput, CTypingLine } = components
 
 const props = defineProps({
   block: { type: Object, required: true },
@@ -269,7 +265,7 @@ const $ComposeAPI = inject('$ComposeAPI')
 const $Auth = inject('$Auth')
 const $eventBus = inject('$eventBus', null)
 const $toast = inject('$toast', null)
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const moduleStore = useModuleStore()
 const userStore = useUserStore()
@@ -1013,6 +1009,14 @@ async function uploadFile(file) {
     const attachment = data?.response ?? data
     if (!attachment?.attachmentID) throw new Error('Upload failed: no attachmentID')
 
+    pendingMeta.value = {
+      ...pendingMeta.value,
+      [attachment.attachmentID]: {
+        name: attachment.name || file.name,
+        mimetype: attachment.meta?.original?.mimetype || file.type,
+        size: attachment.meta?.original?.size || file.size,
+      },
+    }
     if (attachmentField.value.isMulti) {
       newComment.value.attachmentIDs = [...newComment.value.attachmentIDs, attachment.attachmentID]
     } else {
@@ -1024,8 +1028,19 @@ async function uploadFile(file) {
   }
 }
 
-function removeAttachment(index) {
-  newComment.value.attachmentIDs.splice(index, 1)
+// The files uploaded for the comment being written, by name, type and size.
+const pendingMeta = ref({})
+const pendingFiles = computed(() =>
+  newComment.value.attachmentIDs.map(id => ({
+    key: id,
+    name: pendingMeta.value[id]?.name || String(id),
+    mimetype: pendingMeta.value[id]?.mimetype,
+    size: pendingMeta.value[id]?.size,
+  })),
+)
+
+function removeAttachment(id) {
+  newComment.value.attachmentIDs = newComment.value.attachmentIDs.filter(a => a !== id)
 }
 
 // ---- Reply ----

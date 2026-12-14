@@ -82,19 +82,12 @@ drawer:
 files:
   attach: Attach files
   count: '{count} file | {count} files'
-  download: Download {name}
-  downloadFailed: The file could not be downloaded. Try again.
   drop: Drop files to attach them to your message in {room}
   file: File
-  open: Open {name} at full size
-  openInNewTab: Open in new tab
-  preview: Open a preview of {name}
   remove: Remove
   removed: Removed by an administrator
-  save: Download
   tooLarge: Larger than 25 MB, so it cannot be sent.
   tooMany: A message carries at most {max} files; the rest were left out.
-  unavailable: This file cannot be shown.
   uploadFailed: The upload failed. Remove it and try again.
 links:
   kinds:

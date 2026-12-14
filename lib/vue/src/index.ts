@@ -79,6 +79,8 @@ export { useUserStore } from './stores/useUserStore'
 export { useRightSidebarStore } from './stores/useRightSidebarStore'
 export { useConfirmDelete } from './composables/useConfirmDelete'
 export { useModuleConsequences } from './composables/useModuleConsequences'
+export { useSignedFiles } from './composables/useSignedFiles'
+export type { SignedFile } from './composables/useSignedFiles'
 export type {
   ConsequencesDecision,
   ConsequencesQuestion,
@@ -212,7 +214,7 @@ export {
   CMessagingThread,
 } from './components'
 export { roomTitle } from './components/messaging/rooms'
-export { fileLook, fileSize, fileType } from './utils/files'
+export { fileLook, fileSize, fileType, isPDFFile, isPictureFile } from './utils/files'
 export { topbarToolsShown } from './components/navigation/topbarTools'
 export {
   sidebarAgents,

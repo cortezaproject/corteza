@@ -179,16 +179,13 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   `assistantFace`. It takes reactions and no Edit or
   Delete. The list's last line reads "Assistant: answer", "Working…" or
   "Could not answer".
-- `CMessagingAttachments.vue` — a message's files: pictures in their own
-  shape (one inside 320 × 240, at least 48 px a side; more as 128 px squares
-  in a grid of two), opened with Open in new tab and Download in a dialog
-  up to 95% of the screen, never enlarged, a larger one clicked to 100% and
-  back; every other file in one `CFileList`: its family's tile, its whole
-  name, its type and size (a PDF's name is a button, and its whole row a
-  click target, that opens it in the same dialog, in the browser's own viewer, with Open in new tab) and a
-  download button; a file an administrator deleted keeps its name, says it
-  was removed and offers nothing. Each is fetched through `useChatStore.fileURL`; nothing
-  is fetched for a message still being sent.
+- `CMessagingAttachments.vue` — a message's files, drawn by `CAttachments`
+  (`card/`): pictures (those the server made a preview of) in their own
+  shape, every other file a `CFileList` row with a download; a picture or a
+  PDF opens in `CFileViewer`. A file an administrator deleted keeps its name,
+  says it was removed and offers nothing. Each is fetched through
+  `useChatStore.fileURL`; nothing is fetched for a message still being sent,
+  whose pictures show from the device.
 - `CMessagingNewDialog.vue` — a private conversation with up to 7 other
   people, or a named room, with an optional icon and colour
   (`CItemTileInput`); nothing is picked to start with. Each kind is offered

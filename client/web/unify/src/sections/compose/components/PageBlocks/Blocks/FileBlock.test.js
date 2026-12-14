@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
 
 vi.mock('./PageBlock.vue', () => ({
   default: { template: '<div><slot /></div>' },
@@ -7,45 +8,32 @@ vi.mock('./PageBlock.vue', () => ({
 
 import FileBlock from './FileBlock.vue'
 
-const image = {
-  attachmentID: 'A1',
-  name: 'logo.png',
-  url: '/logo.png',
-  meta: { original: { mimetype: 'image/png' } },
-}
-
-function mountBlock(options) {
-  return mount(FileBlock, {
-    props: { block: { options }, namespace: { namespaceID: 'N1' } },
-    global: {
-      stubs: { CLoadingState: true },
-      provide: { $ComposeAPI: {} },
-    },
-  })
-}
-
-describe('FileBlock gallery', () => {
-  it('paints the background colour the picker stored', async () => {
-    // The colour picker stores a full CSS hex, leading # included.
-    const w = mountBlock({ mode: 'gallery', backgroundColor: '#FF0000', attachments: [image] })
-    await flushPromises()
-
-    expect(w.get('img').element.style.backgroundColor).toBe('rgb(255, 0, 0)')
-  })
-})
-
 const STORED = {
   A1: {
     attachmentID: 'A1',
     name: 'logo.png',
     url: '/a/1',
-    meta: { original: { mimetype: 'image/png' } },
+    previewUrl: '/a/1/preview.jpg',
+    meta: { original: { mimetype: 'image/png', size: 900, image: { width: 640, height: 480 } } },
   },
   A2: {
     attachmentID: 'A2',
     name: 'Annual report for the board of directors, final version.pdf',
     url: '/a/2',
     meta: { original: { mimetype: 'application/pdf', size: 2000 } },
+  },
+  A3: {
+    attachmentID: 'A3',
+    name: 'Supplier quote Q4.xlsx',
+    url: '/a/3',
+    meta: { original: { mimetype: 'application/vnd.ms-excel', size: 4000 } },
+  },
+  A4: {
+    attachmentID: 'A4',
+    name: 'plan.png',
+    url: '/a/4',
+    previewUrl: '/a/4/preview.jpg',
+    meta: { original: { mimetype: 'image/png', size: 900 } },
   },
 }
 
@@ -54,7 +42,10 @@ function mountStored(options) {
   return mount(FileBlock, {
     props: { block: { options }, namespace: { namespaceID: 'N1' } },
     global: {
-      stubs: { CLoadingState: true, Button: true },
+      plugins: [
+        createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false }),
+      ],
+      stubs: { CLoadingState: true, CDialog: true },
       provide: {
         $ComposeAPI: {
           baseURL: 'https://api.test',
@@ -65,7 +56,24 @@ function mountStored(options) {
   })
 }
 
+const rows = w => w.findAll('[data-file-list] > li')
+
 describe('FileBlock list', () => {
+  // TL;DR: a list is messaging's file list: every file a row with its whole
+  // name and its type and size, a picture with its small copy in the tile.
+  // Example: logo.png, a PDF and a sheet are three rows; the PDF reads "PDF · 2 kB".
+  it('draws every file as a row of the file list', async () => {
+    const w = mountStored({ mode: 'list', attachments: ['A1', 'A2', 'A3'] })
+    await flushPromises()
+
+    expect(rows(w)).toHaveLength(3)
+    expect(rows(w)[1].text()).toContain(STORED.A2.name)
+    expect(rows(w)[1].text()).toContain('PDF · 2 kB')
+    expect(rows(w)[0].find('img').attributes('src')).toBe('https://api.test/a/1/preview.jpg')
+    expect(w.html()).not.toContain('truncate')
+  })
+
+  // TL;DR: names are shown in a list even when gallery names are hidden.
   it('shows file names in list mode even when gallery names are hidden', async () => {
     const w = mountStored({ mode: 'list', hideFileName: true, attachments: ['A2'] })
     await flushPromises()
@@ -73,58 +81,75 @@ describe('FileBlock list', () => {
     expect(w.text()).toContain(STORED.A2.name)
   })
 
-  it('opens a file from its name when click to view is on', async () => {
-    const w = mountStored({ mode: 'list', clickToView: true, attachments: ['A2'] })
+  // TL;DR: with click to view on, a picture or PDF opens in the viewer from
+  // its name, never a bare browser tab; other files only download.
+  // Example: the PDF's name is a button that opens the viewer; the sheet's is plain.
+  it('opens a picture or PDF in the viewer when click to view is on', async () => {
+    const w = mountStored({ mode: 'list', clickToView: true, attachments: ['A2', 'A3'] })
     await flushPromises()
 
-    const link = w.findAll('a').find(a => a.text() === STORED.A2.name)
-    expect(link?.attributes('href')).toBe('https://api.test/a/2')
-    expect(link?.attributes('target')).toBe('_blank')
+    const open = rows(w)[0].find('[data-testid="attachment-open"]')
+    expect(open.element.tagName).toBe('BUTTON')
+    expect(rows(w)[1].find('[data-testid="attachment-open"]').exists()).toBe(false)
+    expect(w.findAll('a').some(a => a.attributes('target') === '_blank')).toBe(false)
+
+    await open.trigger('click')
+    expect(w.findComponent({ name: 'CFileViewer' }).props('file')?.attachmentID).toBe('A2')
   })
 
-  it('leaves the name plain when click to view is off', async () => {
-    const w = mountStored({ mode: 'list', clickToView: false, attachments: ['A2'] })
+  // TL;DR: with click to view off, no file opens.
+  it('opens nothing when click to view is off', async () => {
+    const w = mountStored({ mode: 'list', clickToView: false, attachments: ['A1', 'A2'] })
     await flushPromises()
 
-    expect(w.findAll('a').some(a => a.text() === STORED.A2.name)).toBe(false)
+    expect(w.find('[data-testid="attachment-open"]').exists()).toBe(false)
   })
 
-  it('wraps a long file name rather than cutting it', async () => {
-    const w = mountStored({ mode: 'list', attachments: ['A2'] })
+  // TL;DR: each row offers a download unless downloads are off.
+  it('offers a download per file unless it is turned off', async () => {
+    const on = mountStored({ mode: 'list', attachments: ['A2', 'A3'] })
     await flushPromises()
+    expect(on.findAll('[data-testid="attachment-download"]')).toHaveLength(2)
 
-    const html = w.html()
-    expect(html).not.toContain('truncate')
-    expect(html).toContain('break-words')
+    const off = mountStored({ mode: 'list', enableDownload: false, attachments: ['A2', 'A3'] })
+    await flushPromises()
+    expect(off.find('[data-testid="attachment-download"]').exists()).toBe(false)
   })
 })
 
-describe('FileBlock gallery names and files', () => {
-  it('hides names in gallery mode when asked', async () => {
-    const w = mountStored({ mode: 'gallery', hideFileName: true, attachments: ['A2'] })
+describe('FileBlock gallery', () => {
+  // TL;DR: a gallery is messaging's pictures: a lone picture in its own shape
+  // inside 320 × 240, other files as the list beneath.
+  // Example: a 640 × 480 logo is a 320 × 240 tile; the PDF is a row under it.
+  it('draws pictures as messaging does and other files beneath', async () => {
+    const w = mountStored({ mode: 'gallery', attachments: ['A1', 'A2'] })
     await flushPromises()
 
-    expect(w.text()).not.toContain(STORED.A2.name)
+    const pics = w.findAll('[data-testid="attachment-picture"]')
+    expect(pics).toHaveLength(1)
+    expect(pics[0].attributes('style')).toContain('width: 320px')
+    expect(pics[0].attributes('style')).toContain('height: 240px')
+    expect(rows(w)).toHaveLength(1)
+    expect(rows(w)[0].text()).toContain(STORED.A2.name)
   })
 
-  it('opens a file that has no image preview from its icon', async () => {
+  // TL;DR: several pictures are squares two to a row; sizes and colours
+  // stored by older settings are not applied.
+  // Example: two pictures with a stored 500px width and red background are
+  // two 128px squares with neither.
+  it('puts several pictures in a grid of squares, ignoring stored sizes', async () => {
     const w = mountStored({
       mode: 'gallery',
-      hideFileName: true,
-      clickToView: true,
-      attachments: ['A2'],
+      width: '500px',
+      backgroundColor: '#FF0000',
+      attachments: ['A1', 'A4'],
     })
     await flushPromises()
 
-    const link = w.findAll('a').find(a => a.find('.pi-file').exists())
-    expect(link?.attributes('href')).toBe('https://api.test/a/2')
-  })
-
-  it('wraps gallery names without clamping them', async () => {
-    const w = mountStored({ mode: 'gallery', attachments: ['A2'] })
-    await flushPromises()
-
-    expect(w.html()).not.toContain('filename-container')
-    expect(w.html()).toContain('break-words')
+    const pics = w.findAll('[data-testid="attachment-picture"]')
+    expect(pics).toHaveLength(2)
+    for (const p of pics) expect(p.classes()).toEqual(expect.arrayContaining(['h-32', 'w-32']))
+    expect(w.html()).not.toContain('500px')
+    expect(w.html()).not.toContain('rgb(255, 0, 0)')
   })
 })

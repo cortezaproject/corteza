@@ -1,80 +1,25 @@
 <template>
-  <!-- Gallery mode -->
-  <div v-if="isGallery" class="flex items-start justify-around gap-3 flex-wrap h-full">
-    <div v-for="att in resolvedAttachments" :key="att.attachmentID" class="item-preview relative">
-      <!-- Image preview -->
-      <template v-if="att.isImage">
-        <a
-          v-if="isClickToView && att.originalUrl"
-          :href="att.originalUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img
-            :src="att.previewUrl || att.originalUrl"
-            :alt="att.name"
-            :style="{ width: 'unset', ...inlineCustomStyles(att) }"
-            class="object-contain"
-          />
-        </a>
-        <img
-          v-else
-          :src="att.previewUrl || att.originalUrl"
-          :alt="att.name"
-          :style="{ width: 'unset', ...inlineCustomStyles(att) }"
-          class="object-contain"
-        />
-      </template>
-      <i v-else class="pi pi-file text-3xl text-primary" />
-
-      <!-- File name -->
-      <div
-        class="flex items-start justify-center"
-        :style="{ width: `calc(${inlineCustomStyles(att).width || '100%'})` }"
-      >
-        <div
-          v-if="!opts.hideFileName"
-          class="filename-container text-center"
-          style="margin-top: 0.1rem"
-        >
-          <a
-            v-if="isClickToView && att.originalUrl"
-            :href="att.originalUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="hover:underline"
-          >
-            {{ att.name }}
-          </a>
-          <span v-else>{{ att.name }}</span>
-        </div>
-      </div>
-
-      <!-- Download button (overlay) -->
-      <a
-        v-if="isDownloadEnabled && att.downloadUrl"
-        :href="att.downloadUrl"
-        class="preview-download-button absolute top-0 end-0"
-        @click.stop
-      >
-        <Button icon="pi pi-download" text size="small" severity="secondary" />
-      </a>
-    </div>
-  </div>
-
-  <!-- List mode: one list, each file by its family, its whole name, type and size -->
-  <CFileList v-else :files="listRows" :hrefOf="f => (isClickToView ? f.originalUrl : '')">
-    <template v-if="isDownloadEnabled" #actions="{ file }">
-      <a v-if="file.downloadUrl" :href="file.downloadUrl" @click.stop>
-        <Button icon="pi pi-download" text size="small" severity="secondary" class="!h-8 !w-8" />
-      </a>
-    </template>
-  </CFileList>
+  <!-- As messaging shows files: a gallery draws pictures in their own shape,
+       a list makes every file a row; a picture or PDF opens in the viewer -->
+  <CAttachments
+    :attachments="resolvedAttachments"
+    :rows="!isGallery"
+    :pictureURL="signed.pictureURL"
+    :fileURL="signed.fileURL"
+    :openable="a => isClickToView && !!a.originalUrl && (a.isImage || isPDFFile(a))"
+    :isPicture="a => a.isImage"
+    :download="isDownloadEnabled ? signed.download : undefined"
+    :downloadable="a => !!a.downloadUrl"
+    :locale="locale"
+  />
 </template>
 
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
-import CFileList from '../../card/CFileList.vue'
+import { useI18n } from 'vue-i18n'
+import CAttachments from '../../card/CAttachments.vue'
+import { useSignedFiles } from '../../../composables/useSignedFiles'
+import { isPDFFile } from '../../../utils/files'
 
 const props = defineProps({
   field: {
@@ -104,6 +49,8 @@ const props = defineProps({
 })
 
 const $ComposeAPI = inject('$ComposeAPI', null)
+const { locale } = useI18n()
+const signed = useSignedFiles()
 
 const opts = computed(() => props.field.options || {})
 const isGallery = computed(() => opts.value.mode === 'gallery')
@@ -119,39 +66,6 @@ const attachmentIDs = computed(() => {
 })
 
 const resolvedAttachments = ref([])
-
-// The list's rows: a picture shows itself.
-const listRows = computed(() =>
-  resolvedAttachments.value.map(att => ({
-    ...att,
-    key: att.attachmentID,
-    thumbnail: att.isImage ? att.previewUrl || undefined : undefined,
-  })),
-)
-
-function inlineCustomStyles(att) {
-  const o = opts.value
-  let { width, height, maxWidth, maxHeight, margin, borderRadius, backgroundColor } = o
-
-  maxWidth = maxWidth || '100%'
-  maxHeight = maxHeight || '100%'
-  margin = margin || 'auto'
-
-  if (!att.isImage) {
-    width = width || '200px'
-    height = height || 'auto'
-  }
-
-  return {
-    width,
-    height,
-    maxWidth,
-    maxHeight,
-    borderRadius,
-    backgroundColor: backgroundColor ? `#${backgroundColor}` : undefined,
-    margin,
-  }
-}
 
 let resolveSeq = 0
 
@@ -182,6 +96,8 @@ async function resolveAttachments(ids) {
           name: att.name || attachmentID,
           size: att.meta?.original?.size || 0,
           mimetype: mime,
+          width: att.meta?.original?.image?.width || 0,
+          height: att.meta?.original?.image?.height || 0,
           isImage: mime.startsWith('image/'),
           previewUrl: att.previewUrl ? baseURL + att.previewUrl : url,
           originalUrl: url,
@@ -207,31 +123,3 @@ async function resolveAttachments(ids) {
 
 watch(attachmentIDs, ids => resolveAttachments(ids), { immediate: true })
 </script>
-
-<style scoped>
-.item-preview .preview-download-button {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.item-preview:hover .preview-download-button {
-  opacity: 1;
-}
-
-.filename-container {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  word-break: break-word;
-  max-width: 100%;
-}
-
-.filename-container:hover {
-  -webkit-line-clamp: unset;
-  line-clamp: unset;
-  overflow: visible;
-}
-</style>

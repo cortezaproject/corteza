@@ -349,7 +349,7 @@ chatbotInbox:
   statusHandoffRequested: Requested
 comment:
   attachment:
-    file: File
+    remove: Remove {name}
   attachmentField:
     footnote: Field used to store comment attachments
     label: Attachment field
@@ -447,25 +447,16 @@ file:
   label: File
   preview:
     label: File block
+  remove: Remove {name} from the block
   uploadUnsavedPage: Save the page before uploading files to this block. Files are stored with the page.
   view:
-    backgroundColor: Background color
-    borderRadius: Border radius
-    clickToView: Click to view file
-    description: Configure how file previews are displayed
+    clickToView: Open pictures and PDFs when clicked
     enableDownload: Enable file download
     gallery: Gallery
-    height: Height
     list: List
-    margin: Margin
-    maxHeight: Max height
-    maxWidth: Max width
     modeFootnote: Choose how files are displayed
     modeLabel: View mode
     optionsLabel: How files are shown, opened and downloaded
-    previewStyle: Preview style
-    showName: Show file name
-    width: Width
 general:
   appearance:
     borderless: Card without border

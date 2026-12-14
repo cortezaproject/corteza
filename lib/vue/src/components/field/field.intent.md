@@ -44,7 +44,7 @@ pages, page blocks, filters and the TAQ builder.
 - `CFieldEditor.vue` — editor dispatcher; owns single/multi-value orchestration.
 - `CFieldViewer.vue` — viewer dispatcher; pure pass-through to the kind's viewer.
 - `editors/` — one `CField<Kind>Editor.vue` per kind; heavier ones delegate to `../input` (CInputRecord, CInputUser, CInputFile, CInputLocation). The File editor offers the camera when the field's `enableWebcam` option is on.
-- `viewers/` — one `CField<Kind>Viewer.vue` per kind; read-only presentation. The File viewer draws its list mode as a `CFileList` (a picture shows itself, a name links to the file, and its row opens it, when `clickToView` is on); its gallery mode keeps its own previews.
+- `viewers/` — one `CField<Kind>Viewer.vue` per kind; read-only presentation. The File viewer draws the field as `CAttachments`, fetched by signed address through `useSignedFiles`: list mode as rows (a picture with its small copy), gallery mode as messaging's pictures with other files beneath; with `clickToView` on a picture or PDF opens in `CFileViewer`, with `enableDownload` on each file offers a download. A gallery's stored size, corner, margin, background and hide-name options are not read.
 - `url.ts` / `index.ts` — Url-viewer helpers; public exports (dispatchers, registry, url helpers).
 
 ## Contracts

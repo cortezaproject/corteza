@@ -70,38 +70,27 @@ kind:
   file:
     label: File
     view:
-      background: Background color
-      borderRadius: Border radius
-      clickToView: Click to view file
-      colorPicker: Choose a color
-      description: 'Add unit after value to set it. For example: 50px or 50%'
+      clickToView: Open pictures and PDFs when clicked
       enableDownload: Enable download
       gallery: Gallery of images
       grid: Grid
-      height: Height
       list: List
-      margin: Margin
-      maxHeight: Max height
       maxSizeFootnote: Leave this at 0 to inherit the system-wide limit for record attachments, which is currently {size} MB.
       maxSizeFootnoteUnlimited: Leave this at 0 to accept files of any size. No system-wide limit for record attachments is configured.
       maxSizeLabel: Maximum file size (MB)
-      maxWidth: Max width
       mimetypesFootnote: 'MIME types, separated with ",". Example: "text/plain,text/csv"'
       mimetypesGlobalFootnote: Leave this empty to inherit the system-wide allow list for record attachments, which currently accepts {types}.
       mimetypesLabel: File type allow list
       modeFootnote: How files are represented in page blocks
       modeLabel: View mode
       optionsLabel: How files are opened, downloaded and captured
-      previewStyle: Preview style
       px: px
-      showName: Hide file name
       single: Single image
       unitType: Unit type
       webcam:
         enable:
           footnote: Use the webcam to capture a picture and upload it
           label: Enable Webcam Capture
-      width: Width
   geometry:
     boundsLockedHint: Panning is limited to the outlined area — drag past it and the map snaps back. Zoom in to move around inside it, then use Update locked area to save what you see. Turn the lock off to start over.
     clickToPlaceMarker: Click to place/remove a marker

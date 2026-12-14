@@ -213,6 +213,13 @@
         </div>
       </template>
     </CChatMessages>
+    <CFileViewer
+      :file="viewed"
+      :url="viewedURL"
+      testid="chat-file-viewer"
+      @close="viewed = null"
+      @download="downloadFile"
+    />
   </div>
 </template>
 
@@ -232,6 +239,8 @@ import { linksInNewTab } from './chatLinks'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useAgentTurn, type ApprovalScope } from '../../composables/useAgentTurn'
 import CChatMessages from './CChatMessages.vue'
+import CFileViewer from '../card/CFileViewer.vue'
+import { isPDFFile, isPictureFile } from '../../utils/files'
 import CAgentFace from './CAgentFace.vue'
 import { agentFace } from './agentFace'
 import { loadSidebarAgents } from './sidebarAgents'
@@ -741,10 +750,11 @@ async function uploadFile(agentID: string, file: File, progress: (_share: number
   return att
 }
 
-// openFile downloads a file a question in the open conversation was sent with.
-async function openFile(f: ChatFile) {
+// A file a question in the open conversation was sent with, fetched with the
+// person's sign-in.
+async function fileBlob(f: ChatFile): Promise<Blob> {
   const conv = activeConversation.value as any
-  if (!conv?.conversationID) return
+  if (!conv?.conversationID) throw new Error('no conversation')
   const { data } = await $SystemAPI.api().get(
     $SystemAPI.aiConversationFileOriginalEndpoint({
       aiConversationID: conv.conversationID,
@@ -752,13 +762,40 @@ async function openFile(f: ChatFile) {
     }),
     { responseType: 'blob' },
   )
-  const url = URL.createObjectURL(data)
+  return data
+}
+
+// A picture or PDF opens in the viewer; any other file is saved.
+const viewed = ref<ChatFile | null>(null)
+const viewedURLs = new Map<string, Promise<string>>()
+
+function openFile(f: ChatFile) {
+  if (isPDFFile(f) || isPictureFile(f)) viewed.value = f
+  else downloadFile(f)
+}
+
+function viewedURL(f: ChatFile): Promise<string> {
+  let url = viewedURLs.get(f.attachmentID)
+  if (!url) {
+    url = fileBlob(f).then(b => URL.createObjectURL(b))
+    url.catch(() => viewedURLs.delete(f.attachmentID))
+    viewedURLs.set(f.attachmentID, url)
+  }
+  return url
+}
+
+async function downloadFile(f: ChatFile) {
+  const url = URL.createObjectURL(await fileBlob(f))
   const a = document.createElement('a')
   a.href = url
   a.download = f.name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
+
+onBeforeUnmount(() => {
+  for (const url of viewedURLs.values()) url.then(u => URL.revokeObjectURL(u)).catch(() => {})
+})
 
 // What is typed and not sent stays with its conversation: the person's, per
 // agent; every new chat of an agent shares one, since opening a conversation

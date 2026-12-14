@@ -13,30 +13,20 @@
         {{ $t('block.file.uploadUnsavedPage') }}
       </small>
 
-      <div v-if="attachmentIDs.length" class="flex flex-col gap-1">
-        <div
-          v-for="(attID, index) in attachmentIDs"
-          :key="attID"
-          class="flex items-center gap-2 px-3 py-2 border border-surface rounded"
-        >
-          <i class="pi pi-file text-primary" />
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-medium whitespace-normal break-words">
-              {{ attachmentMeta[attID]?.name || attID }}
-            </div>
-            <div v-if="attachmentMeta[attID]?.size" class="text-xs text-muted-color">
-              {{ formatSize(attachmentMeta[attID].size) }}
-            </div>
-          </div>
+      <CFileList :files="fileRows" :locale="locale" data-test-id="file-block-files">
+        <template #actions="{ file }">
           <Button
             icon="pi pi-times"
-            text
-            severity="danger"
+            severity="secondary"
+            variant="text"
             size="small"
-            @click="removeAttachment(index)"
+            class="!h-8 !w-8 shrink-0"
+            :aria-label="$t('block.file.remove', { name: file.name })"
+            v-tooltip.top="{ value: $t('block.file.remove', { name: file.name }), showDelay: 500 }"
+            @click="removeAttachment(file.key)"
           />
-        </div>
-      </div>
+        </template>
+      </CFileList>
     </CFormSection>
 
     <CFormSection :title="$t('block.file.view.modeLabel')">
@@ -56,12 +46,6 @@
         <CFormGroup :label="$t('block.file.view.optionsLabel')">
           <div class="flex flex-col gap-2">
             <CCheckbox
-              v-if="mode === 'gallery'"
-              v-model="hideFileName"
-              input-id="hideFileName"
-              :label="$t('block.file.view.showName')"
-            />
-            <CCheckbox
               v-model="clickToView"
               input-id="clickToView"
               :label="$t('block.file.view.clickToView')"
@@ -75,48 +59,6 @@
         </CFormGroup>
       </div>
     </CFormSection>
-
-    <template v-if="mode === 'gallery'">
-      <CFormSection :title="$t('block.file.view.previewStyle')">
-        <div class="flex flex-col gap-3">
-          <small class="text-muted-color">{{ $t('block.file.view.description') }}</small>
-
-          <CFormSection :columns="2">
-            <CFormGroup :label="$t('block.file.view.height')">
-              <InputText v-model="height" class="w-full" />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('block.file.view.width')">
-              <InputText v-model="width" class="w-full" />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('block.file.view.maxHeight')">
-              <InputText v-model="maxHeight" class="w-full" />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('block.file.view.maxWidth')">
-              <InputText v-model="maxWidth" class="w-full" />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('block.file.view.borderRadius')">
-              <InputText v-model="borderRadius" class="w-full" />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('block.file.view.margin')">
-              <InputText v-model="margin" class="w-full" />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('block.file.view.backgroundColor')">
-              <CInputColorPicker
-                :model-value="backgroundColor"
-                show-text
-                @update:model-value="backgroundColor = $event"
-              />
-            </CFormGroup>
-          </CFormSection>
-        </div>
-      </CFormSection>
-    </template>
   </div>
 </template>
 
@@ -126,9 +68,9 @@ import { useI18n } from 'vue-i18n'
 import { components, useFileUpload } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 
-const { CInputColorPicker, CFileDropZone, CSegmented } = components
+const { CFileDropZone, CFileList, CSegmented } = components
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 
 const props = defineProps({
@@ -152,16 +94,18 @@ function updateOptions(key, value) {
   block.value.options[key] = value
 }
 
-function formatSize(bytes) {
-  if (!bytes) return ''
-  const k = 1000
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
-}
-
 // Attachment IDs
 const attachmentIDs = computed(() => block.value.options?.attachments || [])
+
+// The block's files as the file list draws them, by name once it is known.
+const fileRows = computed(() =>
+  attachmentIDs.value.map(id => ({
+    key: id,
+    name: attachmentMeta[id]?.name || String(id),
+    mimetype: attachmentMeta[id]?.mimetype,
+    size: attachmentMeta[id]?.size,
+  })),
+)
 
 // Resolve attachment details for display
 async function resolveAttachments(ids) {
@@ -172,7 +116,11 @@ async function resolveAttachments(ids) {
     if (attachmentMeta[id]) continue
     try {
       const att = await $ComposeAPI.attachmentRead({ kind: 'page', namespaceID, attachmentID: id })
-      attachmentMeta[id] = { name: att.name, size: att.meta?.original?.size || 0 }
+      attachmentMeta[id] = {
+        name: att.name,
+        mimetype: att.meta?.original?.mimetype,
+        size: att.meta?.original?.size || 0,
+      }
     } catch {
       // If we can't resolve, just leave it
     }
@@ -181,10 +129,11 @@ async function resolveAttachments(ids) {
 
 watch(attachmentIDs, ids => resolveAttachments(ids), { immediate: true })
 
-function removeAttachment(index) {
-  const updated = [...attachmentIDs.value]
-  updated.splice(index, 1)
-  updateOptions('attachments', updated)
+function removeAttachment(id) {
+  updateOptions(
+    'attachments',
+    attachmentIDs.value.filter(a => a !== id),
+  )
 }
 
 // Files are stored against the page, so a page not yet saved has nowhere to
@@ -214,6 +163,7 @@ async function onFilesSelected(files) {
       if (att.attachmentID) {
         attachmentMeta[att.attachmentID] = {
           name: att.name || file.name,
+          mimetype: att.meta?.original?.mimetype || file.type,
           size: att.meta?.original?.size || file.size,
         }
         const updated = [...attachmentIDs.value, att.attachmentID]
@@ -230,11 +180,6 @@ const mode = computed({
   set: v => updateOptions('mode', v),
 })
 
-const hideFileName = computed({
-  get: () => !block.value.options?.hideFileName,
-  set: v => updateOptions('hideFileName', !v),
-})
-
 const clickToView = computed({
   get: () => !!block.value.options?.clickToView,
   set: v => updateOptions('clickToView', v),
@@ -243,40 +188,5 @@ const clickToView = computed({
 const enableDownload = computed({
   get: () => block.value.options?.enableDownload !== false,
   set: v => updateOptions('enableDownload', v),
-})
-
-const height = computed({
-  get: () => block.value.options?.height || '',
-  set: v => updateOptions('height', v),
-})
-
-const width = computed({
-  get: () => block.value.options?.width || '',
-  set: v => updateOptions('width', v),
-})
-
-const maxHeight = computed({
-  get: () => block.value.options?.maxHeight || '',
-  set: v => updateOptions('maxHeight', v),
-})
-
-const maxWidth = computed({
-  get: () => block.value.options?.maxWidth || '',
-  set: v => updateOptions('maxWidth', v),
-})
-
-const borderRadius = computed({
-  get: () => block.value.options?.borderRadius || '',
-  set: v => updateOptions('borderRadius', v),
-})
-
-const margin = computed({
-  get: () => block.value.options?.margin || '',
-  set: v => updateOptions('margin', v),
-})
-
-const backgroundColor = computed({
-  get: () => block.value.options?.backgroundColor || '',
-  set: v => updateOptions('backgroundColor', v),
 })
 </script>

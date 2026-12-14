@@ -1977,9 +1977,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/components/ModuleFields/Configurator/kinds/File.vue": {
-      "h": "58f68b3a6630",
+      "h": "e4c37a19bce6",
       "doc": "client/web/unify/src/sections/compose/components/ModuleFields/ModuleFields.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-14"
     },
     "client/web/unify/src/sections/compose/components/ModuleFields/Configurator/kinds/Geometry.vue": {
       "h": "01be9c9b4c20",
@@ -2082,9 +2082,9 @@
       "t": "2026-12-10"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CommentBlock.vue": {
-      "h": "7c2243731d4b",
+      "h": "8a9365bacae6",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-12-10"
+      "t": "2026-12-14"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/ContentBlock.vue": {
       "h": "90015ae5bace",
@@ -2102,14 +2102,14 @@
       "t": "2026-12-10"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/FileBlock.test.js": {
-      "h": "2ff254ab4a8b",
+      "h": "b5043826832e",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-14"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/FileBlock.vue": {
-      "h": "911bffea00e5",
+      "h": "5aefc8ce3fcd",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-12-14"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/GeometryBlock.vue": {
       "h": "057fc2870c22",
@@ -2337,9 +2337,9 @@
       "t": "2026-10-28"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/FileConfigurator.vue": {
-      "h": "4b35b2bb0fb6",
+      "h": "00c566892278",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-12-14"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/GeometryConfigurator.vue": {
       "h": "3404dd71f2ee",
@@ -5002,9 +5002,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "7e59959de87e",
+      "h": "40a671071b62",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-12-10"
+      "t": "2026-12-14"
     },
     "lib/vue/src/components/agent/CAgentConversations.gallery.ts": {
       "h": "7b692d4b7a59",
@@ -5186,6 +5186,21 @@
       "doc": "lib/vue/src/components/components.intent.md",
       "t": "2026-10-27"
     },
+    "lib/vue/src/components/card/CAttachments.gallery.ts": {
+      "h": "867da1c7c4fe",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-12-14"
+    },
+    "lib/vue/src/components/card/CAttachments.test.ts": {
+      "h": "1c789d4d1b2b",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-12-14"
+    },
+    "lib/vue/src/components/card/CAttachments.vue": {
+      "h": "9f411e6f10b6",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-12-14"
+    },
     "lib/vue/src/components/card/CCard.gallery.ts": {
       "h": "7ee0317a0878",
       "doc": "lib/vue/vue.intent.md",
@@ -5222,14 +5237,24 @@
       "t": "2026-12-09"
     },
     "lib/vue/src/components/card/CFileList.test.ts": {
-      "h": "e7dbe5e3cfa6",
+      "h": "3397204767ef",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-12-14"
     },
     "lib/vue/src/components/card/CFileList.vue": {
-      "h": "f5eb09891692",
+      "h": "526a249c4cff",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-12-09"
+      "t": "2026-12-14"
+    },
+    "lib/vue/src/components/card/CFileViewer.gallery.ts": {
+      "h": "b19ec46384b4",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-12-14"
+    },
+    "lib/vue/src/components/card/CFileViewer.vue": {
+      "h": "8b960ed2bf6a",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-12-14"
     },
     "lib/vue/src/components/card/CIconTile.gallery.ts": {
       "h": "461ac9bf7152",
@@ -5257,9 +5282,9 @@
       "t": "2026-11-10"
     },
     "lib/vue/src/components/card/index.ts": {
-      "h": "2521f3c8db0a",
+      "h": "0256fff87736",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-12-09"
+      "t": "2026-12-14"
     },
     "lib/vue/src/components/CEmojiPicker.vue": {
       "h": "6c1c9e595bd9",
@@ -5897,9 +5922,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/field/viewers/CFieldFileViewer.vue": {
-      "h": "c38da3c550af",
+      "h": "441892d5f592",
       "doc": "lib/vue/src/components/field/field.intent.md",
-      "t": "2026-12-09"
+      "t": "2026-12-14"
     },
     "lib/vue/src/components/field/viewers/CFieldGeometryViewer.vue": {
       "h": "abc9a787904a",
@@ -6577,14 +6602,14 @@
       "t": "2026-12-04"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.test.ts": {
-      "h": "80b2227a3be5",
+      "h": "30d118795f05",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-12-07"
+      "t": "2026-12-14"
     },
     "lib/vue/src/components/messaging/CMessagingAttachments.vue": {
-      "h": "0cc6b524a630",
+      "h": "ac925c47c32e",
       "doc": "lib/vue/src/components/messaging/messaging.intent.md",
-      "t": "2026-12-09"
+      "t": "2026-12-14"
     },
     "lib/vue/src/components/messaging/CMessagingNewDialog.gallery.ts": {
       "h": "2828c81b0646",
@@ -7401,6 +7426,11 @@
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-10-20"
     },
+    "lib/vue/src/composables/useSignedFiles.ts": {
+      "h": "329f05c4f8f7",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-12-14"
+    },
     "lib/vue/src/composables/useTheme.test.ts": {
       "h": "1fbb259eec05",
       "doc": "lib/vue/src/composables/composables.intent.md",
@@ -7527,9 +7557,9 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "8037466ea51a",
+      "h": "872b13f4b0c3",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-12-09"
+      "t": "2026-12-14"
     },
     "lib/vue/src/libs/url.ts": {
       "h": "2ce73c48a4fa",
@@ -7817,9 +7847,9 @@
       "t": "2026-11-20"
     },
     "lib/vue/src/utils/files.ts": {
-      "h": "ab128b383e65",
+      "h": "7a2f297f1ebf",
       "doc": "lib/vue/src/utils/utils.intent.md",
-      "t": "2026-12-09"
+      "t": "2026-12-14"
     },
     "lib/vue/src/utils/hues.test.ts": {
       "h": "eaffc80db5d6",
