@@ -1,12 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <span v-if="isCreate">{{ $t('chatbot.editor.titleCreate') }}</span>
-    <template v-else>
-      <TopbarTile v-bind="topbarTile" />
-      <span>
-        {{ chatbot?.name || chatbot?.handle || $t('chatbot.editor.titleEdit') }}
-      </span>
-    </template>
+    <span>{{ $t(isCreate ? 'chatbot.editor.titleCreate' : 'chatbot.editor.titleEdit') }}</span>
   </Teleport>
 
   <CLoadingState v-if="loading" fill />
@@ -24,6 +18,7 @@
               resource="system:chatbot"
               :icon="headerTile.icon"
               :hue="headerTile.hue"
+              :bare="headerTile.bare"
               :back-to="true"
               @back="goBack({ name: 'chatbot' })"
               :saved-at="savedAt"
@@ -146,8 +141,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useChatbotStore } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
-import TopbarTile from '@/components/TopbarTile.vue'
-import { editorTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile } from '@/utils/itemNav'
 
 import General from './Editor/General.vue'
 import Styling from './Editor/Styling.vue'
@@ -172,13 +166,6 @@ const headerTile = computed(() =>
   editorTile({ icon: chatbot.value?.icon, color: chatbot.value?.color, kind: 'system:chatbot' }),
 )
 
-// The chatbot's tile before its name in the topbar, as its drawer row draws it.
-const topbarTile = computed(() =>
-  itemTopbarTile({
-    icon: chatbot.value?.icon,
-    color: chatbot.value?.color,
-  }),
-)
 const router = useRouter()
 const goBack = useHistoryBack()
 const { t } = useI18n()

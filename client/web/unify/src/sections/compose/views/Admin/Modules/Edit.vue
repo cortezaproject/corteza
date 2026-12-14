@@ -1,6 +1,5 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <TopbarTile v-bind="topbarTile" />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -42,6 +41,7 @@
         resource="compose:module"
         :icon="headerTile.icon"
         :hue="headerTile.hue"
+        :bare="headerTile.bare"
         class="mb-4 shrink-0"
         :back-to="true"
         @back="goBack({ name: 'admin.modules', params: { slug: route.params.slug } })"
@@ -463,8 +463,7 @@ import DiscoverySettings from '@/sections/compose/components/Admin/Module/Discov
 import DalSchemaAlterations from '@/sections/compose/components/Admin/Module/DalSchemaAlterations.vue'
 import ModuleIssues from '@/sections/compose/components/Admin/Module/ModuleIssues.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
-import TopbarTile from '@/components/TopbarTile.vue'
-import { editorTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile } from '@/utils/itemNav'
 import ModuleTranslator from '@/sections/compose/components/Admin/Module/ModuleTranslator.vue'
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { useResourceTranslations } from '@/sections/compose/composables/useResourceTranslations'
@@ -661,17 +660,7 @@ const hasIssues = computed(() => {
   return (module.value?.issues || []).length > 0
 })
 
-// The saved module's own icon before the title in the topbar, as its drawer
-// row draws it; a module without one shows none.
-const topbarTile = computed(() => {
-  const saved = isEdit.value ? moduleStore.getByID(route.params.moduleID) : null
-  return itemTopbarTile({
-    icon: saved?.meta?.icon,
-    color: saved?.meta?.color,
-  })
-})
-
-// The module's tile in its header: its own icon and colour, else the kind's.
+// The module's tile in its header: its own icon on its colour, or alone.
 const headerTile = computed(() =>
   editorTile({
     icon: module.value?.meta?.icon,

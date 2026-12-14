@@ -5,6 +5,7 @@ allRecords:
   create:
     title: Create record for module "{name}"
   edit:
+    short: Edit record
     title: Edit record for module "{name}"
   label: All records
   list:
@@ -19,6 +20,7 @@ allRecords:
   tooltip:
     configureColumns: Selecting a large number of fields or displaying record/user fields will impact performance
   view:
+    short: View record
     title: View record for module "{name}"
 block:
   record:

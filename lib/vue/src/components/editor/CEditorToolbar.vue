@@ -5,6 +5,7 @@
     :icon="icon"
     :hue="hue"
     :resource="icon ? resource : ''"
+    :bare="bare"
     :back="backTo ? backLabel || $t('general.label.back') : ''"
     back-test-id="editor-back"
     data-editor-toolbar
@@ -106,8 +107,8 @@ import type { ItemMenuItem } from '../card/itemMenu'
 // slot of CEditorSections so it stays put while they scroll. It is a
 // CPageHeader: with `backTo`, an arrow back to where the editor was opened
 // from (`true` leaves the going to the `back` handler); the resource's tile
-// (`#tile`, else its own `icon`, on its `hue` or the `resource` kind's; none
-// when it has no icon of its own); its
+// (`#tile`, else its own `icon`, on its `hue` or the `resource` kind's, or
+// alone when `bare`; none when it has no icon of its own); its
 // name as `title` and its `description` as one Markdown line under it; and at
 // its top right the resource's status (`#status`), the time of the last save
 // (`savedAt`, hidden while `dirty`), `#save` and the item's ⋮ (menuItems).
@@ -121,6 +122,7 @@ const props = defineProps<{
   icon?: string
   hue?: string
   resource?: string
+  bare?: boolean
   backTo?: RouteLocationRaw | boolean
   backLabel?: string
   savedAt?: Date | null

@@ -1,6 +1,5 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <TopbarTile v-bind="topbarTile" />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -24,6 +23,7 @@
             resource="system:role"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :bare="headerTile.bare"
             :back-to="{ name: 'system.roles' }"
             :saved-at="savedAt"
             :dirty="isDirty()"
@@ -288,8 +288,7 @@ import ExportDialog from '@/components/transfer/ExportDialog.vue'
 import { mayExportRole } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import ItemTileInput from '@/components/ItemTileInput.vue'
-import TopbarTile from '@/components/TopbarTile.vue'
-import { editorTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -340,14 +339,6 @@ const role = ref(null)
 // The role's tile in its header: its own icon and colour, else the kind's.
 const headerTile = computed(() =>
   editorTile({ icon: role.value?.meta?.icon, color: role.value?.meta?.color, kind: 'system:role' }),
-)
-
-// The role's own tile before its name in the topbar; none until it picks an icon.
-const topbarTile = computed(() =>
-  itemTopbarTile({
-    icon: role.value?.meta?.icon,
-    color: role.value?.meta?.color,
-  }),
 )
 
 // What the Assistant sees of the role being edited.

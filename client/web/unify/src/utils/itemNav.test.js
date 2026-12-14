@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { cardTile, itemNavGroups, itemRow, itemTile, itemTopbarTile, ownOver } from './itemNav'
+import {
+  cardTile,
+  editorTile,
+  itemNavGroups,
+  itemRow,
+  itemTile,
+  itemTopbarTile,
+  ownOver,
+} from './itemNav'
 
 const KIND = 'pi pi-sparkles'
 
@@ -79,6 +87,25 @@ describe('itemRow', () => {
       icon: '',
       image: 'https://x.test/a.png',
     })
+  })
+})
+
+describe('editorTile', () => {
+  it('draws the own icon on its colour, alone without one, and nothing without an icon', () => {
+    expect(editorTile({ icon: 'pi pi-bell', color: 'teal', kind: 'compose:module' })).toMatchObject(
+      {
+        icon: 'pi pi-bell',
+        hue: 'teal',
+        bare: false,
+      },
+    )
+    expect(editorTile({ icon: 'pi pi-bell', color: '', kind: 'compose:module' })).toEqual({
+      image: '',
+      icon: 'pi pi-bell',
+      hue: '',
+      bare: true,
+    })
+    expect(editorTile({ icon: '', color: 'teal', kind: 'compose:module' }).icon).toBe('')
   })
 })
 

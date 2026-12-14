@@ -2,8 +2,8 @@
   <!-- Topbar title -->
   <Teleport to="#topbar-title" :defer="true">
     <span v-if="recordModule">
-      {{ recordModule.name }} —
-      {{ isEditMode ? $t('general.label.edit') : $t('general.label.view') }}
+      {{ isEditMode ? $t('module.allRecords.edit.short') : $t('module.allRecords.view.short') }}
+      — {{ recordModule.name }}
     </span>
   </Teleport>
 

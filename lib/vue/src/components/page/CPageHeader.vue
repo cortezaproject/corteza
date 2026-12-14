@@ -15,7 +15,13 @@
         @click="$emit('back')"
       />
       <slot name="tile">
-        <CIconTile v-if="glyph && tint" :icon="glyph" :hue="tint" data-page-part="icon" />
+        <CIconTile
+          v-if="glyph && (bare || tint)"
+          :icon="glyph"
+          :hue="tint"
+          :tile="bare ? 'bare' : 'solid'"
+          data-page-part="icon"
+        />
         <span
           v-else-if="glyph"
           class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg bg-emphasis text-muted-color"
@@ -75,6 +81,7 @@ import { usePageHue } from '../../composables/usePageHue'
 // height, not the row's, so actions wrapping onto several rows leave it beside
 // the tile. Without a title it holds the toolbar alone. A `back` label puts an
 // arrow before the tile that emits `back`, for an item opened from a list.
+// `bare` draws the glyph alone, for an item that picked an icon and no colour.
 defineOptions({ name: 'CPageHeader' })
 
 const props = withDefaults(
@@ -84,6 +91,7 @@ const props = withDefaults(
     icon?: string
     hue?: string
     resource?: string
+    bare?: boolean
     back?: string
     backTestId?: string
   }>(),
@@ -93,6 +101,7 @@ const props = withDefaults(
     icon: '',
     hue: '',
     resource: '',
+    bare: false,
     back: '',
     backTestId: 'page-back',
   },

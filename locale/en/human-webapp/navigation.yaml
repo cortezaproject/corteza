@@ -227,7 +227,7 @@ tile:
   label: Tile
   logo: Logo
   logoDrop: Drop an image here or choose a file
-  noColor: The section's own colour
+  noColor: 'No colour: icon only'
   noIcon: The kind's own icon
   useIcon: Icon
   useLogo: Logo

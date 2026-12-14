@@ -56,6 +56,7 @@
             resource="compose:page"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :bare="headerTile.bare"
             :back-to="{ name: 'admin.pages' }"
             :saved-at="savedAt"
             :dirty="isDirty()"

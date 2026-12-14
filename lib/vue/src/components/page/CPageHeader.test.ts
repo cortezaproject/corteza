@@ -4,7 +4,7 @@ import CPageHeader from './CPageHeader.vue'
 import { PAGE_HUE } from '../../composables/usePageHue'
 import { HUES } from '../../utils/hues'
 
-const tileOf = (props: Record<string, string>) =>
+const tileOf = (props: Record<string, string | boolean>) =>
   mount(CPageHeader, { props: { title: 'List', ...props } }).find('[data-page-part="icon"]')
 
 describe('CPageHeader', () => {
@@ -35,6 +35,13 @@ describe('CPageHeader', () => {
     expect(tileOf({ icon: 'pi pi-envelope' }).classes()).toContain('bg-emphasis')
     expect(tileOf({}).exists()).toBe(false)
     expect(tileOf({ resource: 'compose:widget' }).exists()).toBe(false)
+  })
+
+  it('draws the glyph alone when bare, whatever hue the kind has', () => {
+    const t = tileOf({ icon: 'pi pi-building', resource: 'compose:module', bare: true })
+    expect(t.find('i').classes()).toContain('pi-building')
+    expect(t.classes()).toContain('text-color')
+    expect(t.classes().some(c => /^bg-\w+-\d+$/.test(c))).toBe(false)
   })
 
   it('tints the tile in its hue', () => {

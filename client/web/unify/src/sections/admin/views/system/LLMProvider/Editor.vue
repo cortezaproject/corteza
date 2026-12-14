@@ -1,6 +1,5 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <TopbarTile v-bind="topbarTile" />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -22,6 +21,7 @@
             resource="system:llm-provider"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :bare="headerTile.bare"
             :back-to="{ name: 'system.llmProviders' }"
             :saved-at="savedAt"
             :dirty="isDirty()"
@@ -244,8 +244,7 @@
 
 <script setup>
 import ItemTileInput from '@/components/ItemTileInput.vue'
-import TopbarTile from '@/components/TopbarTile.vue'
-import { editorTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import TokenUsage from '@/components/tokenUsage/TokenUsage.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
@@ -290,13 +289,6 @@ const headerTile = computed(() =>
   }),
 )
 
-// The llmProvider's own tile before its name in the topbar; none until it picks an icon.
-const topbarTile = computed(() =>
-  itemTopbarTile({
-    icon: llmProvider.value?.meta?.icon,
-    color: llmProvider.value?.meta?.color,
-  }),
-)
 // The provider as the server last returned it; the key dialog saves against
 // this, never the form's unsaved edits.
 const stored = ref(null)

@@ -317,8 +317,8 @@ editor:
     help: How long one run may take in total, every model call and tool included. The LLM provider's response timeout separately limits how long the model may stay silent.
     label: Timeout
     none: No limit
-  titleCreate: Create Agent
-  titleEdit: Edit Agent
+  titleCreate: Create agent
+  titleEdit: Edit agent
   tools:
     configureTools: Configure tools
     loadFailed: The list of tools could not be loaded, so the tools this agent holds

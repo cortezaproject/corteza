@@ -1,6 +1,5 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <TopbarTile v-bind="topbarTile" />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -484,8 +483,6 @@
 <script setup>
 import { useHandleFromName } from '@/utils/useHandleFromName'
 import ItemTileInput from '@/components/ItemTileInput.vue'
-import TopbarTile from '@/components/TopbarTile.vue'
-import { itemTopbarTile } from '@/utils/itemNav'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -528,13 +525,6 @@ const deleting = ref(false)
 const restoring = ref(false)
 const authClient = ref(null)
 
-// The authClient's own tile before its name in the topbar; none until it picks an icon.
-const topbarTile = computed(() =>
-  itemTopbarTile({
-    icon: authClient.value?.meta?.icon,
-    color: authClient.value?.meta?.color,
-  }),
-)
 const { capture, markSaved, isDirty } = useDraftGuard({
   draft: authClient,
   busy: () => saving.value || deleting.value,

@@ -1,7 +1,6 @@
 <template>
   <div id="editor" ref="editor" class="flex w-full h-full">
     <Teleport to="#topbar-title">
-      <TopbarTile v-if="workflow.workflowID && workflow.workflowID !== '0'" v-bind="topbarTile" />
       {{ workflow.meta?.name || workflow.handle }}
     </Teleport>
 
@@ -504,8 +503,6 @@ import {
   pollOutcome,
 } from '../lib/dry-run'
 import toolbarConfig from '../lib/toolbar'
-import TopbarTile from '@/components/TopbarTile.vue'
-import { itemTopbarTile } from '@/utils/itemNav'
 import eventBus from '../lib/eventBus'
 import { nextId } from '../lib/id'
 import { getIcon } from '../lib/icon'
@@ -571,13 +568,6 @@ const triggersPathsChanged = ref(false)
 
 const workflow = ref({})
 
-// The workflow's tile before its name in the topbar, as its drawer row draws it.
-const topbarTile = computed(() =>
-  itemTopbarTile({
-    icon: workflow.value.meta?.icon,
-    color: workflow.value.meta?.color,
-  }),
-)
 const triggers = ref([])
 const issues = ref({})
 const runAsUser = ref(undefined)

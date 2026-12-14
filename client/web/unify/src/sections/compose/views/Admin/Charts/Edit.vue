@@ -1,7 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <TopbarTile v-bind="topbarTile" />
-    <span>{{ isEdit ? chart?.name || $t('chart.edit.title') : $t('chart.edit.title') }}</span>
+    <span>{{ isEdit ? $t('chart.edit.titleEdit') : $t('chart.edit.titleCreate') }}</span>
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
@@ -28,6 +27,7 @@
             resource="compose:chart"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :bare="headerTile.bare"
             :back-to="true"
             @back="goBack({ name: 'admin.charts', params: { slug: route.params.slug } })"
             :saved-at="savedAt"
@@ -378,8 +378,7 @@
 <script setup>
 import { useHandleFromName } from '@/utils/useHandleFromName'
 import ItemTileInput from '@/components/ItemTileInput.vue'
-import TopbarTile from '@/components/TopbarTile.vue'
-import { editorTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { ref, computed, watch, inject, provide, toRaw, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -458,13 +457,6 @@ const headerTile = computed(() =>
   }),
 )
 
-// The chart's own tile before its name in the topbar; none until it picks an icon.
-const topbarTile = computed(() =>
-  itemTopbarTile({
-    icon: chart.value?.meta?.icon,
-    color: chart.value?.meta?.color,
-  }),
-)
 const { capture, markSaved, isDirty } = useDraftGuard({
   draft: chart,
   busy: () => processingSave.value || processingDelete.value || processingClone.value,

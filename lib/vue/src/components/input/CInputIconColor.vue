@@ -50,16 +50,25 @@
             :key="name || 'none'"
             type="button"
             :disabled="disabled || colorDisabled"
-            class="w-6 h-6 rounded-full border disabled:cursor-default disabled:opacity-40"
+            class="relative w-6 h-6 rounded-full border overflow-hidden disabled:cursor-default disabled:opacity-40"
             :class="[
-              name ? `${tile(name)} border-transparent` : 'bg-surface border-surface',
+              name
+                ? `${tile(name)} border-transparent`
+                : 'border-dashed border-surface text-muted-color',
               name === (color || '') ? 'ring-2 ring-primary' : '',
             ]"
             :aria-pressed="name === (color || '')"
             :aria-label="name || noneColorLabel"
+            :title="name ? undefined : noneColorLabel"
             :data-test-id="`${colorTestId}-${name || 'none'}`"
             @click="$emit('update:color', name)"
-          />
+          >
+            <span
+              v-if="!name"
+              class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 rotate-45 bg-current"
+              data-swatch-strike
+            />
+          </button>
         </div>
       </CFormGroup>
     </div>
@@ -77,7 +86,8 @@ import CFormGroup from './CFormGroup.vue'
 // them: a grid of `icons`, the picked one on its hue's tile, and a row of the
 // palette's hues. It spans its parent's grid; picked with no hue, its icon is
 // bare, as tiles draw it.
-// `allowNoneIcon` and `allowNoneColor` add a "none" choice, which reads as ''.
+// `allowNoneIcon` and `allowNoneColor` add a "none" choice, which reads as '';
+// the no-colour swatch is a dashed circle struck through.
 const props = defineProps({
   icon: { type: String, default: '' },
   color: { type: String, default: '' },

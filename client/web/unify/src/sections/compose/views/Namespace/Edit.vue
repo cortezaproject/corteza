@@ -1,11 +1,5 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <NamespaceTile
-      v-if="isEdit && namespace"
-      :namespace="namespace"
-      data-topbar-part="tile"
-      data-title-exclude
-    />
     <span>{{ pageTitle }}</span>
   </Teleport>
 

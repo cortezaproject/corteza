@@ -2,17 +2,7 @@
   <Teleport to="#topbar-title" defer>
     <span v-if="isCreate">{{ $t('agent.editor.titleCreate') }}</span>
     <template v-else>
-      <CAgentFace
-        v-if="isShippedFace(agent?.meta)"
-        :system="agent.meta.system"
-        size="md"
-        data-topbar-part="tile"
-        data-title-exclude
-      />
-      <TopbarTile v-else v-bind="topbarTile" />
-      <span>
-        {{ agent?.meta?.short || agent?.handle || $t('agent.editor.titleEdit') }}
-      </span>
+      <span>{{ $t('agent.editor.titleEdit') }}</span>
       <CTypeChip
         v-if="isSystem"
         brand
@@ -84,6 +74,7 @@
               resource="system:agent"
               :icon="headerTile.icon"
               :hue="headerTile.hue"
+              :bare="headerTile.bare"
               :back-to="true"
               @back="goBack({ name: 'agentic' })"
               :saved-at="savedAt"
@@ -1104,12 +1095,10 @@
 <script setup>
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
-import TopbarTile from '@/components/TopbarTile.vue'
-import { editorTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile } from '@/utils/itemNav'
 import {
   ASSISTANT_PLACES,
   CAgentChat,
-  isShippedFace,
   makeAgentChatTranslations,
   offeredIn as isOfferedIn,
 } from '@planetcrust/human-vue'
@@ -1159,7 +1148,6 @@ import {
 } from '../toolAccess'
 
 const {
-  CAgentFace,
   CEditorAside,
   CEditorSection,
   CEditorSections,
@@ -1198,13 +1186,6 @@ const headerTile = computed(() =>
   }),
 )
 
-// The agent's tile before its name in the topbar, as its drawer row draws it.
-const topbarTile = computed(() =>
-  itemTopbarTile({
-    icon: agent.value?.meta?.icon,
-    color: agent.value?.meta?.color,
-  }),
-)
 const rbac = useRBACStore()
 const router = useRouter()
 const canCreateProvider = computed(() => rbac.can('system/', 'llm-provider.create'))

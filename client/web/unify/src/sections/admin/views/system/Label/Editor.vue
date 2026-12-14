@@ -1,6 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <span>{{ $t('system.labels.editor.title') }} — {{ definition?.name || labelName }}</span>
+    <span>{{ $t('system.labels.form.editTitle') }} — {{ definition?.name || labelName }}</span>
   </Teleport>
 
   <div class="flex flex-col h-full">

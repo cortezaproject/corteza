@@ -423,6 +423,8 @@ edit:
     placeholder: Pick a module
     title: Data Source
   title: Chart builder
+  titleCreate: Create chart
+  titleEdit: Edit chart
   toolbox:
     label: Tools
     labelDescription: The tools shown with the chart, such as saving it as an image.

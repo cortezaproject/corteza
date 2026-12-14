@@ -1,6 +1,5 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <TopbarTile v-bind="topbarTile" />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -22,6 +21,7 @@
             resource="system:application"
             :icon="headerTile.icon"
             :hue="headerTile.hue"
+            :bare="headerTile.bare"
             :back-to="{ name: 'system.applications' }"
             :saved-at="savedAt"
             :dirty="isDirty()"
@@ -280,8 +280,7 @@ import ExportDialog from '@/components/transfer/ExportDialog.vue'
 import { mayExportApplication } from '@/components/transfer/transferKinds'
 import { useTransfer } from '@/components/transfer/useTransfer'
 import TileInput from '@/components/TileInput.vue'
-import TopbarTile from '@/components/TopbarTile.vue'
-import { editorTile, itemTopbarTile } from '@/utils/itemNav'
+import { editorTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -362,13 +361,6 @@ const headerTile = computed(() =>
   }),
 )
 
-// The application's own tile before its name in the topbar; none until it picks an icon.
-const topbarTile = computed(() =>
-  itemTopbarTile({
-    icon: application.value?.meta?.icon,
-    color: application.value?.meta?.color,
-  }),
-)
 const { capture, markSaved, isDirty } = useDraftGuard({
   draft: application,
   busy: () => saving.value || deleting.value,
