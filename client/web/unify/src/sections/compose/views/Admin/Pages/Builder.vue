@@ -674,26 +674,14 @@ const onPreviewMedia = e => (previewBeside.value = e.matches)
 previewMedia?.addEventListener?.('change', onPreviewMedia)
 onBeforeUnmount(() => previewMedia?.removeEventListener?.('change', onPreviewMedia))
 
-// Hidden until shown, then as last chosen, kept in this browser for every
-// block and page. Storage can be missing or refuse (private windows); the
-// preview then starts hidden.
-const PREVIEW_HIDDEN_KEY = 'compose.builder.blockPreview.hidden'
-function readPreviewHidden() {
-  try {
-    return window.localStorage.getItem(PREVIEW_HIDDEN_KEY) !== '0'
-  } catch {
-    return true
-  }
-}
-const previewHidden = ref(readPreviewHidden())
+// Hidden each time the configurator opens, until Show preview.
+const previewHidden = ref(true)
 function setPreviewHidden(hidden) {
   previewHidden.value = hidden
-  try {
-    window.localStorage.setItem(PREVIEW_HIDDEN_KEY, hidden ? '1' : '0')
-  } catch {
-    // the choice lasts only as long as the page
-  }
 }
+watch(showConfigurator, open => {
+  if (open) previewHidden.value = true
+})
 
 const configuratorMask = ref(null)
 

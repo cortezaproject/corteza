@@ -217,9 +217,9 @@
       "t": "2026-12-10"
     },
     "client/web/unify/e2e/sections/compose/block-preview.spec.ts": {
-      "h": "1200477de0cc",
+      "h": "63f5ff0d7e86",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-12-10"
+      "t": "2026-12-14"
     },
     "client/web/unify/e2e/sections/compose/chart-color-scheme.spec.ts": {
       "h": "e70cd92a5b55",
@@ -2742,9 +2742,9 @@
       "t": "2026-12-10"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/Builder.vue": {
-      "h": "16a992b7f124",
+      "h": "a09d275c8400",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Pages/Builder.intent.md",
-      "t": "2026-12-10"
+      "t": "2026-12-14"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/Edit.layout-title.test.js": {
       "h": "35264abd3d45",

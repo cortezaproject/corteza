@@ -113,8 +113,7 @@ test.describe('block preview in the page builder', () => {
     await page.locator('[role=dialog]').first().waitFor()
   }
 
-  // The preview is hidden until shown; Show preview turns it on for the browser
-  // and slides it open, done once the card and the dialog are equally wide.
+  // The preview is hidden until shown; Show preview slides it open, done once the card and the dialog are equally wide.
   async function showPreview(page: Page) {
     await page.locator('[data-test-id="block-preview-show"]').click()
     const card = page.locator('[data-test-id="block-preview"]')
@@ -228,10 +227,11 @@ test.describe('block preview in the page builder', () => {
     await expect(page.locator('[role=dialog]').first()).toBeVisible()
   })
 
-  test('the card starts hidden, and shown or hidden is kept across loads', async ({ page }) => {
+  test('the card starts hidden on every open of the configurator', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openBlockSettings(page, dashboardID)
 
+    const dialog = page.locator('[role=dialog]').first()
     const card = page.locator('[data-test-id="block-preview"]')
     const show = page.locator('[data-test-id="block-preview-show"]')
     await expect(show).toBeVisible()
@@ -241,12 +241,20 @@ test.describe('block preview in the page builder', () => {
     await expect(card).toBeVisible()
     await expect(show).toHaveCount(0)
 
-    // kept in this browser: a fresh load of the builder opens it shown
-    await openBlockSettings(page, dashboardID)
-    await expect(card).toBeVisible()
-
-    await card.locator('[data-test-id="block-preview-hide"]').click()
+    // closed and opened again on the same page: hidden
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await page
+      .locator('button[title]')
+      .filter({ has: page.locator('.pi-pencil') })
+      .first()
+      .click()
+    await expect(show).toBeVisible()
     await expect(card).toHaveCount(0)
+
+    // shown, then a fresh load of the builder: hidden
+    await show.click()
+    await expect(card).toBeVisible()
     await openBlockSettings(page, dashboardID)
     await expect(show).toBeVisible()
     await expect(card).toHaveCount(0)
