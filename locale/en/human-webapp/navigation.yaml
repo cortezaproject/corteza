@@ -222,7 +222,7 @@ sessions: Sessions
 taqs: TAQs
 tile:
   color: Colour
-  colorNeedsIcon: The colour applies to an icon picked above.
+  colorNeedsIcon: Pick icon to select colour
   icon: Icon
   label: Tile
   logo: Logo
