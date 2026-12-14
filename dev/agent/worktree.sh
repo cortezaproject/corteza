@@ -14,7 +14,7 @@
 #   worktree.sh down [NAME]              stop them
 #   worktree.sh list                     every slot, with what is running
 #   worktree.sh info [NAME]              ports, DB and paths for one worktree
-#   worktree.sh land NAME [--keep]       rebase onto main, run ci.sh + go-gate.sh, merge, remove
+#   worktree.sh land NAME [--keep]       fold fixups onto its base, run ci.sh + go-gate.sh, merge, remove
 #   worktree.sh gc   [--reap]            find abandoned worktrees and databases
 #   worktree.sh rm   NAME [--keep-branch]  stop, drop DB, remove checkout
 #
@@ -365,6 +365,11 @@ EOF
     cp -a "$primary/server/var/store" "$path/server/var/"
   fi
 
+  # The base by branch name: land merges back into it, and only the commits
+  # above it are the task's own.
+  local base_branch
+  base_branch="$(git -C "$primary" rev-parse --abbrev-ref "$base" 2>/dev/null || echo "$base")"
+
   python3 -c '
 import json, sys, time
 name, path, slot, api, vite, corredor, db, base, session, out = sys.argv[1:11]
@@ -373,7 +378,7 @@ json.dump({
     "api": int(api), "vite": int(vite), "corredor": int(corredor), "db": db,
     "session": session, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
 }, open(out, "w"), indent=2)
-' "$name" "$path" "$slot" "$api" "$vite" "$(slot_corredor "$slot")" "$db" "$base" "$AGENT_SESSION" "$(meta "$name")"
+' "$name" "$path" "$slot" "$api" "$vite" "$(slot_corredor "$slot")" "$db" "$base_branch" "$AGENT_SESSION" "$(meta "$name")"
 
   trap - ERR
 
@@ -599,7 +604,48 @@ cmd_info() {
 
 # --------------------------------------------------------------- land --------
 
-# Put a worktree's commits on main and take the worktree away.
+# The branch a worktree lands on: the local branch it was made from, else main.
+land_target() {
+  local base
+  base="$(json_get base <"$(meta "$1")" 2>/dev/null || true)"
+  if [[ -n "$base" && "$base" != "HEAD" ]] &&
+    git -C "$(primary_repo)" show-ref --verify --quiet "refs/heads/$base"; then
+    echo "$base"
+  else
+    echo main
+  fi
+}
+
+# The checkout that has BRANCH checked out, if any.
+checkout_of() {
+  git -C "$(primary_repo)" worktree list --porcelain | awk -v ref="refs/heads/$1" '
+    /^worktree / { path = substr($0, 10) }
+    $0 == "branch " ref { print path; exit }'
+}
+
+# Rebase PATH onto TARGET, folding each fixup! and squash! commit into the
+# commit it names. A commit its fixups cancel out is dropped whole.
+fold_onto() {
+  local path="$1" target="$2" merge_dir
+  merge_dir="$(git -C "$path" rev-parse --path-format=absolute --git-path rebase-merge)"
+
+  GIT_SEQUENCE_EDITOR=: GIT_EDITOR=: git -C "$path" rebase -i --autosquash --empty=drop "$target" \
+    >/dev/null 2>&1 && return 0
+
+  # git stops on a fold that leaves its commit empty; anything else is a conflict.
+  while [[ -d "$merge_dir" ]]; do
+    if git -C "$path" diff --quiet && git -C "$path" diff --cached --quiet HEAD^ 2>/dev/null; then
+      git -C "$path" reset -q --soft HEAD^
+      GIT_EDITOR=: git -C "$path" rebase --continue >/dev/null 2>&1 || true
+    else
+      git -C "$path" rebase --abort 2>/dev/null || true
+      return 1
+    fi
+  done
+}
+
+# Put a worktree's commits on the branch it was made from and take the
+# worktree away.
 #
 # Everything here is a refusal looking for a reason. main lives in the primary's
 # working tree, which on this machine usually holds another session's
@@ -611,13 +657,18 @@ cmd_land() {
   [[ "${1:-}" == "--keep" ]] && keep=1
   [[ -n "$name" ]] || die "usage: worktree.sh land NAME [--keep]"
 
-  local path primary branch_head
+  local path primary target held
   path="$(read_meta "$name" path)"
   primary="$(primary_repo)"
+  target="$(land_target "$name")"
+  held="$(checkout_of "$target")"
 
-  branch_head="$(git -C "$primary" symbolic-ref --short HEAD 2>/dev/null || echo '')"
-  [[ "$branch_head" == "main" ]] ||
-    die "the primary is on '$branch_head', not main — land merges into whatever main is checked out as"
+  if [[ "$target" == "main" ]]; then
+    [[ "$held" == "$primary" ]] ||
+      die "the primary is on '$(git -C "$primary" symbolic-ref --short HEAD 2>/dev/null)', not main — land merges into whatever main is checked out as"
+  elif [[ -n "$held" && "$held" != "$primary" ]]; then
+    die "'$target' is checked out in $held — land merges only into a branch the primary holds or nothing does"
+  fi
 
   local dirty
   dirty="$(git -C "$path" status --porcelain | grep -v 'dev/agent/\.state$' || true)"
@@ -627,45 +678,60 @@ cmd_land() {
   }
 
   local ahead
-  ahead="$(git -C "$primary" rev-list --count "main..$name")"
-  [[ "$ahead" -eq 0 ]] && die "'$name' has no commits main does not already have"
+  ahead="$(git -C "$primary" rev-list --count "$target..$name")"
+  [[ "$ahead" -eq 0 ]] && die "'$name' has no commits $target does not already have"
 
-  # The refusal that matters: the branch's files against the primary's dirt.
-  local theirs mine overlap
-  theirs="$(git -C "$primary" diff --name-only "main...$name")"
-  mine="$(git -C "$primary" status --porcelain | awk '{print $2}')"
-  overlap="$(comm -12 <(echo "$theirs" | sort -u) <(echo "$mine" | sort -u))"
-  [[ -n "$overlap" ]] && {
-    echo "the primary has uncommitted changes in files this branch also touches:" >&2
-    echo "$overlap" | sed 's/^/  /' >&2
-    die "landing would collide with work already in the primary — resolve that first"
+  # The refusal that matters: the branch's files against the primary's dirt,
+  # when the primary has the target checked out.
+  if [[ "$held" == "$primary" ]]; then
+    local theirs mine overlap
+    theirs="$(git -C "$primary" diff --name-only "$target...$name")"
+    mine="$(git -C "$primary" status --porcelain | awk '{print $2}')"
+    overlap="$(comm -12 <(echo "$theirs" | sort -u) <(echo "$mine" | sort -u))"
+    [[ -n "$overlap" ]] && {
+      echo "the primary has uncommitted changes in files this branch also touches:" >&2
+      echo "$overlap" | sed 's/^/  /' >&2
+      die "landing would collide with work already in the primary — resolve that first"
+    }
+  fi
+
+  section "landing '$name' on $target" && echo "  $(paint "$C_DIM" "$ahead commit(s)")"
+  fold_onto "$path" "$target" ||
+    die "'$name' does not rebase cleanly onto $target — resolve it in $path"
+
+  local left
+  left="$(git -C "$path" log --format=%s "$target..HEAD" | grep -E '^(fixup|squash|amend)! ' || true)"
+  [[ -n "$left" ]] && {
+    echo "$left" | sed 's/^/  /' >&2
+    die "'$name' keeps fixups whose commit is not on the branch — fold or reword them in $path"
   }
+  ahead="$(git -C "$path" rev-list --count "$target..HEAD")"
+  [[ "$ahead" -eq 0 ]] && die "'$name' has nothing left once its fixups are folded"
+  step rebased "onto $target $(paint "$C_DIM" "($ahead commit(s) with fixups folded)")"
 
-  section "landing '$name'" && echo "  $(paint "$C_DIM" "$ahead commit(s)")"
-  git -C "$path" rebase main >/dev/null 2>&1 || {
-    git -C "$path" rebase --abort 2>/dev/null || true
-    die "'$name' does not rebase cleanly onto main — resolve it in $path"
-  }
-  step rebased "onto main"
-
-  # main gets only what passes the checks GitHub runs on it, run on the
-  # rebased branch: that tree is the one main is about to become.
+  # The target gets only what passes the checks GitHub runs on main, run on
+  # the rebased branch: that tree is the one the target is about to become.
   bash "$AGENT_DIR/ci.sh" "$path" ||
     die "'$name' fails the checks main must pass — fix it in $path, then re-run land"
   step checked "checks.yml"
 
   # The Go packages the branch changes and server/tests/; the whole set runs
   # on the pull request.
-  bash "$AGENT_DIR/go-gate.sh" "$path" main ||
+  bash "$AGENT_DIR/go-gate.sh" "$path" "$target" ||
     die "'$name' fails the Go tests of what it changes — fix it in $path, then re-run land"
   step checked "Go tests"
 
-  git -C "$primary" merge --ff-only "$name" >/dev/null ||
-    die "fast-forward refused — main moved again; re-run land"
-  step merged "$(paint "$C_DIM" "fast-forward, no merge commit")"
+  if [[ "$held" == "$primary" ]]; then
+    git -C "$primary" merge --ff-only "$name" >/dev/null ||
+      die "fast-forward refused — $target moved again; re-run land"
+  else
+    git -C "$primary" fetch -q . "$name:$target" 2>/dev/null ||
+      die "fast-forward refused — $target moved again; re-run land"
+  fi
+  step merged "$(paint "$C_DIM" "into $target, fast-forward, no merge commit")"
 
   if [[ -n "$keep" ]]; then
-    note "worktree kept — it is now level with main"
+    note "worktree kept — it is now level with $target"
   else
     cmd_rm "$name"
   fi

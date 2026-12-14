@@ -279,8 +279,9 @@ test('rm from inside the worktree still resolves the database credentials', asyn
 
 // `land` runs the checkout's checks.yml on the rebased branch before main
 // moves. A primary and a worktree as real git checkouts; the workflow's one
-// step fails when the branch has added a file named `broken`.
-function landFixture(t, file) {
+// step fails when the branch has added a file named `broken`. With `base`,
+// the worktree is made from that branch, one commit ahead of main.
+function landFixture(t, file, { base } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'wt-land-'))
   const primary = join(root, 'primary')
   const wt = join(root, 'wt')
@@ -323,7 +324,15 @@ function landFixture(t, file) {
   execFileSync('git', ['init', '-q', '-b', 'main', primary])
   git(primary, 'add', '-A')
   git(primary, 'commit', '-qm', 'fixture')
-  git(primary, 'worktree', 'add', '-q', '-b', 'feat', wt)
+  if (base) {
+    git(primary, 'branch', base)
+    git(primary, 'worktree', 'add', '-q', join(root, 'base'), base)
+    writeFileSync(join(root, 'base', 'on-base'), 'x\n')
+    git(join(root, 'base'), 'add', 'on-base')
+    git(join(root, 'base'), 'commit', '-qm', 'add on-base')
+    git(primary, 'worktree', 'remove', join(root, 'base'))
+  }
+  git(primary, 'worktree', 'add', '-q', '-b', 'feat', wt, base ?? 'main')
 
   mkdirSync(join(primary, 'dev', 'agent', '.state', 'worktrees'), { recursive: true })
   execFileSync('ln', [
@@ -333,7 +342,16 @@ function landFixture(t, file) {
   ])
   writeFileSync(
     join(primary, 'dev', 'agent', '.state', 'worktrees', 'feat.json'),
-    JSON.stringify({ name: 'feat', path: wt, slot: 7, branch: 'feat', api, vite, db: 'x_wt7' }),
+    JSON.stringify({
+      name: 'feat',
+      path: wt,
+      slot: 7,
+      branch: 'feat',
+      base: base ?? 'main',
+      api,
+      vite,
+      db: 'x_wt7',
+    }),
   )
 
   mkdirSync(dirname(join(wt, file)), { recursive: true })
@@ -361,6 +379,9 @@ function landFixture(t, file) {
   }
   return {
     land,
+    wt,
+    git,
+    primary,
     main: () => git(primary, 'rev-parse', 'main'),
     branch: () => git(primary, 'rev-parse', 'feat'),
   }
@@ -400,4 +421,57 @@ test('land merges a branch that passes checks.yml', t => {
   assert.equal(code, 0, out)
   assert.match(out, /checked/)
   assert.equal(fx.main(), fx.branch(), 'main did not reach the branch')
+})
+
+test('land folds fixups into their commits and drops a commit they cancel', t => {
+  const fx = landFixture(t, 'fine')
+  const { git, wt } = fx
+  const fine = git(wt, 'rev-parse', 'HEAD')
+  writeFileSync(join(wt, 'stray'), 'x\n')
+  git(wt, 'add', 'stray')
+  git(wt, 'commit', '-qm', 'add stray')
+  const stray = git(wt, 'rev-parse', 'HEAD')
+  git(wt, 'rm', '-q', 'stray')
+  git(wt, 'commit', '-q', `--fixup=${stray}`)
+  writeFileSync(join(wt, 'fine'), 'x\ny\n')
+  git(wt, 'commit', '-qa', `--fixup=${fine}`)
+
+  const { code, out } = fx.land()
+  assert.equal(code, 0, out)
+  assert.equal(fx.main(), fx.branch(), 'main did not reach the branch')
+  assert.equal(git(fx.primary, 'log', '--format=%s', 'main~1..main'), 'add fine')
+  assert.equal(git(fx.primary, 'show', 'main:fine'), 'x\ny')
+  assert.equal(
+    git(fx.primary, 'ls-tree', '--name-only', 'main', 'stray'),
+    '',
+    'the cancelled file landed',
+  )
+})
+
+test('land refuses a fixup whose commit is not on the branch', t => {
+  const fx = landFixture(t, 'fine')
+  const { git, wt } = fx
+  const before = fx.main()
+  writeFileSync(join(wt, 'fine'), 'x\ny\n')
+  git(wt, 'commit', '-qa', `--fixup=${before}`)
+
+  const { code, out } = fx.land()
+  assert.notEqual(code, 0, out)
+  assert.match(out, /fixup! fixture/)
+  assert.match(out, /keeps fixups whose commit is not on the branch/)
+  assert.equal(fx.main(), before, 'main moved with a fixup left in')
+})
+
+test('land merges into the branch the worktree was made from', t => {
+  const fx = landFixture(t, 'fine', { base: 'side' })
+  const before = fx.main()
+  const { code, out } = fx.land()
+  assert.equal(code, 0, out)
+  assert.match(out, /into side/)
+  assert.equal(
+    fx.git(fx.primary, 'rev-parse', 'side'),
+    fx.branch(),
+    'side did not reach the branch',
+  )
+  assert.equal(fx.main(), before, 'main moved for a branch made from side')
 })
