@@ -303,7 +303,7 @@
                       @keydown.capture="onEditKeydown"
                       @caret="editMentions.update"
                     />
-                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <CKeysText class="text-caption" :text="t('messaging.thread.editHint')" />
                       <span v-if="editFailed" class="text-xs text-red-600" role="alert">
                         {{ t('messaging.thread.changeFailed') }}
