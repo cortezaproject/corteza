@@ -1173,9 +1173,9 @@ messaging:
         other: The assistant set now, which is not among the active assistants listed here
         shipped: "{'@'}Human Assistant"
       context:
-        description: Between 0 and 100. With 0 it reads only the message that tags it. A room's owners can set their own where rooms may choose their assistant.
+        description: "Between 0 and 100: what it is given to start with. With 0 that is only the message that tags it and the message that one replies to. An assistant that holds a tool for reading conversations can still look up more. A room's owners can set their own where rooms may choose their assistant."
         label: Earlier messages it is given
-      description: Tagging {'@'}Human in a room or a private conversation asks an assistant, which answers there for everyone in it. It never changes data there, since nobody can approve it.
+      description: "Tagging {'@'}Human in a room or a private conversation asks an assistant, which answers there for everyone in it. Nobody can approve anything there: a tool set to ask first is refused, and a tool the assistant runs without asking still runs."
       enabled:
         description: "{'@'}Human is offered in every conversation and answers there when tagged."
         label: "{'@'}Human answers in conversations"
@@ -1187,30 +1187,34 @@ messaging:
     loadFailed: The Messaging settings could not be loaded. Nothing can be changed here until they are.
     mentions:
       bells:
-        description: A mention or a reply adds a bell entry and a desktop notification for the person.
-        label: Mentions and replies ring the bell
-      description: What reaches a person who is mentioned or replied to in a conversation.
+        description: Mentions, replies, and every message for people who chose All messages, ring the bell.
+        hint: Each adds a bell entry and a desktop notification. Off, conversations send no bell entry, no desktop notification and no email to anyone, whatever each person chose. Unread counts stay.
+        label: Conversations ring the bell
+      description: "What a conversation sends a person: a bell entry, a desktop notification and an email."
       emails:
-        description: Unread mentions and replies are emailed after the delay below. People can opt out per conversation.
-        label: Email unread mentions
+        description: Bell entries still unread after the delay below are emailed. People can opt out per conversation.
+        label: Email what stays unread
       delay:
-        description: How long a mention or a reply may stay unread before it is also emailed. Reading it first cancels the email.
-        label: Minutes before emailing an unread mention
+        description: How long a bell entry may stay unread before it is also emailed, with the start of the message. Reading it first cancels the email.
+        label: Minutes before an unread bell entry is emailed
       template:
         builtIn: Built-in mention template
-        description: The template a mention email's body is rendered with. It receives Headline, MentionedBy, Excerpt and URL.
+        description: The template the email's body is rendered with. It receives Headline, MentionedBy, Excerpt and URL.
         label: Email template
         open: Open the template
       room:
         description: "{'@'}room tells everyone in the room, as if each of them were mentioned."
         label: "{'@'}room calls on everyone in the room"
-      title: Mentions
+      title: Notifications
     messaging:
       description: Talking between people, in rooms and private conversations.
       enabled:
         description: Everyone who may use Messaging reaches it from the top bar and the app menu.
         label: Messaging is on
       title: Messaging
+      topBar:
+        hidden: The top bar's Messaging button is hidden under Appearance, so Messaging opens from the app menu only.
+        link: Open Appearance
     receipts:
       description: How far each person in a conversation has read.
       shown:
@@ -1220,6 +1224,7 @@ messaging:
     rooms:
       assistant:
         description: A room's owners choose the assistant that answers there and how many earlier messages it reads.
+        hint: While answers use one person's access, only a room owner who is that person, or may impersonate them, can choose the room's assistant. Any owner can still set the number of earlier messages.
         label: Rooms choose their own assistant
       description: What a room's owners and moderators may change about it, in every room.
       name:

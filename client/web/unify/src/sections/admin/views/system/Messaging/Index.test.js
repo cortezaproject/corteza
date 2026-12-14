@@ -32,6 +32,7 @@ vi.mock('@planetcrust/human-vue', () => {
         template: '<div />',
       },
       CLoadingState: { name: 'CLoadingState', template: '<div data-testid="loading" />' },
+      CNotice: slot('CNotice'),
       CViewContainer: slot('CViewContainer'),
     },
   }
@@ -42,7 +43,7 @@ import Index from './Index.vue'
 
 const toggle = {
   name: 'CInputToggleCard',
-  props: ['modelValue'],
+  props: ['modelValue', 'disabled', 'hint'],
   emits: ['update:modelValue'],
   template: '<div />',
 }
@@ -78,6 +79,11 @@ async function mountPage(settingsList) {
         CFormSection: { template: '<div><slot /></div>' },
         CFormGroup: { template: '<div><slot /></div>' },
         CEditorActions: { template: '<div><slot /></div>' },
+        RouterLink: {
+          name: 'RouterLink',
+          props: ['to'],
+          template: '<a><slot /></a>',
+        },
         InputNumber: {
           name: 'InputNumber',
           props: ['modelValue'],
@@ -262,6 +268,74 @@ describe('Messaging settings', () => {
     await flushPromises()
     expect(delay()).toBeUndefined()
     expect(template()).toBeUndefined()
+  })
+
+  // TL;DR: the bell switch says in its hint that off silences every bell
+  // entry, desktop notification and email.
+  it('carries the bell switch hint', async () => {
+    const { wrapper } = await mountPage(vi.fn(async () => stored()))
+    expect(switchOf(wrapper, 'admin-messaging-mention-bells').props('hint')).toBe(
+      'system.messaging.editor.mentions.bells.hint',
+    )
+  })
+
+  // TL;DR: Rooms choose their own assistant is held while @Human is off,
+  // still showing what is stored, and says in a hint who may pick a room's
+  // assistant only while answers use one person's access.
+  // Example: assistant off with the switch stored on shows it on and held;
+  // with no run-as person the switch has no hint.
+  it('holds the rooms assistant switch while @Human is off, with a hint under a run-as person', async () => {
+    const { wrapper } = await mountPage(
+      vi.fn(async () => [
+        ...stored({ agentID: '77', runAs: '5', disabled: true }),
+        { name: 'messaging.room-assistant', value: true },
+      ]),
+    )
+    const rooms = () => switchOf(wrapper, 'admin-messaging-room-assistant')
+    expect(rooms().props('disabled')).toBe(true)
+    expect(rooms().props('modelValue')).toBe(true)
+    expect(rooms().props('hint')).toBe('system.messaging.editor.rooms.assistant.hint')
+
+    switchOf(wrapper, 'admin-messaging-assistant-enabled').vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(rooms().props('disabled')).toBe(false)
+
+    byTestID(wrapper, 'CInputUser', 'admin-messaging-run-as').vm.$emit('update:modelValue', null)
+    await flushPromises()
+    expect(rooms().props('hint')).toBeFalsy()
+
+    const asker = await mountPage(vi.fn(async () => stored({ agentID: '77' })))
+    const room = switchOf(asker.wrapper, 'admin-messaging-room-assistant')
+    expect(room.props('disabled')).toBe(false)
+    expect(room.props('hint')).toBeFalsy()
+  })
+
+  // TL;DR: while Appearance hides the top bar's Messaging button, the
+  // Messaging section says so and links to Appearance; shown, no note.
+  it('notes a hidden top bar button with a link to Appearance', async () => {
+    const note = w => w.find('[data-testid="admin-messaging-topbar-hidden"]')
+
+    const shown = await mountPage(vi.fn(async () => stored()))
+    expect(note(shown.wrapper).exists()).toBe(false)
+
+    const shownStored = await mountPage(
+      vi.fn(async () => [
+        ...stored(),
+        { name: 'ui.topbar', value: { hideMessagingSidebar: false } },
+      ]),
+    )
+    expect(note(shownStored.wrapper).exists()).toBe(false)
+
+    const hidden = await mountPage(
+      vi.fn(async () => [
+        ...stored(),
+        { name: 'ui.topbar', value: { hideAgentSidebar: false, hideMessagingSidebar: true } },
+      ]),
+    )
+    expect(note(hidden.wrapper).text()).toContain('system.messaging.editor.messaging.topBar.hidden')
+    const link = note(hidden.wrapper).findComponent({ name: 'RouterLink' })
+    expect(link.props('to')).toEqual({ name: 'ui.appearance', hash: '#top-bar' })
+    expect(link.text()).toBe('system.messaging.editor.messaging.topBar.link')
   })
 
   it('offers Save again only once the form differs from what was loaded', async () => {

@@ -35,6 +35,22 @@
           :title="$t('system.messaging.editor.messaging.title')"
           :description="$t('system.messaging.editor.messaging.description')"
         >
+          <CNotice
+            v-if="messagingButtonHidden"
+            tone="attention"
+            class="mb-4"
+            data-testid="admin-messaging-topbar-hidden"
+          >
+            <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {{ $t('system.messaging.editor.messaging.topBar.hidden') }}
+              <RouterLink
+                :to="{ name: 'ui.appearance', hash: '#top-bar' }"
+                class="font-semibold underline"
+              >
+                {{ $t('system.messaging.editor.messaging.topBar.link') }}
+              </RouterLink>
+            </span>
+          </CNotice>
           <CInputToggleCard
             v-model="draft.enabled"
             :label="$t('system.messaging.editor.messaging.enabled.label')"
@@ -60,6 +76,7 @@
               v-model="draft.mentionBells"
               :label="$t('system.messaging.editor.mentions.bells.label')"
               :description="$t('system.messaging.editor.mentions.bells.description')"
+              :hint="$t('system.messaging.editor.mentions.bells.hint')"
               data-testid="admin-messaging-mention-bells"
             />
             <CInputToggleCard
@@ -228,6 +245,8 @@
                 v-model="draft.roomAssistant"
                 :label="$t('system.messaging.editor.rooms.assistant.label')"
                 :description="$t('system.messaging.editor.rooms.assistant.description')"
+                :hint="draft.runAs ? $t('system.messaging.editor.rooms.assistant.hint') : undefined"
+                :disabled="!draft.assistantOn"
                 data-testid="admin-messaging-room-assistant"
               />
             </CFormSection>
@@ -245,8 +264,8 @@ import { components, useRBACStore } from '@planetcrust/human-vue'
 import { listAll } from '@/utils/listAll'
 import MessagingHeader from './MessagingHeader.vue'
 
-// Messaging for the whole instance: whether it is on, what a mention reaches
-// (@room, the bell, emails with their own delay and template), read receipts,
+// Messaging for the whole instance: whether it is on, what a conversation sends
+// a person (@room, the bell, emails with their own delay and template), read receipts,
 // what answers @Human and what rooms may change about themselves.
 const {
   CEditorSection,
@@ -255,6 +274,7 @@ const {
   CInputSelect,
   CInputUser,
   CLoadingState,
+  CNotice,
   CViewContainer,
   CSavedAt,
 } = components
@@ -281,6 +301,7 @@ const MENTION_EMAIL_TEMPLATE = 'messaging.mention-email-template-id'
 const DELAY_DEFAULT = 10
 const BUILT_IN_TEMPLATE = 'notification_mention_content'
 const CONTEXT_DEFAULT = 20
+const TOPBAR = 'ui.topbar'
 
 const loading = ref(false)
 const saving = ref(false)
@@ -289,6 +310,9 @@ const loadFailed = ref(null)
 
 // The settings as read: the rows, the assistant's object as stored.
 const held = ref(null)
+
+// Whether Appearance hides the top bar's Messaging button and its drawer.
+const messagingButtonHidden = ref(false)
 
 // The form: an empty agent is the shipped assistant, an empty run-as whoever
 // asks, a null count the instance's default.
@@ -465,6 +489,7 @@ async function loadSettings() {
       assistant: assistant && typeof assistant === 'object' ? assistant : {},
     }
     Object.assign(draft, fromHeld(held.value))
+    messagingButtonHidden.value = setting(TOPBAR)?.hideMessagingSidebar === true
     const templates = templateSet?.set || []
     builtInTemplateID.value =
       templates.find(tpl => tpl.handle === BUILT_IN_TEMPLATE)?.templateID || null
