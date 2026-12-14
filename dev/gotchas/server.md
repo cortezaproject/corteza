@@ -509,3 +509,7 @@ Exports take `export` on each kind, never read or update; `commands.CallerExport
 ## A new user's invitation depends on the dev database's Invite email switch
 
 With `auth.internal.send-user-invite-email.enabled` on, every `DefaultUser.Create` (REST, MCP, workflows, SCIM, project end users, the CLI) ends in `auth.SendInvite`, and the create answer carries `invite: sent | failed`; `service.WithoutInvite(ctx)` opts a creation out. The new user then holds an `invite-email-token` credential, which the Users editor lists under Sign-in methods with its own Remove button, so `e2e/sections/admin/user-password.spec.ts:154` matches two buttons and fails (backlog ba1f5e51e). Leave the switch off in a database e2e runs against.
+
+## Go tests run in UTC on GitHub, and a stored time comes back without `time.Local`
+
+The `Server` job in `checks.yml` runs `go test ./...` with `TZ` unset, so `time.Local` is UTC there and CET on a workstation. A `time.Time` read back from the store carries `time.UTC`, so `require.Equal` against a `time.Now()`-based value passes locally and fails on the runner (`expected: …time.Local` / `actual: …time.UTC`). Compare instants with `require.WithinDuration(t, want, got, 0)`, and run a time-sensitive test once with `TZ=UTC` before landing it.
