@@ -1,10 +1,13 @@
 package tools
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/mark3labs/mcp-go/mcp"
 )
 
 // TestCheckMessage pins the rules that exist because they were forgotten by
@@ -236,5 +239,68 @@ func TestCommitNamedFilesLeavesOtherStagedWork(t *testing.T) {
 	left, _ := git(ctx, "diff", "--cached", "--name-only")
 	if strings.TrimSpace(left) != "peer.txt" {
 		t.Fatalf("still staged = %q, want the peer's deletion untouched", left)
+	}
+}
+
+// TestCommitFixup pins where a fixup is allowed: on a task branch the worktree
+// registry names, for one of its own commits, and nowhere else.
+func TestCommitFixup(t *testing.T) {
+	root := t.TempDir()
+	git := gitRunner(root)
+	ctx := t.Context()
+	must := func(args ...string) string {
+		t.Helper()
+		out, err := git(ctx, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(out)
+	}
+	fixup := func(sha string) commitReport {
+		t.Helper()
+		mustWrite(t, filepath.Join(root, "a.txt"), sha+"\n")
+		res, err := commit(ctx, root, commitInput{Fixup: sha, Files: []string{"a.txt"}, SkipFormat: true})
+		if err != nil {
+			t.Fatalf("commit: %v", err)
+		}
+		var out commitReport
+		if err := json.Unmarshal([]byte(res.Content[0].(mcp.TextContent).Text), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+
+	must("init", "-q", "-b", "main")
+	must("config", "user.email", "t@example.com")
+	must("config", "user.name", "t")
+	mustWrite(t, filepath.Join(root, "a.txt"), "v1\n")
+	must("add", "a.txt")
+	must("commit", "-qm", "Start the fixture repository")
+	onMain := must("rev-parse", "HEAD")
+
+	if got := fixup(onMain); got.Committed || !strings.Contains(strings.Join(got.Refusals, " "), "not a task branch") {
+		t.Fatalf("fixup on main = %+v, want refused as not a task branch", got)
+	}
+
+	must("checkout", "-q", "-b", "feat")
+	mustWrite(t, filepath.Join(root, "b.txt"), "v1\n")
+	must("add", "b.txt")
+	must("commit", "-qm", "Add the feature file")
+	own := must("rev-parse", "HEAD")
+
+	if got := fixup(own); got.Committed {
+		t.Fatalf("fixup on an unregistered branch committed: %+v", got)
+	}
+
+	mustWrite(t, filepath.Join(root, "dev", "agent", ".state", "worktrees", "feat.json"),
+		`{"name": "feat", "branch": "feat", "base": "main"}`)
+
+	if got := fixup(onMain); got.Committed || !strings.Contains(strings.Join(got.Refusals, " "), "own commits") {
+		t.Fatalf("fixup of the base commit = %+v, want refused as not the branch's own", got)
+	}
+
+	got := fixup(own)
+	if !got.Committed || got.Subject != "fixup! Add the feature file" {
+		t.Fatalf("fixup of the branch's own commit = %+v, want committed as fixup! Add the feature file", got)
 	}
 }

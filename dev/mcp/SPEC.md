@@ -117,6 +117,11 @@ how.
 staged. These are decidable from the input, so the tool says no and the caller
 fixes it.
 
+**`fixup`** commits a correction as `fixup! <subject>` for `worktree.sh land`
+to fold. It is refused unless the branch is in the worktree registry and the
+commit it names is above that branch's recorded base, which keeps the history
+rule's line between task branches and shared ones in code.
+
 **Warnings** are everything a path heuristic can only guess at. Mixing unrelated
 changes is one: no heuristic can tell a documented fix from a doc change that
 happens to sit beside it, and refusing on a guess would make the tool something

@@ -2,7 +2,10 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -63,9 +66,14 @@ func registerCommit(reg *mcpkit.Registry, root string) {
 					"a raw @ in a webapp message). The two halves it cannot check, from that same section: commit "+
 					"without being asked but only once nothing on the issue is still open, and push nothing.",
 			),
-			mcp.WithString("subject", mcp.Required(), mcp.Description(
+			mcp.WithString("subject", mcp.Description(
 				"One imperative line, under 72 characters, no trailing period. \"Fix the parser\" not "+
-					"\"Fixed the parser\" and not \"fix\".")),
+					"\"Fixed the parser\" and not \"fix\". Required unless fixup is given.")),
+			mcp.WithString("fixup", mcp.Description(
+				"A commit hash on this task branch that this commit corrects. Commits as 'fixup! <its "+
+					"subject>', which 'worktree.sh land' folds into it; subject and body stay empty. Refused "+
+					"on a branch worktree.sh did not make for a task (main, mailbox) and for a commit at or "+
+					"below the branch's base.")),
 			mcp.WithString("body", mcp.Description(
 				"Optional and usually omitted: at most one short sentence naming what changed, for when the "+
 					"subject cannot hold it. Not prose, not the reasoning — the diff shows what, the intent "+
@@ -87,9 +95,12 @@ func registerCommit(reg *mcpkit.Registry, root string) {
 				return nil, err
 			}
 
-			subject, err := toolkit.ReqStr(args, "subject")
-			if err != nil {
-				return nil, err
+			fixup := toolkit.Str(args, "fixup")
+			subject := toolkit.Str(args, "subject")
+			if fixup == "" {
+				if subject, err = toolkit.ReqStr(args, "subject"); err != nil {
+					return nil, err
+				}
 			}
 
 			at, err := checkoutFor(ctx, root, req)
@@ -100,6 +111,7 @@ func registerCommit(reg *mcpkit.Registry, root string) {
 			return commit(ctx, at, commitInput{
 				Subject:    subject,
 				Body:       toolkit.Str(args, "body"),
+				Fixup:      fixup,
 				Files:      splitPaths(toolkit.Str(args, "files")),
 				SkipFormat: toolkit.Bool(args, "skipFormat"),
 			})
@@ -110,6 +122,7 @@ func registerCommit(reg *mcpkit.Registry, root string) {
 type commitInput struct {
 	Subject    string
 	Body       string
+	Fixup      string
 	Files      []string
 	SkipFormat bool
 }
@@ -118,7 +131,11 @@ func commit(ctx context.Context, root string, in commitInput) (*mcp.CallToolResu
 	git := gitRunner(root)
 	out := commitReport{Subject: in.Subject}
 
-	out.Refusals = checkMessage(in.Subject, in.Body)
+	if in.Fixup != "" {
+		out.Refusals = checkFixup(ctx, root, in)
+	} else {
+		out.Refusals = checkMessage(in.Subject, in.Body)
+	}
 	if len(out.Refusals) > 0 {
 		out.Note = "nothing was committed: fix the message and call again"
 		return toolkit.JSONResult(out)
@@ -148,7 +165,13 @@ func commit(ctx context.Context, root string, in commitInput) (*mcp.CallToolResu
 
 	// Named files commit alone: anything staged before the call — a peer's
 	// hunks, an earlier `git rm` — stays staged and out of this commit.
-	commitArgs := []string{"commit", "-m", ""}
+	commitArgs := []string{"commit", "-m", in.Subject}
+	if in.Body != "" {
+		commitArgs[2] += "\n\n" + in.Body
+	}
+	if in.Fixup != "" {
+		commitArgs = []string{"commit", "--fixup=" + in.Fixup}
+	}
 	if len(in.Files) > 0 {
 		named, err := git(ctx, append([]string{"diff", "--cached", "--name-only", "--"}, in.Files...)...)
 		if err != nil {
@@ -174,12 +197,6 @@ func commit(ctx context.Context, root string, in commitInput) (*mcp.CallToolResu
 	out.Warnings = append(out.Warnings, checkIntentPaired(ctx, root, out.Files)...)
 	out.Warnings = append(out.Warnings, checkBrandName(ctx, root, out.Files)...)
 
-	message := in.Subject
-	if in.Body != "" {
-		message += "\n\n" + in.Body
-	}
-
-	commitArgs[2] = message
 	if _, err := git(ctx, commitArgs...); err != nil {
 		return nil, err
 	}
@@ -187,6 +204,9 @@ func commit(ctx context.Context, root string, in commitInput) (*mcp.CallToolResu
 	sha, err := git(ctx, "log", "-1", "--pretty=%h")
 	if err != nil {
 		return nil, err
+	}
+	if in.Fixup != "" {
+		out.Subject, _ = git(ctx, "log", "-1", "--pretty=%s")
 	}
 
 	out.Committed = true
@@ -262,6 +282,65 @@ func checkMessage(subject, body string) []string {
 	}
 
 	return out
+}
+
+// checkFixup returns the reasons this fixup may not be committed. A fixup
+// rewrites history once land folds it, so it is allowed only on a task branch
+// worktree.sh made, and only for one of that branch's own commits.
+func checkFixup(ctx context.Context, root string, in commitInput) []string {
+	if in.Subject != "" || in.Body != "" {
+		return []string{"a fixup takes no subject or body: git writes 'fixup! <subject of the commit it corrects>'"}
+	}
+
+	git := gitRunner(root)
+	branch, err := git(ctx, "symbolic-ref", "--short", "HEAD")
+	if err != nil {
+		return []string{"HEAD is not on a branch, so there is no task branch to fold the fixup into"}
+	}
+
+	base, ok := taskBase(root, branch)
+	if !ok {
+		return []string{fmt.Sprintf("'%s' is not a task branch made by worktree.sh: a branch others land on or "+
+			"branch from is append-only, so correct it with a follow-up commit instead", branch)}
+	}
+
+	target, err := git(ctx, "rev-parse", "--verify", "--quiet", in.Fixup+"^{commit}")
+	if err != nil {
+		return []string{fmt.Sprintf("%q names no commit", in.Fixup)}
+	}
+	fork, err := git(ctx, "merge-base", base, "HEAD")
+	if err != nil {
+		return []string{fmt.Sprintf("'%s' shares no history with its base '%s'", branch, base)}
+	}
+	_, notOnBranch := git(ctx, "merge-base", "--is-ancestor", target, "HEAD")
+	_, aboveBase := git(ctx, "merge-base", "--is-ancestor", target, fork)
+	if notOnBranch != nil || aboveBase == nil {
+		return []string{fmt.Sprintf("%s is not one of '%s''s own commits (those above its base '%s'): "+
+			"only those are folded on land", in.Fixup, branch, base)}
+	}
+
+	return nil
+}
+
+// taskBase is the base a task branch was made from, read from the worktree
+// registry worktree.sh keeps; ok is false for a branch it did not make.
+func taskBase(root, branch string) (base string, ok bool) {
+	entries, _ := filepath.Glob(filepath.Join(root, "dev", "agent", ".state", "worktrees", "*.json"))
+	for _, f := range entries {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		var meta struct{ Branch, Base string }
+		if json.Unmarshal(raw, &meta) != nil || meta.Branch != branch {
+			continue
+		}
+		if meta.Base == "" || meta.Base == "HEAD" {
+			return "main", true
+		}
+		return meta.Base, true
+	}
+	return "", false
 }
 
 // checkAtomic warns when one commit spans work that reads as unrelated.
