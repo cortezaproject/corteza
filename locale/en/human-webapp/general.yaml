@@ -607,10 +607,6 @@ toasts: Messages and workflow prompts
 toastStack:
   total: '{n} message on screen | {n} messages on screen'
   clearAll: Clear all
-  showAll: Show all
-  groups:
-    notification: '{n} new notification | {n} new notifications'
-    reminder: '{n} reminder due | {n} reminders due'
 transfer:
   kinds:
     agent: Agent | Agents

@@ -91,42 +91,22 @@ describe('ReminderToastHost', () => {
 
   it('dismisses and snoozes from the card, which then leaves the deck', async () => {
     const { store } = mountHost()
-    held = [due({ reminderID: '2', payload: { title: 'Send the quote' } })]
-    store.handleRealtimeReminder({ ...held[0] })
+    held = [due(), due({ reminderID: '2', payload: { title: 'Send the quote' } })]
+    held.forEach(r => store.handleRealtimeReminder({ ...r }))
     await flushPromises()
-    expect(cards()).toHaveLength(1)
+    expect(cards()).toHaveLength(2)
 
     await wrapper.find('[data-test-id="reminder-toast-done"]').trigger('click')
     await flushPromises()
     expect(api.reminderDismiss).toHaveBeenCalledWith({ reminderID: '2' })
-    expect(cards()).toHaveLength(0)
+    expect(cards()).toHaveLength(1)
 
-    held.push(due())
-    store.handleRealtimeReminder({ ...held[1] })
-    await flushPromises()
     await wrapper.find('[data-test-id="reminder-snooze"]').trigger('click')
     await flushPromises()
     expect(api.reminderSnooze).toHaveBeenCalledWith(expect.objectContaining({ reminderID: '1' }))
     expect(snoozedFor()).toBeGreaterThan(14 * MINUTE)
     expect(snoozedFor()).toBeLessThanOrEqual(15 * MINUTE)
     expect(cards()).toHaveLength(0)
-  })
-
-  it('stands two due reminders as one card, and closing it hides both', async () => {
-    const { store } = mountHost()
-    held = [due(), due({ reminderID: '2', payload: { title: 'Send the quote' } })]
-    held.forEach(r => store.handleRealtimeReminder({ ...r }))
-    await flushPromises()
-
-    expect(cards()).toHaveLength(1)
-    expect(cards()[0].attributes('data-toast-group')).toBe('2')
-    expect(cards()[0].find('[data-toast-detail]').text()).toContain('Send the quote')
-
-    await cards()[0].find('[data-toast-close]').trigger('click')
-    await flushPromises()
-    expect(cards()).toHaveLength(0)
-    expect(store.toasts).toHaveLength(0)
-    expect(api.reminderDismiss).not.toHaveBeenCalled()
   })
 
   it('snoozes for another time from the menu next to Snooze', async () => {
