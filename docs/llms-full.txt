@@ -2546,8 +2546,9 @@ application's access.
 * **Connections** link @Human to external services. A configured connection can
   add its operations as TAQ steps and its webhook events as TAQ triggers, so
   automations can work with that service. See [Automation](./automation).
-* **Data Sources** are external databases that module records can be stored
-  in, alongside the built-in one. A module's **Data store** setting picks where
+* **Data Sources** are external PostgreSQL databases that module records can
+  be stored in, alongside the built-in one; MySQL and SQL Server are not
+  supported. A module's **Data store** setting picks where
   its records live. See [Namespaces and data](./namespaces#modules-and-fields).
 
 ## Sign-in and integration
