@@ -54,6 +54,13 @@ describe('CInputIconColor', () => {
     expect(at(w, 'pg-color-teal').find('[data-swatch-strike]').exists()).toBe(false)
   })
 
+  it('draws the picked no-colour swatch, outline and slash, in the selection colour', () => {
+    expect(at(mountDuo(), 'pg-color-none').classes()).toContain('text-primary')
+    const other = at(mountDuo({ color: 'teal' }), 'pg-color-none').classes()
+    expect(other).toContain('text-muted-color')
+    expect(other).not.toContain('text-primary')
+  })
+
   it('leaves the plain swatch out when a hue is required', () => {
     expect(at(mountDuo(), 'pg-color-none').exists()).toBe(true)
     expect(at(mountDuo({ allowNoneColor: false }), 'pg-color-none').exists()).toBe(false)
