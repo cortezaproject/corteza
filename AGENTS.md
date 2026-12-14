@@ -204,6 +204,18 @@ The whole rule lives here.
 - **Atomic**: docs, bugfix and cleanup are separate commits. A product fix and
   a tooling fix are two commits even when made in one sitting. Name the files
   rather than sweeping the tree — it often holds someone else's in-flight edits.
+- **History**: a task branch `worktree.sh new` made belongs to its session
+  until it lands. Amend, squash, reorder or drop its commits so that each one
+  that lands reads on its own, never below the base it was made from; or
+  commit a correction as a fixup (`dev_commit_create` `fixup`), which
+  `worktree.sh land` folds into the commit it names, and a commit its fixups
+  cancel lands as nothing. Every other branch (`main`, `mailbox`, any branch
+  others land on or branch from) is append-only, pushed or not; the one
+  exception is amending your own last commit on `main` in the same turn,
+  guarded by `[ "$(git rev-parse HEAD)" = "$EXPECT" ]`. A peer's commit, and
+  one whose hash is already written anywhere (a report, a tracker, memory,
+  the backlog), is never rewritten: a slip there gets a follow-up commit or a
+  `git revert`.
 - **Except intent**: `*.intent.md` and `.intent/intent.lock.json` go in the
   **same** commit as the code they govern, the way tests do. A doc states what
   its change made true, so splitting them leaves history self-contradicting.

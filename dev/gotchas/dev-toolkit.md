@@ -82,6 +82,10 @@ A peer that names a file in its commit takes your uncommitted edits in it; a pee
 
 A session that rebases `main` on the primary gives every landed commit a new hash, so a worktree kept with `land --keep` still carries the old copies and the next `land` refuses ("does not rebase cleanly"). Confirm each old commit is on main by patch (`git diff c^ c | git patch-id --stable` on both sides), then move only your new commits: `git rebase --onto main <last landed old hash> <branch>`, and re-run what main's new commits could touch before landing.
 
+### `land` folds fixups and merges into the worktree's base
+
+`land` merges into the branch the worktree was made from (`new --base mailbox` → `mailbox`; a worktree recorded with base `HEAD`, as `new` wrote before it kept the branch name, lands on `main`). The target must be the primary's checked-out branch or checked out nowhere; a branch held by another checkout is refused. On the way it rebases with `--autosquash`, so `fixup!` commits fold into the commit they name, and a commit whose fixups cancel it is dropped. A fixup whose commit is not on the branch survives the rebase and `land` refuses, naming it: reword it (`git commit --amend -m` on a tip fixup) or fold it by hand. Without `land`, the same fold is `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --empty=drop <base>`, and git stops with "would make it empty" on a cancelled commit: `git reset --soft HEAD^`, then `git rebase --continue`.
+
 ### `land` does not install what it brings
 
 A worktree that adds a package lands its `package.json` and lockfile, but the primary's `node_modules` stays as it was, and its vite answers the importing module with a 500 (`Failed to resolve import`). Run `pnpm install --frozen-lockfile` in the primary after landing new dependencies; it restarts nothing.
@@ -287,7 +291,7 @@ An `env` edit in `.claude/settings.json` is applied live: the session's Bash chi
 
 ## `dev_commit_create` with named files drops a `git mv`'s old path
 
-A file moved with `git mv` is staged as a rename, but `dev_commit_create` stages and commits only the paths it is given: name the new path alone and the commit adds the copy while the old path stays staged as `D` and in HEAD, so the commit holds the file twice. Naming the old path fails with `pathspec … did not match any files`, since it is gone from disk. Unstage the old path first (`git reset -q -- <old path>`) and name both paths: the tool then stages the deletion itself, as for a staged `git rm`, and git records the rename. Check `git status --short` after the commit; a leftover `D` goes in with `git commit --amend --no-edit` while the commit is local.
+A file moved with `git mv` is staged as a rename, but `dev_commit_create` stages and commits only the paths it is given: name the new path alone and the commit adds the copy while the old path stays staged as `D` and in HEAD, so the commit holds the file twice. Naming the old path fails with `pathspec … did not match any files`, since it is gone from disk. Unstage the old path first (`git reset -q -- <old path>`) and name both paths: the tool then stages the deletion itself, as for a staged `git rm`, and git records the rename. Check `git status --short` after the commit; a leftover `D` goes in with `git commit --amend --no-edit` in the same turn, on `main` only after checking `git rev-parse HEAD` is still the commit you just made.
 
 ## `dev_test_run` calls run side by side fail on load, not on the code
 
