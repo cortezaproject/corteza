@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import ToastEventBus from 'primevue/toasteventbus'
 import { h, nextTick } from 'vue'
 import { useToastStackStore } from '../../stores/useToastStackStore'
+import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import CToastStack from './CToastStack.vue'
 import { fromPrimeMessage } from './primeMessage'
 
@@ -100,9 +101,18 @@ describe('CToastStack', () => {
       true,
     ])
 
+    // A peeking card shows its edge, never its text.
+    expect(cards().map(c => c.classes().includes('[&>*]:invisible'))).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ])
+
     await wrapper!.find('[data-toast-stack]').trigger('mouseenter')
     expect(wrapper!.find('[data-toast-stack]').attributes('data-expanded')).toBe('true')
     expect(slots().some(s => s.attributes('style')?.includes('visibility: hidden'))).toBe(false)
+    expect(cards().some(c => c.classes().includes('[&>*]:invisible'))).toBe(false)
 
     // Hovered, nothing times out.
     vi.advanceTimersByTime(30_000)
@@ -166,6 +176,125 @@ describe('CToastStack', () => {
     expect(cards()[0].attributes('data-toast')).toBe('reminder')
     expect(cards()[0].find('[data-icon-tile] i').classes()).toContain('pi-clock')
     expect(cards()[0].find('[data-icon-tile]').classes().join(' ')).toContain('blue')
+  })
+
+  it('keeps the fanned-out list inside the window and scrolls it', async () => {
+    const { stack } = mountStack()
+    ;['a', 'b'].forEach(title => stack.push({ kind: 'info', title }))
+    await nextTick()
+    const scroller = () => wrapper!.find('[data-toast-scroller]')
+    expect(scroller().attributes('style')).toBeUndefined()
+
+    await wrapper!.find('[data-toast-stack]').trigger('mouseenter')
+    expect(scroller().classes()).toEqual(expect.arrayContaining(['overflow-y-auto']))
+    expect(scroller().attributes('style')).toContain('max-height: calc(100dvh - 16px)')
+
+    stack.push({ kind: 'info', title: 'c' })
+    await nextTick()
+    // The header row above takes 44px and its 8px gap.
+    expect(scroller().attributes('style')).toContain('max-height: calc(100dvh - 68px)')
+  })
+
+  it('shows three lines of a detail folded and all of it fanned out', async () => {
+    const { stack } = mountStack()
+    stack.push({ kind: 'error', title: 'Broken', detail: 'long '.repeat(200) })
+    await nextTick()
+    const detail = () => wrapper!.find('[data-toast-detail]')
+    expect(detail().classes()).toContain('line-clamp-3')
+
+    await wrapper!.find('[data-toast-stack]').trigger('mouseenter')
+    expect(detail().classes()).not.toContain('line-clamp-3')
+  })
+
+  it('fans out under a total and a Clear all that leaves a waiting prompt', async () => {
+    const { stack } = mountStack()
+    const onClose = vi.fn()
+    stack.push({ kind: 'info', title: 'Approve?', leads: true, component: { render: () => null } })
+    stack.push({ kind: 'success', title: 'Saved' })
+    await nextTick()
+    await wrapper!.find('[data-toast-stack]').trigger('mouseenter')
+    expect(wrapper!.find('[data-toast-header]').exists()).toBe(false)
+
+    stack.push({ kind: 'error', title: 'Broken', onClose })
+    await nextTick()
+    const header = wrapper!.find('[data-toast-header]')
+    expect(header.exists()).toBe(true)
+    expect(header.element.nextElementSibling?.hasAttribute('data-toast-scroller')).toBe(true)
+    expect(header.find('[data-toast-total]').text()).toBe('general.toastStack.total')
+    // 42px inside the panel's border, as the scroller's cap reckons it.
+    expect(header.find('[data-section-part="body"]').classes()).not.toContain('p-4')
+    expect(header.find('[data-toast-total]').element.parentElement!.classList).toContain(
+      'h-[2.625rem]',
+    )
+
+    await header.find('[data-toast-clear-all]').trigger('click')
+    expect(stack.items.map(it => it.title)).toEqual(['Approve?'])
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts the cards behind the two peeks while folded', async () => {
+    const { stack } = mountStack()
+    ;['a', 'b', 'c'].forEach(title => stack.push({ kind: 'info', title }))
+    await nextTick()
+    expect(wrapper!.find('[data-toast-more]').exists()).toBe(false)
+    ;['d', 'e'].forEach(title => stack.push({ kind: 'info', title }))
+    await nextTick()
+    expect(wrapper!.find('[data-toast-more]').text()).toBe('+2')
+
+    await wrapper!.find('[data-toast-stack]').trigger('mouseenter')
+    expect(wrapper!.find('[data-toast-more]').exists()).toBe(false)
+  })
+
+  it('stands two notifications as one card that opens their panel', async () => {
+    const { stack } = mountStack()
+    const sidebar = useRightSidebarStore()
+    const run = vi.fn()
+    stack.push({ kind: 'error', title: 'Broken' })
+    stack.push({ kind: 'notification', title: 'First', life: 7000, action: { label: 'Open', run } })
+    await nextTick()
+    expect(cards().map(c => c.attributes('data-toast-group'))).toEqual([undefined, undefined])
+
+    stack.push({
+      kind: 'notification',
+      title: 'Second',
+      life: 9000,
+      action: { label: 'Open', run },
+    })
+    await nextTick()
+    expect(cards()).toHaveLength(2)
+    const group = cards()[0]
+    expect(group.attributes('data-toast')).toBe('notification')
+    expect(group.attributes('data-toast-group')).toBe('2')
+    expect(group.find('[data-toast-title]').text()).toBe('general.toastStack.groups.notification')
+    expect(group.find('[data-toast-detail]').text()).toBe('Second · First')
+
+    // Each member keeps its own time: one left is a plain card again.
+    vi.advanceTimersByTime(7000)
+    await nextTick()
+    expect(cards()[0].attributes('data-toast-group')).toBeUndefined()
+    expect(cards()[0].find('[data-toast-title]').text()).toBe('Second')
+
+    stack.push({ kind: 'notification', title: 'Third', action: { label: 'Open', run } })
+    await nextTick()
+    await cards()[0].find('[data-toast-action]').trigger('click')
+    expect(sidebar.activePanel).toBe('notifications')
+    expect(run).not.toHaveBeenCalled()
+    expect(stack.items.map(it => it.title)).toEqual(['Broken'])
+  })
+
+  it('closes every reminder of a group from its close button, never a prompt', async () => {
+    const { stack } = mountStack()
+    const onClose = vi.fn()
+    stack.push({ kind: 'reminder', title: 'Call Acme', onClose })
+    stack.push({ kind: 'reminder', title: 'Call Beta', onClose })
+    stack.push({ kind: 'info', title: 'Approve?', leads: true, component: { render: () => null } })
+    await nextTick()
+    expect(cards()).toHaveLength(2)
+    expect(cards()[1].attributes('data-toast-group')).toBe('2')
+
+    await cards()[1].find('[data-toast-close]').trigger('click')
+    expect(onClose).toHaveBeenCalledTimes(2)
+    expect(stack.items.map(it => it.title)).toEqual(['Approve?'])
   })
 
   it('drops each card in and lifts it off the bar on a ring in its kind’s hue', async () => {
