@@ -33,7 +33,7 @@ describe('CInputIconColor', () => {
     const picked = at(w, 'pg-icon-home').classes()
     expect(picked).toContain('border-primary')
     expect(picked.some(c => c.startsWith('bg-'))).toBe(false)
-    expect(at(w, 'pg-color-none').classes()).toContain('ring-2')
+    expect(at(w, 'pg-color-none').attributes('aria-pressed')).toBe('true')
   })
 
   it('offers no icon only when allowed, and it reads as empty', async () => {
@@ -54,11 +54,15 @@ describe('CInputIconColor', () => {
     expect(at(w, 'pg-color-teal').find('[data-swatch-strike]').exists()).toBe(false)
   })
 
-  it('draws the picked no-colour swatch, outline and slash, in the selection colour', () => {
-    expect(at(mountDuo(), 'pg-color-none').classes()).toContain('text-primary')
-    const other = at(mountDuo({ color: 'teal' }), 'pg-color-none').classes()
-    expect(other).toContain('text-muted-color')
-    expect(other).not.toContain('text-primary')
+  it('draws the no-colour swatch outline and slash in one colour and one thickness', () => {
+    const picked = at(mountDuo(), 'pg-color-none')
+    expect(picked.classes()).toEqual(expect.arrayContaining(['text-primary', 'border-2']))
+    expect(picked.classes()).not.toContain('ring-2')
+    expect(picked.find('[data-swatch-strike]').classes()).toContain('w-0.5')
+    const other = at(mountDuo({ color: 'teal' }), 'pg-color-none')
+    expect(other.classes()).toEqual(expect.arrayContaining(['text-muted-color', 'border']))
+    expect(other.classes()).not.toContain('text-primary')
+    expect(other.find('[data-swatch-strike]').classes()).toContain('w-px')
   })
 
   it('leaves the plain swatch out when a hue is required', () => {
